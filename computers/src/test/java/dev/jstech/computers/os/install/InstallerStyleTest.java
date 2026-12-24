@@ -203,6 +203,15 @@ class InstallerStyleTest {
         assertEquals("", InstallerStyle.FRAMES_11.hint(InstallerPage.DISK).english());
     }
 
+    @Test
+    void triesFirst_isChromoOsAlone_withItsOwnInstallerOnTheLiveDesktop() {
+        for (final InstallerStyle style : InstallerStyle.values()) {
+            assertEquals(style == InstallerStyle.CHROMO, style.triesFirst(), style.name());
+        }
+        assertEquals("jsc:chromo_installer", InstallerStyle.CHROMO.liveInstaller());
+        assertEquals("ChromoOS Flex", InstallerStyle.CHROMO.title("ChromoOS").english());
+    }
+
     private static List<String> steps(final InstallerStyle style) {
         final List<String> all = new ArrayList<>();
         for (final InstallerStyle.Stage stage : style.stages()) {

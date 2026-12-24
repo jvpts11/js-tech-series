@@ -185,7 +185,7 @@ public final class ShipyardDoorsGameTests {
         opened(helper, terminal, WHEELS, ship)
                 .thenExecute(() -> {
                     keep(helper, true);
-                    unwall(level, ship[0].worldBox().expandTowards(0, 0, -OUT).inflate(1, 0, 1));
+                    unwall(level, ship[0].worldBox().expandTowards(0, 0, -OUT).inflate(1, 0, 1), front);
                 })
                 .thenWaitUntil(() -> {
                     pilot(helper, ship[0], StructureControls.ControlAxis.FORWARD);
@@ -208,7 +208,8 @@ public final class ShipyardDoorsGameTests {
         opened(helper, terminal, LEGS, ship)
                 .thenExecute(() -> {
                     keep(helper, true);
-                    unwall(level, ship[0].worldBox().expandTowards(0, OUT, 0).inflate(1, 0, 1));
+                    unwall(level, ship[0].worldBox().expandTowards(0, OUT, 0).inflate(1, 0, 1),
+                            ShipyardStructure.bay(terminal, Orientation.NORTH).minZ);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(((ShipFlight) ship[0].motion()).grounded(), "let go, it stands"
                         + " on its legs on the open floor: " + ship[0].motion()))
@@ -795,12 +796,13 @@ public final class ShipyardDoorsGameTests {
     }
 
     /*
-     * Takes away the barriers the test's own box is walled and roofed with inside {@code box}: a ship leaving the dock
-     * goes on past where its test ends, and one flown into a barrier stops dead.
+     * Takes away the barriers the test's own box is walled and roofed with inside {@code box}, and whatever stands in it
+     * past the front of the dock's bay: a ship leaving the dock goes on past where its test ends, over where the tests
+     * before it stood, and one flown into a barrier or into what they left stops dead.
      */
-    private static void unwall(final ServerLevel level, final AABB box) {
+    private static void unwall(final ServerLevel level, final AABB box, final double front) {
         BlockPos.betweenClosedStream(box).forEach(at -> {
-            if (level.getBlockState(at).is(Blocks.BARRIER)) {
+            if (level.getBlockState(at).is(Blocks.BARRIER) || at.getZ() < front && !level.isEmptyBlock(at)) {
                 level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
             }
         });

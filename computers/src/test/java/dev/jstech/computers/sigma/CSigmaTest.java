@@ -11,12 +11,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.jstech.computers.sigma.parse.CParser;
 import dev.jstech.computers.vm.listing.AsmProgram;
 import dev.jstech.computers.vm.listing.AsmReader;
 import dev.jstech.computers.vm.program.IHost;
 import dev.jstech.computers.vm.program.Process;
 import dev.jstech.computers.vm.program.ProgramImage;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class CSigmaTest {
@@ -254,6 +256,61 @@ class CSigmaTest {
                         + "void keep(int at, int value) {\n    table[at] = value;\n}\n\n"
                         + "int kept(int at) {\n    return table[at];\n}\n")), "jsc:ia_16", LanguageLevel.SIGMA);
         assertEquals(List.of("hi", "8 9"), ran(result));
+    }
+
+    @Test
+    void program_declaresSeveralNamesInAForAndInASwitch() {
+        assertEquals(List.of("5", "iron 3"), run("""
+                use standard;
+
+                int main(void) {
+                    int turns = 0;
+                    for (int i = 0, j = 10; i < j; i++, j--)
+                        turns++;
+                    printf("%d\\n", turns);
+                    switch (turns) {
+                    case 5:
+                        char name[8] = "iron";
+                        int a = 1, b = 2;
+                        printf("%s %d\\n", name, a + b);
+                        break;
+                    }
+                    return 0;
+                }
+                """));
+    }
+
+    @Test
+    void program_takesUnsignedAndTheOtherLanguagesWordsAsNames() {
+        assertEquals(List.of("12"), run("""
+                use standard;
+
+                int twice(unsigned n) {
+                    return n * 2;
+                }
+
+                int main(void) {
+                    unsigned n = 5;
+                    int in = 1, out = 1, base = 0;
+                    printf("%d\\n", twice(n) + in + out + base);
+                    return 0;
+                }
+                """));
+    }
+
+    @Test
+    void globals_keepTheirConstAndRefuseBracesForAValue() {
+        final String main = "\nint main(void) {\n    return 0;\n}\n";
+        errors("use standard;\nconst int LIMIT = 5;\nint main(void) {\n    LIMIT = 6;\n    return 0;\n}\n");
+        errors("use standard;\nstruct stock { int amount; };\nstatic struct stock now = { 3 };" + main);
+        assertTrue(built("use standard;\nconst char *name = \"iron\";\nint main(void) {\n    name = \"gold\";\n"
+                + "    return 0;\n}\n").ok(), "the const is what it points at's");
+    }
+
+    @Test
+    void fileClassOf_tellsFilesApartByEveryMarkInTheirNames() {
+        assertEquals(3, Set.of(CParser.fileClassOf("net-util.sg"), CParser.fileClassOf("net_util.sg"),
+                CParser.fileClassOf("net/util.sg")).size());
     }
 
     private static List<String> run(final String source) {

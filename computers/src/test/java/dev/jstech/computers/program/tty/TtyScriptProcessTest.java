@@ -71,6 +71,25 @@ class TtyScriptProcessTest {
         assertTrue(tool.over());
     }
 
+    /** What a shell asks of a command that is done: whether it worked, and when it really ended. */
+    @Test
+    void over_saysWhetherItGaveUpAndTheTickItEnded() {
+        final TtyScriptProcess done = started(TtyScript.script().pause(10).effect(() -> { }).done());
+        done.advance(500, this.glass);
+        assertFalse(done.gaveUp());
+        assertEquals(10L, done.endedAt(), "when it was due, not when it was looked at");
+
+        final TtyScriptProcess told = started(TtyScript.script().ask(CliLine.plain("go ahead?"),
+                answer -> TtyScript.script().stop().done()).effect(() -> { }).done());
+        told.advance(0, this.glass);
+        told.answer("n", 5, this.glass);
+        assertTrue(told.over() && told.gaveUp(), "told not to, it did not do what it was run for");
+
+        final TtyScriptProcess stopped = started(TtyScript.script().pause(10).effect(() -> { }).done());
+        stopped.interrupt(3, this.glass);
+        assertTrue(stopped.over() && stopped.gaveUp());
+    }
+
     /** Moved along once after an hour it comes to the same place as moved along every tick. */
     @Test
     void advance_afterALongGap_comesToTheSamePlace() {

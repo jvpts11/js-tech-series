@@ -14,6 +14,7 @@ import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.UpsBlockEntity;
 import dev.jstech.computers.client.CommandPromptScreen;
 import dev.jstech.computers.client.ServerRackScreen;
+import dev.jstech.computers.client.UpsScreen;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.IDesktopApp;
@@ -33,6 +34,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -111,6 +113,67 @@ public final class PowerClientTests {
     @ClientTest(timeoutTicks = 2400)
     public static void systemMonitor_frames10ShowsItsPowerAndTemperature(final ClientTestContext ctx) {
         powerPage(ctx, "frames_10", SYSTEM_MONITOR, -1, "frames-10-system-monitor");
+    }
+
+    /** The UPS of every era side by side, each fuller than the one before it, as its gauge shows. */
+    @ClientTest(timeoutTicks = 1200)
+    public static void upsBlocks_showHowFullTheyAre(final ClientTestContext ctx) {
+        final Block[] eras = {ComputingModule.VINTAGE_UPS.get(), ComputingModule.LEGACY_UPS.get(),
+            ComputingModule.TRANSITION_UPS.get(), ComputingModule.STANDARD_UPS.get(),
+            ComputingModule.ADVANCED_UPS.get(), ComputingModule.EXA_UPS.get()};
+        ctx.thenGive(0).thenBuild(0, world -> {
+                    for (int i = 0; i < eras.length; i++) {
+                        final BlockPos at = new BlockPos(2 + i, 3, 2);
+                        world.setBlock(at, eras[i].defaultBlockState()
+                                .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+                        final UpsBlockEntity ups = world.blockEntity(at, UpsBlockEntity.class);
+                        ups.setCharge(ups.rating().batteryJoules() * (i + 1) / eras.length);
+                    }
+                })
+                .thenTeleport(SETTLE, new BlockPos(4, 2, 5), Direction.NORTH)
+                .thenScreenshot(SETTLE * 5, "ups-of-every-era")
+                .thenTeleport(SETTLE, new BlockPos(2, 2, 4), Direction.NORTH)
+                .thenScreenshot(SETTLE * 5, "ups-vintage-close")
+                .thenTeleport(SETTLE, new BlockPos(6, 2, 4), Direction.NORTH)
+                .thenScreenshot(SETTLE * 5, "ups-advanced-close");
+    }
+
+    /** A UPS's window, on the line and on its battery, in the skins of three eras. */
+    @ClientTest(timeoutTicks = 1200)
+    public static void upsWindow_showsTheLineTheBatteryAndWhatItProtects(final ClientTestContext ctx) {
+        upsWindow(ctx, ComputingModule.STANDARD_UPS.get(), "ups-window-standard");
+    }
+
+    @ClientTest(timeoutTicks = 1200)
+    public static void upsWindow_wearsTheVintagesSkin(final ClientTestContext ctx) {
+        upsWindow(ctx, ComputingModule.VINTAGE_UPS.get(), "ups-window-vintage");
+    }
+
+    @ClientTest(timeoutTicks = 1200)
+    public static void upsWindow_wearsTheExasSkin(final ClientTestContext ctx) {
+        upsWindow(ctx, ComputingModule.EXA_UPS.get(), "ups-window-exa");
+    }
+
+    /* The window of {@code block} against a running computer, on the line, then with the line gone. */
+    private static void upsWindow(final ClientTestContext ctx, final Block block, final String label) {
+        drawOffAfter(ctx);
+        ctx.thenGive(0).thenBuild(0, world -> {
+                    world.placeRunningPersonalComputer(COMPUTER).setCustomName("Ledger");
+                    world.setBlock(UPS, block.defaultBlockState()
+                            .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+                    final UpsBlockEntity ups = world.blockEntity(UPS, UpsBlockEntity.class);
+                    ups.setCharge(ups.rating().batteryJoules() * PERCENT / 100);
+                    TestComputerEnergy.keepFed(Objects.requireNonNull(ups.energyPort(Direction.NORTH), "no inlet"));
+                })
+                .thenServer(SETTLE * 2, level -> TestComputerEnergy.drawing(true))
+                .thenTeleport(SETTLE, UPS.south(2), Direction.NORTH)
+                .thenRightClick(SETTLE, UPS)
+                .thenAwaitScreen(UpsScreen.class, SCREEN_WAIT)
+                .thenScreenshot(SETTLE * 12, label + "-line")
+                .thenServer(0, level -> TestComputerEnergy.letGo())
+                .thenScreenshot(SETTLE * 12, label + "-battery")
+                .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
+                .thenAwaitNoScreen(SCREEN_WAIT);
     }
 
     @ClientTest(timeoutTicks = 1200)

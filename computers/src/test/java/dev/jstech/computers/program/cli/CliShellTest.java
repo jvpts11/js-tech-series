@@ -140,10 +140,14 @@ class CliShellTest {
         computer.hasFiles = true;
         computer.platform = Platform.UNIX;
         computer.shellFamily = ShellFamily.POSIX;
-        computer.variables.put("PATH", "/tools");
-        computer.files.put("/tools/hello.asm", ".asm 1\n");
+        // Another drive is a folder of the tree here, so a directory of the PATH may be on one, and is found there.
+        computer.variables.put("PATH", "/tools:/mnt/d/bin");
+        computer.files.put("C:\\tools\\hello.asm", ".asm 1\n");
+        computer.files.put("D:\\bin\\other.asm", ".asm 1\n");
         shell.run("hello", computer);
-        assertEquals("/tools/hello.asm", computer.startedListing);
+        assertEquals("C:\\tools\\hello.asm", computer.startedListing);
+        shell.run("other", computer);
+        assertEquals("D:\\bin\\other.asm", computer.startedListing);
     }
 
     /** A name this system has no command for runs by name when a listing answers to it, even if a package has one. */

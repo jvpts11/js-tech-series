@@ -48,7 +48,6 @@ public final class SettingsAddressClientTests {
     private static final BlockPos MONITOR = new BlockPos(6, 2, 2);
     private static final BlockPos PLAYER_AT_MONITOR = new BlockPos(8, 2, 2);
 
-    /* The Address page is every system's but Frames', which sets its address in its Network Connections. */
     private static final ResourceLocation UBUNTU = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "ubuntu");
     private static final String GNOME = "jsc:gnome";
     private static final ResourceLocation FRAMES_XP =
@@ -130,8 +129,9 @@ public final class SettingsAddressClientTests {
                 });
     }
 
+    /** A Frames sets its address on the same page as every system, and its Users page says who may use the screen. */
     @ClientTest(timeoutTicks = 1600)
-    public static void frames_listsNoAddressPage(final ClientTestContext ctx) {
+    public static void frames_showsTheAddressAndTheUsersPages(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
                     world.buildCraftingNetwork().cc().installOs(FRAMES_XP);
                     world.placeMonitor(MONITOR, Direction.EAST);
@@ -141,11 +141,15 @@ public final class SettingsAddressClientTests {
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
                 .then(SETTLE, () -> DesktopScreen.requestOpen(SETTINGS))
                 .thenWaitUntil(() -> settings(ctx) != null
-                        && settings(ctx).navCenter(SettingsApp.PAGE_NETWORK)[0] > 0, SCREEN_WAIT, "the Settings window")
-                .thenAssert(0, () -> settings(ctx).navCenter(SettingsApp.PAGE_ADDRESS)[0] == 0
-                                && settings(ctx).navCenter(SettingsApp.PAGE_STORAGE)[0] > 0,
-                        "a Frames lists every page but Address, which it sets in its Network Connections")
-                .thenScreenshot(2, "frames-pages");
+                        && settings(ctx).navCenter(SettingsApp.PAGE_ADDRESS)[0] > 0, SCREEN_WAIT, "the Settings window")
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).navCenter(SettingsApp.PAGE_ADDRESS)))
+                .thenWaitUntil(() -> shown(ctx) != null && !shown(ctx).ipv4().isEmpty()
+                        && settings(ctx).addressApplyCenter()[0] > 0, SCREEN_WAIT, "the Address page with the lease")
+                .thenScreenshot(2, "frames-address")
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).navCenter(SettingsApp.PAGE_USERS)))
+                .thenWaitUntil(() -> settings(ctx).page() == SettingsApp.PAGE_USERS && settings(ctx).accessKnown(),
+                        SCREEN_WAIT, "the Users page to hear who may use the screen")
+                .thenScreenshot(2, "frames-users");
     }
 
     @Nullable

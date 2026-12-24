@@ -379,7 +379,8 @@ public final class AbandonedBuildingGameTests {
             if (server.isEmpty() || MachinePorts.of(ServerItem.build(server), PortKind.VIDEO) <= 0) {
                 wrong.add(era.path() + (server.isEmpty() ? " server does not go together" : " server"));
             }
-            if (MachinePorts.of(ServerItem.buildFrom(AbandonedLoadouts.mainframeParts(era)), PortKind.VIDEO) <= 0) {
+            if (MachinePorts.of(ServerItem.buildFrom(AbandonedLoadouts.mainframeParts(era), false),
+                    PortKind.VIDEO) <= 0) {
                 wrong.add(era.path() + " Mainframe");
             }
         }

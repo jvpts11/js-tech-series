@@ -65,10 +65,10 @@ public final class CaseBaysGameTests {
      * Industrial's Industrial Controller Computer, the Workstation Computer's six, the test mod's Quantum computer,
      * whose era has the Advanced's case, and its add-on's lab computer, Quince's twenty computers and three Crafting
      * Computers, whose closed cases have no bay (computers/docs/design/quince.md), Sun's six workstations and Pakard's
-     * zx6000, each with the bays its own front draws, and the 87 notebooks, whose drives are inside them and which
+     * zx6000, each with the bays its own front draws, and the 95 notebooks, whose drives are inside them and which
      * have no bay either (computers/docs/design/computers.md).
      */
-    private static final int CASES = 170;
+    private static final int CASES = 178;
     /** How many parts a small computer held before its case had bays. */
     private static final int SLOTS_BEFORE_BAYS = 13;
 

@@ -385,6 +385,36 @@ public final class SignalsGameTests {
                 .equals(OptionalInt.of(Reading.FULL)), "it reads the wire's strength"));
     }
 
+    /** Used sneaking on a sensor of several readings, the probe has its redstone speak the next, and round again. */
+    @GameTest(template = ARENA)
+    public static void signalProbe_sneakingChoosesWhatASensorSpeaks(final GameTestHelper helper) {
+        final BlockPos sensorAt = new BlockPos(4, 2, 4);
+        final BlockPos at = helper.absolutePos(sensorAt);
+        helper.setBlock(sensorAt, TestRadios.SENSOR.get());
+        final TestRadios.LightSensorBlockEntity sensor = (TestRadios.LightSensorBlockEntity) helper.getLevel()
+                .getBlockEntity(at);
+        final FakePlayer player = FakePlayerFactory.getMinecraft(helper.getLevel());
+        final ItemStack probe = new ItemStack(SignalProbe.ITEM.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, probe);
+        final UseOnContext on = new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(
+                Vec3.atCenterOf(at), Direction.UP, at, false));
+        player.setShiftKeyDown(true);
+        try {
+            probe.getItem().useOn(on);
+            helper.assertValueEqual(sensor.chosen(), 1, "the reading its redstone speaks");
+            helper.assertValueEqual(sensor.signal(), sensor.readings().get(1).strength(), "given out at once");
+            helper.assertFalse(probe.has(SignalProbe.LINK.get()), "and the probe reads no other block for it");
+            probe.getItem().useOn(on);
+            helper.assertValueEqual(sensor.chosen(), 0, "the last is followed by the first");
+        } finally {
+            player.setShiftKeyDown(false);
+        }
+        probe.getItem().useOn(on);
+        helper.assertTrue(sensor.chosen() == 0 && probe.has(SignalProbe.LINK.get()),
+                "used standing, it links to the sensor and chooses nothing");
+        helper.succeed();
+    }
+
     @GameTest(template = ARENA)
     public static void tuning_survivesSaving(final GameTestHelper helper) {
         final UUID pair = owner("pair");

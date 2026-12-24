@@ -14,19 +14,23 @@ import org.junit.jupiter.api.Test;
 
 class JsonWriterTest {
 
+    private static String written(final Object value) {
+        return JsonWriter.write(value, letters -> { });
+    }
+
     @Test
     void write_writesTextNumbersTruthsAndNothing() {
-        assertEquals("\"iron\"", JsonWriter.write("iron"));
-        assertEquals("3", JsonWriter.write(3));
-        assertEquals("3", JsonWriter.write(3.0));
-        assertEquals("2.5", JsonWriter.write(2.5));
-        assertEquals("true", JsonWriter.write(true));
-        assertEquals("null", JsonWriter.write(null));
+        assertEquals("\"iron\"", written("iron"));
+        assertEquals("3", written(3));
+        assertEquals("3", written(3.0));
+        assertEquals("2.5", written(2.5));
+        assertEquals("true", written(true));
+        assertEquals("null", written(null));
     }
 
     @Test
     void write_escapesWhatJsonEscapes() {
-        assertEquals("\"say \\\"hi\\\"\\n\\\\\"", JsonWriter.write("say \"hi\"\n\\"));
+        assertEquals("\"say \\\"hi\\\"\\n\\\\\"", written("say \"hi\"\n\\"));
     }
 
     @Test
@@ -41,9 +45,9 @@ class JsonWriterTest {
         item.set("Name", "Iron");
         item.set("Count", 64);
 
-        assertEquals("[\"a\",1]", JsonWriter.write(list));
-        assertEquals("{\"items\":[\"a\",1],\"ok\":true}", JsonWriter.write(map));
-        assertEquals("{\"Name\":\"Iron\",\"Count\":64}", JsonWriter.write(item));
+        assertEquals("[\"a\",1]", written(list));
+        assertEquals("{\"items\":[\"a\",1],\"ok\":true}", written(map));
+        assertEquals("{\"Name\":\"Iron\",\"Count\":64}", written(item));
     }
 
     @Test
@@ -51,6 +55,25 @@ class JsonWriterTest {
         final Values.ListValue list = new Values.ListValue();
         list.items().add(list);
 
-        assertThrows(JsonWriter.TooDeep.class, () -> JsonWriter.write(list));
+        assertThrows(JsonWriter.TooDeep.class, () -> written(list));
+    }
+
+    @Test
+    void write_stopsAValueSharedTooOftenOnceThereIsNoRoom() {
+        final Heap heap = new Heap(1L << 20);
+        Values.ListValue shared = new Values.ListValue();
+        shared.items().add(1);
+        for (int i = 0; i < 40; i++) {
+            final Values.ListValue twice = new Values.ListValue();
+            twice.items().add(shared);
+            twice.items().add(shared);
+            shared = twice;
+        }
+        final Values.ListValue all = shared;
+
+        final Halt halt = assertThrows(Halt.class,
+                () -> JsonWriter.write(all, letters -> heap.fitsText(letters, 7)));
+
+        assertEquals(Halt.Reason.OUT_OF_MEMORY, halt.reason());
     }
 }

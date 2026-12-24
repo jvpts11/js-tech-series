@@ -12,6 +12,7 @@ import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.CableItem;
 import dev.jstech.core.cable.Wire;
 import dev.jstech.core.cable.WireFlow;
+import dev.jstech.core.grid.GridKind;
 import dev.jstech.core.jstechseries.energy.SharedEnergy;
 import dev.jstech.core.jstechseries.lines.SharedPipes;
 import dev.jstech.tests.JsTests;
@@ -97,6 +98,22 @@ public final class BasicPipesGameTests {
             helper.assertTrue(flow.perTick() > 0 && flow.level() > 0, "at a level its glass shows");
         }).thenWaitUntil(() -> helper.assertTrue(flow(helper, RUN.get(1)).isEmpty(),
                 "the output empty, the pipe shows nothing")).thenSucceed();
+    }
+
+    /**
+     * What a wrench goes by to say "Nothing flows" of a wire: only a line that routes what it carries traces it, a pipe
+     * or a line of items, never energy's, heat's or data's.
+     */
+    @GameTest(template = ARENA)
+    public static void grids_onlyThoseThatRouteTellAWiresFlow(final GameTestHelper helper) {
+        for (final GridKind told : List.of(GridKind.FLUID, GridKind.GAS, GridKind.SLURRY, GridKind.ITEM)) {
+            helper.assertTrue(told.policy().routesEnds(), told + " knows what crosses each of its wires");
+        }
+        for (final GridKind untold : List.of(GridKind.POWER, GridKind.HEAT, GridKind.DATA, GridKind.PERIPHERAL,
+                GridKind.MOTION, SharedEnergy.INSULATED_COPPER_CABLE.get().grid())) {
+            helper.assertFalse(untold.policy().routesEnds(), untold + " has no flow of a wire's own to tell");
+        }
+        helper.succeed();
     }
 
     @GameTest(template = ARENA, timeoutTicks = 400)

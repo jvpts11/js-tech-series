@@ -36,6 +36,7 @@ import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
@@ -153,7 +154,7 @@ public final class ComputerCaseClientTests {
                     "cpu_velocion_sprint_64_fx_55", List.of("ram_ddr_1024", "ram_ddr_1024"),
                     // The Audigy is a PCI card: past the board's x1 slot, in its first PCI one.
                     List.of("gpu_radiance_x800_xt", "", "sound_card_tone_blaster_audigy"), "psu_500b",
-                    List.of("disk_vaultis_link_ide_40g")),
+                    List.of("disk_vaultis_link_ide_40g", "disk_vaultis_link_ide_20g")),
             new Build("legacy-crafting", ComputingModule.LEGACY_CRAFTING_COMPUTER, "motherboard_atx_legacy_478",
                     "cpu_integra_pentix_4_2_4c", List.of("ram_ddr_256", "ram_ddr_256"),
                     List.of("gpu_radiance_9200_se", "crafting_card_t2"), "psu_350",
@@ -189,7 +190,7 @@ public final class ComputerCaseClientTests {
             new Build("advanced-neutral", ComputingModule.ADVANCED_PERSONAL_COMPUTER,
                     "motherboard_atx_advanced_1151", "cpu_integra_centro_c9_9900k",
                     List.of("ram_ddr4_16384", "ram_ddr4_16384"), List.of("gpu_vertex_gtx_1080_ti"), "psu_1000g",
-                    List.of("disk_ssd_8t")),
+                    List.of("disk_ssd_8t", "disk_hdd_24t")),
             new Build("advanced-high-performance", ComputingModule.ADVANCED_HIGH_PERFORMANCE_PERSONAL_COMPUTER,
                     "motherboard_atx_advanced_1700", "cpu_integra_centro_c9_13900k",
                     List.of("ram_ddr5_32768", "ram_ddr5_32768", "ram_ddr5_32768", "ram_ddr5_32768"),
@@ -231,6 +232,15 @@ public final class ComputerCaseClientTests {
                     "motherboard_eatx_exa_dual_9324", "cpu_integra_servo_w9_5990x",
                     Collections.nCopies(8, "ram_ddr5_98304"), List.of("gpu_radiance_rx_15900_xt"), "psu_2200t",
                     List.of("disk_nvme_16t"), "tower_cooler_advanced"));
+    /** What is in the bays of the builds above, by their names; the other builds' are empty. */
+    private static final Map<String, List<String>> BUILT_BAYS = Map.of(
+            "vintage-486", List.of("hot_swap_drive_bay"),
+            "legacy-939", List.of("internal_cd_drive", "hot_swap_drive_bay"),
+            "legacy-crafting", List.of("internal_cd_drive"),
+            "transition-775", List.of("internal_dvd_drive", "hot_swap_drive_bay"),
+            "standard-neutral", List.of("internal_dvd_drive"),
+            "standard-high-performance", List.of("hot_swap_drive_bay"),
+            "standard-workstation", List.of("internal_dvd_drive"));
 
     /** The ages, each its rows of cases from the floor up: in a row the three machines, in one case. */
     private static final List<Age> AGES = List.of(
@@ -326,9 +336,10 @@ public final class ComputerCaseClientTests {
      * model in its place, the board's parts on the board's seats, the supply, the disks and the case fans on the
      * case's, the cooler fitted on the processor (none on a cartridge that brings its own), a water cooler's radiator
      * under the roof of a case with two seats there and behind the front of one without, the fans of a lit case in its
-     * light; an Advanced case's hard disk is in the cage under its shroud, hidden like its supply. The last two
-     * machines hold parts of other ages: a supply made for the other end of the case is turned over and has no leads, a
-     * card and a disk of an older age sit where this case puts them.
+     * light. The disks stand in the trays of their cage, an Advanced case's behind the window in its supply's cover,
+     * and the drives in the bays' frame behind the front, each with its cables. The last two machines hold parts of
+     * other ages: a supply made for the other end of the case is turned over and has no leads, a card and a disk of an
+     * older age sit where this case puts them.
      */
     @ClientTest(timeoutTicks = 2400)
     public static void installedParts_eachDrawnInItsPlace(final ClientTestContext ctx) {
@@ -341,6 +352,11 @@ public final class ComputerCaseClientTests {
                 final AbstractSmallComputerBlockEntity computer =
                         world.blockEntity(at, AbstractSmallComputerBlockEntity.class);
                 BUILDS.get(i).install(computer);
+                final List<String> bays = BUILT_BAYS.getOrDefault(BUILDS.get(i).name(), List.of());
+                for (int bay = 0; bay < bays.size(); bay++) {
+                    computer.getHardware().setStackInSlot(computer.hardwareLayout().bayStart() + bay,
+                            Build.stack(bays.get(bay)));
+                }
                 computer.toggleSidePanel();
             }
         });
@@ -520,7 +536,10 @@ public final class ComputerCaseClientTests {
                     world.blockEntity(HOT_SWAP_AT, AbstractSmallComputerBlockEntity.class);
             final ComputerHardwareLayout layout = computer.hardwareLayout();
             build("legacy-939").install(computer);
-            computer.getHardware().setStackInSlot(layout.diskStart(), ItemStack.EMPTY);
+            // Every disk it was built with goes, so the bay's is its only one.
+            for (int disk = 0; disk < layout.diskCount(); disk++) {
+                computer.getHardware().setStackInSlot(layout.diskStart() + disk, ItemStack.EMPTY);
+            }
             computer.getHardware().setStackInSlot(layout.bayStart(), Build.stack("hot_swap_drive_bay"));
             computer.togglePower();
         });
@@ -557,7 +576,7 @@ public final class ComputerCaseClientTests {
                     final ItemStack out = ctx.serverPlayer().getInventory().getItem(0);
                     ctx.assertTrue(DriveVolumes.isDisk(out), "the disk is back in the hand; got " + out);
                     ctx.assertEquals(KEPT, (int) new LocalStore(List.of(out), () -> { }).count(cobblestone),
-                            "with the machine's items on it");
+                            "with the machine's items on it, " + out.getComponentsPatch());
                     ctx.assertEquals(0, (int) computer.localStore().count(cobblestone), "and the machine has none left");
                     ctx.assertTrue(computer.currentBuild() != null && computer.currentBuild().frontDisks().isEmpty(),
                             "and the disk has left the build");

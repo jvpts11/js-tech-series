@@ -12,6 +12,7 @@ import dev.jstech.computers.engine.nextgre.NextgreEngine;
 import dev.jstech.computers.engine.nextgre.NextgrePlanView;
 import dev.jstech.computers.engine.prophet.ProphetEngine;
 import dev.jstech.computers.engine.prophet.ProphetStates;
+import dev.jstech.computers.hardware.Overclock;
 import dev.jstech.computers.hardware.PsuCondition;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.host.IHostAddress;
@@ -53,10 +54,13 @@ import dev.jstech.computers.operation.payload.RemoteHostsPayload;
 import dev.jstech.computers.operation.payload.RequestFaceListingPayload;
 import dev.jstech.computers.operation.payload.RequestIsmsSchemaPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkMapPayload;
+import dev.jstech.computers.operation.payload.RequestStorageInsightsPayload;
 import dev.jstech.computers.operation.payload.RunIqlPayload;
+import dev.jstech.computers.operation.payload.StorageInsightsPayload;
 import dev.jstech.computers.operation.payload.TerminalSelectPayload;
 import dev.jstech.computers.operation.payload.ThisPcPayload;
 import dev.jstech.computers.operation.payload.UiEventPayload;
+import dev.jstech.computers.operation.payload.desktop.FramerPayload;
 import dev.jstech.computers.operation.payload.network.RemotePayload;
 import dev.jstech.computers.operation.payload.firmware.RescuePayloads;
 import dev.jstech.computers.operation.payload.portable.ContinuityPayload;
@@ -68,6 +72,8 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.rescue.RescueStick;
+import dev.jstech.computers.program.iql.IqlTable;
+import dev.jstech.computers.remote.RemoteLine;
 import dev.jstech.computers.storage.DiskHealth;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.trace.TraceEvent;
@@ -91,6 +97,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -200,6 +207,29 @@ public final class PayloadRoundTripGameTests {
         helper.succeed();
     }
 
+    /** The Storage Insights' answer with every type a network holds, past the few its chart shows, and its question. */
+    @GameTest(template = ARENA)
+    public static void storageInsights_everyTypeRoundTrips(final GameTestHelper helper) {
+        final List<NetworkItemEntry> all = new ArrayList<>();
+        BuiltInRegistries.ITEM.stream().filter(item -> item != Items.AIR).limit(400)
+                .forEach(item -> all.add(new NetworkItemEntry(StorageKey.of(item), all.size() + 1L)));
+        helper.assertTrue(all.size() > StorageInsightsPayload.MAX_TOP, "more types than the chart shows");
+        roundTrip(helper, StorageInsightsPayload.STREAM_CODEC, new StorageInsightsPayload(9_000L, all.size(), 1, all,
+                List.of(all.getFirst()), List.of(new NetworkItemEntry.StorageShare(Text.literal("srv-1"), 9_000L)),
+                List.of(DiskHealth.SOUND)));
+        roundTrip(helper, RequestStorageInsightsPayload.STREAM_CODEC, new RequestStorageInsightsPayload(
+                IHostAddress.of(HOST), IHostAddress.of(MONITOR), true));
+        helper.succeed();
+    }
+
+    /** Framer's configuration, with the programs its machine has for it to run. */
+    @GameTest(template = ARENA)
+    public static void framer_configurationRoundTrips(final GameTestHelper helper) {
+        roundTrip(helper, FramerPayload.STREAM_CODEC, new FramerPayload(IHostAddress.of(HOST), false, false,
+                List.of("jsc:notepad=frames_98"), List.of("jsc:notepad", "jsc:paint")));
+        helper.succeed();
+    }
+
     /** A remote session's traffic: starting in a window, the far monitor's lock, and the Remote tab both ways. */
     @GameTest(template = ARENA)
     public static void remote_sessionLockAndAccessRoundTrip(final GameTestHelper helper) {
@@ -211,10 +241,10 @@ public final class PayloadRoundTripGameTests {
                 List.of(new RemotePayload.Target("Mesa Works' office", "depot.mesa.net", "", true, false,
                         "555-0142"))));
         roundTrip(helper, RemotePayload.Started.STREAM_CODEC, new RemotePayload.Started(far, "Web server",
-                "srv-web.ores.com", 0, 1, near, true, "jsc:frames_10", "jsc:frames_10", 4096, 512,
+                "srv-web.ores.com", 0, RemoteLine.ETHERNET, near, true, "jsc:frames_10", "jsc:frames_10", 4096, 512,
                 HardwareEra.STANDARD));
         roundTrip(helper, RemotePayload.Started.STREAM_CODEC, new RemotePayload.Started(far, "", "srv-web.ores.com",
-                1, 3, near, false, "", "", 0, 0, null));
+                1, RemoteLine.TELEPHONE, near, false, "", "", 0, 0, null));
         roundTrip(helper, RemotePayload.Lock.STREAM_CODEC, new RemotePayload.Lock(far, true, "steve",
                 "Steve's desk PC", "pc-3ee932.ores.com", 9_680L));
         roundTrip(helper, RemotePayload.Lock.STREAM_CODEC, RemotePayload.Lock.free(far));
@@ -426,6 +456,7 @@ public final class PayloadRoundTripGameTests {
                 3200L, 860L, NextgrePlanView.DONE, Text.literal("plan 1 of 2 started"));
         roundTrip(helper, NextgreStudioPayload.STREAM_CODEC, new NextgreStudioPayload(6, true,
                 Text.literal("NextgreIQL 16"), Text.literal("jsc-net-1a2b"), Text.EMPTY, Optional.of(plan),
+                IqlTable.NONE,
                 List.of(new NextgreStudioPayload.HistoryRow(3, "EXPLAIN ANALYZE CRAFT 64 piston", 812L, 860L,
                         NextgrePlanView.DONE, 9000L, true)),
                 List.of(new NextgreEngine.RuleRow("nextgre:weigh_machines", Text.literal("Weigh machines"),
@@ -433,7 +464,11 @@ public final class PayloadRoundTripGameTests {
                 List.of(new NextgreEngine.StatRow(Text.literal("Servers"), Text.literal("2")))));
         roundTrip(helper, NextgreStudioPayload.STREAM_CODEC, new NextgreStudioPayload(7, false, Text.EMPTY,
                 Text.EMPTY, Text.literal("No compatible NextgreIQL was found on this network."), Optional.empty(),
-                List.of(), List.of(), List.of()));
+                IqlTable.NONE, List.of(), List.of(), List.of()));
+        roundTrip(helper, NextgreStudioPayload.STREAM_CODEC, new NextgreStudioPayload(8, true, Text.EMPTY,
+                Text.EMPTY, Text.literal("2 rows crossed"), Optional.empty(),
+                new IqlTable(List.of("step", "ran_on"), List.of(List.of(Text.literal("SCAN"), Text.literal("Vault")),
+                        List.of(Text.literal("SORT"), Text.EMPTY))), List.of(), List.of(), List.of()));
         helper.succeed();
     }
 
@@ -558,7 +593,7 @@ public final class PayloadRoundTripGameTests {
                 new FirmwareStatePayload.Machine(Text.literal("RENDER-01"), Text.literal("Integra Centro c7 4790K"),
                         4, 4000, "x86-64", 64, "x86-64-v3", Text.literal("MF ATX Standard Motherboard"), 16384, 2, 4,
                         Text.literal("Stratix Layer DDR3-8192"), Text.literal("Envya Vertex GTX 780 Ti"), 1, 2,
-                        Text.literal("Standard")),
+                        Text.literal("Standard"), 3072),
                 0, -1,
                 List.of(new FirmwareStatePayload.Entry(FirmwareStatePayload.KIND_DISK, 0L, "jsc:frames_11",
                                 Text.literal("Frames 11"), Text.literal("Vaultis Swift SSD 500 GB"), "500 GB",
@@ -571,6 +606,12 @@ public final class PayloadRoundTripGameTests {
                 FirmwareStatePayload.Machine.NONE, 0, -1, List.of(), FirmwareStatePayload.RaidInfo.ABSENT,
                 new FirmwareStatePayload.Psu(Text.literal("MF ServerPSU 3000P (Redundant)"),
                         new PsuSpec(3000, 94, false, 250, 2), new PsuCondition(1.1f, List.of(1f, 0.41f)))));
+        // A processor pushed over liquid nitrogen, with settings kept for another day.
+        roundTrip(helper, FirmwareStatePayload.STREAM_CODEC, new FirmwareStatePayload(IHostAddress.of(HOST), 4,
+                FirmwareStatePayload.Machine.NONE, 0, -1, List.of(), FirmwareStatePayload.RaidInfo.ABSENT, null,
+                new FirmwareStatePayload.Thermal(-118, 2, 3, 0), null,
+                new FirmwareStatePayload.Tuning(42, 275, true, 4700, 120, 640, false, true,
+                        Text.literal("Nitrogen Pot"), 1500, new Overclock(-10, -50), 3)));
         helper.succeed();
     }
 

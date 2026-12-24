@@ -247,6 +247,27 @@ public final class MachineMenuGameTests {
         helper.succeed();
     }
 
+    /** A number key over a slot holding more than a stack takes one stack of it, and nothing where the hand is full. */
+    @GameTest(template = ARENA)
+    public static void numberKey_takesNoMoreThanAStackOutOfARoomySlot(final GameTestHelper helper) {
+        final FakePlayer owner = player(helper, "key_owner");
+        final TestKitMachine.KitMachineBlockEntity machine = machine(helper, owner);
+        owner.getInventory().clearContent();
+        machine.getInventory().setStackInSlot(TestKitMachine.OUT, new ItemStack(Items.COBBLESTONE, 100));
+        final MachineMenu menu = new MachineMenu(0, owner.getInventory(), machine);
+        final int slot = machineSlot(menu, machine, TestKitMachine.OUT);
+        menu.clicked(slot, 1, ClickType.SWAP, owner);
+        helper.assertTrue(owner.getInventory().getItem(1).getCount() == 64, "a stack in the hotbar: "
+                + owner.getInventory().getItem(1));
+        helper.assertTrue(machine.getInventory().getStackInSlot(TestKitMachine.OUT).getCount() == 36,
+                "and the rest where it was: " + machine.getInventory().getStackInSlot(TestKitMachine.OUT));
+        machine.getInventory().setStackInSlot(TestKitMachine.OUT, new ItemStack(Items.COBBLESTONE, 100));
+        menu.clicked(slot, 1, ClickType.SWAP, owner);
+        helper.assertTrue(owner.getInventory().getItem(1).getCount() == 64 && machine.getInventory()
+                .getStackInSlot(TestKitMachine.OUT).getCount() == 100, "a full place in the hotbar takes nothing");
+        helper.succeed();
+    }
+
     /* The menu's slot of the machine's inventory slot {@code index}. */
     private static int machineSlot(final MachineMenu menu, final TestKitMachine.KitMachineBlockEntity machine,
                                    final int index) {

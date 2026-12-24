@@ -46,10 +46,10 @@ class InteracStateTest {
     void onTab_walksRoundAndStartsTheRowsAgain() {
         final InteracState last = InteracState.OPENING.picking(7).onTab(InteracState.TAB_STARRED);
 
-        assertEquals("Starred", last.tabName());
+        assertEquals("Starred", last.tabName().english());
         assertEquals(0, last.selected(), "another tab is other rows, so nothing is picked yet");
-        assertEquals("Network", last.onTab(InteracState.TABS.size()).tabName(), "and it walks round");
-        assertEquals("Starred", last.onTab(-1).tabName(), "the other way too");
+        assertEquals("Network", last.onTab(InteracState.TABS.size()).tabName().english(), "and it walks round");
+        assertEquals("Starred", last.onTab(-1).tabName().english(), "the other way too");
     }
 
     @Test

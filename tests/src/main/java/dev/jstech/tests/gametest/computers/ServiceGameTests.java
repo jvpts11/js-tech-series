@@ -28,9 +28,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * A program installed as a service (computers/docs/design/internet.md) starts with the system, is started again when it
- * falls and stays down when stopped: from a systemd unit on Linux, from an rc.d script switched on in rc.conf on
- * FreeBSD, through rcctl on OpenBSD, and from {@code sc create} on Frames; and the services come back with their
- * system.
+ * falls and stays down when stopped: from a systemd unit on Linux, from a script of OpenRC's on Gentoo, from an rc.d
+ * script switched on in rc.conf on FreeBSD, through rcctl on OpenBSD, and from {@code sc create} on Frames; and the
+ * services come back with their system.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -40,6 +40,7 @@ public final class ServiceGameTests {
     private static final int SETTLE = 10;
     private static final BlockPos WHERE = new BlockPos(2, 2, 2);
     private static final ResourceLocation UBUNTU = ResourceLocation.fromNamespaceAndPath("jsc", "ubuntu");
+    private static final ResourceLocation GENTOO = ResourceLocation.fromNamespaceAndPath("jsc", "gentoo");
     private static final ResourceLocation FREEBSD = ResourceLocation.fromNamespaceAndPath("jsc", "freebsd");
     private static final ResourceLocation OPENBSD = ResourceLocation.fromNamespaceAndPath("jsc", "openbsd");
     private static final ResourceLocation FRAMES_10 = ResourceLocation.fromNamespaceAndPath("jsc", "frames_10");
@@ -67,6 +68,13 @@ public final class ServiceGameTests {
 
             [Install]
             WantedBy=multi-user.target
+            """;
+    private static final String OPENRC_SCRIPT = """
+            #!/sbin/openrc-run
+            description="Blazar site: ores-status"
+            command="/srv/status.sgs"
+            supervisor="supervise-daemon"
+            respawn_delay=1
             """;
     private static final String RC_SCRIPT = """
             #!/bin/sh
@@ -101,15 +109,16 @@ public final class ServiceGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(active(pc, "ores-status"),
                         "the unit starts as the system comes up; it stands " + state(pc, "ores-status")))
+                // Active is as soon as its process is there: the program opens its port once it has run that far.
+                .thenWaitUntil(() -> helper.assertTrue(ServiceRunner.report(pc, "ores-status").ports().contains(8080),
+                        "its process listens on its port; got "
+                                + ServiceRunner.report(pc, "ores-status").ports()))
                 .thenExecute(() -> {
-                    final ServiceReport report = ServiceRunner.report(pc, "ores-status");
-                    first[0] = report.run().pid();
+                    first[0] = ServiceRunner.report(pc, "ores-status").run().pid();
                     final String status = new TerminalAt(pc, helper.getLevel()).type("systemctl status ores-status");
                     helper.assertTrue(status.contains("active (running)") && status.contains("Main PID: " + first[0])
                                     && status.contains("Started Blazar site: ores-status."),
                             "status shows it running, its process and its journal; got " + status);
-                    helper.assertTrue(report.ports().contains(8080), "its process listens on its port; got "
-                            + report.ports());
                     // It falls: its process is killed under it at once, as kill -9 or an error would end it.
                     pc.programs().stop(first[0], false);
                 })
@@ -125,6 +134,77 @@ public final class ServiceGameTests {
                     final String active = new TerminalAt(pc, helper.getLevel()).type("systemctl is-active ores-status");
                     helper.assertTrue(active.strip().equals("inactive"), "stopped, it stays down; got " + active);
                 })
+                .thenSucceed();
+    }
+
+    /** Gentoo's init is OpenRC: its services are scripts of /etc/init.d, and it has no systemctl to run them by. */
+    @GameTest(template = ARENA, timeoutTicks = 1600)
+    public static void gentoo_openRcScriptIsAddedStartedAndWatched(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper)
+                .placeRunningPersonalComputer(WHERE, GENTOO);
+        final int[] first = new int[1];
+        helper.startSequence()
+                .thenExecuteAfter(1, () -> {
+                    final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
+                    helper.assertTrue(cli.writeFile("/srv/status.sgs", PROGRAM).ok(), "the program is written");
+                    helper.assertTrue(cli.writeFile("/etc/init.d/ores-status", OPENRC_SCRIPT).ok(), "and its script");
+                    final TerminalAt term = new TerminalAt(pc, helper.getLevel());
+                    helper.assertTrue(term.type("systemctl status ores-status").contains("not found"),
+                            "there is no systemctl; got " + term.type("systemctl status ores-status"));
+                    helper.assertTrue(term.type("rc-service nosuch start").contains("does not exist"),
+                            "a service there is not is said to be");
+                    helper.assertTrue(term.type("rc-service ores-status status").contains("stopped"),
+                            "it is not running yet; got " + term.type("rc-service ores-status status"));
+                    final String added = term.type("rc-update add ores-status default");
+                    helper.assertTrue(added.contains("ores-status added to runlevel default"),
+                            "rc-update has it start with the system; got " + added);
+                    helper.assertTrue(term.type("rc-update").contains("ores-status"), "and lists it there");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(active(pc, "ores-status"),
+                        "it starts as the system comes up; it stands " + state(pc, "ores-status")))
+                .thenExecute(() -> {
+                    first[0] = ServiceRunner.report(pc, "ores-status").run().pid();
+                    final TerminalAt term = new TerminalAt(pc, helper.getLevel());
+                    helper.assertTrue(term.type("rc-service ores-status status").contains("started"), "it says so");
+                    final String all = term.type("rc-status");
+                    helper.assertTrue(all.contains("ores-status") && all.contains("started"),
+                            "and so does rc-status; got " + all);
+                    // It falls: its process is killed under it at once, as kill -9 or an error would end it.
+                    pc.programs().stop(first[0], false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(active(pc, "ores-status")
+                                && ServiceRunner.report(pc, "ores-status").run().pid() != first[0],
+                        "its supervisor starts it again; it stands " + state(pc, "ores-status")))
+                .thenExecute(() -> {
+                    final TerminalAt term = new TerminalAt(pc, helper.getLevel());
+                    final String stopped = term.type("rc-service ores-status stop");
+                    helper.assertTrue(stopped.contains("Stopping ores-status"), "it is stopped; got " + stopped);
+                    final String gone = term.type("rc-update del ores-status default");
+                    helper.assertTrue(gone.contains("removed from runlevel default"), "and taken out; got " + gone);
+                })
+                .thenExecuteAfter(SETTLE * 4, () -> helper.assertFalse(active(pc, "ores-status"),
+                        "stopped, it stays down; it stands " + state(pc, "ores-status")))
+                .thenSucceed();
+    }
+
+    /**
+     * A world saved while Gentoo took systemd units keeps the services it has: a unit written there then is still read,
+     * and goes by OpenRC's own commands now.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 1600)
+    public static void gentoo_aUnitOfAnOlderWorldGoesOnAsAService(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper)
+                .placeRunningPersonalComputer(WHERE, GENTOO);
+        helper.startSequence()
+                .thenExecuteAfter(1, () -> {
+                    final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
+                    helper.assertTrue(cli.writeFile("/srv/status.sgs", PROGRAM).ok()
+                            && cli.writeFile("/etc/systemd/system/ores-status.service", UNIT).ok(), "as it was left");
+                    final String started = new TerminalAt(pc, helper.getLevel()).type("rc-service ores-status start");
+                    helper.assertTrue(started.contains("Starting ores-status"), "it starts; got " + started);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(active(pc, "ores-status"),
+                        "and runs; it stands " + state(pc, "ores-status")))
                 .thenSucceed();
     }
 

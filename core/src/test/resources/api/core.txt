@@ -68,6 +68,7 @@ stable 113
 3 dev.jstech.core.api.client.ISkin  abstract void statusBar(GuiGraphics, int, int, int, int)
 3 dev.jstech.core.api.client.ISkin  abstract void tab(GuiGraphics, Font, int, int, int, int, String, boolean)
 3 dev.jstech.core.api.client.ISkin  abstract void windowFrame(GuiGraphics, int, int, int, int)
+125 dev.jstech.core.api.client.ISkin  default int buttonText(boolean)
 8 dev.jstech.core.api.client.ISkin  default int chartLine()
 8 dev.jstech.core.api.client.ISkin  default int energyColour()
 9 dev.jstech.core.api.client.ISkin  default int fieldText()
@@ -150,6 +151,7 @@ stable 113
 10 dev.jstech.core.audio.Audio  static boolean cue(ServerLevel, BlockPos, SoundCue, SoundContext)
 10 dev.jstech.core.audio.Audio  static boolean cue(ServerLevel, double, double, double, SoundCue, SoundContext, float, float)
 10 dev.jstech.core.audio.Audio  static boolean cue(ServerLevel, double, double, double, SoundCue, SoundContext, float, float, StereoSide, FrequencyResponse)
+125 dev.jstech.core.audio.Audio  static int chord(ServerLevel, IAudioHost, SoundKey, List<List<Tone>>, String)
 10 dev.jstech.core.audio.Audio  static int cue(ServerLevel, IAudioHost, SoundCue)
 10 dev.jstech.core.audio.Audio  static int tones(ServerLevel, IAudioHost, SoundKey, List<Tone>)
 10 dev.jstech.core.audio.Audio  static int tones(ServerLevel, IAudioHost, SoundKey, List<Tone>, String)
@@ -250,6 +252,11 @@ stable 113
 10 dev.jstech.core.audio.AudioTexts  static final TextKey SHOW_SOUND_DEBUG
 10 dev.jstech.core.audio.AudioTexts  static final TextKey TURNED_OFF
 10 dev.jstech.core.audio.AudioTexts  static final TextKey TURN_OFF_LAST_SOUND
+125 dev.jstech.core.audio.ChordSoundPayload  type record(ResourceLocation sound, double x, double y, double z, List<List<Tone>> parts, String voice) implements CustomPacketPayload
+125 dev.jstech.core.audio.ChordSoundPayload  CustomPacketPayload.Type<ChordSoundPayload> type()
+125 dev.jstech.core.audio.ChordSoundPayload  static final CustomPacketPayload.Type<ChordSoundPayload> TYPE
+125 dev.jstech.core.audio.ChordSoundPayload  static final StreamCodec<RegistryFriendlyByteBuf, ChordSoundPayload> STREAM_CODEC
+125 dev.jstech.core.audio.ChordSoundPayload  static final int MAX_PARTS
 10 dev.jstech.core.audio.CueSoundPayload  type record(ResourceLocation cue, boolean onScreen, double x, double y, double z, SoundContext context, float volume, float pitch, StereoSide side, FrequencyResponse response) implements CustomPacketPayload
 10 dev.jstech.core.audio.CueSoundPayload  CustomPacketPayload.Type<CueSoundPayload> type()
 10 dev.jstech.core.audio.CueSoundPayload  new(ResourceLocation, boolean, double, double, double, SoundContext, float, float)
@@ -434,6 +441,11 @@ stable 113
 10 dev.jstech.core.audio.pcm.IPcmSource  abstract PcmFormat format()
 10 dev.jstech.core.audio.pcm.IPcmSource  abstract int read(short[], int, int)
 10 dev.jstech.core.audio.pcm.IPcmSource  default void close()
+125 dev.jstech.core.audio.pcm.MixSource  type final class implements IPcmSource
+125 dev.jstech.core.audio.pcm.MixSource  PcmFormat format()
+125 dev.jstech.core.audio.pcm.MixSource  int read(short[], int, int)
+125 dev.jstech.core.audio.pcm.MixSource  new(List<? extends IPcmSource>)
+125 dev.jstech.core.audio.pcm.MixSource  void close()
 10 dev.jstech.core.audio.pcm.PcmFormat  type record(int sampleRate, int channels)
 10 dev.jstech.core.audio.pcm.PcmFormat  static final PcmFormat SYNTH
 10 dev.jstech.core.audio.pcm.PcmSkip  type final class implements IPcmSource
@@ -538,6 +550,7 @@ stable 113
 10 dev.jstech.core.blockentity.BlockEntityFields  LongField longInteger(String, long)
 10 dev.jstech.core.blockentity.BlockEntityFields  PartField part(String, IFieldPart)
 10 dev.jstech.core.blockentity.BlockEntityFields  SaveLayout layout()
+125 dev.jstech.core.blockentity.BlockEntityFields  boolean goesWhole()
 110 dev.jstech.core.blockentity.BlockEntityFields  static BlockEntityFields of(BlockEntity)
 110 dev.jstech.core.blockentity.BlockEntityFields  void attached(Level)
 10 dev.jstech.core.blockentity.BlockEntityFields  void broken(Level, BlockPos)
@@ -641,6 +654,7 @@ stable 113
 10 dev.jstech.core.blockentity.FieldItemHandler  FieldItemHandler slotLimit(int)
 10 dev.jstech.core.blockentity.FieldItemHandler  FieldItemHandler stackLimit(ToIntBiFunction<Integer, ItemStack>)
 10 dev.jstech.core.blockentity.FieldItemHandler  FieldItemHandler toClient()
+125 dev.jstech.core.blockentity.FieldItemHandler  FieldItemHandler toClient(UnaryOperator<ItemStack>)
 10 dev.jstech.core.blockentity.FieldItemHandler  ItemStack extractItem(int, int, boolean)
 10 dev.jstech.core.blockentity.FieldItemHandler  boolean isItemValid(int, ItemStack)
 10 dev.jstech.core.blockentity.FieldItemHandler  int getSlotLimit(int)
@@ -1511,6 +1525,7 @@ stable 113
 10 dev.jstech.core.client.gui.component.CommandLine  boolean takesTyping()
 10 dev.jstech.core.client.gui.component.CommandLine  int caret()
 10 dev.jstech.core.client.gui.component.CommandLine  new(int, Consumer<String>)
+125 dev.jstech.core.client.gui.component.CommandLine  void put(String, int)
 10 dev.jstech.core.client.gui.component.CommandLine  void render(GuiGraphics, UiContext)
 10 dev.jstech.core.client.gui.component.ContextMenu  type final class extends UiComponent
 10 dev.jstech.core.client.gui.component.ContextMenu  ContextMenu openSubmenu()
@@ -2396,6 +2411,7 @@ stable 113
 10 dev.jstech.core.client.gui.style.StyleSkin  Style style()
 10 dev.jstech.core.client.gui.style.StyleSkin  boolean onMenu()
 10 dev.jstech.core.client.gui.style.StyleSkin  int accent()
+125 dev.jstech.core.client.gui.style.StyleSkin  int buttonText(boolean)
 10 dev.jstech.core.client.gui.style.StyleSkin  int chartLine()
 10 dev.jstech.core.client.gui.style.StyleSkin  int colour(StyleRole)
 10 dev.jstech.core.client.gui.style.StyleSkin  int dim()
@@ -3595,6 +3611,7 @@ stable 113
 10 dev.jstech.core.datagen.ContentData  ContentData alsoNaming(Consumer<BiConsumer<String, String>>)
 10 dev.jstech.core.datagen.ContentData  ContentData client(DataProvider)
 10 dev.jstech.core.datagen.ContentData  ContentData server(DataProvider)
+125 dev.jstech.core.datagen.ContentData  ContentData staysPut()
 10 dev.jstech.core.datagen.ContentData  ExistingFileHelper existingFiles()
 10 dev.jstech.core.datagen.ContentData  PackOutput output()
 10 dev.jstech.core.datagen.ContentData  static ContentData gather(GatherDataEvent, ModContent)
@@ -5935,7 +5952,9 @@ stable 113
 10 dev.jstech.core.guide.GuideHistory  void left(int)
 10 dev.jstech.core.guide.GuideHooks  type final class
 10 dev.jstech.core.guide.GuideHooks  static void open(String, String)
+125 dev.jstech.core.guide.GuideHooks  static void openCopy(String, UUID, BlockPos)
 10 dev.jstech.core.guide.GuideHooks  static void openOnLectern(String, BlockPos)
+125 dev.jstech.core.guide.GuideHooks  static void useCopyOpener(IManualCopyOpener)
 10 dev.jstech.core.guide.GuideHooks  static void useLecternOpener(BiConsumer<String, BlockPos>)
 10 dev.jstech.core.guide.GuideHooks  static void useOpener(BiConsumer<String, String>)
 10 dev.jstech.core.guide.GuideIds  type final class
@@ -6260,6 +6279,7 @@ stable 113
 10 dev.jstech.core.guide.GuideTexts  static final TextKey SCENE_FEWER
 10 dev.jstech.core.guide.GuideTexts  static final TextKey SCENE_FORWARD
 10 dev.jstech.core.guide.GuideTexts  static final TextKey SCENE_HINT
+125 dev.jstech.core.guide.GuideTexts  static final TextKey SCENE_HINT_SHORT
 10 dev.jstech.core.guide.GuideTexts  static final TextKey SCENE_IN_WORLD
 10 dev.jstech.core.guide.GuideTexts  static final TextKey SCENE_IN_WORLD_TIP
 10 dev.jstech.core.guide.GuideTexts  static final TextKey SCENE_LAYER
@@ -6325,6 +6345,8 @@ stable 113
 10 dev.jstech.core.guide.IGuideText  default String said(Text)
 10 dev.jstech.core.guide.IGuideText  default String titleOf(String)
 10 dev.jstech.core.guide.IGuideText  default String valueText(GuideBlock.GuideValue)
+125 dev.jstech.core.guide.IManualCopyOpener  type interface
+125 dev.jstech.core.guide.IManualCopyOpener  abstract void open(String, UUID, BlockPos)
 10 dev.jstech.core.guide.IRecipeWords  type interface
 10 dev.jstech.core.guide.IRecipeWords  abstract List<RecipeWords> of(String, String)
 10 dev.jstech.core.guide.IRecipeWords  static final IRecipeWords NONE
@@ -6337,11 +6359,17 @@ stable 113
 10 dev.jstech.core.guide.LecternTakePayload  Type<? extends CustomPacketPayload> type()
 10 dev.jstech.core.guide.LecternTakePayload  static final StreamCodec<RegistryFriendlyByteBuf, LecternTakePayload> STREAM_CODEC
 10 dev.jstech.core.guide.LecternTakePayload  static final Type<LecternTakePayload> TYPE
+125 dev.jstech.core.guide.ManualCopies  type final class
+125 dev.jstech.core.guide.ManualCopies  static Optional<UUID> of(ItemStack)
+125 dev.jstech.core.guide.ManualCopies  static UUID number(ItemStack)
+125 dev.jstech.core.guide.ManualCopies  static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> COPY
+125 dev.jstech.core.guide.ManualCopies  static void declare()
 10 dev.jstech.core.guide.ManualItem  type class extends Item
 10 dev.jstech.core.guide.ManualItem  InteractionResultHolder<ItemStack> use(Level, Player, InteractionHand)
 10 dev.jstech.core.guide.ManualItem  String manual()
 10 dev.jstech.core.guide.ManualItem  new(Properties, String)
 114 dev.jstech.core.guide.ManualItem  static ManualItem of(Properties, String)
+125 dev.jstech.core.guide.ManualItem  void inventoryTick(ItemStack, Level, Entity, int, boolean)
 10 dev.jstech.core.guide.ManualLecterns  type final class
 10 dev.jstech.core.guide.ManualLecterns  static boolean takeOff(ServerPlayer, ServerLevel, BlockPos)
 10 dev.jstech.core.guide.ManualLecterns  static void listen(IEventBus)
@@ -6533,6 +6561,7 @@ stable 113
 10 dev.jstech.core.guide.SceneProjection  double scale()
 10 dev.jstech.core.guide.SceneProjection  double[] middle()
 10 dev.jstech.core.guide.SceneProjection  new(GuideBlock.Scene, GuideBlock.SceneView, int, int)
+125 dev.jstech.core.guide.SceneProjection  static SceneProjection onPage(GuideBlock.Scene, GuideBlock.SceneView, int, int, double)
 10 dev.jstech.core.guide.SceneProjection.Bounds  type record(double left, double top, double right, double bottom)
 10 dev.jstech.core.guide.SceneProjection.Point  type record(double x, double y, double depth)
 10 dev.jstech.core.guide.TearPayload  type record(TornSheets.Sheet sheet) implements CustomPacketPayload
@@ -7095,6 +7124,7 @@ stable 113
 10 dev.jstech.core.item.SwitchedShapedRecipe  static final MapCodec<SwitchedShapedRecipe> CODEC
 10 dev.jstech.core.item.SwitchedShapedRecipe  static final StreamCodec<RegistryFriendlyByteBuf, SwitchedShapedRecipe> STREAM_CODEC
 10 dev.jstech.core.item.SwitchedShapedRecipe  static void declare()
+125 dev.jstech.core.jstechseries.network.ClusterNode  type record(NodeUuid nodeUuid, NetworkUuid networkUuid, long rackPos, int slot)
 12 dev.jstech.core.jstechseries.network.ConnectivityIndex  type final class
 12 dev.jstech.core.jstechseries.network.ConnectivityIndex  Grid grid()
 12 dev.jstech.core.jstechseries.network.ConnectivityIndex  IPlacementResult onCablePlaced(long, Set<Long>)
@@ -7243,6 +7273,7 @@ stable 113
 12 dev.jstech.core.jstechseries.network.NetworkMembership  Optional<NetworkUuid> network()
 12 dev.jstech.core.jstechseries.network.NetworkSystem  type final class
 12 dev.jstech.core.jstechseries.network.NetworkSystem  ConnectivityIndex connectivity()
+125 dev.jstech.core.jstechseries.network.NetworkSystem  List<ClusterNode> clusterNodesOf(NetworkUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  List<CraftingComputerNode> craftingComputersOf(NetworkUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  List<MemberNode> membersCarryingOut(NetworkUuid, String)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  List<MemberNode> membersOf(NetworkUuid)
@@ -7252,6 +7283,7 @@ stable 113
 12 dev.jstech.core.jstechseries.network.NetworkSystem  List<ServerRouterElement> routersOf(NetworkUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  List<SubframeNode> subframesOf(NetworkUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  List<SupercomputerNode> supercomputersOf(NetworkUuid)
+125 dev.jstech.core.jstechseries.network.NetworkSystem  Optional<ClusterNode> clusterNode(NodeUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  Optional<Long> mainframePositionOf(NetworkUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  Optional<MainframeNode> mainframeOf(NetworkUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  Optional<MemberNode> memberAt(long)
@@ -7265,6 +7297,7 @@ stable 113
 12 dev.jstech.core.jstechseries.network.NetworkSystem  static NetworkSystem get(ServerLevel)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  void clear()
 12 dev.jstech.core.jstechseries.network.NetworkSystem  void recordMainframePosition(NetworkUuid, long)
+125 dev.jstech.core.jstechseries.network.NetworkSystem  void registerClusterNode(ClusterNode)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  void registerCraftingComputer(CraftingComputerNode)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  void registerMainframe(MainframeNode)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  void registerMember(MemberNode)
@@ -7274,6 +7307,7 @@ stable 113
 12 dev.jstech.core.jstechseries.network.NetworkSystem  void registerServer(ServerNode, long, int)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  void registerSubframe(SubframeNode)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  void registerSupercomputer(SupercomputerNode)
+125 dev.jstech.core.jstechseries.network.NetworkSystem  void unregisterClusterNode(NetworkUuid, NodeUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  void unregisterCraftingComputer(NetworkUuid, NodeUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  void unregisterMainframe(NetworkUuid, NodeUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  void unregisterMemberAt(long)
@@ -8817,6 +8851,7 @@ stable 113
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  MatterTanks matter()
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  Optional<ResourceLocation> chosenRecipe()
 100 dev.jstech.core.machine.ProcessingMachineBlockEntity  Optional<Text> inletNote()
+125 dev.jstech.core.machine.ProcessingMachineBlockEntity  Optional<Text> tankName(ResourceLocation, boolean)
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  ProcessingInput input()
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  ProcessingInput input(int)
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  SlotLocks locks()
@@ -8845,6 +8880,7 @@ stable 113
 12 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected UpgradeEffect combineUpgrades(List<UpgradeEffect.Counted>)
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected UpgradeEffect effect()
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected abstract Optional<Processing> process(Level, ProcessingInput)
+125 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected boolean goesIn(int, ItemStack)
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected double inputShare()
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected double outputShare()
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected double pressure()
@@ -12280,6 +12316,7 @@ stable 113
 10 dev.jstech.core.multipart.IFacePart  default void save(CompoundTag, HolderLookup.Provider)
 10 dev.jstech.core.multipart.IFacePart  default void serverTick()
 10 dev.jstech.core.multipart.IFacePart  default void turned(int)
+125 dev.jstech.core.multipart.IFacePart  default void unloaded(ServerLevel)
 10 dev.jstech.core.multipart.IPartHost  type interface
 10 dev.jstech.core.multipart.IPartHost  abstract BlockPos partPos()
 10 dev.jstech.core.multipart.IPartHost  abstract Level partLevel()
@@ -12563,6 +12600,7 @@ stable 113
 10 dev.jstech.core.multipart.SpaceParts  void save(CompoundTag, HolderLookup.Provider)
 10 dev.jstech.core.multipart.SpaceParts  void setSmall(Direction, BlockState, long)
 10 dev.jstech.core.multipart.SpaceParts  void tick()
+125 dev.jstech.core.multipart.SpaceParts  void unloaded(ServerLevel)
 10 dev.jstech.core.multipart.SpaceParts  void writeClient(CompoundTag, HolderLookup.Provider)
 10 dev.jstech.core.multipart.SpaceParts.Hit  type record(int slot, VoxelShape outline, double distance, BlockHitResult hit)
 10 dev.jstech.core.multipart.SpacePlacement  type final class
@@ -12743,14 +12781,40 @@ stable 113
 10 dev.jstech.core.persistence.CoreChunkData  int size()
 10 dev.jstech.core.persistence.CoreChunkData  static CoreChunkData empty()
 10 dev.jstech.core.persistence.CoreChunkData  static CoreChunkData of(Set<NetworkUuid>)
+125 dev.jstech.core.persistence.HeldIdentities  type final class<B extends BlockEntity & IIdentityHolder>
+125 dev.jstech.core.persistence.HeldIdentities  new(B)
+125 dev.jstech.core.persistence.HeldIdentities  void changed()
+125 dev.jstech.core.persistence.HeldIdentities  void removed()
+125 dev.jstech.core.persistence.HeldIdentities  void tick(ServerLevel)
+125 dev.jstech.core.persistence.HeldIdentities  void unloading()
+125 dev.jstech.core.persistence.IIdentified  type interface
+125 dev.jstech.core.persistence.IIdentified  abstract List<Identity> identities()
+125 dev.jstech.core.persistence.IIdentified  abstract void becomeItsOwn()
+125 dev.jstech.core.persistence.IIdentityHolder  type interface
+125 dev.jstech.core.persistence.IIdentityHolder  abstract Map<Integer, IIdentified> identified()
 10 dev.jstech.core.persistence.ISaveUpgrade  type interface
 10 dev.jstech.core.persistence.ISaveUpgrade  abstract Tag upgrade(Tag)
 10 dev.jstech.core.persistence.ISaveUpgrade  static ISaveUpgrade compound(UnaryOperator<CompoundTag>)
 10 dev.jstech.core.persistence.ISaveUpgrade  static ISaveUpgrade remove(String)
 10 dev.jstech.core.persistence.ISaveUpgrade  static ISaveUpgrade rename(String, String)
+125 dev.jstech.core.persistence.Identity  type record(ResourceLocation kind, UUID id)
+125 dev.jstech.core.persistence.IdentityLedger  type final class extends SavedData
+125 dev.jstech.core.persistence.IdentityLedger  CompoundTag save(CompoundTag, HolderLookup.Provider)
+125 dev.jstech.core.persistence.IdentityLedger  Holder holderOf(Identity)
+125 dev.jstech.core.persistence.IdentityLedger  Set<GlobalPos> blocksHolding(ResourceLocation)
+125 dev.jstech.core.persistence.IdentityLedger  int size()
+125 dev.jstech.core.persistence.IdentityLedger  new()
+125 dev.jstech.core.persistence.IdentityLedger  static IdentityLedger get(MinecraftServer)
+125 dev.jstech.core.persistence.IdentityLedger  static SavedData.Factory<IdentityLedger> factory()
+125 dev.jstech.core.persistence.IdentityLedger  static final SaveLayout LAYOUT
+125 dev.jstech.core.persistence.IdentityLedger  static final String DATA_NAME
+125 dev.jstech.core.persistence.IdentityLedger  void hold(Identity, Holder)
+125 dev.jstech.core.persistence.IdentityLedger  void letGo(Identity, GlobalPos)
+125 dev.jstech.core.persistence.IdentityLedger.Holder  type record(GlobalPos block, int place)
 118 dev.jstech.core.persistence.NetworkNameKey  type final class
 118 dev.jstech.core.persistence.NetworkNameKey  static String of(String)
 108 dev.jstech.core.persistence.NetworkNames  type final class
+125 dev.jstech.core.persistence.NetworkNames  static Map<NetworkUuid, String> tellApart(MinecraftServer)
 118 dev.jstech.core.persistence.NetworkNames  static Naming name(MinecraftServer, NetworkUuid, String)
 118 dev.jstech.core.persistence.NetworkNames  static Optional<NetworkUuid> holder(MinecraftServer, String)
 108 dev.jstech.core.persistence.NetworkNames  static Optional<String> of(MinecraftServer, NetworkUuid)
@@ -12763,6 +12827,7 @@ stable 113
 10 dev.jstech.core.persistence.NetworkRegistry  type final class
 10 dev.jstech.core.persistence.NetworkRegistry  static NetworkRegistryState of(ServerLevel)
 10 dev.jstech.core.persistence.NetworkRegistry  static NetworkUuidState networkState(ServerLevel, NetworkUuid)
+125 dev.jstech.core.persistence.NetworkRegistry  static boolean isRun(MinecraftServer, NetworkUuid)
 10 dev.jstech.core.persistence.NetworkRegistry  static final DimensionState<NetworkRegistryState> NETWORKS
 10 dev.jstech.core.persistence.NetworkRegistry  static void addNetwork(ServerLevel, NetworkUuid)
 10 dev.jstech.core.persistence.NetworkRegistry  static void removeNetwork(ServerLevel, NetworkUuid)
@@ -13839,6 +13904,8 @@ stable 113
 12 dev.jstech.core.worldgen.vein.Deposits  static Set<ResourceLocation> superseded()
 53 dev.jstech.core.worldgen.vein.Deposits  static boolean laid(ResourceLocation)
 10 dev.jstech.core.worldgen.vein.Deposits  static final DataRegistry<DepositType> FILES
+125 dev.jstech.core.worldgen.vein.Deposits  static int drawOf(ResourceLocation)
+125 dev.jstech.core.worldgen.vein.Deposits  static void drawLater(ResourceLocation, int)
 53 dev.jstech.core.worldgen.vein.Deposits  static void layWhile(ResourceLocation, BooleanSupplier)
 10 dev.jstech.core.worldgen.vein.Deposits  static void register()
 12 dev.jstech.core.worldgen.vein.Deposits  static void supersede(ResourceLocation)
@@ -13903,6 +13970,7 @@ stable 113
 10 dev.jstech.core.worldgen.vein.VeinField  Vein in(long, int, int)
 10 dev.jstech.core.worldgen.vein.VeinField  int zone()
 10 dev.jstech.core.worldgen.vein.VeinField  new(List<Kind>)
+125 dev.jstech.core.worldgen.vein.VeinField  new(List<Kind>, List<Integer>)
 10 dev.jstech.core.worldgen.vein.VeinField  new(List<Kind>, int, long)
 10 dev.jstech.core.worldgen.vein.VeinField  static final int ZONE
 10 dev.jstech.core.worldgen.vein.VeinField.Kind  type record(double frequency, int minY, int maxY, double radius, double thickness)

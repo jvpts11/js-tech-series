@@ -113,6 +113,18 @@ public final class StartScreenClientTests {
         pictured(ctx, exa(), "droidix", "", 45);
     }
 
+    /** ChromoOS's mark on a white glass, its name, and the sign-in over the Standard's wallpaper. */
+    @ClientTest(timeoutTicks = 3600)
+    public static void chromoOs_showsItsMarkAndSignsIn(final ClientTestContext ctx) {
+        pictured(ctx, of(EraKit.STANDARD), "chromo_os", "", 10, 40, 80);
+    }
+
+    /** The same on an Exa machine, where the glass and the card are dark. */
+    @ClientTest(timeoutTicks = 3600)
+    public static void chromoOs_isDarkOnTheExa(final ClientTestContext ctx) {
+        pictured(ctx, exa(), "chromo_os", "", 40, 80);
+    }
+
     @ClientTest(timeoutTicks = 3600)
     public static void frames12_lightsItsPanesAndSignsIn(final ClientTestContext ctx) {
         pictured(ctx, exa(), "frames_12", "", 40, 85);
@@ -151,6 +163,12 @@ public final class StartScreenClientTests {
     @ClientTest(timeoutTicks = 3600)
     public static void droidix_saysItIsShuttingDown(final ClientTestContext ctx) {
         closed(ctx, exa(), "droidix");
+    }
+
+    /** Closed, ChromoOS says it is shutting down under its mark. */
+    @ClientTest(timeoutTicks = 3600)
+    public static void chromoOs_saysItIsShuttingDown(final ClientTestContext ctx) {
+        closed(ctx, of(EraKit.STANDARD), "chromo_os");
     }
 
     /* Photographs that system most of the way through closing, once it has come up and been told to shut down. */

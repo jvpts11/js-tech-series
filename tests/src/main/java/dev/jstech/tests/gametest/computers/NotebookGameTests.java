@@ -47,6 +47,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -230,8 +231,9 @@ public final class NotebookGameTests {
         helper.succeed();
     }
 
+    /** Its item destroyed, a notebook is let go; a copy of that item that turns up after is that notebook still. */
     @GameTest(template = ARENA)
-    public static void notebook_destroyedLyingInTheWorld_isLetGo(final GameTestHelper helper) {
+    public static void notebook_destroyedLyingInTheWorld_isKeptForACopyOfItsItem(final GameTestHelper helper) {
         final NotebookBlockEntity first = place(helper, SEATED, ItemStack.EMPTY);
         first.setLidOpen(false);
         helper.getLevel().destroyBlock(helper.absolutePos(DESK), true);
@@ -240,14 +242,18 @@ public final class NotebookGameTests {
                 .filter(entity -> entity.getItem().has(ComputingComponents.NOTEBOOK_ID.get())).findFirst()
                 .orElseThrow(() -> new IllegalStateException("the notebook gave nothing back"));
         final ItemStack copy = lying.getItem().copy();
-        // Burnt, blown up or fallen out of the world: the notebook is gone, and its machine with it.
+        // Burnt, blown up or fallen out of the world: the notebook is gone, and its machine is kept no longer.
         lying.kill();
+        final NotebookId id = Objects.requireNonNull(first.notebookId());
+        helper.assertTrue(NotebookSaves.get(helper.getLevel().getServer()).take(id.value()) == null,
+                "its machine is let go");
         final NotebookBlockEntity again = place(helper, SEATED, copy);
-        helper.assertTrue(again.lidOpen(), "a copy of its item is a notebook as it comes from the factory");
+        helper.assertTrue(id.equals(again.notebookId()) && !again.lidOpen(),
+                "the copy of its item, the only one left, is the notebook as it was, its lid closed");
         helper.succeed();
     }
 
-    /** Burned where it lay, a notebook is gone, and its machine is let go rather than kept in the save forever. */
+    /** Burned where it lay, a notebook is gone, and its machine is let go rather than kept among those at rest. */
     @GameTest(template = ARENA)
     public static void notebook_burnedLyingInTheWorld_isLetGo(final GameTestHelper helper) {
         final NotebookBlockEntity first = place(helper, SEATED, ItemStack.EMPTY);
@@ -297,6 +303,33 @@ public final class NotebookGameTests {
         helper.assertFalse(id.equals(second.notebookId()), "the copy gets an identity of its own");
         helper.assertTrue(NotebookMachines.find(helper.getLevel(), id) == first, "and the first keeps its own");
         helper.succeed();
+    }
+
+    /** Copied with its desk, as a clone command and a structure copy it, it is another notebook, asleep or not. */
+    @GameTest(template = ARENA)
+    public static void notebook_copiedWithItsDesk_isANotebookOfItsOwn(final GameTestHelper helper) {
+        final NotebookBlockEntity first = place(helper, SEATED, ItemStack.EMPTY);
+        first.setLidOpen(false);
+        final NotebookId id = Objects.requireNonNull(first.notebookId());
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final CompoundTag saved = first.saveWithFullMetadata(helper.getLevel().registryAccess());
+                    helper.setBlock(BRICK, helper.getBlockState(DESK));
+                    helper.getBlockEntity(BRICK).loadWithComponents(saved, helper.getLevel().registryAccess());
+                })
+                .thenExecuteAfter(SETTLE, () -> {
+                    final NotebookBlockEntity copy = (NotebookBlockEntity) helper.getBlockEntity(BRICK);
+                    helper.assertTrue(id.equals(first.notebookId()), "the first keeps its identity");
+                    helper.assertTrue(copy.notebookId() != null && !id.equals(copy.notebookId()),
+                            "the copy has one of its own: " + copy.notebookId());
+                    helper.assertTrue(NotebookMachines.find(helper.getLevel(), id) == first
+                            && NotebookMachines.find(helper.getLevel(), copy.notebookId()) == copy,
+                            "and each is found by its own");
+                    helper.setBlock(BRICK, Blocks.AIR);
+                })
+                .thenExecuteAfter(SETTLE, () -> helper.assertTrue(NotebookMachines.find(helper.getLevel(), id) == first,
+                        "with the copy broken, the first is found still"))
+                .thenSucceed();
     }
 
     /**

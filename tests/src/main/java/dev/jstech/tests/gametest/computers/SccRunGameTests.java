@@ -335,6 +335,28 @@ public final class SccRunGameTests {
                 .thenSucceed();
     }
 
+    /** An installed program answers to the path of the file the disk shows it as, as it does to its name. */
+    @GameTest(template = ARENA)
+    public static void prompt_runsAnInstalledProgramByTheFileItIsShownAs(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity dos = vintage(helper, WHERE, MC_DOS);
+        if (dos == null) {
+            return;
+        }
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    dos.console().install(SCC.toString());
+                    final ServerCliComputer cli = new ServerCliComputer(dos, helper.getLevel());
+                    final CliShell shell = CliCommands.shellFor(cli, 52);
+                    final String byName = text(shell.run("scc none.sg", cli));
+                    final String byFile = text(shell.run("C:\\SCC\\SCC.EXE none.sg", cli));
+                    helper.assertTrue(byName.equals(byFile), "its file runs it as its name does: " + byName + " / "
+                            + byFile);
+                    final String nothing = text(shell.run("C:\\SCC\\NOPE.EXE", cli));
+                    helper.assertFalse(nothing.equals(byName), "a file that is not there runs nothing: " + nothing);
+                })
+                .thenSucceed();
+    }
+
     /** A bare name with no path in front of it is found on the well-known directory the default PATH searches. */
     @GameTest(template = ARENA)
     public static void unix_findsABareNameOnItsDefaultPath(final GameTestHelper helper) {

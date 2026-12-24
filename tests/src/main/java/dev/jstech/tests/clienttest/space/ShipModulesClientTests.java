@@ -31,18 +31,18 @@ public final class ShipModulesClientTests {
 
     private static final BlockPos STAND = new BlockPos(0, 2, 0);
     private static final double HULL = 2;
-    /* Where the workshop begins along the ship, from the stand's north-west corner. */
-    private static final int WORKSHOP = 8;
+    /* Where the workshop begins along the ship, from the stand's north-west corner: past the cockpit and airlock. */
+    private static final int WORKSHOP = 9;
     /* Where the player looks from and at, inside the ship: the crafting table's front, against the left wall. */
     private static final Vec3 WORKSHOP_EYES = new Vec3(0.3, HULL + 1.7, WORKSHOP + 1.6);
     private static final Vec3 CRAFTING_TABLE = new Vec3(-1.2, HULL + 0.9, WORKSHOP + 0.5);
-    private static final Vec3 LAB_EYES = new Vec3(0.3, HULL + 1.7, 11);
-    private static final Vec3 LAB_BENCH = new Vec3(-1.8, HULL + 1.2, 11);
-    private static final Vec3 QUARTERS_EYES = new Vec3(0.5, HULL + 1.7, 13);
-    private static final Vec3 BUNK = new Vec3(-1.6, HULL + 0.9, 13);
-    /* In the hold of a ship of the Cab's cockpit and a docking module, its bay from 8 to 13: a barrel on the right. */
-    private static final Vec3 HOLD_EYES = new Vec3(-0.3, HULL + 1.7, 10.5);
-    private static final Vec3 BARREL = new Vec3(1.2, HULL + 0.9, 10.5);
+    private static final Vec3 LAB_EYES = new Vec3(0.3, HULL + 1.7, WORKSHOP + 3);
+    private static final Vec3 LAB_BENCH = new Vec3(-1.8, HULL + 1.2, WORKSHOP + 3);
+    private static final Vec3 QUARTERS_EYES = new Vec3(0.5, HULL + 1.7, WORKSHOP + 5);
+    private static final Vec3 BUNK = new Vec3(-1.6, HULL + 0.9, WORKSHOP + 5);
+    /* In the hold of a ship of the Cab's cockpit and a docking module, its bay from 9 to 14: a barrel on the right. */
+    private static final Vec3 HOLD_EYES = new Vec3(-0.3, HULL + 1.7, 11.5);
+    private static final Vec3 BARREL = new Vec3(1.2, HULL + 0.9, 11.5);
     private static final int PATCH = 1;
     /* How far red outshines blue on the crafting table's planks, which take the cabin's light aslant. */
     private static final int WOODEN = 12;

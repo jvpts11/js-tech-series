@@ -7,7 +7,10 @@
  */
 package dev.jstech.tests.gametest.computers;
 
+import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.os.MachineMemory;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.beacon.Beacon;
@@ -38,6 +41,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class ServerToolsGameTests {
 
     private static final String ARENA = "empty";
+    private static final int SETTLE = 8;
     private static final BlockPos WHERE = new BlockPos(2, 2, 2);
     private static final ResourceLocation DEBIAN = ResourceLocation.fromNamespaceAndPath("jsc", "debian");
 
@@ -122,6 +126,24 @@ public final class ServerToolsGameTests {
         helper.succeed();
     }
 
+    /** A Serviceward package is named as its service is at the prompt or by its id, kept by the id, or refused. */
+    @GameTest(template = ARENA)
+    public static void serviceward_aPackageIsAServiceThatExists(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = linux(helper);
+        final ServerCliComputer shell = new ServerCliComputer(pc, helper.getLevel());
+        helper.assertTrue(shell.cluster("apply", List.of("prod", pc.hostname())).ok(), "the cluster is named");
+        for (final String typed : List.of("loadbal", "jsc:load_balancer", "load_balancer")) {
+            helper.assertTrue(shell.cluster("package", List.of(typed)).ok(), typed + " names the Load Balancer");
+        }
+        helper.assertFalse(shell.cluster("package", List.of("nosuch")).ok(), "a word that names no service does not");
+        helper.assertTrue(pc.console().settings().clusterPackages().equals(List.of("jsc:load_balancer")),
+                "one package, by its id; got " + pc.console().settings().clusterPackages());
+        pc.console().install("jsc:load_balancer");
+        helper.assertTrue(shell.clusterLines().stream().anyMatch(line -> line.contains("load_balancer")
+                && line.contains("running")), "so it runs on the node that has it; got " + shell.clusterLines());
+        helper.succeed();
+    }
+
     /** Beacon scraping a network of one machine counts it up, and draws no alert for it. */
     @GameTest(template = ARENA)
     public static void beacon_countsTheMachineItRunsOn(final GameTestHelper helper) {
@@ -131,6 +153,42 @@ public final class ServerToolsGameTests {
         helper.assertTrue(snapshot.alerts().stream().noneMatch(a -> a.machine().equals(pc.hostname())),
                 "and fires no alert: " + snapshot.alerts());
         helper.succeed();
+    }
+
+    /** Each server of a rack is a machine of its own to Beacon: its watts are in the sum and its row has its heat. */
+    @GameTest(template = ARENA)
+    public static void beacon_countsTheWattsAndHeatOfEachServerOfARack(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final MainframeBlockEntity mainframe = world.placeRunningMainframe(new BlockPos(1, 2, 2));
+        world.setBlock(new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
+        final ServerRackBlockEntity rack = world.placeSeededRack(new BlockPos(2, 2, 1));
+        TestWorldBuilder.mountDefaultServer(rack, 1);
+        final List<String> names = List.of("alpha", "beta");
+        for (int i = 0; i < names.size(); i++) {
+            helper.assertTrue(rack.unitHost(i).installOs(DEBIAN), "Debian goes on the server " + i);
+            rack.unitHost(i).console().setChosenHostname(names.get(i));
+        }
+        world.setBlock(new BlockPos(3, 2, 2), ComputingModule.PERSONAL_ROUTER.get());
+        world.setBlock(new BlockPos(4, 2, 2), ComputingModule.ETHERNET_CABLE);
+        final PersonalComputerBlockEntity pc = world.placeRunningPersonalComputer(new BlockPos(5, 2, 2), DEBIAN);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final Beacon.Snapshot snapshot = Beacon.scrape(helper.getLevel(), pc, pc);
+                    int servers = 0;
+                    for (int i = 0; i < names.size(); i++) {
+                        final String name = names.get(i);
+                        final int watts = rack.unitHost(i).asItself(rack::lineWatts);
+                        helper.assertTrue(watts > 0, name + " draws something");
+                        servers += watts;
+                        helper.assertTrue(snapshot.machines().stream().anyMatch(row -> row.name().equals(name)
+                                        && row.up() && row.celsius() > 0
+                                        && row.celsius() == rack.thermal().celsius()),
+                                name + " is up, as hot as its rack; got " + snapshot.machines());
+                    }
+                    helper.assertValueEqual(snapshot.watts(), pc.lineWatts() + mainframe.lineWatts() + servers,
+                            "the watts of every machine, the rack's two among them");
+                })
+                .thenSucceed();
     }
 
     private static PersonalComputerBlockEntity linux(final GameTestHelper helper) {

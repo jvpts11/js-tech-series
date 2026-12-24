@@ -23,7 +23,9 @@ import dev.jstech.core.uuid.NodeUuid;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.TestEngines;
+import dev.jstech.tests.testkit.computers.TestShell;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -210,6 +212,29 @@ public final class NetworkServicesGameTests {
                     helper.assertTrue(shown.installed().getFirst().state() == NetworkServicesPayload.ROW_STOPPED,
                             "and so does its row");
                     helper.assertTrue(shown.engine().upTicks() == 0L, "a stopped engine is not up");
+                })
+                .thenSucceed();
+    }
+
+    /** An engine its kernel ended for want of memory shows stopped and starts again, by the card and at the prompt. */
+    @GameTest(template = ARENA)
+    public static void start_bringsBackAnEngineItsKernelEnded(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    mainframe.endService(MIDSOFT);
+                    helper.assertTrue(mainframe.runningEngine() == null, "ended, it plans nothing");
+                    helper.assertTrue(NetworkServicesPayloads.collect(mainframe).engine().state()
+                            == NetworkServicesPayload.ENGINE_STOPPED, "the card shows it stopped");
+                    helper.assertTrue(mainframe.setEngineRunning(true) && mainframe.runningEngine() != null,
+                            "Start runs it again");
+                    mainframe.endService(MIDSOFT);
+                    final List<String> said = TestShell.fullShell(helper, mainframe, "iqlengine start");
+                    helper.assertTrue(TestShell.says(said, "started") && mainframe.runningEngine() != null,
+                            "and so does the prompt; got " + said);
+                    mainframe.endService(MIDSOFT);
+                    helper.assertTrue(mainframe.activateEngine(MIDSOFT) && mainframe.runningEngine() != null,
+                            "and choosing it again");
                 })
                 .thenSucceed();
     }

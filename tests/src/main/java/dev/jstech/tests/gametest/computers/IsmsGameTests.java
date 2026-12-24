@@ -198,7 +198,7 @@ public final class IsmsGameTests {
     /** A statement longer than a packet carries is cut on the way, and the packet still goes. */
     @GameTest(template = ARENA)
     public static void statement_longerThanAPacketIsCutNotCrashing(final GameTestHelper helper) {
-        final String longest = "QUERY items WHERE item = \"" + "a".repeat(600) + "\"";
+        final String longest = "QUERY items WHERE item = \"" + "a".repeat(RunIqlPayload.MAX_LEN) + "\"";
         final RunIqlPayload payload = new RunIqlPayload(IHostAddress.of(BlockPos.ZERO), IHostAddress.of(BlockPos.ZERO),
                 1, 1, 0, longest);
         helper.assertTrue(payload.statement().length() == RunIqlPayload.MAX_LEN,

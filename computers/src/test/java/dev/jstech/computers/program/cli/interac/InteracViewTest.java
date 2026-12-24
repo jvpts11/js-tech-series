@@ -14,7 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.jstech.computers.program.cli.CliText;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.IIqlCondition;
+import dev.jstech.core.text.ITextLanguage;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -39,7 +41,52 @@ class InteracViewTest {
 
     /** That state drawn on a glass of the size these tests read. */
     private List<String> screen(final InteracState state) {
-        return InteracView.screen(this.network, state.on(WIDE, TALL));
+        return drawn(state.on(WIDE, TALL));
+    }
+
+    /** That state asked of the machine, sent to the terminal, and drawn there in English. */
+    private List<String> drawn(final InteracState state) {
+        return InteracScreen.render(state, sent(state), ITextLanguage.ENGLISH);
+    }
+
+    /** What the terminal reads off what the machine answered for that state. */
+    private InteracScreen.Data sent(final InteracState state) {
+        return InteracWire.read(InteracWire.write(InteracView.screen(this.network, state)));
+    }
+
+    @Test
+    void screen_reachesTheTerminalAsItLeftTheMachine() {
+        final InteracState asked = InteracState.OPENING.asking("lock", 7L);
+
+        assertEquals(InteracView.screen(this.network, asked), sent(asked));
+    }
+
+    @Test
+    void screen_handsOverOnlyTheRowsOnTheGlassAndCountsTheRest() {
+        for (int i = 0; i < 100; i++) {
+            this.network.stock.add(new ICliComputer.StoredItem(Text.literal("Brick " + i), 1L, Text.EMPTY, "m:b" + i));
+        }
+        final InteracScreen.Data data = sent(InteracState.OPENING.on(WIDE, TALL).picking(60));
+
+        assertEquals(103, data.total(), "the count is of the whole list");
+        assertEquals(TALL - InteracScreen.HEAD_ROWS - InteracScreen.FOOT_ROWS, data.rows().size());
+        assertEquals(60, data.picked());
+        assertEquals(data.picked(), data.first() + data.rows().size() - 1, "the picked row is the last on the glass");
+    }
+
+    @Test
+    void screen_namesAThingInTheLanguageOfWhoeverReadsIt() {
+        this.network.stock.add(new ICliComputer.StoredItem(
+                TextKey.of("item.minecraft.iron_ingot", "Iron Ingot").text(), 9_999L, Text.EMPTY,
+                "minecraft:iron_ingot"));
+        final InteracState state = InteracState.OPENING.on(WIDE, TALL);
+        final ITextLanguage other = key -> key.equals("item.minecraft.iron_ingot") ? "Barra de Ferro" : null;
+
+        final List<String> screen = InteracScreen.render(state, sent(state), other);
+        assertTrue(says(screen, "Barra de Ferro") && !says(screen, "Iron Ingot"), String.join("\n", screen));
+        final InteracState asked = state.searchingFor("iron").asking("get", 5L);
+        assertTrue(says(InteracScreen.render(asked, sent(asked), other), "how many Barra de Ferro? 5_"),
+                "a search looks through the machine's names, and the question names the thing as the list does");
     }
 
     @Test
@@ -58,7 +105,7 @@ class InteracViewTest {
 
         assertTrue(says(screen, "Oak Log"), "what matches is there");
         assertFalse(says(screen, "Cobblestone"), "and what does not is not");
-        assertEquals(2, InteracScreen.rowsSaid(screen), "and the screen says how many are left");
+        assertTrue(says(screen, "2 rows"), "and the screen says how many are left");
     }
 
     @Test
@@ -112,15 +159,14 @@ class InteracViewTest {
 
         assertEquals(TALL, screen.size(), "the screen is still a screen");
         assertTrue(says(screen, "nothing here"), "and it says there is nothing to show");
-        assertEquals(0, InteracScreen.rowsSaid(screen));
+        assertTrue(says(screen, "0 rows"));
     }
 
     @Test
     void screen_isDrawnToTheSizeOfTheGlassThatAskedForIt() {
         for (final int wide : new int[] {40, 52, 80, 120}) {
             for (final int tall : new int[] {11, 19, 40}) {
-                final List<String> screen =
-                        InteracView.screen(this.network, InteracState.OPENING.on(wide, tall));
+                final List<String> screen = drawn(InteracState.OPENING.on(wide, tall));
                 assertEquals(tall, screen.size(), "at " + wide + " by " + tall);
                 for (final String line : screen) {
                     assertEquals(wide, line.length(), "at " + wide + " by " + tall + ": [" + line + "]");
@@ -131,7 +177,7 @@ class InteracViewTest {
 
     @Test
     void screen_givesTheListTheWholeGlassWhenThereIsNoRoomForThePanelBesideIt() {
-        final List<String> narrow = InteracView.screen(this.network, InteracState.OPENING.on(45, TALL));
+        final List<String> narrow = drawn(InteracState.OPENING.on(45, TALL));
 
         assertFalse(says(narrow, "|"), "no panel is drawn, so no line stands beside the list");
         assertTrue(says(narrow, "Cobblestone") && says(narrow, "storage-1"),
@@ -152,7 +198,7 @@ class InteracViewTest {
 
     @Test
     void screen_keepsThePanelsNumbersWholeOnTheNarrowestGlassThatHasOne() {
-        final List<String> screen = InteracView.screen(this.network, InteracState.OPENING.on(56, TALL));
+        final List<String> screen = drawn(InteracState.OPENING.on(56, TALL));
         final String held = screen.stream().filter(line -> line.contains("Held by")).findFirst().orElse("");
 
         assertTrue(held.substring(held.indexOf('|')).contains(CliText.group(2048L)), held);

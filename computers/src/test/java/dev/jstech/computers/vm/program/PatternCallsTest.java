@@ -42,6 +42,17 @@ class PatternCallsTest {
     }
 
     @Test
+    void replace_keepsADollarSignThatNamesNoGroup() {
+        final Process process = ran("""
+                Console.PrintLine(Regex.Replace("costs 5", "5", "$"));
+                Console.PrintLine(Regex.Replace("costs 5", "5", "$9.99"));
+                Console.PrintLine(Regex.Replace("a1", "([a-z])(?<digit>\\\\d)", "${digit}$1$$ ${none}"));
+                """);
+        assertEquals(Process.State.FINISHED, process.state(), () -> String.valueOf(process.message()));
+        assertEquals(List.of("costs $", "costs $9.99", "1a$ ${none}"), process.console());
+    }
+
+    @Test
     void regex_stopsAPatternThatReadsTheTextWithoutEnd() {
         // Sixty letters read by this pattern some two thousand times over; ten more pushed it to millions of times.
         final Process process = ran("""

@@ -135,6 +135,28 @@ public final class ExternalStorageGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A chest of half stacks has room, but not for something else: what comes in goes to the network's own storage at
+     * once, however high the chest's priority, rather than waiting on a chest that takes none of it.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void external_ofHalfStacks_isNoRoomForAnotherThing(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = network(helper);
+        final Container external = chest(helper, SOUTH_CHEST);
+        for (int slot = 0; slot < external.getContainerSize(); slot++) {
+            external.setItem(slot, new ItemStack(Items.COBBLESTONE, 32));
+        }
+        chest(helper, EAST_CHEST, new ItemStack(Items.EMERALD, 10));
+        mount(helper, Direction.SOUTH, ComputingParts.EXTERNAL.get()).setPriority(5, "");
+        mount(helper, Direction.EAST, ComputingParts.IMPORT.get());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(stock(helper, mainframe, Items.EMERALD) == 10,
+                        "the ten emeralds are in the network; it holds " + stock(helper, mainframe, Items.EMERALD)))
+                .thenExecute(() -> helper.assertTrue(external.countItem(Items.EMERALD) == 0,
+                        "and none of them in the chest"))
+                .thenSucceed();
+    }
+
     /** A read-only chest is never filled, whatever its priority: what comes in goes to the network's storage. */
     @GameTest(template = ARENA, timeoutTicks = 300)
     public static void external_readOnly_isNeverFilled(final GameTestHelper helper) {

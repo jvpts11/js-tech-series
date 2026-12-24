@@ -14,6 +14,7 @@ import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.CraftFiles;
+import dev.jstech.tests.testkit.computers.TestRecipes;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +55,7 @@ public final class CraftByPatternGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     net.cc().loadPattern(CraftFiles.oakPlanks().withName("planks", ""));
-                    net.cc().loadPattern(fancyPattern("fancy_planks"));
+                    net.cc().loadPattern(TestRecipes.known(helper.getLevel(), fancyPattern("fancy_planks")));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(net.mainframe().networkPatterns().size() >= 2,
                         "the network knows both recipes"))
@@ -93,7 +94,7 @@ public final class CraftByPatternGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     net.cc().loadPattern(CraftFiles.oakPlanks().withName("same", ""));
-                    net.cc().loadPattern(fancyPattern("same"));
+                    net.cc().loadPattern(TestRecipes.known(helper.getLevel(), fancyPattern("same")));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(net.mainframe().networkPatterns().size() >= 2,
                         "the network knows both recipes"))
@@ -106,13 +107,14 @@ public final class CraftByPatternGameTests {
     }
 
     /*
-     * Birch logs to oak planks that carry a name: the same item as the plain ones, another kind of it. Only what the
-     * order asks for is looked at; a bench would make what the game's own recipe for the grid makes.
+     * Two birch logs in opposite corners to oak planks that carry a name: the same item as the plain ones, another kind
+     * of it, by a recipe the test gives the game.
      */
     private static CraftingPattern fancyPattern(final String name) {
         final List<ItemStack> grid = new ArrayList<>(List.of(ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
                 ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY));
         grid.set(0, new ItemStack(Items.BIRCH_LOG));
+        grid.set(8, new ItemStack(Items.BIRCH_LOG));
         return new CraftingPattern(grid, fancyPlanks(4)).withName(name, "");
     }
 

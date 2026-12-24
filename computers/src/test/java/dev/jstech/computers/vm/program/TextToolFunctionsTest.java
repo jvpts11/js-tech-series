@@ -36,7 +36,8 @@ class TextToolFunctionsTest {
         final List<List<String>> rows =
                 TextToolFunctions.CsvText.read("item,count\n\"iron, raw\",64\r\n\"say \"\"hi\"\"\",1");
         assertEquals(List.of(List.of("item", "count"), List.of("iron, raw", "64"), List.of("say \"hi\"", "1")), rows);
-        assertEquals("item,count\n\"iron, raw\",64\n\"say \"\"hi\"\"\",1\n", TextToolFunctions.CsvText.write(rows));
+        assertEquals("item,count\n\"iron, raw\",64\n\"say \"\"hi\"\"\",1\n",
+                TextToolFunctions.CsvText.write(rows, letters -> { }));
         assertEquals(List.of(), TextToolFunctions.CsvText.read(""));
     }
 

@@ -87,6 +87,16 @@ class GuideProseTest {
         assertEquals(List.of(), GuideProse.usedBeforeExplained(contentsOf(quoted, explainer()), words));
     }
 
+    @Test
+    void usedBeforeExplained_passesTheNameOfAKeyToPress() {
+        final GuideEntry typed = new GuideEntry("mod:typed", "mod:section", 0, "typed.title", "", List.of(),
+                List.of(new GuideBlock.Problems(List.of(new GuideBlock.Problem("typed.problem", "typed.fix")))));
+        final Words words = new Words(Map.of("typed.problem", "Pressing [[Bus]] does nothing.", "typed.fix",
+                "Hold it.", "bus.term", "bus", "bus.def", "A part on a cable that moves items."));
+
+        assertEquals(List.of(), GuideProse.usedBeforeExplained(contentsOf(typed, explainer()), words));
+    }
+
     /** An entry explaining the word bus. */
     private static GuideEntry explainer() {
         return new GuideEntry("mod:explainer", "mod:section", 1, "explainer.title", "", List.of(),

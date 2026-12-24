@@ -15,6 +15,7 @@ import dev.jstech.computers.block.CaseStyle;
 import dev.jstech.computers.bus.BusAbilities;
 import dev.jstech.computers.gui.CdeBackdrop;
 import dev.jstech.computers.gui.CdeScheme;
+import dev.jstech.computers.gui.ChromoAge;
 import dev.jstech.computers.gui.EffectsPages;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.help.HelpForm;
@@ -92,7 +93,8 @@ class LayoutAuditTest {
             "SoftwareSourcesLayout", "RemoteBarLayout", "RdcLayout", "RemoteLockLayout", "RemoteTabLayout",
             "KrdcLayout", "ConnectionsLayout", "RemotePromptLayout", "PcElsewhereLayout", "TeamPeekerLayout",
             "ClusterSectionsLayout", "WeatherLayout", "SeismicViewerLayout", "SeismicStationLayout",
-            "RescueLayout", "StartScreenLayout");
+            "RescueLayout", "StartScreenLayout", "UpsLayout", "ChromoPagesLayout", "ChromoShellLayout",
+            "ChromoAboutLayout");
 
     /**
      * One layout worth auditing, with the budget it is measured against.
@@ -140,6 +142,7 @@ class LayoutAuditTest {
             }
         }
         c.add(new AuditCase("SoundfoundryLayout", SoundfoundryLayout.layout(), true));
+        c.add(new AuditCase("UpsLayout", UpsLayout.layout(), true));
         // The Workshop: a desktop window at the smallest it allows, and each station alone in its area.
         c.add(new AuditCase("WorkshopLayout", WorkshopLayout.layout(WorkshopLayout.MIN_W,
                 WorkshopLayout.minContentHeight()), false));
@@ -311,10 +314,38 @@ class LayoutAuditTest {
         c.add(AuditCase.onTheGlass("StartScreenLayout.card", StartScreenLayout.card()));
         c.add(AuditCase.onTheGlass("StartScreenLayout.frames12Mark", StartScreenLayout.frames12Mark()));
         c.add(AuditCase.onTheGlass("StartScreenLayout.frames12SignIn", StartScreenLayout.frames12SignIn()));
-        // The firmware setup never shows two of its three eras' shapes together.
-        c.add(AuditCase.onTheGlass("FirmwareLayout(cli)", FirmwareLayout.cliLayout()));
-        c.add(AuditCase.onTheGlass("FirmwareLayout(bios)", FirmwareLayout.biosLayout()));
-        c.add(AuditCase.onTheGlass("FirmwareLayout(uefi)", FirmwareLayout.uefiLayout()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.chromo", StartScreenLayout.chromo()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.chromoRepair", StartScreenLayout.chromoRepair()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.chromoSignIn", StartScreenLayout.chromoSignIn()));
+        // ChromoOS's pages over the whole glass, what each age's shell raises over its desktop, and its About page.
+        c.add(AuditCase.onTheGlass("ChromoPagesLayout.firstPage", ChromoPagesLayout.firstPage()));
+        c.add(AuditCase.onTheGlass("ChromoPagesLayout.choice", ChromoPagesLayout.choice()));
+        c.add(AuditCase.onTheGlass("ChromoPagesLayout.copyPage", ChromoPagesLayout.copyPage()));
+        c.add(AuditCase.onTheGlass("ChromoPagesLayout.ask", ChromoPagesLayout.ask()));
+        c.add(AuditCase.onTheGlass("ChromoPagesLayout.recovery", ChromoPagesLayout.recovery()));
+        for (final ChromoAge age : ChromoAge.values()) {
+            c.add(AuditCase.onTheDesktop("ChromoShellLayout.launcher(" + age + ")", ChromoShellLayout.launcher(age),
+                    100));
+        }
+        for (final boolean battery : new boolean[] {false, true}) {
+            c.add(AuditCase.onTheDesktop("ChromoShellLayout.panel(" + battery + ")", ChromoShellLayout.panel(battery),
+                    100));
+        }
+        for (final int w : new int[] {ChromoAboutLayout.LEAST_W, 165}) {
+            c.add(new AuditCase("ChromoAboutLayout.rows(" + w + ")", ChromoAboutLayout.rows(w), false));
+            c.add(new AuditCase("ChromoAboutLayout.question(" + w + ")", ChromoAboutLayout.question(w), false));
+        }
+        // Each age's firmware setup, and the pages of it that are laid out apart.
+        c.add(AuditCase.onTheGlass("FirmwareLayout(vintage)", FirmwareLayout.vintage()));
+        c.add(AuditCase.onTheGlass("FirmwareLayout(legacyMenu)", FirmwareLayout.legacyMenu()));
+        c.add(AuditCase.onTheGlass("FirmwareLayout(legacyPage)", FirmwareLayout.legacyPage()));
+        c.add(AuditCase.onTheGlass("FirmwareLayout(transition)", FirmwareLayout.transition()));
+        c.add(AuditCase.onTheGlass("FirmwareLayout(standardEasy)", FirmwareLayout.standardEasy()));
+        c.add(AuditCase.onTheGlass("FirmwareLayout(standardTuning)", FirmwareLayout.standardTuning()));
+        c.add(AuditCase.onTheGlass("FirmwareLayout(advancedEasy)", FirmwareLayout.advancedEasy()));
+        c.add(AuditCase.onTheGlass("FirmwareLayout(advancedTuning)", FirmwareLayout.advancedTuning()));
+        c.add(AuditCase.onTheGlass("FirmwareLayout(exaStart)", FirmwareLayout.exaStart()));
+        c.add(AuditCase.onTheGlass("FirmwareLayout(exaTuning)", FirmwareLayout.exaTuning()));
         c.add(AuditCase.onTheGlass("NetBootLayout(agent)", NetBootLayout.agent()));
         c.add(AuditCase.onTheGlass("PlayerPagesLayout(boot)", PlayerPagesLayout.boot()));
         c.add(AuditCase.onTheGlass("PlayerPagesLayout(panic)", PlayerPagesLayout.panic()));

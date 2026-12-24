@@ -18,10 +18,16 @@ import dev.jstech.computers.dialup.InstalledModem;
 import dev.jstech.computers.dialup.TelephoneNumbers;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.remote.RemoteConnect;
+import dev.jstech.computers.remote.RemoteLine;
+import dev.jstech.computers.remote.RemoteProtocol;
+import dev.jstech.computers.remote.RemoteSessions;
 import dev.jstech.computers.wan.FederationPath;
 import dev.jstech.computers.wan.WanFederation;
 import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.text.Text;
+import dev.jstech.testkit.gametest.GameTestPlayers;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.NetworkFixtures;
 import dev.jstech.tests.testkit.computers.TerminalAt;
@@ -31,6 +37,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -137,6 +144,53 @@ public final class DialUpGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(path(helper, caller, answerer).isEmpty()
                                 && DialUpCalls.of(helper.getLevel()).callOf(caller.getBlockPos()).isEmpty(),
                         "the answering modem pulled out, the call drops"))
+                .thenSucceed();
+    }
+
+    /**
+     * PC Elsewhere calls a host by its telephone number (computers/docs/design/programs.md): the first call dials it,
+     * and once the modems agree the next reaches the computer whose modem answered, whose picture the telephone line
+     * makes grey, with no port of its network forwarded; a caller the Dial-Up Server lets call nothing is turned away.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 800)
+    public static void pcElsewhere_reachesAHostByItsTelephoneNumber(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity caller = network(helper, NEAR_ROW, FRAMES_95,
+                ComputingModule.HAYZES_ACCURA_V92.get());
+        final PersonalComputerBlockEntity host = network(helper, FAR_ROW, FRAMES_95,
+                ComputingModule.HAYZES_ACCURA_V92.get());
+        final ServerPlayer steve = GameTestPlayers.connected(helper, "steve");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ready(helper, caller) && ready(helper, host),
+                        "both computers run"))
+                .thenExecute(() -> {
+                    host.console().install("jsc:pc_elsewhere");
+                    host.console().dialUp().setServer(DialUpServer.OFF.allowing(true));
+                    final RemoteConnect.Outcome nobody = call(helper, steve, caller, "555-9999");
+                    helper.assertTrue(nobody.refusal() != null && nobody.refusal().english().contains("NO ANSWER"),
+                            "a number no modem has does not answer; got " + nobody.refusal());
+                    final RemoteConnect.Outcome first = call(helper, steve, caller, host.modem().number());
+                    helper.assertTrue(first.refusal() != null && first.refusal().english().contains("Dialling")
+                            && DialUpCalls.of(helper.getLevel()).callOf(caller.getBlockPos()).isPresent(),
+                            "the host's number is dialled; got " + first.refusal());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, caller, host).isPresent(), "the call is up"))
+                .thenExecute(() -> {
+                    final RemoteConnect.Outcome on = call(helper, steve, caller, host.modem().number());
+                    helper.assertTrue(on.refusal() == null && Hosts.addressOf(host).equals(on.far()),
+                            "with the call up, the number reaches the host; refused with " + on.refusal());
+                    helper.assertValueEqual(on.line(), RemoteLine.TELEPHONE, "the line it is reached over");
+                    RemoteSessions.end(steve.getUUID());
+                    host.console().dialUp().setServer(DialUpServer.OFF.allowing(true).withRights(
+                            DialUpServer.OFF.rights().with(WanRight.CALL, false)));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, caller, host)
+                        .filter(way -> !way.allows(WanRight.CALL)).isPresent(), "the host's owner forbids calls"))
+                .thenExecute(() -> {
+                    final RemoteConnect.Outcome forbidden = call(helper, steve, caller, host.modem().number());
+                    helper.assertTrue(forbidden.refusal() != null && forbidden.far() == null,
+                            "and the number reaches nothing any more");
+                    GameTestPlayers.leave(steve);
+                })
                 .thenSucceed();
     }
 
@@ -259,6 +313,13 @@ public final class DialUpGameTests {
         }
         return WanFederation.of(helper.getLevel()).path(from.networkUuid(), to.networkUuid(),
                 helper.getLevel().getGameTime());
+    }
+
+    /* PC Elsewhere's Call from {@code from} at what was typed in its field, its session in a window. */
+    private static RemoteConnect.Outcome call(final GameTestHelper helper, final ServerPlayer player,
+                                              final PersonalComputerBlockEntity from, final String typed) {
+        return RemoteConnect.connect(helper.getLevel(), player, from, Hosts.addressOf(from), typed,
+                RemoteProtocol.PC_ELSEWHERE, true);
     }
 
     private static boolean said(final Optional<Text> refusal, final String words) {

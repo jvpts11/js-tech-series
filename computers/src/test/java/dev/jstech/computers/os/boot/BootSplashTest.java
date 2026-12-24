@@ -85,5 +85,6 @@ class BootSplashTest {
         assertEquals("quinceos", BootSplash.QUINCE_OS.serializedName());
         assertEquals("quinceos_30", BootSplash.QUINCE_OS_30.serializedName());
         assertEquals("droidix", BootSplash.DROIDIX.serializedName());
+        assertEquals("chromo", BootSplash.CHROMO.serializedName());
     }
 }

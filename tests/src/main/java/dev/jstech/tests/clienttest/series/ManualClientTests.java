@@ -30,6 +30,7 @@ import dev.jstech.core.guide.GuideSearch;
 import dev.jstech.core.guide.GuideSounds;
 import dev.jstech.core.guide.GuideStyle;
 import dev.jstech.core.guide.GuideTexts;
+import dev.jstech.core.guide.ManualCopies;
 import dev.jstech.core.guide.TextSize;
 import dev.jstech.core.guide.markdown.CodecJsonBlocks;
 import dev.jstech.core.guide.markdown.ManualFile;
@@ -46,6 +47,7 @@ import dev.jstech.tests.clienttest.TestGuideClient;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
@@ -562,8 +564,11 @@ public final class ManualClientTests {
     @ClientTest(timeoutTicks = 300)
     public static void manual_opensAgainWhereItWasClosed(final ClientTestContext ctx) {
         final AtomicInteger left = new AtomicInteger(-2);
-        ctx.then(0, () -> GuideClient.open(TestGuide.MANUAL, TestGuide.LONG))
+        twoBooks(ctx)
+                .then(0, ManualClientTests::useHeld)
                 .thenAwaitScreen(ManualScreen.class, OPEN)
+                .thenAssert(SETTLE, () -> manual().spread() < 0, "a book never opened opens at its cover")
+                .then(0, () -> manual().goTo(TestGuide.LONG))
                 .then(SETTLE, () -> {
                     manual().turn(1);
                     left.set(manual().spread());
@@ -572,12 +577,74 @@ public final class ManualClientTests {
                 .thenAwaitNoScreen(OPEN)
                 // Forgetting what is held and reading the disk again is the game closed and opened anew.
                 .then(0, ManualPlaces::readAgain)
-                .then(0, () -> GuideClient.open(TestGuide.MANUAL, ""))
+                .then(0, ManualClientTests::useHeld)
                 .thenAwaitScreen(ManualScreen.class, OPEN)
                 .thenAssert(SETTLE, () -> left.get() > 0 && manual().spread() == left.get(),
-                        "the manual opens at the spread it was closed at, the game closed in between")
+                        "the book opens at the spread it was closed at, the game closed in between")
                 .then(0, ManualClientTests::close)
-                .thenAwaitNoScreen(OPEN);
+                .thenAwaitNoScreen(OPEN)
+                .thenGive(0);
+    }
+
+    /* Two books of one manual are two books: neither the page nor the ribbons of one are in the other. */
+    @ClientTest(timeoutTicks = 400)
+    public static void manual_keepsItsPageAndItsMarksApartFromAnotherCopys(final ClientTestContext ctx) {
+        final AtomicInteger left = new AtomicInteger(-2);
+        twoBooks(ctx)
+                .then(0, () -> ManualMarks.forget(TestGuide.MANUAL))
+                .then(0, ManualClientTests::useHeld)
+                .thenAwaitScreen(ManualScreen.class, OPEN)
+                .then(SETTLE, () -> manual().goTo(TestGuide.LONG))
+                .then(SETTLE, () -> left.set(manual().spread()))
+                .then(0, () -> ctx.click(manual().bookmarksButtonPoint()[0], manual().bookmarksButtonPoint()[1]))
+                .then(SETTLE, () -> ctx.click(manual().markPagePoint()[0], manual().markPagePoint()[1]))
+                .thenAssert(SETTLE, () -> ManualMarks.bookmarks(copyInHand(ctx)).size() == 1,
+                        "the ribbon hangs in the book it was put in")
+                .then(0, ManualClientTests::close)
+                .thenAwaitNoScreen(OPEN)
+                .then(2, () -> ctx.selectHotbar(1))
+                .then(2, ManualClientTests::useHeld)
+                .thenAwaitScreen(ManualScreen.class, OPEN)
+                .thenAssert(SETTLE, () -> manual().spread() < 0, "the other book opens at its own cover")
+                .thenAssert(0, () -> ManualMarks.bookmarks(copyInHand(ctx)).isEmpty(), "with no ribbon in it")
+                .then(0, ManualClientTests::close)
+                .thenAwaitNoScreen(OPEN)
+                .then(2, () -> ctx.selectHotbar(0))
+                .then(2, ManualClientTests::useHeld)
+                .thenAwaitScreen(ManualScreen.class, OPEN)
+                .thenAssert(SETTLE, () -> left.get() > 0 && manual().spread() == left.get(),
+                        "and the first still opens at its own page")
+                .then(0, ManualClientTests::close)
+                .thenAwaitNoScreen(OPEN)
+                .thenGive(0);
+    }
+
+    /* What was marked while every book of a manual shared its marks goes to the first book opened, and to no other. */
+    @ClientTest(timeoutTicks = 400)
+    public static void manual_marksOfBeforeGoToTheFirstBookOpened(final ClientTestContext ctx) {
+        final ManualPlaces.Place page = new ManualPlaces.Place(TestGuide.LONG, 0);
+        ctx.afterTest(() -> ManualMarks.forget(TestGuide.MANUAL));
+        twoBooks(ctx)
+                .then(0, () -> {
+                    ManualMarks.forget(TestGuide.MANUAL);
+                    ManualMarks.mark(TestGuide.MANUAL, page);
+                    ManualMarks.write(TestGuide.MANUAL, page, NOTE);
+                })
+                .then(0, ManualClientTests::useHeld)
+                .thenAwaitScreen(ManualScreen.class, OPEN)
+                .then(SETTLE, ManualClientTests::close)
+                .thenAwaitNoScreen(OPEN)
+                .then(0, ManualMarks::readAgain)
+                .thenAssert(0, () -> ManualMarks.bookmarks(copyInHand(ctx)).size() == 1
+                        && ManualMarks.note(copyInHand(ctx), page).filter(NOTE::equals).isPresent(),
+                        "the first book opened holds the ribbon and the note, the game closed in between")
+                .then(2, () -> ctx.selectHotbar(1))
+                .then(2, ManualClientTests::useHeld)
+                .thenAwaitScreen(ManualScreen.class, OPEN)
+                .thenAssert(SETTLE, () -> ManualMarks.bookmarks(copyInHand(ctx)).isEmpty(), "and the second does not")
+                .then(0, ManualClientTests::close)
+                .thenAwaitNoScreen(OPEN)
+                .thenGive(0);
     }
 
     @ClientTest(timeoutTicks = 300)
@@ -718,6 +785,27 @@ public final class ManualClientTests {
                         "using the manual item opens its manual")
                 .then(0, ManualClientTests::close)
                 .thenAwaitNoScreen(OPEN);
+    }
+
+    /* Two books of the test manual in the reader's hotbar, the first in hand, each with the number of its own. */
+    private static ClientTestContext twoBooks(final ClientTestContext ctx) {
+        ctx.thenGive(0, new ItemStack(TestGuide.MANUAL_ITEM.get()), new ItemStack(TestGuide.MANUAL_ITEM.get()))
+                .then(2, () -> ctx.selectHotbar(0))
+                .thenWaitUntil(() -> ManualCopies.of(ctx.player().getInventory().getItem(0)).isPresent()
+                        && ManualCopies.of(ctx.player().getInventory().getItem(1)).isPresent(), OPEN,
+                        "the two books to reach the reader, numbered");
+        return ctx;
+    }
+
+    /* What is marked in the book in hand is kept by its number. */
+    private static String copyInHand(final ClientTestContext ctx) {
+        return ManualCopies.of(ctx.player().getMainHandItem()).map(UUID::toString).orElse("");
+    }
+
+    /* Uses the book in hand, as a right click does. */
+    private static void useHeld() {
+        final Minecraft minecraft = Minecraft.getInstance();
+        minecraft.player.getMainHandItem().use(minecraft.level, minecraft.player, InteractionHand.MAIN_HAND);
     }
 
     private static ManualScreen manual() {

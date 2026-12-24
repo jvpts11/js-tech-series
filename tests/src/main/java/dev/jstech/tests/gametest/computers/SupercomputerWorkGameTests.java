@@ -18,14 +18,20 @@ import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.SeismicStationBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.cluster.ClusterBook;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.neural.NeuralFiles;
 import dev.jstech.computers.neural.NeuralState;
 import dev.jstech.computers.neural.SupercomputerTraining;
 import dev.jstech.computers.operation.payload.supercomputer.ClusterAnswers;
 import dev.jstech.computers.operation.payload.supercomputer.SeismicAnswers;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.RamLedger;
+import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.iql.query.QueryEvaluator;
 import dev.jstech.computers.seismic.SeismicSurvey;
 import dev.jstech.computers.seismic.SeismicSurveys;
@@ -42,6 +48,7 @@ import dev.jstech.testkit.gametest.GameTestPlayers;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.ServerStacks;
+import dev.jstech.tests.testkit.computers.TestShell;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import java.util.UUID;
@@ -91,6 +98,8 @@ public final class SupercomputerWorkGameTests {
     private static final BlockPos STATION_FRONT = new BlockPos(3, 2, 1);
 
     private static final ResourceLocation DEBIAN = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "debian");
+    private static final ResourceLocation FRAMES_7 = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
+            "frames_7");
     // A model trained on the supercomputer, and the files it and its dataset lie in on the Mainframe's disk.
     private static final String TRAINED = "slurried";
     private static final String MODEL_FILE = "models/slurried.mdl";
@@ -324,11 +333,16 @@ public final class SupercomputerWorkGameTests {
                     final ServerLevel level = helper.getLevel();
                     final String name = Supercomputers.name(level, hubAt(helper));
                     final SeismicAnswers.Answer sent = ClusterAnswers.answer(level, network(helper),
-                            rack.unitHost(0), ClusterAnswers.SUBMIT, "WEATHER|" + name + "|" + NODES, null);
+                            rack.unitHost(0), ClusterAnswers.SUBMIT, "WEATHER|" + name + "|1", null);
                     helper.assertTrue(sent != null && sent.ok(), "the Jobs tab's SUBMIT is taken");
                     final List<SlurryJob> jobs = Slurry.jobs(level, network(helper));
-                    helper.assertTrue(jobs.size() == 1 && jobs.getFirst().kind() == JobKind.WEATHER,
-                            "the queue holds the job the tab sent");
+                    helper.assertTrue(jobs.size() == 1 && jobs.getFirst().kind() == JobKind.WEATHER
+                            && jobs.getFirst().nodes() == 1,
+                            "the queue holds the job the tab sent, on the one node a day's forecast takes");
+                    final SeismicAnswers.Answer usual = ClusterAnswers.answer(level, network(helper),
+                            rack.unitHost(0), ClusterAnswers.SUBMIT, "WEATHER|" + name + "|", null);
+                    helper.assertTrue(usual != null && !usual.ok(),
+                            "with no days typed it asks for the usual five, more nodes than this machine has");
                     final SeismicAnswers.Answer listed = ClusterAnswers.answer(level, network(helper),
                             rack.unitHost(0), ClusterAnswers.JOBS, "", null);
                     helper.assertTrue(listed != null && listed.ok(), "JOBS answers");
@@ -339,6 +353,65 @@ public final class SupercomputerWorkGameTests {
                     helper.assertTrue(listed.rows().stream().anyMatch(row -> row.startsWith("T|")),
                             "the answer says what time it is, for the jobs' times");
                 })
+                .thenSucceed();
+    }
+
+    /**
+     * The Monitor tab says how much of a server's memory is taken, which a system up holds some of, and how hard its
+     * processor works, which a job on it does flat out.
+     */
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void clusterAnswers_monitorShowsTheMemoryAndTheWorkOfAServer(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = placeSupercomputer(helper, false);
+        // A system heavy enough to be seen as a share of the node's memory.
+        helper.assertTrue(rack.unitHost(0).installOs(FRAMES_7) && rack.unitHost(2).installOs(DEBIAN),
+                "a system goes on each node");
+        helper.startSequence()
+                .thenWaitUntil(() -> assertReady(helper, NODES))
+                .thenExecuteAfter(SETTLE, () -> {
+                    final String node = fullName(helper, rack);
+                    ClusterBook.add(helper.getLevel().getServer(), network(helper), "forecast", node);
+                    final RamLedger ram = rack.unitHost(0).ramLedger();
+                    final int memory = Integer.parseInt(monitored(helper, rack)[3]);
+                    helper.assertTrue(memory > 0 && memory == 100 * ram.usedMb() / ram.totalMb(),
+                            "its memory is the share its own system says is taken, " + ram + "; got " + memory);
+                    helper.assertTrue(Slurry.submit(helper.getLevel(), network(helper), hubAt(helper),
+                            JobKind.WEATHER, "5", NODES, ENDLESS_WORK, "", null).queued(), "a job goes on both");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(Integer.parseInt(monitored(helper, rack)[2]) > 50,
+                        "with a job on it its processor works; got " + monitored(helper, rack)[2]))
+                .thenSucceed();
+    }
+
+    /**
+     * {@code sbatch} takes a forecast's days, not its nodes, as {@code sbatch weather} says it does; and a job is of
+     * whoever typed it, whose name the TOP500 lists (computers/docs/design/servers-and-racks.md).
+     */
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void sbatch_takesDaysAndTheJobIsOfWhoeverTypedIt(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = placeSupercomputer(helper, true);
+        final ServerPlayer typist = GameTestPlayers.join(helper, "typist");
+        helper.startSequence()
+                .thenWaitUntil(() -> assertReady(helper, NODES))
+                // The cabinet hears which network its fabric is on a tick after the interface counts its nodes.
+                .thenExecuteAfter(SETTLE, () -> rack.asUnit(0, () -> {
+                    rack.console().install(Programs.SLURRY.toString());
+                    final ServerCliComputer shell = new ServerCliComputer(rack, helper.getLevel(), typist);
+                    helper.assertTrue(typed(shell, "sbatch weather 1").contains("Submitted batch job"),
+                            "a day ahead takes one node; got " + typed(shell, "squeue"));
+                    final SlurryJob forecast = Slurry.jobs(helper.getLevel(), network(helper)).getFirst();
+                    helper.assertTrue(forecast.nodes() == 1 && typist.getUUID().equals(forecast.owner().orElse(null)),
+                            "one node, for whoever typed it; got " + forecast);
+                    helper.assertTrue(!typed(shell, "sbatch weather 10").contains("Submitted"),
+                            "ten days take more nodes than the two there are");
+                    helper.assertTrue(typed(shell, "sbatch hpl").contains("Submitted batch job"), "HPL is queued");
+                    helper.assertTrue(Slurry.jobs(helper.getLevel(), network(helper)).stream()
+                            .anyMatch(job -> job.kind() == JobKind.HPL
+                                    && typist.getUUID().equals(job.owner().orElse(null))),
+                            "and its place in the TOP500 will be its sender's");
+                    return null;
+                }))
+                .thenExecute(() -> GameTestPlayers.leave(typist))
                 .thenSucceed();
     }
 
@@ -418,6 +491,28 @@ public final class SupercomputerWorkGameTests {
             }
         }
         return rack;
+    }
+
+    /* What {@code shell} prints for {@code line}, its lines in one text. */
+    private static String typed(final ServerCliComputer shell, final String line) {
+        return TestShell.text(CliCommands.shellFor(shell, TestShell.WIDTH).run(line, shell));
+    }
+
+    /* What the Monitor tab is told of the rack's first server: its name, processor, memory and the rest, in cells. */
+    private static String[] monitored(final GameTestHelper helper, final ServerRackBlockEntity rack) {
+        final String node = fullName(helper, rack);
+        final SeismicAnswers.Answer answer = ClusterAnswers.answer(helper.getLevel(), network(helper),
+                rack.unitHost(0), ClusterAnswers.MONITOR, "", null);
+        return answer.rows().stream().filter(line -> line.startsWith("C|" + node + "|")).findFirst()
+                .orElseThrow(() -> new IllegalStateException("no row for " + node + ": " + answer.rows()))
+                .split("\\|");
+    }
+
+    /* The full name the rack's first server has on the network, by which a group of the Cluster Manager keeps it. */
+    private static String fullName(final GameTestHelper helper, final ServerRackBlockEntity rack) {
+        return HostIndex.nodeOf(helper.getLevel(), network(helper), rack.unitHost(0).nodeUuid())
+                .map(host -> host.fqdn(helper.getLevel(), network(helper)))
+                .orElseThrow(() -> new IllegalStateException("the first node has no name on the network"));
     }
 
     /** The station's two blocks, facing north, the port on its rear's back meeting the second cable. */

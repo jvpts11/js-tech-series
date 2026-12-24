@@ -43,4 +43,15 @@ class WeatherReachTest {
         assertEquals(1, WeatherReach.nodesFor(WeatherReach.SERVER));
         assertEquals(48, WeatherReach.nodesFor(WeatherReach.FORTY_EIGHT_NODES * 2));
     }
+
+    @Test
+    void nodesForDays_isTheFewestThatSeeThoseDaysAndNeverMoreThanTheMost() {
+        assertEquals(1, WeatherReach.nodesForDays(1));
+        assertEquals(8, WeatherReach.nodesForDays(5));
+        assertEquals(48, WeatherReach.nodesForDays(10));
+        assertEquals(48, WeatherReach.nodesForDays(Integer.MAX_VALUE));
+        for (int days = 1; days <= 10; days++) {
+            assertTrue(WeatherReach.ofNodes(WeatherReach.nodesForDays(days)) >= days * WeatherReach.DAY);
+        }
+    }
 }

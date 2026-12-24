@@ -71,6 +71,18 @@ class OomKillerTest {
     }
 
     @Test
+    void plan_endsAGuestButNothingTheSystemHoldsForItself() {
+        final RamLedger ledger = base(1024)
+                .add("harborerd", 64, RamLedger.Kind.PROCESS)
+                .add("KVM", 512, RamLedger.Kind.PROCESS)
+                .add("qemu:db", 256, RamLedger.Kind.PROCESS, "guest/db")
+                .add("loop", 200, 0L, RamLedger.Kind.PROCESS, 1);
+        final OomKiller.Plan plan = OomKiller.plan(ledger, 0);
+        assertTrue(plan.fits());
+        assertEquals(List.of("qemu:db"), names(plan));
+    }
+
+    @Test
     void plan_saysItDoesNotFitOnceNothingIsLeftToKill() {
         final RamLedger ledger = base(256)
                 .add("loop", 32, 0L, RamLedger.Kind.PROCESS, 1)

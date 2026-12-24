@@ -120,6 +120,43 @@ class ServiceFilesTest {
     }
 
     @Test
+    void openRcScript_readsTheCommandAndStartsAgainOnlyWhatItsSupervisorWatches() {
+        final String script = "#!/sbin/openrc-run\ndescription=\"Ores board\"\n"
+                + "command=\"/usr/local/bin/ores_board\"\ncommand_args=\"--port 80\"\n";
+
+        final ServiceUnit once = ServiceFiles.openRcScript("ores-board", script, 1_024).unit();
+        assertEquals("Ores board", once.description());
+        assertEquals("/usr/local/bin/ores_board", once.path());
+        assertEquals(List.of("--port", "80"), once.args());
+        assertEquals(ServiceUnit.Restart.NO, once.restart());
+
+        final ServiceUnit watched = ServiceFiles.openRcScript("ores-board", script
+                + "supervisor=\"supervise-daemon\"\nrespawn_delay=5\nrc_cgroup_settings=\"memory.max 25%\"\n", 1_024)
+                .unit();
+        assertEquals(ServiceUnit.Restart.ALWAYS, watched.restart());
+        assertEquals(100, watched.restartTicks());
+        assertEquals(256, watched.memoryMaxMb());
+    }
+
+    @Test
+    void openRcScript_isReadBackAsTheServiceItWasWrittenFor() {
+        for (final ServiceUnit.Restart restart : List.of(ServiceUnit.Restart.NO, ServiceUnit.Restart.ALWAYS)) {
+            final ServiceUnit unit = new ServiceUnit("web", "Blazar site: web", "/usr/local/bin/web",
+                    List.of("--port", "80"), restart, 1, ServiceUnit.Startup.MANUAL, 96);
+
+            assertEquals(unit, ServiceFiles.openRcScript("web", ServiceFiles.openRcScript(unit), 1_024).unit());
+        }
+    }
+
+    @Test
+    void openRcScript_withNoCommandOrARelativeOne_isRefused() {
+        assertEquals(ServiceFiles.Problem.NO_PROGRAM, ServiceFiles.openRcScript("x", "#!/sbin/openrc-run\n", 64)
+                .problem());
+        assertEquals(ServiceFiles.Problem.NOT_ABSOLUTE, ServiceFiles.openRcScript("x", "command=\"x.sx\"\n", 64)
+                .problem());
+    }
+
+    @Test
     void rcEnabled_readsEachBsdsLineAndTheLastOneWins() {
         assertTrue(ServiceFiles.rcEnabled("ores_board_enable=\"YES\"\n", "ores_board", ServiceFiles.RcStyle.FREEBSD));
         assertFalse(ServiceFiles.rcEnabled("ores_board_enable=\"YES\"\nores_board_enable=\"NO\"\n", "ores_board",

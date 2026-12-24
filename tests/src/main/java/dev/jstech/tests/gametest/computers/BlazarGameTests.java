@@ -176,6 +176,39 @@ public final class BlazarGameTests {
                 .thenSucceed();
     }
 
+    /** Put on a Gentoo, the site is a service of the init Gentoo has: a script of OpenRC's, and no systemd unit. */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void install_onGentooWritesAScriptOfItsOwnInit(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        world.placeRunningMainframe(new BlockPos(1, 2, 2));
+        TestCables.lay(helper, new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
+        helper.setBlock(new BlockPos(3, 2, 2), ComputingModule.PERSONAL_ROUTER.get());
+        TestCables.lay(helper, new BlockPos(4, 2, 2), ComputingModule.ETHERNET_CABLE);
+        final PersonalComputerBlockEntity server = world.placeRunningPersonalComputer(new BlockPos(5, 2, 2),
+                ResourceLocation.fromNamespaceAndPath("jsc", "gentoo"));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final IProgrammingLanguage.CompileResult built = BlazarLanguage.INSTANCE.compile(List.of(
+                            new IProgrammingLanguage.SourceText("Counter.blz", COUNTER)));
+                    final ServerCliComputer shell = new ServerCliComputer(server, helper.getLevel());
+                    shell.makeDir("/home/shop");
+                    helper.assertTrue(shell.writeMade("/home/shop/shop.blzapp", built.binary()).ok(),
+                            "the built site is on the disk");
+                    final SiteInstaller.Installed done = SiteInstaller.install(helper.getLevel(), server,
+                            new SiteInstaller.Request("home/shop/shop.blzapp", server.hostname(), "ores-shop",
+                                    "Ores Shop", 8080, false, 256, true, true));
+                    helper.assertTrue(done.ok(), "the site is installed and started; said " + done.lines());
+                    final String script = shell.readFile("/etc/init.d/ores-shop").message().english();
+                    helper.assertTrue(script.contains("openrc-run") && script.contains("memory.max 256M")
+                                    && script.contains("--port 8080"),
+                            "the script holds the site to its limit and its port; got " + script);
+                    helper.assertFalse(shell.readFile("/etc/systemd/system/ores-shop.service").ok(),
+                            "and no unit of an init it does not run is written");
+                    helper.assertTrue(ServiceRunner.report(server, "ores-shop").run().active(), "the service runs");
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA, timeoutTicks = 600)
     public static void readySite_setupWritesBuildsAndServesItWithItsSampleContent(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);

@@ -232,18 +232,25 @@ public final class UnixFreeBsdEditorsClientTests {
                         "help is closed, so ordinary typing reaches the file again");
     }
 
-    /** A second Tab in a row on an empty line lists every command the console has, as sh and bash do. */
+    /**
+     * Tab on an empty line goes round every command the console has, listed under the line as the welcome promises
+     * and never printed on the glass.
+     */
     @ClientTest(timeoutTicks = 3600)
     public static void tabTwice_onAnEmptyLineListsEveryCommand(final ClientTestContext ctx) {
         final int[] before = new int[1];
+        final String[] first = new String[1];
         atFreeBsdConsole(ctx)
                 .then(0, () -> before[0] = scrollbackSize(ctx))
                 .then(1, () -> ctx.key(GLFW.GLFW_KEY_TAB))
+                .thenWaitUntil(() -> !typed(ctx).isEmpty(), SCREEN_WAIT, "the machine to say what it can run")
+                .then(0, () -> first[0] = typed(ctx))
                 .then(1, () -> ctx.key(GLFW.GLFW_KEY_TAB))
-                .thenAssert(1, () -> {
-                    final String added = String.join(" ", newScrollbackLines(ctx, before[0]));
-                    return hasWord(added, "ls") && hasWord(added, "man") && hasWord(added, "apropos");
-                }, "a second Tab in a row lists what the machine can run, as the welcome promises");
+                .thenAssert(1, () -> !typed(ctx).equals(first[0])
+                                && hasWord(String.join(" ", choicesShown(ctx)), first[0].trim())
+                                && hasWord(String.join(" ", choicesShown(ctx)), typed(ctx).trim()),
+                        "a second Tab moves on to the next command, with the two of them listed under the line")
+                .thenAssert(0, () -> scrollbackSize(ctx) == before[0], "and nothing of it is printed on the glass");
     }
 
     /** MC-DOS never had bash's habit of listing every command on a second Tab: it prints nothing new. */
@@ -279,11 +286,15 @@ public final class UnixFreeBsdEditorsClientTests {
         return prompt == null ? 0 : prompt.scrollbackText().size();
     }
 
-    /** The scrollback lines added since {@code before}, so a check can read only what a step just printed. */
-    private static List<String> newScrollbackLines(final ClientTestContext ctx, final int before) {
+    private static String typed(final ClientTestContext ctx) {
         final CommandPromptScreen<?> prompt = ctx.screen(CommandPromptScreen.class);
-        final List<String> all = prompt == null ? List.of() : prompt.scrollbackText();
-        return before >= all.size() ? List.of() : all.subList(before, all.size());
+        return prompt == null ? "" : prompt.typed();
+    }
+
+    /** The rows under the line while Tab goes round what may stand there. */
+    private static List<String> choicesShown(final ClientTestContext ctx) {
+        final CommandPromptScreen<?> prompt = ctx.screen(CommandPromptScreen.class);
+        return prompt == null ? List.of() : prompt.choicesShown();
     }
 
     /** Whether {@code word} appears in {@code line} as a whole token, not merely as a substring of another. */

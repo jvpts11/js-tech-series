@@ -15,31 +15,41 @@ import org.junit.jupiter.api.Test;
 class FirmwareLayoutTest {
 
     @Test
-    void cliLayout_isClean() {
-        assertTrue(FirmwareLayout.cliLayout().isClean());
+    void vintage_isClean() {
+        clean(FirmwareLayout.vintage());
     }
 
     @Test
-    void biosLayout_isClean() {
-        final GuiLayout l = FirmwareLayout.biosLayout();
+    void legacy_isClean() {
+        clean(FirmwareLayout.legacyMenu());
+        clean(FirmwareLayout.legacyPage());
+    }
+
+    @Test
+    void transition_isClean() {
+        clean(FirmwareLayout.transition());
+    }
+
+    @Test
+    void standard_isClean() {
+        clean(FirmwareLayout.standardEasy());
+        clean(FirmwareLayout.standardTuning());
+    }
+
+    @Test
+    void advanced_isClean() {
+        clean(FirmwareLayout.advancedEasy());
+        clean(FirmwareLayout.advancedTuning());
+    }
+
+    @Test
+    void exa_isClean() {
+        clean(FirmwareLayout.exaStart());
+        clean(FirmwareLayout.exaTuning());
+    }
+
+    private static void clean(final GuiLayout l) {
         assertTrue(l.overlaps().isEmpty(), "overlaps: " + l.overlaps());
         assertTrue(l.outOfBounds().isEmpty(), "out of bounds: " + l.outOfBounds());
-    }
-
-    @Test
-    void uefiLayout_isClean() {
-        final GuiLayout l = FirmwareLayout.uefiLayout();
-        assertTrue(l.overlaps().isEmpty(), "overlaps: " + l.overlaps());
-        assertTrue(l.outOfBounds().isEmpty(), "out of bounds: " + l.outOfBounds());
-    }
-
-    @Test
-    void bios_helpBoxStandsClearOfTheContentBox() {
-        assertTrue(FirmwareLayout.biosHelpX() > FirmwareLayout.BIOS_BOX_X + FirmwareLayout.BIOS_BOX_W);
-    }
-
-    @Test
-    void uefi_mainPanelStandsClearOfTheNav() {
-        assertTrue(FirmwareLayout.uefiMainX() > FirmwareLayout.UEFI_NAV_X + FirmwareLayout.UEFI_NAV_W);
     }
 }

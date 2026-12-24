@@ -256,7 +256,13 @@ public final class OpenSoukClientTests {
                 .thenWaitUntilServer(level -> up(rack(ctx, level).unitHost(SERVER)), BOOT_WAIT,
                         "the rack's server to come up", level -> "running=" + rack(ctx, level).unitHost(SERVER)
                                 .isRunning())
-                .thenServer(SETTLE, level -> rack(ctx, level).consoleOf(SERVER).install(Programs.OPENSOUK.toString()))
+                .thenServer(SETTLE, level -> {
+                    rack(ctx, level).consoleOf(SERVER).install(Programs.OPENSOUK.toString());
+                    // What the sample's sellers list is in the site's storage: nothing is paid for otherwise.
+                    rack(ctx, level).getServerStorage(SERVER).insert(Items.DIAMOND, 64);
+                    rack(ctx, level).getServerStorage(SERVER).insert(Items.GOLDEN_APPLE, 32);
+                    rack(ctx, level).getServerStorage(SERVER).insert(Items.NETHERITE_INGOT, 8);
+                })
                 .thenWaitUntilServer(level -> SoukService.of(level, rack(ctx, level), SERVER).isPresent(),
                         SCREEN_WAIT, "OpenSouk to run on the server", level -> "no site")
                 .thenServer(SETTLE, level -> {

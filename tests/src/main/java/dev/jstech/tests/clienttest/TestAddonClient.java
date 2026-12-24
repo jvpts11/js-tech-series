@@ -42,7 +42,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class TestAddonClient {
 
-    public static final ResourceLocation WALLPAPER = id("textures/gui/lab_wallpaper.png");
+    public static final ResourceLocation WALLPAPER = id("lab_wallpaper");
     public static final ResourceLocation SPLASH = id("lab_splash");
     /** Whether the add-on's icon stands in the tray. */
     public static final AtomicBoolean TRAY = new AtomicBoolean();
@@ -50,6 +50,8 @@ public final class TestAddonClient {
     public static final AtomicBoolean ANSWERS = new AtomicBoolean();
     /** What the terminal program was opened with, and how many keys it took; null while it has no terminal. */
     public static final AtomicReference<String> TERMINAL = new AtomicReference<>();
+    /** The line the player typed that opened it. */
+    public static final AtomicReference<String> TYPED = new AtomicReference<>("");
     public static final AtomicInteger KEYS = new AtomicInteger();
     /** The last question Autopilot handed over. */
     public static final AtomicReference<String> ASKED = new AtomicReference<>("");
@@ -93,6 +95,7 @@ public final class TestAddonClient {
         public void opened(final ITerminal terminal) {
             KEYS.set(0);
             TERMINAL.set(terminal.argument());
+            TYPED.set(terminal.typedLine());
         }
 
         @Override

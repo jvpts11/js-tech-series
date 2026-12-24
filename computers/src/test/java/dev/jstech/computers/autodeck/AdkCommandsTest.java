@@ -51,6 +51,13 @@ class AdkCommandsTest {
     }
 
     @Test
+    void parse_readsWhatASelectPicks() {
+        assertTrue(assertInstanceOf(IAdkCommand.Pick.class, AdkCommands.parse("SELECT ALL", 0)).holds(5, 5, 5));
+        assertTrue(assertInstanceOf(IAdkCommand.Pick.class, AdkCommands.parse("select 1,1 3,3", 2)).holds(2, 2, 2));
+        assertEquals(new IAdkCommand.Asks("SELECT", 2), AdkCommands.parse("SELECT", 0));
+    }
+
+    @Test
     void point_refusesWhatIsNoPoint() {
         assertNull(AdkCommands.point("1,2,3,4", 0));
         assertNull(AdkCommands.point("a,b", 0));

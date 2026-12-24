@@ -115,6 +115,23 @@ public final class ColdkeyGameTests {
                 .thenSucceed();
     }
 
+    /* A print, or Auto print, asked of the Coldkey is refused for what it is, and not for a key gone from a file. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void coldkey_askedToPrint_saysItPaysForNoPrints(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(AT);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    pc.front().insert(CaseFront.BAYS, new ItemStack(ComputingModule.VAULTIS_COLDKEY.get()));
+                    helper.assertTrue(look(helper, pc, PORT_ONE, 0).current().cold(), "the Coldkey is the one shown");
+                    for (final int action : new int[] {WalletRequestPayload.PRINT, WalletRequestPayload.AUTO_PRINT}) {
+                        helper.assertValueEqual(answer(helper, new WalletRequestPayload(pc.hostAddress(), action,
+                                        PORT_ONE, "minecraft:emerald", "", 0L, 0L, 1, 0)).current().note(),
+                                WalletStatePayload.NOTE_COLDKEY_NO_PRINTS, "a Coldkey pays for no prints");
+                    }
+                })
+                .thenSucceed();
+    }
+
     private static WalletStatePayload look(final GameTestHelper helper, final PersonalComputerBlockEntity pc,
                                            final String path, final int coin) {
         return answer(helper, WalletRequestPayload.look(pc.hostAddress(), path, coin));

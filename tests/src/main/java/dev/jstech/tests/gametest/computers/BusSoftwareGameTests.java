@@ -82,6 +82,30 @@ public final class BusSoftwareGameTests {
                 .thenSucceed();
     }
 
+    /** What a statement sets another takes off again, and a condition on an item nothing is called by is refused. */
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void iql_takesOffWhatItSetAndRefusesAnUnknownItem(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = network(helper);
+        // Only from the Advanced on does a bus filter by tag.
+        final AbstractBusPart bus = mount(helper, CABLE, ComputingParts.ADVANCED_IMPORT.get(), "Ore in");
+        helper.startSequence()
+                .thenExecuteAfter(5, () -> {
+                    helper.assertTrue(run(helper, mainframe, "SET BUS 'Ore in' FILTER TAG c:ores").ok()
+                            && !bus.tags().isEmpty(), "a tag in its filter; it has " + bus.tags());
+                    helper.assertTrue(run(helper, mainframe, "SET BUS 'Ore in' FILTER NONE").ok()
+                            && bus.tags().isEmpty(), "FILTER NONE leaves no tag; it has " + bus.tags());
+                    helper.assertTrue(run(helper, mainframe, "SET BUS 'Ore in' WHEN STOCK iron_ore < 512").ok()
+                            && run(helper, mainframe, "SET BUS 'Ore in' AFTER BUS 'Coal in'").ok()
+                            && bus.conditions().size() == 2, "two conditions; it has " + bus.conditions());
+                    helper.assertTrue(run(helper, mainframe, "SET BUS 'Ore in' WHEN ALWAYS").ok()
+                            && bus.conditions().isEmpty(), "WHEN ALWAYS leaves none; it has " + bus.conditions());
+                    helper.assertFalse(run(helper, mainframe, "SET BUS 'Ore in' WHEN STOCK iron_oar < 512").ok(),
+                            "no such item");
+                    helper.assertTrue(bus.conditions().isEmpty(), "and nothing was set");
+                })
+                .thenSucceed();
+    }
+
     /** What an era cannot be set to is refused from software as in the window. */
     @GameTest(template = ARENA, timeoutTicks = 100)
     public static void iql_isRefusedWhatTheEraCannot(final GameTestHelper helper) {

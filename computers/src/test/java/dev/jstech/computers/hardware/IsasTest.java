@@ -12,9 +12,11 @@ import dev.jstech.computers.vm.listing.Opcode;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -27,6 +29,17 @@ class IsasTest {
     @Test
     void x86_64_runsWhatWasBuiltForX86() {
         assertTrue(Isas.X86_64.runs(Isas.X86));
+    }
+
+    /** An instruction set declared and never added is one no program or saved processor could be read back by. */
+    @Test
+    void everyIsa_isFoundByItsId() throws IllegalAccessException {
+        for (final Field field : Isas.class.getFields()) {
+            if (field.getType() == IsaSpec.class) {
+                final IsaSpec isa = (IsaSpec) field.get(null);
+                assertEquals(Optional.of(isa), Isas.byId(isa.id()), field.getName());
+            }
+        }
     }
 
     @Test

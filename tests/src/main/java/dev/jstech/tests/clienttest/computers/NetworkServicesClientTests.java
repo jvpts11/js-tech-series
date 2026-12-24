@@ -52,7 +52,7 @@ public final class NetworkServicesClientTests {
         mainframeDesktop(ctx)
                 .then(SETTLE, () -> DesktopScreen.requestOpen(NetworkManagerApp.TITLE))
                 .thenWaitUntil(() -> manager(ctx) != null, SCREEN_WAIT, "the Network Manager to open")
-                .then(SETTLE * 4, () -> ctx.clickDesktop(manager(ctx).servicesTabPoint()))
+                .then(SETTLE * 4, () -> manager(ctx).revealTab("services"))
                 .thenWaitUntil(() -> manager(ctx).servicesReady(), SCREEN_WAIT,
                         "the Services tab to hear from the Mainframe")
                 // The advancements of building the machine would cover the window's right end in the pictures.

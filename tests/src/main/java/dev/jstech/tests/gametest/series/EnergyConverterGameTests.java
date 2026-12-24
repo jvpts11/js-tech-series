@@ -9,7 +9,9 @@ package dev.jstech.tests.gametest.series;
 
 import com.mojang.authlib.GameProfile;
 import dev.jstech.core.energy.EnergyPorts;
+import dev.jstech.core.energy.EnergyTexts;
 import dev.jstech.core.energy.IEnergyPort;
+import dev.jstech.core.energy.WrongClass;
 import dev.jstech.core.jstechseries.energy.BatteryBankBlockEntity;
 import dev.jstech.core.jstechseries.energy.ConverterLimit;
 import dev.jstech.core.jstechseries.energy.EnergyConverterBlock;
@@ -203,6 +205,21 @@ public final class EnergyConverterGameTests {
             helper.assertTrue(converter.view().fault(), "a low voltage line leaves a medium voltage port short");
             helper.assertTrue(converter.movedFe() == 0L, "and it moves nothing");
         });
+    }
+
+    /** A burnt converter says what makes it run again, and that does: taken down and placed, it is whole. */
+    @GameTest(template = ARENA)
+    public static void burnt_isWholeAgainOnceBrokenAndPlaced(final GameTestHelper helper) {
+        final EnergyConverterBlockEntity converter = converter(helper, EnergyConverters.LOW.get());
+        converter.store().meetWrongClass(WrongClass.BURNS, JsEnergy.MEDIUM, helper.getLevel().getGameTime());
+        final List<Text> said = new ArrayList<>();
+        converter.describe(said, false);
+        helper.assertTrue(converter.view().fault() && said.contains(EnergyTexts.DAMAGED.text()),
+                "burnt, it stops and says so; got " + said);
+        helper.setBlock(CONVERTER, Blocks.AIR);
+        helper.assertFalse(converter(helper, EnergyConverters.LOW.get()).view().fault(),
+                "broken and placed again, as its words say, it is whole");
+        helper.succeed();
     }
 
     @GameTest(template = ARENA)

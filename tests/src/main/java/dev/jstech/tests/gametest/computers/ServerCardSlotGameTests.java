@@ -7,6 +7,7 @@
  */
 package dev.jstech.tests.gametest.computers;
 
+import dev.jstech.computers.hardware.AnchorCardSpec;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.item.ServerHardwareHandler;
@@ -58,6 +59,20 @@ public final class ServerCardSlotGameTests {
             }
         }
         helper.assertTrue(refused.isEmpty(), "storage cards refused: " + refused);
+        helper.succeed();
+    }
+
+    /** A Network Anchor Card goes in a server too, where it keeps the chunks round its rack loaded. */
+    @GameTest(template = ARENA)
+    public static void everyServer_takesANetworkAnchorCard(final GameTestHelper helper) {
+        final List<String> refused = new ArrayList<>();
+        for (final EraKit kit : EraKit.values()) {
+            final Item card = EraParts.cardFor(kit.serverBoard(), AnchorCardSpec.class);
+            if (!takes(helper, kit.server(), kit.serverBoard(), card)) {
+                refused.add(kit.name() + " refused " + card);
+            }
+        }
+        helper.assertTrue(refused.isEmpty(), "anchor cards refused: " + refused);
         helper.succeed();
     }
 

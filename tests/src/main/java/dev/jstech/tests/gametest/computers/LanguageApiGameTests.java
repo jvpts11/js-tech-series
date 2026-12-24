@@ -284,6 +284,33 @@ public final class LanguageApiGameTests {
     }
 
     /**
+     * What a source only warns about stops no build and is not lost: it stands apart from the errors, whether the
+     * build worked or not, and a source past counting says that there is more.
+     */
+    @GameTest(template = ARENA)
+    public static void compile_keepsWarningsApartFromWhatStopsIt(final GameTestHelper helper) {
+        final String warns = "#warning mind the step\n";
+        final IProgrammingLanguage.CompileOptions plain = IProgrammingLanguage.CompileOptions.forIsa("");
+        final IProgrammingLanguage.CompileReport worked = SigmaLanguage.SIGMA_SHARP.report(
+                List.of(new IProgrammingLanguage.SourceText("hello.sgs", warns + HELLO)), plain);
+        helper.assertTrue(worked.result().ok() && worked.warnings().size() == 1 && worked.lines().size() == 1
+                && worked.lines().getFirst().english().contains("warning"), "a build that warns still builds: "
+                + worked.lines());
+        final IProgrammingLanguage.CompileReport broken = SigmaLanguage.SIGMA_SHARP.report(
+                List.of(new IProgrammingLanguage.SourceText("b.sgs", warns
+                        + "namespace T; class T { static void Main() { nobody = 1; } }")), plain);
+        helper.assertTrue(!broken.result().ok() && broken.warnings().size() == 1 && broken.result().complaints()
+                .stream().noneMatch(one -> one.message().english().contains("mind the step")),
+                "and one that fails counts its errors alone: " + broken.lines());
+        final IProgrammingLanguage.CompileReport endless = SigmaLanguage.SIGMA_SHARP.report(
+                List.of(new IProgrammingLanguage.SourceText("e.sgs", "namespace T; class T { static void Main() { "
+                        + "nobody = 1; ".repeat(140) + "} }")), plain);
+        helper.assertTrue(endless.more() && endless.lines().getLast().english().startsWith("too many errors"),
+                "past a hundred it says there are more: " + endless.lines().size());
+        helper.succeed();
+    }
+
+    /**
      * A build asked for a version of the language is held to it: Σ# 1 has no Sound, the newest has. A language with
      * no versions of its own builds as it always did, whatever version it is asked for.
      */

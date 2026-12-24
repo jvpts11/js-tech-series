@@ -115,6 +115,67 @@ public final class ShopTerminalGameTests {
                 .thenSucceed();
     }
 
+    /* A basket the three-slot tray has no room for costs nothing, and one that fits comes whole. */
+    @GameTest(template = ARENA, timeoutTicks = 400, batch = "jsc_shop_tray")
+    public static void basketTooBigForTheTray_isNotPaidFor(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork network = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        final CryptoShopTerminalBlockEntity terminal = place(helper);
+        final TeracoinChain chain = TeracoinState.of(helper.getLevel().getServer()).chain();
+        final TeracoinChain.Keys shop = chain.createWallet(RANDOM);
+        final List<Item> goods = List.of(Items.COBBLESTONE, Items.DIRT, Items.SAND, Items.GRAVEL);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> goods.forEach(item -> network.seed(item, 64)))
+                .thenWaitUntil(() -> helper.assertTrue(terminal.network() != null, "the kiosk is on the network"))
+                .thenExecute(() -> {
+                    final ShopBook book = ShopsState.of(helper.getLevel().getServer())
+                            .book(terminal.network().asString());
+                    book.setPayout(shop.address(), "shop");
+                    goods.forEach(item -> book.offer(false, item(helper, item), Trc.of(1), Set.of()));
+                    terminal.stick().setStackInSlot(0, new ItemStack(ComputingModule.VAULTIS_COLDKEY.get()));
+                    final String payer = ShopTrade.payer(helper.getLevel(), terminal, null).orElseThrow().address();
+                    credit(helper, chain, payer, Trc.of(1_000));
+                    helper.assertValueEqual(ShopTrade.buy(helper.getLevel(), terminal, null, List.of(64, 64, 64, 64),
+                            true), ShopTrade.Result.TRAY_FULL, "four stacks do not go into three slots");
+                    helper.assertValueEqual(chain.balance(payer), Trc.of(1_000), "and nothing was paid");
+                    helper.assertTrue(terminal.tray().getStackInSlot(0).isEmpty(), "nor handed out");
+                    helper.assertValueEqual(ShopTrade.buy(helper.getLevel(), terminal, null, List.of(64, 64, 64, 0),
+                            true), ShopTrade.Result.DONE, "three do");
+                    int out = 0;
+                    for (int slot = 0; slot < terminal.tray().getSlots(); slot++) {
+                        out += terminal.tray().getStackInSlot(slot).getCount();
+                    }
+                    helper.assertValueEqual(out, 192, "every item paid for is in the tray");
+                    helper.assertValueEqual(chain.balance(payer), Trc.of(808), "for 192 TRC");
+                })
+                .thenSucceed();
+    }
+
+    /* A shop whose buying wallet's key is not that address' takes nothing, as it could pay nothing. */
+    @GameTest(template = ARENA, timeoutTicks = 400, batch = "jsc_shop_key")
+    public static void shopWithAWalletItCannotSpendFrom_keepsNobodysItems(final GameTestHelper helper) {
+        TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        final CryptoShopTerminalBlockEntity terminal = place(helper);
+        final TeracoinChain chain = TeracoinState.of(helper.getLevel().getServer()).chain();
+        final TeracoinChain.Keys rich = chain.createWallet(RANDOM);
+        final TeracoinChain.Keys other = chain.createWallet(RANDOM);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(terminal.network() != null, "the kiosk is on the network"))
+                .thenExecute(() -> {
+                    final ShopBook book = ShopsState.of(helper.getLevel().getServer())
+                            .book(terminal.network().asString());
+                    credit(helper, chain, rich.address(), Trc.of(500));
+                    book.setBuyWallet(rich.address(), other.key(), "not mine");
+                    book.offer(true, item(helper, Items.OAK_LOG), Trc.of(1), Set.of());
+                    terminal.stick().setStackInSlot(0, new ItemStack(ComputingModule.VAULTIS_COLDKEY.get()));
+                    terminal.tray().setStackInSlot(0, new ItemStack(Items.OAK_LOG, 8));
+                    helper.assertValueEqual(ShopTrade.sell(helper.getLevel(), terminal, null),
+                            ShopTrade.Result.SHOP_CANNOT_PAY, "the shop cannot pay");
+                    helper.assertValueEqual(terminal.tray().getStackInSlot(0).getCount(), 8, "and takes nothing");
+                    helper.assertValueEqual(chain.balance(rich.address()), Trc.of(500), "from nobody's wallet");
+                })
+                .thenSucceed();
+    }
+
     /* Shop Manager lists an item, renames a terminal (a taken name refused) and names the shop. */
     @GameTest(template = ARENA, timeoutTicks = 400, batch = "jsc_shop_manager")
     public static void shopManager_listsRenamesAndNamesTheShop(final GameTestHelper helper) {

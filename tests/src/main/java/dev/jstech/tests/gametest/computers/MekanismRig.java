@@ -176,7 +176,7 @@ public final class MekanismRig {
                 Map.of('A', mekItem("alloy_infused"), 'C', mekItem("basic_control_circuit")),
                 mekItem("advanced_control_circuit"), 1));
         patterns.add(bench("AOAO OAOA",
-                Map.of('A', mekItem("alloy_infused"), 'O', mekItem("ingot_osmium")),
+                Map.of('A', Items.REDSTONE, 'O', mekItem("ingot_osmium")),
                 mekItem("basic_chemical_tank"), 1));
         patterns.add(bench("CGCFTFFFF",
                 Map.of('C', ultimate, 'G', Items.GLASS_PANE, 'F', frame, 'T', mekItem("basic_chemical_tank")),

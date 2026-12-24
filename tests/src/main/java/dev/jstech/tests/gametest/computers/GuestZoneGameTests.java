@@ -13,6 +13,10 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.virt.GuestHosts;
+import dev.jstech.computers.os.virt.GuestKey;
+import dev.jstech.computers.os.virt.VirtualHosts;
+import dev.jstech.computers.os.virt.Zones;
 import dev.jstech.computers.sigma.SigmaCompiler;
 import dev.jstech.computers.sigma.SourceFile;
 import dev.jstech.tests.JsTests;
@@ -21,6 +25,7 @@ import dev.jstech.tests.testkit.computers.TerminalAt;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -97,6 +102,59 @@ public final class GuestZoneGameTests {
                             "and names a zone that does not exist");
                 })
                 .thenSucceed();
+    }
+
+    /** A zone goes by the number it booted with until it halts: halting another moves nothing that runs in it. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void haltingAZone_leavesTheOthersAsTheyRun(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity machine = TestWorldBuilder.forGameTest(helper)
+                .placeRunningPersonalComputer(new BlockPos(3, 2, 2), SOLARIX);
+        final int[] program = new int[1];
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    for (final String zone : new String[] {ZONE, "db"}) {
+                        act(helper, machine, Zones.Verb.CREATE, zone);
+                        act(helper, machine, Zones.Verb.INSTALL, zone);
+                        act(helper, machine, Zones.Verb.BOOT, zone);
+                    }
+                    final GuestKey db = GuestKey.zone(Zones.find(Zones.of(machine), "db").number());
+                    program[0] = inside(machine, db, inside -> {
+                        final SigmaCompiler.Result built = SigmaCompiler.compile(List.of(new SourceFile(
+                                "Keeper.sgs", KEEPER)));
+                        helper.assertTrue(inside.programs().start("keeper.asm", built.assembly(), 1, machine).ok(),
+                                "a program starts in the second zone");
+                        return inside.programs().view().size();
+                    });
+                    act(helper, machine, Zones.Verb.HALT, ZONE);
+                    helper.assertTrue(Zones.find(Zones.of(machine), "db").number() == db.number(),
+                            "the second keeps its number");
+                    act(helper, machine, Zones.Verb.BOOT, ZONE);
+                    helper.assertTrue(Zones.find(Zones.of(machine), ZONE).number() > db.number(),
+                            "and the first, booted again, takes a new one");
+                })
+                .thenIdle(30)
+                .thenExecute(() -> {
+                    final GuestKey db = GuestKey.zone(Zones.find(Zones.of(machine), "db").number());
+                    helper.assertTrue(inside(machine, db, inside -> inside.programs().view().size()) == program[0],
+                            "what ran in it runs on");
+                    final GuestKey web = GuestKey.zone(Zones.find(Zones.of(machine), ZONE).number());
+                    helper.assertTrue(inside(machine, web, inside -> inside.programs().view().size()) == 0,
+                            "and nothing of it is in the other");
+                })
+                .thenSucceed();
+    }
+
+    private static void act(final GameTestHelper helper, final PersonalComputerBlockEntity machine,
+                            final Zones.Verb verb, final String zone) {
+        final VirtualHosts.Result done = Zones.act(machine, verb, zone, 0, -1);
+        helper.assertTrue(done.ok(), verb + " " + zone + ": " + done.message().english());
+    }
+
+    /* Asks {@code question} of the guest {@code key} of {@code machine}, as the machine it is. */
+    private static <T> T inside(final PersonalComputerBlockEntity machine, final GuestKey key,
+                                final Function<IOsHost, T> question) {
+        final IOsHost guest = GuestHosts.of(machine, key, machine.nodeUuid());
+        return guest.asItself(() -> question.apply(guest));
     }
 
     /* The network's host that is the zone, once it runs. */

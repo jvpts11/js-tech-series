@@ -20,6 +20,7 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.CraftingRig;
 import dev.jstech.tests.testkit.computers.NetworkFixtures;
+import dev.jstech.tests.testkit.computers.TestRecipes;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -304,6 +305,7 @@ public final class PerformanceGameTests {
                 .thenExecuteAfter(SETTLE + 8, () -> {
                     // Every free slot takes a card, so the cards' ROMs keep the whole chain.
                     CraftingRig.addCards(cc, CraftingComputerBlockEntity.PCIE_SLOTS);
+                    final List<CraftingPattern> links = new ArrayList<>();
                     for (int i = 0; i < chain.size() - 1; i++) {
                         final List<ItemStack> grid = new ArrayList<>(9);
                         grid.add(new ItemStack(chain.get(i + 1)));
@@ -311,9 +313,11 @@ public final class PerformanceGameTests {
                         while (grid.size() < 9) {
                             grid.add(ItemStack.EMPTY);
                         }
-                        helper.assertTrue(cc.loadPattern(new CraftingPattern(grid, new ItemStack(chain.get(i), 1))),
+                        links.add(new CraftingPattern(grid, new ItemStack(chain.get(i), 1)));
+                        helper.assertTrue(cc.loadPattern(links.getLast()),
                                 "every link of the chain loads into a card's ROM");
                     }
+                    TestRecipes.add(level, links);
                     rackBe.getServerStorage(0).insert(chain.get(chain.size() - 1), 1_000_000_000L);
                 })
                 .thenExecuteAfter(10, () -> {

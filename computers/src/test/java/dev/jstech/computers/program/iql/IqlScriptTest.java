@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.iql;
 
+import dev.jstech.computers.program.iql.query.IqlDialect;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -66,6 +67,77 @@ class IqlScriptTest {
                 IqlScript.split("CREATE PROCEDURE restock AS { CRAFT 64 torch; CRAFT 8 chest }; QUERY items");
         assertEquals(2, statements.size());
         assertTrue(statements.get(0).text().endsWith("}"));
+    }
+
+    @Test
+    void split_keepsABlockWholeUpToItsEnd() {
+        final List<IqlScript.Statement> statements = IqlScript.split("""
+                CREATE OR REPLACE PROCEDURE restock (n IN NUMBER) IS
+                BEGIN
+                  CRAFT n torch;
+                  UPDATE sales SET size = CASE WHEN qty > 10 THEN 'big' ELSE 'small' END;
+                  BEGIN
+                    CRAFT 1 chest;
+                  END;
+                  WAIT 30;
+                END restock;
+                /
+                QUERY items;""");
+        assertEquals(2, statements.size());
+        assertTrue(statements.get(0).text().startsWith("CREATE OR REPLACE PROCEDURE"));
+        assertTrue(statements.get(0).text().endsWith("END restock"));
+        assertEquals("QUERY items", statements.get(1).text());
+    }
+
+    @Test
+    void split_keepsAnUnnamedBlockWhole() {
+        final List<IqlScript.Statement> statements =
+                IqlScript.split("QUERY items; BEGIN restock('torch'); restock('coal'); END; QUERY disks;");
+        assertEquals(List.of("QUERY items", "BEGIN restock('torch'); restock('coal'); END", "QUERY disks"),
+                texts(statements));
+    }
+
+    @Test
+    void split_readsATransactionAStatementAtATime() {
+        assertEquals(List.of("BEGIN TRANSACTION", "UPDATE prices SET price = 2", "COMMIT"),
+                texts(IqlScript.split("BEGIN TRANSACTION; UPDATE prices SET price = 2; COMMIT;")));
+        assertEquals(List.of("BEGIN", "UPDATE prices SET price = 2", "COMMIT"),
+                texts(IqlScript.split("BEGIN; UPDATE prices SET price = 2; COMMIT;")));
+    }
+
+    @Test
+    void split_takesTheWordEndOutsideABlockForAName() {
+        assertEquals(List.of("QUERY end", "QUERY items"), texts(IqlScript.split("QUERY end; QUERY items;")));
+    }
+
+    @Test
+    void split_readsAStatementALineWhereEveryLineReads() {
+        assertEquals(List.of("CRAFT 64 torch", "QUERY items", "CRAFT 8 chest"),
+                texts(IqlScript.split("CRAFT 64 torch\n-- the stock\nQUERY items\n\nCRAFT 8 chest\n",
+                        IqlScriptTest::reads)));
+    }
+
+    @Test
+    void split_keepsAStatementOfSeveralLinesWhole() {
+        assertEquals(List.of("QUERY items\nWHERE qty < 5\nORDER BY qty", "CRAFT 8 chest"),
+                texts(IqlScript.split("QUERY items\nWHERE qty < 5\nORDER BY qty;\nCRAFT 8 chest",
+                        IqlScriptTest::reads)));
+    }
+
+    @Test
+    void split_breaksNoLineInsideQuotesOrBrackets() {
+        final String quoted = "CRAFT 1 'a\nCRAFT b'";
+        assertEquals(List.of(quoted), texts(IqlScript.split(quoted, IqlScriptTest::reads)));
+        final String bracketed = "CREATE TABLE t (a INT,\nb INT)";
+        assertEquals(List.of(bracketed), texts(IqlScript.split(bracketed, line -> true)));
+    }
+
+    @Test
+    void split_keepsWhereAStatementOfALineStands() {
+        final String script = "CRAFT 64 torch\n  QUERY items\n";
+        final List<IqlScript.Statement> statements = IqlScript.split(script, IqlScriptTest::reads);
+        assertEquals(script.indexOf("QUERY"), statements.get(1).start());
+        assertEquals("QUERY items", IqlScript.at(script, script.indexOf("items"), IqlScriptTest::reads).text());
     }
 
     @Test
@@ -144,5 +216,13 @@ class IqlScriptTest {
         assertTrue(IqlScript.keyword("query"));
         assertTrue(IqlScript.keyword("WHERE"));
         assertFalse(IqlScript.keyword("iron_ingot"));
+    }
+
+    private static boolean reads(final String line) {
+        return IqlReader.unreadable(line, IqlDialect.MIDSOFT) == null;
+    }
+
+    private static List<String> texts(final List<IqlScript.Statement> statements) {
+        return statements.stream().map(IqlScript.Statement::text).toList();
     }
 }

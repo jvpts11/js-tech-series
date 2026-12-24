@@ -143,9 +143,9 @@ public final class IsmsClientTests {
                         "the DROP to take the one cobblestone", level -> "held=" + held(ctx, level, Items.COBBLESTONE))
                 .then(0, () -> expect(ctx, !studio(ctx).dialogOpen(),
                         "nothing asks before a DROP; got " + studio(ctx).dialogText()))
-                // A statement left without its semicolon runs on into the next line, where the refusal points.
+                // A statement left without its semicolon runs on into a line that is none, where the refusal points.
                 .then(1, () -> {
-                    studio(ctx).typeScript("QUERY items\nQUERY servers;");
+                    studio(ctx).typeScript("QUERY items\nQUERY servers WHER qty < 5;");
                     ctx.key(GLFW.GLFW_KEY_F5);
                 })
                 .thenWaitUntil(() -> !studio(ctx).running()
@@ -170,7 +170,8 @@ public final class IsmsClientTests {
                         "the plan pane shows the craft first; got " + studio(ctx).planLines()))
                 .thenScreenshot(2, "isms-plan")
                 .then(1, () -> {
-                    studio(ctx).selectNode("tables");
+                    // The network's own tables stand in a folder of theirs, beside those players make.
+                    studio(ctx).selectNode("systables");
                     ctx.key(GLFW.GLFW_KEY_F7);
                 })
                 .then(2, () -> expect(ctx, studio(ctx).documentKind().equals("DETAILS")

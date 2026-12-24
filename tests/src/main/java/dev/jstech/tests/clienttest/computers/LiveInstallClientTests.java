@@ -135,7 +135,8 @@ public final class LiveInstallClientTests {
 
     /**
      * Tab goes round the commands that start with what was typed: a second press moves on to the next one
-     * rather than finishing the one the first press put on the line, and typing ends the round.
+     * rather than finishing the one the first press put on the line, and Escape puts back what was typed. After a
+     * command that takes a disk, it is the machine's disks that Tab writes.
      */
     @ClientTest(timeoutTicks = 2400)
     public static void tab_goesRoundTheCommandsThatStartWithWhatWasTyped(final ClientTestContext ctx) {
@@ -143,16 +144,24 @@ public final class LiveInstallClientTests {
         atTheLivePrompt(ctx, "gentoo", LiveInstallState.Distro.GENTOO)
                 .then(SETTLE * 3, () -> ctx.type("mkfs."))
                 .then(1, () -> ctx.key(GLFW.GLFW_KEY_TAB))
-                .thenAssert(1, () -> prompt(ctx).typed().startsWith("mkfs.") && prompt(ctx).typed().length() > 5,
-                        "the first press finishes a command that starts that way")
+                .thenWaitUntil(() -> prompt(ctx).typed().startsWith("mkfs.") && prompt(ctx).typed().length() > 5,
+                        SCREEN_WAIT, "the first press to finish a command that starts that way")
                 .then(1, () -> first[0] = prompt(ctx).typed())
                 .then(1, () -> ctx.key(GLFW.GLFW_KEY_TAB))
                 .thenAssert(1, () -> prompt(ctx).typed().startsWith("mkfs.") && !prompt(ctx).typed().equals(first[0]),
                         "the second press moves on to another command that starts that way")
-                .then(1, () -> ctx.type(" "))
+                .then(1, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
+                .thenAssert(1, () -> prompt(ctx) != null && prompt(ctx).typed().equals("mkfs."),
+                        "Escape puts back what was typed, and the prompt stays")
+                .then(1, () -> {
+                    for (int i = 0; i < "mkfs.".length(); i++) {
+                        ctx.key(GLFW.GLFW_KEY_BACKSPACE);
+                    }
+                    ctx.type("fdisk ");
+                })
                 .then(1, () -> ctx.key(GLFW.GLFW_KEY_TAB))
-                .thenAssert(1, () -> prompt(ctx).typed().contains(" /dev/sd"),
-                        "after the command, the press offers the machine's drives");
+                .thenWaitUntil(() -> prompt(ctx).typed().contains(" /dev/sd"), SCREEN_WAIT,
+                        "the machine's disk after a command that takes one");
     }
 
     private static boolean said(final ClientTestContext ctx, final String what) {

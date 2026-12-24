@@ -17,9 +17,12 @@ import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.machine.MachineStateService;
+import dev.jstech.computers.menu.UpsMenu;
 import dev.jstech.computers.os.boot.DiskChecks;
+import dev.jstech.computers.power.UpsPanel;
 import dev.jstech.computers.power.UpsRating;
 import dev.jstech.computers.power.UpsReading;
+import dev.jstech.computers.power.UpsSelfTest;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.iql.IqlTable;
@@ -43,6 +46,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -134,6 +139,66 @@ public final class UpsGameTests {
                                     && read.chargePercent() == pc.upsReading().percent()
                                     && read.name().equals(pc.upsName().english()),
                             "and a program on it reads the same; got " + read);
+                })
+                .thenSucceed();
+    }
+
+    /** Its window says what comes in, what is drawn and by which computer; its alarm silenced, it no longer beeps. */
+    @GameTest(template = ARENA, timeoutTicks = 300, batch = BATCH)
+    public static void window_showsWhatComesInAndSilencesTheAlarm(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        TestComputerLoad.full(helper, pc);
+        final UpsBlockEntity ups = placeUps(helper, ComputingModule.STANDARD_UPS.get());
+        final AtomicBoolean feeding = new AtomicBoolean(true);
+        helper.onEachTick(() -> {
+            if (feeding.get()) {
+                TestComputerEnergy.feed(line(ups));
+            }
+        });
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, pc::togglePower)
+                .thenExecuteAfter(3 * A_SECOND, () -> {
+                    final UpsPanel panel = ups.panel();
+                    helper.assertTrue(panel.loads().size() == 1 && panel.loads().getFirst().running()
+                            && panel.loads().getFirst().watts() == panel.loadWatts() && panel.loadWatts() > 0,
+                            "the computer it carries, and what it draws; got " + panel);
+                    helper.assertTrue(panel.chargingWatts() > 0 && panel.inWatts() >= panel.loadWatts(),
+                            "more comes in than is drawn, and the rest charges; got " + panel);
+                    final FakePlayer owner = FakePlayerFactory.getMinecraft(helper.getLevel());
+                    new UpsMenu(0, owner.getInventory(), ups).clickMenuButton(owner, UpsMenu.BUTTON_ALARM);
+                    helper.assertFalse(ups.alarm(), "its window silences its alarm");
+                    ups.setCharge(UpsRating.POWERGUARD_800.batteryJoules());
+                    feeding.set(false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(ups.reading().onBattery(), "the UPS goes to its battery"))
+                .thenExecute(() -> helper.assertTrue(ups.loops().isEmpty(), "and does not beep"))
+                .thenSucceed();
+    }
+
+    /** Tested, its battery carries the computer for a few seconds and the line takes it back, unnoticed by it. */
+    @GameTest(template = ARENA, timeoutTicks = 400, batch = BATCH)
+    public static void test_runsTheLoadOnTheBatteryWithTheLineThere(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        TestComputerLoad.full(helper, pc);
+        final UpsBlockEntity ups = placeUps(helper, ComputingModule.STANDARD_UPS.get());
+        final AtomicLong full = new AtomicLong();
+        helper.onEachTick(() -> TestComputerEnergy.feed(line(ups)));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, pc::togglePower)
+                .thenExecuteAfter(SETTLE, () -> {
+                    ups.setCharge(UpsRating.POWERGUARD_800.batteryJoules());
+                    full.set(ups.charge());
+                })
+                .thenExecuteAfter(SETTLE, ups::test)
+                .thenWaitUntil(() -> helper.assertTrue(ups.reading().onBattery()
+                        && ups.panel().test() == UpsSelfTest.State.RUNNING, "the battery carries it"))
+                .thenWaitUntil(() -> helper.assertTrue(ups.panel().test() == UpsSelfTest.State.PASSED,
+                        "and passes; got " + ups.panel().test()))
+                .thenExecute(() -> helper.assertTrue(ups.charge() < full.get(), "having spent some of its charge"))
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(ups.reading().mode() == UpsReading.Mode.ON_LINE, "back on the line; got "
+                            + ups.reading());
+                    helper.assertTrue(pc.isRunning() && !pc.stoppedSuddenly(), "the computer running on");
                 })
                 .thenSucceed();
     }

@@ -283,6 +283,12 @@ public final class PrinterGameTests {
                             "lp answers with the request id; said\n" + sent);
                     final String listed = said(CliCommands.shellFor(cli, 80).run("lpstat", cli));
                     helper.assertTrue(listed.contains("deskjot-1"), "lpstat lists it; said\n" + listed);
+                    CliCommands.shellFor(cli, 80).run("echo from the home > ~/letter.txt", cli);
+                    final String home = said(CliCommands.shellFor(cli, 80).run("lp ~/letter.txt", cli));
+                    helper.assertTrue(home.contains("request id is deskjot-2 (1 file)"),
+                            "and a file of the home is found by its tilde; said\n" + home);
+                    final String none = said(CliCommands.shellFor(cli, 80).run("lp ~/none.txt", cli));
+                    helper.assertTrue(none.contains("~/none.txt"), "one that is not there by its name; said\n" + none);
                     final String printers = said(CliCommands.shellFor(cli, 80).run("lpstat -p", cli));
                     helper.assertTrue(printers.contains("printer deskjot"), "and names the printer; said\n"
                             + printers);

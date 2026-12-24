@@ -65,8 +65,9 @@ public final class FusionReactorBomGameTests {
     private static Map<StorageKey, Long> rawStock() {
         final Map<StorageKey, Long> stock = new LinkedHashMap<>();
         // 17 frame crafts (68 frames for 66 needed) + 4 ultimate circuits' 8 atomic: 76 atomic alloys.
-        stock.put(StorageKey.of(Items.COPPER_INGOT), 96L);          // 76 atomic + 8 (elite) + 8 (advanced) + 4 (tank) infused alloys
-        stock.put(StorageKey.of(Items.REDSTONE), 112L);             // 96 infusions + 4 basic circuits x2 + 2 adapters x4
+        stock.put(StorageKey.of(Items.COPPER_INGOT), 92L);          // 76 atomic + 8 (elite) + 8 (advanced) alloys
+        // 92 infusions + 4 basic circuits x2 + 2 adapters x4 + 4 for the chemical tank.
+        stock.put(StorageKey.of(Items.REDSTONE), 112L);
         stock.put(StorageKey.of(mek("dust_diamond")), 168L);        // 84 reinforced x2
         stock.put(StorageKey.of(mek("dust_refined_obsidian")), 304L); // 76 atomic x4
         stock.put(StorageKey.of(mek("pellet_polonium")), 68L);      // 17 frame crafts x4
@@ -152,8 +153,8 @@ public final class FusionReactorBomGameTests {
                     : left.getKey().equals(StorageKey.of(gen("laser_focus_matrix"))) ? 1L : 0L;
             helper.assertTrue(left.getValue() == expected, left.getKey() + " must be spent to the unit; left " + left.getValue());
         }
-        // 96 infused + 84 reinforced + 76 atomic + 4 basic circuits + 12 enriched iron.
-        helper.assertTrue(machineRuns == 272, "the shell costs 272 machine runs; planned " + machineRuns);
+        // 92 infused + 84 reinforced + 76 atomic + 4 basic circuits + 12 enriched iron.
+        helper.assertTrue(machineRuns == 268, "the shell costs 268 machine runs; planned " + machineRuns);
         // 17 frames + 4 ultimate + 4 elite + 4 advanced + 1 tank + 1 controller + 2 ports + 2 adapters + 3 glass + 1 matrix.
         helper.assertTrue(benchRuns == 39, "the shell costs 39 bench runs; planned " + benchRuns);
         helper.succeed();

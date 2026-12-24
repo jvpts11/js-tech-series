@@ -201,12 +201,21 @@ class VoicesTest {
 
     @Test
     void make_scrollsEveryObjectThenLinksThenBuildsTheImage() {
-        final Glass glass = played(KernelVoices.make("6.11.5", 4, 1_280, () -> { }));
+        final Glass glass = played(KernelVoices.make(1_280, () -> { }));
         inOrder(glass, "  HOSTSCC scripts/basic/fixdep", "  SCC     ", "  AR      ", "  LD      vmlinux",
-                "  BUILD   arch/x86/boot/bzImage", "Kernel: arch/x86/boot/bzImage is ready  (#1)",
-                "  DEPMOD  /lib/modules/6.11.5-gentoo", "  INSTALL /boot");
+                "  BUILD   arch/x86/boot/bzImage", "Kernel: arch/x86/boot/bzImage is ready  (#1)");
         assertTrue(glass.shown.size() > 1_000, "it is the one that scrolls: " + glass.shown.size() + " lines");
         assertTrue(glass.all().contains("  SCC [M] "), "and some of what it builds is built as modules");
+        assertFalse(glass.all().contains("INSTALL") || glass.all().contains("DEPMOD"),
+                "building it installs nothing, so it says nothing of installing");
+    }
+
+    @Test
+    void modulesInstalled_namesEachModuleAndThenWorksOutWhatTheyNeed() {
+        final List<String> said = KernelVoices.modulesInstalled("6.11.5").stream().map(CliLine::text).toList();
+        assertTrue(said.getFirst().startsWith("  INSTALL /lib/modules/6.11.5-gentoo/kernel/"), said::toString);
+        assertEquals("  DEPMOD  /lib/modules/6.11.5-gentoo", said.getLast());
+        assertEquals("  INSTALL /boot", KernelVoices.kernelInstalled().text());
     }
 
     /**
@@ -218,7 +227,7 @@ class VoicesTest {
         final List<PortageVoices.Merge> merges = List.of(new PortageVoices.Merge("app-editors/vim", "9.1", "",
                 "vim-9.1.tar.gz", 16.8, "acl", "-X", 20, 400));
         final List<Glass> played = List.of(played(PortageVoices.emerge(merges, false, 4, () -> { })),
-                played(KernelVoices.make("6.11.5", 4, 1_280, () -> { })),
+                played(KernelVoices.make(1_280, () -> { })),
                 played(KernelVoices.genkernel("6.11.5", 1_280, () -> { })),
                 played(ArchiveVoice.unpack(true, 200, () -> { })),
                 played(PacmanVoices.pacstrap("/mnt", 400, 300, "6.11.5-arch1-1", () -> { })));

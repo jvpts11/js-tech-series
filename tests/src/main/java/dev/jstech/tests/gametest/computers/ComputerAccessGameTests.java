@@ -163,13 +163,16 @@ public final class ComputerAccessGameTests {
                 .thenSucceed();
     }
 
-    /** What only reads a machine is taken from a player in sight of it, as its face in the world is, or at its desk. */
-    @GameTest(template = ARENA)
+    /** What only reads a machine is taken from a player in sight of its picture on a lit screen, or at its desk. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
     public static void machineOrFace_admitsADesktopOrAPlayerInSightOfTheMachine(final GameTestHelper helper) {
         final Desk desk = desk(helper);
         final IPayloadGate<IHostAddress> gate = ComputerAccess.machineOrFace(address -> address);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(linked(helper, desk), "the monitor links to the computer"))
+                .thenExecute(() -> helper.assertFalse(gate.admits(desk.player(), desk.computer()),
+                        "in sight of the machine with no screen lit yet: refused"))
+                .thenWaitUntil(() -> helper.assertTrue(linked(helper, desk) && lit(helper, desk),
+                        "the monitor links to the computer and lights"))
                 .thenExecute(() -> {
                     final ServerPlayer player = desk.player();
                     helper.assertTrue(gate.admits(player, desk.computer()), "in sight, with no screen: admitted");
@@ -278,6 +281,11 @@ public final class ComputerAccessGameTests {
     private static boolean linked(final GameTestHelper helper, final Desk desk) {
         return helper.getLevel().getBlockEntity(desk.monitor().blockPos()) instanceof MonitorBlockEntity monitor
                 && monitor.shows(desk.computer());
+    }
+
+    private static boolean lit(final GameTestHelper helper, final Desk desk) {
+        return helper.getLevel().getBlockEntity(desk.monitor().blockPos()) instanceof MonitorBlockEntity monitor
+                && monitor.lit();
     }
 
     private static void standAt(final GameTestHelper helper, final ServerPlayer player, final BlockPos relative) {

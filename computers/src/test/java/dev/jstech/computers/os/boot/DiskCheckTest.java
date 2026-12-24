@@ -78,6 +78,15 @@ class DiskCheckTest {
     }
 
     @Test
+    void consoleLines_chromoOsShowsItsMarkAndNoConsole() {
+        for (final DiskCheck.Look look : List.of(DiskCheck.Look.CHROMO, DiskCheck.Look.CHROMO_REPAIR)) {
+            final DiskCheck check = new DiskCheck(look, FileSystemType.EXT4, 1, 2, 0, 70);
+            assertTrue(check.consoleLines(50).isEmpty(), look.name());
+            assertFalse(check.isEmpty(), look.name());
+        }
+    }
+
+    @Test
     void through_runsFromNothingToAll() {
         final DiskCheck check = new DiskCheck(DiskCheck.Look.UNIX, FileSystemType.UFS, 1, 2, 0, 100);
         assertEquals(0.0, check.through(0));

@@ -19,6 +19,7 @@ import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.network.FailoverRole;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.persistence.NetworkNames;
+import dev.jstech.core.persistence.NetworkRegistry;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NetworkUuidState;
 import dev.jstech.tests.JsTests;
@@ -178,6 +179,8 @@ public final class NetworkConnectivityGameTests {
         final NetworkUuid first = new NetworkUuid(UUID.randomUUID());
         final NetworkUuid second = new NetworkUuid(UUID.randomUUID());
         final String name = "Mesa Works " + first.asString().substring(0, 6);
+        // A network somebody runs: the name of one nobody does is anybody's to take.
+        NetworkRegistry.setNetworkState(helper.getLevel(), first, NetworkUuidState.ACTIVE);
         helper.assertFalse(NetworkNames.name(server, first, name).refused(), "the first network takes the name");
         final NetworkNames.Naming again = NetworkNames.name(server, second,
                 "  " + name.toLowerCase(Locale.ROOT) + "!");
@@ -188,6 +191,7 @@ public final class NetworkConnectivityGameTests {
         NetworkNames.forget(server, first);
         helper.assertFalse(NetworkNames.name(server, second, name).refused(), "a forgotten name is free");
         NetworkNames.forget(server, second);
+        NetworkRegistry.removeNetwork(helper.getLevel(), first);
         helper.succeed();
     }
 

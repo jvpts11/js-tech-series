@@ -54,6 +54,24 @@ public final class MachineLanesGameTests {
         });
     }
 
+    /** Lanes holding more than a slot takes, as a smaller machine than the one that filled them, lose none of it. */
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void factory_ofLanesFilledPastAStack_losesNothing(final GameTestHelper helper) {
+        final FactoryBlockEntity factory = factory(helper);
+        for (int lane = 0; lane < TestKitMachine.LANES; lane++) {
+            factory.getInventory().setStackInSlot(factory.layout().laneInput(lane, 0),
+                    new ItemStack(Items.COBBLESTONE, 90 + 5 * lane));
+        }
+        helper.runAfterDelay(TestKitMachine.TICKS + 15, () -> {
+            int all = 0;
+            for (int slot = 0; slot < factory.getInventory().getSlots(); slot++) {
+                all += factory.getInventory().getStackInSlot(slot).getCount();
+            }
+            helper.assertTrue(all == 285, "285 went in and 285 are there, stone or not yet: " + all);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = ARENA)
     public static void lock_keepsTheWrongItemOutOfASlot(final GameTestHelper helper) {
         final FactoryBlockEntity factory = factory(helper);

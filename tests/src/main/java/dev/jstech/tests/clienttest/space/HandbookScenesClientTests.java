@@ -35,9 +35,10 @@ public final class HandbookScenesClientTests {
     /*
      * The points read round a scene's middle, in the GUI's pixels: a square of them this many each way from it, this
      * far apart; and how many colours a picture of blocks shows among them at least, where a bare page shows one or
-     * two.
+     * two. A scene stands whole in its frame, so the square reaches past the plain wall a hangar may show in its
+     * middle.
      */
-    private static final int SAMPLES = 4;
+    private static final int SAMPLES = 7;
     private static final int SAMPLE_STEP = 4;
     private static final int COLOURS = 4;
 

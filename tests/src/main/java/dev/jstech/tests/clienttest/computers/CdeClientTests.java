@@ -423,8 +423,10 @@ public final class CdeClientTests {
                 .thenWaitUntil(() -> desktop(ctx).workstationInfoFacts().contains("Window System=CDE 2.5.2"),
                         SCREEN_WAIT * 2, "Workstation Info to open with the machine's answer")
                 .thenAssert(1, () -> desktop(ctx).workstationInfoFacts().containsAll(List.of("User Name=player",
-                                "Host Name=unix", "Operating System=UNIX System V 3.2")),
-                        "it says who is at the workstation, its host name and its system")
+                                "Operating System=UNIX System V 3.2"))
+                                && desktop(ctx).workstationInfoFacts().stream()
+                                        .anyMatch(fact -> fact.startsWith("Host Name=mainframe-")),
+                        "it says who is at the workstation, the name the network knows it by and its system")
                 .thenScreenshot(SETTLE, "cde-workstation-info");
     }
 

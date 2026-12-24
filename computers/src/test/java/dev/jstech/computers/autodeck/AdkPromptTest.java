@@ -48,6 +48,20 @@ class AdkPromptTest {
     }
 
     @Test
+    void typed_picksEveryBlockNoneOrTheOnesBetweenTwoCorners() {
+        final AdkPrompt prompt = new AdkPrompt();
+        prompt.start(new IAdkCommand.Asks("SELECT", 2));
+        assertTrue(assertInstanceOf(IAdkCommand.Pick.class, prompt.typed("all", 0)).holds(9, 9, 9));
+        assertFalse(prompt.active());
+        prompt.start(new IAdkCommand.Asks("SELECT", 2));
+        assertTrue(assertInstanceOf(IAdkCommand.Pick.class, prompt.typed("None", 0)).none());
+        prompt.start(new IAdkCommand.Asks("SELECT", 2));
+        assertNull(prompt.typed("4,0,4", 0));
+        final IAdkCommand.Pick box = assertInstanceOf(IAdkCommand.Pick.class, prompt.typed("1,2,1", 0));
+        assertTrue(box.holds(1, 1, 4) && !box.holds(1, 3, 4) && !box.holds(5, 1, 4), "between the two corners");
+    }
+
+    @Test
     void point_givesAMoveItsDisplacement() {
         final AdkPrompt prompt = new AdkPrompt();
         prompt.start(new IAdkCommand.Asks("MOVE", 2));

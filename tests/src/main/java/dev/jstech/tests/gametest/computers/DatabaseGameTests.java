@@ -152,6 +152,49 @@ public final class DatabaseGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A table of items keeps the columns of its own that an UPDATE writes, by their types and rules, for as long as it
+     * holds the kind; a transaction puts them back, and the items themselves no UPDATE changes.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void itemTables_keepTheirOwnColumns(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    rack(helper).getServerStorage(0).insert(Items.COBBLESTONE, STOCK);
+                    rack(helper).getServerStorage(0).insert(Items.DIRT, STOCK);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkIndex().snapshot()
+                                .getOrDefault(StorageKey.of(Items.DIRT), 0L) == STOCK, "the network indexes the dirt"))
+                .thenExecute(() -> {
+                    ok(helper, mainframe, "CREATE DATABASE shop");
+                    ok(helper, mainframe, "CREATE TABLE shop.ores AS ITEMS (price REAL DEFAULT 1.0, shelf INT UNIQUE)");
+                    ok(helper, mainframe, "MOVE 64 cobblestone FROM items TO shop.ores");
+                    ok(helper, mainframe, "MOVE 32 dirt FROM items TO shop.ores");
+                    ok(helper, mainframe, "UPDATE shop.ores SET price = 2.5, shelf = 1 WHERE item = 'cobblestone'");
+                    final String each = shown(query(mainframe, "QUERY item, price, shelf FROM shop.ores"));
+                    helper.assertTrue(each.contains("cobblestone, 2.5, 1") && each.contains("dirt, 1, NULL"),
+                            "each kind reads its own, and the defaults where none is written; got " + each);
+                    refused(helper, mainframe, "UPDATE shop.ores SET shelf = 1", "two kinds would share a shelf");
+                    refused(helper, mainframe, "UPDATE shop.ores SET price = 'dear'", "a price is a number");
+                    refused(helper, mainframe, "UPDATE shop.ores SET qty = 1000", "it would invent items");
+                    refused(helper, mainframe, "UPDATE shop.ores SET colour = 'red'", "there is no such column");
+                    ok(helper, mainframe, "BEGIN TRANSACTION");
+                    ok(helper, mainframe, "UPDATE shop.ores SET price = price * 10");
+                    helper.assertTrue(shown(query(mainframe, "QUERY price FROM shop.ores")).contains("25"),
+                            "written by what it was; got " + shown(query(mainframe, "QUERY * FROM shop.ores")));
+                    ok(helper, mainframe, "ROLLBACK");
+                    helper.assertTrue(shown(query(mainframe, "QUERY price FROM shop.ores")).contains("2.5"),
+                            "and put back; got " + shown(query(mainframe, "QUERY * FROM shop.ores")));
+                    final DbTable ores = database(helper, mainframe, "shop").table("ores");
+                    ok(helper, mainframe, "MOVE * FROM shop TO master.items");
+                    helper.assertTrue(ores.itemCount() == 0L && ores.extras().isEmpty(),
+                            "with the last of a kind go its columns: " + ores.extras());
+                    ok(helper, mainframe, "DROP DATABASE shop");
+                })
+                .thenSucceed();
+    }
+
     /** A trigger runs after rows are written; a transaction rolled back puts them back; items refuse one. */
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void triggersAndTransactions_workOnRows(final GameTestHelper helper) {

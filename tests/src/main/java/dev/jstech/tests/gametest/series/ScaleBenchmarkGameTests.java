@@ -416,15 +416,9 @@ public final class ScaleBenchmarkGameTests {
         report.put("drive_stack_types", heaviest.isEmpty() ? 0 : DriveVolumes.contents(heaviest).items().size());
         // The cabinet's update tag, sent whenever its visuals change.
         report.put("rack_update_tag_bytes", BenchSupport.nbtBytes(rack.getUpdateTag(level.registryAccess())));
-        // One page of the item catalog, as the terminal receives it.
+        // The item catalog, as the terminal receives it.
         final Map<StorageKey, Long> totals = NetworkStorage.of(level, base.mainframe().networkUuid()).query();
-        final List<NetworkItemEntry> page = new ArrayList<>(NetworkSnapshotPayload.MAX_ENTRIES);
-        for (final Map.Entry<StorageKey, Long> entry : totals.entrySet()) {
-            if (page.size() >= NetworkSnapshotPayload.MAX_ENTRIES) {
-                break;
-            }
-            page.add(new NetworkItemEntry(entry.getKey(), entry.getValue()));
-        }
+        final List<NetworkItemEntry> page = NetworkItemEntry.ranked(totals, key -> List.of());
         final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
         try {
             NetworkSnapshotPayload.STREAM_CODEC.encode(buf, new NetworkSnapshotPayload(page));

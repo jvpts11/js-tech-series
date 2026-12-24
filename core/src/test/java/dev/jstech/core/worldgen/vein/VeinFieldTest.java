@@ -197,6 +197,29 @@ class VeinFieldTest {
         }
     }
 
+    @Test
+    void laterDraw_movesNoneOfTheFirstDrawsVeins() {
+        final VeinField before = field(0.6, 0.7);
+        final VeinField.Kind kind = new VeinField.Kind(0.6, -32, 48, 20, 6);
+        final VeinField.Kind other = new VeinField.Kind(0.7, -32, 48, 20, 6);
+        // The new kind comes first in the list, as its id may, and moves no other all the same.
+        final VeinField after = new VeinField(List.of(new VeinField.Kind(0.4, -64, 0, 18, 6), kind, other),
+                List.of(1, 0, 0));
+        int added = 0;
+        for (int x = 0; x < ZONES; x++) {
+            final List<VeinField.Vein> were = before.reaching(SEED, x * 48, 0, x * 48 + 47, 47);
+            final List<VeinField.Vein> are = after.reaching(SEED, x * 48, 0, x * 48 + 47, 47);
+            assertEquals(were.stream().map(vein -> List.of(vein.kind(), vein.x(), vein.y(), vein.z())).toList(),
+                    are.stream().filter(vein -> vein.kind() > 0)
+                            .map(vein -> List.of(vein.kind() - 1, vein.x(), vein.y(), vein.z())).toList());
+            added += (int) are.stream().filter(vein -> vein.kind() == 0).count();
+            assertEquals(before.knots(SEED, x, 3, KNOTS, KNOT_RADIUS, KNOT_THICKNESS).size(),
+                    after.knots(SEED, x, 3, KNOTS, KNOT_RADIUS, KNOT_THICKNESS).stream()
+                            .filter(knot -> knot.kind() > 0).count());
+        }
+        assertTrue(added > 0, "and the new kind lies among them");
+    }
+
     private static VeinField field(final double... frequencies) {
         final List<VeinField.Kind> kinds = new ArrayList<>();
         for (final double frequency : frequencies) {

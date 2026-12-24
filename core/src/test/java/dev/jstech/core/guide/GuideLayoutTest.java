@@ -121,6 +121,26 @@ class GuideLayoutTest {
     }
 
     @Test
+    void lay_carriesALongAboutOnToAsManyPagesAsItNeeds() {
+        final int words = 900;
+        final GuideBook book = lay(contents(), new FixedText(Map.of("about.one", "about ".repeat(words).trim())));
+
+        final int chapter = book.pageOf("alpha").orElseThrow();
+        final List<GuideBook.Page> about = book.pages().subList(0, chapter).stream()
+                .filter(page -> page.header().equals(GuideTexts.ABOUT.key())).toList();
+        assertTrue(about.size() > 1, () -> "it goes on past its first page; got " + about.size());
+        assertEquals(words, about.stream().flatMap(page -> page.pieces().stream())
+                .filter(piece -> piece instanceof GuidePiece.Text text && text.size() == TextSize.BODY)
+                .mapToInt(piece -> ((GuidePiece.Text) piece).text().split(" ").length).sum(),
+                "every word of it is there");
+        for (int i = 0; i < chapter; i++) {
+            assertEquals(GuideLayout.roman(i + 1), book.pages().get(i).folio(), "the front matter counts on");
+        }
+        assertEquals(0, chapter % 2, "and the first chapter still opens on a left page");
+        assertEquals("1-1", book.pages().get(chapter).folio());
+    }
+
+    @Test
     void lay_listsEntriesAndExplainedWordsInTheIndexAlphabetically() {
         final GuideBook book = lay(contents());
 
@@ -257,7 +277,7 @@ class GuideLayoutTest {
     void lay_partsATableAtTheFootWhenThreeRowsFitHereAndThreeGoOn() {
         // Less than half the page is left, room for a few rows: the table starts here rather than leave it empty.
         final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
-                new GuideBlock.Custom("mod:filler", 70, ""), table(10))))));
+                new GuideBlock.Custom("mod:filler", 40, ""), table(10))))), new FixedText(HEADS));
 
         final int first = book.pageOf("alpha:t").orElseThrow();
         assertTrue(rules(book.pages().get(first)) >= 3, "three rows at least stand under the filler");
@@ -268,31 +288,75 @@ class GuideLayoutTest {
 
     @Test
     void lay_letsTheTextAfterAShortTableFillTheRoomTheTableLeft() {
-        final String after = "Words that run on after the table, line after line, to fill the room it left at the "
-                + "foot of the page and then go on under it.";
         final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
                 new GuideBlock.Custom("mod:filler", 110, ""), table(4), new GuideBlock.Paragraph("after.text"))))),
-                new FixedText(Map.of("after.text", after)));
+                new FixedText(Map.of("after.text", "Words after the table.")));
 
         final int first = book.pageOf("alpha:t").orElseThrow();
         final GuideBook.Page here = book.pages().get(first);
         assertEquals(0, rules(here), "four rows are too few to part: the table moves on whole");
-        assertTrue(read(here.pieces()).contains("Words that"),
+        assertTrue(read(here.pieces()).contains("Words after the"),
                 () -> "the words after it fill the room it left: " + read(here.pieces()));
-        final GuidePiece.Text top = book.pages().get(first + 1).pieces().stream()
-                .filter(piece -> piece instanceof GuidePiece.Text).map(piece -> (GuidePiece.Text) piece)
-                .min(Comparator.comparingInt(GuidePiece.Text::y)).orElseThrow();
-        assertEquals("jscore.guide.table[1-1]", top.text(), "the table opens the next page");
-        assertEquals(GuideLayout.top(STYLE), top.y());
-        assertTrue(read(book.pages().get(first + 1).pieces()).contains("under it."),
-                "and the rest of the words go on under it");
+        assertEquals("jscore.guide.table[1-1]", firstText(book.pages().get(first + 1)).text(),
+                "the table opens the next page");
+        assertEquals(GuideLayout.top(STYLE), firstText(book.pages().get(first + 1)).y());
+    }
+
+    @Test
+    void lay_neverCutsTheTextAfterATableRoundIt() {
+        final String after = "Words that run on after the table, line after line, too many for the room it left at "
+                + "the foot of the page, so none of them stand there without the rest.";
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                new GuideBlock.Custom("mod:filler", 110, ""), table(4), new GuideBlock.Heading("after.heading"),
+                new GuideBlock.Paragraph("after.text"))))), new FixedText(headed("after.text", after)));
+
+        final int first = book.pageOf("alpha:t").orElseThrow();
+        assertFalse(read(book.pages().get(first).pieces()).contains("Words that"),
+                () -> "nothing of them stands before the table: " + read(book.pages().get(first).pieces()));
+        final GuideBook.Page next = book.pages().get(first + 1);
+        assertEquals("jscore.guide.table[1-1]", firstText(next).text(),
+                "the table opens the next page, and no heading of what comes after it stands over it");
+        assertTrue(read(next.pieces()).indexOf("table.caption") < read(next.pieces()).indexOf("after.heading"),
+                () -> "then the heading and its words: " + read(next.pieces()));
+    }
+
+    /** Where much of the page would stand empty, the sentences that fit stand before the table, the rest after it. */
+    @Test
+    void lay_partsTheTextRoundATableOnlyBetweenTwoSentences() {
+        final String after = "One short sentence here. " + "Then a long one that runs on and on over many lines, far "
+                + "more of them than the room left at the foot of this page could ever hold in one piece, so all of it "
+                + "goes after the table and no reader has to look for its end on the far side of anything at all.";
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                new GuideBlock.Custom("mod:filler", 70, ""), new GuideBlock.Custom("mod:tall", 90, ""),
+                new GuideBlock.Paragraph("after.text"))))), new FixedText(Map.of("after.text", after)));
+
+        final int first = book.pageOf("alpha:t").orElseThrow();
+        final String here = read(book.pages().get(first).pieces());
+        assertTrue(here.contains("sentence here.") && !here.contains("Then a"), () -> "the first page: " + here);
+        assertTrue(read(book.pages().get(first + 1).pieces()).contains("Then a"), "the long one goes on after it");
+    }
+
+    @Test
+    void lay_neverLeavesALineOfAParagraphAlone() {
+        final String words = "Words that run on, line after line, to fill whatever room is left at the foot of it.";
+        for (int filler = 60; filler <= 140; filler++) {
+            final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                    new GuideBlock.Custom("mod:filler", filler, ""), new GuideBlock.Paragraph("one.text"))))),
+                    new FixedText(Map.of("one.text", words)));
+            final int first = book.pageOf("alpha:t").orElseThrow();
+            final long here = body(book.pages().get(first));
+            final long next = first + 1 < book.pages().size() ? body(book.pages().get(first + 1)) : 0;
+            final int at = filler;
+            assertTrue(here != 1 && next != 1, () -> here + " lines here and " + next + " there, under a filler of "
+                    + at);
+        }
     }
 
     @Test
     void lay_letsTwoTablesOneAfterTheOtherWaitTogether() {
         final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
-                new GuideBlock.Custom("mod:filler", 110, ""), table(4), table(4),
-                new GuideBlock.Paragraph("after.text"))))), new FixedText(Map.of("after.text", "Words after both.")));
+                new GuideBlock.Custom("mod:filler", 110, ""), table(2), table(2),
+                new GuideBlock.Paragraph("after.text"))))), new FixedText(headed("after.text", "Words after both.")));
 
         final int first = book.pageOf("alpha:t").orElseThrow();
         assertTrue(read(book.pages().get(first).pieces()).contains("Words after both."),
@@ -312,8 +376,14 @@ class GuideLayoutTest {
                     new GuideBlock.Define("term.word", "term.means"), new GuideBlock.Paragraph("four.text"))))),
                     new FixedText(Map.of("one.text", words, "two.text", words, "three.text", words,
                             "four.text", words)));
-            final List<String> captions = texts(book, "alpha:t").stream().map(GuidePiece.Text::text)
-                    .filter(text -> text.startsWith("jscore.guide.table[")).toList();
+            // A table that parts says its number again over the rest of it, right after its own.
+            final List<String> captions = new ArrayList<>();
+            texts(book, "alpha:t").stream().map(GuidePiece.Text::text)
+                    .filter(text -> text.startsWith("jscore.guide.table[")).forEach(text -> {
+                        if (captions.isEmpty() || !captions.getLast().equals(text)) {
+                            captions.add(text);
+                        }
+                    });
             final int at = filler;
             assertEquals(List.of("jscore.guide.table[1-1]", "jscore.guide.table[1-2]"), captions,
                     () -> "each table once, in its order, under a filler of " + at + ": " + captions);
@@ -650,6 +720,93 @@ class GuideLayoutTest {
         assertEquals(GuideStyle.FAINT, means.colour());
         assertTrue(texts.stream().anyMatch(text -> text.y() == means.y() && text.x() > means.x()
                 && text.text().startsWith("A string")), "the cell stands beside its column's head");
+        assertTrue(means.x() > code.x() && means.y() > code.y(), "set in under the row's name");
+        final GuidePiece.Text message = texts.stream().filter(text -> text.text().equals("Message")).findFirst()
+                .orElseThrow();
+        assertEquals(means.x(), message.x(), "every cell after the name says its head, the first of them too");
+        assertEquals(1, texts.stream().filter(text -> text.y() < message.y() && text.y() >= code.y()).count(),
+                "the name has its line to itself");
+    }
+
+    @Test
+    void lay_givesAColumnOfNamesTheRoomAColumnOfNumbersDoesNotUse() {
+        final List<GuideBlock.TableRow> rows = List.of(printer("Pakard C4280", 100), printer("Pakard P1102", 70),
+                printer("Epsilon ET-27", 110));
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                new GuideBlock.Table("t.caption", List.of("Printer", "Ticks for a page"), rows))))));
+
+        final List<GuidePiece> pieces = book.pages().get(book.pageOf("alpha:t").orElseThrow()).pieces();
+        final List<Integer> rules = pieces.stream().filter(piece -> piece instanceof GuidePiece.Rule)
+                .map(GuidePiece::y).sorted().toList();
+        assertEquals(rules.get(1) - rules.get(0), rules.get(2) - rules.get(1));
+        assertTrue(rules.get(1) - rules.get(0) < 2 * TextSize.SMALL.lineHeight() + 7, "each name on one line: "
+                + read(pieces));
+    }
+
+    @Test
+    void lay_neverLeavesAHeadingAPageOfItsOwn() {
+        for (int rows = 1; rows <= 12; rows++) {
+            for (int filler = 1; filler <= 160; filler += 7) {
+                final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                        new GuideBlock.Custom("mod:filler", filler, ""), new GuideBlock.Heading("t.heading"),
+                        table(rows))))), new FixedText(HEADS));
+                final int count = rows;
+                final int at = filler;
+                for (final GuideBook.Page page : book.pages()) {
+                    final List<GuidePiece> body = page.pieces().stream().filter(piece -> piece.y() >= GuideLayout
+                            .top(STYLE) && piece.y() < GuideLayout.bottom(STYLE, 0)).toList();
+                    assertFalse(!body.isEmpty() && body.stream().allMatch(piece -> piece instanceof GuidePiece.Text text
+                                    && text.text().equals("t.heading")),
+                            () -> "the heading stands alone, over " + count + " rows under a filler of " + at);
+                }
+            }
+        }
+    }
+
+    @Test
+    void lay_partsAStackedRowBetweenTwoOfItsCells() {
+        final List<GuideBlock.TableRow> rows = new ArrayList<>();
+        final List<String> heads = List.of("Code", "Message", "Means", "Fix");
+        for (int i = 0; i < 4; i++) {
+            rows.add(new GuideBlock.TableRow(List.of(new GuideBlock.GuideValue.Literal("S100" + i),
+                    new GuideBlock.GuideValue.Words("unterminated string"),
+                    new GuideBlock.GuideValue.Words("A string was opened with a quote and the line ended."),
+                    new GuideBlock.GuideValue.Words("Close the string with a quote on the same line."))));
+        }
+        for (int filler = 1; filler <= 120; filler += 3) {
+            final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                    new GuideBlock.Custom("mod:filler", filler, ""), new GuideBlock.Table("t.caption", heads,
+                            rows))))));
+            for (final GuideBook.Page page : book.pages()) {
+                final List<GuidePiece.Text> texts = page.pieces().stream()
+                        .filter(piece -> piece instanceof GuidePiece.Text).map(piece -> (GuidePiece.Text) piece)
+                        .toList();
+                final int caption = texts.stream().filter(text -> text.text().contains("continued"))
+                        .mapToInt(GuidePiece.Text::y).max().orElse(Integer.MAX_VALUE);
+                final int top = texts.stream().mapToInt(GuidePiece.Text::y).filter(y -> y > caption).min().orElse(0);
+                final int at = filler;
+                assertTrue(top == 0 || texts.stream().filter(text -> text.y() == top)
+                                .anyMatch(text -> heads.contains(text.text())
+                                        || text.colour().equals(GuideStyle.HEADING)),
+                        () -> "the part that goes on opens with a row's name or a cell's head, under a filler of "
+                                + at + ": " + read(page.pieces()));
+            }
+        }
+    }
+
+    @Test
+    void lay_setsATablesWordsAsFarFromTheRuleOverThemAsFromTheOneUnder() {
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t", table(4))))),
+                new FixedText(HEADS));
+
+        final List<GuidePiece> pieces = book.pages().get(book.pageOf("alpha:t").orElseThrow()).pieces();
+        final List<Integer> rules = pieces.stream().filter(piece -> piece instanceof GuidePiece.Rule)
+                .map(GuidePiece::y).sorted().toList();
+        final int over = pieces.stream().filter(piece -> piece instanceof GuidePiece.Text text
+                && text.text().equals("row1")).mapToInt(GuidePiece::y).findFirst().orElseThrow() - rules.get(0) - 1;
+        // Small letters stand on the sixth dot of their line.
+        final int under = rules.get(1) - (rules.get(0) + 1 + over + 6);
+        assertTrue(over >= 4 && Math.abs(over - under) <= 1, over + " dots over the words and " + under + " under");
     }
 
     @Test
@@ -693,12 +850,12 @@ class GuideLayoutTest {
 
     @Test
     void lay_movesATableThatFitsOnAPageOnWhole() {
-        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t", table(10))))),
-                new FixedText(HEADS));
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                new GuideBlock.Custom("mod:filler", 100, ""), table(5))))), new FixedText(HEADS));
 
         final int first = book.pageOf("alpha:t").orElseThrow();
-        assertEquals(0, rules(book.pages().get(first)), "the room under the title is too little for the table");
-        assertEquals(10, rules(book.pages().get(first + 1)), "so all of it stands on the next page");
+        assertEquals(0, rules(book.pages().get(first)), "the room under the filler is too little for the table");
+        assertEquals(5, rules(book.pages().get(first + 1)), "so all of it stands on the next page");
     }
 
     @Test
@@ -707,9 +864,10 @@ class GuideLayoutTest {
                 new FixedText(HEADS));
 
         final int first = book.pageOf("alpha:t").orElseThrow();
-        assertEquals(8, rules(book.pages().get(first)), "nine rows fit, but the ninth goes on so three go on");
         final GuideBook.Page next = book.pages().get(first + 1);
-        assertEquals(3, rules(next));
+        assertTrue(rules(book.pages().get(first)) >= 3 && rules(next) >= 3, () -> rules(book.pages().get(first))
+                + " rows here and " + rules(next) + " there");
+        assertEquals(11, rules(book.pages().get(first)) + rules(next), "every row once");
         assertTrue(next.pieces().stream().anyMatch(piece -> piece instanceof GuidePiece.Box),
                 "the head is said again over the part that runs on");
         // The caption's key stands for its words here, too long for a line, so it is broken after one of its dots.
@@ -942,7 +1100,10 @@ class GuideLayoutTest {
         final List<GuidePiece> first = book.pages().get(book.pageOf("mod:case").orElseThrow()).pieces();
         final GuidePiece.Scene scene = first.stream().filter(piece -> piece instanceof GuidePiece.Scene)
                 .map(piece -> (GuidePiece.Scene) piece).findFirst().orElseThrow();
-        assertEquals(90 + GuideLayout.SCENE_STRIP, scene.height(), "the frame holds the scene and its strip");
+        assertTrue(scene.height() <= 90 + GuideLayout.SCENE_STRIP && scene.height() > 60, "the frame holds the scene"
+                + " and its strip, no taller than asked: " + scene.height());
+        assertEquals(3, first.stream().filter(piece -> piece instanceof GuidePiece.SceneKey).count(),
+                "the legend stands on the scene's page");
         assertEquals("mod:case#1", scene.id());
         assertTrue(first.stream().anyMatch(piece -> piece instanceof GuidePiece.Text text
                 && text.text().startsWith(GuideTexts.FIGURE.key() + "[1-1]") && text.y() > scene.y()
@@ -950,6 +1111,22 @@ class GuideLayoutTest {
         final List<GuidePiece.SceneKey> keys = keys(book, "mod:case");
         assertEquals(List.of(1, 2, 6), keys.stream().map(GuidePiece.SceneKey::number).toList());
         assertEquals(2, keys.stream().map(GuidePiece.SceneKey::x).distinct().count(), "two columns");
+    }
+
+    @Test
+    void lay_framesALowSceneInAFrameAsLowAsItNeeds() {
+        final List<GuideBlock.SceneBlock> row = new ArrayList<>();
+        for (int x = 0; x < 8; x++) {
+            row.add(new GuideBlock.SceneBlock(x, 0, 0, "mod:cable", ""));
+        }
+        final GuideBook book = lay(new GuideContents(List.of(chapter("mod", entry("mod:row", new GuideBlock.Scene(row,
+                GuideBlock.SceneView.CORNER, List.of(), false, 140, "row.caption"))))));
+
+        final GuidePiece.Scene scene = book.pages().stream().flatMap(page -> page.pieces().stream())
+                .filter(piece -> piece instanceof GuidePiece.Scene).map(piece -> (GuidePiece.Scene) piece)
+                .findFirst().orElseThrow();
+        assertTrue(scene.height() < 110 + GuideLayout.SCENE_STRIP, "eight blocks in a row leave no empty frame over "
+                + "and under them: " + scene.height());
     }
 
     @Test
@@ -1266,6 +1443,31 @@ class GuideLayoutTest {
             list.add(new GuideBlock.TableRow("row" + i, new GuideBlock.GuideValue.Amount(1000L * i, "FE")));
         }
         return new GuideBlock.Table("table.caption", list);
+    }
+
+    /** A printer and the ticks a page takes it. */
+    private static GuideBlock.TableRow printer(final String name, final int ticks) {
+        return new GuideBlock.TableRow(List.of(new GuideBlock.GuideValue.Words(name),
+                new GuideBlock.GuideValue.Words(ticks + " ticks")));
+    }
+
+    /** One key's words, beside the short heads. */
+    private static Map<String, String> headed(final String key, final String words) {
+        final Map<String, String> all = new HashMap<>(HEADS);
+        all.put(key, words);
+        return all;
+    }
+
+    /** The highest text of a page. */
+    private static GuidePiece.Text firstText(final GuideBook.Page page) {
+        return page.pieces().stream().filter(piece -> piece instanceof GuidePiece.Text)
+                .map(piece -> (GuidePiece.Text) piece).min(Comparator.comparingInt(GuidePiece.Text::y)).orElseThrow();
+    }
+
+    /** How many lines of running text a page holds. */
+    private static long body(final GuideBook.Page page) {
+        return page.pieces().stream().filter(piece -> piece instanceof GuidePiece.Text text
+                && text.size() == TextSize.BODY).mapToInt(GuidePiece::y).distinct().count();
     }
 
     /** A table of commands, each row a command and what it does. */

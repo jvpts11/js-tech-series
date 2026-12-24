@@ -53,6 +53,7 @@ public final class CraftingSoftwareGameTests {
                     CraftInterface m = craftInterface("Mixer");
                     m.Exclusive(true).MaxJobs(2).Pause();
                     craftRouter("North").Only("gravel");
+                    craftRouter("West").Tag("minecraft:dirt").Fuzzy(true);
                     m.Route("Coarse dirt", "gravel", craftRouter("North"));
                     Console.PrintLine("set " + m.Name);
                 }
@@ -96,6 +97,15 @@ public final class CraftingSoftwareGameTests {
                     ok(helper, mainframe, "SET ROUTER 'West' FILTER ONLY dirt");
                     helper.assertTrue(rig.router(0).filterKeys().equals(List.of(StorageKey.of(Items.DIRT))),
                             "the west router carries dirt; got " + rig.router(0).filterKeys());
+                    // The router is one part for every era: its filter takes a tag and the loose match.
+                    ok(helper, mainframe, "SET ROUTER 'West' FILTER NONE");
+                    ok(helper, mainframe, "SET ROUTER 'West' FILTER TAG minecraft:dirt");
+                    helper.assertTrue(rig.router(0).carries(StorageKey.of(Items.DIRT))
+                                    && !rig.router(0).carries(StorageKey.of(Items.GRAVEL)),
+                            "the west router carries what the tag lists, and nothing else");
+                    ok(helper, mainframe, "SET ROUTER 'West' MATCH FUZZY");
+                    helper.assertTrue(rig.router(0).fuzzy(), "and matches loosely");
+                    ok(helper, mainframe, "SET ROUTER 'West' FILTER ONLY dirt");
                     ok(helper, mainframe, "RENAME ROUTER 'West' TO 'Dirt in'");
                     helper.assertTrue("Dirt in".equals(rig.router(0).name()), "the router is renamed");
                     ok(helper, mainframe, "RENAME INTERFACE 'Mixer' TO 'Mixer A'");
@@ -137,6 +147,8 @@ public final class CraftingSoftwareGameTests {
                     helper.assertFalse(part.setBy(CraftingInterfacePart.STATE).isEmpty(), "marked with the program");
                     helper.assertTrue(rig.router(1).filterKeys().equals(List.of(StorageKey.of(Items.GRAVEL))),
                             "the north router carries gravel");
+                    helper.assertTrue(rig.router(0).carries(StorageKey.of(Items.DIRT)) && rig.router(0).fuzzy(),
+                            "and the west one what the tag lists, matched loosely");
                     helper.assertTrue(rig.router(1).id().equals(part.patterns().get(0).routes()
                             .get(StorageKey.of(Items.GRAVEL).id())), "and the gravel is routed through it");
                 })

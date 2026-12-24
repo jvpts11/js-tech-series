@@ -249,6 +249,44 @@ class StakingTest {
     }
 
     @Test
+    void pool_keepsWhatAStakerAddedWhileWaitingToLeave() {
+        final StakingPool pool = new StakingPool("srv");
+        pool.join("alex", Trc.of(10));
+        pool.join("sam", Trc.of(22));
+        pool.staked(1);
+        assertTrue(pool.leave("alex"));
+        pool.join("alex", Trc.of(5));
+        assertTrue(pool.payLeaving().isEmpty(), "5 pooled do not cover the 10 asked for");
+
+        pool.join("sam", Trc.of(10));
+
+        assertEquals(List.of(new StakingPool.Leaving("alex", Trc.of(10))), pool.payLeaving());
+        assertEquals(Trc.of(5), pool.stakeOf("alex"));
+        assertEquals(Trc.of(5), pool.pooled());
+
+        assertTrue(pool.leave("alex"));
+        assertEquals(List.of(new StakingPool.Leaving("alex", Trc.of(5))), pool.payLeaving());
+        assertEquals(0L, pool.stakeOf("alex"));
+    }
+
+    @Test
+    void pool_sharesWhatAValidatorLostSoEveryoneCanLeave() {
+        final StakingPool pool = new StakingPool("srv");
+        pool.join("alex", Trc.of(24));
+        pool.join("sam", Trc.of(8));
+        pool.staked(1);
+        pool.leave("alex");
+        pool.leave("sam");
+
+        pool.validatorBack(1, Trc.of(28));
+
+        assertEquals(List.of(new StakingPool.Leaving("alex", Trc.of(21)), new StakingPool.Leaving("sam", Trc.of(7))),
+                pool.payLeaving());
+        assertEquals(0L, pool.staked());
+        assertEquals(0L, pool.pooled());
+    }
+
+    @Test
     void pool_sendsAValidatorToTheExitQueueWhenALeavingStakerNeedsMore() {
         final StakingPool pool = staking.poolOn("srv", "srv-vault");
         staking.join(chain, "srv", wallet.address(), wallet.key(), Trc.of(32), 5L, 0L, new Random(3));

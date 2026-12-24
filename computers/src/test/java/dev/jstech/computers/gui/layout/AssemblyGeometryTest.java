@@ -9,6 +9,7 @@ package dev.jstech.computers.gui.layout;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.jstech.computers.block.CaseStyle;
@@ -114,6 +115,24 @@ class AssemblyGeometryTest {
                 "the second row's seats are told apart");
         assertEquals(one.seats(SeatKind.CARD).get(0).y() + AssemblyGeometry.PITCH, two.seats(SeatKind.CARD).get(0).y(),
                 "the cards stand a row lower");
+    }
+
+    @Test
+    void seatBeforeABoard_findsEverySeatDrawnBeforeTheBoardAndNoOther() {
+        final AssemblyGeometry geo = tower(HardwareEra.STANDARD,
+                TowerBoards.clusterManagementComputer(HardwareEra.STANDARD), CaseCooling.HIGH_PERFORMANCE, 5);
+        for (final Seat seat : geo.seats()) {
+            final Seat found = geo.seatBeforeABoard(seat.face(), seat.x(), seat.y());
+            if (geo.inSecondRow(seat)) {
+                assertNotEquals(seat, found, "a second row waits for the board that has one: " + seat);
+            } else if (seat.kind() != SeatKind.BRIDGE) {
+                assertEquals(seat, found, "found where it is drawn");
+                assertNotEquals(seat, geo.seatBeforeABoard(seat.face(), seat.x() - 1, seat.y()), "and not beside it");
+            }
+        }
+        final Seat socket = geo.seats(SeatKind.CPU).getFirst();
+        assertEquals(SeatKind.COOLER, geo.seatBeforeABoard(Face.COOLING, socket.x(), socket.y()).kind(),
+                "the cooling face answers with the cooler's seat over the socket");
     }
 
     @Test

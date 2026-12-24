@@ -22,12 +22,12 @@ class MobileCatalogueTest {
 
     @Test
     void processors_holdEveryRowOfTheCatalogue() {
-        assertEquals(114, MobileCatalogue.PROCESSORS.size());
+        assertEquals(122, MobileCatalogue.PROCESSORS.size());
     }
 
     @Test
     void graphics_holdEveryRowOfTheCatalogue() {
-        assertEquals(137, MobileCatalogue.GRAPHICS.size());
+        assertEquals(144, MobileCatalogue.GRAPHICS.size());
     }
 
     @Test

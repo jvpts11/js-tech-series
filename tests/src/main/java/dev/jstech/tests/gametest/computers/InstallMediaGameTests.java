@@ -9,6 +9,8 @@ package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.abandoned.AbandonedBuilding;
+import dev.jstech.computers.abandoned.AbandonedSoftware;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.os.OsBootstrap;
 import dev.jstech.computers.os.OsDef;
@@ -45,7 +47,9 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Install media follow the software's era, say what they install, and show a disc's worth of files
@@ -72,6 +76,11 @@ public final class InstallMediaGameTests {
         MediaItem.setKind(stack, kind);
         MediaItem.setPayload(stack, rl(payload));
         return stack;
+    }
+
+    private static MediaFormat mediumOf(final String program) {
+        final ProgramSpec spec = OsRegistry.getProgram(rl(program));
+        return InstallMedia.forProgram(spec.era(), spec.kind());
     }
 
     private static List<String> tooltip(final ItemStack stack) {
@@ -126,6 +135,30 @@ public final class InstallMediaGameTests {
                             "a system ships on its era's medium: Frames 11 on a stick, XP on a CD, MC-DOS on a floppy");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * A program written for a later era ships on that era's medium, not on the Vintage's floppy, and is no Vintage
+     * building's find: a program that says which era it needs is never of an earlier one.
+     */
+    @GameTest(template = ARENA)
+    public static void installMedia_programsOfALaterEraShipOnItsMediumAndNotOnAFloppy(final GameTestHelper helper) {
+        helper.assertValueEqual(MediaFormat.CD, mediumOf("teampeeker"), "what TeamPeeker ships on, a 2000s program");
+        helper.assertValueEqual(MediaFormat.DVD, mediumOf("chromo"), "what Chromo ships on, a 2010s program");
+        helper.assertValueEqual(MediaFormat.DVD, mediumOf("postie"), "what Postie ships on");
+        final Set<ResourceLocation> vintage = new HashSet<>();
+        for (final AbandonedBuilding building : AbandonedBuilding.values()) {
+            AbandonedSoftware.programs(building, HardwareEra.VINTAGE).forEach(program -> vintage.add(program.id()));
+        }
+        helper.assertTrue(!vintage.isEmpty(), "Vintage buildings hold software");
+        for (final String later : List.of("teampeeker", "chromo", "postie")) {
+            helper.assertTrue(!vintage.contains(rl(later)), "no Vintage building holds " + later);
+        }
+        for (final ProgramSpec program : OsRegistry.programs()) {
+            helper.assertTrue(program.era().isAtLeast(program.minEra()),
+                    program.id() + " is of the " + program.era().id() + " but needs the " + program.minEra().id());
+        }
+        helper.succeed();
     }
 
     @GameTest(template = ARENA)

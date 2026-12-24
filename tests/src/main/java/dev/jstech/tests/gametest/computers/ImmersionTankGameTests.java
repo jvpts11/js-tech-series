@@ -9,9 +9,14 @@ package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.block.ImmersionTankStructure;
+import dev.jstech.computers.block.OpticalPort;
 import dev.jstech.computers.blockentity.ImmersionTankBlockEntity;
 import dev.jstech.computers.plant.CoolingWater;
 import dev.jstech.computers.plant.ImmersionFluids;
+import dev.jstech.core.connect.Connection;
+import dev.jstech.core.jstechseries.network.DataLine;
+import dev.jstech.core.jstechseries.network.DataLines;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.ServerStacks;
 import dev.jstech.tests.testkit.computers.TestComputerLoad;
@@ -76,6 +81,21 @@ public final class ImmersionTankGameTests {
         helper.assertTrue(tank.acceptsChassis(ServerStacks.defaultServer()), "an older server too");
         helper.assertFalse(tank.acceptsChassis(new ItemStack(ComputingModule.EXA_RACK_UPS.get())),
                 "a rack's unit has no place in the fluid");
+        helper.succeed();
+    }
+
+    /* No Fibre Optic Interface goes in it, so its own port takes the fibre, before a server is in it and after. */
+    @GameTest(template = ARENA)
+    public static void tank_takesTheFibreWithNoInterface(final GameTestHelper helper) {
+        final ImmersionTankBlockEntity tank = place(helper);
+        final Connection newest = DataLines.upTo(HardwareEra.EXA, DataLine.BACKBONE);
+        helper.assertTrue(OpticalPort.admits(helper.getLevel().getBlockState(tank.getBlockPos()), newest),
+                "an empty tank takes the CPO Fibre");
+        tank.getServers().setStackInSlot(0, new ItemStack(ComputingModule.EXA_SERVER.get()));
+        helper.assertTrue(OpticalPort.admits(helper.getLevel().getBlockState(tank.getBlockPos()), newest),
+                "and so does one with a server in it");
+        helper.assertTrue(OpticalPort.admits(helper.getLevel().getBlockState(block(tank, 1, 0, 0)), newest),
+                "on every block of it");
         helper.succeed();
     }
 

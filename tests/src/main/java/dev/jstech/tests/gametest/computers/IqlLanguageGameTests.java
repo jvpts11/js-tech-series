@@ -20,8 +20,10 @@ import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.util.ShortId;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
+import dev.jstech.tests.testkit.computers.StorageNetworkFixture;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -188,6 +190,94 @@ public final class IqlLanguageGameTests {
                 .thenSucceed();
     }
 
+    /** COUNT of an item says how many the network holds, by either of its names; a table's name still counts rows. */
+    @GameTest(template = ARENA)
+    public static void count_saysHowManyOfTheItemTheNetworkHolds(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        final ItemStack worn = new ItemStack(Items.IRON_PICKAXE);
+        worn.setDamageValue(100);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    rack(helper).getServerStorage(0).insert(Items.COBBLESTONE, 200);
+                    rack(helper).getServerStorage(0).insert(Items.IRON_INGOT, 7);
+                    rack(helper).getServerStorage(0).insert(StorageKey.of(worn), 2);
+                    rack(helper).getServerStorage(0).insert(StorageKey.of(new ItemStack(Items.IRON_PICKAXE)), 3);
+                })
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerCliComputer cli = new ServerCliComputer(mainframe, helper.getLevel());
+                    counts(helper, mainframe, "COUNT cobblestone", 200L);
+                    counts(helper, mainframe, "COUNT minecraft:cobblestone", 200L);
+                    counts(helper, mainframe, "COUNT \"Iron Ingot\"", 7L);
+                    counts(helper, mainframe, "COUNT iron_pickaxe", 5L);
+                    counts(helper, mainframe, "COUNT iron_pickaxe WHERE damaged = true", 2L);
+                    counts(helper, mainframe, "COUNT diamond", 0L);
+                    helper.assertFalse(query(mainframe, cli, "COUNT no_such_thing").ok(),
+                            "a name no item has is refused, not counted as none");
+                    helper.assertTrue(query(mainframe, cli, "COUNT items").rows().size() == 4,
+                            "every kind held is a row of the items table still");
+                })
+                .thenSucceed();
+    }
+
+    /** What a QUERY says after a view's name is done to the rows the view gives. */
+    @GameTest(template = ARENA)
+    public static void view_isNarrowedByWhatFollowsItsName(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    rack(helper).getServerStorage(0).insert(Items.COBBLESTONE, 200);
+                    rack(helper).getServerStorage(0).insert(Items.DIRT, 50);
+                    rack(helper).getServerStorage(0).insert(Items.SAND, 100);
+                })
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerCliComputer cli = new ServerCliComputer(mainframe, helper.getLevel());
+                    helper.assertTrue(query(mainframe, cli, "CREATE VIEW plenty AS QUERY items WHERE qty > 60").ok()
+                                    && query(mainframe, cli, "CREATE VIEW two AS QUERY items ORDER BY qty LIMIT 2").ok()
+                                    && query(mainframe, cli, "CREATE VIEW sums AS"
+                                            + " QUERY item, SUM(qty) AS held FROM items GROUP BY item").ok(),
+                            "the views are made");
+                    helper.assertTrue(query(mainframe, cli, "QUERY plenty").rows().size() == 2,
+                            "the view alone gives its two rows");
+                    final List<ICliComputer.StoredItem> fewer =
+                            query(mainframe, cli, "QUERY plenty WHERE qty < 150").rows();
+                    helper.assertTrue(fewer.size() == 1 && fewer.getFirst().name().english().equals("Sand"),
+                            "both WHEREs hold; got " + names(fewer));
+                    final List<ICliComputer.StoredItem> most =
+                            query(mainframe, cli, "QUERY plenty ORDER BY qty DESC LIMIT 1").rows();
+                    helper.assertTrue(most.size() == 1 && most.getFirst().quantity() == 200L,
+                            "the order and the limit asked for; got " + names(most));
+                    // The view takes its two first rows before the WHERE that comes after its name is looked at.
+                    final IqlEngine.Outcome ofTwo = query(mainframe, cli, "QUERY two WHERE qty > 60");
+                    helper.assertTrue(ofTwo.ok() && ofTwo.table().rows().size() == 1,
+                            "one of the two rows the view gives; got " + ofTwo.table().rows());
+                    final IqlEngine.Outcome ofSums =
+                            query(mainframe, cli, "QUERY sums WHERE held >= 100 ORDER BY held");
+                    helper.assertTrue(ofSums.ok() && ofSums.table().rows().size() == 2
+                                    && ofSums.table().cell(0, "held").english().equals("100"),
+                            "by the columns the view answers in; got " + ofSums.table().rows());
+                })
+                .thenSucceed();
+    }
+
+    /** The operations table names each Operation by the id that CANCEL and the others take, and the prompt shows it. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void queryOperations_showsTheIdThatCancelTakes(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = StorageNetworkFixture.storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> StorageNetworkFixture.rack(helper).getServerStorage(0)
+                        .insert(Items.COBBLESTONE, 200))
+                .thenExecuteAfter(2, () -> {
+                    final ServerCliComputer cli = new ServerCliComputer(mainframe, helper.getLevel());
+                    final CliShell shell = CliCommands.newShell(cli.shellFamily(), 80);
+                    helper.assertTrue(query(mainframe, cli, "SELECT 30 cobblestone").ok(), "a pull is on its way");
+                    final String id = ShortId.of(mainframe.activeOperationRecords().getFirst().id().toString());
+                    final String listed = text(shell.run("iql QUERY operations", cli));
+                    helper.assertTrue(listed.contains(id), "the list shows " + id + "; got " + listed);
+                    helper.assertTrue(query(mainframe, cli, "CANCEL " + id).ok(), "and CANCEL takes it");
+                })
+                .thenSucceed();
+    }
+
     /** The engine installs from its disc like every program, where it used to switch on with none. */
     @GameTest(template = ARENA)
     public static void installIqlEngine_needsItsDisc(final GameTestHelper helper) {
@@ -207,6 +297,17 @@ public final class IqlLanguageGameTests {
     private static IqlEngine.Outcome query(final MainframeBlockEntity mainframe, final ServerCliComputer machine,
                                            final String statement) {
         return mainframe.networkOperations().query(IqlEngine.viewOf(machine), statement, ROWS);
+    }
+
+    /* Whether {@code statement}, a COUNT of an item, answers one row that says {@code wanted}. */
+    private static void counts(final GameTestHelper helper, final MainframeBlockEntity mainframe,
+                               final String statement, final long wanted) {
+        final IqlEngine.Outcome outcome = query(mainframe, new ServerCliComputer(mainframe, helper.getLevel()),
+                statement);
+        helper.assertTrue(outcome.ok() && outcome.rows().size() == 1
+                        && outcome.rows().getFirst().quantity() == wanted
+                        && outcome.table().cell(0, "qty").english().equals(Long.toString(wanted)),
+                statement + " says " + wanted + "; got " + outcome.message() + " " + names(outcome.rows()));
     }
 
     private static NetworkStorage network(final GameTestHelper helper, final MainframeBlockEntity mainframe) {

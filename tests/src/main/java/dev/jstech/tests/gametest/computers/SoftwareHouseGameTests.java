@@ -60,7 +60,7 @@ public final class SoftwareHouseGameTests {
                 Map.entry("fedora", SoftwareHouse.RED_CAP), Map.entry("arch", SoftwareHouse.ARCH_COLLECTIVE),
                 Map.entry("gentoo", SoftwareHouse.GENTOO_FOUNDRY),
                 Map.entry("openbsd", SoftwareHouse.BLOWFISH_PROJECT),
-                Map.entry("linux_mint", SoftwareHouse.SPEARMINT));
+                Map.entry("linux_mint", SoftwareHouse.SPEARMINT), Map.entry("chromo_os", SoftwareHouse.DOODLE));
         systems.forEach((id, house) -> helper.assertTrue(OsRegistry.getOs(rl(id)).house().equals(house),
                 id + " is " + house.name() + "'s; got " + OsRegistry.getOs(rl(id)).house().name()));
         final Map<String, SoftwareHouse> desktops = Map.of(
@@ -83,7 +83,9 @@ public final class SoftwareHouseGameTests {
                 Map.entry("mirror_server", SoftwareHouse.JSC),
                 Map.entry("screenfetch", SoftwareHouse.ARCH_COLLECTIVE),
                 Map.entry("soundfoundry", SoftwareHouse.VOIDSOFT),
-                Map.entry("soundfoundry_server", SoftwareHouse.VOIDSOFT));
+                Map.entry("soundfoundry_server", SoftwareHouse.VOIDSOFT),
+                Map.entry("crypto_wallet", SoftwareHouse.BLOCKWRIGHT),
+                Map.entry("shop_manager", SoftwareHouse.BLOCKWRIGHT));
         programs.forEach((id, house) -> helper.assertTrue(OsRegistry.getProgram(rl(id)).house().equals(house),
                 id + " is " + house.name() + "'s; got " + OsRegistry.getProgram(rl(id)).house().name()));
         // A bundled program is credited to the desktop that ships it; an explicit house stays its own.

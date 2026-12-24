@@ -82,6 +82,13 @@ class PlIqlTest {
     }
 
     @Test
+    void translate_aBracketInsideAValueIsNoCall() {
+        assertNull(PlIql.translate("EXEC restock 'Pipe (Copper)'"));
+        assertEquals(List.of("EXEC restock 'Pipe (Copper)'"),
+                PlIql.translate("EXEC restock('Pipe (Copper)')").statements());
+    }
+
+    @Test
     void translate_plainIqlIsNoPlIql() {
         assertNull(PlIql.translate("QUERY items"));
         assertNull(PlIql.translate("CRAFT 64 torch"));

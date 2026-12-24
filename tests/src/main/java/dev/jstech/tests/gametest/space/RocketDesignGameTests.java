@@ -11,6 +11,7 @@ import com.mojang.serialization.JsonOps;
 import dev.jstech.core.multiblock.Orientation;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.space.api.Propellants;
 import dev.jstech.space.api.RocketPart;
 import dev.jstech.space.api.RocketParts;
 import dev.jstech.space.hangar.DesignDestinations;
@@ -22,16 +23,20 @@ import dev.jstech.space.hangar.HangarBlocks;
 import dev.jstech.space.hangar.HangarStructure;
 import dev.jstech.space.hangar.HangarTerminalBlockEntity;
 import dev.jstech.space.hangar.RocketDesign;
+import dev.jstech.space.rocket.RocketBoilOff;
 import dev.jstech.space.rocket.RocketStack;
 import dev.jstech.space.rocket.RocketStages;
+import dev.jstech.space.rocket.SkeletonPropellants;
 import dev.jstech.space.rocket.SkeletonRocketParts;
 import dev.jstech.space.rocket.StageMath;
+import dev.jstech.space.rocket.TankLoad;
 import dev.jstech.space.universe.SolarBody;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.space.TestHangars;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -62,6 +67,9 @@ public final class RocketDesignGameTests {
     private static final int[] TABLE = {24, 0, 2};
     /* A tank's layers that make a rocket taller than a hangar builds. */
     private static final int TOWERING = 100;
+    /* The Moon's ground at noon, in kelvin, and an hour, in seconds. */
+    private static final double MOON_IN_THE_SUN = 390;
+    private static final double HOUR = 3_600;
     private static final ResourceLocation SEA_ENGINE = SkeletonRocketParts.id("sea_level_engine_3");
     private static final ResourceLocation VACUUM_ENGINE = SkeletonRocketParts.id("vacuum_engine_3");
     private static final ResourceLocation TANK = SkeletonRocketParts.id("tank_3");
@@ -85,8 +93,58 @@ public final class RocketDesignGameTests {
         helper.assertTrue(Math.abs(moon.get(0).need() - 1_700) < CLOSE
                 && Math.abs(need(moon, SolarBody.OVERWORLD) - 2_600) < CLOSE,
                 "from the Moon: its low orbit 1,700, home 2,600, braking in the Earth's air: " + moon);
-        helper.assertTrue(Math.abs(overworld.get(1).shortBy(10_000) - 5_200) < CLOSE
-                && overworld.get(0).shortBy(10_000) == 0, "short by what it lacks, nothing where it reaches");
+        final DesignDestinations.Budget has = new DesignDestinations.Budget(10_000, OptionalDouble.empty());
+        helper.assertTrue(Math.abs(overworld.get(1).shortBy(has) - 5_200) < CLOSE
+                && overworld.get(0).shortBy(has) == 0 && Math.abs(overworld.get(0).spare(has) - 600) < CLOSE,
+                "short by what it lacks, nothing where it reaches");
+        helper.succeed();
+    }
+
+    /**
+     * A lander's stages are kept for its landing and its way back, as its flight computer keeps them: what they have to
+     * spare takes no rocket to the Moon whose other stages do not.
+     */
+    @GameTest(template = ARENA)
+    public static void destinations_countALandersStagesForItsLandingAlone(final GameTestHelper helper) {
+        final DesignDestinations.Reach moon = DesignDestinations.from(SolarBody.OVERWORLD).get(1);
+        helper.assertTrue(moon.world().equals(Optional.of(SolarBody.MOON)) && Math.abs(moon.landing() - 1_700) < CLOSE,
+                "1,700 m/s of the Moon's are its landing: " + moon);
+        final DesignDestinations.Budget weak = new DesignDestinations.Budget(13_000, OptionalDouble.of(5_000));
+        helper.assertTrue(Math.abs(moon.shortBy(weak) - 500) < CLOSE && moon.spare(weak) == 0,
+                "500 short of the 13,500 to its orbit, however much the lander has: " + moon.shortBy(weak));
+        final DesignDestinations.Budget able = new DesignDestinations.Budget(14_000, OptionalDouble.of(2_000));
+        helper.assertTrue(moon.shortBy(able) == 0 && Math.abs(moon.spare(able) - 500) < CLOSE,
+                "with both, 500 to spare: " + moon.spare(able));
+        final DesignDestinations.Budget heavy = new DesignDestinations.Budget(14_000, OptionalDouble.of(1_000));
+        helper.assertTrue(Math.abs(moon.shortBy(heavy) - 700) < CLOSE, "a lander that cannot brake is short too");
+
+        final Map<ResourceLocation, RocketPart> parts = RocketParts.all(helper.getLevel());
+        final DesignReport lone = overworld(parts, RocketStack.of(part(LANDER_DESCENT), part(LANDER_ASCENT)));
+        helper.assertTrue(lone.budget().landing().isEmpty() && Math.abs(lone.budget().flying() - lone.deltaV()) < CLOSE,
+                "sent up alone, a lander flies on all it has: " + lone.budget());
+        helper.succeed();
+    }
+
+    /**
+     * A lander's ascent stage goes home from the Moon with about a tenth to spare, and still does after an hour in the
+     * sun there, its cold propellant boiling off all the while.
+     */
+    @GameTest(template = ARENA)
+    public static void ascentStage_goesHomeFromTheMoonWithATenthToSpare(final GameTestHelper helper) {
+        final Map<ResourceLocation, RocketPart> parts = RocketParts.all(helper.getLevel());
+        final RocketStack stack = RocketStack.of(part(LANDER_ASCENT));
+        final double home = need(DesignDestinations.from(SolarBody.MOON), SolarBody.OVERWORLD);
+        final double full = StageMath.deltaV(RocketStages.burns(parts, stack).orElseThrow(), 0);
+        helper.assertTrue(full > home * 1.08 && full < home * 1.15, "full, it has a tenth over the " + home
+                + " m/s home: " + full);
+        final RocketPart ascent = parts.get(LANDER_ASCENT);
+        final TankLoad tank = TankLoad.filled(SkeletonPropellants.METHALOX, Propellants.get(helper.getLevel(),
+                SkeletonPropellants.METHALOX).orElseThrow(), ascent.propellant());
+        final TankLoad after = RocketBoilOff.boil(tank, RocketBoilOff.surface(ascent.diameter(), ascent.height()),
+                MOON_IN_THE_SUN, HOUR);
+        final double left = StageMath.deltaV(RocketStages.burns(parts, stack, Propellants.all(helper.getLevel()),
+                Map.of(0, after)).orElseThrow(), 0);
+        helper.assertTrue(left < full && left > home, "after an hour's boil-off it still gets home: " + left);
         helper.succeed();
     }
 

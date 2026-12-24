@@ -76,11 +76,12 @@ public final class SnapshotGameTests {
                     helper.assertTrue(TestCli.contains(shell.run("btrfs subvolume snapshot /dev/sdb1"
                             + " /.snapshots/day4", cli), "Create a snapshot of '/dev/sdb1'"), "the snapshot is taken");
                     helper.assertTrue(volume(pc, 1).keptWeight() == 0L, "and weighs nothing while nothing changed");
-                    take(pc, 1, diamond, 30L);
-                    helper.assertTrue(volume(pc, 1).keptWeight() == diamond.weight(30L),
-                            "it weighs what changed since: " + volume(pc, 1).keptWeight());
-                    helper.assertTrue(volume(pc, 1).usedWeight() == diamond.weight(40L),
-                            "which takes room on the disk as the items did");
+                    take(pc, 1, diamond, 20L);
+                    helper.assertTrue(volume(pc, 1).keptWeight() == 0L,
+                            "nor does it keep what was taken out: it is somewhere else now");
+                    corrupt(pc, 1);
+                    helper.assertTrue(volume(pc, 1).keptWeight() == diamond.weight(10L),
+                            "it weighs the good copies of what is corrupted: " + volume(pc, 1).keptWeight());
                     helper.assertTrue(TestCli.contains(shell.run("btrfs subvolume list /dev/sdb1", cli),
                             "path .snapshots/day4"), "the list names it");
                     final CliShell.Response du = shell.run("btrfs filesystem du -s /.snapshots/day4", cli);
@@ -93,8 +94,9 @@ public final class SnapshotGameTests {
                     helper.assertTrue(TestCli.contains(shell.run("df -T", cli), "btrfs"),
                             "df -T names each file system's type");
                     pc.openBootPartitions();
-                    helper.assertTrue(volume(pc, 1).count(diamond) == 40L,
-                            "the next start mounts the snapshot: " + volume(pc, 1).count(diamond));
+                    helper.assertTrue(volume(pc, 1).count(diamond) == 20L && volume(pc, 1).corrupted().isEmpty(),
+                            "the next start mounts the snapshot, whole and with no more than was there: "
+                                    + volume(pc, 1).count(diamond));
                     helper.assertTrue(volume(pc, 1).startsFrom() == null, "and the start after that does again");
                 })
                 .thenSucceed();
@@ -111,14 +113,17 @@ public final class SnapshotGameTests {
                     final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
                     final CliShell shell = CliCommands.shellFor(cli, 100);
                     shell.run("zfs snapshot ada1p1@one", cli);
-                    take(pc, 1, diamond, 20L);
+                    corrupt(pc, 1);
                     shell.run("zfs snapshot ada1p1@two", cli);
                     final CliShell.Response refused = shell.run("zfs rollback ada1p1@one", cli);
                     helper.assertTrue(TestCli.contains(refused, "more recent snapshots")
                             && TestCli.contains(refused, "ada1p1@two"), "a later snapshot stops the rollback");
-                    helper.assertTrue(volume(pc, 1).count(diamond) == 0L, "and nothing came back");
+                    helper.assertTrue(volume(pc, 1).count(diamond) == 10L, "and nothing came back");
                     shell.run("zfs rollback -r ada1p1@one", cli);
                     helper.assertTrue(volume(pc, 1).count(diamond) == 20L, "-r rolls back at once");
+                    take(pc, 1, diamond, 20L);
+                    shell.run("zfs rollback ada1p1@one", cli);
+                    helper.assertTrue(volume(pc, 1).count(diamond) == 0L, "and never makes again what was taken out");
                     final CliShell.Response listed = shell.run("zfs list -t snapshot", cli);
                     helper.assertTrue(TestCli.contains(listed, "ada1p1@one") && !TestCli.contains(listed, "@two"),
                             "letting the later one go");
@@ -200,7 +205,7 @@ public final class SnapshotGameTests {
                     ask(pc, DiskCommand.create(SECOND, 0L, 1_024L, "btrfs"));
                     store(pc, 1, diamond, 12L);
                     ask(pc, DiskCommand.snapshot(SECOND, 1, "kept"));
-                    take(pc, 1, diamond, 12L);
+                    corrupt(pc, 1);
                     final StorageVolumes store = StorageVolumes.get(helper.getLevel().getServer());
                     final CompoundTag saved = store.save(new CompoundTag(), helper.getLevel().registryAccess());
                     final StorageVolumes loaded = StorageVolumes.factory().deserializer().apply(saved,
@@ -209,7 +214,7 @@ public final class SnapshotGameTests {
                     helper.assertTrue(again != null && again.snapshots().size() == 1, "the snapshot is read back");
                     final VolumeSnapshot kept = again.snapshots().get(0);
                     helper.assertTrue("kept".equals(kept.name()) && kept.items().get(diamond) == 12L
-                            && again.keptWeight() == diamond.weight(12L), "with what it kept and what it weighs");
+                            && again.keptWeight() == diamond.weight(6L), "with what it kept and what it weighs");
                 })
                 .thenSucceed();
     }

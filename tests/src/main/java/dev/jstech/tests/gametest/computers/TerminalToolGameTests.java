@@ -80,8 +80,9 @@ public final class TerminalToolGameTests {
         helper.assertFalse(TestFetchCommand.fetched(idOf(helper, computer)), "and nothing is fetched at the start");
 
         final TerminalTools.Turn ignored = TerminalTools.typed(computer, helper.getLevel(), "lsblk");
-        helper.assertTrue(ignored != null && ignored.lines().isEmpty(),
-                "a line typed at a tool that asked nothing goes nowhere, as at a real terminal");
+        helper.assertTrue(ignored != null && ignored.lines().size() == 1 && text(ignored).contains("went nowhere"),
+                "a line typed at a tool that asked nothing is not run, and is said to have gone nowhere");
+        helper.assertTrue(computer.console().foreground().running(), "and the tool goes on");
 
         helper.startSequence()
                 .thenExecuteAfter(WORK / 2, () -> helper.assertFalse(TestFetchCommand.fetched(idOf(helper, computer)),

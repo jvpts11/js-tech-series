@@ -33,8 +33,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -461,6 +464,102 @@ public final class LiveInstallGameTests {
         helper.assertTrue(computer.console().liveInstall() == null, "and it is gone");
         helper.assertFalse(computer.settleLiveInstall(), "and there is nothing left to end a second time");
         helper.succeed();
+    }
+
+    /**
+     * An installation half done on a new computer comes back with the world: no disk carries a system for the session
+     * to ride on yet, so the machine keeps it itself, down to the line of several commands that was being run and the
+     * one of them it had got to.
+     */
+    @GameTest(template = ARENA, timeoutTicks = A_WHOLE_INSTALL)
+    public static void halfDoneInstall_onABlankDisk_comesBackWithTheWorld(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = machineWithMedium(helper, "arch", false);
+        final TerminalAt term = new TerminalAt(mainframe, helper.getLevel());
+        final MainframeBlockEntity[] back = new MainframeBlockEntity[1];
+        final GameTestSequence steps = helper.startSequence().thenExecuteAfter(SETTLE, () ->
+                mainframe.console().startLiveInstall(LiveInstallState.Distro.ARCH));
+        partitioned(helper, steps, term);
+        steps.thenExecute(() -> {
+            term.type("echo the root is sda2 > /root/notes.txt");
+            term.type("mkfs.ext4 /dev/sda2 && mount /dev/sda2 /mnt && pacstrap -K /mnt base linux; mkdir /root/done");
+            helper.assertTrue(term.busy(), "the first of the three takes its time");
+        }).thenWaitUntil(() -> helper.assertTrue(mainframe.console().liveInstall().mountPoints().size() > 1,
+                "the second is done once the first is")).thenExecute(() -> {
+                    helper.assertTrue(term.busy(), "and the third has the terminal now");
+                    helper.assertTrue(mainframe.installedOsId() == null, "with no system on any disk");
+                    back[0] = reloaded(helper);
+                    helper.assertTrue(back[0] != mainframe && back[0].console().liveInstall() != null,
+                            "loaded again, the session is there");
+                }).thenWaitUntil(() -> helper.assertFalse(new TerminalAt(back[0], helper.getLevel()).busy(),
+                        "what was running goes on to its end")).thenExecute(() -> {
+                            final TerminalAt again = new TerminalAt(back[0], helper.getLevel());
+                            final String root = again.type("ls /mnt");
+                            helper.assertTrue(root.contains("etc"), "the base system was laid out; got " + root);
+                            helper.assertTrue(again.type("lsblk").contains("/mnt"), "on the disk still mounted");
+                            final String home = again.type("ls /root");
+                            helper.assertTrue(home.contains("notes.txt") && home.contains("done"),
+                                    "the files of the session are there, and the line was run to its end; got " + home);
+                            helper.assertFalse(back[0].settleLiveInstall(),
+                                    "and the session goes on while its medium is in the drive");
+                        }).thenSucceed();
+    }
+
+    /** What is on a disk already is there to be seen before anybody writes over it, and warned of when they would. */
+    @GameTest(template = ARENA)
+    public static void lsblkAndFdisk_showTheSystemThatIsOnTheDisk(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity computer = legacyWithDisk(helper);
+        computer.console().startLiveInstall(LiveInstallState.Distro.GENTOO);
+        final TerminalAt term = new TerminalAt(computer, helper.getLevel());
+        helper.assertFalse(term.type("lsblk").contains("sda1"), "a disk fresh from its box has no partition");
+        computer.console().clearLiveInstall();
+        helper.assertTrue(computer.installOs(osId("openbsd")), "OpenBSD is put on it");
+        computer.console().startLiveInstall(LiveInstallState.Distro.GENTOO);
+        final String disks = term.type("lsblk");
+        helper.assertTrue(disks.contains("sda1"), "now lsblk lists its partition; got " + disks);
+        final String ids = term.type("blkid");
+        helper.assertTrue(ids.contains("/dev/sda1:") && ids.contains("TYPE=\"ufs\""),
+                "and blkid says what is on it; got " + ids);
+        final String opened = term.type("fdisk /dev/sda");
+        helper.assertFalse(opened.contains("does not contain a recognized partition table"),
+                "fdisk opens on the table there is; got " + opened);
+        helper.assertTrue(term.type("p").contains("/dev/sda1"), "and prints it");
+        final String label = term.type("g");
+        helper.assertTrue(label.contains("signature and it will be removed by a write command"),
+                "a new label warns of the one that goes; got " + label);
+        term.type("q");
+        helper.assertTrue(term.type("lsblk").contains("sda1"), "left without writing, it is all still there");
+        helper.assertTrue(osId("openbsd").equals(computer.installedOsId()), "and so is the system on it");
+        helper.succeed();
+    }
+
+    /** A root mounted by mistake is let go again, and what the listing says follows. */
+    @GameTest(template = ARENA, timeoutTicks = 1200)
+    public static void umount_letsGoOfWhatWasMounted(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = machineWithMedium(helper, "arch", false);
+        final TerminalAt term = new TerminalAt(mainframe, helper.getLevel());
+        final GameTestSequence steps = helper.startSequence().thenExecuteAfter(SETTLE, () ->
+                mainframe.console().startLiveInstall(LiveInstallState.Distro.ARCH));
+        typed(helper, steps, term, "mkfs.ext4 /dev/sda && mount /dev/sda /mnt");
+        steps.thenExecute(() -> {
+            helper.assertTrue(term.type("lsblk").contains("disk /mnt"), "it is mounted: " + term.type("lsblk"));
+            helper.assertTrue(term.type("umount /mnt").isEmpty(), "umount says nothing when it works");
+            helper.assertFalse(term.type("lsblk").contains("disk /mnt"), "and it is mounted no more");
+            helper.assertTrue(term.type("umount /mnt").contains("not mounted"), "asked again, it says so");
+        }).thenSucceed();
+    }
+
+    /* Saves the machine and loads it again in its place, as when its chunk unloads and comes back. */
+    private static MainframeBlockEntity reloaded(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos at = helper.absolutePos(WHERE);
+        final CompoundTag saved = level.getBlockEntity(at).saveWithFullMetadata(level.registryAccess());
+        level.removeBlockEntity(at);
+        if (!(BlockEntity.loadStatic(at, level.getBlockState(at), saved, level.registryAccess())
+                instanceof MainframeBlockEntity loaded)) {
+            throw new IllegalStateException("no mainframe loaded at " + at);
+        }
+        level.setBlockEntity(loaded);
+        return loaded;
     }
 
     /** Types a line, and waits for whatever it left running to give the prompt back. */

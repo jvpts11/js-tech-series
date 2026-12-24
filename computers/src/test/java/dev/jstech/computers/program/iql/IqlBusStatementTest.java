@@ -58,6 +58,8 @@ class IqlBusStatementTest {
         assertEquals(new IqlBusStatement.Stock("iron_ore", 512), change("SET BUS x WHEN STOCK iron_ore < 512"));
         assertEquals(new IqlBusStatement.Stock("#c:ores", 4096), change("SET BUS x WHEN STOCK TAG c:ores < 4096"));
         assertEquals(new IqlBusStatement.Hours(18, 6), change("SET BUS x WHEN TIME BETWEEN 18:00 AND 06:00"));
+        assertEquals(new IqlBusStatement.Always(), change("SET BUS x WHEN ALWAYS"));
+        assertEquals(new IqlBusStatement.Tags(List.of()), change("SET BUS x FILTER TAG NONE"));
         assertEquals(new IqlBusStatement.After("Coal in"), change("SET BUS x AFTER BUS 'Coal in'"));
     }
 

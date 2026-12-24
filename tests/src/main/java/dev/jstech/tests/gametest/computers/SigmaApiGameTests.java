@@ -349,6 +349,36 @@ public final class SigmaApiGameTests {
                 .thenSucceed();
     }
 
+    /** A name the network hands a program, spaces and all, is one the program can ask the network by. */
+    @GameTest(template = ARENA)
+    public static void network_stockIsReadByTheNamesItGives(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork wired =
+                TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        final CraftingComputerBlockEntity computer = wired.cc();
+        wired.rack().getServerStorage(0).insert(net.minecraft.world.item.Items.OAK_LOG, 640);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final MachinePrograms.Started started = computer.programs().start("names.asm", listing("""
+                            class Names {
+                                static void Main() {
+                                    foreach (StockInfo held in Network.Stock()) {
+                                        Console.PrintLine(held.Item + " " + held.Amount);
+                                    }
+                                    foreach (string name in Network.Types()) {
+                                        Console.PrintLine(name + " " + Network.Total(name));
+                                    }
+                                }
+                            }
+                            """), 1, computer);
+                    helper.assertTrue(started.ok(), "the program starts: " + started.message());
+                    computer.programs().tick(100000);
+                    final List<String> said = computer.programs().byId(started.id()).process().console();
+                    helper.assertValueEqual(said, List.of("Oak Log 640", "Oak Log 640"),
+                            "what the stock and the total by its name say");
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA)
     public static void network_readsWhatTheRealNetworkCanHold(final GameTestHelper helper) {
         final TestWorldBuilder.CraftingNetwork wired =

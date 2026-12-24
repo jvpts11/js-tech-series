@@ -92,6 +92,8 @@ public final class TestAddon {
 
     /** The program the add-on's work, site and command come with. */
     public static final ResourceLocation PROBE = id("lab_probe");
+    /** Another program, whose package goes by the path of the probe's id, as a window and its terminal twin may. */
+    public static final ResourceLocation PROBE_GLASS = id("lab_probe_glass");
     public static final ResourceLocation MODEL = id("babble");
     public static final ResourceLocation MANA = id("mana");
     public static final ResourceLocation PHONE_APP = id("lab_pocket");
@@ -188,6 +190,8 @@ public final class TestAddon {
     private static void programs(final ComputersRegisterEvent event) {
         event.program(ProgramSpec.of(PROBE, COMMAND, false, EnumSet.allOf(Platform.class), 1, ProgramKind.APP, 0,
                 HostScope.ANY).named("Lab Probe").described("Counts what the lab does."));
+        event.program(ProgramSpec.of(PROBE_GLASS, PROBE.getPath(), false, EnumSet.allOf(Platform.class), 1,
+                ProgramKind.APP, 0, HostScope.ANY).named("Lab Probe Glass").described("Shows what the lab counts."));
         event.work(PROBE, new ProbeWork());
         event.site(PROBE, (computer, question) -> question.path().equals("/lab")
                 ? Optional.of(WebAnswer.page("<h1>" + computer.name() + "</h1>" + question.method()))

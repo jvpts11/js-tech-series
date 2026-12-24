@@ -21,19 +21,23 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.TestMultiblocks;
 import dev.jstech.tests.TestStructures;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -166,6 +170,29 @@ public final class MultiblockBuilderGameTests {
             helper.assertTrue(helper.getLevel().getBlockState(place).is(Blocks.IRON_BLOCK),
                     "the dirt standing in a place gave way to the block that goes there");
             helper.assertTrue(player.getInventory().countItem(Items.DIRT) == 1, "and went back to the inventory");
+        });
+    }
+
+    /** A box that keeps what is in it as it is broken comes back with all of it; a spawner comes back as it would. */
+    @GameTest(template = ARENA, timeoutTicks = TIME)
+    public static void build_givesAShulkerBoxBackWithWhatIsInIt(final GameTestHelper helper) {
+        final FakePlayer player = builder(helper, "shulker");
+        player.getInventory().add(new ItemStack(Items.IRON_BLOCK, 64));
+        final List<BlockPos> places = plan(helper, player, BuilderState.DEFAULT).view().places().stream()
+                .filter(each -> !each.ghost().terminal()).map(ProjectorView.Place::pos).limit(2).toList();
+        helper.getLevel().setBlockAndUpdate(places.get(0), Blocks.SHULKER_BOX.defaultBlockState());
+        ((ShulkerBoxBlockEntity) helper.getLevel().getBlockEntity(places.get(0))).setItem(5,
+                new ItemStack(Items.DIAMOND, 32));
+        helper.getLevel().setBlockAndUpdate(places.get(1), Blocks.SPAWNER.defaultBlockState());
+        BuildJobs.start(player, helper.absolutePos(TERMINAL), BuilderState.DEFAULT);
+        helper.succeedWhen(() -> {
+            final BuilderPlan now = plan(helper, player, BuilderState.DEFAULT);
+            helper.assertTrue(now.wants().isEmpty() && now.toTakeOut().isEmpty(), "still building");
+            helper.assertTrue(player.getInventory().items.stream().filter(stack -> stack.is(Items.SHULKER_BOX))
+                    .map(stack -> stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY))
+                    .anyMatch(inside -> inside.nonEmptyStream().anyMatch(stack -> stack.is(Items.DIAMOND)
+                            && stack.getCount() == 32)), "the box came back with its 32 diamonds in it");
+            helper.assertTrue(player.getInventory().countItem(Items.SPAWNER) == 0, "and nobody is handed a spawner");
         });
     }
 

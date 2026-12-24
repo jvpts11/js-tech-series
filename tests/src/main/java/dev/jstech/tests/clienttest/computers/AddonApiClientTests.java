@@ -14,9 +14,11 @@ import dev.jstech.computers.api.client.DesktopPictures;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.ShellApp;
+import dev.jstech.computers.client.os.ShellViews;
 import dev.jstech.computers.client.portable.MobileTap;
 import dev.jstech.computers.client.portable.PortableViews;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
 import dev.jstech.computers.portable.PortableItem;
@@ -89,11 +91,18 @@ public final class AddonApiClientTests {
                 .then(0, () -> DesktopSteps.launch(ctx, TERMINAL))
                 .thenWaitUntil(() -> DesktopSteps.app(ctx, TERMINAL, ShellApp.class) != null, WAIT,
                         "the terminal to open", () -> ctx.screen(DesktopScreen.class).launcherLabels().toString())
+                // A machine that names a program where nobody typed anything is not obeyed.
+                .then(SETTLE, () -> ShellViews.accept(new DesktopShellOutputPayload(false, false, "", List.of(),
+                        TestAddon.PROBE.toString(), TestAddon.PROBE.toString(), 0)))
+                .thenAssert(SETTLE * 5, () -> TestAddonClient.TERMINAL.get() == null && !shell(ctx).editing(),
+                        "with no line typed, the terminal is given to no program")
                 .then(SETTLE, () -> ctx.type("labprobe glass " + ASKED))
                 .then(1, () -> ctx.key(GLFW.GLFW_KEY_ENTER))
                 .thenWaitUntil(() -> ASKED.equals(TestAddonClient.TERMINAL.get()), WAIT,
                         "the add-on's program to take the terminal", () -> String.valueOf(
                                 TestAddonClient.TERMINAL.get()))
+                .thenAssert(0, () -> TestAddonClient.TYPED.get().equals("labprobe glass " + ASKED),
+                        "the program is told the line its player typed")
                 .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_X))
                 .thenAssert(1, () -> TestAddonClient.KEYS.get() == 1, "the program is handed the keys")
                 .thenScreenshot(SETTLE, "addon-terminal")

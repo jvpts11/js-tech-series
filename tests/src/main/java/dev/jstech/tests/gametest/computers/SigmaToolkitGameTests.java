@@ -62,8 +62,8 @@ public final class SigmaToolkitGameTests {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(AT);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    // A file is stamped by the world's clock, as the tray and date read it.
-                    final long tick = helper.getLevel().getDayTime();
+                    // A file is stamped by the clock a program keeps, so the two are there to be compared.
+                    final long tick = helper.getLevel().getServer().overworld().getGameTime();
                     final List<String> said = run(helper, pc, """
                             class Reader { static void Main() {
                                 Console.PrintLine(Directory.Make("C:\\\\logs") ? "made" : "refused");
@@ -72,6 +72,7 @@ public final class SigmaToolkitGameTests {
                                 Console.PrintLine(File.Size("C:\\\\logs\\\\stock.txt") + " "
                                         + File.Size("C:\\\\logs\\\\none.txt"));
                                 Console.PrintLine("" + File.Changed("C:\\\\logs\\\\stock.txt"));
+                                Console.PrintLine("" + (Time.Tick - File.Changed("C:\\\\logs\\\\stock.txt")));
                                 foreach (string name in Directory.Files("C:\\\\logs")) {
                                     Console.PrintLine("file " + name);
                                 }
@@ -82,7 +83,7 @@ public final class SigmaToolkitGameTests {
                                 Console.PrintLine(Directory.Delete("C:\\\\logs") ? "deleted" : "kept");
                             } }
                             """);
-                    helper.assertValueEqual(said, List.of("made", "there", "7 -1", String.valueOf(tick),
+                    helper.assertValueEqual(said, List.of("made", "there", "7 -1", String.valueOf(tick), "0",
                             "file stock.txt", "folder logs", "deleted"), "what the program did");
                 })
                 .thenSucceed();

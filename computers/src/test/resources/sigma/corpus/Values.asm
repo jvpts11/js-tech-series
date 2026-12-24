@@ -85,7 +85,7 @@
     call    string.Concat(string, int) -> string
     call    Console.PrintLine(string) -> void
     ldc.i4  3
-    newarr  Vec
+    newarr  Corpus.Vec
     stloc   4
     ldloc   4
     stloc   5

@@ -640,6 +640,7 @@ class IqlParserTest {
     @Test
     void parse_anItemByTheNameShownTakesSingleOrDoubleQuotes() {
         assertEquals("Oak Planks", IqlParser.parse("SELECT 32 'Oak Planks'").item());
+        assertEquals("Oak Planks", IqlParser.parse("COUNT 'Oak Planks'").item());
         assertEquals("Oak Planks", IqlParser.parse("SELECT 32 \"Oak Planks\"").item());
         assertEquals("jsc:ai_slop", IqlParser.parse("DELETE 3 'AI Slop'").item());
     }

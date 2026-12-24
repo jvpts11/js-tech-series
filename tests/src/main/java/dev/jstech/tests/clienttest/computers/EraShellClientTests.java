@@ -10,6 +10,7 @@ package dev.jstech.tests.clienttest.computers;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.client.CommandPromptScreen;
 import dev.jstech.computers.client.os.DesktopScreen;
+import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.ShellApp;
 import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.program.ServerCliComputer;
@@ -41,6 +42,8 @@ public final class EraShellClientTests {
     private static final int[] LEAVE_KEYS = {GLFW.GLFW_KEY_ESCAPE, GLFW.GLFW_KEY_F3, GLFW.GLFW_KEY_Q,
             GLFW.GLFW_KEY_F10};
     private static final int LEAVE_WAIT = 60;
+    /** How far along a title bar it is clicked: past its icon, short of where a window in front would cover it. */
+    private static final int TITLE_LEFT = 30;
 
     private EraShellClientTests() {
     }
@@ -121,7 +124,28 @@ public final class EraShellClientTests {
                         errors.add(line + ": " + error);
                     }
                 })
-                .thenWaitUntil(new Leave(ctx, kit), LEAVE_WAIT, "the prompt to be back after " + line);
+                .thenWaitUntil(new Leave(ctx, kit), LEAVE_WAIT, "the prompt to be back after " + line)
+                .then(0, () -> backToTheTerminal(ctx, kit));
+    }
+
+    /*
+     * A line may open a program's window, the calculator or the services say, which takes the typing and may cover the
+     * terminal: it is put away, and the terminal clicked.
+     */
+    private static void backToTheTerminal(final ClientTestContext ctx, final EraKit kit) {
+        final DesktopScreen desktop = ctx.openScreen(DesktopScreen.class);
+        final DesktopWindow terminal = desktop == null ? null : desktop.windowFor(EraJourney.terminal(kit));
+        if (terminal == null || desktop.isFront(terminal.app())) {
+            return;
+        }
+        for (final String program : DesktopScreen.openableLabels()) {
+            for (final DesktopWindow window : desktop.windowsFor(program)) {
+                if (window != terminal) {
+                    window.setMinimized(true);
+                }
+            }
+        }
+        ctx.clickDesktop(new int[] {terminal.x() + TITLE_LEFT, terminal.y() + DesktopWindow.TITLE_H / 2});
     }
 
     @Nullable

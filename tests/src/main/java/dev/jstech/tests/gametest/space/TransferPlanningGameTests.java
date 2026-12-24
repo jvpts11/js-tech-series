@@ -15,6 +15,8 @@ import dev.jstech.space.flight.FlightPage;
 import dev.jstech.space.flight.PlannedTransfer;
 import dev.jstech.space.flight.TransferChoice;
 import dev.jstech.space.flight.TransferPlan;
+import dev.jstech.space.hangar.DesignDestinations;
+import dev.jstech.space.hangar.DesignReport;
 import dev.jstech.space.hangar.RocketDesign;
 import dev.jstech.space.orbit.Rocketry;
 import dev.jstech.space.rocket.RocketKitBlocks;
@@ -28,6 +30,7 @@ import dev.jstech.space.universe.SolarSystemWorlds;
 import dev.jstech.tests.JsTests;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -61,7 +64,7 @@ public final class TransferPlanningGameTests {
     private static final int SECOND_LAYERS = 8;
     private static final double LAYER_FULL = 16_300.0;
     private static final double DESCENT_FULL = 8_200.0;
-    private static final double ASCENT_FULL = 2_600.0;
+    private static final double ASCENT_FULL = 3_000.0;
 
     private TransferPlanningGameTests() {
     }
@@ -163,6 +166,11 @@ public final class TransferPlanningGameTests {
         final double landing = computer.availableToLand().orElse(0);
         helper.assertTrue(transfer > 0 && landing > 0, "the transfer is planned without the lander's stages, the"
                 + " landing with its descent stage: " + transfer + " and " + landing);
+        // The hangar's design screen counts the same rocket the same way, its climb still to pay.
+        final DesignDestinations.Budget designed = DesignReport.of(parts, moonbound, 1, 1,
+                Optional.of(SolarBody.OVERWORLD), Optional.empty()).budget();
+        helper.assertTrue(Math.abs(designed.flying() - Rocketry.climbFrom(SolarBody.OVERWORLD) - transfer) < 1
+                && Math.abs(designed.landing().orElse(0) - landing) < 1, "as its design does: " + designed);
         // The landing counts the descent stage alone: the stages under it emptied, it counts the same; the descent
         // stage emptied, nothing, though the ascent stage over it is full.
         Propellants.get(helper.getLevel(), SkeletonPropellants.METHALOX).ifPresent(methalox -> {

@@ -364,9 +364,9 @@ public final class BackupGameTests {
                 .thenSucceed();
     }
 
-    /* A backup a drive's file still holds keeps what it holds when another of its holders lets it go. */
+    /* A backup a drive's file still holds keeps what it holds, however few of its job are kept that nothing holds. */
     @GameTest(template = ARENA, timeoutTicks = 600)
-    public static void forgetUnheld_keepsABackupAFileStillHolds(final GameTestHelper helper) {
+    public static void prune_keepsABackupAFileStillHolds(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = NetworkFixtures.storageNetwork(helper);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> withLibraryAndDiamonds(helper))
@@ -380,14 +380,14 @@ public final class BackupGameTests {
                     helper.assertTrue(BackupService.run(helper.getLevel(), mainframe.networkUuid(), host, JOB)
                             .result() == BackupJob.RunState.DONE, "a backup onto a drive is written at once");
                     final UUID id = BackupHolders.of(helper.getLevel(), mainframe.networkUuid()).getFirst().id();
-                    BackupHolders.forgetUnheld(helper.getLevel(), mainframe.networkUuid(), List.of(id));
+                    BackupHolders.prune(helper.getLevel(), mainframe.networkUuid(), JOB, 0);
                     helper.assertTrue(BackupArchive.of(helper.getLevel()).get(id) != null,
                             "the drive's file still holds it, so the world keeps it");
                     final ItemStack disk = host.machine().diskStacks().get(drive);
                     final String file = DiskFiles.of(disk).files().values().stream()
                             .filter(one -> one.type() == FileType.BAK).findFirst().orElseThrow().path();
                     helper.assertTrue(DiskFilesystem.delete(disk, file), "the backup's file is deleted");
-                    BackupHolders.forgetUnheld(helper.getLevel(), mainframe.networkUuid(), List.of(id));
+                    BackupHolders.prune(helper.getLevel(), mainframe.networkUuid(), JOB, 0);
                     helper.assertTrue(BackupArchive.of(helper.getLevel()).get(id) == null,
                             "held nowhere now, the world lets it go");
                 })

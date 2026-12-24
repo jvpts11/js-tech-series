@@ -170,8 +170,8 @@ public final class AdvancementGameTests {
             final PersonalComputerBlockEntity computer = legacy(helper);
             MachineOperators.note(computer, player);
             final List<String> systems = List.of("frames_7", "frames_server_2008", "frames_10", "frames_11",
-                    "frames_12", "nixos", "linux_mint", "cachyos", "solarix_10", "solarix_11", "solarix_11_4",
-                    "pk_ux_11i_v3", "nonstop_os", "quince_os_x_server", "quinceos", "quinceos_30");
+                    "frames_12", "nixos", "linux_mint", "cachyos", "chromo_os", "solarix_10", "solarix_11",
+                    "solarix_11_4", "pk_ux_11i_v3", "nonstop_os", "quince_os_x_server", "quinceos", "quinceos_30");
             for (final String system : systems.subList(0, systems.size() - 1)) {
                 JscEvents.awardOperator(computer, JscEvents.FETCH, system);
             }

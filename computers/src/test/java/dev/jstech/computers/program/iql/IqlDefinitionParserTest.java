@@ -167,6 +167,15 @@ class IqlDefinitionParserTest {
                 IqlDefinitionParser.splitBody("{ UPDATE 1 stone SET NAME 'Hot; cold'; QUERY items }"));
     }
 
+    /** An interval nothing can be read of would keep the job and never run it, so the statement is refused. */
+    @Test
+    void tryParse_refusesAJobWhoseIntervalIsNoTime() {
+        for (final String every : List.of("soon", "5x", "0s", "-3m")) {
+            assertThrows(IqlError.class, () -> IqlDefinitionParser.tryParse("CREATE JOB j AS restock EVERY " + every),
+                    every);
+        }
+    }
+
     @Test
     void tryParse_jobTriggerKeywordInsideAQuotedNameIsPartOfTheBody() {
         final IqlDefinition def = IqlDefinitionParser.tryParse("CREATE JOB j AS SET BUS 'When Bus' OFF EVERY 5m");

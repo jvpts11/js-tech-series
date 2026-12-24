@@ -89,7 +89,8 @@ public final class NextgreGameTests {
                 new Age(ComputingModule.LEGACY_MAINFRAME.get(), "7.0"),
                 new Age(ComputingModule.TRANSITION_MAINFRAME.get(), "8.3"),
                 new Age(ComputingModule.MAINFRAME.get(), "9.0"),
-                new Age(ComputingModule.ADVANCED_MAINFRAME.get(), "16"));
+                new Age(ComputingModule.ADVANCED_MAINFRAME.get(), "16"),
+                new Age(ComputingModule.EXA_MAINFRAME.get(), "18"));
         for (final Age age : ages) {
             helper.setBlock(at, age.block());
             if (!(helper.getBlockEntity(at) instanceof MainframeBlockEntity mainframe)) {
@@ -442,6 +443,31 @@ public final class NextgreGameTests {
                 .thenSucceed();
     }
 
+    /** The studio makes and drops an extension as typed, and is answered with the rows of a QUERY's plan. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void studio_makesAnExtensionAndIsShownAQuerysPlan(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork net = planksNetwork(helper, 8);
+        helper.startSequence()
+                .thenWaitUntil(() -> ready(helper, net, 8L))
+                .thenExecute(() -> {
+                    final NextgreStudioPayload made = explain(helper, net, "CREATE EXTENSION nearscan;");
+                    helper.assertTrue(made.ok() && GameText.resolve(made.message()).contains("nearscan"),
+                            "the extension is made; said " + GameText.resolve(made.message()));
+                    helper.assertFalse(explain(helper, net, "CREATE EXTENSION nearscan").ok(), "and is there now");
+                    final NextgreStudioPayload answer = explain(helper, net,
+                            "-- where it runs\nQUERY item, SUM(qty) FROM items WHERE qty > 1 GROUP BY item;");
+                    helper.assertTrue(answer.ok() && answer.plan().isEmpty(), "a QUERY has no craft's plan; said "
+                            + GameText.resolve(answer.message()));
+                    helper.assertTrue(answer.table().columns().contains("ran_on") && answer.table().rows().stream()
+                                    .anyMatch(row -> GameText.resolve(row.getFirst()).startsWith("SCAN")),
+                            "its rows are the plan's steps; got " + answer.table());
+                    helper.assertTrue(explain(helper, net, "DROP EXTENSION nearscan").ok(), "and it is dropped");
+                    helper.assertTrue(explain(helper, net, CRAFT_PLANKS + ";").plan().isPresent(),
+                            "a craft with its semicolon still has its plan");
+                })
+                .thenSucceed();
+    }
+
     /** A craft any window asks for is planned by weighing, kept in the history and measured as it runs. */
     @GameTest(template = ARENA, timeoutTicks = 800)
     public static void anyCraft_isWeighedKeptAndMeasured(final GameTestHelper helper) {
@@ -526,6 +552,13 @@ public final class NextgreGameTests {
                                            final String statement) {
         return net.mainframe().networkOperations().query(
                 IqlEngine.viewOf(new ServerCliComputer(net.cc(), helper.getLevel())), statement, ROWS);
+    }
+
+    /* What the Planner Studio is answered when Explain is pressed over {@code typed}. */
+    private static NextgreStudioPayload explain(final GameTestHelper helper,
+                                                final TestWorldBuilder.CraftingNetwork net, final String typed) {
+        return NextgrePayloads.act(helper.getLevel(), net.cc(), null, new NextgreActionPayload(
+                IHostAddress.of(net.cc().getBlockPos()), 5, NextgreActionPayload.EXPLAIN, typed));
     }
 
     private static NextgreEngine engine(final TestWorldBuilder.CraftingNetwork net) {

@@ -8,6 +8,7 @@
 package dev.jstech.computers.sigma;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -165,6 +166,27 @@ class SubsetLevelTest {
                 + "return n; }\n");
         assertTrue(result.diagnostics().stream().anyMatch(d -> "S3052".equals(d.code())),
                 () -> "it went through: " + String.join("\n", result.lines()));
+    }
+
+    /** A name whose library was not taken in is answered in the smaller language's own word for taking one in. */
+    @Test
+    void sigma_aNameWithoutItsLibrary_isToldToUseIt() {
+        final SigmaSemantics.Result result = sigma("int main(void) { Console.PrintLine(\"hi\"); return 0; }\n");
+        final String said = String.join("\n", result.lines());
+        assertTrue(result.diagnostics().stream().anyMatch(d -> "S3040".equals(d.code())), said);
+        assertTrue(said.contains("write 'use standard;' at the top of the file"), said);
+        assertFalse(said.contains("using"), said);
+    }
+
+    /** And one that is in no library of the smaller language is not said to be a line away. */
+    @Test
+    void sigma_aNameOnlyTheFullLibraryHas_isNotSaidToBeALineAway() {
+        final SigmaSemantics.Result result = sigma("use standard;\nint main(void) { long n = Stopwatch.Ticks(); "
+                + "return 0; }\n");
+        final String said = String.join("\n", result.lines());
+        assertFalse(said.contains("S3040") || said.contains("using"), said);
+        assertFalse(result.diagnostics().isEmpty(), "it is refused all the same");
+        assertFalse(said.contains("the the "), said);
     }
 
     /** The full language is not narrowed by any of this: it goes on taking everything it took before. */

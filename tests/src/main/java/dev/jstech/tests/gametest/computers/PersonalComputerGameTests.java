@@ -13,7 +13,6 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import net.minecraft.core.BlockPos;
@@ -21,7 +20,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -140,15 +138,18 @@ public final class PersonalComputerGameTests {
                             "the private remainder stays on the PC; got "
                                     + pc.localStore().count(StorageKey.of(Items.COBBLESTONE)));
                 })
-                /*
-                 * The public budget is a standing ceiling: 30 of the remaining 70 are public again, so
-                 * a repeat pull yields another 30 and never reaches the private floor.
-                 */
+                // Nothing private moves up into the room they left, or asking again and again would take it all.
+                .thenExecuteAfter(4, () -> {
+                    helper.assertTrue(mainframe.networkIndex().available(Items.COBBLESTONE) == 0,
+                            "none of the 70 left becomes public by itself; got "
+                                    + mainframe.networkIndex().available(Items.COBBLESTONE));
+                    pc.localStore().insert(StorageKey.of(Items.COBBLESTONE), 20);
+                })
                 .thenExecuteAfter(4, () -> helper.assertTrue(
-                        mainframe.networkIndex().available(Items.COBBLESTONE) == 30,
-                        "the budget re-exposes 30 of the remaining 70; got "
+                        mainframe.networkIndex().available(Items.COBBLESTONE) == 20,
+                        "what its owner puts in fills the public part again; got "
                                 + mainframe.networkIndex().available(Items.COBBLESTONE)))
-                // Fully private again: no part of the PC is visible, the whole 70 is protected.
+                // Fully private again: no part of the PC is visible, everything on it is protected.
                 .thenExecute(() -> publish.accept(0))
                 .thenExecuteAfter(4, () -> helper.assertTrue(
                         mainframe.networkIndex().available(Items.COBBLESTONE) == 0,

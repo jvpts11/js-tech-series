@@ -44,6 +44,7 @@ public final class SystemProgramWindowsClientTests {
             new Shown("calamares", "cachyos", "kde_plasma", "advanced"),
             new Shown("krdc", "ubuntu", "kde_plasma", "standard"),
             new Shown("live_installer", "ubuntu", "gnome", "standard"),
+            new Shown("chromo_installer", "chromo_os", "", "standard"),
             new Shown("vm_console", "ubuntu", "gnome", "standard"),
             new Shown("vnc_viewer", "pk_ux_11i_v3", "cde", "transition"),
             new Shown("sam", "pk_ux_11i_v3", "cde", "transition"),

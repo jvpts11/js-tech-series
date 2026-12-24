@@ -70,6 +70,12 @@ public final class IqlCallsGameTests {
         return bound.call(UNCOUNTED, null, arguments, 1);
     }
 
+    private static Values.ListValue listOf(final Object... values) {
+        final Values.ListValue list = new Values.ListValue();
+        list.items().addAll(List.of(values));
+        return list;
+    }
+
     /**
      * A running Mainframe, a rack whose server runs Debian (a database's files need a system to lie on) and a
      * router, with a computer cabled to them.
@@ -168,6 +174,53 @@ public final class IqlCallsGameTests {
                     final IqlService iql = pc.services().iql();
                     helper.assertTrue(iql != null && iql.onNetwork() && iql.run("QUERY items").ok(),
                             "a statement goes through the network's door to the engine its Mainframe runs");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A program hands a procedure its values as a list, one or several, each arriving as the value it is; and what an
+     * item's row says of its name is a string, as any other column of any other row.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void iql_execTakesAListOfValuesAndRowsHoldStrings(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = cabled(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    if (helper.getBlockEntity(new BlockPos(2, 2, 1)) instanceof ServerRackBlockEntity rack) {
+                        rack.getServerStorage(0).insert(Items.COBBLESTONE, 64);
+                    }
+                })
+                .thenExecuteAfter(PROPAGATE, () -> {
+                    final IqlService iql = pc.services().iql();
+                    helper.assertTrue(iql.run("CREATE DATABASE shop").ok()
+                            && iql.run("CREATE TABLE shop.notes (what TEXT, n INT)").ok()
+                            && iql.run("CREATE PROCEDURE note @what TEXT, @n INT = 1 AS "
+                                    + "{ INSERT INTO shop.notes VALUES (@what, @n) }").ok(), "the procedure is made");
+                    final Object two = ask(pc.services(), statement("Exec", TEXT, "List<string>"), "note",
+                            listOf("it's done", "42"));
+                    helper.assertTrue(two instanceof Values.Obj result && Boolean.TRUE.equals(result.get("Ok")),
+                            "two values are taken; got "
+                                    + (two instanceof Values.Obj said ? said.get("Message") : two));
+                    final Object one = ask(pc.services(), statement("Exec", TEXT, "List<string>"), "note",
+                            listOf("alone"));
+                    helper.assertTrue(one instanceof Values.Obj result && Boolean.TRUE.equals(result.get("Ok")),
+                            "and one, the other its default; got "
+                                    + (one instanceof Values.Obj said ? said.get("Message") : one));
+                    final Object kept = ask(pc.services(), statement("Query", TEXT),
+                            "QUERY what, n FROM shop.notes ORDER BY n DESC");
+                    helper.assertTrue(kept instanceof Values.ListValue rows && rows.items().size() == 2
+                                    && rows.items().getFirst() instanceof Values.MapValue first
+                                    && "it's done".equals(first.entries().get("what"))
+                                    && "42".equals(String.valueOf(first.entries().get("n"))),
+                            "each value arrived whole and in its place; got " + kept);
+
+                    final Object items = ask(pc.services(), statement("Query", TEXT), "QUERY items");
+                    helper.assertTrue(items instanceof Values.ListValue rows && !rows.items().isEmpty()
+                                    && rows.items().getFirst() instanceof Values.MapValue first
+                                    && "Cobblestone".equals(first.entries().get("name"))
+                                    && first.entries().get("detail") instanceof String,
+                            "an item's name is a string a program can hold; got " + items);
                 })
                 .thenSucceed();
     }

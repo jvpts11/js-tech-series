@@ -12,6 +12,7 @@ import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.SigmaLanguage;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.api.language.IProgrammingLanguage;
+import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
@@ -106,7 +107,8 @@ public final class ProgramSaveGameTests {
         helper.assertTrue(computer.programs().isEmpty(),
                 "no program comes back from a save in a form the machine does not read");
         helper.assertTrue(computer.programs().held() == 0, "and the terminal holds nothing");
-        final List<String> told = new ServerCliComputer(computer, helper.getLevel()).drainNotices();
+        final List<String> told = new ServerCliComputer(computer, helper.getLevel()).drainNotices().stream()
+                .map(Text::english).toList();
         helper.assertTrue(told.stream().anyMatch(line -> line.contains("could not be brought back")),
                 "the terminal says so the next time it is used; got " + told);
         helper.succeed();

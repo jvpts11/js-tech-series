@@ -53,6 +53,17 @@ class HtmlReaderTest {
     }
 
     @Test
+    void read_startsAListAndATextAreaAtTheValueTheyAreGiven() {
+        final WebPage page = HtmlReader.read("<form><select name=\"colour\" value=\"Blue\"><option>Red</option>"
+                + "<option>Blue</option></select><textarea name=\"notes\" value=\"two ores\"></textarea></form>");
+        final List<WebInline.Field> fields = page.blocks().stream()
+                .filter(WebBlock.Paragraph.class::isInstance).map(WebBlock.Paragraph.class::cast)
+                .flatMap(block -> block.inlines().stream()).filter(WebInline.Field.class::isInstance)
+                .map(WebInline.Field.class::cast).toList();
+        assertEquals(List.of("Blue", "two ores"), fields.stream().map(WebInline.Field::value).toList());
+    }
+
+    @Test
     void read_buildsTablesWithTheirHeaderRow() {
         final WebPage page = HtmlReader.read("<table><tr><th>Item</th><th>Stock</th></tr>"
                 + "<tr><td>Iron</td><td>18,432</td></tr></table>");

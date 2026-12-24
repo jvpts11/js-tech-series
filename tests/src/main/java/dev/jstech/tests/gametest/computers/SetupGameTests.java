@@ -292,7 +292,10 @@ public final class SetupGameTests {
         for (final ProgramSpec program : OsRegistry.programs()) {
             helper.assertTrue(Programs.named(program.commandName()) == program,
                     program.id() + " is named by its package name " + program.commandName());
-            helper.assertTrue(Programs.named(program.id().getPath()) == program,
+            // By the path of its id too, unless that is the package name of another, which is asked first.
+            final ProgramSpec byPath = Programs.named(program.id().getPath());
+            helper.assertTrue(byPath == program || byPath != null
+                    && byPath.commandName().equalsIgnoreCase(program.id().getPath()),
                     program.id() + " is named by the path of its id");
             helper.assertTrue(Programs.named(program.id().toString()) == program, program.id() + " by its id");
         }

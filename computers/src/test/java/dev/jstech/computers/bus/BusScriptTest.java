@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +45,22 @@ class BusScriptTest {
 
         assertEquals(List.of("SET ROUTER 'North' FILTER ONLY gravel, sand"), BusScript.routerIql(router));
         assertEquals(List.of("craftRouter(\"North\").Only(\"gravel, sand\");"), BusScript.routerSigma(router));
+    }
+
+    /** The router is one part for every era, and its filter takes a tag and the loose match whatever its look. */
+    @Test
+    void routerIql_writesItsTagsAndItsLooseMatchInEveryEra() {
+        for (final Era era : List.of(HardwareEra.LEGACY, HardwareEra.STANDARD, HardwareEra.EXA)) {
+            final BusSettings router = new BusSettings("North", era, List.of("", "", "", "", ""), false, 0, 0,
+                    List.of(0, 0, 0, 0, 0), List.of(0, 0, 0, 0, 0), 0, List.of(), List.of("c:ores"), true, true, false,
+                    Map.of());
+
+            final String iql = String.join("\n", BusScript.routerIql(router));
+            assertTrue(iql.contains("SET ROUTER 'North' FILTER TAG c:ores"), era + ": " + iql);
+            assertTrue(iql.contains("SET ROUTER 'North' MATCH FUZZY"), era + ": " + iql);
+            final String sigma = String.join("\n", BusScript.routerSigma(router));
+            assertTrue(sigma.contains("Tag(\"c:ores\")") && sigma.contains("Fuzzy("), era + ": " + sigma);
+        }
     }
 
     @Test

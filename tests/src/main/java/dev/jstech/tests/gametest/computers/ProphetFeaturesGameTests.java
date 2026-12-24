@@ -8,6 +8,8 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.database.Database;
+import dev.jstech.computers.database.DatabaseStore;
 import dev.jstech.computers.engine.NearData;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.engine.prophet.ProphetEngine;
@@ -17,8 +19,10 @@ import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.CraftFiles;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -37,6 +41,11 @@ public final class ProphetFeaturesGameTests {
     private static final int SETTLE = 14;
     private static final int ROWS = 64;
     private static final ResourceLocation PROPHET = NetworkEngines.PROPHET_DATABASE.program();
+    /* Where the engine on Debian puts a catalogue it unplugs, and as many brackets as a file holds. */
+    private static final String CATALOGUE = "/u01/app/prophet/oradata/bomb.pdb";
+    private static final int BRACKETS = 32_000;
+    /* The column of LIST BACKUPS that says where a backup is. */
+    private static final int PATH_COLUMN = 2;
 
     private ProphetFeaturesGameTests() {
     }
@@ -98,6 +107,86 @@ public final class ProphetFeaturesGameTests {
                     ok(helper, net, "CREATE PLUGGABLE DATABASE team_red USING 'team_red.pdb'");
                     helper.assertTrue(query(helper, net, "SHOW PDBS").table().rows().size() == 1,
                             "plugged back from its file");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A catalogue's file any player can write holds nothing but brackets, enough to overflow whoever reads it one
+     * inside another; a watch, which fires inside the Mainframe's tick, plugs it in. It is refused, and all goes on.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void catalogues_refuseAFileOfBracketsWhoeverPlugsItIn(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork net = network(helper, PROPHET);
+        helper.startSequence()
+                .thenWaitUntil(() -> ready(helper, net))
+                .thenExecute(() -> {
+                    net.mainframe().uninstallOs();
+                    helper.assertTrue(net.mainframe().installOs(ResourceLocation.fromNamespaceAndPath(
+                            JsComputers.MODID, "debian")), "the Mainframe runs Debian");
+                    net.mainframe().installEngine(PROPHET);
+                    net.mainframe().activateEngine(PROPHET);
+                })
+                .thenWaitUntil(() -> ready(helper, net))
+                .thenExecute(() -> {
+                    ok(helper, net, "CREATE PLUGGABLE DATABASE team_red");
+                    ok(helper, net, "ALTER PLUGGABLE DATABASE team_red UNPLUG INTO 'bomb.pdb'");
+                    final ServerCliComputer shell = new ServerCliComputer(net.mainframe(), helper.getLevel());
+                    helper.assertTrue(shell.readFile(CATALOGUE).ok(), "the catalogue's file is on the disk");
+                    helper.assertTrue(shell.writeMade(CATALOGUE, "{a:" + "[".repeat(BRACKETS)).ok(),
+                            "and is written over");
+                    final IqlEngine.Outcome plugged = query(helper, net,
+                            "CREATE PLUGGABLE DATABASE x USING 'bomb.pdb'");
+                    helper.assertTrue(!plugged.ok(), "typed, it is refused; said " + plugged.message());
+                    ok(helper, net, "WATCH oak_planks < 999 DO CREATE PLUGGABLE DATABASE x USING 'bomb.pdb'");
+                })
+                .thenIdle(SETTLE * 5)
+                .thenExecute(() -> helper.assertTrue(query(helper, net, "SHOW PDBS").ok(),
+                        "fired by a watch it is refused too, and the engine goes on"))
+                .thenSucceed();
+    }
+
+    /**
+     * A backup is text on a disk and says which database it is: one that was made to say it is another brings back what
+     * it holds as a database of its own, and the other keeps its place.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void restore_takesThePlaceOfNoDatabaseButItsOwn(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork net = network(helper, PROPHET);
+        final DatabaseStore store = DatabaseStore.of(helper.getLevel().getServer());
+        // A database's files are kept by the network's servers, which take a system to keep any.
+        net.rack().unitHost(0).installOs(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "debian"));
+        helper.startSequence()
+                .thenWaitUntil(() -> ready(helper, net))
+                .thenExecute(() -> {
+                    net.mainframe().uninstallOs();
+                    helper.assertTrue(net.mainframe().installOs(ResourceLocation.fromNamespaceAndPath(
+                            JsComputers.MODID, "debian")), "the Mainframe runs Debian");
+                    net.mainframe().installEngine(PROPHET);
+                    net.mainframe().activateEngine(PROPHET);
+                })
+                .thenWaitUntil(() -> ready(helper, net))
+                .thenExecute(() -> {
+                    ok(helper, net, "CREATE DATABASE mine");
+                    ok(helper, net, "CREATE DATABASE theirs");
+                    ok(helper, net, "BACKUP DATABASE mine");
+                    final UUID network = net.mainframe().networkUuid().value();
+                    final Database theirs = store.named(network, "theirs");
+                    final Database mine = store.named(network, "mine");
+                    final String path = query(helper, net, "LIST BACKUPS").table().rows().getFirst().get(PATH_COLUMN)
+                            .english();
+                    final ServerCliComputer shell = new ServerCliComputer(net.mainframe(), helper.getLevel());
+                    final String text = shell.readFile(path).message().english();
+                    final String said = text.replace(NbtUtils.createUUID(mine.id()).toString(),
+                            NbtUtils.createUUID(theirs.id()).toString());
+                    helper.assertFalse(said.equals(text), "the backup says whose it is");
+                    helper.assertTrue(shell.writeMade(path, said).ok(), "and is made to say another's");
+                    ok(helper, net, "RESTORE DATABASE mine");
+                    helper.assertTrue(store.byId(theirs.id()) == theirs, "the other database keeps its place");
+                    final Database back = store.named(network, "mine");
+                    helper.assertTrue(back != null && !back.id().equals(theirs.id()), "and mine is back beside it");
+                    helper.assertTrue(shell.writeMade(path, "{Name:\"mine\"}").ok(), "with no id at all,");
+                    helper.assertFalse(query(helper, net, "RESTORE DATABASE mine").ok(), "it is refused");
                 })
                 .thenSucceed();
     }

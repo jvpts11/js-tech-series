@@ -26,6 +26,7 @@ import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
+import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.cli.ICliCommand;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.storage.DriveVolumes;
@@ -93,8 +94,7 @@ public final class OsCliGameTests {
                     commands.add(new ConsoleInitPayload.WireCommand(command.name(), command.usage()));
                 }
                 final ConsoleInitPayload payload = new ConsoleInitPayload(IHostAddress.of(BlockPos.ZERO), List.of(),
-                        commands, List.of(),
-                        0);
+                        commands, 0);
                 final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(),
                         helper.getLevel().registryAccess());
                 try {
@@ -294,7 +294,7 @@ public final class OsCliGameTests {
                      * a file-not-found or syntax error is a test failure.
                      */
                     final boolean parsedOk = result.ok()
-                            || (result.opResult() != null)
+                            || !result.answers().isEmpty()
                             || (!result.ok() && result.message().english().contains("Mainframe"));
                     helper.assertTrue(parsedOk,
                             "runScript must reach dispatch (not fail on missing file / syntax); got: "
@@ -549,6 +549,9 @@ public final class OsCliGameTests {
                     final ICliComputer.FsResult copy = cli.readFile("b.txt");
                     helper.assertTrue(copy.ok() && copy.message().english().equals("payload"),
                             "copy must contain the source content");
+                    final ICliComputer.FsResult over = cli.copyPath("a.txt", "b.txt");
+                    helper.assertTrue(!over.ok() && over.message().english().contains("b.txt"),
+                            "a copy onto a name in use says so: " + over.message());
                 })
                 .thenSucceed();
     }
@@ -1095,6 +1098,28 @@ public final class OsCliGameTests {
                     helper.assertTrue(mainframe.bootDiskSlot() == -1,
                             "a boot-order pointer at the formatted disk is cleared");
                     helper.assertFalse(mainframe.formatDisk(3), "an empty slot has nothing to format");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The programs that come with Frames open from its prompt by the names Windows gives them, with nothing installed:
+     * the prompt has nothing to say of one, and says a word that is no program is none.
+     */
+    @GameTest(template = ARENA)
+    public static void framesPrompt_opensTheProgramsItsSystemComesWith(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = placeMainframeWithOs(helper, new BlockPos(2, 2, 2),
+                ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_xp"));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerCliComputer cli = cliFor(mainframe, helper.getLevel());
+                    final CliShell shell = CliCommands.shellFor(cli, 52);
+                    for (final String word : List.of("taskmgr", "control", "explorer", "calc", "notepad")) {
+                        helper.assertValueEqual(text(shell.run(word, cli)).strip(), "",
+                                "what the prompt says of " + word);
+                    }
+                    helper.assertFalse(text(shell.run("nosuchprogram", cli)).isBlank(), "a word it does not know");
+                    helper.assertFalse(text(shell.run("mspaint", cli)).isBlank(), "Paint, which is not installed here");
                 })
                 .thenSucceed();
     }

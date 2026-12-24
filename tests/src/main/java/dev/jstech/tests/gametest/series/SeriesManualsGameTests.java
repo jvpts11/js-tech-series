@@ -112,8 +112,11 @@ public final class SeriesManualsGameTests {
     private static final Set<String> PROSE = Set.of("jsc");
     /** How many faults a failure names. */
     private static final int FAULTS_NAMED = 12;
-    /** A page left this share of its room empty, or more, before what moved on is a page wasted: a third. */
-    private static final int WASTED_SHARE = 3;
+    /**
+     * A page left this much of its room empty, in percent, before what moved on is a page wasted. Up to here a step, an
+     * answer or a long sentence that does not fit stays in one piece after the table instead.
+     */
+    private static final int WASTED = 55;
     /**
      * The books whose running text is held to the series' rules: each joins as its entries are written to them, the
      * Guide to Operations once it is written anew.
@@ -489,9 +492,9 @@ public final class SeriesManualsGameTests {
     }
 
     /*
-     * Every book of every mod, laid out as a player's game lays it: no page is left a third empty or more before a
-     * table or a figure that moved on to the next page while the running text after it could have filled that room,
-     * as a printed book floats its figures. What a sentence ending in a colon, or a heading, introduces goes on with
+     * Every book of every mod, laid out as a player's game lays it: no page is left mostly empty before a table or a
+     * figure that moved on to the next page while the running text after it could have filled that room, as a printed
+     * book floats its figures. What a sentence ending in a colon, or a heading, introduces goes on with
      * it, and a set of drawings keeps each view on its sheet.
      */
     @GameTest(template = ARENA, timeoutTicks = 600)
@@ -517,7 +520,7 @@ public final class SeriesManualsGameTests {
                 final GuidePiece.Text lastWords = here.reversed().stream()
                         .filter(piece -> piece instanceof GuidePiece.Text words && words.size() == TextSize.BODY)
                         .map(piece -> (GuidePiece.Text) piece).findFirst().orElse(null);
-                if (empty * WASTED_SHARE >= tall * columns && runningTextComesAfter(next)
+                if (100 * empty >= WASTED * tall * columns && runningTextComesAfter(next)
                         && (lastWords == null || !lastWords.text().strip().endsWith(":"))) {
                     wrong.add(manual.id() + " leaves page " + book.pages().get(index).folio() + " "
                             + 100 * empty / (tall * columns) + "% empty before " + named(next.getFirst())

@@ -427,6 +427,31 @@ class InstallerFlowTest {
         assertFalse(flow.has(InstallerFlow.XENODM), "a desktop xenodm starts needs X");
     }
 
+    @Test
+    void offerTry_onlyWhereTheInstallerHasTheOffer_andNoAnswerTakesItAway() {
+        final InstallerFlow chromo = chromo(List.of(EMPTY_500));
+        assertFalse(chromo.has(InstallerFlow.TRY_FIRST), "a machine that keeps no live session offers none");
+        chromo.offerTry();
+        chromo.setOptions(0);
+        assertTrue(chromo.has(InstallerFlow.TRY_FIRST));
+        final InstallerFlow frames = frames11(List.of(EMPTY_500));
+        frames.offerTry();
+        assertFalse(frames.has(InstallerFlow.TRY_FIRST));
+    }
+
+    @Test
+    void next_chromoOs_goesFromItsOnePageStraightToTheCopy() {
+        final InstallerFlow flow = chromo(List.of(EMPTY_500));
+        assertEquals(InstallerPage.SETTINGS, flow.page());
+        flow.next();
+        assertEquals(InstallerPage.COPY, flow.page());
+    }
+
+    private static InstallerFlow chromo(final List<InstallerFlow.Disk> disks) {
+        return InstallerFlow.quoted(InstallerStyle.CHROMO, "jsc:chromo_os", "ChromoOS", 6_144, 100, disks,
+                "PC-CHROMO", List.of(), "");
+    }
+
     private static InstallerFlow bsdInstall(final List<InstallerFlow.Disk> disks) {
         return InstallerFlow.quoted(InstallerStyle.BSD_INSTALL, "jsc:freebsd", "FreeBSD", 2_048, 100, disks,
                 "desk", List.of(), "");

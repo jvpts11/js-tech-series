@@ -41,6 +41,8 @@ class BareFunctionsTest {
     /** C's calls of raw memory, which came with pointers in the third version. */
     private static final List<String> RAW_MEMORY =
             List.of("malloc", "calloc", "realloc", "free", "memcpy", "memset", "memcmp");
+    /** The names that find a block of this mod's for Create. */
+    private static final List<String> FOR_CREATE = List.of("rotation", "scanner", "train", "uplink");
 
     /** Each old name beside the call a player would have written the long way, in a method body. */
     private static final List<List<String>> SAME_LISTINGS = List.of(
@@ -132,8 +134,18 @@ class BareFunctionsTest {
             assertFalse(function.forms().isEmpty(), function.name());
             assertTrue(function.in(LanguageLevel.SIGMA) && function.in(LanguageLevel.SIGMA_SHARP), function.name());
             final int since = "printf".equals(function.name()) ? SigmaVersions.FIRST
-                    : RAW_MEMORY.contains(function.name()) ? 3 : 2;
+                    : RAW_MEMORY.contains(function.name()) || FOR_CREATE.contains(function.name()) ? 3 : 2;
             assertEquals(since, function.since(), function.name());
+        }
+    }
+
+    /** The names that find a block for Create came with the types those blocks are, and are refused by their own. */
+    @Test
+    void createsNames_needTheVersionTheTypesTheyGiveCameIn() {
+        for (final String name : FOR_CREATE) {
+            assertTrue(refusal(name + "(\"North\");", LanguageLevel.SIGMA_SHARP, 2)
+                    .contains("'" + name + "' needs Σ# 3; this project is Σ# 2"), name);
+            assertTrue(built("", name + "(\"North\");", LanguageLevel.SIGMA_SHARP, 3).ok(), name);
         }
     }
 

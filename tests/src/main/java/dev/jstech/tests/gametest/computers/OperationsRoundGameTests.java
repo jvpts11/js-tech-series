@@ -160,6 +160,42 @@ public final class OperationsRoundGameTests {
                 .thenSucceed();
     }
 
+    /** {@code @last} is the last Operation whoever asks started, in a statement of its own as in a body. */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void last_namesTheOperationStartedLast(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork network = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        network.seed(Items.IRON_INGOT, 128);
+        final MainframeBlockEntity mainframe = network.mainframe();
+        final UUID[] id = new UUID[1];
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertFalse(iql(helper, mainframe, "PAUSE OPERATION @last").ok(),
+                            "with none started there is none to name");
+                    id[0] = mainframe.capturingStarted(() -> iql(helper, mainframe, "DROP 128 iron_ingot"))
+                            .operations().getFirst();
+                    final IqlEngine.Outcome paused = iql(helper, mainframe, "PAUSE OPERATION @last");
+                    helper.assertTrue(paused.ok(), "the DROP is paused; got " + paused.message());
+                })
+                .thenExecuteAfter(20, () -> {
+                    final INetworkOperation live = mainframe.findOperation(id[0]);
+                    helper.assertTrue(live != null && live.paused(), "paused, it waits");
+                    helper.assertTrue(iql(helper, mainframe, "SET PRIORITY HIGH FOR OPERATION @last").ok()
+                            && iql(helper, mainframe, "RESUME OPERATION @last").ok(), "and is there for the others");
+                    final IqlEngine.Outcome cancelled = iql(helper, mainframe, "CANCEL @last");
+                    helper.assertTrue(cancelled.ok() && live.isDone(), "CANCEL takes it too; got "
+                            + cancelled.message());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(settled(mainframe, OperationRecord.TYPE_DROP)
+                        == OperationRecord.STATUS_DISCARDED, "it is let go"))
+                .thenExecute(() -> {
+                    final IqlEngine.Outcome retried = iql(helper, mainframe, "RETRY OPERATION @last");
+                    helper.assertTrue(retried.ok(), "and RETRY runs it again; got " + retried.message());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkIndex().grossAvailable(IRON, null) == 0L,
+                        "to its end"))
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA, timeoutTicks = 300)
     public static void retry_runsAFailedOperationAgain(final GameTestHelper helper) {
         final TestWorldBuilder.CraftingNetwork network = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();

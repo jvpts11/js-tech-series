@@ -100,6 +100,7 @@ class HardcodedTextTest {
 
     private static final String ORIGIN = "the name an Operation's origin is logged under, an identifier of what asked";
     private static final String LOGO = "a product's name and maker, drawn as part of its logo";
+    private static final String FIRMWARE = "the name and the maker a board's firmware signs its own setup with";
     private static final String QUERY = "statements of the query language, which read the same in every language";
     private static final String ANSWERS = "what a query answers in columns of its own, which read the same in every "
             + "language as a database's own answers do, so a query can compare against them";
@@ -147,11 +148,16 @@ class HardcodedTextTest {
             data(COMPUTERS + "client/os/CdeSplashArt.java", 1, LOGO),
             data(COMPUTERS + "client/os/XSplashArt.java", 2, LOGO),
             data(COMPUTERS + "client/MaintenanceTerminalTab.java", 3, QUERY),
-            data(COMPUTERS + "client/os/IsmsTemplates.java", 34,
+            data(COMPUTERS + "client/firmware/AdvancedFace.java", 1, FIRMWARE),
+            data(COMPUTERS + "client/firmware/LegacyFace.java", 1, FIRMWARE),
+            data(COMPUTERS + "client/firmware/StandardFace.java", 2, FIRMWARE + ", and a unit's symbol"),
+            data(COMPUTERS + "client/firmware/TransitionFace.java", 2, FIRMWARE),
+            data(COMPUTERS + "client/firmware/VintageFace.java", 2, FIRMWARE),
+            data(COMPUTERS + "client/os/IsmsTemplates.java", 33,
                     QUERY + ": the studio's templates, the statements its explorer writes, and its reference"),
             data(COMPUTERS + "client/os/IsmsDatabaseDialogs.java", 2,
                     QUERY + ": the CREATE DATABASE the studio's New Database writes for its Script"),
-            data(COMPUTERS + "client/os/ProphetDeveloperApp.java", 24,
+            data(COMPUTERS + "client/os/ProphetDeveloperApp.java", 22,
                     QUERY + ": the Prophet Database's statements its studio writes and runs, and the open modes its"
                             + " catalogues answer with"),
             data(COMPUTERS + "engine/prophet/ProphetVectors.java", 2,
@@ -182,6 +188,8 @@ class HardcodedTextTest {
                     "the English name a whole-wafer die is declared with, as the other dies are with named"),
             data(COMPUTERS + "database/DatabaseFiles.java", 2,
                     "the folders each engine keeps its files in on Frames, as its original installs them"),
+            data(COMPUTERS + "database/RowRunner.java", 3,
+                    QUERY + ": the statement a refusal names, as it was written"),
             data(COMPUTERS + "database/SystemTables.java", 10,
                     QUERY + ": the types, keys and DNS record kinds the system tables describe themselves by"),
             data(COMPUTERS + "engine/QueryPlan.java", 1, QUERY + ": a plan's steps, as an engine names them"),
@@ -266,14 +274,14 @@ class HardcodedTextTest {
             data(COMPUTERS + "ExaProcessors.java", 44,
                     "the codenames of the Exa's chips (Nova Lake-S, Diamond Rapids), which are names in every"
                             + " language"),
-            data(COMPUTERS + "portable/MobileCatalogue.java", 256,
+            data(COMPUTERS + "portable/MobileCatalogue.java", 277,
                     "the names of the notebooks' soldered processors and graphics (Integra Pentix M 1.6, Envya Vertex"
                             + " RTX 4090 Laptop) and of the graphics on a processor's die, which are names in every"
                             + " language"),
-            data(COMPUTERS + "notebook/NotebookCatalogue.java", 232,
+            data(COMPUTERS + "notebook/NotebookCatalogue.java", 256,
                     "the names of the notebooks (IMB ThinkPack T40), of the processors and graphics soldered in them"
                             + " and the maker's word printed under their glass, which are names in every language"),
-            data(COMPUTERS + "datagen/recipe/NotebookRecipeTable.java", 862,
+            data(COMPUTERS + "datagen/recipe/NotebookRecipeTable.java", 938,
                     "the ids of the items a notebook's recipe takes and of the era whose bench makes it, which the"
                             + " data generator looks up"),
             data(COMPUTERS + "block/NotebookDock.java", 4,
@@ -313,8 +321,16 @@ class HardcodedTextTest {
             data(COMPUTERS + "program/cli/DiskToolCommands.java", 20, "what the disk tools print, lsblk's and gpart's"
                     + " columns, OpenBSD's fdisk and disklabel, and mke2fs's banner: no such tool ever printed in"
                     + " anything but its own words"),
-            data(COMPUTERS + "program/cli/DiskToolLines.java", 15, "the names of partition types as fdisk prints"
+            data(COMPUTERS + "program/cli/LiveInstallCommands.java", 2, "what may follow a live medium's command on its"
+                    + " line, which Tab reads to finish a word and nobody is shown"),
+            data(COMPUTERS + "program/cli/tab/MachineNames.java", 1, "a blank of a command's usage, by the name the"
+                    + " usage gives it"),
+            data(COMPUTERS + "os/disk/PartitionNames.java", 15, "the names of partition types as fdisk prints them,"
+                    + " the same in every language"),
+            data(COMPUTERS + "program/install/LiveDisks.java", 2, "the names of partition types as fdisk prints"
                     + " them, the same in every language"),
+            data(COMPUTERS + "program/cli/CliTexts.java", 1, COMMANDS),
+            data(COMPUTERS + "os/service/ServiceFiles.java", 1, FILES + ": a line of an OpenRC script"),
             data(COMPUTERS + "program/cli/DiskpartProcess.java", 5, "diskpart's columns and its progress line, in"
                     + " its own words"),
             data(COMPUTERS + "program/cli/DosFdiskProcess.java", 2, "the partition types FDISK lists, in its own"
@@ -373,9 +389,10 @@ class HardcodedTextTest {
                     + " the log"),
             data(COMPUTERS + "sigma/edit/SigmaCompletions.java", 3,
                     "the marks for who declares a candidate, which are never drawn"),
-            data(COMPUTERS + "sigma/sem/BareFunctions.java", 70, SIGNATURES),
+            data(COMPUTERS + "sigma/sem/BareFunctions.java", 67, SIGNATURES),
             data(COMPUTERS + "sigma/SigmaVersions.java", 29, SIGNATURES + ", keyed by the version they came in"),
             data(COMPUTERS + "vm/program/NumberFunctions.java", 4, SIGNATURES),
+            data(COMPUTERS + "vm/program/Values.java", 2, "the names of the language's own types, as a value reads"),
             data(COMPUTERS + "vm/system/SystemApi.java", 2, SIGNATURES),
             data(COMPUTERS + "machine/IqlCalls.java", 1, SIGNATURES),
             data("core/src/main/java/dev/jstech/core/config/ConfigValidator.java", 13,
@@ -389,6 +406,9 @@ class HardcodedTextTest {
                     "what a mod's own test reports of an import in the wrong place, for its developer"),
             data("core/src/main/java/dev/jstech/core/gui/style/StyleFile.java", 3,
                     "why a style file is refused, written to the log for the resource pack's maker"),
+            data("core/src/main/java/dev/jstech/core/client/gui/style/Styles.java", 1,
+                    "what is wrong in the game's own style as a resource pack has it, written to the log"),
+            data("core/src/main/java/dev/jstech/core/datagen/StaysPutTagsProvider.java", 1, BUILD_LOG),
             data("core/src/main/java/dev/jstech/core/gui/style/StyleFiles.java", 7,
                     "what is wrong in the styles the resource packs bring, written to the log for their makers"),
             data("core/src/main/java/dev/jstech/core/diagnostic/DiagnosticReports.java", 16,
@@ -466,18 +486,18 @@ class HardcodedTextTest {
             data(COMPUTERS + "os/boot/NetBsdBootLines.java", 12, KERNEL_LOG),
             data(COMPUTERS + "os/boot/PkUxBootLines.java", 18, KERNEL_LOG),
             data(COMPUTERS + "os/boot/SolarixBootLines.java", 8, KERNEL_LOG),
-            data(COMPUTERS + "os/courier/Courier.java", 3, "the headings of a play's output, in Courier's own words"),
+            data(COMPUTERS + "os/courier/Courier.java", 4, "the headings of a play's output, in Courier's own words"),
             data(COMPUTERS + "os/crash/UnixPanics.java", 68,
                     "what a kernel prints as it panics: no kernel ever printed them in anything but its own words"),
             data(COMPUTERS + "os/framer/FramerPrograms.java", 1, PRODUCTS),
             data(COMPUTERS + "os/harbor/HarborImages.java", 14,
                     "what the images' programs write to their logs, in their own words"),
-            data(COMPUTERS + "os/hyper/HyperScript.java", 12,
+            data(COMPUTERS + "os/hyper/HyperScript.java", 13,
                     "the words of HyperDeck's scripting language, which read the same in every language"),
             data(COMPUTERS + "os/press/PressDocument.java", 1, "the words a new publication starts with"),
             data(COMPUTERS + "os/proc/ProcessRosters.java", 146,
                     "the names and descriptions the systems give their own processes, and the accounts they run as"),
-            data(COMPUTERS + "os/proc/ProcessTable.java", 4, "the names the systems give their own processes"),
+            data(COMPUTERS + "os/proc/ProcessTable.java", 5, "the names the systems give their own processes"),
             data(COMPUTERS + "os/virt/Hypervisor.java", 2, PRODUCTS + ", and the processes a guest runs as"),
             data(COMPUTERS + "program/ServerCliComputer.java", 4, COMMANDS + ", and cmviewcl's columns"),
             data(COMPUTERS + "program/cli/GlanceCommands.java", 6,
@@ -506,14 +526,14 @@ class HardcodedTextTest {
             data(COMPUTERS + "internet/HttpHeaders.java", 1, "an HTTP header's own name"),
             data(COMPUTERS + "internet/NetworkCertificates.java", 1,
                     "the name a network's root certificate is issued under, as a certificate's subject is written"),
-            data(COMPUTERS + "internet/NftRules.java", 12,
+            data(COMPUTERS + "internet/NftRules.java", 19,
                     "what nft prints, its rules and its errors: no nft ever printed in anything but its own words"),
             data(COMPUTERS + "internet/PfRules.java", 5, "pf's rules, as pfctl prints them, in its own words"),
             data(COMPUTERS + "internet/RootCertificates.java", 2, "the lines a PEM certificate file is framed by"),
             data(COMPUTERS + "os/service/ServiceRun.java", 3, "the states systemctl gives a unit, in its own words"),
             data(COMPUTERS + "program/cli/DialUpCommands.java", 9, "the modem's AT commands and answers, a device's"
                     + " path, and " + COMMANDS),
-            data(COMPUTERS + "program/cli/FirewallCommands.java", 33, "what netsh advfirewall, nft and ipf print, their"
+            data(COMPUTERS + "program/cli/FirewallCommands.java", 36, "what netsh advfirewall, nft and ipf print, their"
                     + " fields and messages, each in its own words"),
             data(COMPUTERS + "program/cli/PortCommands.java", 47, "what netstat and nc print, their columns, states"
                     + " and messages, each system's in its own words"),
@@ -529,7 +549,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "client/os/MirrorServerApp.java", 1, HTTP_WORDS + ": the scheme of a mirror's address"),
             data(COMPUTERS + "operation/payload/network/BrowsePayloads.java", 2,
                     HTTP_WORDS + ": a server controller's page as it serves it, its maker's name its title"),
-            data(COMPUTERS + "sigma/blazar/ReadySite.java", 88, "the ready-made sites' source files and sample content,"
+            data(COMPUTERS + "sigma/blazar/ReadySite.java", 95, "the ready-made sites' source files and sample content,"
                     + " which a player reads and edits as files"),
             data(COMPUTERS + "sigma/blazar/BlazarBuild.java", 10, BLAZAR_SOURCE),
             data(COMPUTERS + "sigma/blazar/BlazarRuntime.java", 1, BLAZAR_SOURCE),
@@ -706,6 +726,8 @@ class HardcodedTextTest {
                     // A layout's text element is named for its overlap report; the words drawn there come elsewhere.
                     || (("layout".equals(this.receiver) || "l".equals(this.receiver)) && "text".equals(this.name))
                     || ("Text".equals(this.receiver) && "literal".equals(this.name))
+                    // What may follow a command on its line, which Tab reads to finish a word and nobody is shown.
+                    || ("at".equals(this.receiver) && "following".equals(this.name))
                     // A command's example line or switch in its manual: what a player types, which is data.
                     || (this.constructor && ("Example".equals(this.name) || "Option".equals(this.name)));
         }

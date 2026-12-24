@@ -90,8 +90,8 @@ public final class FusionReactorBuildGameTests {
      * request of their own, so 17 frame crafts (68 frames) cover the 66 used and two frames are left over.
      */
     private static void seedRawStock(final IStockSeeder seed) {
-        seed.put(Items.COPPER_INGOT, 96);           // 76 atomic + 8 (elite) + 8 (advanced) + 4 (tank) infused alloys
-        seed.put(Items.REDSTONE, 112);              // 96 infusions + 4 basic circuits x2 + 2 adapters x4
+        seed.put(Items.COPPER_INGOT, 92);           // 76 atomic + 8 (elite) + 8 (advanced) infused alloys
+        seed.put(Items.REDSTONE, 112);              // 92 infusions + 4 basic circuits x2 + 2 adapters x4 + 4 (tank)
         seed.put(mek("dust_diamond"), 168);         // 84 reinforced x2
         seed.put(mek("dust_refined_obsidian"), 304); // 76 atomic x4
         seed.put(mek("pellet_polonium"), 68);       // 17 frame crafts

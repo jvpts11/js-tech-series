@@ -39,6 +39,23 @@ class RowParserTest {
     }
 
     @Test
+    void isRow_leavesAnActionOnAnItemToTheItemVerbs() {
+        assertFalse(RowParser.isRow("UPDATE diamond_sword SET ENCHANT WITH sharpness"));
+        assertFalse(RowParser.isRow("UPDATE minecraft:iron_pickaxe SET REPAIR"));
+        assertFalse(RowParser.isRow("UPDATE 1 stone_sword SET NAME 'Old Friend'"));
+        assertFalse(RowParser.isRow("update raw_iron set smelt"));
+        assertTrue(RowParser.isRow("UPDATE prices SET repair = 2"));
+        assertTrue(RowParser.isRow("UPDATE shop.prices SET name = 'anvil'"));
+    }
+
+    @Test
+    void isRow_leavesEachDevicesTableToItsOwnStatement() {
+        assertFalse(RowParser.isRow("UPDATE create_trains SET schedule = 'freight' WHERE name = 'Red'"));
+        assertFalse(RowParser.isRow("UPDATE create_schedule SET station = 'North' WHERE stop = 1"));
+        assertFalse(RowParser.isRow("UPDATE create_kinetics SET speed = 64"));
+    }
+
+    @Test
     void parse_createDatabaseOnItsServersWithItsLog() {
         assertEquals(new RowStatement.CreateDatabase("ores", List.of("srv-1", "srv-2"), "srv-3"),
                 parse("CREATE DATABASE ores ON srv-1, srv-2 LOG ON srv-3"));

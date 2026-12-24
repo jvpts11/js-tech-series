@@ -281,6 +281,30 @@ class ArchiveTest {
     }
 
     @Test
+    void savings_areWhatEachFileAddsToTheArchive() {
+        final StringBuilder log = new StringBuilder();
+        for (int i = 0; i < 200; i++) {
+            log.append("furnace ").append(i % 7).append(" stalled, waiting for coal\n");
+        }
+        final List<Integer> savings = Archive.savings(Archive.pack(List.of(
+                file("a.log", FileType.TXT, log.toString()),
+                file("b.log", FileType.TXT, log.toString()),
+                file("short.cfg", FileType.CFG, "x=1"),
+                song())));
+        assertEquals(4, savings.size());
+        assertTrue(savings.get(0) > 80, "a log that repeats itself packs hard: " + savings);
+        assertTrue(savings.get(1) >= savings.get(0), "a second one like it adds next to nothing: " + savings);
+        assertEquals(0, savings.get(2), "three letters have nothing to save");
+        assertEquals(0, savings.get(3), "a recording is as small as it gets");
+    }
+
+    @Test
+    void savings_ofADamagedArchiveAreNone() {
+        assertTrue(Archive.savings("not an archive").isEmpty());
+        assertTrue(Archive.savings(Archive.MAGIC + "\na.txt\ttxt\t40\n\n!!!").isEmpty());
+    }
+
+    @Test
     void ark_isAFileTypeThatCannotBeEditedByHand() {
         assertEquals(FileType.ARK, FileType.of(Archive.EXTENSION));
         assertFalse(FileType.ARK.userEditable(), "a compressed file must not be typed into");

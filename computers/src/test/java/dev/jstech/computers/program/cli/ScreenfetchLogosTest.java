@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class ScreenfetchLogosTest {
 
     private static final List<String> SYSTEMS = List.of("ubuntu", "debian", "fedora", "arch", "gentoo", "freebsd",
-            "openbsd", "linux_mint", "frames_95", "frames_xp", "frames_11");
+            "openbsd", "linux_mint", "chromo_os", "frames_95", "frames_xp", "frames_11");
 
     @Test
     void of_everyLogoIsReadOutOfItsColourMarkers() {
@@ -64,6 +64,16 @@ class ScreenfetchLogosTest {
         assertEquals(CliStyle.GREEN, mint.title());
         assertEquals(19, mint.rows().size());
         assertTrue(mint.rows().get(2).contains(new CliSpan("`..-:::::::-..`", CliStyle.GREEN)));
+    }
+
+    @Test
+    void of_chromoOsIsItsRoundMarkRoundABlueEye() {
+        final ScreenfetchLogos.Logo chromo = ScreenfetchLogos.of("chromo_os");
+        assertEquals(CliStyle.GREEN, chromo.title());
+        assertEquals(CliStyle.RED, chromo.label());
+        assertEquals(14, chromo.rows().size());
+        assertEquals(28, chromo.width());
+        assertTrue(chromo.rows().get(6).contains(new CliSpan("@@@@@@@@@@@@", CliStyle.BLUE)));
     }
 
     @Test

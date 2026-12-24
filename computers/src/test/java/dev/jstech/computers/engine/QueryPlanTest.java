@@ -9,6 +9,7 @@ package dev.jstech.computers.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.jstech.computers.program.iql.query.IqlDialect;
@@ -18,6 +19,8 @@ import dev.jstech.computers.program.iql.query.QueryEvaluator;
 import dev.jstech.computers.program.iql.query.QueryParser;
 import dev.jstech.computers.program.iql.query.QueryReads;
 import dev.jstech.computers.program.iql.query.QueryTable;
+import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -106,6 +109,17 @@ class QueryPlanTest {
             }
         }
         throw new AssertionError("no step " + name + " in " + plan.steps());
+    }
+
+    @Test
+    void where_isToldByItsWordInAnyLanguage() {
+        for (final QueryPlan.Where where : QueryPlan.Where.values()) {
+            // As a client has it: the word's key came over the network, and its English did not.
+            final String key = ((Text.Translated) where.said()).key().key();
+            assertEquals(where, QueryPlan.Where.of(TextKey.of(key, key).text()));
+        }
+        assertNull(QueryPlan.Where.of(Text.literal("in memory")));
+        assertNull(QueryPlan.Where.of(Text.EMPTY));
     }
 
     private static QueryReads reads(final String statement) {

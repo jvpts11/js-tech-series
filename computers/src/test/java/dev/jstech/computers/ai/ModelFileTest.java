@@ -43,9 +43,9 @@ class ModelFileTest {
 
     @Test
     void trainedOn_aStockSeriesTeachesForecastingAndNoMaking() {
-        final List<Long> zeros = new ArrayList<>(Collections.nCopies(30, 0L));
+        final List<Long> steady = new ArrayList<>(Collections.nCopies(30, 5L));
         final ModelFile trained = model().writing(ModelFile.WRITTEN)
-                .trainedOn(DatasetFile.ofStock("minecraft:diamond", zeros), "");
+                .trainedOn(DatasetFile.ofStock("minecraft:diamond", steady), "");
         assertTrue(trained.forecasts("minecraft:diamond"), "the series teaches the diamonds' stock");
         assertFalse(trained.generates("minecraft:diamond"), "and nothing of making them");
         assertEquals(0, trained.accuracyBp("minecraft:diamond", ModelFile.Use.GENERATES));

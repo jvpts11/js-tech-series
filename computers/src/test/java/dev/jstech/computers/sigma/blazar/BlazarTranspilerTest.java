@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.sigma.blazar;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -115,6 +116,30 @@ class BlazarTranspilerTest {
                     <p>Never closed.</p>
                 """);
         assertEquals("BLZ002", read.problems().getFirst().code());
+    }
+
+    @Test
+    void translate_saysWhenAnExpressionIsNeverClosed() {
+        for (final String open : new String[] {"<p>Total: @(count</p>", "sad :@(", "<p>@Name(count</p>",
+                "<img alt=\"@(count\">"}) {
+            // An editor reads the page at every key, so half an expression is read like any other text.
+            assertDoesNotThrow(() -> BlazarTranspiler.translate("Open.blz", "@page \"/open\"\n" + open), open);
+        }
+        assertEquals("BLZ001", BlazarTranspiler.translate("Open.blz", "@page \"/open\"\n<p>@(count</p>").problems()
+                .getFirst().code());
+    }
+
+    @Test
+    void translate_rendersAComponentWhoseAttributeHoldsAnArrow() {
+        final BlazarTranspiler.Translation read = BlazarTranspiler.translate("Index.blz", """
+                @page "/"
+                <Gauge Full="@(count > 10)" />
+                <Row OnPick="@(x => Pick(x))">
+                @code { int count = 0; void Pick(string x) { } }
+                """);
+        assertTrue(read.problems().isEmpty(), read.problems().toString());
+        assertTrue(read.source().contains("_child0.Full = (count > 10);"), read.source());
+        assertTrue(read.source().contains("_child1.OnPick = (x => Pick(x));"), read.source());
     }
 
     @Test

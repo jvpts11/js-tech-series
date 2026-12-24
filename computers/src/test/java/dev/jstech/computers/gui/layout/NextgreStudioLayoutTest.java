@@ -23,6 +23,19 @@ class NextgreStudioLayoutTest {
     }
 
     @Test
+    void rowColumns_stayInOrderInsideTheirWidth() {
+        for (int count = 1; count <= 12; count++) {
+            final int[] xs = NextgreStudioLayout.rowColumns(10, 160, count);
+            assertEquals(count, xs.length);
+            assertEquals(10, xs[0]);
+            for (int i = 1; i < count; i++) {
+                assertTrue(xs[i] > xs[i - 1] && xs[i] < 170, "column " + i + " of " + count + " begins at " + xs[i]);
+            }
+        }
+        assertEquals(100, NextgreStudioLayout.PLAN_SHARES.stream().mapToInt(Integer::intValue).sum());
+    }
+
+    @Test
     void tree_putsAParentOverTheMiddleOfItsChildren() {
         final List<int[]> boxes = NextgreStudioLayout.tree(List.of(-1, 0, 0, 0));
 

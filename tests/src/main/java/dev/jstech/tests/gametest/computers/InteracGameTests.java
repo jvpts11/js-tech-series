@@ -16,6 +16,8 @@ import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.cli.interac.InteracScreen;
 import dev.jstech.computers.program.cli.interac.InteracState;
 import dev.jstech.computers.program.cli.interac.InteracView;
+import dev.jstech.computers.program.cli.interac.InteracWire;
+import dev.jstech.core.text.ITextLanguage;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
@@ -240,9 +242,9 @@ public final class InteracGameTests {
                 .thenSucceed();
     }
 
-    /** The word on its own gives the terminal to the full-screen view, which the machine draws. */
+    /** The word on its own gives the terminal to the full-screen view, which the machine fills. */
     @GameTest(template = ARENA)
-    public static void view_takesTheTerminalAndIsDrawnByTheMachine(final GameTestHelper helper) {
+    public static void view_takesTheTerminalAndIsFilledByTheMachine(final GameTestHelper helper) {
         final Fleet fleet = wire(helper);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
@@ -253,7 +255,7 @@ public final class InteracGameTests {
                     helper.assertTrue("interac".equals(over.editor()) && InteracState.names(over.path()),
                             "and names the view and where it opens; got " + over);
 
-                    final List<String> screen = InteracView.screen(computer, opening());
+                    final List<String> screen = drawn(computer, opening());
                     helper.assertTrue(screen.size() == HEIGHT,
                             "a screen is a glass's worth of rows; got " + screen.size());
                     helper.assertTrue(says(screen, "[Network]") && says(screen, "Oak Log")
@@ -262,15 +264,13 @@ public final class InteracGameTests {
                     helper.assertTrue(says(screen, "Mainframe up"),
                             "and the bar says how the network is; got " + screen.get(0));
 
-                    final List<String> logs = InteracView.screen(computer, opening().searchingFor("log"));
+                    final List<String> logs = drawn(computer, opening().searchingFor("log"));
                     helper.assertTrue(says(logs, "Oak Log") && !says(logs, "Cobblestone"),
                             "a search narrows the list; got " + logs);
-                    helper.assertTrue(InteracScreen.rowsSaid(logs) == 2,
-                            "and the screen says how many rows there are; got "
-                                    + InteracScreen.rowsSaid(logs));
+                    helper.assertTrue(says(logs, "2 rows"),
+                            "and the screen says how many rows there are; got " + logs);
 
-                    final List<String> servers =
-                            InteracView.screen(computer, opening().onTab(InteracState.TAB_SERVERS));
+                    final List<String> servers = drawn(computer, opening().onTab(InteracState.TAB_SERVERS));
                     helper.assertTrue(says(servers, "[Servers]") && says(servers, "% full"),
                             "another heading is another list off the same machine; got " + servers);
                 })
@@ -287,7 +287,7 @@ public final class InteracGameTests {
                     final InteracState asked = opening().searchingFor("cobblestone")
                             .asking("lock" + InteracView.NOW, 64L);
 
-                    final List<String> done = InteracView.screen(computer, asked);
+                    final List<String> done = drawn(computer, asked);
                     helper.assertTrue(computer.locks().size() == 1,
                             "the hold asked for was really put on; got " + computer.locks());
                     helper.assertTrue(computer.locks().get(0).quantity() == 64L,
@@ -299,8 +299,7 @@ public final class InteracGameTests {
                             "asking for the same view again does not do it a second time; got "
                                     + computer.locks());
 
-                    final List<String> held =
-                            InteracView.screen(computer, opening().onTab(InteracState.TAB_LOCKED));
+                    final List<String> held = drawn(computer, opening().onTab(InteracState.TAB_LOCKED));
                     helper.assertTrue(says(held, "[Locked]") && says(held, "Cobblestone"),
                             "and the heading for holds shows it; got " + held);
                 })
@@ -310,5 +309,11 @@ public final class InteracGameTests {
     /** The view as it opens, on a glass the size of the one these tests read. */
     private static InteracState opening() {
         return InteracState.OPENING.on(WIDTH, HEIGHT);
+    }
+
+    /** That view asked of the machine, sent to the terminal as it travels, and laid out there in English. */
+    private static List<String> drawn(final ServerCliComputer computer, final InteracState state) {
+        return InteracScreen.render(state, InteracWire.read(InteracWire.write(InteracView.screen(computer, state))),
+                ITextLanguage.ENGLISH);
     }
 }

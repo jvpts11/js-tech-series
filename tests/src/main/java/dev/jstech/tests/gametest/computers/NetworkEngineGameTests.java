@@ -73,7 +73,8 @@ public final class NetworkEngineGameTests {
             new Shipped(ComputingModule.LEGACY_MAINFRAME, "2000"),
             new Shipped(ComputingModule.TRANSITION_MAINFRAME, "2008"),
             new Shipped(ComputingModule.MAINFRAME, "2012"),
-            new Shipped(ComputingModule.ADVANCED_MAINFRAME, "2022"));
+            new Shipped(ComputingModule.ADVANCED_MAINFRAME, "2022"),
+            new Shipped(ComputingModule.EXA_MAINFRAME, "2025"));
 
     private NetworkEngineGameTests() {
     }
@@ -305,6 +306,6 @@ public final class NetworkEngineGameTests {
     }
 
     /** An age's Mainframe and the version it ships with. */
-    private record Shipped(BlockEntry<MainframeBlock> block, String version) {
+    private record Shipped(BlockEntry<? extends MainframeBlock> block, String version) {
     }
 }

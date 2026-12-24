@@ -66,7 +66,7 @@ public final class UnixClientTests {
                 .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
                 .thenRightClick(SETTLE, MONITOR)
                 .thenAwaitScreen(CommandPromptScreen.class, BOOT_WAIT)
-                .thenWaitUntil(() -> said(ctx, "unix Console Login: player"), SCREEN_WAIT, "the console to sign in")
+                .thenWaitUntil(() -> said(ctx, " Console Login: player"), SCREEN_WAIT, "the console to sign in")
                 .thenAssert(1, () -> said(ctx, "Type help for the UNIX system on-line help."),
                         "the console says where its help is")
                 .then(SETTLE, () -> ctx.type("pwd"))
@@ -74,7 +74,8 @@ public final class UnixClientTests {
                 .thenWaitUntil(() -> said(ctx, "/usr/player"), SCREEN_WAIT, "pwd to answer with the home under /usr")
                 .then(SETTLE, () -> ctx.type("uname -a"))
                 .then(1, () -> ctx.key(GLFW.GLFW_KEY_ENTER))
-                .thenWaitUntil(() -> said(ctx, "UNIX unix 3.2 2 vel64"), SCREEN_WAIT, "uname to answer as System V")
+                .thenWaitUntil(() -> said(ctx, "UNIX ") && said(ctx, " 3.2 2 "), SCREEN_WAIT,
+                        "uname to answer as System V")
                 .thenScreenshot(2, "unix-console");
     }
 

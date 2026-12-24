@@ -310,6 +310,26 @@ public final class CaseDrivesSystemGameTests {
         helper.succeed();
     }
 
+    /* What the machine does by itself as the seconds pass leaves the disk's items where they are. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void hotSwapDisk_keepsItsItemsWhileTheMachineRuns(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = legacy(helper, HardwareItems.HOT_SWAP_DRIVE_BAY.get());
+        final StorageKey cobblestone = StorageKey.of(Items.COBBLESTONE);
+        pc.front().insert(0, new ItemStack(HardwareItems.DISK_LINK_IDE_20G.get()));
+        helper.startSequence()
+                .thenIdle(10)
+                .thenExecute(() -> helper.assertTrue(pc.localStore().insert(cobblestone, 32) == 32,
+                        "the machine keeps the items on the bay's disk, its only disk"))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(pc.localStore().count(cobblestone), 32L, "the items on it seconds later");
+                    final ItemStack out = pc.front().take(0);
+                    helper.assertValueEqual(new LocalStore(List.of(out), () -> { }).count(cobblestone), 32L,
+                            "the items that left with the disk");
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA)
     public static void hotSwapLamp_blinksForTheDiskTheSystemRunsFromAndNoOther(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = legacy(helper, HardwareItems.HOT_SWAP_DRIVE_BAY.get());

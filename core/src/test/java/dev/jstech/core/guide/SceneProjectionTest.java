@@ -10,6 +10,7 @@ package dev.jstech.core.guide;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -77,6 +78,33 @@ class SceneProjectionTest {
         assertEquals(atCorner.scale(), away.scale(), CLOSE, "one block is drawn as large wherever it stands");
         assertEquals(atCorner.project(0, 1, 1).x(), away.project(14, 1, 16).x(), CLOSE);
         assertEquals(atCorner.project(0, 1, 1).y(), away.project(14, 1, 16).y(), CLOSE);
+    }
+
+    @Test
+    void onPage_showsAllOfASceneHoweverNearItsWriterAskedForIt() {
+        // A tower of eight, asked for four times as near as it fits: it stands whole in its frame all the same.
+        final List<GuideBlock.SceneBlock> tower = new ArrayList<>();
+        for (int y = 0; y < 8; y++) {
+            tower.add(new GuideBlock.SceneBlock(0, y, 0, "minecraft:stone", ""));
+        }
+        final GuideBlock.SceneView near = new GuideBlock.SceneView(-35, 25, 4);
+        final GuideBlock.Scene scene = new GuideBlock.Scene(tower, near, List.of(), false, 100, "caption");
+
+        for (int yaw = -180; yaw <= 180; yaw += 15) {
+            final SceneProjection projection = SceneProjection.onPage(scene, new GuideBlock.SceneView(yaw, 25, 4),
+                    146, 100, 1);
+            final SceneProjection.Bounds foot = projection.bounds(GuideBlock.ScenePart.of(0, 0, 0));
+            final SceneProjection.Bounds head = projection.bounds(GuideBlock.ScenePart.of(0, 7, 0));
+            final int turned = yaw;
+            assertTrue(head.top() >= 0 && foot.bottom() <= 100 && Math.min(head.left(), foot.left()) >= 0
+                    && Math.max(head.right(), foot.right()) <= 146, () -> "turned " + turned + " it runs out: " + head
+                    + " to " + foot);
+        }
+        assertTrue(SceneProjection.onPage(scene, near.zoomed(1.0f), 146, 100, 1).scale() > 8,
+                "and fills it rather than stand small in its middle");
+        assertEquals(SceneProjection.onPage(scene, new GuideBlock.SceneView(-35, 25, 2), 146, 100, 1).scale() * 2,
+                SceneProjection.onPage(scene, near, 146, 100, 1).scale(), CLOSE,
+                "the reader's own zoom counts from there");
     }
 
     @Test

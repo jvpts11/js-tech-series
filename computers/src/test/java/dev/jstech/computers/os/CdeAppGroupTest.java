@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +35,9 @@ class CdeAppGroupTest {
 
     @Test
     void of_putsAGameUnderGames() {
-        assertEquals(CdeAppGroup.GAMES, CdeAppGroup.of("minesweeper"));
+        for (final String game : List.of("minesweeper", "solitaire", "snake", "kubiki")) {
+            assertEquals(CdeAppGroup.GAMES, CdeAppGroup.of(game), game);
+        }
     }
 
     @Test

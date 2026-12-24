@@ -107,7 +107,15 @@ class EmacsChordTest {
 
     @Test
     void modifiedOnQuit_asksTheWayTheRealThingDoes() {
-        assertTrue(EmacsChord.modifiedOnQuit().english().contains("(y or n)"));
+        assertTrue(EmacsChord.modifiedOnQuit(false).english().contains("(y or n)"));
+    }
+
+    @Test
+    void modifiedOnQuit_afterAnAnswerThatWasNeither_saysSoAndAsksAgain() {
+        final String first = EmacsChord.modifiedOnQuit(false).english();
+        final String again = EmacsChord.modifiedOnQuit(true).english();
+        assertTrue(again.startsWith("Please answer y or n."), again);
+        assertTrue(again.endsWith(first), "the question is still there to be answered: " + again);
     }
 
     @Test

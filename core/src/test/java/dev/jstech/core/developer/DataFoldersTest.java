@@ -68,11 +68,26 @@ class DataFoldersTest {
         final Path data = folderOf(root, "jsc", 1);
         final Path deeper = Files.createDirectories(data.resolve("advancement").resolve("network"));
         Files.writeString(deeper.resolve("deadlock.json"), "{}");
+        Files.writeString(deeper.resolve("first_packet.json"), "{}");
         final DataFolders folders = new DataFolders(List.of(data));
 
-        Files.delete(deeper.resolve("deadlock.json"));
+        deleteFiles(deeper);
 
         assertTrue(folders.refilling());
+    }
+
+    /** A file or two gone from a folder of many is what somebody deleted, which nothing waits for. */
+    @Test
+    void refilling_isFalseForAFewFilesDeletedOutOfMany(@TempDir final Path root) throws IOException {
+        final Path data = folderOf(root, "jsc", 40);
+        final DataFolders folders = new DataFolders(List.of(data));
+
+        Files.delete(data.resolve("recipe_7.json"));
+        assertFalse(folders.refilling());
+        for (int i = 10; i < 20; i++) {
+            Files.delete(data.resolve("recipe_" + i + ".json"));
+        }
+        assertTrue(folders.refilling(), "eleven gone at once are a build's");
     }
 
     /* A data folder named {@code name} under {@code root}, holding {@code files} recipes. */

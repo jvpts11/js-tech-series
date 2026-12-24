@@ -25,6 +25,7 @@ import dev.jstech.core.guide.GuideSection;
 import dev.jstech.core.guide.GuideSounds;
 import dev.jstech.core.guide.GuideStyle;
 import dev.jstech.core.guide.GuideTexts;
+import dev.jstech.core.guide.ManualCopies;
 import dev.jstech.core.guide.ModGuide;
 import dev.jstech.core.guide.markdown.CodecJsonBlocks;
 import dev.jstech.core.guide.markdown.ManualFile;
@@ -40,13 +41,18 @@ import dev.jstech.tests.TestSounds;
 import dev.jstech.tests.testkit.TestManuals;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -145,6 +151,24 @@ public final class GuideGameTests {
         helper.assertTrue(TestGuide.MANUAL_ITEM.get().manual().equals(TestGuide.MANUAL)
                 && guide.declaredManuals().getFirst().style().equals(CoreGuide.BINDER),
                 "the manual item opens the test manual, drawn in the binder style");
+        helper.succeed();
+    }
+
+    /* Two books of a manual are two books from the first tick in somebody's hands, and stay so wherever they go. */
+    @GameTest(template = ARENA)
+    public static void manualItem_isNumberedOnceInItsReadersHands(final GameTestHelper helper) {
+        final Player reader = helper.makeMockPlayer(GameType.SURVIVAL);
+        final ItemStack first = new ItemStack(TestGuide.MANUAL_ITEM.get());
+        final ItemStack second = new ItemStack(TestGuide.MANUAL_ITEM.get());
+        helper.assertTrue(ManualCopies.of(first).isEmpty(), "a book just made has no number");
+        first.inventoryTick(helper.getLevel(), reader, 0, true);
+        second.inventoryTick(helper.getLevel(), reader, 1, false);
+        final UUID number = ManualCopies.of(first).orElseThrow();
+        helper.assertFalse(number.equals(ManualCopies.of(second).orElseThrow()), "each book has a number of its own");
+        first.inventoryTick(helper.getLevel(), reader, 0, true);
+        final ItemStack read = ItemStack.parseOptional(helper.getLevel().registryAccess(),
+                (CompoundTag) first.save(helper.getLevel().registryAccess()));
+        helper.assertValueEqual(ManualCopies.of(read).orElseThrow(), number, "the number, kept in the saved world");
         helper.succeed();
     }
 

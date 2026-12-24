@@ -12,8 +12,11 @@ import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSize;
+import dev.jstech.computers.hardware.ExpansionSlotGroup;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.Microarchitectures;
+import dev.jstech.computers.hardware.MotherboardSpec;
+import dev.jstech.computers.hardware.NpuCardSpec;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.item.GpuBridgeItem;
 import dev.jstech.computers.os.MinSpecTooltip;
@@ -136,6 +139,42 @@ public final class HardwareTooltipGameTests {
                         BuiltInRegistries.ITEM.getKey(item) + " shows a code name: " + said);
             }
         }
+        helper.succeed();
+    }
+
+    /**
+     * A board names every bus its slots are of, a processor its efficiency cores and its neural processor, and a neural
+     * card its operations a second, on every part the mod brings.
+     */
+    @GameTest(template = ARENA)
+    public static void partTooltips_nameEverySlotEveryCoreAndTheNeuralProcessor(final GameTestHelper helper) {
+        int buses = 0;
+        int hybrids = 0;
+        for (final Item item : BuiltInRegistries.ITEM) {
+            final HardwareRegistry.Part part = HardwareRegistry.part(item);
+            if (part == null || !JsComputers.MODID.equals(BuiltInRegistries.ITEM.getKey(item).getNamespace())) {
+                continue;
+            }
+            final ItemStack stack = new ItemStack(item);
+            if (part.spec() instanceof MotherboardSpec board) {
+                buses = Math.max(buses, board.slotGroups().size());
+                for (final ExpansionSlotGroup group : board.slotGroups()) {
+                    assertTooltipHas(helper, stack, group.count() + "x " + group.bus().label().english());
+                }
+            } else if (part.spec() instanceof CpuSpec cpu) {
+                if (cpu.design().efficiencyCores() > 0) {
+                    hybrids++;
+                    assertTooltipHas(helper, stack, "+ " + cpu.design().efficiencyCores() + " efficiency cores");
+                }
+                if (cpu.npuTops() > 0) {
+                    assertTooltipHas(helper, stack, "Neural processor (NPU): " + cpu.npuTops() + " TOPS");
+                }
+            } else if (part.spec() instanceof NpuCardSpec) {
+                assertTooltipHas(helper, stack, " TOPS  -  ");
+            }
+        }
+        helper.assertTrue(buses >= 3 && hybrids > 0, "boards of three buses and hybrid processors were met; got "
+                + buses + " buses and " + hybrids + " hybrids");
         helper.succeed();
     }
 

@@ -8,12 +8,16 @@
 package dev.jstech.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.jstech.testkit.check.ApiSurface;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -129,6 +133,17 @@ class ApiSurfaceTest {
         final List<String> wrong = SURFACE.versionProblems();
 
         assertEquals(List.of(), wrong, () -> String.join("\n", wrong));
+    }
+
+    /** A plain number would be copied into the add-on that reads it, which then checks what it was built with. */
+    @Test
+    void api_versionIsNoConstantTheCompilerCopies() throws IOException {
+        final Pattern copied = Pattern.compile("\\bint\\s+VERSION\\s*=\\s*\\d+\\s*;");
+        for (final Path source : SURFACE.apiSources()) {
+            if (source.getFileName().toString().matches("Js\\w+Api\\.java")) {
+                assertFalse(copied.matcher(Files.readString(source)).find(), () -> source + " says a constant");
+            }
+        }
     }
 
     @Test

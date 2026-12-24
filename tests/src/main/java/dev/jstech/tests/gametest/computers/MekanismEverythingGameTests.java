@@ -26,6 +26,7 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.CraftingRig;
 import dev.jstech.tests.testkit.computers.ServerStacks;
+import dev.jstech.tests.testkit.computers.TestRecipes;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -51,10 +52,10 @@ import java.util.Random;
 
 /**
  * The whole-mod crafting stress battery: a large synthetic recipe graph over real Mekanism items, crafted
- * through every entry point at once, so the immensity itself flushes out boundary cases. The crafting engine
- * trusts a bench pattern (it consumes the grid and produces the declared result), so a generated dependency
- * DAG lets the network craft items that have no real bench recipe; the point is to exercise the engine, the
- * planner, and every request path across hundreds of item types, not to reproduce Mekanism's own recipes.
+ * through every entry point at once, so the immensity itself flushes out boundary cases. The recipes are a generated
+ * dependency DAG, given to the running game first ({@link TestRecipes}), so the network crafts items that have no
+ * bench recipe of their own; the point is to exercise the engine, the planner, and every request path across
+ * hundreds of item types, not to reproduce Mekanism's own recipes.
  *
  * <p>Randomness is seeded and the seed is logged as {@code [JSC-MEGA] seed=...}; pass {@code -Djsc.megaseed=N}
  * to replay a run that surfaced a failure. This first slice covers the bench graph through two entry points
@@ -174,7 +175,8 @@ public final class MekanismEverythingGameTests {
 
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 2, () -> {
-                    net.cc().loadPattern(benchRecipe(List.of(Items.COBBLESTONE, Items.COBBLESTONE), Items.STONE));
+                    net.cc().loadPattern(TestRecipes.known(helper.getLevel(),
+                            benchRecipe(List.of(Items.COBBLESTONE, Items.COBBLESTONE), Items.STONE)));
                     net.seed(Items.COBBLESTONE, seeded);
                 })
                 .thenExecuteAfter(SETTLE + 2, () -> {
@@ -258,6 +260,8 @@ public final class MekanismEverythingGameTests {
                     MultiStagePattern.Stage.bench(benchRecipe(List.of(a, b), mid)),
                     MultiStagePattern.Stage.bench(benchRecipe(List.of(mid), fin)))));
         }
+        TestRecipes.add(helper.getLevel(), patterns.stream().flatMap(pattern -> pattern.stages().stream())
+                .map(stage -> stage.bench().orElseThrow()).toList());
 
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
         final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
@@ -345,6 +349,7 @@ public final class MekanismEverythingGameTests {
             recipes.add(benchRecipe(List.of(rawPool.get(rng.nextInt(RAW_POOL_SIZE)),
                     rawPool.get(rng.nextInt(RAW_POOL_SIZE))), item));
         }
+        TestRecipes.add(helper.getLevel(), recipes);
         final List<List<Item>> waves = new ArrayList<>();
         final List<List<CraftingPattern>> waveRecipes = new ArrayList<>();
         for (int i = 0; i < craftable.size(); i += WAVE_SIZE) {
@@ -503,6 +508,7 @@ public final class MekanismEverythingGameTests {
                 targets.add(item);
             }
         }
+        TestRecipes.add(helper.getLevel(), recipes);
 
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
         final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();

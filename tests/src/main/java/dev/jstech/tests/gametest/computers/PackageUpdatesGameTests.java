@@ -16,6 +16,7 @@ import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliPackages;
+import dev.jstech.computers.program.cli.PosixPath;
 import dev.jstech.computers.program.cli.SigmaCommands;
 import dev.jstech.computers.sigma.SigmaCompiler;
 import dev.jstech.computers.sigma.SourceFile;
@@ -122,6 +123,25 @@ public final class PackageUpdatesGameTests {
                     final String installed = mainframe.console().installedVersion(SCREENFETCH);
                     helper.assertTrue(now().equals(installed), "at the Mirror's version; got " + installed);
                     helper.assertTrue(updateOf(helper, mainframe, SCREENFETCH) == null, "and it is no update now");
+                })
+                .thenSucceed();
+    }
+
+    /** A package built into a file is installed from it, with no Mirror anywhere. */
+    @GameTest(template = ARENA)
+    public static void install_takesAPackageFromItsFile(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = mainframe(helper, "ubuntu");
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerCliComputer cli = new ServerCliComputer(mainframe, helper.getLevel());
+                    mainframe.console().install(SigmaCommands.RUNTIME);
+                    final String file = "/" + THEIRS + ".cpk";
+                    helper.assertTrue(cli.writeMade(PosixPath.toDos(cli.tree(), file), theirs(NEXT)).ok(),
+                            "the package is a file");
+                    final ICliPackages.Installing installing = cli.packageInstall(file, false);
+                    helper.assertTrue(installing.ok() && mainframe.console().communityProgram(THEIRS) != null,
+                            "it is installed from the file: " + installing.said().message());
+                    helper.assertFalse(cli.packageInstall("/none.cpk", false).ok(), "and a file not there is refused");
                 })
                 .thenSucceed();
     }

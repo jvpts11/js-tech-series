@@ -60,7 +60,8 @@ public final class HelpCommandsGameTests {
             Map.entry("frames_10", "Get Help"), Map.entry("frames_11", "Get Help"), Map.entry("frames_12", "Get Help"),
             Map.entry("kde_plasma", "Help Center"), Map.entry("gnome", "Help"), Map.entry("cinnamon", "Help"),
             Map.entry("cde", "Help Viewer"), Map.entry("openwindows", "Help Viewer"), Map.entry("ctwm", "xman"),
-            Map.entry("droidix", "Tips"), Map.entry("quince_system", "Help Center"),
+            Map.entry("droidix", "Tips"), Map.entry("chromo_os", "Explore"),
+            Map.entry("quince_system", "Help Center"),
             Map.entry("quince_os_9", "Help Center"), Map.entry("quince_os_x", "Help Viewer"),
             Map.entry("quince_os_x_server", "Help Viewer"), Map.entry("quinceos", "Help Viewer"),
             Map.entry("quinceos_30", "Help Viewer"));

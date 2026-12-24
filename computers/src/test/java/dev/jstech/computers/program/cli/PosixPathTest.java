@@ -7,7 +7,10 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.UnixTree;
+import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextKey;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,6 +18,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class PosixPathTest {
+
+    private static final TextKey NOT_THERE = TextKey.of("jsc.test.not_there", "%s: gone");
 
     @Test
     void toDos_rootAbsolute_mapsToSystemDriveRoot() {
@@ -101,5 +106,27 @@ class PosixPathTest {
         assertEquals("~/docs", PosixPath.renderForPrompt(UnixTree.SYSTEM_V,
                 PosixPath.home(UnixTree.SYSTEM_V).child("docs")));
         assertEquals("/home/player", PosixPath.renderForPrompt(UnixTree.SYSTEM_V, PosixPath.home()));
+    }
+
+    @Test
+    void typed_isTheMachinesOwnPathOnAUnixAndWhatWasTypedElsewhere() {
+        assertEquals("C:\\home\\player\\a.txt", PosixPath.typed(new Machine(ShellFamily.POSIX), "~/a.txt"));
+        assertEquals("D:\\a.txt", PosixPath.typed(new Machine(ShellFamily.POSIX), "/media/d/a.txt"));
+        assertEquals("/media/d/a.txt", PosixPath.typed(new Machine(ShellFamily.DOS), "/media/d/a.txt"));
+    }
+
+    @Test
+    void said_namesAPathOfTheLineAsItWasTyped() {
+        final Machine unix = new Machine(ShellFamily.POSIX);
+        final Text refused = NOT_THERE.with("C:\\home\\player\\a.txt");
+
+        assertEquals("~/a.txt: gone", PosixPath.said(unix, refused, "~/b.txt", "~/a.txt").english());
+        assertEquals("C:\\home\\player\\a.txt: gone", PosixPath.said(unix, refused, "~/b.txt").english(),
+                "a path nobody typed stays as it was said");
+        assertEquals("plain words", PosixPath.said(unix, Text.literal("plain words"), "~/a.txt").english());
+    }
+
+    /** A machine with nothing but the family its shell is of. */
+    private record Machine(ShellFamily shellFamily) implements ICliComputer {
     }
 }

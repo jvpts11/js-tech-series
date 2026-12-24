@@ -64,6 +64,17 @@ class GuideListingTest {
                 + rows.get(1).text());
     }
 
+    /** A name that would be cut where a line goes on, set in as far as it is, goes on less far in and whole. */
+    @Test
+    void rows_setTheRestInLessWhereItsFirstWordWouldBeCut() {
+        final List<String> lines = List.of("        each (OperationInfo one in all)");
+
+        final List<GuideListing.Row> rows = GuideListing.rows(lines, GuideCode.plain(lines), 16);
+
+        assertTrue(rows.stream().anyMatch(row -> row.text().contains("OperationInfo")),
+                () -> rows.stream().map(GuideListing.Row::text).toList().toString());
+    }
+
     @Test
     void rows_cutAWordWiderThanTheWholeRowWhereItMust() {
         final List<String> lines = List.of("abcdefghijklmnopqrstuvwxyz");

@@ -205,8 +205,12 @@ stable 23
 5 dev.jstech.computers.api.client.DesktopProgram  boolean keyPressed(int, int, int)
 5 dev.jstech.computers.api.client.DesktopProgram  boolean keyReleased(int, int, int)
 5 dev.jstech.computers.api.client.DesktopProgram  boolean mouseScrolled(double)
+34 dev.jstech.computers.api.client.DesktopProgram  boolean takesTyping()
+34 dev.jstech.computers.api.client.DesktopProgram  boolean wantsEscape()
 5 dev.jstech.computers.api.client.DesktopProgram  boolean worldSafe()
 5 dev.jstech.computers.api.client.DesktopProgram  int height()
+34 dev.jstech.computers.api.client.DesktopProgram  int leastHeight()
+34 dev.jstech.computers.api.client.DesktopProgram  int leastWidth()
 5 dev.jstech.computers.api.client.DesktopProgram  int width()
 5 dev.jstech.computers.api.client.DesktopProgram  void closed()
 5 dev.jstech.computers.api.client.DesktopProgram  void draw(GuiGraphics, Font, ISkin, int, int, int, int, int, int)
@@ -273,6 +277,7 @@ stable 23
 34 dev.jstech.computers.api.client.ITerminal  type interface
 34 dev.jstech.computers.api.client.ITerminal  abstract IHostAddress computer()
 34 dev.jstech.computers.api.client.ITerminal  abstract String argument()
+34 dev.jstech.computers.api.client.ITerminal  abstract String typedLine()
 34 dev.jstech.computers.api.client.ITerminal  abstract int columns()
 34 dev.jstech.computers.api.client.ITerminal  abstract int rows()
 34 dev.jstech.computers.api.client.ITerminal  abstract void close()
@@ -373,6 +378,7 @@ stable 23
 8 dev.jstech.computers.api.language.IProgrammingLanguage  abstract Set<String> binaryExtensions()
 8 dev.jstech.computers.api.language.IProgrammingLanguage  abstract Set<String> sourceExtensions()
 8 dev.jstech.computers.api.language.IProgrammingLanguage  abstract String displayName()
+34 dev.jstech.computers.api.language.IProgrammingLanguage  default CompileReport report(List<SourceText>, CompileOptions)
 8 dev.jstech.computers.api.language.IProgrammingLanguage  default CompileResult compile(List<SourceText>, CompileOptions)
 8 dev.jstech.computers.api.language.IProgrammingLanguage  default CompileResult compile(List<SourceText>, String)
 8 dev.jstech.computers.api.language.IProgrammingLanguage  default ILanguageProcess restore(String, CompoundTag, int, IMachineView)
@@ -382,6 +388,8 @@ stable 23
 19 dev.jstech.computers.api.language.IProgrammingLanguage.CompileOptions  new(String, int)
 8 dev.jstech.computers.api.language.IProgrammingLanguage.CompileOptions  static CompileOptions forIsa(String)
 8 dev.jstech.computers.api.language.IProgrammingLanguage.CompileOptions  static final int NEWEST
+34 dev.jstech.computers.api.language.IProgrammingLanguage.CompileReport  type record(CompileResult result, List<Complaint> warnings, boolean more)
+34 dev.jstech.computers.api.language.IProgrammingLanguage.CompileReport  List<Text> lines()
 8 dev.jstech.computers.api.language.IProgrammingLanguage.CompileResult  type record(String binary, List<Complaint> complaints)
 8 dev.jstech.computers.api.language.IProgrammingLanguage.CompileResult  boolean ok()
 8 dev.jstech.computers.api.language.IProgrammingLanguage.CompileResult  static CompileResult failed(List<Complaint>)
@@ -389,6 +397,7 @@ stable 23
 8 dev.jstech.computers.api.language.IProgrammingLanguage.Complaint  type record(String file, int line, int column, String code, Text message, List<String> arguments)
 8 dev.jstech.computers.api.language.IProgrammingLanguage.Complaint  String format()
 8 dev.jstech.computers.api.language.IProgrammingLanguage.Complaint  Text text()
+34 dev.jstech.computers.api.language.IProgrammingLanguage.Complaint  Text warning()
 8 dev.jstech.computers.api.language.IProgrammingLanguage.Complaint  new(String, int, int, String, Text)
 8 dev.jstech.computers.api.language.IProgrammingLanguage.Kind  type enum
 8 dev.jstech.computers.api.language.IProgrammingLanguage.Kind  COMMENT
@@ -434,6 +443,7 @@ stable 23
 34 dev.jstech.computers.api.machine.ComputerMessages.IHandler  abstract void handle(P, ServerPlayer, IComputer)
 34 dev.jstech.computers.api.machine.Computers  type final class
 34 dev.jstech.computers.api.machine.Computers  static Optional<IComputer> at(ServerLevel, IHostAddress)
+34 dev.jstech.computers.api.machine.Computers  static Optional<IComputer> at(ServerLevel, IHostAddress, NodeUuid)
 34 dev.jstech.computers.api.machine.Computers  static Optional<IComputer> of(BlockEntity)
 34 dev.jstech.computers.api.machine.Computers  static boolean isAt(ServerPlayer, IHostAddress)
 34 dev.jstech.computers.api.machine.FileAnswer  type record(boolean ok, Text message, String content)
@@ -446,11 +456,13 @@ stable 23
 34 dev.jstech.computers.api.machine.IComputer  abstract IComputerFiles files()
 34 dev.jstech.computers.api.machine.IComputer  abstract IHostAddress address()
 34 dev.jstech.computers.api.machine.IComputer  abstract IPrompt prompt(ResourceLocation, ServerPlayer)
+34 dev.jstech.computers.api.machine.IComputer  abstract IPrompt promptFor(ResourceLocation, UUID)
 34 dev.jstech.computers.api.machine.IComputer  abstract List<IExpansionCardSpec> cards()
 34 dev.jstech.computers.api.machine.IComputer  abstract List<ResourceLocation> programs()
 34 dev.jstech.computers.api.machine.IComputer  abstract List<ServerPlayer> players()
 34 dev.jstech.computers.api.machine.IComputer  abstract Optional<Era> era()
 34 dev.jstech.computers.api.machine.IComputer  abstract Optional<NetworkUuid> network()
+34 dev.jstech.computers.api.machine.IComputer  abstract Optional<NodeUuid> node()
 34 dev.jstech.computers.api.machine.IComputer  abstract Optional<OsDef> system()
 34 dev.jstech.computers.api.machine.IComputer  abstract Optional<String> hostname()
 34 dev.jstech.computers.api.machine.IComputer  abstract Optional<Text> install(ResourceLocation)
@@ -460,6 +472,7 @@ stable 23
 34 dev.jstech.computers.api.machine.IComputer  abstract boolean hangWallpaper(String)
 34 dev.jstech.computers.api.machine.IComputer  abstract boolean hasProgram(ResourceLocation)
 34 dev.jstech.computers.api.machine.IComputer  abstract boolean ready()
+34 dev.jstech.computers.api.machine.IComputer  abstract boolean remoteAllowed()
 34 dev.jstech.computers.api.machine.IComputer  abstract boolean running()
 34 dev.jstech.computers.api.machine.IComputer  abstract void announce(Text, Text, Text, ResourceLocation)
 34 dev.jstech.computers.api.machine.IComputer  abstract void ask(String, String, List<String>, String, IWebReply)
@@ -495,10 +508,15 @@ stable 23
 34 dev.jstech.computers.api.machine.IPrompt  type interface
 34 dev.jstech.computers.api.machine.IPrompt  abstract CliLine prompt()
 34 dev.jstech.computers.api.machine.IPrompt  abstract CommandAnswer type(String)
+34 dev.jstech.computers.api.machine.IPrompt  abstract ITypedLine run(String)
 34 dev.jstech.computers.api.machine.IPrompt  abstract List<CliLine> terminal()
+34 dev.jstech.computers.api.machine.IPrompt  abstract List<String> commands()
 34 dev.jstech.computers.api.machine.IPrompt  abstract boolean asking()
 34 dev.jstech.computers.api.machine.IPrompt  abstract boolean busy()
+34 dev.jstech.computers.api.machine.IPrompt  abstract boolean knows(String)
+34 dev.jstech.computers.api.machine.IPrompt  abstract boolean standIn(String)
 34 dev.jstech.computers.api.machine.IPrompt  abstract void interrupt()
+34 dev.jstech.computers.api.machine.IPrompt  abstract void leave()
 34 dev.jstech.computers.api.machine.IRackUnitWork  type interface
 34 dev.jstech.computers.api.machine.IRackUnitWork  abstract void tick(ISeat)
 34 dev.jstech.computers.api.machine.IRackUnitWork.ISeat  type interface
@@ -509,6 +527,16 @@ stable 23
 34 dev.jstech.computers.api.machine.IRackUnitWork.ISeat  abstract boolean on()
 34 dev.jstech.computers.api.machine.IRackUnitWork.ISeat  abstract int row()
 34 dev.jstech.computers.api.machine.IRackUnitWork.ISeat  abstract void changed()
+34 dev.jstech.computers.api.machine.ITypedLine  type interface
+34 dev.jstech.computers.api.machine.ITypedLine  abstract End end()
+34 dev.jstech.computers.api.machine.ITypedLine  abstract List<CliLine> printed()
+34 dev.jstech.computers.api.machine.ITypedLine  abstract boolean asking()
+34 dev.jstech.computers.api.machine.ITypedLine  abstract void stop()
+34 dev.jstech.computers.api.machine.ITypedLine.End  type enum
+34 dev.jstech.computers.api.machine.ITypedLine.End  DONE
+34 dev.jstech.computers.api.machine.ITypedLine.End  FAILED
+34 dev.jstech.computers.api.machine.ITypedLine.End  GOING
+34 dev.jstech.computers.api.machine.ITypedLine.End  STOPPED
 34 dev.jstech.computers.api.machine.MainframeModuleBehaviour  type abstract class
 34 dev.jstech.computers.api.machine.MainframeModuleBehaviour  boolean used(ItemStack, Player, InteractionHand)
 34 dev.jstech.computers.api.machine.MainframeModuleBehaviour  final IOwnMainframeModule module()
@@ -558,6 +586,9 @@ stable 23
 34 dev.jstech.computers.api.machine.SystemMoment  NOTIFY
 34 dev.jstech.computers.api.machine.SystemMoment  SHUTDOWN
 34 dev.jstech.computers.api.machine.SystemMoment  STARTUP
+34 dev.jstech.computers.api.machine.WalletSecrets  type final class
+34 dev.jstech.computers.api.machine.WalletSecrets  static String hidden(String)
+34 dev.jstech.computers.api.machine.WalletSecrets  static final String HIDDEN
 34 dev.jstech.computers.api.network.FederatedNetwork  type record(String name, INetwork network, boolean calls)
 34 dev.jstech.computers.api.network.IAskedOperation  type interface
 34 dev.jstech.computers.api.network.IAskedOperation  abstract OperationStatus status()
@@ -603,6 +634,9 @@ stable 23
 34 dev.jstech.computers.api.network.Networks  static Optional<INetwork> of(IComputer)
 34 dev.jstech.computers.api.network.Networks  static Optional<INetwork> of(ServerLevel, NetworkUuid)
 34 dev.jstech.computers.api.network.QueryAnswer  type record(boolean ok, Text said, List<String> columns, List<List<Text>> rows)
+34 dev.jstech.computers.api.network.StatementDeeds  type final class
+34 dev.jstech.computers.api.network.StatementDeeds  static List<Deed> of(String)
+34 dev.jstech.computers.api.network.StatementDeeds.Deed  type record(String verb, String network, boolean everything)
 4 dev.jstech.computers.api.planner.IExplainNode  type interface
 4 dev.jstech.computers.api.planner.IExplainNode  abstract List<Component> notes(PlanStep)
 4 dev.jstech.computers.api.planner.IExplainNode  abstract ResourceLocation id()
@@ -653,7 +687,12 @@ stable 23
 34 dev.jstech.computers.api.shell.IShellCommand  abstract void run(IShellCall)
 34 dev.jstech.computers.api.shell.IShellCommand  default CommandGroup group()
 34 dev.jstech.computers.api.shell.IShellCommand  default List<String> aliases()
+34 dev.jstech.computers.api.shell.IShellCommand  default List<String> choices(IShellTyping)
 34 dev.jstech.computers.api.shell.IShellCommand  default ShellManual manual()
+34 dev.jstech.computers.api.shell.IShellTyping  type interface
+34 dev.jstech.computers.api.shell.IShellTyping  abstract IComputer computer()
+34 dev.jstech.computers.api.shell.IShellTyping  abstract List<String> before()
+34 dev.jstech.computers.api.shell.IShellTyping  abstract String typed()
 34 dev.jstech.computers.api.shell.ShellManual  type record(Text usage, List<Text> description, List<Entry> options, List<Entry> examples, List<String> seeAlso)
 34 dev.jstech.computers.api.shell.ShellManual  static Builder usage(Text)
 34 dev.jstech.computers.api.shell.ShellManual  static final ShellManual EMPTY
@@ -784,6 +823,7 @@ stable 23
 11 dev.jstech.computers.hardware.CoolerSpec  type record(Era era, Kind kind, int takesAwayWatts)
 11 dev.jstech.computers.hardware.CoolerSpec  int radiatorFans()
 11 dev.jstech.computers.hardware.CoolerSpec.Kind  type enum
+34 dev.jstech.computers.hardware.CoolerSpec.Kind  NITROGEN
 11 dev.jstech.computers.hardware.CoolerSpec.Kind  STOCK
 11 dev.jstech.computers.hardware.CoolerSpec.Kind  TOWER
 11 dev.jstech.computers.hardware.CoolerSpec.Kind  WATER
@@ -877,6 +917,7 @@ stable 23
 24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId UPA
 8 dev.jstech.computers.hardware.CpuSpec  type record(Era era, IsaSpec isa, CpuSocketId socket, int cores, int freqMhz, int tdpWatts, boolean alien, CpuDesign design)
 8 dev.jstech.computers.hardware.CpuSpec  CpuSpec on(Microarchitecture, String)
+34 dev.jstech.computers.hardware.CpuSpec  CpuSpec running(int, int)
 8 dev.jstech.computers.hardware.CpuSpec  CpuSpec withEfficiencyCores(int, int, Microarchitecture)
 8 dev.jstech.computers.hardware.CpuSpec  CpuSpec withGraphics(IntegratedGraphics)
 15 dev.jstech.computers.hardware.CpuSpec  CpuSpec withHeatSink(int)
@@ -961,6 +1002,7 @@ stable 23
 24 dev.jstech.computers.hardware.GpuSpec  GpuSpec linking(GpuLink)
 24 dev.jstech.computers.hardware.GpuSpec  GpuSpec matrixOf(int)
 8 dev.jstech.computers.hardware.GpuSpec  GpuSpec on(Microarchitecture, String, int)
+34 dev.jstech.computers.hardware.GpuSpec  GpuSpec withOutputs()
 8 dev.jstech.computers.hardware.GpuSpec  String designLabel()
 24 dev.jstech.computers.hardware.GpuSpec  int matrixFactor()
 8 dev.jstech.computers.hardware.GpuSpec  long power()
@@ -1192,6 +1234,7 @@ stable 23
 34 dev.jstech.computers.os.PackageManagerKind  boolean compilesFromSource()
 34 dev.jstech.computers.os.PanelStyle  type enum
 34 dev.jstech.computers.os.PanelStyle  CDE
+34 dev.jstech.computers.os.PanelStyle  CHROMO
 34 dev.jstech.computers.os.PanelStyle  CINNAMON
 34 dev.jstech.computers.os.PanelStyle  CTWM
 34 dev.jstech.computers.os.PanelStyle  DROIDIX
@@ -1349,6 +1392,7 @@ stable 23
 34 dev.jstech.computers.os.install.InstallerChrome  METRO
 34 dev.jstech.computers.os.install.InstallerChrome  QUINCE_DESKTOP
 34 dev.jstech.computers.os.install.InstallerChrome  SIDE_PANEL
+34 dev.jstech.computers.os.install.InstallerChrome  SPLIT_PAGE
 34 dev.jstech.computers.os.install.InstallerChrome  TERMINAL
 34 dev.jstech.computers.os.install.InstallerChrome  WIZARD
 34 dev.jstech.computers.os.install.InstallerPage  type enum
@@ -1373,6 +1417,7 @@ stable 23
 34 dev.jstech.computers.os.install.InstallerStyle  BSD_INSTALL
 34 dev.jstech.computers.os.install.InstallerStyle  CALAMARES_CACHYOS
 34 dev.jstech.computers.os.install.InstallerStyle  CALAMARES_NIXOS
+34 dev.jstech.computers.os.install.InstallerStyle  CHROMO
 34 dev.jstech.computers.os.install.InstallerStyle  DEBIAN
 34 dev.jstech.computers.os.install.InstallerStyle  FEDORA
 34 dev.jstech.computers.os.install.InstallerStyle  FRAMES_10
@@ -1410,6 +1455,7 @@ stable 23
 34 dev.jstech.computers.os.install.InstallerStyle  boolean listsPartitions()
 34 dev.jstech.computers.os.install.InstallerStyle  boolean offersDesktop()
 34 dev.jstech.computers.os.install.InstallerStyle  boolean shrinksBeside()
+34 dev.jstech.computers.os.install.InstallerStyle  boolean triesFirst()
 34 dev.jstech.computers.os.install.InstallerStyle.Stage  type record(InstallerPage page, InstallerChrome chrome, List<Text> steps)
 34 dev.jstech.computers.os.install.InstallerStyle.Stage  boolean asks()
 8 dev.jstech.computers.os.media.EraMedia  type record(MediaFormat systems, MediaFormat programs, MediaFormat services)

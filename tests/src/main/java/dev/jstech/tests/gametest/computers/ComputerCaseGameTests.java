@@ -12,11 +12,19 @@ import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
+import dev.jstech.computers.blockentity.PartRefusals;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.gui.layout.AssemblyGeometry;
+import dev.jstech.computers.gui.layout.AssemblyGeometry.Face;
+import dev.jstech.computers.gui.layout.AssemblyGeometry.Seat;
+import dev.jstech.computers.gui.layout.AssemblyGeometry.SeatKind;
+import dev.jstech.computers.gui.layout.PersonalComputerLayout;
 import dev.jstech.computers.menu.ClusterManagementComputerMenu;
 import dev.jstech.computers.menu.CraftingComputerMenu;
 import dev.jstech.computers.menu.PersonalComputerMenu;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -25,7 +33,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -120,6 +130,34 @@ public final class ComputerCaseGameTests {
                 cmc}) {
             helper.assertTrue(computer.sidePanelOff(),
                     "the screen's button takes the side off the " + computer.getBlockState().getBlock());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * With no board in the case, every socket's seat is drawn where its part will go though it takes none yet: a part
+     * held over one is told to wait for the board.
+     */
+    @GameTest(template = ARENA)
+    public static void socketsBeforeABoard_sayTheBoardGoesInFirst(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = place(helper, WHERE, ComputingModule.PERSONAL_COMPUTER.get(),
+                PersonalComputerBlockEntity.class);
+        final PersonalComputerMenu menu = new PersonalComputerMenu(0,
+                FakePlayerFactory.getMinecraft(helper.getLevel()).getInventory(), pc);
+        final AssemblyGeometry geo = PersonalComputerLayout.geometry(HardwareEra.STANDARD, menu.cooling(),
+                menu.secondRow());
+        final ItemStack part = new ItemStack(ComputingModule.CPU_SERVO_2620.get());
+        for (final SeatKind kind : new SeatKind[] {SeatKind.CPU, SeatKind.RAM, SeatKind.CARD}) {
+            for (final Seat seat : geo.seats(kind)) {
+                helper.assertTrue(seat.equals(geo.seatBeforeABoard(Face.BOARD, seat.x() + 8, seat.y() + 8)),
+                        seat + " is found where it is drawn");
+                final Slot slot = menu.slots.stream().filter(one -> one.x == seat.x() && one.y == seat.y())
+                        .findFirst().orElseThrow();
+                helper.assertFalse(slot.isActive() || slot.mayPlace(part), seat + " takes nothing before a board");
+                final List<Component> why = menu.refusal(slot, part);
+                helper.assertTrue(why.size() == 1 && why.getFirst().getString().equals(PartRefusals.NO_BOARD.english()),
+                        seat + " says a board goes in first; got " + why);
+            }
         }
         helper.succeed();
     }

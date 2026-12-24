@@ -13,6 +13,7 @@ import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.machine.IMachineRuntime;
 import dev.jstech.computers.machine.MachinePrograms;
+import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.machine.ProgramView;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ServerCliComputer;
@@ -20,6 +21,8 @@ import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.rack.ServerConsoles;
 import dev.jstech.computers.api.language.ILanguageProcess;
+import dev.jstech.computers.vm.program.IWorldFunction;
+import dev.jstech.computers.vm.system.MemberId;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.ServerStacks;
 import java.util.List;
@@ -28,7 +31,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -131,6 +136,29 @@ public final class RackSigmaGameTests {
     }
 
     /**
+     * A program on a server asks whether a mod is installed and is answered, though a server in a rack reaches no
+     * device of that mod's: it is what a program asks before it tries.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 3600)
+    public static void present_isAnsweredOnAServer(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = twoServers(helper);
+        final IOsHost server = rack.unitHost(FIRST);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> install(helper, server))
+                .thenWaitUntil(() -> helper.assertTrue(up(server), "the server comes up"))
+                .thenExecute(() -> {
+                    final MachineServices services = server.services();
+                    for (final String mod : List.of("Create", "ComputerCraft", "MeNetwork", "RsNetwork")) {
+                        final IWorldFunction present = services.bind(new MemberId(mod, "Present", List.of()));
+                        helper.assertTrue(present != null, mod + ".Present is answered on a server");
+                        final Object said = present.call(bytes -> { }, null, new Object[0], 1);
+                        helper.assertTrue(said instanceof Boolean, mod + ".Present is yes or no; got " + said);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
      * A script started at a server's prompt runs on by itself, a tick at a time, without holding the terminal; sigma ps
      * lists it under its number and sigma stop ends it.
      */
@@ -184,19 +212,22 @@ public final class RackSigmaGameTests {
                     helper.assertTrue(server.programs().view().size() == 1, "the script runs on the server");
                     id[0] = server.programs().view().getFirst().id();
                     counted[0] = ticks(server, id[0]);
-                    // Saving the rack writes each server's run onto its item, as a world being saved does.
-                    rack.saveWithoutMetadata(helper.getLevel().registryAccess());
-                    final ItemStack saved = rack.getServers().getStackInSlot(FIRST).copy();
-                    // The same server mounted again is read back from what its item carries, as after a reload.
-                    rack.getServers().setStackInSlot(FIRST, saved);
-                    final List<ProgramView> back = server.programs().view();
+                    // Saved and loaded again, as when its chunk unloads and comes back: each server's run goes with it.
+                    final ServerLevel level = helper.getLevel();
+                    final BlockPos at = rack.getBlockPos();
+                    final CompoundTag saved = rack.saveWithFullMetadata(level.registryAccess());
+                    level.removeBlockEntity(at);
+                    level.setBlockEntity(BlockEntity.loadStatic(at, level.getBlockState(at), saved,
+                            level.registryAccess()));
+                    final List<ProgramView> back = standing(helper).unitHost(FIRST).programs().view();
                     helper.assertTrue(back.size() == 1 && back.getFirst().id() == id[0],
                             "the script is running again under its number " + id[0] + "; got " + listed(back));
                 })
                 .thenExecuteAfter(SETTLE * 4, () -> {
-                    helper.assertTrue(ticks(server, id[0]) > counted[0], "it carries on from tick " + counted[0]
-                            + " after coming back; it is at " + ticks(server, id[0]));
-                    final ItemStack pulled = rack.getServers().extractItem(FIRST, 1, false);
+                    final ServerRackBlockEntity again = standing(helper);
+                    helper.assertTrue(ticks(again.unitHost(FIRST), id[0]) > counted[0], "it carries on from tick "
+                            + counted[0] + " after coming back; it is at " + ticks(again.unitHost(FIRST), id[0]));
+                    final ItemStack pulled = again.getServers().extractItem(FIRST, 1, false);
                     final CompoundTag carried = ServerConsoles.of(pulled);
                     helper.assertTrue(carried != null && !carried.contains("Σ#"),
                             "a server pulled out takes no running program with it");
@@ -235,12 +266,18 @@ public final class RackSigmaGameTests {
         return last.startsWith("tick ") ? Integer.parseInt(last.substring("tick ".length()).trim()) : -1;
     }
 
-    /* A rack with a server in its top row, a drive in that server's bay. */
-    private static ServerRackBlockEntity oneServer(final GameTestHelper helper) {
-        helper.setBlock(RACK, ComputingModule.SERVER_RACK.get());
+    /* The rack as it stands in the world now. */
+    private static ServerRackBlockEntity standing(final GameTestHelper helper) {
         if (!(helper.getBlockEntity(RACK) instanceof ServerRackBlockEntity rack)) {
             throw new IllegalStateException("no server rack at " + RACK);
         }
+        return rack;
+    }
+
+    /* A rack with a server in its top row, a drive in that server's bay. */
+    private static ServerRackBlockEntity oneServer(final GameTestHelper helper) {
+        helper.setBlock(RACK, ComputingModule.SERVER_RACK.get());
+        final ServerRackBlockEntity rack = standing(helper);
         rack.getServers().setStackInSlot(FIRST, ServerStacks.defaultServer());
         rack.insertDrive(FIRST, drive());
         return rack;

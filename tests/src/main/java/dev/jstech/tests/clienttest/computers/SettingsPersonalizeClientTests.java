@@ -28,7 +28,8 @@ public final class SettingsPersonalizeClientTests {
     private static final int SETTLE = 4;
     private static final int SCREEN_WAIT = 80;
     private static final int BOOT_WAIT = 400;
-    private static final int SCROLL_NOTCHES = 8;
+    /* More than the page ever needs: the scroll stops at its last row, however many wallpapers mods add above it. */
+    private static final int SCROLL_NOTCHES = 40;
     private static final String SETTINGS = "Settings";
 
     private static final BlockPos COMPUTER = new BlockPos(5, 2, 2);

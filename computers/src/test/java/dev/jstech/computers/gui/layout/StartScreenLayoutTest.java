@@ -32,6 +32,9 @@ class StartScreenLayoutTest {
     @Test
     void theOthers_fit() {
         assertClean("droidix", StartScreenLayout.droidix());
+        assertClean("chromo", StartScreenLayout.chromo());
+        assertClean("chromo's repair", StartScreenLayout.chromoRepair());
+        assertClean("chromo's sign-in", StartScreenLayout.chromoSignIn());
         assertClean("banner", StartScreenLayout.banner());
         assertClean("card", StartScreenLayout.card());
         assertClean("frames 12's mark", StartScreenLayout.frames12Mark());

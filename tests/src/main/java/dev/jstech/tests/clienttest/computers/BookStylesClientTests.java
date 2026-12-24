@@ -11,12 +11,14 @@ import dev.jstech.computers.guide.ComputersGuide;
 import dev.jstech.core.client.guide.GuideClient;
 import dev.jstech.core.client.guide.ManualPlaces;
 import dev.jstech.core.client.guide.ManualScreen;
+import dev.jstech.core.guide.GuideHooks;
 import dev.jstech.core.guide.GuideStyle;
 import dev.jstech.tests.TestGuide;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.Minecraft;
 
@@ -99,8 +101,10 @@ public final class BookStylesClientTests {
     public static void ribbon_keepsThePagesTheBookWasPutDownAt(final ClientTestContext ctx) {
         final String daemon = TestGuide.styledBook("daemon_handbook");
         final AtomicInteger left = new AtomicInteger(-2);
-        ctx.then(0, () -> GuideClient.open(daemon, TestGuide.LONG))
+        final UUID copy = UUID.randomUUID();
+        ctx.then(0, () -> GuideHooks.openCopy(daemon, copy, null))
                 .thenAwaitScreen(ManualScreen.class, OPEN)
+                .then(SETTLE, () -> manual().goTo(TestGuide.LONG))
                 .then(SETTLE, () -> {
                     manual().turn(1);
                     left.set(manual().spread());
@@ -109,11 +113,12 @@ public final class BookStylesClientTests {
                 .thenAwaitNoScreen(OPEN)
                 // Forgetting what is held and reading the disk again is the game closed and opened anew.
                 .then(0, ManualPlaces::readAgain)
-                .then(0, () -> GuideClient.open(daemon, TestGuide.PRESS))
+                .then(0, () -> GuideHooks.openCopy(daemon, copy, null))
                 .thenAwaitScreen(ManualScreen.class, OPEN)
+                .then(SETTLE, () -> manual().goTo(TestGuide.PRESS))
                 .thenAssert(SETTLE, () -> left.get() > 0 && manual().ribbonSpread().orElse(-2) == left.get()
                         && manual().spread() != left.get(),
-                        "opened elsewhere, the ribbon keeps the pages the book was put down at")
+                        "turned elsewhere, the ribbon keeps the pages the book was put down at")
                 .thenScreenshot(2, "book_ribbon_tail")
                 .then(0, () -> manual().turn(left.get() - manual().spread()))
                 .thenAssert(SETTLE, () -> manual().spread() == left.get(), "and turned to them, it lies across them")

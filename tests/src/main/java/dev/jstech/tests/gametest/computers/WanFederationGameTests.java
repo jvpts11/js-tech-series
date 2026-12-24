@@ -21,6 +21,12 @@ import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliShell;
+import dev.jstech.computers.souk.SoukDelivery;
+import dev.jstech.computers.souk.SoukItems;
+import dev.jstech.computers.souk.SoukService;
+import dev.jstech.computers.souk.SoukSite;
+import dev.jstech.computers.souk.SoukState;
+import dev.jstech.computers.souk.SoukTicks;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.FederatedOperation;
@@ -41,9 +47,11 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -433,6 +441,115 @@ public final class WanFederationGameTests {
                 .thenSucceed();
     }
 
+    /*
+     * What OpenSouk sells is delivered once all of it is in the buyer's network: half of it there leaves the order
+     * paid and waiting, its seller owed nothing, and the other half alone goes when there is room.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void openSoukOrder_isDeliveredOnlyOnceAllOfItIsThere(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        nearGateway(helper);
+        final ServerRackBlockEntity nearRack = nearRack(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        farGateway.setPortSettings(FAR_PORT, farGateway.portSettings(FAR_PORT).with(WanRight.SEND, true));
+        final ServerRackBlockEntity farRack = farRack(helper);
+        line(helper);
+        final MinecraftServer server = helper.getLevel().getServer();
+        final SoukSite state = SoukState.of(server).site(UUID.randomUUID().toString());
+        final SoukSite.Order[] order = new SoukSite.Order[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, near, far) != null, "federated"))
+                .thenExecute(() -> {
+                    nearRack.getServerStorage(0).insert(Items.COBBLESTONE, 64);
+                    fill(farRack);
+                    farRack.getServerStorage(0).extract(Items.STONE, 32);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(near.networkIndex().available(COBBLE) == 64
+                        && FederatedOperation.roomFor(helper.getLevel(), far, COBBLE) == 32,
+                        "stocked, with room for 32 over there"))
+                .thenExecute(() -> {
+                    state.join("Steve", "hash", "trc1qsteve", 0L);
+                    state.join("Alex", "hash", "trc1qalex", 0L);
+                    final SoukSite.Listing listing = state.list("Steve", SoukSite.Kind.ITEM, "Cobblestone", "", 5L,
+                            SoukItems.encode(COBBLE, helper.getLevel().registryAccess()), 64, "", "", 0, 0L);
+                    order[0] = state.buy(listing.id(), "Alex", SoukDelivery.TO_NETWORK + far.networkUuid().asString(),
+                            "trc1qalex", helper.getLevel().getGameTime(), 0L);
+                    helper.assertTrue(SoukDelivery.toBuyer(helper.getLevel(), siteOn(helper, near, state), state,
+                            order[0]), "the items leave");
+                    helper.assertValueEqual(order[0].state(), SoukSite.OrderState.PAID, "leaving is not arriving");
+                })
+                .thenWaitUntil(() -> {
+                    SoukTicks.second(server, false);
+                    helper.assertValueEqual(order[0].sent(), 32, "half of it is there");
+                })
+                .thenExecute(() -> {
+                    helper.assertValueEqual(order[0].state(), SoukSite.OrderState.PAID, "half is not delivered");
+                    helper.assertTrue(state.owed().isEmpty(), "so nobody is owed yet");
+                    farRack.getServerStorage(0).extract(Items.STONE, 64);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(FederatedOperation.roomFor(helper.getLevel(), far, COBBLE)
+                        >= 32 && near.networkIndex().available(COBBLE) == 32, "there is room for the rest"))
+                .thenExecute(() -> SoukDelivery.toBuyer(helper.getLevel(), siteOn(helper, near, state), state,
+                        order[0]))
+                .thenWaitUntil(() -> {
+                    SoukTicks.second(server, false);
+                    helper.assertValueEqual(order[0].state(), SoukSite.OrderState.DELIVERED, "the rest is there");
+                })
+                .thenExecute(() -> {
+                    helper.assertFalse(state.owed().isEmpty(), "and the seller is owed");
+                    helper.assertTrue(far.networkIndex().available(COBBLE) == 64
+                            && near.networkIndex().available(COBBLE) == 0, "64 went over, no more and no fewer");
+                })
+                .thenSucceed();
+    }
+
+    /* A listing from another network opens once its items are in the site's, and closes when they never come. */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void openSoukListingFromAfar_opensOnceItsItemsAreThere(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        nearGateway(helper);
+        final ServerRackBlockEntity nearRack = nearRack(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        farGateway.setPortSettings(FAR_PORT, farGateway.portSettings(FAR_PORT).with(WanRight.SEND, true));
+        final ServerRackBlockEntity farRack = farRack(helper);
+        line(helper);
+        final MinecraftServer server = helper.getLevel().getServer();
+        final SoukSite state = SoukState.of(server).site(UUID.randomUUID().toString());
+        final SoukSite.Listing[] listing = new SoukSite.Listing[2];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, near, far) != null, "federated"))
+                .thenExecute(() -> {
+                    nearRack.getServerStorage(0).insert(Items.COBBLESTONE, 64);
+                    fill(farRack);
+                    farRack.getServerStorage(0).extract(Items.STONE, 32);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(near.networkIndex().available(COBBLE) == 64
+                        && FederatedOperation.roomFor(helper.getLevel(), far, COBBLE) == 32, "stocked"))
+                .thenExecute(() -> {
+                    state.join("Steve", "hash", "trc1qsteve", 0L);
+                    listing[0] = bring(helper, near, far, state, 32);
+                    helper.assertFalse(listing[0].open(), "nobody buys what is still on its way");
+                    helper.assertTrue(state.buy(listing[0].id(), "Steve", "", "", 0L, 0L) == null, "nor can they");
+                })
+                .thenWaitUntil(() -> {
+                    SoukTicks.second(server, false);
+                    helper.assertTrue(listing[0].open(), "it opens once they are there");
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(far.networkIndex().available(COBBLE) == 32, "32 in the site's network");
+                    listing[1] = bring(helper, near, far, state, 32);
+                })
+                .thenWaitUntil(() -> {
+                    SoukTicks.second(server, false);
+                    helper.assertTrue(listing[1].closed() && !listing[1].arriving(), "a full network takes no more");
+                })
+                .thenExecute(() -> helper.assertTrue(near.networkIndex().available(COBBLE) == 32,
+                        "and those stayed at home"))
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void portOff_borderLinkStillShowsTheFarEndAndWhatTheLineDid(final GameTestHelper helper) {
         nearMainframe(helper);
@@ -512,6 +629,24 @@ public final class WanFederationGameTests {
     }
 
     /* Fills a rack's first server with stone until it takes no more: a network with no room. */
+    /* A listing of cobblestone on {@code to}'s site, its items sent from {@code from}'s network. */
+    private static SoukSite.Listing bring(final GameTestHelper helper, final MainframeBlockEntity from,
+                                          final MainframeBlockEntity to, final SoukSite state, final int count) {
+        final FederatedOperation sent = SoukDelivery.toSite(helper.getLevel(), siteOn(helper, to, state),
+                from.networkUuid(), COBBLE, count).orElseThrow();
+        final SoukSite.Listing made = state.list("Steve", SoukSite.Kind.ITEM, "Cobblestone", "", 5L,
+                new SoukSite.Goods(SoukItems.encode(COBBLE, helper.getLevel().registryAccess()), count, "", "", 0), 0L,
+                new SoukSite.Origin(from.networkUuid().asString(), "near"));
+        SoukDelivery.bring(state, made, from.networkUuid(), COBBLE, sent);
+        return made;
+    }
+
+    /* The site of {@code state} as one that runs on {@code host}'s network. */
+    private static SoukService.Site siteOn(final GameTestHelper helper, final MainframeBlockEntity host,
+                                           final SoukSite state) {
+        return new SoukService.Site(helper.getLevel(), null, 0, state.id(), host.networkUuid(), null);
+    }
+
     private static void fill(final ServerRackBlockEntity rack) {
         for (int i = 0; i < 10_000 && rack.getServerStorage(0).insert(Items.STONE, 1_000_000) > 0; i++) {
             // keeps writing until the server is full

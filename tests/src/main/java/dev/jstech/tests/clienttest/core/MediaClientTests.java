@@ -91,9 +91,17 @@ public final class MediaClientTests {
                 .thenAssert(0, () -> Boolean.FALSE.equals(first[0])
                                 && TestMedia.NOT_USED.equals(((Text) first[1]).english()),
                         "the bytes came, but what they were for was not done, so it did not go in")
-                .thenWaitUntilServer(level -> MediaStore.current().map(store -> store.has(id)).orElse(false),
-                        WAIT, "the server keeps the bytes all the same", level -> "not kept")
-                .then(0, () -> upload(write(wav), again))
+                .thenWaitUntilServer(level -> MediaStore.current().map(store -> !store.has(id)).orElse(false),
+                        WAIT, "the server keeps nothing nobody took, which would fill the player's share",
+                        level -> "kept")
+                .thenServer(0, level -> {
+                    try {
+                        MediaStore.current().orElseThrow().put(wav, "wav");
+                    } catch (final IOException unexpected) {
+                        throw new IllegalStateException(unexpected);
+                    }
+                })
+                .then(SETTLE, () -> upload(write(wav), again))
                 .thenWaitUntil(() -> again[0] != null, WAIT, "the same file brought again to end")
                 .thenAssert(0, () -> Boolean.FALSE.equals(again[0])
                                 && TestMedia.NOT_USED.equals(((Text) again[1]).english()),

@@ -366,6 +366,13 @@ class ComputerSettingsTest {
     }
 
     @Test
+    void setVariable_cutsAValuePastTheMostItKeeps() {
+        settings.setVariable("LONG", "x".repeat(ComputerSettings.MOST_VARIABLE_LETTERS + 1));
+
+        assertEquals(ComputerSettings.MOST_VARIABLE_LETTERS, settings.variables().get("LONG").length());
+    }
+
+    @Test
     void putVariables_replacesWhatWasThere() {
         settings.setVariable("GONE", "x");
         settings.putVariables(Map.of("KEPT", "y"));
