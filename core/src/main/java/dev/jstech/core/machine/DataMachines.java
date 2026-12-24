@@ -48,8 +48,8 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>The shape is one of {@code "pattern"} (a pattern's id), {@code "drawn"} (a pattern written in the file),
  * {@code "box"}, {@code "walls"} or {@code "cuboid"}. A machine's slots are made as its terminal is placed or loaded,
- * so a change to its layout reaches the terminals placed or loaded after the reload; its shape and its recipes, at
- * once.
+ * so a change to its layout or its energy reaches the terminals placed or loaded after the reload; its recipes, at
+ * once, and its shape and how many recipes it runs, as each terminal is next checked, within a minute.
  */
 public final class DataMachines {
 

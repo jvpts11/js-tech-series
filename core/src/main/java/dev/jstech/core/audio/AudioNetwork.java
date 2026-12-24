@@ -37,6 +37,7 @@ public final class AudioNetwork {
         final PayloadRegistrar registrar = event.registrar(VERSION);
         registrar.playToClient(ScreenSoundPayload.TYPE, ScreenSoundPayload.STREAM_CODEC, AudioNetwork::onScreenSound);
         registrar.playToClient(ToneSoundPayload.TYPE, ToneSoundPayload.STREAM_CODEC, AudioNetwork::onToneSound);
+        registrar.playToClient(ChordSoundPayload.TYPE, ChordSoundPayload.STREAM_CODEC, AudioNetwork::onChordSound);
         registrar.playToClient(CueSoundPayload.TYPE, CueSoundPayload.STREAM_CODEC, AudioNetwork::onCueSound);
         registrar.playToClient(ToneStopPayload.TYPE, ToneStopPayload.STREAM_CODEC, AudioNetwork::onToneStop);
         registrar.playToClient(ListenerAirPayload.TYPE, ListenerAirPayload.STREAM_CODEC, AudioNetwork::onListenerAir);
@@ -66,6 +67,11 @@ public final class AudioNetwork {
     /* Runs on a client only, as the one above. */
     private static void onToneSound(final ToneSoundPayload payload, final IPayloadContext context) {
         context.enqueueWork(() -> AudioEngine.playTones(payload));
+    }
+
+    /* Runs on a client only, as the ones above. */
+    private static void onChordSound(final ChordSoundPayload payload, final IPayloadContext context) {
+        context.enqueueWork(() -> AudioEngine.playChord(payload));
     }
 
     /* Runs on a client only, as the ones above. */

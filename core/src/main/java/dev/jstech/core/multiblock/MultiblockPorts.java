@@ -12,7 +12,9 @@ import dev.jstech.core.energy.EnergyPorts;
 import dev.jstech.core.heat.HeatPorts;
 import dev.jstech.core.material.MatterState;
 import dev.jstech.core.matter.MatterCapabilities;
+import dev.jstech.core.util.Loaded;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -24,6 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -118,12 +121,16 @@ public final class MultiblockPorts {
 
     /**
      * Binds each part of a formed structure that is a part block entity to the terminal at {@code terminal}, with
-     * the port its pattern gives the part, or as a plain part.
+     * the port its pattern gives the part, or as a plain part. One another structure standing holds stays that one's:
+     * bound to whichever was looked at last, it would feed now one and now the other.
      */
     public static void stamp(final Level level, final BlockPos terminal, final ShapeMatch.Formed formed) {
         for (final long encoded : formed.parts()) {
             final BlockPos at = MultiblockPatterns.decode(encoded);
             if (level.getBlockEntity(at) instanceof MultiblockPartBlockEntity part) {
+                if (isAnothers(level, part, terminal)) {
+                    continue;
+                }
                 part.setTerminal(terminal);
                 part.setPort(formed.ports().get(encoded));
             }
@@ -140,6 +147,48 @@ public final class MultiblockPorts {
                 level.invalidateCapabilities(at);
             }
         }
+    }
+
+    /**
+     * Lets every part block entity among {@code places} go of the terminal at {@code terminal} and its port, all but
+     * those another structure standing holds, which stay that one's.
+     */
+    @ApiStatus.Internal
+    public static void release(final Level level, final BlockPos terminal, final Iterable<Long> places) {
+        for (final long encoded : places) {
+            final BlockPos at = MultiblockPatterns.decode(encoded);
+            if (level.isLoaded(at) && level.getBlockEntity(at) instanceof MultiblockPartBlockEntity part
+                    && !isAnothers(level, part, terminal)) {
+                part.release();
+                level.invalidateCapabilities(at);
+            }
+        }
+    }
+
+    /**
+     * The first part of {@code formed}, found whole round the terminal at {@code terminal}, that another structure
+     * standing already holds; none when it may take them all.
+     */
+    @ApiStatus.Internal
+    public static Optional<BlockPos> takenByAnother(final Level level, final BlockPos terminal,
+                                                    final ShapeMatch.Formed formed) {
+        for (final long encoded : formed.parts()) {
+            final BlockPos at = MultiblockPatterns.decode(encoded);
+            if (level.getBlockEntity(at) instanceof MultiblockPartBlockEntity part
+                    && isAnothers(level, part, terminal)) {
+                return Optional.of(at);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /* Whether {@code part} is bound to another terminal than {@code terminal}, whose structure stands and holds it. */
+    private static boolean isAnothers(final Level level, final MultiblockPartBlockEntity part,
+                                      final BlockPos terminal) {
+        final BlockPos bound = part.terminalPos();
+        return bound != null && !bound.equals(terminal)
+                && Loaded.blockEntity(level, bound) instanceof IStructureTerminal other
+                && other.holdsPlace(part.getBlockPos());
     }
 
     /*

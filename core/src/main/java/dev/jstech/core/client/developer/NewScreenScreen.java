@@ -53,6 +53,8 @@ public final class NewScreenScreen extends Screen {
     private final DataScreenView preview;
     private int start;
     private int copied;
+    /* The screen whose file the developer was last told Create would write over. */
+    private Optional<ResourceLocation> warnedOf = Optional.empty();
     private Optional<String> problem = Optional.empty();
 
     /** What the preview is built from, under a name of the Core's own. */
@@ -90,10 +92,18 @@ public final class NewScreenScreen extends Screen {
         rebuildPreview();
     }
 
-    /** Writes the file and opens the new screen with the editor on it; for a test as for the button. */
+    /**
+     * Writes the file and opens the new screen with the editor on it; for a test as for the button. Over the file of a
+     * screen there is it writes only when asked a second time, having said so the first.
+     */
     public void create() {
         final Optional<ResourceLocation> file = fileId();
         if (file.isEmpty()) {
+            return;
+        }
+        if (ScreenJson.inSource(file.get()) && !file.equals(warnedOf)) {
+            warnedOf = file;
+            problem = Optional.of(GameText.resolve(DeveloperTexts.WRITES_OVER.with(file.get().toString())));
             return;
         }
         final JsonObject json = template();

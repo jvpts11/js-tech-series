@@ -15,6 +15,7 @@ import dev.jstech.core.audio.LoopRequest;
 import dev.jstech.core.audio.Occlusion;
 import dev.jstech.core.audio.SoundKey;
 import dev.jstech.core.audio.VoiceBudget;
+import dev.jstech.core.client.audio.acoustics.SoundShaper;
 import dev.jstech.core.moving.MovingStructures;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -164,18 +165,27 @@ public final class SoundDirector {
         /*
          * One no longer chosen fades out where it is and is let go once it has: chosen again while it fades, it fades
          * back up rather than a second copy starting beside it.
+         *
+         * The game lets every sound go without a word when its resources are reloaded or the audio device changes, and
+         * starts none while its volume is at nothing or no channel is free. One it no longer has never says that it
+         * finished, so it is asked for now and then, and one still wanted starts again below.
          */
         PLAYING.entrySet().removeIf(entry -> {
+            final LoopSoundInstance sound = entry.getValue();
             if (!chosen.contains(entry.getKey())) {
-                entry.getValue().leave();
+                sound.leave();
             }
-            return entry.getValue().finished();
+            return sound.finished() || lookAtWalls && !AudioEngine.isPlaying(sound);
         });
         final boolean muffle = AudioPrefsStore.prefs().occlusion();
         for (final String id : chosen) {
             final Wanted one = wanted.get(id);
             LoopSoundInstance sound = PLAYING.get(id);
             final boolean fresh = sound == null;
+            if (fresh && !SoundShaper.reaches(one.distance)) {
+                // Through a vacuum it would never start, and never be started again once there is air: looked at anew.
+                continue;
+            }
             if (fresh) {
                 sound = new LoopSoundInstance(one.sound, one.place, one.volume, one.pitch, one.around, one.startMs);
                 PLAYING.put(id, sound);

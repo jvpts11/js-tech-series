@@ -24,13 +24,14 @@ import java.util.Set;
 final class GuideGlossary {
 
     private final List<Item> items;
-    private final List<Item> longestFirst;
+    /* The words as they are looked for in a sentence, lower-cased once: every run of every page looks for them all. */
+    private final List<Word> longestFirst;
 
     private GuideGlossary(final List<Item> items) {
         this.items = items.stream().sorted(Comparator.comparing(item -> item.term().toLowerCase(Locale.ROOT)))
                 .toList();
         this.longestFirst = items.stream().sorted(Comparator.comparingInt((Item item) -> item.term().length())
-                .reversed()).toList();
+                .reversed()).map(item -> new Word(item, lowered(item.term()))).toList();
     }
 
     /** The words the entries of those contents explain, the first explanation of a word kept. */
@@ -74,6 +75,7 @@ final class GuideGlossary {
      */
     List<GuideLinks.Run> linked(final List<GuideLinks.Run> runs, final String entry, final Set<String> used) {
         final List<GuideLinks.Run> out = new ArrayList<>();
+        final int[] next = new int[this.longestFirst.size()];
         for (final GuideLinks.Run run : runs) {
             if (run.key() || !run.target().isEmpty()) {
                 out.add(run);
@@ -82,23 +84,30 @@ final class GuideGlossary {
             final String text = run.text();
             // Lowered a letter for a letter, so a place found in it is the same place in the text.
             final String lower = lowered(text);
+            // Where each word stands next: looked for once, and again only when the reading has passed the place.
+            for (int i = 0; i < next.length; i++) {
+                final Word word = this.longestFirst.get(i);
+                next[i] = word.item().entry().equals(entry) ? -1 : wordAt(lower, word.lowered(), 0);
+            }
             int written = 0;
             int from = 0;
             while (true) {
                 // The word starting first, the longest of those starting there, read left to right.
-                Item best = null;
+                Word best = null;
                 int bestAt = -1;
-                for (final Item item : this.longestFirst) {
-                    final int at = item.entry().equals(entry) ? -1 : wordAt(lower, lowered(item.term()), from);
-                    if (at >= 0 && (bestAt < 0 || at < bestAt)) {
-                        best = item;
-                        bestAt = at;
+                for (int i = 0; i < next.length; i++) {
+                    if (next[i] >= 0 && next[i] < from) {
+                        next[i] = wordAt(lower, this.longestFirst.get(i).lowered(), from);
+                    }
+                    if (next[i] >= 0 && (bestAt < 0 || next[i] < bestAt)) {
+                        best = this.longestFirst.get(i);
+                        bestAt = next[i];
                     }
                 }
                 if (best == null) {
                     break;
                 }
-                final String key = lowered(best.term());
+                final String key = best.lowered();
                 final int end = bestAt + key.length();
                 /*
                  * A word that is part of a name, as "Task" is of "Task Manager", or of a path or a name in code, as
@@ -113,7 +122,7 @@ final class GuideGlossary {
                     if (bestAt > written) {
                         out.add(new GuideLinks.Run(text.substring(written, bestAt), ""));
                     }
-                    out.add(new GuideLinks.Run(text.substring(bestAt, end), best.entry()));
+                    out.add(new GuideLinks.Run(text.substring(bestAt, end), best.item().entry()));
                     written = end;
                 }
                 from = end;
@@ -201,5 +210,9 @@ final class GuideGlossary {
      * @param entry         the entry that explains it
      */
     record Item(String term, String definitionKey, String entry) {
+    }
+
+    /* A word of the glossary with what it is looked for as, in lower case. */
+    private record Word(Item item, String lowered) {
     }
 }

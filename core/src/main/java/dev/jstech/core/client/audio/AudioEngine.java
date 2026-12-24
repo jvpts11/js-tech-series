@@ -8,6 +8,7 @@
 package dev.jstech.core.client.audio;
 
 import dev.jstech.core.audio.AudioChannel;
+import dev.jstech.core.audio.ChordSoundPayload;
 import dev.jstech.core.audio.CueSoundPayload;
 import dev.jstech.core.audio.FrequencyResponse;
 import dev.jstech.core.audio.SoundContext;
@@ -19,6 +20,7 @@ import dev.jstech.core.audio.SoundSpace;
 import dev.jstech.core.audio.StereoSide;
 import dev.jstech.core.audio.ToneSoundPayload;
 import dev.jstech.core.audio.pcm.IPcmOpener;
+import dev.jstech.core.audio.pcm.MixSource;
 import dev.jstech.core.audio.pcm.ResponseFilter;
 import dev.jstech.core.audio.pcm.StereoSelect;
 import dev.jstech.core.audio.pcm.SynthSource;
@@ -108,6 +110,28 @@ public final class AudioEngine {
     }
 
     /**
+     * Plays samples as {@link #playMade} does, for a sound that may be carried about while it plays, which
+     * {@link #move} takes to another place without starting it again.
+     *
+     * @throws IllegalArgumentException when the sound is not a sound of the world made as it plays
+     */
+    public static SoundInstance playCarried(final SoundKey sound, final IPcmOpener samples, final double x,
+                                            final double y, final double z, final float volume) {
+        requireMade(sound);
+        requireSpace(sound, SoundSpace.WORLD);
+        final SoundInstance playing = new CarriedSoundInstance(sound, samples, volume, x, y, z);
+        sink.play(playing);
+        return playing;
+    }
+
+    /** Takes a sound {@link #playCarried} started to that point of the world; it goes on playing. */
+    public static void move(final SoundInstance sound, final double x, final double y, final double z) {
+        if (sound instanceof CarriedSoundInstance carried) {
+            carried.moveTo(x, y, z);
+        }
+    }
+
+    /**
      * Plays samples as a declared sound made as it plays, from the player's own screen.
      *
      * @return the sound as it plays, which {@link #stop} stops before its end
@@ -137,13 +161,24 @@ public final class AudioEngine {
         } else if (!payload.onScreen() && sound.spec().space() == SoundSpace.WORLD) {
             playing = playMade(sound, notes, payload.x(), payload.y(), payload.z(), 1.0F);
         }
-        if (playing != null && !payload.voice().isEmpty()) {
-            VOICES.values().removeIf(sounds -> {
-                sounds.removeIf(one -> !isPlaying(one));
-                return sounds.isEmpty();
-            });
-            VOICES.computeIfAbsent(payload.voice(), voice -> new ArrayList<>()).add(playing);
+        if (playing != null) {
+            keepIn(payload.voice(), playing);
         }
+    }
+
+    /**
+     * Synthesises the lines of notes the server sent and mixes them into one sound from the point it names, kept in
+     * its voice as {@link #playTones} keeps one line; a sound this client does not know as one of the world made as it
+     * plays is ignored.
+     */
+    public static void playChord(final ChordSoundPayload payload) {
+        final SoundKey sound = SoundKeys.find(payload.sound());
+        if (sound == null || !sound.spec().made() || sound.spec().space() != SoundSpace.WORLD
+                || payload.parts().isEmpty() || payload.parts().stream().anyMatch(List::isEmpty)) {
+            return;
+        }
+        final IPcmOpener notes = () -> new MixSource(payload.parts().stream().map(SynthSource::new).toList());
+        keepIn(payload.voice(), playMade(sound, notes, payload.x(), payload.y(), payload.z(), 1.0F));
     }
 
     /** Stops the notes playing in that voice, another sound having taken it; nothing happens when none play. */
@@ -276,6 +311,18 @@ public final class AudioEngine {
     /** Puts the game's own sound manager back as the sink. */
     public static void restoreSink() {
         sink = GAME;
+    }
+
+    /* Keeps a sound in the voice it plays in, for the server to stop it by; one played in no voice is let play. */
+    private static void keepIn(final String voice, final SoundInstance playing) {
+        if (voice.isEmpty()) {
+            return;
+        }
+        VOICES.values().removeIf(sounds -> {
+            sounds.removeIf(one -> !isPlaying(one));
+            return sounds.isEmpty();
+        });
+        VOICES.computeIfAbsent(voice, named -> new ArrayList<>()).add(playing);
     }
 
     private static void requireMade(final SoundKey sound) {

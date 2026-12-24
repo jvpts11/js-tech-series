@@ -54,9 +54,10 @@ final class GuideListing {
                 if (after.isBlank()) {
                     break;
                 }
-                // The rest goes on set in past where the line began, its own leading spaces dropped.
+                // The rest goes on set in past where the line began, its own leading spaces dropped; less far in where
+                // its first word would not stand whole there.
                 final int dropped = after.length() - after.stripLeading().length();
-                final int setIn = Math.min(indent + GOES_ON, room - 1);
+                final int setIn = Math.max(0, Math.min(indent + GOES_ON, room - firstWord(after.stripLeading())));
                 rest = " ".repeat(setIn) + after.stripLeading();
                 final GuideCode.Ink[] next = new GuideCode.Ink[rest.length()];
                 for (int i = 0; i < next.length; i++) {
@@ -80,6 +81,19 @@ final class GuideListing {
         }
         // Nowhere to break but inside the first word: the word is cut where it has to be.
         return cut <= indent ? room : cut;
+    }
+
+    /** How long the words before the first place they may break are, that mark with them; one at least. */
+    private static int firstWord(final String words) {
+        for (int i = 0; i < words.length(); i++) {
+            if (words.charAt(i) == ' ') {
+                return Math.max(1, i);
+            }
+            if (BREAKS_AFTER.indexOf(words.charAt(i)) >= 0) {
+                return i + 1;
+            }
+        }
+        return Math.max(1, words.length());
     }
 
     /** The colour of each character of a line, from the runs its language gave it. */

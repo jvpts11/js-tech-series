@@ -12,6 +12,7 @@ import dev.jstech.core.id.StableCodecs;
 import dev.jstech.core.inventory.FaceMode;
 import dev.jstech.core.network.payload.ClientPayloads;
 import dev.jstech.core.network.payload.IPayloadGate;
+import dev.jstech.core.protection.Protection;
 import dev.jstech.core.registry.CoreItems;
 import dev.jstech.core.team.Ownership;
 import dev.jstech.core.text.GameText;
@@ -157,7 +158,9 @@ public final class MachineWrench {
     /* A wrench on a machine does the wrench's work instead of the machine's, whoever made the wrench. */
     private static void onRightClick(final PlayerInteractEvent.RightClickBlock event) {
         final ItemStack held = event.getItemStack();
+        // The click is heard before the game looks at the player's mode: in adventure or spectator it is no wrench's.
         if (event.getHand() != InteractionHand.MAIN_HAND || !isWrench(held)
+                || !Protection.mayChangeTheWorld(event.getEntity())
                 || !(event.getLevel().getBlockEntity(event.getPos()) instanceof MachineBlockEntity machine)) {
             return;
         }

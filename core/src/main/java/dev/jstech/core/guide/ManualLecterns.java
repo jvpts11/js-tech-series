@@ -9,6 +9,9 @@ package dev.jstech.core.guide;
 
 import dev.jstech.core.network.payload.ClientPayloads;
 import dev.jstech.core.network.payload.IPayloadGate;
+import dev.jstech.core.protection.Actor;
+import dev.jstech.core.protection.ProtectedAction;
+import dev.jstech.core.protection.Protection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,6 +49,9 @@ public final class ManualLecterns {
             event.registrar(NETWORK_VERSION).playToClient(LecternManualPayload.TYPE, LecternManualPayload.STREAM_CODEC,
                     (payload, context) -> context.enqueueWork(() -> GuideHooks.openOnLectern(payload.manual(),
                             payload.pos())));
+            event.registrar(NETWORK_VERSION).playToClient(LecternCopyPayload.TYPE, LecternCopyPayload.STREAM_CODEC,
+                    (payload, context) -> context.enqueueWork(() -> GuideHooks.openCopy(payload.manual(),
+                            payload.copy(), payload.pos())));
             ClientPayloads.accept(event.registrar(NETWORK_VERSION), LecternTakePayload.TYPE,
                     LecternTakePayload.STREAM_CODEC, IPayloadGate.near(LecternTakePayload::pos, REACH),
                     (payload, player, level) -> takeOff(player, level, payload.pos()));
@@ -83,18 +89,27 @@ public final class ManualLecterns {
         }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
-        PacketDistributor.sendToPlayer(player, new LecternManualPayload(pos, manual.manual()));
+        // A book laid there by a hopper or a dispenser was never in anybody's hands, so it is numbered here.
+        if (ManualCopies.of(lectern.getBook()).isEmpty()) {
+            ManualCopies.number(lectern.getBook());
+            lectern.setChanged();
+        }
+        PacketDistributor.sendToPlayer(player, new LecternCopyPayload(pos, manual.manual(),
+                ManualCopies.number(lectern.getBook())));
     }
 
     /**
      * Take, pressed on the strip: the manual leaves the lectern at {@code pos} for the player's inventory, or their
-     * feet, as the game's book does; nothing for a player who may not build, or a lectern holding no manual.
+     * feet, as the game's book does; nothing for a player who may not build or use what stands there, or a lectern
+     * holding no manual. The click that opens the lectern asks the claims, but the packet that takes the manual comes
+     * with no click before it that the server can tell, so they are asked again here.
      *
      * @return whether the manual was taken
      */
     public static boolean takeOff(final ServerPlayer player, final ServerLevel level, final BlockPos pos) {
         if (!player.mayBuild() || !(level.getBlockEntity(pos) instanceof LecternBlockEntity lectern)
-                || !(lectern.getBook().getItem() instanceof ManualItem)) {
+                || !(lectern.getBook().getItem() instanceof ManualItem) || !level.mayInteract(player, pos)
+                || !Protection.may(Actor.of(player), ProtectedAction.USE, level, pos)) {
             return false;
         }
         final ItemStack manual = lectern.getBook().copy();

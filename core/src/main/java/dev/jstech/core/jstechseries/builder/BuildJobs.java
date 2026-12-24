@@ -28,6 +28,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -36,6 +37,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -82,7 +84,8 @@ public final class BuildJobs {
      */
     public static void start(final ServerPlayer player, final BlockPos terminal, final BuilderState state) {
         JOBS.remove(player.getUUID());
-        if (!CorePermissions.has(player, CorePermissions.BUILD_MULTIBLOCKS)) {
+        if (!Protection.mayChangeTheWorld(player)
+                || !CorePermissions.has(player, CorePermissions.BUILD_MULTIBLOCKS)) {
             tell(player, new BuildStatus(terminal, BuildStatus.Phase.STOPPED, BuildStatus.Reason.NOT_ALLOWED, "",
                     terminal));
             return;
@@ -164,6 +167,10 @@ public final class BuildJobs {
     /* Places the next block of {@code job}, telling the player how it goes; what it ended with, or none to go on. */
     @Nullable
     private static BuildStatus step(final ServerPlayer player, final Job job) {
+        // Put in adventure or spectator mode while it was building, the player builds no more.
+        if (!Protection.mayChangeTheWorld(player)) {
+            return job.status(BuildStatus.Phase.STOPPED, BuildStatus.Reason.NOT_ALLOWED, "");
+        }
         final double reach = BuildBalance.reach();
         if (player.blockPosition().distSqr(job.terminal) > reach * reach) {
             return job.status(BuildStatus.Phase.STOPPED, BuildStatus.Reason.TOO_FAR, "");
@@ -240,17 +247,33 @@ public final class BuildJobs {
                 || NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, at, state, player)).isCanceled()) {
             return job.status(BuildStatus.Phase.STOPPED, BuildStatus.Reason.PROTECTED, "");
         }
+        final List<ItemStack> back = givenBack(player, at, state, original);
         level.destroyBlock(at, false, player);
         if (!level.getBlockState(at).isAir()) {
             // A fluid, or a block's water, which breaking leaves behind.
             level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
-        final Item item = original.getBlock().asItem();
-        if (item != Items.AIR) {
-            BuildSources.get(job.state.source()).giveBack(player, new ItemStack(item));
-        }
+        final IBuildSource source = BuildSources.get(job.state.source());
+        back.forEach(stack -> source.giveBack(player, stack));
         tell(player, job.status(BuildStatus.Phase.BUILDING, BuildStatus.Reason.NONE, ""));
         return null;
+    }
+
+    /*
+     * What taking the block at {@code at} out gives back, worked out while it still stands: what it drops to a pick
+     * that takes blocks whole, with whatever it keeps inside, and nothing for a block that gives itself back as it goes
+     * or that never drops. A block of a formed machine gives back the block it was built of.
+     */
+    private static List<ItemStack> givenBack(final ServerPlayer player, final BlockPos at, final BlockState state,
+                                             final BlockState original) {
+        if (!state.is(original.getBlock())) {
+            final Item item = original.getBlock().asItem();
+            return item == Items.AIR ? List.of() : List.of(new ItemStack(item));
+        }
+        final ServerLevel level = player.serverLevel();
+        final ItemStack pick = new ItemStack(Items.NETHERITE_PICKAXE);
+        pick.enchant(level.registryAccess().holderOrThrow(Enchantments.SILK_TOUCH), 1);
+        return Block.getDrops(state, level, at, level.getBlockEntity(at), player, pick);
     }
 
     /* A player whose game has no Core, or none at all, as a mod's or a test's fake player, is told nothing. */

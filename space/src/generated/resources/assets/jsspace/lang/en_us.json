@@ -978,7 +978,7 @@
   "jsspace.ship_part.airlock": "Airlock",
   "jsspace.ship_part.airlock.note": "The airlock: its door, its cycler, a suit locker and the oxygen panel.",
   "jsspace.ship_part.bay": "Bay Doors Hold",
-  "jsspace.ship_part.bay.note": "A hold of barrels behind belly doors, its hoist rail overhead.",
+  "jsspace.ship_part.bay.note": "A hold of barrels whose roof opens in two leaves, a hoist rail inside.",
   "jsspace.ship_part.blended_delta": "Blended Delta",
   "jsspace.ship_part.blended_delta.note": "A wide delta blended into the hull.",
   "jsspace.ship_part.blisters": "Thruster Blisters",

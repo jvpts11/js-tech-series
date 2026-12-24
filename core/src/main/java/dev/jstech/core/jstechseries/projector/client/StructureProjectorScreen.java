@@ -28,11 +28,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Structure Projector's screen, as the approved design draws it: no inventory, since a projector holds nothing;
@@ -50,7 +52,11 @@ public final class StructureProjectorScreen extends CoreContainerScreen<Structur
     private boolean dragging;
     private double lastX;
     private double lastY;
+    @Nullable
+    private Offered offered;
 
+    /* How long what the list offers is kept before it is gathered again, in milliseconds. */
+    private static final long OFFERED_MILLIS = 1_000;
     private static final double[] TURN_ANGLES = {-Math.PI / 2, 0, Math.PI / 2, Math.PI};
     private static final TextKey[] TURN_WORDS = {ProjectorTexts.NORTH, ProjectorTexts.EAST, ProjectorTexts.SOUTH,
             ProjectorTexts.WEST};
@@ -265,7 +271,7 @@ public final class StructureProjectorScreen extends CoreContainerScreen<Structur
         MachineArt.knob(g, this.font, x0 + StructureProjectorLayout.KNOB_X, y0 + StructureProjectorLayout.KNOB_Y,
                 StructureProjectorLayout.KNOB_RADIUS, TURN_ANGLES[settings.turn()], labels,
                 upper(ProjectorTexts.TURN.text()));
-        final boolean mirrors = projector().mirrors();
+        final boolean mirrors = offered().mirrors();
         MachineArt.toggle(g, x0 + StructureProjectorLayout.TOGGLE_X, y0 + StructureProjectorLayout.MIRROR_Y,
                 settings.mirrored());
         final String mirror = upper(ProjectorTexts.MIRROR.text());
@@ -360,12 +366,29 @@ public final class StructureProjectorScreen extends CoreContainerScreen<Structur
 
     /* What the list offers: the drawing a computer sent first, while one is held, then the installed multiblocks. */
     private List<ResourceLocation> ids() {
+        return offered().ids();
+    }
+
+    /*
+     * What the list offers and whether what is shown mirrors, gathered from every mod again only once a second or as
+     * what is chosen or held changes: the screen asks several times a frame.
+     */
+    private Offered offered() {
+        final Optional<ResourceLocation> chosen = projector().settings().chosen();
+        final boolean sent = projector().sentDrawing().isPresent();
+        final long now = Util.getMillis();
+        final Offered kept = this.offered;
+        if (kept != null && kept.sent() == sent && kept.chosen().equals(chosen) && now - kept.at() < OFFERED_MILLIS) {
+            return kept;
+        }
         final List<ResourceLocation> ids = new ArrayList<>();
-        if (projector().sentDrawing().isPresent()) {
+        if (sent) {
             ids.add(ProjectedDrawing.CHOSEN);
         }
         ids.addAll(Projectables.all().keySet());
-        return ids;
+        final Offered read = new Offered(List.copyOf(ids), projector().mirrors(), chosen, sent, now);
+        this.offered = read;
+        return read;
     }
 
     /* What a row of the list or the status names: a sent drawing by its own name, a multiblock by its mod's. */
@@ -386,5 +409,10 @@ public final class StructureProjectorScreen extends CoreContainerScreen<Structur
 
     /** One row of a display: what it says and whether it is lit. */
     private record Row(String text, boolean lit) {
+    }
+
+    /* What the list offers and whether what is shown mirrors, for what was chosen and held, and when it was read. */
+    private record Offered(List<ResourceLocation> ids, boolean mirrors, Optional<ResourceLocation> chosen,
+                           boolean sent, long at) {
     }
 }

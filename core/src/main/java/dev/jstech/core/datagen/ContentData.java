@@ -24,6 +24,7 @@ import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSet;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A mod's data generation, started from its declared content: {@link #gather} adds everything the declarations
@@ -44,21 +45,24 @@ import net.neoforged.neoforge.data.event.GatherDataEvent;
 public final class ContentData {
 
     private final GatherDataEvent event;
+    private final ModContent content;
     private final String modid;
     private final ContentLanguageProvider language;
     /* Every table the mod's loot provider writes: its blocks', and any the mod adds. */
     private final List<LootTableProvider.SubProviderEntry> loot = new ArrayList<>();
 
-    private ContentData(final GatherDataEvent event, final String modid, final ContentLanguageProvider language) {
+    private ContentData(final GatherDataEvent event, final ModContent content,
+                        final ContentLanguageProvider language) {
         this.event = event;
-        this.modid = modid;
+        this.content = content;
+        this.modid = content.modid();
         this.language = language;
     }
 
     /** Adds the providers every declared block and item needs, and hands back the rest of the mod's data. */
     public static ContentData gather(final GatherDataEvent event, final ModContent content) {
         final PackOutput output = event.getGenerator().getPackOutput();
-        final ContentData data = new ContentData(event, content.modid(), new ContentLanguageProvider(output, content));
+        final ContentData data = new ContentData(event, content, new ContentLanguageProvider(output, content));
         data.client(new ContentBlockStateProvider(output, content, data.existingFiles()));
         data.client(new ContentItemModelProvider(output, content, data.existingFiles()));
         if (!content.declaredParts().isEmpty()) {
@@ -122,6 +126,16 @@ public final class ContentData {
                                 final LootContextParamSet params) {
         loot.add(new LootTableProvider.SubProviderEntry(tables, params));
         return this;
+    }
+
+    /**
+     * Keeps every block of the mod that has a block entity where it stands, in a game with a mod that lets a player
+     * lift blocks with their hands (Carry On): for a mod whose machines are several blocks, or are tied to others by
+     * cables and links, which being lifted would break.
+     */
+    @ApiStatus.Experimental
+    public ContentData staysPut() {
+        return server(new StaysPutTagsProvider(output(), lookup(), content, existingFiles()));
     }
 
     /** Adds a provider of assets: models, textures, languages. */

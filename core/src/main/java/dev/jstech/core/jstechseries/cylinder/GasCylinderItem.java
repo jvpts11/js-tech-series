@@ -35,7 +35,7 @@ import net.minecraft.world.phys.HitResult;
  * gas; used while sneaking on a block that takes gas, it empties into it. It carries one gas at a time, so with gas
  * inside it fills only from the same gas, and empty but marked for a gas ({@link GasMarking}) only from that one. It
  * acts before the block does what it does with a hand, as a bucket does, so a machine's screen does not open in its
- * stead.
+ * stead; with no gas to move either way, the click is the block's.
  */
 public final class GasCylinderItem extends Item {
 
@@ -84,7 +84,9 @@ public final class GasCylinderItem extends Item {
         final IMatterHandler block = level.getCapability(MatterCapabilities.GAS, context.getClickedPos(),
                 context.getClickedFace());
         final IMatterHandler tank = stack.getCapability(MatterCapabilities.GAS_ITEM);
-        if (block == null || tank == null || tank.tanks() == 0) {
+        if (block == null || tank == null || tank.tanks() == 0
+                || !(context.isSecondaryUseActive() ? wouldEmpty(tank, block) : wouldFill(tank, block))) {
+            // With no gas to move, the click is the block's own: a machine with an empty tank still opens.
             return InteractionResult.PASS;
         }
         if (!level.isClientSide()) {
@@ -99,21 +101,7 @@ public final class GasCylinderItem extends Item {
 
     /** Fills {@code tank} from {@code block}: with the gas it holds, or any gas the block gives when empty. */
     public static long fillFrom(final IMatterHandler tank, final IMatterHandler block) {
-        final Optional<MatterStack> held = tank.stack(0);
-        final long room = tank.capacity(0) - held.map(MatterStack::amount).orElse(0L);
-        if (room <= 0) {
-            return 0L;
-        }
-        // An empty cylinder marked for a gas fills with that gas alone, as a full one with its own.
-        final Optional<Material> wanted = held.map(MatterStack::material)
-                .or(() -> tank instanceof ItemGasTank item ? item.mark() : Optional.empty());
-        final Optional<MatterStack> offered;
-        if (wanted.isPresent()) {
-            final long given = block.extract(wanted.get(), room, true);
-            offered = given > 0 ? Optional.of(new MatterStack(wanted.get(), given)) : Optional.empty();
-        } else {
-            offered = block.extractAny(room, true);
-        }
+        final Optional<MatterStack> offered = offered(tank, block);
         if (offered.isEmpty()) {
             return 0L;
         }
@@ -131,5 +119,30 @@ public final class GasCylinderItem extends Item {
         final long fits = block.insert(held.get(), true);
         final long taken = fits > 0 ? tank.extract(held.get().material(), fits, false) : 0L;
         return taken > 0 ? block.insert(held.get().withAmount(taken), false) : 0L;
+    }
+
+    /* What {@code block} would give {@code tank}: the gas it holds or is marked for, or any gas when neither. */
+    private static Optional<MatterStack> offered(final IMatterHandler tank, final IMatterHandler block) {
+        final Optional<MatterStack> held = tank.stack(0);
+        final long room = tank.capacity(0) - held.map(MatterStack::amount).orElse(0L);
+        if (room <= 0) {
+            return Optional.empty();
+        }
+        // An empty cylinder marked for a gas fills with that gas alone, as a full one with its own.
+        final Optional<Material> wanted = held.map(MatterStack::material)
+                .or(() -> tank instanceof ItemGasTank item ? item.mark() : Optional.empty());
+        if (wanted.isEmpty()) {
+            return block.extractAny(room, true);
+        }
+        final long given = block.extract(wanted.get(), room, true);
+        return given > 0 ? Optional.of(new MatterStack(wanted.get(), given)) : Optional.empty();
+    }
+
+    private static boolean wouldFill(final IMatterHandler tank, final IMatterHandler block) {
+        return offered(tank, block).filter(stack -> tank.insert(stack, true) > 0).isPresent();
+    }
+
+    private static boolean wouldEmpty(final IMatterHandler tank, final IMatterHandler block) {
+        return tank.stack(0).filter(stack -> block.insert(stack, true) > 0).isPresent();
     }
 }

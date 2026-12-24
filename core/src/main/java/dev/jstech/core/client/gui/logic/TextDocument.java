@@ -307,8 +307,12 @@ public final class TextDocument {
 
     /** Types a whole string at the caret, a newline in it splitting the line the way Enter does. */
     public void insertText(final String text) {
-        deleteSelection();
-        remember("paste");
+        if (deleteSelection()) {
+            // Taking the selection out and putting the text in its place are one step to take back.
+            lastEdit = "paste";
+        } else {
+            remember("paste");
+        }
         for (final char c : text.toCharArray()) {
             if (c == '\n') {
                 splitLine();
@@ -349,6 +353,9 @@ public final class TextDocument {
      * first already has it, which is what commenting a stretch out and back in means to an editor.
      */
     public void toggleLinePrefix(final String marker) {
+        if (marker.isEmpty()) {
+            return;
+        }
         remember("comment");
         final int from = selectionStart().line();
         final int to = selectionEnd().line();
@@ -406,9 +413,13 @@ public final class TextDocument {
 
     /** Pulls every selected line out by up to {@code unit} spaces, or the caret's line when nothing is selected. */
     public void outdent(final int unit) {
-        remember("indent");
         final int from = selectionStart().line();
         final int to = selectionEnd().line();
+        if (unit <= 0 || lines.subList(from, to + 1).stream().noneMatch(each -> each.indexOf(" ") == 0)) {
+            // Nothing to pull out: no step is recorded, or undo would take back a change nobody made.
+            return;
+        }
+        remember("indent");
         for (int i = from; i <= to; i++) {
             final StringBuilder cur = lines.get(i);
             int taken = 0;
@@ -446,7 +457,10 @@ public final class TextDocument {
         final String after = cur.substring(col);
         final boolean opened = before.endsWith("{");
         final boolean closes = opened && after.stripLeading().startsWith("}");
+        final int carried = Math.max(0, indent - col);
         splitLine();
+        // Split inside the indentation, the rest of it came along with the text and would be added to the new line's.
+        lines.get(line).delete(0, carried);
         final int depth = Math.min(indent, cur.length()) + (opened ? Math.max(1, unit) : 0);
         lines.get(line).insert(0, " ".repeat(depth));
         col = depth;

@@ -26,6 +26,7 @@ import dev.jstech.core.guide.SceneProjection;
 import dev.jstech.core.guide.TextSize;
 import dev.jstech.core.gui.ManualButtonLook;
 import dev.jstech.core.gui.layout.ManualScreenLayout;
+import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -70,6 +71,8 @@ final class ManualScenes {
     private int litNumber;
     private String nextScene = "";
     private int nextNumber;
+    /* The manuals as they were read when the pictures kept were drawn. */
+    private GuideLibrary drawnFor = GuideLibrary.loaded();
 
     /**
      * A balloon's radius, eleven pixels across so its small number clears the ring at every scale of the screen, and
@@ -83,6 +86,10 @@ final class ManualScenes {
     private static final int BUTTON_HEIGHT = 9;
     private static final int BUTTON_ROOM = 6;
     private static final int GAP = 2;
+    /** How far down the strip its buttons stand and its words, and how far in from the frame the first word does. */
+    private static final int STRIP_TOP = 2;
+    private static final int STRIP_WORDS = 4;
+    private static final int HINT_X = 4;
     /** How many degrees a scene turns for each pixel the pointer drags it, and how much nearer a turn of the wheel. */
     private static final float TURN = 0.8F;
     private static final float ZOOM_STEP = 1.1F;
@@ -137,7 +144,7 @@ final class ManualScenes {
         g.fill(x, y, x + piece.width(), y + piece.height(), this.colour.applyAsInt(GuideStyle.SHADE));
         Draw.outline(g, x, y, piece.width(), piece.height(), this.colour.applyAsInt(GuideStyle.RULE));
         this.picture(g, state, x + 1, y + 1, width, height);
-        final SceneProjection projection = new SceneProjection(scene, state.view, width, height);
+        final SceneProjection projection = SceneProjection.onPage(scene, state.view, width, height, 1.0);
         final List<Placed> balloons = this.balloons(projection, state, width, height);
         int lit = this.litScene.equals(piece.id()) ? this.litNumber : 0;
         GuideBlock.SceneBalloon pointed = null;
@@ -353,19 +360,30 @@ final class ManualScenes {
 
     /** Lets every scene's picture and kept meshes go, for a manual being closed. */
     void close() {
-        for (final State state : this.states.values()) {
-            if (state.surface != null) {
-                state.surface.close();
-            }
-            if (state.painter != null) {
-                state.painter.close();
-            }
-        }
+        this.states.values().forEach(State::letGo);
         this.states.clear();
     }
 
+    /*
+     * How the reader has a scene now. The resource packs read again change the blocks' models under every picture
+     * kept, and may change the scene itself: then each is drawn anew, and one that is another scene starts over.
+     */
     private State state(final GuidePiece.Scene piece) {
-        return this.states.computeIfAbsent(piece.id(), id -> new State(piece.scene()));
+        final GuideLibrary library = GuideLibrary.loaded();
+        if (library != this.drawnFor) {
+            this.states.values().forEach(State::letGo);
+            this.drawnFor = library;
+        }
+        final State known = this.states.get(piece.id());
+        if (known != null && known.shows(piece.scene())) {
+            return known;
+        }
+        if (known != null) {
+            known.letGo();
+        }
+        final State made = new State(piece.scene());
+        this.states.put(piece.id(), made);
+        return made;
     }
 
     /** Puts the scene's kept picture on the page, drawing it again first when what it shows has changed. */
@@ -396,7 +414,8 @@ final class ManualScenes {
             // What the screen has drawn so far goes onto it before the scene's own target is drawn into.
             g.flush();
             state.level.showLayers(state.layers);
-            final SceneProjection projection = new SceneProjection(state.scene, state.view, pixelsWide, pixelsTall);
+            final SceneProjection projection = SceneProjection.onPage(state.scene, state.view, pixelsWide, pixelsTall,
+                    scale);
             SceneRenderer.draw(state.surface, SceneRenderer.View.of(projection.middle(), state.view.yaw(),
                     state.view.pitch(), (float) projection.scale()), state.painter);
             state.stale = false;
@@ -520,12 +539,23 @@ final class ManualScenes {
             this.button(g, fewer, "-", state.layers > 1, mx, my);
             final int wordsX = fewer.x() + fewer.width() + GAP;
             final String shown = this.fit(this.layers(state, scene), more.x() - GAP - wordsX);
-            GuideFonts.draw(g, this.font, shown, TextSize.SMALL, this.style, wordsX, y + 3,
+            GuideFonts.draw(g, this.font, shown, TextSize.SMALL, this.style, wordsX, y + STRIP_WORDS,
                     this.colour.applyAsInt(GuideStyle.INK));
             room = fewer.x() - x - BUTTON_ROOM;
         }
-        GuideFonts.draw(g, this.font, this.fit(this.text.text(GuideTexts.SCENE_HINT.key()), room), TextSize.SMALL,
-                this.style, x + 3, y + 3, this.colour.applyAsInt(GuideStyle.FAINT));
+        GuideFonts.draw(g, this.font, this.hint(room), TextSize.SMALL, this.style, x + HINT_X, y + STRIP_WORDS,
+                this.colour.applyAsInt(GuideStyle.FAINT));
+    }
+
+    /* What the pointer and the wheel do, whole or as much of it as reads whole in the room; nothing in less. */
+    private String hint(final int room) {
+        for (final TextKey words : List.of(GuideTexts.SCENE_HINT, GuideTexts.SCENE_HINT_SHORT)) {
+            final String said = this.text.text(words.key());
+            if (GuideFonts.width(this.font, said, TextSize.SMALL, this.style) <= room) {
+                return said;
+            }
+        }
+        return "";
     }
 
     /** Over the top of a scene shown step by step, the step it is at: "2 of 3: Put the chest beside the furnace". */
@@ -564,7 +594,7 @@ final class ManualScenes {
         }
         g.fill(head - 1, track.y() + 1, head + 2, track.y() + track.height() - 1, link);
         final String count = this.text.text(GuideTexts.SCENE_STEP_SHORT.key(), state.step + 1, steps.size());
-        GuideFonts.draw(g, this.font, count, TextSize.SMALL, this.style, line.countX(), y + 3,
+        GuideFonts.draw(g, this.font, count, TextSize.SMALL, this.style, line.countX(), y + STRIP_WORDS,
                 this.colour.applyAsInt(GuideStyle.FAINT));
         this.inWorld(piece, x, y).ifPresent(rect -> this.worldButton(g, piece, rect, mx, my));
     }
@@ -607,7 +637,7 @@ final class ManualScenes {
 
     /** Where the parts of a scene's timeline stand, its strip at {@code stripY}. */
     private Timeline timelineOf(final GuidePiece.Scene piece, final int x, final int stripY) {
-        final int top = stripY + 1;
+        final int top = stripY + STRIP_TOP;
         final ManualScreenLayout.Rect back = new ManualScreenLayout.Rect(x + GAP, top, STEP_BUTTON, BUTTON_HEIGHT);
         final ManualScreenLayout.Rect play = new ManualScreenLayout.Rect(back.x() + STEP_BUTTON + 1, top,
                 STEP_BUTTON, BUTTON_HEIGHT);
@@ -645,7 +675,7 @@ final class ManualScenes {
                 TextSize.SMALL, this.style) + BUTTON_ROOM;
         final int right = piece.scene().steps().isEmpty() ? this.reset(piece, x, stripY).x() - GAP
                 : x + piece.width() - GAP;
-        return Optional.of(new ManualScreenLayout.Rect(right - width, stripY + 1, width, BUTTON_HEIGHT));
+        return Optional.of(new ManualScreenLayout.Rect(right - width, stripY + STRIP_TOP, width, BUTTON_HEIGHT));
     }
 
     /** In world, drawn sunk while the scene is shown there. */
@@ -715,7 +745,8 @@ final class ManualScenes {
     private ManualScreenLayout.Rect reset(final GuidePiece.Scene piece, final int x, final int stripY) {
         final int width = GuideFonts.width(this.font, this.text.text(GuideTexts.SCENE_RESET.key()), TextSize.SMALL,
                 this.style) + BUTTON_ROOM;
-        return new ManualScreenLayout.Rect(x + piece.width() - width - GAP, stripY + 1, width, BUTTON_HEIGHT);
+        return new ManualScreenLayout.Rect(x + piece.width() - width - GAP, stripY + STRIP_TOP, width,
+                BUTTON_HEIGHT);
     }
 
     /** The button that shows a layer more, just before Reset. */
@@ -761,7 +792,7 @@ final class ManualScenes {
     /** How a reader has left one scene, and its picture. */
     private static final class State {
 
-        private final GuideBlock.Scene scene;
+        private GuideBlock.Scene scene;
         private GuideBlock.SceneView view;
         /** How many layers are shown, counted up from the bottom. */
         private int layers;
@@ -787,6 +818,32 @@ final class ManualScenes {
             // A scene shown step by step plays at once, unless the reader asked for less movement.
             this.playing = !scene.steps().isEmpty() && !MotionClock.reduced();
             this.stepStarted = Util.getMillis();
+        }
+
+        /* Whether this is how {@code wanted} is shown; the same scene read again is taken as the one shown. */
+        private boolean shows(final GuideBlock.Scene wanted) {
+            if (this.scene == wanted) {
+                return true;
+            }
+            if (!this.scene.equals(wanted)) {
+                return false;
+            }
+            this.scene = wanted;
+            return true;
+        }
+
+        /* Lets its picture and its kept meshes go; shown again, it is drawn anew. */
+        private void letGo() {
+            if (this.surface != null) {
+                this.surface.close();
+                this.surface = null;
+            }
+            if (this.painter != null) {
+                this.painter.close();
+                this.painter = null;
+            }
+            this.level = null;
+            this.stale = true;
         }
 
         /** Goes on to the next step once this one has been shown its time; stops at the last. */

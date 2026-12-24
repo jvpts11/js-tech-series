@@ -47,6 +47,9 @@ public final class CameraPathTexts {
             "A path is two keyframes or more");
     public static final TextKey NAME_FIRST = TextKey.of("gui.jscore.studio.cameras.name_first",
             "Write the path's name first, as mod:name");
+    /* The path's name. */
+    public static final TextKey NAME_TAKEN = TextKey.of("gui.jscore.studio.cameras.name_taken",
+            "There is a path named %s already: write another name, or choose that one in the list to change it");
     public static final TextKey SEEN_FROM_ABOVE = TextKey.of("gui.jscore.studio.cameras.above", "Seen from above");
     public static final TextKey ORIGIN = TextKey.of("gui.jscore.studio.cameras.origin", "origin");
     /* The key. */

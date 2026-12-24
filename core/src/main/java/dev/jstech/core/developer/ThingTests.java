@@ -29,9 +29,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Runs, near a player, the GameTests that name a thing ({@link StudioTests}), laid out in rows as the game's own
@@ -57,6 +60,10 @@ public final class ThingTests {
     /** How many tests stand side by side before the next row, and how far ahead of the player the first stands. */
     private static final int TESTS_PER_ROW = 8;
     private static final int AHEAD = 3;
+    private static final TextKey STILL_RUNNING = TextKey.of("jscore.studio.tests.still_running",
+            "The GameTests started before still run: wait for them to end");
+    /* The tests started last, while they may still run: they stand where the next would be laid. Server thread. */
+    private static volatile @Nullable MultipleTestTracker underWay;
 
     private ThingTests() {
     }
@@ -66,11 +73,14 @@ public final class ThingTests {
     public static void listen(final IEventBus modBus) {
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar(VERSION)
                 .playToServer(RunThingTestsPayload.TYPE, RunThingTestsPayload.STREAM_CODEC, ThingTests::onRun));
+        // A server that stops takes the tests still running on it with it.
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> underWay = null);
     }
 
     /**
      * Runs the GameTests that name {@code thing} near {@code player}, and how many it started: none when the player may
-     * not, or no test names it, each said to them.
+     * not, when no test names it, or while others it started still run, since these would be laid over them; each said
+     * to them.
      */
     public static int run(final ServerPlayer player, final ResourceLocation thing) {
         if (!DeveloperMode.mayUseWorldTools(player)) {
@@ -86,6 +96,10 @@ public final class ThingTests {
             player.sendSystemMessage(GameText.component(NONE.with(thing.toString())));
             return 0;
         }
+        if (stillRunning()) {
+            player.sendSystemMessage(GameText.component(STILL_RUNNING));
+            return 0;
+        }
         final ServerLevel level = player.serverLevel();
         final List<GameTestInfo> tests = names.stream().map(byName::get)
                 .map(test -> new GameTestInfo(test, test.rotation(), level, RetryOptions.noRetries())).toList();
@@ -94,6 +108,7 @@ public final class ThingTests {
                 .newStructureSpawner(new StructureGridSpawner(firstPlace(player), TESTS_PER_ROW, false)).build();
         final MultipleTestTracker tracker = new MultipleTestTracker(runner.getTestInfos());
         tracker.addListener(new Teller(player, thing, tracker));
+        underWay = tracker;
         player.sendSystemMessage(GameText.component(RUNNING.with(tests.size(), thing.toString())));
         runner.start();
         return tests.size();
@@ -101,11 +116,12 @@ public final class ThingTests {
 
     /**
      * Runs near {@code player} the GameTests whose names hold {@code words}, any case, and hands {@code done} whether
-     * each passed, by name, once the last ends; how many it started, none when the player may not or none matches.
+     * each passed, by name, once the last ends; how many it started, none when the player may not, when none matches or
+     * while others it started still run.
      */
     public static int runNamed(final ServerPlayer player, final String words,
                                final Consumer<Map<String, Boolean>> done) {
-        if (!DeveloperMode.mayUseWorldTools(player)) {
+        if (!DeveloperMode.mayUseWorldTools(player) || stillRunning()) {
             return 0;
         }
         final String asked = words.strip().toLowerCase(Locale.ROOT);
@@ -120,6 +136,7 @@ public final class ThingTests {
         final GameTestRunner runner = GameTestRunner.Builder.fromInfo(tests, level)
                 .newStructureSpawner(new StructureGridSpawner(firstPlace(player), TESTS_PER_ROW, false)).build();
         final MultipleTestTracker tracker = new MultipleTestTracker(runner.getTestInfos());
+        underWay = tracker;
         final Map<String, Boolean> results = new LinkedHashMap<>();
         tracker.addListener(new GameTestListener() {
             @Override
@@ -150,6 +167,15 @@ public final class ThingTests {
         });
         runner.start();
         return tests.size();
+    }
+
+    /* Whether tests started here still run; those that ended are let go of, the level they ran in with them. */
+    private static boolean stillRunning() {
+        final MultipleTestTracker last = underWay;
+        if (last != null && last.isDone()) {
+            underWay = null;
+        }
+        return underWay != null;
     }
 
     private static void onRun(final RunThingTestsPayload payload, final IPayloadContext context) {

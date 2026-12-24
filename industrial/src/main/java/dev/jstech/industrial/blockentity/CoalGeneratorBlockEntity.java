@@ -13,13 +13,13 @@ import dev.jstech.core.jstechseries.energy.JsEnergy;
 import dev.jstech.core.jstechseries.tier.IndustrialTier;
 import dev.jstech.core.machine.FaceSlot;
 import dev.jstech.core.machine.MachineScreenLayout;
+import dev.jstech.core.util.BlockDrops;
 import dev.jstech.industrial.IndustrialModule;
 import dev.jstech.industrial.machine.IndustrialGenerator;
 import dev.jstech.industrial.machine.MachineRating;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -94,7 +94,7 @@ public class CoalGeneratorBlockEntity extends IndustrialGenerator {
             getInventory().setStackInSlot(FUEL_SLOT, remainder);
         } else if (!remainder.isEmpty() && level != null) {
             // A stack of fuel that leaves something behind has no room for it in its slot, so it comes out instead.
-            Block.popResource(level, worldPosition, remainder);
+            BlockDrops.drop(level, worldPosition, remainder);
         }
         this.fuelLeft.set(joules);
         this.fuelOfPiece.set(joules);

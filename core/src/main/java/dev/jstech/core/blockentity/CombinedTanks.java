@@ -50,13 +50,10 @@ public final class CombinedTanks implements IFluidHandler {
         if (resource.isEmpty()) {
             return 0;
         }
-        // A tank already holding the fluid first, so a stream does not spread over several tanks.
+        // A fluid one tank holds goes in that one alone: spread over the others, it would leave a second no tank.
         for (final FieldFluidTank tank : tanks) {
             if (FluidStack.isSameFluidSameComponents(tank.getFluid(), resource)) {
-                final int filled = tank.fill(resource, action);
-                if (filled > 0) {
-                    return filled;
-                }
+                return tank.fill(resource, action);
             }
         }
         for (final FieldFluidTank tank : tanks) {

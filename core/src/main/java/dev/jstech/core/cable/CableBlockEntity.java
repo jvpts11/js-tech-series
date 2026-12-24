@@ -63,6 +63,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -207,6 +208,8 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
         this.links[wire.slot().id()] = 0;
         this.savedNetworks.remove(wire.slot());
         this.ends.clear(wire.slot());
+        // Its line never says again what it carries, so the next wire laid in the lane would show what this one did.
+        showFlow(wire.slot(), WireFlow.EMPTY);
         if (isEmpty() && this.level != null && !this.level.isClientSide()) {
             // A cable block never stands empty: with its last piece taken out, it goes.
             this.level.removeBlock(this.worldPosition, false);
@@ -536,6 +539,15 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
     // The grids
 
     @Override
+    @ApiStatus.Internal
+    public void onChunkUnloaded() {
+        if (this.level instanceof ServerLevel server) {
+            this.parts.unloaded(server);
+        }
+        super.onChunkUnloaded();
+    }
+
+    @Override
     public void onLoad() {
         super.onLoad();
         if (this.level instanceof ServerLevel server) {
@@ -568,10 +580,12 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
 
     /** Takes every wire out of its grid, as the block goes, and forgets how worn each was. */
     public void leaveGrids(final ServerLevel server) {
-        for (final Wire wire : this.bundle.wires()) {
-            leave(server, wire);
-            LineWear.forget(server, this.worldPosition, wire.type());
-        }
+        CoreGrids.leavingTogether(server, () -> {
+            for (final Wire wire : this.bundle.wires()) {
+                leave(server, wire);
+                LineWear.forget(server, this.worldPosition, wire.type());
+            }
+        });
         this.inGrids = false;
     }
 

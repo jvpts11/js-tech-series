@@ -152,9 +152,10 @@ final class UnificationView {
         if (!this.open || !left.contains(mouseX, mouseY)) {
             return false;
         }
-        final int row = (int) ((mouseY - left.y() - StudioDraw.HEAD - 2) / ROW) + this.scrolled;
-        if (row >= 0 && row < this.tags().size()) {
-            this.chosen = row;
+        // Only the rows drawn: under the last of them is the order's line, and the panel's own ground.
+        final int row = (int) Math.floor((mouseY - left.y() - StudioDraw.HEAD - 2) / ROW);
+        if (row >= 0 && row < this.rowsShown(left) && row + this.scrolled < this.tags().size()) {
+            this.chosen = row + this.scrolled;
         }
         return true;
     }

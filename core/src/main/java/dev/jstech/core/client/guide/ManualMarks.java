@@ -10,11 +10,10 @@ package dev.jstech.core.client.guide;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import dev.jstech.core.guide.ReaderMarks;
 import dev.jstech.core.log.CoreLogs;
+import dev.jstech.core.text.TextBounds;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -25,15 +24,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 
 /**
- * What a reader keeps in each manual, on this client's disk, the reader's own and carried from world to world as
- * where they left it is: the entries they have seen, so the contents say what is new since; their bookmarks, each a
- * ribbon of a colour hanging over its page; and the notes they wrote in pages' margins. A page is kept as where it
- * stands in its entry, section or chapter ({@link ManualPlaces.Place}), so a mark stays on its words when a resource
- * pack or another language lays the pages out differently.
+ * What a reader keeps of the manuals, on this client's disk. Of each manual, whichever book they read it in: the
+ * entries they have seen, so the contents say what is new since. Of each copy of it, by the number the world gave it
+ * ({@code ManualCopies}), left in that book and no other: their bookmarks, each a ribbon of a colour hanging over its
+ * page, and the notes they wrote in pages' margins. A manual read with no book of it at hand, from an item's page say,
+ * keeps its bookmarks and notes by the manual's id. A page is kept as where it stands in its entry, section or chapter
+ * ({@link ManualPlaces.Place}), so a mark stays on its words when a resource pack or another language lays the pages
+ * out differently.
  */
 public final class ManualMarks {
 
@@ -54,17 +56,24 @@ public final class ManualMarks {
     private static final String PAGES = "pages";
     private static final String COLOUR = "colour";
     private static final String TEXT = "text";
+    private static final String HANDED_OVER = "handed_over";
+    /* How long a file held by another program is left alone before it is tried again. */
+    private static final long RETRY_MILLIS = 5000L;
 
     private static final Map<String, Kept> KEPT = new HashMap<>();
     private static boolean read;
+    private static long retryAt;
 
     private ManualMarks() {
     }
 
-    /** Whether the manual of that id was ever opened on this client, so what it held then is known. */
+    /**
+     * Whether the manual of that id was ever opened on this client, so what it held then is known. While what the disk
+     * holds cannot be read it is taken to have been, so its reader is not said to have seen everything in it.
+     */
     public static synchronized boolean opened(final String manual) {
         readOnce();
-        return KEPT.containsKey(manual);
+        return !read || KEPT.containsKey(manual);
     }
 
     /** The entries of the manual of that id the reader has seen. */
@@ -84,22 +93,44 @@ public final class ManualMarks {
         }
     }
 
-    /** The manual's bookmarks, in the order they were made. */
-    public static synchronized List<Bookmark> bookmarks(final String manual) {
+    /**
+     * Hands the bookmarks and notes kept by a manual's id to the first copy of it that is opened: they were left in it
+     * when every book of a manual shared them, or before its reader had a book of it. No other copy is given them.
+     */
+    public static synchronized void handOver(final String manual, final String copy) {
         readOnce();
-        final Kept kept = KEPT.get(manual);
+        final Kept loose = KEPT.get(manual);
+        if (!read || loose == null || loose.handedOver || loose.bookmarks.isEmpty() && loose.notes.isEmpty()) {
+            return;
+        }
+        loose.handedOver = true;
+        final Kept kept = KEPT.computeIfAbsent(copy, id -> new Kept());
+        for (final Bookmark bookmark : loose.bookmarks) {
+            if (kept.bookmarks.size() < MOST_BOOKMARKS
+                    && kept.bookmarks.stream().noneMatch(one -> one.place().equals(bookmark.place()))) {
+                kept.bookmarks.add(bookmark);
+            }
+        }
+        loose.notes.forEach(kept.notes::putIfAbsent);
+        write();
+    }
+
+    /** The bookmarks of that book, a copy's number or a manual's id, in the order they were made. */
+    public static synchronized List<Bookmark> bookmarks(final String book) {
+        readOnce();
+        final Kept kept = KEPT.get(book);
         return kept == null ? List.of() : List.copyOf(kept.bookmarks);
     }
 
     /**
      * Marks the page at {@code place} with a ribbon of the colour the fewest wear; nothing when it is marked already or
-     * the manual holds as many bookmarks as it keeps.
+     * the book holds as many bookmarks as it keeps.
      *
      * @return the page's bookmark, made now or before; none when there is no room for one
      */
-    public static synchronized Optional<Bookmark> mark(final String manual, final ManualPlaces.Place place) {
+    public static synchronized Optional<Bookmark> mark(final String book, final ManualPlaces.Place place) {
         readOnce();
-        final Kept kept = KEPT.computeIfAbsent(manual, id -> new Kept());
+        final Kept kept = KEPT.computeIfAbsent(book, id -> new Kept());
         for (final Bookmark bookmark : kept.bookmarks) {
             if (bookmark.place().equals(place)) {
                 return Optional.of(bookmark);
@@ -116,27 +147,26 @@ public final class ManualMarks {
     }
 
     /** Takes the bookmark off the page at {@code place}, if it has one. */
-    public static synchronized void unmark(final String manual, final ManualPlaces.Place place) {
+    public static synchronized void unmark(final String book, final ManualPlaces.Place place) {
         readOnce();
-        final Kept kept = KEPT.get(manual);
+        final Kept kept = KEPT.get(book);
         if (kept != null && kept.bookmarks.removeIf(bookmark -> bookmark.place().equals(place))) {
             write();
         }
     }
 
     /** The note written on the page at {@code place}, if any. */
-    public static synchronized Optional<String> note(final String manual, final ManualPlaces.Place place) {
+    public static synchronized Optional<String> note(final String book, final ManualPlaces.Place place) {
         readOnce();
-        final Kept kept = KEPT.get(manual);
+        final Kept kept = KEPT.get(book);
         return kept == null ? Optional.empty() : Optional.ofNullable(kept.notes.get(place));
     }
 
     /** Writes {@code text} on the page at {@code place}, cut to the longest a note is; nothing written takes it off. */
-    public static synchronized void write(final String manual, final ManualPlaces.Place place, final String text) {
+    public static synchronized void write(final String book, final ManualPlaces.Place place, final String text) {
         readOnce();
-        final Kept kept = KEPT.computeIfAbsent(manual, id -> new Kept());
-        final String stripped = text.strip();
-        final String written = stripped.length() > MOST_NOTE ? stripped.substring(0, MOST_NOTE) : stripped;
+        final Kept kept = KEPT.computeIfAbsent(book, id -> new Kept());
+        final String written = TextBounds.clip(withoutHalves(text.strip()), MOST_NOTE);
         final String before = written.isEmpty() ? kept.notes.remove(place) : kept.notes.put(place, written);
         if (!written.equals(before)) {
             write();
@@ -164,41 +194,74 @@ public final class ManualMarks {
     public static synchronized void readAgain() {
         KEPT.clear();
         read = false;
+        retryAt = 0L;
         readOnce();
     }
 
+    /* The words without the halves of characters that lost their other half, which no file can be written with. */
+    private static String withoutHalves(final String text) {
+        final StringBuilder whole = new StringBuilder(text.length());
+        text.codePoints().filter(point -> point < Character.MIN_SURROGATE || point > Character.MAX_SURROGATE)
+                .forEach(whole::appendCodePoint);
+        return whole.toString();
+    }
+
+    /*
+     * Reads the disk the first time anything is asked. While the file is held by another program nothing in it is
+     * known: it is tried again a little later, and what the reader marks in the meantime joins it then.
+     */
     private static void readOnce() {
-        if (read) {
+        if (read || Util.getMillis() < retryAt) {
+            return;
+        }
+        final Path file = path();
+        final JsonObject all;
+        try {
+            all = ReaderFile.read(file);
+        } catch (final IOException held) {
+            retryAt = Util.getMillis() + RETRY_MILLIS;
+            LOGGER.warn("The manuals' bookmarks and notes cannot be read from {} now; they are tried again", file,
+                    held);
             return;
         }
         read = true;
-        final Path file = path();
-        if (!Files.isRegularFile(file)) {
-            return;
-        }
-        try {
-            final JsonElement all = JsonParser.parseString(Files.readString(file));
-            if (!all.isJsonObject()) {
-                return;
-            }
-            for (final Map.Entry<String, JsonElement> manual : all.getAsJsonObject().entrySet()) {
-                if (manual.getValue().isJsonObject()) {
-                    KEPT.put(manual.getKey(), Kept.read(manual.getValue().getAsJsonObject()));
+        final boolean marked = !KEPT.isEmpty();
+        boolean spoiled = false;
+        for (final Map.Entry<String, JsonElement> manual : all.entrySet()) {
+            try {
+                final Kept kept = Kept.read(manual.getValue().getAsJsonObject());
+                final Kept since = KEPT.put(manual.getKey(), kept);
+                if (since != null) {
+                    kept.join(since);
                 }
+            } catch (final RuntimeException notMarks) {
+                // One manual's marks spoiled by hand lose that manual's alone.
+                spoiled = true;
+                LOGGER.warn("The bookmarks and notes of {} could not be read from {}", manual.getKey(), file, notMarks);
             }
-        } catch (final IOException | RuntimeException e) {
-            // A file spoiled by hand only loses the marks; every page is as a new reader finds it.
-            LOGGER.warn("The manuals' bookmarks and notes could not be read from {}", file, e);
+        }
+        if (spoiled) {
+            try {
+                ReaderFile.keepCopy(file);
+            } catch (final IOException cannotCopy) {
+                LOGGER.warn("{} could not be copied before it is written again", file, cannotCopy);
+            }
+        }
+        if (marked) {
+            write();
         }
     }
 
+    /* Nothing is written over a file that has not been read: it would lose what every other manual keeps in it. */
     private static void write() {
+        if (!read) {
+            return;
+        }
         final JsonObject all = new JsonObject();
         KEPT.forEach((manual, kept) -> all.add(manual, kept.json()));
         final Path file = path();
         try {
-            Files.createDirectories(file.getParent());
-            Files.writeString(file, all.toString());
+            ReaderFile.write(file, all);
         } catch (final IOException e) {
             LOGGER.warn("The manuals' bookmarks and notes could not be written to {}", file, e);
         }
@@ -223,9 +286,12 @@ public final class ManualMarks {
         private final Set<String> seen = new LinkedHashSet<>();
         private final List<Bookmark> bookmarks = new ArrayList<>();
         private final Map<ManualPlaces.Place, String> notes = new LinkedHashMap<>();
+        /* Of a manual's id: whether a copy of it was given what is kept here. */
+        private boolean handedOver;
 
         private static Kept read(final JsonObject json) {
             final Kept kept = new Kept();
+            kept.handedOver = json.has(HANDED_OVER) && json.get(HANDED_OVER).getAsBoolean();
             if (json.has(SEEN) && json.get(SEEN).isJsonArray()) {
                 json.getAsJsonArray(SEEN).forEach(entry -> kept.seen.add(entry.getAsString()));
             }
@@ -243,6 +309,18 @@ public final class ManualMarks {
                 }
             }
             return kept;
+        }
+
+        /* Takes in what was marked while these could not be read. */
+        private void join(final Kept since) {
+            this.seen.addAll(since.seen);
+            for (final Bookmark bookmark : since.bookmarks) {
+                if (this.bookmarks.size() < MOST_BOOKMARKS
+                        && this.bookmarks.stream().noneMatch(one -> one.place().equals(bookmark.place()))) {
+                    this.bookmarks.add(bookmark);
+                }
+            }
+            this.notes.putAll(since.notes);
         }
 
         private static ManualPlaces.Place place(final JsonObject json) {
@@ -269,6 +347,9 @@ public final class ManualMarks {
                 notesJson.add(one);
             });
             json.add(NOTES, notesJson);
+            if (this.handedOver) {
+                json.addProperty(HANDED_OVER, true);
+            }
             return json;
         }
 

@@ -8,9 +8,11 @@
 package dev.jstech.core.grid;
 
 import dev.jstech.core.uuid.NetworkUuid;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Where a dimension keeps the grid of a kind that carries networks ({@link GridKind#carriesNetwork}), in place of its
@@ -29,6 +31,17 @@ public interface INetworkGrids {
 
     /** Takes the place {@code number} out; nothing when it was not in. */
     void remove(ServerLevel level, long number);
+
+    /**
+     * Takes every place of {@code numbers} out at once, as a moving structure's cables leave where they stood; one by
+     * one unless the keeper has a way that works its networks out once for all of them.
+     */
+    @ApiStatus.Internal
+    default void removeAll(final ServerLevel level, final Collection<Long> numbers) {
+        for (final long number : numbers) {
+            remove(level, number);
+        }
+    }
 
     /** The network the place {@code number} reaches the owner of, within how far its runs reach; none for none. */
     Optional<NetworkUuid> reached(ServerLevel level, long number);

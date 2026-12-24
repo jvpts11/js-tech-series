@@ -17,17 +17,27 @@ import dev.jstech.core.item.ItemStates;
 import dev.jstech.core.jstechseries.JsTechTab;
 import dev.jstech.core.jstechseries.SharedUses;
 import dev.jstech.core.moving.IStructureBody;
+import dev.jstech.core.moving.MovingStructure;
 import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.moving.PhysicsSight;
 import dev.jstech.core.moving.YardLayout;
+import dev.jstech.core.protection.Actor;
+import dev.jstech.core.protection.ProtectedAction;
+import dev.jstech.core.protection.Protection;
 import dev.jstech.core.registry.CoreItems;
+import dev.jstech.core.team.Access;
+import dev.jstech.core.team.Ownership;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Optional;
 import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -65,6 +75,8 @@ public final class PhysicsTool {
     public static final TextKey FREED = TextKey.of("jscore.physics_tool.freed", "%s moves again");
     public static final TextKey NOTHING_AIMED = TextKey.of("jscore.physics_tool.nothing_aimed",
             "Aim at a moving structure");
+    private static final TextKey CLAIMED = TextKey.of("jscore.physics_tool.claimed",
+            "The land it stands on is claimed");
 
     /** The tool's modes, in the order the wheel goes through them. */
     public static final ItemMode GRAB_MODE = ItemMode.of("grab", GRAB);
@@ -157,6 +169,21 @@ public final class PhysicsTool {
     /** {@code player} lets go of what they held. */
     static @Nullable Grab letGo(final Player player) {
         return grabs(player).remove(player);
+    }
+
+    /**
+     * Why {@code player} may not move {@code structure}, aimed at at {@code at} in the world: a claim keeps what
+     * stands there from being moved, or another player of no team of theirs made it. None when they may, as anybody
+     * may one nobody made.
+     */
+    public static Optional<Text> refusal(final ServerPlayer player, final MovingStructure structure, final Vec3 at) {
+        final ServerLevel level = player.serverLevel();
+        final BlockPos there = BlockPos.containing(at);
+        if (!Protection.may(Actor.of(player), ProtectedAction.MOVE, level, there)) {
+            return Optional.of(CLAIMED.text());
+        }
+        return structure.maker().map(maker -> Ownership.of(maker).withAccess(Access.TEAM))
+                .filter(theirs -> !theirs.mayUse(player, level, there)).map(theirs -> theirs.denial(player.server));
     }
 
     private static Map<Player, Grab> grabs(final Player player) {

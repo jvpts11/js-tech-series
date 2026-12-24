@@ -19,9 +19,10 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import dev.jstech.core.client.weather.WeatherClient;
-import dev.jstech.core.sky.SkyMath;
 import dev.jstech.core.sky.SkySpec;
 import dev.jstech.core.weather.WeatherKind;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -84,10 +85,24 @@ final class SkyRenderer {
     /* How much of the suns', moons' and planets' light a whole veil of weather hides: a dimmed disc still shows. */
     private static final float LIGHTS_VEILED = 0.65F;
 
+    /* How many skies' stars are kept: one frame may lay a sky of space over a planet's, each with stars of its own. */
+    private static final int STARS_KEPT = 4;
+    /* The stars by what they are made from, a sky with none at all held as none; the longest undrawn go first. */
+    private static final Map<String, VertexBuffer> STARS = new LinkedHashMap<>(8, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(final Map.Entry<String, VertexBuffer> eldest) {
+            if (size() <= STARS_KEPT) {
+                return false;
+            }
+            if (eldest.getValue() != null) {
+                eldest.getValue().close();
+            }
+            return true;
+        }
+    };
+
     private static @Nullable VertexBuffer dome;
     private static @Nullable VertexBuffer dark;
-    private static @Nullable VertexBuffer stars;
-    private static @Nullable Object starsFor;
 
     private SkyRenderer() {
     }
@@ -264,16 +279,12 @@ final class SkyRenderer {
     /* The stars, built once for the sky's count and galaxy, drawn as bright as the night is. */
     private static void starField(final SkySpec sky, final PoseStack pose, final Matrix4f projection,
                                   final float brightness) {
-        final Object wanted = sky.stars().count() + "/" + sky.galaxy().map(g -> g.tilt() + "/" + g.centre())
+        final String wanted = sky.stars().count() + "/" + sky.galaxy().map(g -> g.tilt() + "/" + g.centre())
                 .orElse("none");
-        if (!wanted.equals(starsFor)) {
-            if (stars != null) {
-                stars.close();
-            }
-            stars = keep(starMesh(sky));
-            starsFor = wanted;
+        if (!STARS.containsKey(wanted)) {
+            STARS.put(wanted, keep(starMesh(sky)));
         }
-        final VertexBuffer kept = stars;
+        final VertexBuffer kept = STARS.get(wanted);
         if (kept == null) {
             return;
         }

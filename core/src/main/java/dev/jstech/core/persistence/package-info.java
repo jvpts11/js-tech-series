@@ -24,6 +24,11 @@
  * saves and settings files. The Core's own saved data are which data networks exist in each dimension
  * ({@link NetworkRegistry}) and which have cables passing through each chunk ({@link CoreChunkData}).
  *
+ * <p>A thing whose id names data kept in the world, as a disk's or a server's does, can be copied with its id by a
+ * creative player or a world editor, and two things then share what one owns. {@link IdentityLedger} is the world's
+ * book of where each identity is; a block entity that holds such things keeps its entries through {@link
+ * HeldIdentities}, which tells a copy apart and has it become a thing of its own ({@link IIdentified}).
+ *
  * <p>How to version what a mod saves, from zero, is in {@code core/docs/STATE_AND_SAVES.md}. Examples that compile are
  * the Core's tests of layouts ({@code tests/src/main/java/dev/jstech/tests/gametest/core/SaveLayoutGameTests.java}) and
  * J's Computers' awards kept for players who are away, a state with a step from before versions

@@ -29,14 +29,20 @@ import dev.jstech.core.config.ConfigScreenTexts;
 import dev.jstech.core.config.ConfigSide;
 import dev.jstech.core.config.ConfigSync;
 import dev.jstech.core.config.format.ConfigFormatException;
+import dev.jstech.core.config.format.ConfigFormats;
+import dev.jstech.core.config.format.IConfigComments;
+import dev.jstech.core.config.format.PlainValues;
 import dev.jstech.core.gui.layout.ConfigScreenLayout;
 import dev.jstech.core.gui.style.Style;
 import dev.jstech.core.gui.style.StylePiece;
 import dev.jstech.core.gui.style.StyleRole;
 import dev.jstech.core.gui.style.StyleSprite;
 import dev.jstech.core.text.GameText;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -107,6 +113,10 @@ public final class CoreConfigScreen extends Screen {
     private boolean rebuildDue = true;
     /* The drafts' revisions the rows were built from. */
     private long builtRevision = -1L;
+    /* Each draft's revision as it was last looked at, and the one that changed last. */
+    private final Map<ConfigDraft, Long> seenRevisions = new IdentityHashMap<>();
+    @Nullable
+    private ConfigDraft lastChanged;
     private int mouseX;
     private int mouseY;
 
@@ -310,7 +320,7 @@ public final class CoreConfigScreen extends Screen {
 
     /** Takes the open section's last change back, as Undo does. */
     public void undo() {
-        openDraftIfEditable().ifPresent(draft -> {
+        openDrafts().stream().filter(ConfigDraft::canUndo).findFirst().ifPresent(draft -> {
             draft.undo();
             rebuildDue = true;
         });
@@ -318,29 +328,39 @@ public final class CoreConfigScreen extends Screen {
 
     /** Takes it again, as Redo does. */
     public void redo() {
-        openDraftIfEditable().ifPresent(draft -> {
+        openDrafts().stream().filter(ConfigDraft::canRedo).findFirst().ifPresent(draft -> {
             draft.redo();
             rebuildDue = true;
         });
     }
 
-    /** Keeps every change and goes back, as Done does: in place, or sent to the server that keeps the file. */
+    /**
+     * Keeps every change and goes back, as Done does: in place, or sent to the server that keeps the file. When a
+     * change is too large to be sent, the screen stays, says so and still holds that file's changes.
+     */
     public void done() {
         if (!status.brokenRules().isEmpty()) {
             return;
         }
+        boolean allSent = true;
         for (final Map.Entry<ConfigFile, ConfigDraft> entry : model.drafts().entrySet()) {
             final ConfigDraft draft = entry.getValue();
             switch (ConfigScreenModel.access(entry.getKey())) {
                 case LOCAL -> draft.apply();
                 case REMOTE -> {
-                    if (draft.changeCount() > 0) {
-                        ConfigSync.sendEdits(entry.getKey(), draft.pendingPlain());
+                    if (draft.changeCount() > 0 && !ConfigSync.sendEdits(entry.getKey(), draft.pendingPlain())) {
+                        allSent = false;
+                    } else {
+                        draft.discard();
                     }
-                    draft.discard();
                 }
                 case READ_ONLY -> draft.discard();
             }
+        }
+        if (!allSent) {
+            status.say(GameText.resolve(ConfigSendTexts.TOO_LARGE), true);
+            rebuildDue = true;
+            return;
         }
         back();
     }
@@ -552,9 +572,22 @@ public final class CoreConfigScreen extends Screen {
                 .map(one -> one.others().get(section - one.sections().size()));
     }
 
-    private Optional<ConfigDraft> openDraftIfEditable() {
-        return openSection().filter(open -> ConfigScreenModel.editable(open.file()))
-                .map(open -> model.draft(open.file()));
+    /* Everything open: the section, or each file of the other mod open. */
+    private List<ConfigScreenModel.Section> openSections() {
+        return openOther().map(ConfigScreenModel.Other::sections)
+                .orElseGet(() -> openSection().map(List::of).orElse(List.of()));
+    }
+
+    /* The open files' drafts that can be changed here, the one changed last first: that is where undo looks. */
+    private List<ConfigDraft> openDrafts() {
+        final List<ConfigDraft> drafts = new ArrayList<>();
+        for (final ConfigScreenModel.Section entry : openSections()) {
+            if (ConfigScreenModel.editable(entry.file())) {
+                final ConfigDraft draft = model.draft(entry.file());
+                drafts.add(draft == lastChanged ? 0 : drafts.size(), draft);
+            }
+        }
+        return drafts;
     }
 
     private Optional<ConfigStatus.Line> banner() {
@@ -602,6 +635,10 @@ public final class CoreConfigScreen extends Screen {
         for (final ConfigDraft draft : model.drafts().values()) {
             revision += draft.revision();
             dragging |= draft.sliding();
+            final Long seen = seenRevisions.put(draft, draft.revision());
+            if (seen != null && seen != draft.revision()) {
+                lastChanged = draft;
+            }
         }
         if (revision != builtRevision && !dragging) {
             rebuildDue = true;
@@ -748,13 +785,12 @@ public final class CoreConfigScreen extends Screen {
             footerRight.get(i).setBounds(footer.right().get(i).x(), footer.buttonsY(), footer.right().get(i).width(),
                     ConfigScreenLayout.CONTROL_HEIGHT);
         }
-        final Optional<ConfigScreenModel.Section> open = openSection();
-        final boolean editable = open.map(entry -> ConfigScreenModel.editable(entry.file())).orElse(false);
-        final Optional<ConfigDraft> draft = openDraftIfEditable();
+        final List<ConfigDraft> drafts = openDrafts();
+        final boolean editable = !drafts.isEmpty();
         footerLeft.get(0).setEnabled(editable && query.isEmpty());
-        footerLeft.get(1).setEnabled(draft.map(ConfigDraft::canUndo).orElse(false));
-        footerLeft.get(2).setEnabled(draft.map(ConfigDraft::canRedo).orElse(false));
-        footerRight.get(0).setEnabled(open.isPresent());
+        footerLeft.get(1).setEnabled(drafts.stream().anyMatch(ConfigDraft::canUndo));
+        footerLeft.get(2).setEnabled(drafts.stream().anyMatch(ConfigDraft::canRedo));
+        footerRight.get(0).setEnabled(openSection().isPresent());
         footerRight.get(1).setEnabled(editable);
         footerRight.get(2).setEnabled(status.brokenRules().isEmpty());
         presets.setEnabled(editable);
@@ -890,9 +926,7 @@ public final class CoreConfigScreen extends Screen {
     }
 
     private void sectionDefaults() {
-        final List<ConfigScreenModel.Section> open = openOther().map(ConfigScreenModel.Other::sections)
-                .orElseGet(() -> openSection().map(List::of).orElse(List.of()));
-        for (final ConfigScreenModel.Section entry : open) {
+        for (final ConfigScreenModel.Section entry : openSections()) {
             if (ConfigScreenModel.editable(entry.file()) && query.isEmpty()) {
                 final List<ConfigKey<?>> keys = new ArrayList<>();
                 entry.groups().forEach(group -> keys.addAll(group.keys()));
@@ -902,10 +936,10 @@ public final class CoreConfigScreen extends Screen {
         }
     }
 
+    /* A preset is one file's: of a mod with several, the one changed last, or its first; its title says which. */
     private void openPresets() {
-        openSection().filter(open -> ConfigScreenModel.editable(open.file())).ifPresent(open -> {
-            final ConfigDraft draft = model.draft(open.file());
-            show(new ConfigPresetsPopup(open.file(), draft::toPlain, (title, values) -> {
+        openDrafts().stream().findFirst().ifPresent(draft -> {
+            show(new ConfigPresetsPopup(draft.file(), draft::toPlain, (title, values) -> {
                 final int taken = draft.takePlain(values);
                 status.say(GameText.resolve(ConfigScreenTexts.PRESET_TAKEN.with(title, taken)), false);
                 rebuildDue = true;
@@ -913,27 +947,58 @@ public final class CoreConfigScreen extends Screen {
         });
     }
 
+    /* The open file's settings as text; the several files of another mod go into one, each under its name. */
     private void openExport() {
-        openSection().ifPresent(open -> show(ConfigTextPopup.export(ConfigPresets.export(open.file(),
-                model.draft(open.file()).toPlain()))));
+        final List<ConfigScreenModel.Section> open = openSections();
+        if (open.size() == 1) {
+            final ConfigFile file = open.get(0).file();
+            show(ConfigTextPopup.export(ConfigPresets.export(file, model.draft(file).toPlain())));
+        } else if (!open.isEmpty()) {
+            final Map<String, Object> files = new LinkedHashMap<>();
+            for (final ConfigScreenModel.Section entry : open) {
+                files.put(entry.file().name(), model.draft(entry.file()).toPlain());
+            }
+            show(ConfigTextPopup.export(new String(ConfigFormats.TOML.write(files, IConfigComments.NONE),
+                    StandardCharsets.UTF_8)));
+        }
     }
 
     private void openImport() {
-        openSection().filter(open -> ConfigScreenModel.editable(open.file())).ifPresent(open -> {
-            final ConfigDraft draft = model.draft(open.file());
-            show(ConfigTextPopup.importing(text -> {
-                final Map<String, Object> values;
-                try {
-                    values = ConfigPresets.importText(open.file(), text);
-                } catch (final ConfigFormatException unreadable) {
-                    throw new IllegalArgumentException(unreadable.getMessage(), unreadable);
+        final List<ConfigFile> open = openSections().stream().map(ConfigScreenModel.Section::file)
+                .filter(ConfigScreenModel::editable).toList();
+        if (open.isEmpty()) {
+            return;
+        }
+        show(ConfigTextPopup.importing(text -> {
+            final Map<String, Object> values;
+            try {
+                values = ConfigPresets.importText(open.get(0), text);
+            } catch (final ConfigFormatException unreadable) {
+                throw new IllegalArgumentException(unreadable.getMessage(), unreadable);
+            }
+            final String said = GameText.resolve(ConfigScreenTexts.IMPORTED.with(take(open, values)));
+            status.say(said, false);
+            rebuildDue = true;
+            return said;
+        }));
+    }
+
+    /*
+     * Takes the settings a text holds into the drafts of {@code files}: several files' are each under its name, as
+     * exporting them together writes them; a text that names none of them is the first's. Answers how many it took.
+     */
+    private int take(final List<ConfigFile> files, final Map<String, Object> values) {
+        int taken = 0;
+        boolean named = false;
+        if (files.size() > 1) {
+            for (final ConfigFile file : files) {
+                if (values.get(file.name()) instanceof Map<?, ?> own) {
+                    named = true;
+                    taken += model.draft(file).takePlain(PlainValues.map(own));
                 }
-                final String said = GameText.resolve(ConfigScreenTexts.IMPORTED.with(draft.takePlain(values)));
-                status.say(said, false);
-                rebuildDue = true;
-                return said;
-            }));
-        });
+            }
+        }
+        return named ? taken : model.draft(files.get(0)).takePlain(values);
     }
 
     private boolean clickTabs(final double mx, final double my) {

@@ -523,6 +523,7 @@ public final class ClientMovingStructures implements StructureClientHooks.IHooks
             }
         }
         StructureHandOffs.clear();
+        DeckWalk.forget();
         footed = false;
     }
 }

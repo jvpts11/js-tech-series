@@ -16,6 +16,8 @@ public final class SignalView {
     private static volatile SignalReading latest = SignalReading.nothing();
     private static volatile SignalReading held = SignalReading.nothing();
     private static volatile boolean holding;
+    /* Whether the server has said anything in this world. */
+    private static volatile boolean heard;
 
     private SignalView() {
     }
@@ -23,13 +25,23 @@ public final class SignalView {
     /** Takes in what the server read. */
     public static void accept(final SignalReading reading) {
         latest = reading;
+        heard = true;
+    }
+
+    /** The player left the world: what was read in it, held or not, is nothing in the next. */
+    public static void forget() {
+        latest = SignalReading.nothing();
+        held = latest;
+        holding = false;
+        heard = false;
     }
 
     /** What to show: the reading HOLD kept while it is pressed, the latest otherwise. */
     public static SignalReading shown(final boolean hold) {
         if (hold && !holding) {
+            // A probe come into a world with HOLD pressed keeps the first reading it is told there.
             held = latest;
-            holding = true;
+            holding = heard;
         } else if (!hold) {
             holding = false;
         }

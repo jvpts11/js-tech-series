@@ -54,6 +54,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.CommonHooks;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -280,8 +281,25 @@ public final class CableBlock extends Block implements EntityBlock, SimpleWaterl
         if (there.isAir() || there.getBlock() instanceof CableBlock) {
             return InteractionResult.PASS;
         }
-        return there.useWithoutItem(level, player,
-                new BlockHitResult(eye.add(look.scale(leaves)), out.getOpposite(), beyond, false));
+        final BlockHitResult through = new BlockHitResult(eye.add(look.scale(leaves)), out.getOpposite(), beyond,
+                false);
+        if (!mayUse(level, player, through)) {
+            return InteractionResult.PASS;
+        }
+        return there.useWithoutItem(level, player, through);
+    }
+
+    /*
+     * Whether {@code player} may click the block behind the cable as if they had clicked it: the game asked only of
+     * the cable, which may be theirs while the machine behind it lies in another's claim.
+     */
+    private static boolean mayUse(final Level level, final Player player, final BlockHitResult hit) {
+        if (level.isClientSide()) {
+            return true;
+        }
+        return level.mayInteract(player, hit.getBlockPos())
+                && !CommonHooks.onRightClickBlock(player, InteractionHand.MAIN_HAND, hit.getBlockPos(), hit)
+                        .isCanceled();
     }
 
     /* A torch, a lever, a button or a plate on the cable has no collision, as the game's own has none. */

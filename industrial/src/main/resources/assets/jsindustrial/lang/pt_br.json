@@ -72,7 +72,7 @@
   "jsindustrial.guide.coal_generator.use3": "Um carvão guarda 400 kJ: 80 segundos nos 5 kW cheios, mais quando as máquinas puxam menos.",
   "jsindustrial.guide.coal_generator.use4": "Ele queima só o que é puxado: sem nada puxando, descansa e guarda o combustível.",
   "jsindustrial.guide.coal_generator.what": "Um bloco que queima combustível para fazer energia: até 5 kW, tanto quanto as máquinas ligadas a ele puxam.",
-  "jsindustrial.guide.compressor.fix1": "Sem energia: o gerador precisa de carvão e tem de encostar no Compressor.",
+  "jsindustrial.guide.compressor.fix1": "Sem energia: o gerador precisa de carvão e tem que encostar no Compressor.",
   "jsindustrial.guide.compressor.fix2": "Um gerador faz 5 kW e o Compressor puxa 3 kW: duas máquinas num gerador revezam. Acrescente um segundo gerador.",
   "jsindustrial.guide.compressor.fix3": "A caixa da direita está cheia. Tire as chapas.",
   "jsindustrial.guide.compressor.fix4": "Só lingotes de ferro e de cobre viram chapas.",

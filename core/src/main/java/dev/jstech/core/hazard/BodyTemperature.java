@@ -207,6 +207,10 @@ public final class BodyTemperature {
             if (warmth(body).coreKelvin() != BodyHeat.NORMAL) {
                 setCore(body, BodyHeat.NORMAL);
             }
+            if (body instanceof ServerPlayer server && TOLD.containsKey(server)) {
+                // Their game would show the last cold or heat it was told of for as long as they stay so.
+                tell(server, BodyTemperaturePayload.NORMAL);
+            }
             return;
         }
         final BodyWarmth was = warmth(body);

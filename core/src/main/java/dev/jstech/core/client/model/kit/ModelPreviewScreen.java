@@ -598,6 +598,8 @@ public final class ModelPreviewScreen extends Screen {
             this.paused = !this.paused;
             controller.speed(this.paused ? 0 : SPEEDS[this.speedIndex], now());
         } else {
+            // The pause was the other animation's: this one plays from the press.
+            this.paused = false;
             play(pressed, true);
         }
         labelButtons();

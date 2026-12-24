@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.bigblock;
 
+import dev.jstech.core.blockentity.SyncedBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
@@ -164,7 +166,14 @@ public abstract class AbstractBigBlock extends HorizontalDirectionalBlock implem
                             final BlockState newState, final boolean movedByPiston) {
         // Lifted whole, as a moving structure takes its blocks, the big block is moved, not broken.
         if (!state.is(newState.getBlock()) && !movedByPiston && level instanceof ServerLevel serverLevel) {
-            if (!settled.remove(pos)) {
+            /*
+             * One taken away whole, as a wrench takes a machine, went into the item it is carried as; one whose block
+             * entity went before it was lifted by a mod that carries blocks, which has all of it.
+             */
+            final BlockEntity there = level.getBlockEntity(pos);
+            final boolean whole = there == null
+                    || there instanceof SyncedBlockEntity taken && taken.fields().goesWhole();
+            if (!settled.remove(pos) && !whole) {
                 dropContents(serverLevel, pos);
             }
             onOriginBroken(serverLevel, pos);

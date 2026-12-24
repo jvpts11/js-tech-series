@@ -108,7 +108,8 @@ final class SceneLevelPainter implements SceneRenderer.IScenePainter, AutoClosea
 
     /*
      * The models of the blocks {@code placed}, in each of the kinds of layer {@code which} takes, shaded by the blocks
-     * round them: into the buffer {@code into} gives for each kind. The blocks with a layer it left out.
+     * round them: into the buffer {@code into} gives for each kind. The blocks with a layer it left out. A block whose
+     * model fails is left out with a line in the log.
      */
     private List<Map.Entry<BlockPos, BlockState>> blocks(final Collection<Map.Entry<BlockPos, BlockState>> placed,
                                                          final PoseStack pose,
@@ -123,21 +124,27 @@ final class SceneLevelPainter implements SceneRenderer.IScenePainter, AutoClosea
             if (state.getRenderShape() != RenderShape.MODEL) {
                 continue;
             }
-            final BakedModel model = dispatcher.getBlockModel(state);
-            final BlockEntity entity = this.level.getBlockEntity(pos);
-            final ModelData data = model.getModelData(this.level, pos, state,
-                    entity == null ? ModelData.EMPTY : entity.getModelData());
-            pose.pushPose();
-            pose.translate(pos.getX(), pos.getY(), pos.getZ());
-            random.setSeed(SEED);
             boolean skipped = false;
-            for (final RenderType type : model.getRenderTypes(state, random, data)) {
-                if (!which.test(type)) {
-                    skipped = true;
-                    continue;
-                }
+            pose.pushPose();
+            try {
+                final BakedModel model = dispatcher.getBlockModel(state);
+                final BlockEntity entity = this.level.getBlockEntity(pos);
+                final ModelData data = model.getModelData(this.level, pos, state,
+                        entity == null ? ModelData.EMPTY : entity.getModelData());
+                pose.translate(pos.getX(), pos.getY(), pos.getZ());
                 random.setSeed(SEED);
-                dispatcher.renderBatched(state, pos, this.level, pose, into.apply(type), true, random, data, type);
+                for (final RenderType type : model.getRenderTypes(state, random, data)) {
+                    if (!which.test(type)) {
+                        skipped = true;
+                        continue;
+                    }
+                    random.setSeed(SEED);
+                    dispatcher.renderBatched(state, pos, this.level, pose, into.apply(type), true, random, data, type);
+                }
+            } catch (final RuntimeException e) {
+                // Drawn on the game's own thread: one model that fails costs its block's picture, never the game.
+                skipped = false;
+                LOGGER.warn("A manual's scene could not draw {}", state, e);
             }
             pose.popPose();
             if (skipped) {

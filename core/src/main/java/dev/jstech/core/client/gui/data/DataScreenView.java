@@ -88,6 +88,8 @@ public final class DataScreenView {
     private int top;
 
     private static final Logger LOGGER = CoreLogs.INTERFACE.logger();
+    /* Where a hidden component is put: past the edge of any window. */
+    private static final int AWAY = -10_000;
 
     DataScreenView(final ResourceLocation file, final ScreenWiring<?> wiring,
                    @Nullable final AbstractContainerMenu menu, final Supplier<Component> title) {
@@ -460,7 +462,19 @@ public final class DataScreenView {
         for (final BuiltNode child : node.children()) {
             if (next < placedChildren.size() && placedChildren.get(next).box() == child.box()) {
                 place(child, placedChildren.get(next++), left, top);
+            } else {
+                child.forEach(DataScreenView::placeAway);
             }
+        }
+    }
+
+    /*
+     * Puts what a hidden component moves off the window: the game draws a menu's slot, and takes a click on it,
+     * wherever it stands, so one left where it was would still be there without its frame.
+     */
+    private static void placeAway(final BuiltNode node) {
+        if (node.placed() != null) {
+            node.placed().accept(new Placed(node.box(), AWAY, AWAY, 0, 0, List.of(), false));
         }
     }
 

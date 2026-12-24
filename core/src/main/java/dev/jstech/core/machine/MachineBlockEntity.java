@@ -21,6 +21,7 @@ import dev.jstech.core.blockentity.PartField;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.client.audio.SoundDirector;
+import dev.jstech.core.connect.Neighbours;
 import dev.jstech.core.energy.EnergyFaults;
 import dev.jstech.core.energy.EnergyProtection;
 import dev.jstech.core.energy.EnergyStore;
@@ -237,6 +238,10 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
             sidesField[0].changed();
             if (this.level != null) {
                 this.level.invalidateCapabilities(this.worldPosition);
+                if (!this.level.isClientSide()) {
+                    // A cable plugged into a face closed now lets go of it, and one beside a face opened takes it.
+                    Neighbours.portsChanged(this.level, this.worldPosition);
+                }
             }
         });
         sidesField[0] = fields().part("Sides", this.sides).save().toClient();
@@ -475,9 +480,15 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
         return portGroup(part) < 0 || !portMeets(part, side) ? null : HeatPorts.port(this, null);
     }
 
-    /** A redstone port of its structure that reads heard {@code signal}; it answers the strongest it hears. */
+    /**
+     * A redstone port of its structure that reads heard {@code signal}; it answers the strongest it hears. A place
+     * its structure does not hold is not heard: a port copied elsewhere still names it as its terminal.
+     */
     @Override
     public void heard(final BlockPos port, final int signal) {
+        if (signal > 0 && !holdsPlace(port)) {
+            return;
+        }
         final Integer before = signal > 0 ? portSignals.put(port.immutable(), signal) : portSignals.remove(port);
         if ((before == null ? 0 : before) != signal && level instanceof ServerLevel server) {
             readSignal(server);

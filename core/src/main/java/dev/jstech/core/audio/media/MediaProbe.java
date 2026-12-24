@@ -10,7 +10,9 @@ package dev.jstech.core.audio.media;
 import dev.jstech.core.util.Sizes;
 import dev.jstech.core.video.VideoFile;
 import dev.jstech.core.video.VideoIndex;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -47,8 +49,23 @@ public final class MediaProbe {
     private static final int VORBIS_SIGNATURE = 7;
     /* The identification packet is read up to its nominal bit rate, which ends at byte 24. */
     private static final int VORBIS_ID_LENGTH = 24;
+    /*
+     * How much of an Ogg file is read first at a glance, how much more each time that was too little, and how much of
+     * its end, which always holds the whole of its last page: one is 65307 bytes at most.
+     */
+    private static final int OGG_START = 1 << 16;
+    private static final int OGG_START_GROWS = 4;
+    private static final int OGG_END = 1 << 17;
     private static final int WAV_PCM = 1;
     private static final int WAV_EXTENSIBLE = 0xFFFE;
+    private static final int WAV_HEADER = 12;
+    private static final int WAV_CHUNK_HEAD = 8;
+    private static final byte[] WAV_SAMPLES = {'d', 'a', 't', 'a'};
+    /* The chunks a glance keeps are small ones, and few: anything past either says nothing a player reads. */
+    private static final long MOST_WAV_CHUNK = 1L << 20;
+    private static final int MOST_WAV_CHUNKS = 256;
+    /* Said for the samples of a file read whole, whose own chunk says how many they are. */
+    private static final long NOT_LEFT_OUT = -1L;
     private static final int YEAR_DIGITS = 4;
 
     private MediaProbe() {
@@ -64,7 +81,7 @@ public final class MediaProbe {
         try {
             return switch (format.toLowerCase(Locale.ROOT)) {
                 case "ogg" -> ogg(content);
-                case "wav" -> wav(content);
+                case "wav" -> wav(content, NOT_LEFT_OUT);
                 case "png" -> pngSize(content).map(size -> MediaInfo.STILL)
                         .orElseThrow(() -> new IOException("not a PNG picture"));
                 case VideoIndex.FORMAT -> video(VideoFile.read(content), content.length);
@@ -88,6 +105,29 @@ public final class MediaProbe {
         }
         try (VideoFile video = VideoFile.open(file)) {
             return video(video.index(), Files.size(file));
+        }
+    }
+
+    /**
+     * What the recording in the file {@code file} is, read only where the file says it: at its start, at its end and
+     * at the head of each of its parts. It is for a file already checked whole once, which a server ticking has no
+     * time to read whole again; one that hides what it is past where this looks is read whole all the same.
+     *
+     * @throws IOException when it is not a file of that kind this can read
+     */
+    static MediaInfo glance(final String format, final Path file) throws IOException {
+        final String kind = format.toLowerCase(Locale.ROOT);
+        if (!"ogg".equals(kind) && !"wav".equals(kind) && !"png".equals(kind)) {
+            return probe(format, file);
+        }
+        try (RandomAccessFile in = new RandomAccessFile(file.toFile(), "r")) {
+            return switch (kind) {
+                case "ogg" -> oggEnds(in);
+                case "wav" -> wavHeads(in);
+                default -> probe(kind, bytesAt(in, 0L, PNG_HEAD));
+            };
+        } catch (final IndexOutOfBoundsException | IllegalArgumentException malformed) {
+            throw new IOException("a recording that claims more than the file holds", malformed);
         }
     }
 
@@ -130,9 +170,71 @@ public final class MediaProbe {
     public record PictureSize(int width, int height) {
     }
 
+    /* The bytes of a file from {@code at}: {@code length} of them, or as many as it has left. */
+    private static byte[] bytesAt(final RandomAccessFile in, final long at, final int length) throws IOException {
+        final byte[] bytes = new byte[(int) Math.max(0L, Math.min(length, in.length() - at))];
+        in.seek(at);
+        in.readFully(bytes);
+        return bytes;
+    }
+
+    /*
+     * An Ogg Vorbis file by its first two packets and its last page. A cover among its tags can make the second packet
+     * a large one, so more of the start is read until both are whole.
+     */
+    private static MediaInfo oggEnds(final RandomAccessFile in) throws IOException {
+        final long length = in.length();
+        for (long start = OGG_START; start < length && start < Integer.MAX_VALUE; start *= OGG_START_GROWS) {
+            final byte[] head = bytesAt(in, 0L, (int) start);
+            final OggPages.Result first = OggPages.readStart(head, 2);
+            if (first == null) {
+                continue;
+            }
+            final long lastGranule = OggPages.lastGranule(bytesAt(in, Math.max(0L, length - OGG_END), OGG_END),
+                    OggPages.serial(head));
+            if (lastGranule < 0) {
+                break;
+            }
+            return ogg(new OggPages.Result(first.packets(), lastGranule), length);
+        }
+        return ogg(bytesAt(in, 0L, (int) Math.min(Integer.MAX_VALUE, length)));
+    }
+
+    /* A WAV file by the heads of its chunks, whose samples only say how long it runs by how many they are. */
+    private static MediaInfo wavHeads(final RandomAccessFile in) throws IOException {
+        final long length = in.length();
+        final ByteArrayOutputStream kept = new ByteArrayOutputStream();
+        kept.writeBytes(bytesAt(in, 0L, WAV_HEADER));
+        long samples = NOT_LEFT_OUT;
+        long at = WAV_HEADER;
+        for (int chunks = 0; at + WAV_CHUNK_HEAD <= length; chunks++) {
+            if (chunks == MOST_WAV_CHUNKS) {
+                return wav(bytesAt(in, 0L, (int) Math.min(Integer.MAX_VALUE, length)), NOT_LEFT_OUT);
+            }
+            final byte[] name = bytesAt(in, at, WAV_CHUNK_HEAD);
+            final long size = OggPages.le32(name, 4);
+            final long held = Math.min(size, length - at - WAV_CHUNK_HEAD);
+            if (OggPages.startsWith(name, 0, WAV_SAMPLES)) {
+                samples = held;
+            } else if (held <= MOST_WAV_CHUNK) {
+                kept.writeBytes(name);
+                kept.writeBytes(bytesAt(in, at + WAV_CHUNK_HEAD, (int) held));
+                if ((held & 1L) == 1L) {
+                    kept.write(0);
+                }
+            }
+            at += WAV_CHUNK_HEAD + size + (size & 1L);
+        }
+        return wav(kept.toByteArray(), samples);
+    }
+
     /* Ogg Vorbis: the identification and comment packets of the first stream, and the end of its last page. */
     private static MediaInfo ogg(final byte[] content) throws IOException {
-        final OggPages.Result pages = OggPages.read(content, 2, true, content.length);
+        return ogg(OggPages.read(content, 2, true, content.length), content.length);
+    }
+
+    /* The same, from the pages read of a file of {@code bytes}. */
+    private static MediaInfo ogg(final OggPages.Result pages, final long bytes) throws IOException {
         if (pages.packets().size() < 2) {
             throw new IOException("not an Ogg Vorbis recording");
         }
@@ -154,7 +256,7 @@ public final class MediaProbe {
         // In two parts, so a granule from a broken or forged file cannot overflow into a wrong length.
         final long millis = lastGranule <= 0 ? 0L
                 : Sizes.plus(Sizes.times(lastGranule / rate, 1000L), lastGranule % rate * 1000L / rate);
-        final int kbps = nominal > 0 ? nominal / 1000 : kbpsOf(content.length, millis);
+        final int kbps = nominal > 0 ? nominal / 1000 : kbpsOf(bytes, millis);
         return new MediaInfo(millis, rate, channels, kbps, tags);
     }
 
@@ -198,18 +300,21 @@ public final class MediaProbe {
                 trackOf(found.getOrDefault("TRACKNUMBER", "")));
     }
 
-    /* WAV: the format chunk, the size of the data chunk, and an INFO list when there is one. */
-    private static MediaInfo wav(final byte[] content) throws IOException {
-        if (content.length < 12 || !OggPages.startsWith(content, 0, new byte[] {'R', 'I', 'F', 'F'})
+    /*
+     * WAV: the format chunk, the size of the data chunk, and an INFO list when there is one. {@code samples} is how
+     * many bytes of samples the file holds when {@code content} was read without them.
+     */
+    private static MediaInfo wav(final byte[] content, final long samples) throws IOException {
+        if (content.length < WAV_HEADER || !OggPages.startsWith(content, 0, new byte[] {'R', 'I', 'F', 'F'})
                 || !OggPages.startsWith(content, 8, new byte[] {'W', 'A', 'V', 'E'})) {
             throw new IOException("not a WAV file");
         }
-        int at = 12;
+        int at = WAV_HEADER;
         int channels = 0;
         int rate = 0;
         int byteRate = 0;
         int blockAlign = 0;
-        long dataBytes = -1L;
+        long dataBytes = samples;
         MediaTags tags = MediaTags.EMPTY;
         while (at + 8 <= content.length) {
             final String id = new String(content, at, 4, StandardCharsets.US_ASCII);

@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.ApiStatus;
@@ -41,6 +42,11 @@ public final class StudioHeatMap {
     @ApiStatus.Internal
     public static void listen() {
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, StudioHeatMap::onRender);
+        // The places are the world's the player leaves: another's dimensions go by the same ids.
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> {
+            places = List.of();
+            on = false;
+        });
     }
 
     /** Shows {@code measured} from now on, each place with how dear it is of the dearest, from 0 to 1. */

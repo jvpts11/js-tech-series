@@ -22,10 +22,13 @@ import dev.jstech.core.text.TextKey;
 import dev.jstech.industrial.IndustrialModule;
 import dev.jstech.industrial.JsIndustrial;
 import java.util.List;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The Industrial Controller Computers, one in each case J's Computers ships: the Vintage, the Legacy and the
@@ -50,6 +53,11 @@ public final class IndustrialControllers {
     /** The machine every Industrial Controller Computer is, and that only the Fieldbus Cards are made for. */
     public static final HostScope MACHINE = new HostScope("jsindustrial:industrial_controller",
             AN_INDUSTRIAL_CONTROLLER, INDUSTRIAL_CONTROLLER_ONLY);
+    /* The block entity every controller was saved with up to 0.6.9a. */
+    private static final String OLD_ENTITY = "industrial_controller_computer";
+    /* The one every small computer another mod brings to J's Computers is saved with. */
+    private static final ResourceLocation SHARED_ENTITY = ResourceLocation.fromNamespaceAndPath("jsc",
+            "small_computer");
     /* Its cases, in this mod's own files, one for each case J's Computers ships. */
     private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(JsIndustrial.MODID,
             "industrial_controller_computer");
@@ -101,6 +109,7 @@ public final class IndustrialControllers {
         FieldbusCards.declare();
         IndustrialControlCable.declare();
         ControllerTables.declare();
+        keepOldEntities(modEventBus);
         modEventBus.addListener(ComputersRegisterEvent.class, IndustrialControllers::register);
         modEventBus.addListener(RegisterOperationTypesEvent.class, ControllerOperations::register);
         modEventBus.addListener(RegisterPayloadHandlersEvent.class, MachineMonitorPayloads::register);
@@ -114,6 +123,18 @@ public final class IndustrialControllers {
         for (final BlockEntry<? extends Block> controller : ALL) {
             event.ownComputer(controller.get());
         }
+    }
+
+    /*
+     * Up to 0.6.9a the controllers had a block entity of their own, and every one placed in a world is saved under its
+     * name. They share J's Computers' now, which reads the same tags: by the old name the new one is found, or each
+     * would load empty, its parts, disks and system gone.
+     */
+    private static void keepOldEntities(final IEventBus modEventBus) {
+        final DeferredRegister<BlockEntityType<?>> former = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE,
+                JsIndustrial.MODID);
+        former.addAlias(ResourceLocation.fromNamespaceAndPath(JsIndustrial.MODID, OLD_ENTITY), SHARED_ENTITY);
+        former.register(modEventBus);
     }
 
     /* A controller of {@code era} in the case of {@code style}. */

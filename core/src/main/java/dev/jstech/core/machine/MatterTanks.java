@@ -82,6 +82,26 @@ public final class MatterTanks {
         this.outputs.values().forEach(tanks -> tanks.forEach(tank -> tank.room(room)));
     }
 
+    /**
+     * Leaves each material its input tanks hold in one of them alone, as one saved before that was so may not: what
+     * the first has no room for is let go, or the tank would never be free for the machine's other material.
+     */
+    void untangle() {
+        for (final List<MatterTank> tanks : this.inputs.values()) {
+            for (int i = 1; i < tanks.size(); i++) {
+                final MatterStack held = tanks.get(i).held().orElse(null);
+                for (int before = 0; held != null && before < i; before++) {
+                    if (tanks.get(before).held().filter(there -> there.material().equals(held.material()))
+                            .isPresent()) {
+                        tanks.get(before).insert(held, false);
+                        tanks.get(i).set(null);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
     private static MatterTank tank(final BlockEntityFields fields, final String key, final MatterSpec spec) {
         final PartField[] declared = new PartField[1];
         final MatterTank tank = new MatterTank(spec.state(), spec.volume(), spec.pressure(),
@@ -186,14 +206,20 @@ public final class MatterTanks {
 
         @Override
         public long insert(final MatterStack stack, final boolean simulate) {
-            long left = stack.amount();
+            // A material one tank holds goes in that one alone: spread over the others, it would leave a second none.
             for (final MatterTank tank : inputs(this.state)) {
-                if (left <= 0) {
-                    break;
+                if (tank.held().filter(held -> held.material().equals(stack.material())).isPresent()) {
+                    return tank.insert(stack, simulate);
                 }
-                left -= tank.insert(stack.withAmount(left), simulate);
             }
-            return stack.amount() - left;
+            // One none of them holds yet goes in the first that takes it, and what that has no room for in no other.
+            for (final MatterTank tank : inputs(this.state)) {
+                final long put = tank.insert(stack, simulate);
+                if (put > 0L) {
+                    return put;
+                }
+            }
+            return 0L;
         }
 
         @Override

@@ -48,6 +48,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -81,6 +82,8 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
 
     /* Its builds, its first and each it may also stand as, and the one it stands formed as, or its first. */
     private final List<IStructureShape> shapes = new ArrayList<>();
+    /* What gives its one build as it is now, for a shape that may change while it stands, a file's; null otherwise. */
+    private @Nullable Supplier<IStructureShape> inForce;
     private int build;
     private ToIntFunction<ShapeMatch.Formed> parallelBy = formed -> 1;
     private boolean merges;
@@ -144,6 +147,10 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
     public static final TextKey PART_UNIT = TextKey.of("jscore.multiblock.part.unit", "a unit");
     /** How often a formed structure is looked at again besides, in ticks, should a change have gone unheard. */
     public static final int RECHECK_EVERY = 1_200;
+    private static final TextKey ANOTHER_MACHINES = TextKey.of("jscore.multiblock.another_machines",
+            "%s at %s, %s, %s from the terminal is another machine's");
+    /* What goes at a place, in a failure, when its block fits and is an entry of another machine that stands. */
+    private static final String ANOTHERS = "another's";
     /* How long after a change it is checked, so a player building it is not checked each block they place. */
     private static final int SETTLE = 5;
     /* How long it waits for the chunks it reaches to load before it looks again. */
@@ -169,6 +176,16 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
     /** A terminal of {@code shape}, running one recipe at a time when formed. */
     public static MachineStructure of(final IStructureShape shape) {
         return new MachineStructure(shape);
+    }
+
+    /*
+     * A terminal of the shape {@code shape} gives each time it is checked or asked for: a machine file's, which its
+     * data pack may give another shape while its terminals stand.
+     */
+    static MachineStructure reading(final Supplier<IStructureShape> shape) {
+        final MachineStructure structure = new MachineStructure(shape.get());
+        structure.inForce = shape;
+        return structure;
     }
 
     /**
@@ -295,7 +312,8 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
 
     /** Its shape: the build it stands formed as ({@link #or}), or its first while it stands as none. */
     public IStructureShape shape() {
-        return this.shapes.get(Math.clamp(this.build, 0, this.shapes.size() - 1));
+        final List<IStructureShape> builds = builds();
+        return builds.get(Math.clamp(this.build, 0, builds.size() - 1));
     }
 
     /** Whether its structure stands whole: as last checked, or as saved until it is checked after loading. */
@@ -463,7 +481,7 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
         this.dirty = false;
         this.notBefore = now + SETTLE;
         this.recheckAt = now + RECHECK_EVERY;
-        apply(level, pos, forming(level, check(level, pos)));
+        apply(level, pos, forming(level, pos, check(level, pos)));
     }
 
     /*
@@ -472,8 +490,8 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
      */
     void broken(final ServerLevel level) {
         final boolean wasFormed = this.formed;
-        if (wasFormed) {
-            MultiblockPorts.release(level, this.places);
+        if (wasFormed && this.machine != null) {
+            MultiblockPorts.release(level, this.machine.getBlockPos(), this.places);
         }
         if (!this.merged.isEmpty()) {
             FormedParts.restore(level, this.merged);
@@ -549,6 +567,10 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
             lines.add(NO_PATTERN.with(wrong.found()));
             return;
         }
+        if (wrong.wanted().equals(ANOTHERS)) {
+            lines.add(ANOTHER_MACHINES.with(blockName(wrong.found()), wrong.relX(), wrong.relY(), wrong.relZ()));
+            return;
+        }
         lines.add(switch (wrong.wrong()) {
             case BLOCK -> NEEDS_BLOCK.with(wanted(wrong.wanted()), wrong.relX(), wrong.relY(), wrong.relZ(),
                     blockName(wrong.found()));
@@ -565,8 +587,9 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
     private ShapeMatch check(final ServerLevel level, final BlockPos pos) {
         final long terminal = PatternMatcher.encodePosition(pos.getX(), pos.getY(), pos.getZ());
         ShapeMatch first = null;
-        for (int each = 0; each < this.shapes.size(); each++) {
-            final ShapeMatch result = this.shapes.get(each).check(MultiblockPatterns.provider(level), terminal);
+        final List<IStructureShape> builds = builds();
+        for (int each = 0; each < builds.size(); each++) {
+            final ShapeMatch result = builds.get(each).check(MultiblockPatterns.provider(level), terminal);
             if (result instanceof ShapeMatch.Formed) {
                 this.build = each;
                 return result;
@@ -579,23 +602,41 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
         return first;
     }
 
-    /* {@code result}, unless it is a shape found whole that is not formed yet and what it asks to form fails. */
-    private ShapeMatch forming(final ServerLevel level, final ShapeMatch result) {
+    /*
+     * {@code result}, unless it is a shape found whole that is not formed yet and what it asks to form fails, or an
+     * entry in it is another machine's, which cannot serve two. Two that already stood sharing one go on standing.
+     */
+    private ShapeMatch forming(final ServerLevel level, final BlockPos pos, final ShapeMatch result) {
         if (this.formed || !(result instanceof ShapeMatch.Formed found)) {
             return result;
         }
         final Optional<ShapeMatch.Failure> wrong = this.formsOnly.apply(level, found);
-        return wrong.isPresent() ? wrong.get() : result;
+        if (wrong.isPresent()) {
+            return wrong.get();
+        }
+        final Optional<BlockPos> taken = MultiblockPorts.takenByAnother(level, pos, found);
+        if (taken.isEmpty()) {
+            return result;
+        }
+        final BlockPos at = taken.get();
+        return new ShapeMatch.Failure(ShapeMatch.Wrong.BLOCK, PatternMatcher.encodePosition(at.getX(), at.getY(),
+                at.getZ()), at.getX() - pos.getX(), at.getY() - pos.getY(), at.getZ() - pos.getZ(), ANOTHERS,
+                BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock()).toString());
+    }
+
+    /* Its builds as they are now, its first and each it may also stand as. */
+    private List<IStructureShape> builds() {
+        return this.inForce == null ? this.shapes : List.of(this.inForce.get());
     }
 
     /* The farthest from its terminal any of its builds reads the world, along any axis. */
     private int reach() {
-        return this.shapes.stream().mapToInt(IStructureShape::reach).max().orElse(0);
+        return builds().stream().mapToInt(IStructureShape::reach).max().orElse(0);
     }
 
     /* The farthest from its terminal across the ground any of its builds reads the world. */
     private int reachAcross() {
-        return this.shapes.stream().mapToInt(IStructureShape::reachAcross).max().orElse(0);
+        return builds().stream().mapToInt(IStructureShape::reachAcross).max().orElse(0);
     }
 
     private void apply(final ServerLevel level, final BlockPos pos, final ShapeMatch result) {
@@ -612,7 +653,7 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
                         gone.add(place);
                     }
                 }
-                MultiblockPorts.release(level, gone);
+                MultiblockPorts.release(level, pos, gone);
                 MultiblockPorts.stamp(level, pos, found);
                 this.formed = true;
                 this.last = found;
@@ -638,7 +679,7 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
             }
             case ShapeMatch.Failure wrong -> {
                 if (this.formed) {
-                    MultiblockPorts.release(level, this.places);
+                    MultiblockPorts.release(level, pos, this.places);
                 }
                 if (!this.merged.isEmpty()) {
                     FormedParts.restore(level, this.merged);

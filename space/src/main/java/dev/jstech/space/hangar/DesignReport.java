@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -35,7 +36,8 @@ import net.minecraft.world.level.Level;
  * not ready, and is not sent to the bay.
  *
  * @param stages       its stages, from the bottom up
- * @param deltaV       its delta-v, in metres a second
+ * @param deltaV       its delta-v, of all its stages, in metres a second
+ * @param budget       what of it is there for a trip, and what a lander keeps for its landing
  * @param liftOff      its thrust against its weight as it leaves the ground; nothing for a rocket with no engine
  * @param height       how tall it stands, in blocks
  * @param width        how wide it stands, its boosters with it, in blocks
@@ -43,8 +45,9 @@ import net.minecraft.world.level.Level;
  * @param destinations where it can go from the world it leaves, and what each asks
  * @param checks       what it lacks, warns of, or has, the faults first
  */
-public record DesignReport(List<Stage> stages, double deltaV, double liftOff, int height, int width, int seats,
-                           List<DesignDestinations.Reach> destinations, List<Check> checks) {
+public record DesignReport(List<Stage> stages, double deltaV, DesignDestinations.Budget budget, double liftOff,
+                           int height, int width, int seats, List<DesignDestinations.Reach> destinations,
+                           List<Check> checks) {
 
     /**
      * The report of {@code stack}, of the parts {@code parts}, on a world pulling {@code pull} of the Overworld's with
@@ -67,7 +70,8 @@ public record DesignReport(List<Stage> stages, double deltaV, double liftOff, in
         final int seats = seats(parts, stack);
         final List<DesignDestinations.Reach> destinations = from.map(DesignDestinations::from).orElse(List.of());
         final List<Check> checks = checks(parts, stack, stages, liftOff, height, width, seats, bay);
-        return new DesignReport(List.copyOf(stages), total, liftOff, height, width, seats, destinations, checks);
+        return new DesignReport(List.copyOf(stages), total, budget(parts, stack, burns), liftOff, height, width, seats,
+                destinations, checks);
     }
 
     /**
@@ -88,13 +92,30 @@ public record DesignReport(List<Stage> stages, double deltaV, double liftOff, in
     public DesignReport withLauncher(final boolean onLauncher) {
         final List<Check> all = new ArrayList<>(this.checks);
         all.add(new Check(Severity.NOTE, onLauncher ? DesignTexts.LAUNCHER.text() : DesignTexts.NO_LAUNCHER.text()));
-        return new DesignReport(this.stages, this.deltaV, this.liftOff, this.height, this.width, this.seats,
-                this.destinations, List.copyOf(all));
+        return new DesignReport(this.stages, this.deltaV, this.budget, this.liftOff, this.height, this.width,
+                this.seats, this.destinations, List.copyOf(all));
     }
 
     /** Whether it has nothing it lacks to fly: no fault among its checks. */
     public boolean ready() {
         return this.checks.stream().noneMatch(check -> check.severity() == Severity.FAULT);
+    }
+
+    /*
+     * What of its burns' delta-v is there for a trip, as its flight computer counts it: of a lander over other stages,
+     * the stages under it fly there, its descent stage lands, and its ascent stage is kept for the way back.
+     */
+    private static DesignDestinations.Budget budget(final Map<ResourceLocation, RocketPart> parts,
+                                                    final RocketStack stack, final List<StageMath.Burn> burns) {
+        final OptionalInt lander = RocketStages.keptForLanding(parts, stack, 0);
+        if (lander.isEmpty()) {
+            return new DesignDestinations.Budget(StageMath.deltaV(burns, 0), OptionalDouble.empty());
+        }
+        final int descent = lander.getAsInt();
+        return new DesignDestinations.Budget(
+                StageMath.deltaV(burns.stream().filter(burn -> burn.stage() < descent).toList(), 0),
+                OptionalDouble.of(StageMath.deltaV(burns.stream().filter(burn -> burn.stage() == descent).toList(),
+                        0)));
     }
 
     /* A stage as the screen lists it: its first engine, whether it holds propellant, its thrust and delta-v. */

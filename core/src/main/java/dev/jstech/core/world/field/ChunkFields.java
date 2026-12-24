@@ -78,6 +78,13 @@ public final class ChunkFields {
                 SECTION.run(() -> tick(level));
             }
         });
+        // Written down as the level is saved, never only as it unloads: a server that stops has saved for the last time
+        // by then, and what the sources added since the last step went with it.
+        NeoForge.EVENT_BUS.addListener(LevelEvent.Save.class, event -> {
+            if (event.getLevel() instanceof ServerLevel level) {
+                FIELDS.forEach(field -> field.keepAdded(level));
+            }
+        });
         NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, event -> {
             if (event.getLevel() instanceof ServerLevel level) {
                 for (final ChunkField field : FIELDS) {

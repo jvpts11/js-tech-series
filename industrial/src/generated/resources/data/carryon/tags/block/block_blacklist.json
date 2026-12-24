@@ -1,0 +1,24 @@
+{
+  "values": [
+    "jsindustrial:macerator",
+    "jsindustrial:electric_furnace",
+    "jsindustrial:compressor",
+    "jsindustrial:coal_generator",
+    "jsindustrial:tank",
+    "jsindustrial:crc_terminal",
+    "jsindustrial:crc_power_entry",
+    "jsindustrial:crc_link_socket",
+    "jsindustrial:crc_coolant_inlet",
+    "jsindustrial:crc_coolant_outlet",
+    "jsindustrial:crc_heat_port",
+    "jsindustrial:industrial_controller_computer",
+    "jsindustrial:high_performance_industrial_controller_computer",
+    "jsindustrial:aesthetic_industrial_controller_computer",
+    "jsindustrial:vintage_industrial_controller_computer",
+    "jsindustrial:legacy_industrial_controller_computer",
+    "jsindustrial:transition_industrial_controller_computer",
+    "jsindustrial:advanced_industrial_controller_computer",
+    "jsindustrial:advanced_high_performance_industrial_controller_computer",
+    "jsindustrial:advanced_aesthetic_industrial_controller_computer"
+  ]
+}

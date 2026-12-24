@@ -33,6 +33,8 @@ public final class RoomStore extends SavedData {
     private final Long2ObjectOpenHashMap<Room> rooms = new Long2ObjectOpenHashMap<>();
     private final Long2LongOpenHashMap index = new Long2LongOpenHashMap();
     private final LongOpenHashSet seeds = new LongOpenHashSet();
+    /* Which blocks ask for each of those places, by where they stand: never saved, as each asks again as it loads. */
+    private final Long2ObjectOpenHashMap<LongOpenHashSet> askers = new Long2ObjectOpenHashMap<>();
     private long nextId = 1;
 
     /** The file the rooms are kept in. */
@@ -82,15 +84,32 @@ public final class RoomStore extends SavedData {
         return this.seeds;
     }
 
-    /** Remembers {@code cell} as a place a block asked to know the room of. */
-    public void seed(final long cell) {
+    /** Remembers {@code cell} as a place the block at {@code asker} asked to know the room of. */
+    void seed(final long cell, final long asker) {
+        this.askers.computeIfAbsent(cell, key -> new LongOpenHashSet()).add(asker);
         if (this.seeds.add(cell)) {
             setDirty();
         }
     }
 
-    /** Forgets {@code cell} as a place asking for a room. */
+    /**
+     * The block at {@code asker} no longer asks to know the room of {@code cell}, which is forgotten unless another
+     * block still does: two detectors in one wall may ask for the one cell between them.
+     */
+    void unseed(final long cell, final long asker) {
+        final LongOpenHashSet asking = this.askers.get(cell);
+        if (asking != null) {
+            asking.remove(asker);
+            if (!asking.isEmpty()) {
+                return;
+            }
+        }
+        unseed(cell);
+    }
+
+    /** Forgets {@code cell} as a place asking for a room, whoever asked. */
     public void unseed(final long cell) {
+        this.askers.remove(cell);
         if (this.seeds.remove(cell)) {
             setDirty();
         }

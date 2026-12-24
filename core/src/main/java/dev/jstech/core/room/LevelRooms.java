@@ -149,9 +149,9 @@ final class LevelRooms {
         NeoForge.EVENT_BUS.post(new RoomEvent.Removed(this.level, room));
     }
 
-    /** Asks for the room at {@code cell} to be known, and looked for now. */
-    void seed(final long cell) {
-        storeMade().seed(cell);
+    /** Asks, for the block at {@code asker}, for the room at {@code cell} to be known, and looked for now. */
+    void seed(final long cell, final long asker) {
+        storeMade().seed(cell, asker);
         this.seedNext.remove(cell);
         this.seedWait.remove(cell);
         this.seedsDue.add(cell);

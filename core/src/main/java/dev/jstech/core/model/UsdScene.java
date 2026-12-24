@@ -104,6 +104,11 @@ final class UsdScene {
     /* ---------------------------------------------------------------- prims as bones */
 
     private void walk(final UsdPrim prim, @Nullable final String parent) {
+        if (prim.specifier.equals("over") && !NOT_PLACED.contains(prim.type)) {
+            // It says nothing is here, but what is inside it may be: an over kept only to hold what it holds.
+            prim.children.forEach(child -> walk(child, parent));
+            return;
+        }
         if (!prim.specifier.equals("def") || NOT_PLACED.contains(prim.type)) {
             return;
         }
@@ -249,7 +254,36 @@ final class UsdScene {
         if (before.getValue() instanceof Double a && after.getValue() instanceof Double b) {
             return a + (b - a) * share;
         }
+        if (before.getValue() instanceof double[][] a && after.getValue() instanceof double[][] b) {
+            return between(a, b, share, property.typeName.startsWith("quat"));
+        }
         return before.getValue();
+    }
+
+    /*
+     * Rows of numbers {@code share} of the way from one sample's to the next's, each joint's of a skeleton: turns go
+     * the short way round, and a row the next sample has none of, or one of another length, stays as it is.
+     */
+    private static double[][] between(final double[][] from, final double[][] to, final double share,
+                                      final boolean turns) {
+        final double[][] out = new double[from.length][];
+        for (int row = 0; row < from.length; row++) {
+            final double[] a = from[row];
+            final double[] b = row < to.length ? to[row] : a;
+            if (a.length != b.length) {
+                out[row] = a;
+            } else if (turns && a.length == 4) {
+                final Quaterniond turn = new Quaterniond(a[0], a[1], a[2], a[3]).slerp(new Quaterniond(b[0], b[1], b[2],
+                        b[3]), share);
+                out[row] = new double[] {turn.x, turn.y, turn.z, turn.w};
+            } else {
+                out[row] = new double[a.length];
+                for (int i = 0; i < a.length; i++) {
+                    out[row][i] = a[i] + (b[i] - a[i]) * share;
+                }
+            }
+        }
+        return out;
     }
 
     /* The moves of a prim over time, as channels from its rest: its turn as it is, its move and size beside rest. */
@@ -373,16 +407,25 @@ final class UsdScene {
         if (times.isEmpty()) {
             return;
         }
+        // Every joint's at once, as each time's rows hold them: worked out again for each joint they would cost dear.
+        final List<Object> moved = new ArrayList<>();
+        final List<Object> turned = new ArrayList<>();
+        final List<Object> sized = new ArrayList<>();
+        for (final double time : times) {
+            moved.add(moves == null ? null : at(moves, time));
+            turned.add(turns == null ? null : at(turns, time));
+            sized.add(sizes == null ? null : at(sizes, time));
+        }
         for (int j = 0; j < joints.size(); j++) {
             final int index = skeletonJoints.indexOf(joints.get(j));
             if (index < 0) {
                 continue;
             }
             final List<Matrix4d> places = new ArrayList<>();
-            for (final double time : times) {
-                final double[] move = row(moves == null ? null : at(moves, time), j, new double[] {0, 0, 0});
-                final double[] turn = row(turns == null ? null : at(turns, time), j, new double[] {0, 0, 0, 1});
-                final double[] size = row(sizes == null ? null : at(sizes, time), j, new double[] {1, 1, 1});
+            for (int k = 0; k < moved.size(); k++) {
+                final double[] move = row(moved.get(k), j, new double[] {0, 0, 0});
+                final double[] turn = row(turned.get(k), j, new double[] {0, 0, 0, 1});
+                final double[] size = row(sized.get(k), j, new double[] {1, 1, 1});
                 places.add(new Matrix4d().translation(move[0], move[1], move[2]).rotate(new Quaterniond(turn[0],
                         turn[1], turn[2], turn[3]).normalize()).scale(size[0], size[1], size[2]));
             }

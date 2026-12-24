@@ -14,6 +14,7 @@ import dev.jstech.core.jstechseries.Elements;
 import dev.jstech.core.moving.MovingStructure;
 import dev.jstech.core.multiblock.FormedPartBlock;
 import dev.jstech.core.region.Box;
+import dev.jstech.core.util.BlockDrops;
 import dev.jstech.space.JsSpace;
 import dev.jstech.space.config.SpaceServerConfig;
 import java.util.ArrayList;
@@ -32,7 +33,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -218,7 +218,7 @@ public final class StageImpacts {
             }
             final BlockPos beside = landed != null ? landed.getBlockPos() : BlockPos.containing(at);
             final List<ItemStack> loose = landed != null ? landed.hold(unplaced) : unplaced;
-            loose.forEach(stack -> Block.popResource(level, beside, stack));
+            loose.forEach(stack -> BlockDrops.drop(level, beside, stack));
         }
     }
 

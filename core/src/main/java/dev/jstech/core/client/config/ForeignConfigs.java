@@ -189,6 +189,11 @@ final class ForeignConfigs {
         private final Consumer<Object> back;
         private final Object value;
 
+        /* Entries an empty list is tried with: a word and ids most lists of them take, and a number of each kind. */
+        private static final List<String> WORDS = List.of("word", "minecraft:stone", "minecraft:overworld",
+                "minecraft:pig", "minecraft");
+        private static final List<Number> NUMBERS = List.of(1, 1L, 1.0);
+
         @SuppressWarnings("unchecked")
         private <T> Setting(final ConfigKey<T> key, final String title, final String comment, final Object value,
                             final Consumer<T> back) {
@@ -297,8 +302,7 @@ final class ForeignConfigs {
                     key = ConfigKey.text(dotted, text);
                     back = value -> ((ModConfigSpec.ConfigValue<String>) setting).set((String) value);
                 }
-                case List<?> list when list.stream().allMatch(String.class::isInstance)
-                        && ((List<?>) current).stream().allMatch(String.class::isInstance) -> {
+                case List<?> list when holdsWords(declared, list, current) -> {
                     key = ConfigKey.of(dotted, Codec.STRING.listOf(), (List<String>) list);
                     back = value -> ((ModConfigSpec.ConfigValue) setting).set(new ArrayList<>((List<?>) value));
                 }
@@ -312,6 +316,36 @@ final class ForeignConfigs {
             return Optional.of(new Setting((ConfigKey<Object>) (declared.restartType()
                     == ModConfigSpec.RestartType.NONE ? named : named.appliesOn(ConfigApply.RESTART)), title,
                     comment, shown, back));
+        }
+
+        /*
+         * Whether a mod's list is one of words. What is in it says so; an empty one says nothing, so the mod's own
+         * declaration is asked: the entry it starts a new one with, or what its check takes. A list that cannot be
+         * told is left out, as a word put into a list of numbers breaks the mod that reads it.
+         */
+        private static boolean holdsWords(final ModConfigSpec.ValueSpec declared, final List<?> fallback,
+                                          final Object current) {
+            if (!(current instanceof List<?> now) || !fallback.stream().allMatch(String.class::isInstance)
+                    || !now.stream().allMatch(String.class::isInstance)) {
+                return false;
+            }
+            if (!fallback.isEmpty() || !now.isEmpty()) {
+                return true;
+            }
+            if (declared instanceof ModConfigSpec.ListValueSpec list && list.getNewElementSupplier() != null) {
+                return list.getNewElementSupplier().get() instanceof String;
+            }
+            return WORDS.stream().anyMatch(word -> takes(declared, word))
+                    && NUMBERS.stream().noneMatch(number -> takes(declared, number));
+        }
+
+        /* Whether a mod's list takes {@code entry}; a check that breaks on an entry of another kind does not. */
+        private static boolean takes(final ModConfigSpec.ValueSpec declared, final Object entry) {
+            try {
+                return declared.test(List.of(entry));
+            } catch (final RuntimeException notItsKind) {
+                return false;
+            }
         }
     }
 }

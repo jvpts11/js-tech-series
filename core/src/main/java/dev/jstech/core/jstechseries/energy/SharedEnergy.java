@@ -13,10 +13,10 @@ import dev.jstech.core.cable.CableType;
 import dev.jstech.core.cable.Lane;
 import dev.jstech.core.connect.Connection;
 import dev.jstech.core.content.BlockEntry;
+import dev.jstech.core.content.Drops;
 import dev.jstech.core.content.IBlockLook;
 import dev.jstech.core.content.IBlockModel;
 import dev.jstech.core.content.IItemLook;
-import dev.jstech.core.energy.EnergyBlockItem;
 import dev.jstech.core.energy.EnergyPorts;
 import dev.jstech.core.jstechseries.JsTechTab;
 import dev.jstech.core.jstechseries.SharedUses;
@@ -69,7 +69,8 @@ public final class SharedEnergy {
             .look(IBlockLook.facingByState(state -> new IBlockModel.Column("lead_acid_battery_bank_"
                     + state.getValue(BatteryBankBlock.CHARGE), "block/battery/lead_acid_side_"
                     + state.getValue(BatteryBankBlock.CHARGE), "block/battery/lead_acid_top")))
-            .item((block, properties) -> new EnergyBlockItem(block, properties, JsEnergy.ENERGY, JsEnergy.LOW))
+            // Broken, it keeps its charge in the item it drops.
+            .item((block, properties) -> new BatteryBankItem(block, properties)).drops(Drops.SELF_WITH_CONTENTS)
             .itemLook(IItemLook.parent("block/lead_acid_battery_bank_0")).tag(BlockTags.MINEABLE_WITH_PICKAXE).tab(JsTechTab.BLOCKS_AND_TOOLS).register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BatteryBankBlockEntity>> BATTERY_BE =
             CoreItems.CONTENT.blockEntity("lead_acid_battery_bank", BatteryBankBlockEntity::new, BATTERY);

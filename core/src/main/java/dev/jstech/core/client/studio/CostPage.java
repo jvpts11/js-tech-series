@@ -174,10 +174,12 @@ final class CostPage extends StudioPage {
         if (this.land.showing() && !this.entries.isEmpty()) {
             final SceneProjection projection = this.land.projection(view);
             final BlockPos origin = this.entries.getFirst().pos().offset(-RADIUS, -1, -RADIUS);
+            final String here = this.entries.getFirst().dimension();
             for (final Entry entry : this.entries) {
                 final BlockPos local = entry.pos().subtract(origin);
-                if (local.getX() < 0 || local.getY() < 0 || local.getZ() < 0 || local.getX() > 2 * RADIUS
-                        || local.getY() > 2 * RADIUS || local.getZ() > 2 * RADIUS) {
+                // The whole server is measured: a machine of another dimension may stand at these very coordinates.
+                if (!entry.dimension().equals(here) || local.getX() < 0 || local.getY() < 0 || local.getZ() < 0
+                        || local.getX() > 2 * RADIUS || local.getY() > 2 * RADIUS || local.getZ() > 2 * RADIUS) {
                     continue;
                 }
                 final SceneProjection.Bounds box = projection.bounds(new GuideBlock.ScenePart(local.getX(),
@@ -261,6 +263,9 @@ final class CostPage extends StudioPage {
             final BlockPos middle = this.entries.getFirst().pos();
             this.land.show(StudioScene.blocksOf(game.level, middle.offset(-RADIUS, -1, -RADIUS),
                     middle.offset(RADIUS, 2 * RADIUS - 1, RADIUS)));
+        } else {
+            // The dearest is in a dimension the player is not in, whose land this game does not have.
+            this.land.show(List.of());
         }
     }
 

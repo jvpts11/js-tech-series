@@ -11,6 +11,9 @@ import dev.jstech.core.item.ItemMode;
 import dev.jstech.core.moving.MovingStructure;
 import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
+import java.util.Optional;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -52,6 +55,21 @@ public final class PhysicsToolItem extends Item {
                 player.displayClientMessage(GameText.component(PhysicsTool.NOTHING_AIMED), true);
             }
             return InteractionResultHolder.fail(stack);
+        }
+        if (player instanceof ServerPlayer server && aim.body() instanceof MovingStructure aimed) {
+            final Optional<Text> refusal = PhysicsTool.refusal(server, aimed, aim.at());
+            if (refusal.isPresent()) {
+                player.displayClientMessage(GameText.component(refusal.get()), true);
+                if (PhysicsTool.mode(stack).equals(PhysicsTool.GRAB_MODE)) {
+                    /*
+                     * The player's own game has already taken hold, not knowing the rules here. Taking it up and
+                     * putting it down at once sends it that the tool is not in use, and its beam goes out.
+                     */
+                    server.startUsingItem(hand);
+                    server.stopUsingItem();
+                }
+                return InteractionResultHolder.fail(stack);
+            }
         }
         final ItemMode mode = PhysicsTool.mode(stack);
         if (mode.equals(PhysicsTool.GRAB_MODE)) {

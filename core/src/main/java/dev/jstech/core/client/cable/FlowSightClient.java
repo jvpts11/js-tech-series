@@ -44,7 +44,8 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
  * What flows along the wire a player looks at, beside the crosshair, while they see flows (a wrench in hand, goggles on
- * the head): what it carries, toward which end and how much a tick, and below, how the end they point at is set.
+ * the head): what it carries, toward which end and how much a tick, and below, how the end they point at is set. A wire
+ * of energy or data has no flow of its own to tell, and shows its end alone.
  */
 @PaletteHolder
 public final class FlowSightClient {
@@ -105,19 +106,30 @@ public final class FlowSightClient {
         final WireFlow flow = cable.flow(wire.slot());
         final Direction face = CableEnds.facing(hit.getBlockPos(), StructureAim.onBlock(hit).getLocation(),
                 hit.getDirection());
-        final Optional<Text> name = flow.isEmpty() ? Optional.empty() : nameOf(wire.type().grid(), flow.what());
-        final String first = name.map(what -> GameText.resolve(FlowSight.FLOW.with(what,
-                EndTexts.face(flow.toward()).text(), amount(wire.type().grid(), flow.perTick()))))
-                .orElseGet(() -> GameText.resolve(FlowSight.NOTHING));
+        final String first = flowLine(wire.type().grid(), flow);
         final String second = GameText.resolve(EndTexts.set(face, cable.end(wire.type(), face)));
         final int x = g.guiWidth() / 2 + FROM_CROSSHAIR;
         final int y = g.guiHeight() / 2 + FROM_CROSSHAIR / 2;
         final int width = Math.max(minecraft.font.width(first), (int) Math.ceil(minecraft.font.width(second)
                 * SMALL)) + PADDING * 2;
+        final int secondY = first.isEmpty() ? y : y + LINE;
         final Colours c = PALETTE.get();
-        g.fill(x, y, x + width, y + LINE * 2 + PADDING, c.ground());
+        g.fill(x, y, x + width, secondY + LINE + PADDING, c.ground());
         Draw.text(g, minecraft.font, first, x + PADDING, y + PADDING / 2 + 1, c.white());
-        Draw.textScaled(g, minecraft.font, second, x + PADDING, y + LINE + PADDING / 2 + 1, c.text(), SMALL);
+        Draw.textScaled(g, minecraft.font, second, x + PADDING, secondY + PADDING / 2 + 1, c.text(), SMALL);
+    }
+
+    /*
+     * What the wire carries, or that nothing does. "Nothing" is known only of a line whose mover traces what it routes
+     * from end to end, of fluids, matter or items; energy and heat are shared over a whole line at once, and data,
+     * peripherals and shafts only join, so of a wire of those nothing is said.
+     */
+    private static String flowLine(final GridKind grid, final WireFlow flow) {
+        if (flow.isEmpty()) {
+            return grid.policy().routesEnds() ? GameText.resolve(FlowSight.NOTHING) : "";
+        }
+        return GameText.resolve(FlowSight.FLOW.with(nameOf(grid, flow.what()).orElseGet(() -> Text.literal(
+                flow.what())), EndTexts.face(flow.toward()).text(), amount(grid, flow.perTick())));
     }
 
     /* How much a tick, in the unit of what a wire of {@code grid} carries. */

@@ -12,6 +12,7 @@ import dev.jstech.core.connect.Connection;
 import dev.jstech.core.connect.IFaceConnector;
 import dev.jstech.core.connect.RelativeFace;
 import dev.jstech.core.overhead.OverheadLines;
+import dev.jstech.core.protection.Protection;
 import dev.jstech.core.text.GameText;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -41,6 +42,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -168,15 +170,15 @@ public final class CableItem extends Item {
             return InteractionResult.FAIL;
         }
         final BlockPos target = landing.get();
-        if (level.isClientSide()) {
+        if (!(level instanceof ServerLevel server)) {
             return InteractionResult.SUCCESS;
         }
-        if (!lay(level, target, type())) {
+        // The claims were asked about the block clicked alone, and the cable may be laid in the one beside it.
+        if (!target.equals(clicked) && !Protection.mayPlace(player, server, target)
+                || !layByHand(player, server, target, context.getClickedFace())) {
             return InteractionResult.FAIL;
         }
-        if (level instanceof ServerLevel server) {
-            showNow(server, List.of(target));
-        }
+        showNow(server, List.of(target));
         final BlockState state = level.getBlockState(target);
         final SoundType sound = type().sound();
         level.playSound(null, target, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F,
@@ -185,6 +187,33 @@ public final class CableItem extends Item {
         context.getItemInHand().consume(1, player);
         sayWrongSide(player, level, clicked, context.getClickedFace());
         return InteractionResult.CONSUME;
+    }
+
+    /*
+     * Takes back the wire of {@code type} just laid at {@code pos}: out of the cable block that stood there, or with
+     * the block made for it, what {@code before} saw there coming back.
+     */
+    static void takeBack(final ServerLevel level, final BlockPos pos, final CableType type,
+                         final BlockSnapshot before) {
+        if (before.getState().getBlock() instanceof CableBlock
+                && level.getBlockEntity(pos) instanceof CableBlockEntity cable) {
+            cable.take(type);
+        } else {
+            before.restore(Block.UPDATE_ALL);
+        }
+    }
+
+    /*
+     * Lays the wire a player's click lays at {@code target}. The game tells other mods of a new block itself, once the
+     * click is done; of a wire laid into a cable that already stands it says nothing, so they are told here.
+     */
+    private boolean layByHand(@Nullable final Player player, final ServerLevel level, final BlockPos target,
+                              final Direction face) {
+        if (!(level.getBlockEntity(target) instanceof CableBlockEntity cable)) {
+            return lay(level, target, type());
+        }
+        return Protection.placeInto(player, level, target, face, () -> cable.lay(Wire.of(type())),
+                () -> cable.take(type()));
     }
 
     /*

@@ -41,6 +41,8 @@ public record ProjectedDrawing(String name, String origin, List<String> blocks, 
     public static final int MOST_KINDS = 255;
     public static final int MOST_CELLS = 32_768;
     public static final int LONGEST_NAME = 64;
+    /** The longest id of a block a drawing may use, in characters. */
+    public static final int LONGEST_ID = 256;
 
     public static final Codec<ProjectedDrawing> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("Name").forGetter(ProjectedDrawing::name),
@@ -49,13 +51,19 @@ public record ProjectedDrawing(String name, String origin, List<String> blocks, 
             Codec.INT_STREAM.xmap(IntStream::toArray, IntStream::of).fieldOf("Cells")
                     .forGetter(ProjectedDrawing::cells)).apply(i, ProjectedDrawing::new));
 
-    /** A drawing kept within what a projector holds: names cut short, blocks past the last kind or count left out. */
+    /**
+     * A drawing kept within what a projector holds: names cut short, blocks past the last kind or count left out, and
+     * so is every cell of a block whose id is none a block could have, or is longer than {@link #LONGEST_ID}.
+     */
     public ProjectedDrawing {
         name = clip(Objects.requireNonNull(name, "name"));
         origin = clip(Objects.requireNonNull(origin, "origin"));
-        blocks = List.copyOf(blocks.size() > MOST_KINDS ? blocks.subList(0, MOST_KINDS) : blocks);
-        final int kinds = blocks.size();
-        cells = Arrays.stream(cells).filter(cell -> kindOf(cell) < kinds).limit(MOST_CELLS).toArray();
+        // Each kind keeps its place in the list, which the cells name it by: one left out keeps it empty.
+        final List<String> kinds = blocks.stream().limit(MOST_KINDS).map(id -> id.length() <= LONGEST_ID
+                && ResourceLocation.tryParse(id) != null ? id : "").toList();
+        blocks = List.copyOf(kinds);
+        cells = Arrays.stream(cells).filter(cell -> kindOf(cell) < kinds.size() && !kinds.get(kindOf(cell)).isEmpty())
+                .limit(MOST_CELLS).toArray();
     }
 
     /** One cell packed: its place from the low corner and its block's index in the list. */

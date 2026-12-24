@@ -11,6 +11,7 @@ import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Checkbox;
 import dev.jstech.core.client.gui.component.ProgressBar;
 import dev.jstech.core.client.gui.component.TextField;
+import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.client.gui.style.StylePainter;
 import dev.jstech.core.gui.flex.Align;
 import dev.jstech.core.gui.flex.FlexBox;
@@ -33,6 +34,7 @@ import java.util.OptionalInt;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -274,10 +276,9 @@ public final class CoreElementBuilders {
 
     private static BuiltNode textField(final ElementSpec spec, final CoreElements.TextFieldProps props,
                                        final BuildContext ctx) {
-        final TextField field = new TextField(props.maxLength());
+        final TextField field = new BoundField(props.maxLength(), props.bind().flatMap(ctx::value).orElse(null));
         props.placeholder().ifPresent(key -> field.setPlaceholder(Component.translatable(key).getString()));
         props.action().flatMap(ctx::textAction).ifPresent(field::setOnCommit);
-        props.bind().flatMap(ctx::value).ifPresent(value -> field.sync(String.valueOf(value.get())));
         final FlexBox box = FlexBox.leaf(name(spec), IMeasure.fixed(FIELD_WIDTH, ctx.metrics().controlHeight()))
                 .role(Role.SOLID);
         return ctx.node(spec, box, field, null, List.of());
@@ -354,5 +355,40 @@ public final class CoreElementBuilders {
             return yes;
         }
         return value instanceof Number number && number.doubleValue() != 0;
+    }
+
+    /*
+     * A field showing a value the screen's file binds it to, which reaches a player's game after the screen is built
+     * and changes while it is open. It takes the value each time that changes, but never over what is being typed in
+     * it, and what the player just entered stays until the value says something new.
+     */
+    private static final class BoundField extends TextField {
+
+        @Nullable
+        private final Supplier<?> value;
+        private String taken = "";
+
+        BoundField(final int maxLength, @Nullable final Supplier<?> value) {
+            super(maxLength);
+            this.value = value;
+            this.take();
+        }
+
+        @Override
+        public void render(final GuiGraphics g, final UiContext ctx) {
+            this.take();
+            super.render(g, ctx);
+        }
+
+        private void take() {
+            if (this.value == null || this.isFocused()) {
+                return;
+            }
+            final String now = String.valueOf(this.value.get());
+            if (!now.equals(this.taken)) {
+                this.taken = now;
+                this.sync(now);
+            }
+        }
     }
 }

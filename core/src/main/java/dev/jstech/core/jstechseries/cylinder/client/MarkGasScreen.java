@@ -174,7 +174,10 @@ public final class MarkGasScreen extends Screen {
         }
     }
 
-    /* Shows the gases whose name, formula or id holds what is searched, from the top. */
+    /*
+     * Shows the gases whose name, formula or id holds what is searched, from the top. A gas the search hides is picked
+     * no more, or Mark would mark the cylinder for one the player no longer sees.
+     */
     private void narrow(final String searched) {
         final String wanted = searched.trim().toLowerCase(Locale.ROOT);
         this.shown.clear();
@@ -186,6 +189,12 @@ public final class MarkGasScreen extends Screen {
             }
         }
         this.scroll = 0;
+        if (this.picked != null && !this.shown.contains(this.picked)) {
+            this.picked = null;
+            if (this.mark != null) {
+                this.mark.active = false;
+            }
+        }
     }
 
     /* A row: the picked one on its own ground, the cylinder painted for its gas, its name and its formula. */

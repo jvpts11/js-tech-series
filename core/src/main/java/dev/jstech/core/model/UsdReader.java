@@ -8,11 +8,16 @@
 package dev.jstech.core.model;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,9 +32,17 @@ public final class UsdReader {
 
     private final Function<String, byte[]> files;
     private final Map<String, UsdPrim> layers = new HashMap<>();
+    /* The looks taken in from outside the prims referenced: a number for each layer, those taken, those still to be. */
+    private final Map<UsdPrim, Integer> numbers = new IdentityHashMap<>();
+    private final Set<UsdPrim> taken = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Deque<Runnable> outside = new ArrayDeque<>();
 
     private static final int MOST_DEPTH = 8;
     private static final List<String> LAYER_ENDINGS = List.of(".usda", ".usdc", ".usd");
+    /* What a look is joined by: a mesh's binding to its material, and a material's and a shader's connections. */
+    private static final List<String> LOOKS = List.of("material:binding", "inputs:", "outputs:");
+    /* The prim the looks taken in from outside are kept under. */
+    private static final String OUTSIDE = "__jstech_outside";
 
     private UsdReader(final Function<String, byte[]> files) {
         this.files = files;
@@ -91,7 +104,12 @@ public final class UsdReader {
         for (final Reference reference : references(prim.metadata.get("references"))) {
             final UsdPrim source = source(stage, reference);
             if (source != null && source != prim) {
-                merge(prim, source, source.path, prim.path);
+                final UsdPrim layer = reference.asset().isEmpty() ? stage
+                        : this.layers.get(reference.asset().toLowerCase(Locale.ROOT));
+                merge(prim, source, new Moved(stage, layer, source.path, prim.path));
+                while (!this.outside.isEmpty()) {
+                    this.outside.removeFirst().run();
+                }
             }
         }
         for (final UsdPrim child : new ArrayList<>(prim.children)) {
@@ -133,9 +151,13 @@ public final class UsdReader {
      * Takes {@code source}'s properties and children into {@code into} where it has none of its own, every path
      * within the source made the same path within the prim.
      */
-    private static void merge(final UsdPrim into, final UsdPrim source, final String from, final String to) {
+    private void merge(final UsdPrim into, final UsdPrim source, final Moved moved) {
         if (into.type.isEmpty()) {
             into.type = source.type;
+        }
+        // An over says nothing of whether the prim is there: what it takes in says it.
+        if (into.specifier.equals("over") && source.specifier.equals("def")) {
+            into.specifier = source.specifier;
         }
         source.metadata.forEach(into.metadata::putIfAbsent);
         source.properties.forEach((propertyName, property) -> {
@@ -148,17 +170,58 @@ public final class UsdReader {
             copy.relationship = property.relationship;
             copy.samples.putAll(property.samples);
             copy.metadata.putAll(property.metadata);
+            final boolean look = LOOKS.stream().anyMatch(propertyName::startsWith);
             for (final String target : property.targets) {
-                copy.targets.add(target.startsWith(from) ? to + target.substring(from.length()) : target);
+                copy.targets.add(within(target, moved.from()) ? moved(target, moved.from(), moved.to())
+                        : look && moved.layer() != moved.stage() ? takeIn(target, moved) : target);
             }
         });
         for (final UsdPrim child : source.children) {
+            final boolean there = into.children.stream().anyMatch(own -> own.name.equals(child.name));
             final UsdPrim made = into.child(child.name);
-            if (made.specifier.equals("def") && !child.specifier.equals("def")) {
+            if (!there) {
                 made.specifier = child.specifier;
             }
-            merge(made, child, from, to);
+            merge(made, child, moved);
         }
+    }
+
+    /*
+     * Where a look that {@code target} names, outside the prim taken in from another layer, is in this stage: the
+     * material a mesh is bound to, or a shader one is joined to, standing beside the prim there. It is taken in too,
+     * under a prim of the reader's own that places nothing, or the mesh would lose its look.
+     */
+    private String takeIn(final String target, final Moved moved) {
+        final int property = target.indexOf('.', target.lastIndexOf('/') + 1);
+        final String path = property < 0 ? target : target.substring(0, property);
+        final UsdPrim there = moved.layer().find(path);
+        if (there == null || there == moved.layer()) {
+            return target;
+        }
+        final UsdPrim held = moved.stage().child(OUTSIDE);
+        held.specifier = "class";
+        UsdPrim here = held.child("layer_" + this.numbers.computeIfAbsent(moved.layer(), key -> this.numbers.size()));
+        for (final String name : there.path.substring(1).split("/")) {
+            here = here.child(name);
+        }
+        if (this.taken.add(here)) {
+            // Left for after this one: a chain of shaders each joined to the next may be as long as its file.
+            final UsdPrim into = here;
+            this.outside.addLast(() -> merge(into, there, new Moved(moved.stage(), moved.layer(), there.path,
+                    into.path)));
+        }
+        return property < 0 ? here.path : here.path + target.substring(property);
+    }
+
+    /* Whether {@code target} names the prim at {@code root}, one under it, or a property of either. */
+    private static boolean within(final String target, final String root) {
+        return root.equals("/") || target.equals(root) || target.startsWith(root + "/")
+                || target.startsWith(root + ".");
+    }
+
+    /* {@code target}, within {@code from}, as the same path within {@code to}. */
+    private static String moved(final String target, final String from, final String to) {
+        return to + (from.equals("/") ? target : target.substring(from.length()));
     }
 
     /* The references a prim's metadata writes, in either layer's way: paths, assets, or "asset@path". */
@@ -188,5 +251,9 @@ public final class UsdReader {
 
     /* A reference: the asset it is in, empty for this stage, and the path of the prim, empty for its default. */
     private record Reference(String asset, String path) {
+    }
+
+    /* A prim being taken into {@code stage} from {@code layer}, the stage itself or another: from there, to here. */
+    private record Moved(UsdPrim stage, UsdPrim layer, String from, String to) {
     }
 }

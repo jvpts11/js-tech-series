@@ -27,8 +27,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * The clamp meter on the player's game: holding it up on its display, and its reading beside the crosshair while it is
@@ -52,6 +54,7 @@ public final class ClampMeterClient {
         ClampMeter.useOpener(hand -> Minecraft.getInstance().setScreen(new ClampMeterScreen(hand)));
         modBus.addListener(RegisterGuiLayersEvent.class, event -> event.registerAbove(VanillaGuiLayers.CROSSHAIR,
                 LAYER, ClampMeterClient::renderHud));
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> MeterView.forget());
     }
 
     /** The meter the player holds, in the main hand first, or nothing. */

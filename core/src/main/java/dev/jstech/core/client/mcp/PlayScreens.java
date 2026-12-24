@@ -31,7 +31,7 @@ final class PlayScreens {
 
     /* How deep widgets are looked for in the widgets that hold them, past any loop of them. */
     private static final int MOST_DEPTH = 8;
-    /* How a component drawn is named: this, and its place in the last frame's drawing. */
+    /* How a component drawn is named: this, its kind and the point it is clicked at. */
     private static final String DRAWN = "drawn:";
 
     private PlayScreens() {
@@ -49,23 +49,31 @@ final class PlayScreens {
     }
 
     /*
-     * The components the last frame drew, a desktop's programs' among them, each a part named by its place in the
-     * drawing and read by the words a player reads on it; one off the screen, or that says nothing, is left out.
+     * The components the last frame drew, a desktop's programs' among them, each a part named by what it is and where
+     * it stands and read by the words a player reads on it; one off the screen, or that says nothing, is left out.
      */
     private static void drawn(final Screen screen, final Seen seen) {
-        final List<DrawnComponents.Drawn> drawn = DrawnComponents.lastFrame();
-        for (int i = 0; i < drawn.size(); i++) {
-            final DrawnComponents.Drawn each = drawn.get(i);
+        for (final DrawnComponents.Drawn each : DrawnComponents.lastFrame()) {
             // A button is read by its face's words; anything else by what it says of itself.
             final String words = each.component().pressLabel().orElseGet(() -> each.component().narration())
                     .getString().strip();
             final boolean onScreen = each.x() + each.width() > 0 && each.y() + each.height() > 0
                     && each.x() < screen.width && each.y() < screen.height;
             if (!words.isEmpty() && onScreen) {
-                seen.parts().add(ShownPart.of(DRAWN + i, words, each.x(), each.y(), each.width(), each.height(),
+                seen.parts().add(ShownPart.of(nameOf(each), words, each.x(), each.y(), each.width(), each.height(),
                         each.component().enabled()));
             }
         }
+    }
+
+    /*
+     * What a component drawn is called. Its place in the frame's drawing is no name: a window opened or a notification
+     * shown between the reading and the click moved every number after it, and the click landed on another thing. By
+     * what it is and where it stands, one that has moved or gone is not found, and the click is refused.
+     */
+    private static String nameOf(final DrawnComponents.Drawn drawn) {
+        return DRAWN + drawn.component().getClass().getSimpleName() + "@" + (drawn.x() + drawn.width() / 2) + ","
+                + (drawn.y() + drawn.height() / 2);
     }
 
     /** The point the component or the part named {@code name} is clicked at: a file's component, else a named part. */

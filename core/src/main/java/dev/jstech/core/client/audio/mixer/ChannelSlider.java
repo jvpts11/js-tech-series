@@ -50,6 +50,23 @@ final class ChannelSlider extends AbstractSliderButton {
         return channel;
     }
 
+    /* Kept in the player's file as it is let go of, rather than at every step of the way there. */
+    @Override
+    public void onRelease(final double mouseX, final double mouseY) {
+        super.onRelease(mouseX, mouseY);
+        AudioPrefsStore.save();
+    }
+
+    @Override
+    public boolean keyPressed(final int keyCode, final int scanCode, final int modifiers) {
+        final double before = value;
+        final boolean taken = super.keyPressed(keyCode, scanCode, modifiers);
+        if (value != before) {
+            AudioPrefsStore.save();
+        }
+        return taken;
+    }
+
     @Override
     protected void updateMessage() {
         final Component name = GameText.component(channel.name());

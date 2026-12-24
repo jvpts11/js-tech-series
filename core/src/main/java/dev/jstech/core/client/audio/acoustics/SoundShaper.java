@@ -111,6 +111,11 @@ public final class SoundShaper {
         PITCH_SHIFTS.add(Objects.requireNonNull(factor, "factor"));
     }
 
+    /** Whether a sound {@code blocks} away reaches the listener at all through what is round them now. */
+    public static boolean reaches(final double blocks) {
+        return ListenerAir.medium().gain(blocks) > 0;
+    }
+
     /**
      * The sound as it is to be heard where the listener is: nothing through a vacuum, nothing now when it is held back
      * by the speed of sound (it comes round later), another sound in its place when a pack or its declaration says so,

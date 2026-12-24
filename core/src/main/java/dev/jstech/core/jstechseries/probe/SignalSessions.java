@@ -115,7 +115,8 @@ public final class SignalSessions {
         }
         final boolean linked = session.link != null && session.strength.isPresent();
         return new SignalReading(linked, session.link == null ? 0L : session.link.pos().asLong(),
-                session.strength.orElse(0), session.peak, rows);
+                session.strength.orElse(0), session.peak, rows,
+                (int) rows.stream().filter(SignalReading.Row::heard).count());
     }
 
     private static String ownerName(final MinecraftServer server, @Nullable final UUID owner) {

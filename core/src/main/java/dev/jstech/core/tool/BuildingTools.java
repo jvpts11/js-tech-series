@@ -185,7 +185,8 @@ public final class BuildingTools {
     static void onUse(final PlayerInteractEvent.RightClickBlock event) {
         final ItemStack stack = event.getItemStack();
         final Optional<BuildMode> mode = Tools.builds(stack);
-        if (mode.isEmpty()) {
+        // The click is heard before the game looks at the player's mode: in adventure or spectator nothing is built.
+        if (mode.isEmpty() || !Protection.mayChangeTheWorld(event.getEntity())) {
             return;
         }
         event.setCanceled(true);

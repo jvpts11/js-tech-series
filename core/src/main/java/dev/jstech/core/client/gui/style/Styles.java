@@ -133,11 +133,20 @@ public final class Styles {
         RELOADED.add(action);
     }
 
-    /** Takes the style files just read, from the resource reload. */
-    static void load(final Map<ResourceLocation, StyleFile> files) {
+    /**
+     * Takes the style files just read, from the resource reload. {@code own} is the game's style as the Core brings it,
+     * which stands in when a pack wrote one over it that does not read: every screen wears the game's.
+     */
+    static void load(final Map<ResourceLocation, StyleFile> files, @Nullable final StyleFile own) {
         final List<String> problems = new ArrayList<>();
         final Map<ResourceLocation, Style> styles = new LinkedHashMap<>(StyleFiles.resolve(files,
                 DeclaredPalettes.INSTANCE, problems));
+        if (!styles.containsKey(StyleFiles.GAME) && own != null) {
+            problems.add("the game's own does not read as a resource pack has it, so the Core's is worn");
+            final Map<ResourceLocation, StyleFile> mended = new LinkedHashMap<>(files);
+            mended.put(StyleFiles.GAME, own);
+            styles.putAll(StyleFiles.resolve(mended, DeclaredPalettes.INSTANCE, new ArrayList<>()));
+        }
         loaded = Map.copyOf(styles);
         SKINS.clear();
         MENU_SKINS.clear();

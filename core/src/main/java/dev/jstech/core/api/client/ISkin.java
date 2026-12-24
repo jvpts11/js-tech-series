@@ -11,6 +11,7 @@ import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The look every component draws through: the colours of a surface and the primitives a control is made of.
@@ -68,6 +69,15 @@ public interface ISkin {
 
     /** The text typed in a field, over {@link #fieldBg()}: the primary text, unless the look's fields differ. */
     default int fieldText() {
+        return text();
+    }
+
+    /**
+     * The words on a push button's face, which the primary one may paint in a colour of its own: the primary text,
+     * unless the look's buttons differ.
+     */
+    @ApiStatus.Experimental
+    default int buttonText(final boolean primary) {
         return text();
     }
 

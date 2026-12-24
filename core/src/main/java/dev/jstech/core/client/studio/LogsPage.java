@@ -122,8 +122,11 @@ final class LogsPage extends StudioPage {
         if (!left.contains(mouseX, mouseY)) {
             return false;
         }
-        final int row = this.scroll + (int) ((mouseY - left.y() - StudioDraw.HEAD - 2) / ROW);
-        if (row >= 0 && row < LogSystems.all().size()) {
+        // On a row that is drawn only: neither the panel's heading nor the strip under the last row chooses one.
+        final int shown = (int) Math.floor((mouseY - left.y() - StudioDraw.HEAD - 2) / ROW);
+        final int row = this.scroll + shown;
+        if (shown >= 0 && left.y() + StudioDraw.HEAD + 4 + (shown + 1) * ROW <= left.bottom()
+                && row < LogSystems.all().size()) {
             this.chosen = row;
         }
         return true;

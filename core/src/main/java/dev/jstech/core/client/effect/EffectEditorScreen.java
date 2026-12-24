@@ -32,7 +32,6 @@ import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * The effects editor, in the world, on the real block: the effect plays where it will play, with the world's wind and
@@ -248,43 +247,45 @@ public final class EffectEditorScreen extends Screen {
         final int index = this.chosen;
         if (emitter.kind() == Emitter.Kind.PARTICLES) {
             final Emitter.Emission e = emitter.emission();
-            slider(0, e.rate() / MOST_RATE, v -> EffectTexts.RATE.with(number(v * MOST_RATE)),
+            final double mostRate = Math.max(MOST_RATE, e.rate());
+            slider(0, e.rate() / mostRate, v -> EffectTexts.RATE.with(number(v * mostRate)),
                     v -> change(index, current(index).withEmission(current(index).emission().withRate(
-                            Math.round(v * MOST_RATE)))));
-            slider(1, unspan(e.life().max(), LEAST_LIFE, MOST_LIFE),
-                    v -> EffectTexts.LIFE.with(number(span(v, LEAST_LIFE, MOST_LIFE))),
+                            Math.round(v * mostRate)))));
+            final EffectCodecs.Range life = around(LEAST_LIFE, MOST_LIFE, e.life().max());
+            slider(1, unspan(e.life().max(), life), v -> EffectTexts.LIFE.with(number(span(v, life))),
                     v -> change(index, current(index).withEmission(current(index).emission().withLife(
-                            keepRatio(current(index).emission().life(), span(v, LEAST_LIFE, MOST_LIFE))))));
-            slider(2, e.speed().max() / MOST_SPEED, v -> EffectTexts.LEAVES_AT.with(number(v * MOST_SPEED)),
+                            keepRatio(current(index).emission().life(), span(v, life))))));
+            final double mostSpeed = Math.max(MOST_SPEED, e.speed().max());
+            slider(2, e.speed().max() / mostSpeed, v -> EffectTexts.LEAVES_AT.with(number(v * mostSpeed)),
                     v -> change(index, current(index).withEmission(current(index).emission().withSpeed(
-                            keepRatio(current(index).emission().speed(), v * MOST_SPEED)))));
+                            keepRatio(current(index).emission().speed(), v * mostSpeed)))));
             final double largest = largest(emitter.look().size());
-            slider(3, unspan(largest, LEAST_SIZE, MOST_SIZE), v -> {
-                final double now = span(v, LEAST_SIZE, MOST_SIZE);
+            // Its foot stays where it is: the sizes are scaled by it, and nothing can be scaled out of nothing.
+            final EffectCodecs.Range size = new EffectCodecs.Range(LEAST_SIZE, Math.max(MOST_SIZE, largest));
+            slider(3, unspan(largest, size), v -> {
+                final double now = span(v, size);
                 final double factor = now / Math.max(LEAST_SIZE, largest(current(index).look().size()));
                 return EffectTexts.SIZE.with(number(smallest(current(index).look().size()) * factor), number(now));
             }, v -> {
-                final double factor = span(v, LEAST_SIZE, MOST_SIZE)
-                        / Math.max(LEAST_SIZE, largest(current(index).look().size()));
+                final double factor = span(v, size) / Math.max(LEAST_SIZE, largest(current(index).look().size()));
                 change(index, current(index).withLook(current(index).look().withSizeTimes(factor)));
             });
             return;
         }
         final Emitter.Extra extra = emitter.extra();
         final boolean aimed = emitter.kind() == Emitter.Kind.BEAM || emitter.kind() == Emitter.Kind.ARC;
-        slider(0, unspan(emitter.look().width(), LEAST_WIDTH, MOST_WIDTH),
-                v -> EffectTexts.WIDTH.with(number(span(v, LEAST_WIDTH, MOST_WIDTH))),
-                v -> change(index, current(index).withLook(current(index).look().withWidth(span(v, LEAST_WIDTH,
-                        MOST_WIDTH)))));
-        slider(1, unspan(extra.fade(), LEAST_LASTS, MOST_LASTS),
-                v -> EffectTexts.LASTS.with(number(span(v, LEAST_LASTS, MOST_LASTS))),
-                v -> change(index, current(index).withExtra(current(index).extra().withFade(span(v, LEAST_LASTS,
-                        MOST_LASTS)))));
-        slider(2, unspan(aimed ? extra.length() : extra.radius(), LEAST_REACH, MOST_REACH),
-                v -> EffectTexts.REACH.with(number(span(v, LEAST_REACH, MOST_REACH))),
+        final EffectCodecs.Range width = around(LEAST_WIDTH, MOST_WIDTH, emitter.look().width());
+        slider(0, unspan(emitter.look().width(), width), v -> EffectTexts.WIDTH.with(number(span(v, width))),
+                v -> change(index, current(index).withLook(current(index).look().withWidth(span(v, width)))));
+        final EffectCodecs.Range lasts = around(LEAST_LASTS, MOST_LASTS, extra.fade());
+        slider(1, unspan(extra.fade(), lasts), v -> EffectTexts.LASTS.with(number(span(v, lasts))),
+                v -> change(index, current(index).withExtra(current(index).extra().withFade(span(v, lasts)))));
+        final double far = aimed ? extra.length() : extra.radius();
+        final EffectCodecs.Range reach = around(LEAST_REACH, MOST_REACH, far);
+        slider(2, unspan(far, reach), v -> EffectTexts.REACH.with(number(span(v, reach))),
                 v -> change(index, current(index).withExtra(aimed
-                        ? current(index).extra().withLength(span(v, LEAST_REACH, MOST_REACH))
-                        : current(index).extra().withRadius(span(v, LEAST_REACH, MOST_REACH)))));
+                        ? current(index).extra().withLength(span(v, reach))
+                        : current(index).extra().withRadius(span(v, reach)))));
         final boolean screen = emitter.kind() == Emitter.Kind.SCREEN;
         final double strength = screen ? extra.shake()
                 : (double) (emitter.look().colour().getFirst() >>> ALPHA_SHIFT) / FULL_ALPHA;
@@ -400,12 +401,20 @@ public final class EffectEditorScreen extends Screen {
                 + name.substring(Character.charCount(name.codePointAt(0)));
     }
 
-    private static double span(final double share, final double least, final double most) {
-        return least + (most - least) * share;
+    /*
+     * What a slider goes from and to: its own range, as far past either end as the value the file gives already is, so
+     * the slider says that value rather than the nearest it could reach.
+     */
+    private static EffectCodecs.Range around(final double least, final double most, final double value) {
+        return new EffectCodecs.Range(Math.min(least, value), Math.max(most, value));
     }
 
-    private static double unspan(final double value, final double least, final double most) {
-        return (value - least) / (most - least);
+    private static double span(final double share, final EffectCodecs.Range range) {
+        return range.min() + (range.max() - range.min()) * share;
+    }
+
+    private static double unspan(final double value, final EffectCodecs.Range range) {
+        return (value - range.min()) / (range.max() - range.min());
     }
 
     private static EffectCodecs.Range keepRatio(final EffectCodecs.Range range, final double most) {

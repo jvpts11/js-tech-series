@@ -34,7 +34,8 @@ public final class TabStrip extends UiComponent {
     /*
      * Fitted tabs too wide for the strip even at their least padding scroll, as a Windows XP tab control's do: from the
      * first shown, as many as fit, with two arrows at the strip's end; the selected one is brought into view when the
-     * selection changes, and the arrows move the row one tab at a time.
+     * selection changes, and the arrows move the row one tab at a time. Tabs that close scroll with their close marks,
+     * and tabs apart at the strip's end come after the others in the row while there is no room to stand apart.
      */
     private boolean scrolls;
     private int first;
@@ -193,7 +194,7 @@ public final class TabStrip extends UiComponent {
                 measured[i] += padding + close;
             }
             widths = measured;
-            scroll(words + padding * current.size() > width() && close == 0 && trailingFrom >= current.size());
+            scroll(words + padding * current.size() > width());
         }
         for (int i = 0; i < current.size(); i++) {
             if (!isShown(i)) {

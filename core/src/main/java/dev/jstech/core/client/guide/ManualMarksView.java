@@ -15,6 +15,8 @@ import dev.jstech.core.guide.GuideStyle;
 import dev.jstech.core.guide.GuideTexts;
 import dev.jstech.core.guide.IGuideText;
 import dev.jstech.core.guide.TextSize;
+import dev.jstech.core.text.TextBounds;
+import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -98,7 +100,11 @@ final class ManualMarksView {
         if (this.editing == null) {
             return false;
         }
-        if (letter >= ' ' && this.typed.length() < ManualMarks.MOST_NOTE) {
+        // A character outside the basic plane, an emoji, is typed as two halves: neither goes in without the other.
+        final int needs = Character.isHighSurrogate(letter) ? 2 : 1;
+        final boolean orphan = Character.isLowSurrogate(letter)
+                && (this.typed.isEmpty() || !Character.isHighSurrogate(this.typed.charAt(this.typed.length() - 1)));
+        if (letter >= ' ' && !orphan && this.typed.length() + needs <= ManualMarks.MOST_NOTE) {
             this.typed.append(letter);
         }
         return true;
@@ -115,7 +121,7 @@ final class ManualMarksView {
         switch (key) {
             case GLFW.GLFW_KEY_BACKSPACE -> {
                 if (!this.typed.isEmpty()) {
-                    this.typed.setLength(this.typed.length() - 1);
+                    this.typed.setLength(this.typed.offsetByCodePoints(this.typed.length(), -1));
                 }
             }
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_ESCAPE -> this.keep();
@@ -123,8 +129,7 @@ final class ManualMarksView {
                 if (Screen.hasControlDown()) {
                     final String copied = Minecraft.getInstance().keyboardHandler.getClipboard()
                             .replaceAll("\\s+", " ");
-                    this.typed.append(copied, 0, Math.min(copied.length(),
-                            ManualMarks.MOST_NOTE - this.typed.length()));
+                    this.typed.append(TextBounds.clip(copied, ManualMarks.MOST_NOTE - this.typed.length()));
                 }
             }
             default -> {
@@ -199,6 +204,12 @@ final class ManualMarksView {
         final int last = Math.max(1, rows.size());
         final ManualScreenLayout.Rect add = ManualScreenLayout.bookmarkRow(list, last, last);
         g.fill(add.x(), add.y() - 2, add.x() + add.width(), add.y() - 1, rule);
+        final TextKey why = this.whyNotMarked(host);
+        if (why != null) {
+            GuideFonts.draw(g, this.font, this.fit(this.text.text(why.key()), add.width()), TextSize.SMALL, this.style,
+                    add.x(), add.y() + 2, host.colour(GuideStyle.FAINT));
+            return;
+        }
         GuideFonts.draw(g, this.font, this.text.text(GuideTexts.MARK_PAGE.key()), TextSize.SMALL, this.style, add.x(),
                 add.y() + 2, add.contains(mx, my) ? host.colour(GuideStyle.HEADING) : host.colour(GuideStyle.LINK));
     }
@@ -227,7 +238,7 @@ final class ManualMarksView {
                     }
                 }
                 if (ManualScreenLayout.bookmarkRow(list, shownRows, shownRows).contains(mx, my)
-                        && !host.shown().isEmpty()) {
+                        && !host.shown().isEmpty() && this.whyNotMarked(host) == null) {
                     ManualMarks.mark(this.manual, host.shown().getFirst().place());
                     AudioEngine.playOnScreen(GuideSounds.CLICK);
                 }
@@ -259,6 +270,17 @@ final class ManualMarksView {
     /** The note of the page at {@code place} as it is drawn in that page's margin. */
     ManualScreenLayout.Rect noteRect(final ManualScreenLayout.Rect page, final String note) {
         return ManualScreenLayout.note(page, this.lines(note).size());
+    }
+
+    /* Why the page shown cannot be given a bookmark, or null when it can. */
+    @Nullable
+    private TextKey whyNotMarked(final Host host) {
+        final List<ManualMarks.Bookmark> bookmarks = ManualMarks.bookmarks(this.manual);
+        final List<Shown> shown = host.shown();
+        if (!shown.isEmpty() && bookmarks.stream().anyMatch(one -> one.place().equals(shown.getFirst().place()))) {
+            return ManualMarkTexts.PAGE_MARKED;
+        }
+        return bookmarks.size() >= ManualMarks.MOST_BOOKMARKS ? ManualMarkTexts.BOOKMARKS_FULL : null;
     }
 
     private void note(final GuiGraphics g, final ManualScreenLayout.Rect page, final String said,

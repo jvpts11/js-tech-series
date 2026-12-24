@@ -20,6 +20,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
@@ -111,16 +113,8 @@ public final class WorldEdits {
                                  final Function<RegionSnapshot, EditPlan> planner) {
         Objects.requireNonNull(planner, "planner");
         final RegionSnapshot snapshot = RegionSnapshot.of(level, box);
-        final WorldEdit edit = new WorldEdit(level);
-        edit.planning(Tasks.onServer(() -> planner.apply(snapshot), made -> {
-            if (!edit.over()) {
-                begin(edit, made);
-            }
-        }, failure -> {
-            LOGGER.warn("A large edit of {} could not be planned", level.dimension().location(), failure);
-            edit.end(WorldEdit.State.FAILED);
-        }));
-        return edit;
+        return away(level, () -> planner.apply(snapshot), made -> {
+        });
     }
 
     /** Sets the blocks of {@code plan}, made already, in {@code level}, a share each tick. On the server's thread. */
@@ -240,12 +234,55 @@ public final class WorldEdits {
      */
     public static Optional<EditPlan.Builder> planFrom(final ServerLevel level, final ResourceLocation id,
                                                       final BlockPos origin, final Rotation rotation) {
-        final Optional<StructureTemplate> template = level.getStructureManager().get(id);
-        if (template.isEmpty()) {
+        return level.getStructureManager().get(id).map(template -> laidOut(template,
+                level.holderLookup(Registries.BLOCK), origin, rotation));
+    }
+
+    /**
+     * Sets the blocks of the structure file {@code file} as {@link #planFrom} plans them, undoable, for
+     * {@code player}, counted as {@link #planFor} is. A file of a million blocks takes long to lay out, so it is laid
+     * out away from the server's thread; {@code planned} is told of the plan, on that thread, as its blocks begin to
+     * be set. It is the edit the player may undo from now on, once it ends. Empty when they are at their limit.
+     */
+    public static Optional<WorldEdit> importFor(final ServerLevel level, final UUID player,
+                                                final StructureTemplate file, final BlockPos origin,
+                                                final Rotation rotation, final Consumer<EditPlan> planned) {
+        if (!PlayerLimits.allows(player, PlayerLimits.LARGE_EDITS, underWayFor(player))) {
             return Optional.empty();
         }
-        final CompoundTag file = template.get().save(new CompoundTag());
         final HolderGetter<Block> blocks = level.holderLookup(Registries.BLOCK);
+        final WorldEdit edit = counted(away(level, () -> laidOut(file, blocks, origin, rotation).undoable().build(),
+                planned), player);
+        final WorldEdit before = LAST.put(player, edit);
+        edit.whenOver(ended -> {
+            // One that failed or was stopped before it was planned replaced nothing: the one before is still the last.
+            if (ended.plan() == null && LAST.remove(player, ended) && before != null) {
+                LAST.put(player, before);
+            }
+        });
+        return Optional.of(edit);
+    }
+
+    /* An edit of {@code level} planned by {@code planner} off its thread, {@code told} of the plan as it begins. */
+    private static WorldEdit away(final ServerLevel level, final Callable<EditPlan> planner,
+                                  final Consumer<EditPlan> told) {
+        final WorldEdit edit = new WorldEdit(level);
+        edit.planning(Tasks.onServer(planner, made -> {
+            if (!edit.over()) {
+                told.accept(made);
+                begin(edit, made);
+            }
+        }, failure -> {
+            LOGGER.warn("A large edit of {} could not be planned", level.dimension().location(), failure);
+            edit.end(WorldEdit.State.FAILED);
+        }));
+        return edit;
+    }
+
+    /* The blocks of {@code template} as a plan, with {@code origin} at its corner, turned; on any thread. */
+    private static EditPlan.Builder laidOut(final StructureTemplate template, final HolderGetter<Block> blocks,
+                                            final BlockPos origin, final Rotation rotation) {
+        final CompoundTag file = template.save(new CompoundTag());
         final List<BlockState> palette = new ArrayList<>();
         final ListTag written = file.contains(PALETTES, Tag.TAG_LIST)
                 ? file.getList(PALETTES, Tag.TAG_LIST).getList(0) : file.getList(PALETTE, Tag.TAG_COMPOUND);
@@ -264,7 +301,7 @@ public final class WorldEdits {
             plan.set(at.getX(), at.getY(), at.getZ(), state, one.contains(NBT, Tag.TAG_COMPOUND)
                     ? one.getCompound(NBT) : null);
         }
-        return Optional.of(plan);
+        return plan;
     }
 
     /*

@@ -9,6 +9,7 @@ package dev.jstech.core.machine;
 
 import dev.jstech.core.blockentity.BlockEntityFields;
 import dev.jstech.core.blockentity.IntField;
+import it.unimi.dsi.fastutil.HashCommon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
@@ -86,8 +87,12 @@ public final class MachineHealth {
         level.destroyBlockProgress(cracksId(pos), pos, stage);
     }
 
-    /* The breaker's id the cracks of the machine at {@code pos} go under: below every entity's, one for each place. */
+    /*
+     * The breaker's id the cracks of the machine at {@code pos} go under: below every entity's, one for each place. A
+     * packed position holds x above its low bits, so its bits are mixed first: cut short as it is, every machine of a
+     * row along x had one id, and only the last to be told of showed its cracks.
+     */
     private static int cracksId(final BlockPos pos) {
-        return Integer.MIN_VALUE + (int) (pos.asLong() & 0x3FFF_FFFFL);
+        return Integer.MIN_VALUE + (int) (HashCommon.mix(pos.asLong()) & 0x3FFF_FFFFL);
     }
 }

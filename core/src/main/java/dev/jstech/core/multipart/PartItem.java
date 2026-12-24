@@ -7,9 +7,11 @@
  */
 package dev.jstech.core.multipart;
 
+import dev.jstech.core.protection.Protection;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
@@ -50,15 +52,31 @@ public final class PartItem extends Item {
         if (!fits(level, pos, face)) {
             return InteractionResult.FAIL;
         }
-        if (level.isClientSide()) {
+        if (!(level instanceof ServerLevel server)) {
             return InteractionResult.SUCCESS;
         }
-        if (!SpacePlacement.mount(level, pos, face, partType().create())) {
+        // The claims were asked about the block clicked alone, and the part goes in the space beside it.
+        if (!onSpace && !Protection.mayPlace(context.getPlayer(), server, pos)
+                || !mountByHand(context, server, pos, face)) {
             return InteractionResult.FAIL;
         }
         level.playSound(null, pos, SoundType.METAL.getPlaceSound(), SoundSource.BLOCKS, VOLUME, PITCH);
         context.getItemInHand().consume(1, context.getPlayer());
         return InteractionResult.CONSUME;
+    }
+
+    /*
+     * Mounts the part a player's click mounts. The game tells other mods of a new block itself, once the click is
+     * done; of a part put into a space that already stands it says nothing, so they are told here.
+     */
+    private boolean mountByHand(final UseOnContext context, final ServerLevel level, final BlockPos pos,
+                                final Direction face) {
+        final IFacePart device = partType().create();
+        if (!(level.getBlockEntity(pos) instanceof ISpaceHolder holder)) {
+            return SpacePlacement.mount(level, pos, face, device);
+        }
+        return Protection.placeInto(context.getPlayer(), level, pos, context.getClickedFace(),
+                () -> SpacePlacement.mount(level, pos, face, device), () -> holder.parts().remove(face));
     }
 
     /*

@@ -7,7 +7,6 @@
  */
 package dev.jstech.core.client.machine;
 
-import static dev.jstech.core.machine.MachineScreenLayout.CLASS_PLATE_Y;
 import static dev.jstech.core.machine.MachineScreenLayout.FACE_HEIGHT;
 import static dev.jstech.core.machine.MachineScreenLayout.FACE_WIDTH;
 import static dev.jstech.core.machine.MachineScreenLayout.FACE_X;
@@ -24,7 +23,6 @@ import static dev.jstech.core.machine.MachineScreenLayout.NAME_PLATE_MOST;
 import static dev.jstech.core.machine.MachineScreenLayout.NAME_PLATE_Y;
 import static dev.jstech.core.machine.MachineScreenLayout.PLATE_HEIGHT;
 import static dev.jstech.core.machine.MachineScreenLayout.PLATE_X;
-import static dev.jstech.core.machine.MachineScreenLayout.TAB_ICON;
 import static dev.jstech.core.machine.MachineScreenLayout.TAB_WIDTH;
 import static dev.jstech.core.machine.MachineScreenLayout.TABS;
 import static dev.jstech.core.machine.MachineScreenLayout.WINDOW_HEIGHT;
@@ -34,13 +32,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.jstech.core.JsCore;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.screen.CoreContainerScreen;
-import dev.jstech.core.energy.EnergyClass;
 import dev.jstech.core.machine.FacePicture;
 import dev.jstech.core.machine.MachineBlockEntity;
 import dev.jstech.core.machine.MachineMenu;
 import dev.jstech.core.machine.MachineScreenLayout;
 import dev.jstech.core.machine.MachineScreenTexts;
-import dev.jstech.core.machine.MachineStatus;
 import dev.jstech.core.machine.Machines;
 import dev.jstech.core.machine.ProcessingMachineBlockEntity;
 import dev.jstech.core.team.Ownership;
@@ -49,7 +45,6 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -187,6 +182,10 @@ public final class MachineScreen extends CoreContainerScreen<MachineMenu> {
         MachineChrome.lamps(view);
         this.faces.get(active).draw(view);
         this.menu.machine().tray().ifPresent(tray -> tray(g, tray));
+        // A machine that takes no items under this tab leaves the inventory's window off, its slots shut with it.
+        if (!inventoryShown()) {
+            return;
+        }
         final int inventoryY = INVENTORY_Y + below();
         MachineArt.window(g, this.leftPos + INVENTORY_X, this.topPos + inventoryY,
                 this.leftPos + INVENTORY_X + INVENTORY_WIDTH, this.topPos + inventoryY + INVENTORY_HEIGHT, 0, 0);
@@ -197,13 +196,20 @@ public final class MachineScreen extends CoreContainerScreen<MachineMenu> {
         }
     }
 
-    /* The inventory's title, then what the tab shows over the items, in the screen's own space. */
+    /* The inventory's title where it shows, then what the tab shows over the items, in the screen's own space. */
     @Override
     protected void renderLabels(final GuiGraphics g, final int mouseX, final int mouseY) {
-        Draw.text(g, this.font, this.playerInventoryTitle, INVENTORY_X + INVENTORY_WORD_X,
-                INVENTORY_Y + below() + INVENTORY_WORD_Y, MachineArt.PALETTE.get().title());
+        if (inventoryShown()) {
+            Draw.text(g, this.font, this.playerInventoryTitle, INVENTORY_X + INVENTORY_WORD_X,
+                    INVENTORY_Y + below() + INVENTORY_WORD_Y, MachineArt.PALETTE.get().title());
+        }
         this.faces.get(shownTab()).drawOver(new MachineView(g, this.font, this.menu, 0, 0,
                 mouseX - this.leftPos, mouseY - this.topPos, this.ticks, this::sendButton));
+    }
+
+    /* Whether the player's inventory is under the tab shown, as the menu's slots of it are. */
+    private boolean inventoryShown() {
+        return this.menu.machine().inventoryOn(this.menu.tab());
     }
 
     /* How far a row of bins under the window, when the machine has one, pushes the inventory down. */

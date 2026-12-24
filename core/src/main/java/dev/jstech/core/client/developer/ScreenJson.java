@@ -161,6 +161,11 @@ final class ScreenJson {
         return out;
     }
 
+    /** Whether the mod's source has a file of the screen {@code id} already, which {@link #write} would replace. */
+    static boolean inSource(final ResourceLocation id) {
+        return sourceOf(id).filter(Files::isRegularFile).isPresent();
+    }
+
     /** Where the screen {@code id}'s file is among the resource packs' files. */
     static ResourceLocation location(final ResourceLocation id) {
         return ResourceLocation.fromNamespaceAndPath(id.getNamespace(), ScreenFile.FOLDER + "/" + id.getPath() + JSON);

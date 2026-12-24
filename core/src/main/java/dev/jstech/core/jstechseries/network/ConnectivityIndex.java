@@ -16,6 +16,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -370,36 +371,54 @@ public final class ConnectivityIndex {
             throw new IllegalStateException("Position not registered: " + encodedPos);
         }
         final Optional<NetworkUuid> previousUuid = joinedNetwork(encodedPos);
-        // Snapshot every cable's current UUID before the grid works its parts out again.
+        return new RemovalResult(previousUuid, removeTogether(List.of(encodedPos)).getFirst().fragments());
+    }
+
+    /**
+     * Takes every cable of {@code gone} that is in out at once, as the cables of a structure leave the place it stood
+     * in: the parts they were in are worked out again, and their networks settled, one time for all of them. What none
+     * of them was joined to is not looked at.
+     *
+     * @return for each part they were in, its positions and how many parts they are in now
+     */
+    @ApiStatus.Internal
+    public List<Grid.Removal> removeTogether(final Collection<Long> gone) {
+        // Each cable's network before the grid numbers the parts they are in anew, and the numbers that go with them.
         final Map<Long, NetworkUuid> uuidByPos = new HashMap<>();
-        for (final long pos : grid.positions()) {
-            final NetworkUuid uuid = joinedUuid(pos);
+        final Set<Integer> renumbered = new HashSet<>();
+        for (final long pos : grid.joinedTo(gone)) {
+            final int root = grid.rootOf(pos);
+            renumbered.add(root);
+            final NetworkUuid uuid = rootToUuid.get(root);
             if (uuid != null) {
                 uuidByPos.put(pos, uuid);
             }
         }
-        final Grid.Removal removal = grid.remove(encodedPos);
-        final Set<Long> affected = removal.affected();
-        final boolean severed = removal.fragments() >= 2;
-        /*
-         * Removing the only cable an owner touched cuts everything else away from that owner, even though the
-         * surviving cables still form one fragment; that fragment used to keep the network with nothing left
-         * connecting it to its Mainframe.
-         */
-        final boolean cutFromOwner = !severed && previousUuid.isPresent()
-                && cutFromItsOwner(previousUuid.get(), encodedPos, affected);
-        // Networks untouched by this removal keep theirs; a part severed or cut from its owner loses its own.
-        rootToUuid.clear();
-        for (final Map.Entry<Long, NetworkUuid> entry : uuidByPos.entrySet()) {
-            if ((severed || cutFromOwner) && affected.contains(entry.getKey())) {
-                continue;
+        final List<Grid.Removal> removals = grid.removeAll(gone);
+        renumbered.forEach(rootToUuid::remove);
+        final Set<Long> removed = Set.copyOf(gone);
+        final Set<Long> cut = new HashSet<>();
+        for (final Grid.Removal removal : removals) {
+            final Set<Long> affected = removal.affected();
+            // Joined by cables, they were one part, and so on one network.
+            final NetworkUuid network = uuidByPos.get(affected.iterator().next());
+            /*
+             * Removing the only cable an owner touched cuts everything else away from that owner, even though the
+             * surviving cables still form one fragment; that fragment used to keep the network with nothing left
+             * connecting it to its Mainframe.
+             */
+            if (removal.fragments() >= 2 || network != null && cutFromItsOwner(network, removed, affected)) {
+                cut.addAll(affected);
             }
-            final int root = grid.rootOf(entry.getKey());
+        }
+        // Networks untouched by this removal keep theirs; a part severed or cut from its owner loses its own.
+        for (final Map.Entry<Long, NetworkUuid> entry : uuidByPos.entrySet()) {
+            final int root = cut.contains(entry.getKey()) ? -1 : grid.rootOf(entry.getKey());
             if (root >= 0) {
                 rootToUuid.put(root, entry.getValue());
             }
         }
-        return new RemovalResult(previousUuid, removal.fragments());
+        return removals;
     }
 
     public Set<Long> reachableFrom(final long start, final Set<Long> blocked) {
@@ -470,19 +489,22 @@ public final class ConnectivityIndex {
 
     /**
      * Whether removing {@code removed} took an anchor of {@code network} and left no other anchor of it among the
-     * surviving cables of {@code affected}. A network whose owner has not reported its cables yet (right after a
-     * world loads) is never treated as cut here.
+     * surviving cables of {@code affected}, the part they were in. A network whose owner has not reported its cables
+     * yet (right after a world loads) is never treated as cut here.
      */
-    private boolean cutFromItsOwner(final NetworkUuid network, final long removed, final Set<Long> affected) {
+    private boolean cutFromItsOwner(final NetworkUuid network, final Set<Long> removed, final Set<Long> affected) {
         boolean removedAnAnchor = false;
         for (final Anchor anchor : anchors.values()) {
             if (!anchor.network().equals(network)) {
                 continue;
             }
             for (final long cable : anchor.cables()) {
-                if (cable == removed) {
+                if (!affected.contains(cable)) {
+                    continue;
+                }
+                if (removed.contains(cable)) {
                     removedAnAnchor = true;
-                } else if (grid.contains(cable) && affected.contains(cable)) {
+                } else if (grid.contains(cable)) {
                     return false;
                 }
             }

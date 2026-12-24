@@ -29,7 +29,8 @@ public final class JsSpaceApi {
      * }
      * }</pre>
      */
-    public static final int VERSION = 19;
+    // Worked out as the class loads, so an add-on that reads it reads what is installed, not what it was built with.
+    public static final int VERSION = Integer.valueOf(19);
 
     private JsSpaceApi() {
     }

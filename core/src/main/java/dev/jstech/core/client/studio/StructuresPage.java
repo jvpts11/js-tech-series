@@ -56,7 +56,10 @@ final class StructuresPage extends StudioPage {
     private static final int LONGEST = 128;
     private static final String STRUCTURE = "structure";
 
-    /** The corners, kept while the game runs, as the player opens the studio on one corner and then the other. */
+    /**
+     * The corners, kept while the player is in their world, as the player opens the studio on one corner and then the
+     * other.
+     */
     private static @Nullable BlockPos first;
     private static @Nullable BlockPos second;
     private static @Nullable ShapePreview shown;
@@ -82,6 +85,18 @@ final class StructuresPage extends StudioPage {
         final BlockPos min = new BlockPos(Math.min(first.getX(), second.getX()), Math.min(first.getY(),
                 second.getY()), Math.min(first.getZ(), second.getZ()));
         return Optional.of(new StudioClient.Caught(shown, min, ToolTexts.CATCH.text(), StudioTexts.STUDIO.text()));
+    }
+
+    /**
+     * Forgets what was caught as the world it stands in closes, the player leaving it or going to another dimension: in
+     * another world its places hold other blocks, which would be counted and written as if they had been caught.
+     */
+    static void forget() {
+        first = null;
+        second = null;
+        shown = null;
+        projecting = false;
+        MultiblockMaker.forget();
     }
 
     /** The first corner caught, if any. */

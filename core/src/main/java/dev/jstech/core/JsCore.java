@@ -150,6 +150,7 @@ import dev.jstech.core.gui.tooltip.TooltipSettings;
 import dev.jstech.core.guide.CoreGuide;
 import dev.jstech.core.guide.GuideGifts;
 import dev.jstech.core.guide.GuideTips;
+import dev.jstech.core.guide.ManualCopies;
 import dev.jstech.core.guide.ManualLecterns;
 import dev.jstech.core.guide.TornSheets;
 import dev.jstech.core.guide.GuideSounds;
@@ -430,6 +431,7 @@ public final class JsCore {
         CoreGuide.declare();
         // A page of a manual torn out as a sheet, and the tip of the first time an item a manual explains is picked up.
         TornSheets.declare();
+        ManualCopies.declare();
         GuideTips.declare();
         // The series' one creative tab of what its mods share, showing only what the installed mods use.
         JsTechTab.declare();

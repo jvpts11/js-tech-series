@@ -38,7 +38,8 @@ public class DataMachineBlockEntity extends ProcessingMachineBlockEntity {
         this.id = idOf(state);
         this.machine = machineOf(state).orElse(null);
         formsWith(this.machine == null ? MachineStructure.of(new PatternById(this.id))
-                : MachineStructure.of(this.machine.shape()).parallel(this.machine.parallel().reader()));
+                : MachineStructure.reading(() -> inForce().shape())
+                        .parallel(formed -> inForce().parallel().reader().applyAsInt(formed)));
     }
 
     /** The id of its machine file. */
@@ -56,7 +57,15 @@ public class DataMachineBlockEntity extends ProcessingMachineBlockEntity {
         if (this.machine == null) {
             return Optional.empty();
         }
-        return DataMachines.kind(this.machine.recipes()).flatMap(kind -> byKind(level, kind, input));
+        return DataMachines.kind(inForce().recipes()).flatMap(kind -> byKind(level, kind, input));
+    }
+
+    /*
+     * Its machine as its file says now, so a reload reaches the terminals standing; as it was when it was placed or
+     * loaded, for one whose file is gone since. Asked only of a terminal that had a file then.
+     */
+    private DataMachine inForce() {
+        return DataMachines.get(this.id).orElse(this.machine);
     }
 
     private static ResourceLocation idOf(final BlockState state) {

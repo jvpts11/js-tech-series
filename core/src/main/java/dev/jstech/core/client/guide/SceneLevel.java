@@ -79,13 +79,18 @@ final class SceneLevel implements BlockAndTintGetter {
             final BlockState state = stateOf(block);
             this.states.put(pos, state);
             if (state.getBlock() instanceof EntityBlock maker) {
-                final BlockEntity entity = maker.newBlockEntity(pos, state);
-                if (entity != null) {
-                    if (game.level != null) {
-                        entity.setLevel(game.level);
+                try {
+                    final BlockEntity entity = maker.newBlockEntity(pos, state);
+                    if (entity != null) {
+                        if (game.level != null) {
+                            entity.setLevel(game.level);
+                        }
+                        this.load(entity, block);
+                        this.entities.put(pos, entity);
                     }
-                    this.load(entity, block);
-                    this.entities.put(pos, entity);
+                } catch (final RuntimeException e) {
+                    // What a manual's file says a block holds may be anything: one its block refuses stands empty.
+                    LOGGER.warn("A manual's scene gives {} data its block does not take", block.state(), e);
                 }
             }
         }

@@ -103,7 +103,8 @@ public final class BlockbenchReader {
             return;
         }
         final JsonObject group = node.getAsJsonObject();
-        final String name = ModelJson.string(group, "name", "group");
+        final String written = ModelJson.string(group, "name", "group");
+        final String name = unique(written, bones);
         final List<JsonObject> own = new ArrayList<>();
         final List<JsonElement> children = new ArrayList<>();
         if (group.has("children")) {
@@ -120,10 +121,32 @@ public final class BlockbenchReader {
         }
         final Vector3f pivot = ModelJson.vector(group, "origin").add(reading.shift);
         bones.add(holder(name, parent, pivot, ModelJson.vector(group, "rotation"), own, reading));
-        boneOfUuid.put(ModelJson.string(group, "uuid", name), name);
+        // A group with no id of its own is found by the name written for it: the first of several called so.
+        boneOfUuid.putIfAbsent(ModelJson.string(group, "uuid", written), name);
         for (final JsonElement child : children) {
             outline(child, name, elements, reading, bones, boneOfUuid, loose);
         }
+    }
+
+    /*
+     * What a group's bone is called: as the group is, or, as Blockbench lets a copied group keep its name, with a
+     * number after it when a bone before it is called so.
+     */
+    private static String unique(final String wanted, final List<ModelBone> bones) {
+        String name = wanted;
+        for (int n = 1; called(bones, name); n++) {
+            name = wanted + "_" + n;
+        }
+        return name;
+    }
+
+    private static boolean called(final List<ModelBone> bones, final String name) {
+        for (final ModelBone bone : bones) {
+            if (bone.name().equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* A bone holding {@code elements}: its cubes, its meshes and its locators. */

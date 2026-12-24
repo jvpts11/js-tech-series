@@ -54,7 +54,7 @@ public final class EffectsClient {
             return;
         }
         final MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
-        WorldMarks.render(level, event.getCamera().getPosition(), buffers);
+        WorldMarks.render(level, event.getCamera().getPosition(), event.getFrustum(), buffers);
         EffectEngine.render(event.getCamera(), event.getPartialTick().getGameTimeDeltaPartialTick(false), buffers);
     }
 }

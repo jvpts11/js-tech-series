@@ -22,6 +22,13 @@ public final class CellPicker {
     private static final int MOST_STEPS = 16_384;
     /* How far into a cell a line is taken to start, so a start on a cell's face is inside it. */
     private static final double NUDGE = 1.0E-7;
+    /*
+     * How little a line may rise or fall and still run level: a view straight on works its lines out in floats, which
+     * leave this much of a tilt where there is none, and the floor it would meet lies millions of blocks away.
+     */
+    private static final double RUNS_LEVEL = 1.0E-6;
+    /* How many cells round a scene the floor may be met: past them the line only skims it, towards the horizon. */
+    private static final int FLOOR_ROUND = 128;
 
     private CellPicker() {
     }
@@ -100,7 +107,7 @@ public final class CellPicker {
      * a block drawn there stands on the floor at {@code level}. Nothing when the line runs level or away from it.
      */
     public static Optional<CellHit> floor(final Ray ray, final int level) {
-        if (Math.abs(ray.dy()) < 1.0E-12) {
+        if (Math.abs(ray.dy()) < RUNS_LEVEL) {
             return Optional.empty();
         }
         final double t = (level - ray.y()) / ray.dy();
@@ -111,11 +118,16 @@ public final class CellPicker {
                 ray.dy() < 0 ? CellFace.UP : CellFace.DOWN, t, true));
     }
 
-    /** The nearest cell the line meets in {@code box}, or the floor at {@code level} when it meets none. */
+    /**
+     * The nearest cell the line meets in {@code box}, or the floor at {@code level} when it meets none and the floor is
+     * met near the box: nothing far off towards the horizon, where nobody points at a cell.
+     */
     public static Optional<CellHit> pickOrFloor(final Ray ray, final ICells cells, final CellBox box,
                                                 final int level) {
         final Optional<CellHit> cell = pick(ray, cells, box);
-        return cell.isPresent() ? cell : floor(ray, level);
+        return cell.isPresent() ? cell : floor(ray, level).filter(hit -> hit.x() >= box.minX() - FLOOR_ROUND
+                && hit.x() <= box.maxX() + FLOOR_ROUND && hit.z() >= box.minZ() - FLOOR_ROUND
+                && hit.z() <= box.maxZ() + FLOOR_ROUND);
     }
 
     /* The face a line going {@code way} along {@code axis} comes into a cell through. */

@@ -14,6 +14,7 @@ import dev.jstech.core.heat.HeatClimate;
 import dev.jstech.core.log.CoreLogs;
 import dev.jstech.core.time.Season;
 import dev.jstech.core.time.WorldCalendar;
+import dev.jstech.core.util.Loaded;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -198,18 +199,37 @@ public final class LiveChanges {
         for (final long packed : chunks) {
             final int cx = ChunkPos.getX(packed);
             final int cz = ChunkPos.getZ(packed);
-            if (level.getChunkSource().getChunkNow(cx, cz) != null) {
-                column(level, (cx << 4) + random.nextInt(16), (cz << 4) + random.nextInt(16), random);
+            final int x = (cx << 4) + random.nextInt(16);
+            final int z = (cz << 4) + random.nextInt(16);
+            if (Loaded.chunk(level, cx, cz) && besideLoaded(level, x, z)) {
+                column(level, x, z, random);
             }
         }
     }
 
-    /* Whether each block beside {@code at} holds water in: solid on the side that faces it, or already the same. */
+    /*
+     * Whether every column beside {@code x, z} is in a loaded chunk: a change tells the blocks beside it, and reads
+     * them for a basin, which would load, or generate, a chunk past the edge there and then.
+     */
+    private static boolean besideLoaded(final ServerLevel level, final int x, final int z) {
+        for (final Direction side : Direction.Plane.HORIZONTAL) {
+            if (!Loaded.chunk(level, x + side.getStepX() >> 4, z + side.getStepZ() >> 4)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /*
+     * Whether each block beside {@code at} holds water in: solid on the side that faces it, or already the same. One
+     * in a chunk that is not loaded is not known to.
+     */
     private static boolean basin(final ServerLevel level, final BlockPos at, final BlockState becomes) {
         for (final Direction side : Direction.Plane.HORIZONTAL) {
             final BlockPos beside = at.relative(side);
-            final BlockState there = level.getBlockState(beside);
-            if (!there.is(becomes.getBlock()) && !there.isFaceSturdy(level, beside, side.getOpposite())) {
+            final BlockState there = Loaded.blockState(level, beside);
+            if (there == null || !there.is(becomes.getBlock())
+                    && !there.isFaceSturdy(level, beside, side.getOpposite())) {
                 return false;
             }
         }

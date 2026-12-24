@@ -8,6 +8,7 @@
 package dev.jstech.core.client.gui.style;
 
 import dev.jstech.core.JsCore;
+import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.config.ConfigDraft;
 import dev.jstech.core.gui.layout.StyleChooserLayout;
 import dev.jstech.core.gui.screen.InterfaceTexts;
@@ -41,6 +42,9 @@ public final class StyleChooserScreen extends Screen {
     private final Screen parent;
     private final ConfigDraft draft;
     private final List<Scope> scopes = new ArrayList<>();
+    /* The lists scroll once they hold more rows than they show; the styles' first row puts the scope's own back. */
+    private final ChooserScroll scopesScroll = new ChooserScroll(scopes::size);
+    private final ChooserScroll stylesScroll = new ChooserScroll(() -> Styles.all().size() + 1);
     private int scope;
     private int left;
     private int top;
@@ -88,6 +92,7 @@ public final class StyleChooserScreen extends Screen {
     /** Opens the scope at {@code index}, as a click on it does. */
     public void openScope(final int index) {
         scope = Math.max(0, Math.min(scopes.size() - 1, index));
+        stylesScroll.show(chosenRow());
     }
 
     @Override
@@ -99,6 +104,9 @@ public final class StyleChooserScreen extends Screen {
                 chrome.colour(StyleRole.TITLE));
         drawScopes(g, chrome, mouseX, mouseY);
         hovered = drawStyles(g, chrome, mouseX, mouseY);
+        final UiContext ctx = new UiContext(chrome, font, mouseX, mouseY, partialTick);
+        scopesScroll.draw(g, ctx);
+        stylesScroll.draw(g, ctx);
         drawPreview(g, hovered != null ? hovered : current());
         final int dx = left + StyleChooserLayout.doneX();
         final int dy = top + StyleChooserLayout.doneY();
@@ -109,20 +117,24 @@ public final class StyleChooserScreen extends Screen {
 
     @Override
     public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
+        if (scopesScroll.onBar(mouseX, mouseY) || stylesScroll.onBar(mouseX, mouseY)) {
+            return super.mouseClicked(mouseX, mouseY, button);
+        }
         final int x = (int) mouseX;
         final int y = (int) mouseY;
         final int rowsTop = top + StyleChooserLayout.columnsTop();
         final int row = (y - rowsTop) / StyleChooserLayout.ROW;
         if (y >= rowsTop && row < StyleChooserLayout.rows()) {
             if (x >= left + StyleChooserLayout.PAD && x < left + StyleChooserLayout.PAD
-                    + StyleChooserLayout.SCOPES_WIDTH && row < scopes.size()) {
-                openScope(row);
+                    + StyleChooserLayout.SCOPES_WIDTH && scopesScroll.first() + row < scopes.size()) {
+                openScope(scopesScroll.first() + row);
                 return true;
             }
             final List<Style> styles = Styles.all();
+            final int at = stylesScroll.first() + row;
             if (x >= left + StyleChooserLayout.stylesX() && x < left + StyleChooserLayout.stylesX()
-                    + StyleChooserLayout.STYLES_WIDTH && row <= styles.size()) {
-                choose(row == 0 ? null : styles.get(row - 1));
+                    + StyleChooserLayout.STYLES_WIDTH && at <= styles.size()) {
+                choose(at == 0 ? null : styles.get(at - 1));
                 return true;
             }
         }
@@ -145,17 +157,27 @@ public final class StyleChooserScreen extends Screen {
     protected void init() {
         left = (width - StyleChooserLayout.WIDTH) / 2;
         top = (height - StyleChooserLayout.HEIGHT) / 2;
+        final int rowsTop = top + StyleChooserLayout.columnsTop();
+        scopesScroll.placeOver(left + StyleChooserLayout.PAD, rowsTop, StyleChooserLayout.SCOPES_WIDTH,
+                StyleChooserLayout.columnsHeight());
+        stylesScroll.placeOver(left + StyleChooserLayout.stylesX(), rowsTop, StyleChooserLayout.STYLES_WIDTH,
+                StyleChooserLayout.columnsHeight());
+        addWidget(scopesScroll);
+        addWidget(stylesScroll);
+        stylesScroll.show(chosenRow());
     }
 
     private void drawScopes(final GuiGraphics g, final StyleSkin chrome, final int mouseX, final int mouseY) {
         final int x = left + StyleChooserLayout.PAD;
         final int y = top + StyleChooserLayout.columnsTop();
         chrome.piece(g, StylePiece.WELL, x, y, StyleChooserLayout.SCOPES_WIDTH, StyleChooserLayout.columnsHeight());
-        for (int i = 0; i < Math.min(scopes.size(), StyleChooserLayout.rows()); i++) {
-            final int ry = y + i * StyleChooserLayout.ROW;
-            chrome.listRow(g, x + 1, ry, StyleChooserLayout.SCOPES_WIDTH - 2, StyleChooserLayout.ROW,
-                    over(mouseX, mouseY, x, ry, StyleChooserLayout.SCOPES_WIDTH, StyleChooserLayout.ROW), i == scope);
-            chrome.drawText(g, font, clip(scopes.get(i).label(), StyleChooserLayout.SCOPES_WIDTH - 6), x + 3, ry + 2,
+        final int first = scopesScroll.first();
+        final int wide = StyleChooserLayout.SCOPES_WIDTH - scopesScroll.room();
+        for (int i = first; i < Math.min(scopes.size(), first + StyleChooserLayout.rows()); i++) {
+            final int ry = y + (i - first) * StyleChooserLayout.ROW;
+            chrome.listRow(g, x + 1, ry, wide - 2, StyleChooserLayout.ROW,
+                    over(mouseX, mouseY, x, ry, wide, StyleChooserLayout.ROW), i == scope);
+            chrome.drawText(g, font, clip(scopes.get(i).label(), wide - 6), x + 3, ry + 2,
                     chrome.listRowText(i == scope));
         }
     }
@@ -169,19 +191,20 @@ public final class StyleChooserScreen extends Screen {
         final List<Style> styles = Styles.all();
         final String chosen = chosenId();
         Style under = null;
-        for (int i = 0; i <= styles.size() && i < StyleChooserLayout.rows(); i++) {
-            final int ry = y + i * StyleChooserLayout.ROW;
+        final int first = stylesScroll.first();
+        final int wide = StyleChooserLayout.STYLES_WIDTH - stylesScroll.room();
+        for (int i = first; i <= styles.size() && i < first + StyleChooserLayout.rows(); i++) {
+            final int ry = y + (i - first) * StyleChooserLayout.ROW;
             final Style style = i == 0 ? null : styles.get(i - 1);
             final boolean selected = style == null ? chosen.isEmpty() : chosen.equals(style.id().toString());
-            final boolean hover = over(mouseX, mouseY, x, ry, StyleChooserLayout.STYLES_WIDTH, StyleChooserLayout.ROW);
+            final boolean hover = over(mouseX, mouseY, x, ry, wide, StyleChooserLayout.ROW);
             if (hover) {
                 under = style;
             }
-            chrome.listRow(g, x + 1, ry, StyleChooserLayout.STYLES_WIDTH - 2, StyleChooserLayout.ROW, hover, selected);
+            chrome.listRow(g, x + 1, ry, wide - 2, StyleChooserLayout.ROW, hover, selected);
             final String name = style == null ? GameText.resolve(scopes.get(scope).modid() == null
                     ? InterfaceTexts.MODS_OWN : InterfaceTexts.FOR_EVERY_SCREEN) : I18n.get(style.nameKey());
-            chrome.drawText(g, font, clip(name, StyleChooserLayout.STYLES_WIDTH - 6), x + 3, ry + 2,
-                    chrome.listRowText(selected));
+            chrome.drawText(g, font, clip(name, wide - 6), x + 3, ry + 2, chrome.listRowText(selected));
         }
         return under;
     }
@@ -237,6 +260,18 @@ public final class StyleChooserScreen extends Screen {
             return draft.value(StyleSettings.EVERYTHING);
         }
         return draft.value(StyleSettings.BY_MOD).getOrDefault(open.modid(), "");
+    }
+
+    /* The row of the styles' list the open scope's choice is on; the first, its default, when it has none. */
+    private int chosenRow() {
+        final String chosen = chosenId();
+        final List<Style> styles = Styles.all();
+        for (int i = 0; i < styles.size(); i++) {
+            if (styles.get(i).id().toString().equals(chosen)) {
+                return i + 1;
+            }
+        }
+        return 0;
     }
 
     private String clip(final String text, final int room) {

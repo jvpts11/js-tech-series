@@ -35,6 +35,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.ToastAddEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -65,6 +66,8 @@ public final class NotificationsClient {
             }
         });
         NeoForge.EVENT_BUS.addListener(ScreenEvent.MouseButtonPressed.Pre.class, NotificationsClient::onClick);
+        // They tell of the world the player leaves: in the next, the place one shows would be another's.
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> BOARD.clear());
         NotificationSettings.FILE.onAnyChange(key -> applySettings());
         applySettings();
     }

@@ -158,7 +158,9 @@ public final class ProjectorClient {
         if (known != null && known.settings().equals(settings) && now - known.at() < READ_EVERY) {
             return known.view();
         }
-        final ProjectorView view = ProjectorView.of(minecraft.level, projector).orElse(null);
+        final ProjectorView read = ProjectorView.of(minecraft.level, projector).orElse(null);
+        // Seen as before, it stays the view it was: what is drawn from a view is worked out again for any other.
+        final ProjectorView view = known != null && read != null && read.equals(known.view()) ? known.view() : read;
         SEEN.put(projector.getBlockPos().immutable(), new Seen(settings, now, view));
         return view;
     }
@@ -542,6 +544,9 @@ public final class ProjectorClient {
         private final BlockPos at;
         private final Direction facing;
         private final ProjectorSettings settings;
+        /* Laid out once: a great multiblock takes long to, and what a player asked to see does not change. */
+        @Nullable
+        private ShapePreview laid;
         @Nullable
         private ProjectorView seen;
         private long seenAt = Long.MIN_VALUE;
@@ -574,15 +579,20 @@ public final class ProjectorClient {
             if (this.seen != null && now - this.seenAt < READ_EVERY) {
                 return this.seen;
             }
-            final Optional<ShapePreview> preview = this.shape.get();
-            if (preview.isEmpty()) {
+            if (this.laid == null) {
+                this.laid = this.shape.get().orElse(null);
+            }
+            final ShapePreview preview = this.laid;
+            if (preview == null) {
                 return null;
             }
             final int axis = this.facing.getAxis() == Direction.Axis.X ? 0 : 2;
-            final int[] terminal = preview.get().anchor(this.at.getX(), this.at.getY(), this.at.getZ(), axis,
+            final int[] terminal = preview.anchor(this.at.getX(), this.at.getY(), this.at.getZ(), axis,
                     this.facing.getAxisDirection().getStep());
-            this.seen = ProjectorView.of(player.level(), preview.get(),
+            final ProjectorView read = ProjectorView.of(player.level(), preview,
                     new BlockPos(terminal[0], terminal[1], terminal[2]));
+            // Seen as before, it stays the view it was, and nothing is drawn anew from it.
+            this.seen = read.equals(this.seen) ? this.seen : read;
             this.seenAt = now;
             return this.seen;
         }

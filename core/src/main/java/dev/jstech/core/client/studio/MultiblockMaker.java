@@ -82,7 +82,7 @@ final class MultiblockMaker {
     private static final char AIR_SHOWN = '.';
     private static final StableNames<PortKind> PORTS = StableNames.of(PortKind.class);
 
-    /* The terminal chosen, kept while the game runs, and how the pattern may stand. */
+    /* The terminal chosen, kept while the player is in its world, and how the pattern may stand. */
     private static @Nullable BlockPos terminal;
     private static boolean mirrors;
     private static boolean liesDown;
@@ -112,6 +112,14 @@ final class MultiblockMaker {
                 .setPrimary(true));
         this.project = panel.add(new Button(() -> words(projecting.getAsBoolean() ? ToolTexts.HIDE_PROJECTOR
                 : ToolTexts.SHOW_PROJECTOR), toggleProjector));
+    }
+
+    /** Forgets the structure being made, as the world it was built in closes. */
+    static void forget() {
+        terminal = null;
+        mirrors = false;
+        liesDown = false;
+        making = false;
     }
 
     /** Whether the page shows a structure being made a multiblock, rather than one being caught. */

@@ -91,6 +91,14 @@ public final class KitInstance {
         animate(frame, seconds, driver.movesBones(), listener, driver, thing);
     }
 
+    /**
+     * Whether its pose was ever worked out: until it is, it stands as its model's file has it, every part it may ever
+     * show there at once.
+     */
+    boolean posed() {
+        return this.animatedFrame >= 0;
+    }
+
     List<MeshDeformer> deformers() {
         return this.deformers;
     }

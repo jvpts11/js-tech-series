@@ -46,6 +46,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -70,6 +71,8 @@ public final class FormedDamage {
     private static final AtomicInteger CHANGES = new AtomicInteger();
     /* The strikes gathered of each model, by its level, its id and where it stands, as long as no damage changes. */
     private static final Map<Gathering, List<DamageMark>> GATHERED = new HashMap<>();
+    /* How many models' strikes are kept gathered, at most. */
+    private static final int MOST_GATHERED = 4096;
     /* How many sets of marks are kept worked out, the most recently used. */
     private static final int KEPT = 256;
     private static final Map<Key, Result> DAMAGED = Collections.synchronizedMap(
@@ -252,6 +255,12 @@ public final class FormedDamage {
                 mend(level, event.getPos());
             }
         });
+        // A world left lets go of what was gathered in it, or it would be kept whole for as long as no damage changes.
+        NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, event -> {
+            synchronized (GATHERED) {
+                GATHERED.keySet().removeIf(model -> model.level() == event.getLevel());
+            }
+        });
     }
 
     /**
@@ -327,6 +336,10 @@ public final class FormedDamage {
         final List<DamageMark> gathered = gather(level, pos, place, shape.get());
         synchronized (GATHERED) {
             if (gatheredAt == at && CHANGES.get() == at) {
+                if (GATHERED.size() >= MOST_GATHERED) {
+                    // A structure that flies is another model at each place it is asked about at.
+                    GATHERED.clear();
+                }
                 GATHERED.put(model, gathered);
             }
         }

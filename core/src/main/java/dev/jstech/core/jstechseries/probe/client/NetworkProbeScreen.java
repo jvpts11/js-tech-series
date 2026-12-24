@@ -560,6 +560,9 @@ public final class NetworkProbeScreen extends Screen implements IPanelScreen {
     }
 
     private static String blockName(final ResourceLocation block) {
+        if (block.equals(ProbeReading.OTHERS)) {
+            return GameText.resolve(NetworkProbe.OTHERS);
+        }
         return BuiltInRegistries.BLOCK.getOptional(block).map(found -> found.getName().getString())
                 .orElse(block.toString());
     }

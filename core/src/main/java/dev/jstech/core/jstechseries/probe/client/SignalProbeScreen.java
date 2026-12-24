@@ -288,7 +288,7 @@ public final class SignalProbeScreen extends Screen implements IPanelScreen {
     private void radio(final GuiGraphics g, final NetworkProbeScreen.Colours c, final SignalReading reading) {
         final Colours s = PALETTE.get();
         header(g, c, SignalProbe.RADIO.text(), SignalProbe.HEARD_COUNT.with(Text.literal(String.valueOf(
-                reading.heard().size()))));
+                reading.heardHere()))));
         final int x = ProbeLayout.TEXT_LEFT;
         int y = ProbeLayout.PAGE_TOP;
         if (reading.rows().isEmpty()) {

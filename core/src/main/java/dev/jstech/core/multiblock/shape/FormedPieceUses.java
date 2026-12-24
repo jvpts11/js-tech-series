@@ -17,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.ApiStatus;
@@ -31,6 +32,9 @@ import org.jetbrains.annotations.ApiStatus;
 public final class FormedPieceUses {
 
     private static final int AXES = 3;
+
+    /* Whether a click is being asked about on the server, whose own event is not to be taken here a second time. */
+    private static boolean asking;
 
     private FormedPieceUses() {
     }
@@ -80,6 +84,9 @@ public final class FormedPieceUses {
      */
     private static void onUse(final PlayerInteractEvent.RightClickBlock event) {
         final Level level = event.getLevel();
+        if (asking && !level.isClientSide()) {
+            return;
+        }
         final Vec3 at = event.getHitVec().getLocation();
         final Optional<FormedDoors.Door> door = FormedDoors.at(level, event.getPos(), at);
         final Optional<BlockPos> works = door.isPresent() ? Optional.empty() : worksBy(level, event.getPos(), at);
@@ -93,12 +100,31 @@ public final class FormedPieceUses {
             return;
         }
         if (door.isPresent()) {
-            event.setCancellationResult(FormedDoors.use(server, player, door.get()) ? InteractionResult.SUCCESS
-                    : InteractionResult.FAIL);
+            event.setCancellationResult(mayUse(player, event) && FormedDoors.use(server, player, door.get())
+                    ? InteractionResult.SUCCESS : InteractionResult.FAIL);
+            return;
+        }
+        if (!server.mayInteract(player, works.get())) {
+            event.setCancellationResult(InteractionResult.FAIL);
             return;
         }
         event.setCancellationResult(InteractionResult.SUCCESS);
         player.gameMode.useItemOn(player, server, event.getItemStack(), event.getHand(),
                 new BlockHitResult(at, event.getHitVec().getDirection(), works.get(), false));
+    }
+
+    /*
+     * Whether {@code player} may click that block at all, asked of everything that has a say in a click, as its owner
+     * and the claims round it do: the click this is in was taken before any of them heard of it.
+     */
+    private static boolean mayUse(final ServerPlayer player, final PlayerInteractEvent.RightClickBlock click) {
+        asking = true;
+        try {
+            final PlayerInteractEvent.RightClickBlock asked = CommonHooks.onRightClickBlock(player, click.getHand(),
+                    click.getPos(), click.getHitVec());
+            return !asked.isCanceled() && !asked.getUseBlock().isFalse();
+        } finally {
+            asking = false;
+        }
     }
 }

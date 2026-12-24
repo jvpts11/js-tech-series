@@ -103,6 +103,12 @@ public final class StandardFace implements IMachineFace {
     private static final int SECONDS_A_MINUTE = 60;
     static final int MINUTES = MachineHistory.READINGS * MachineHistory.READING_SECONDS / SECONDS_A_MINUTE;
     private static final int TICKS_A_SECOND = 20;
+    /* What the LCD leaves free at its two sides, together. */
+    private static final int LCD_MARGINS = 6;
+    /* A line running along the LCD: a letter every so many ticks, the steps it rests, and what parts it from itself. */
+    private static final int TICKS_A_LETTER = 3;
+    private static final int LCD_REST = 8;
+    private static final String LCD_GAP = "    ";
     private static final int RGB = 0xFFFFFF;
 
     @Override
@@ -154,7 +160,7 @@ public final class StandardFace implements IMachineFace {
                     GameText.resolve(MachineScreenTexts.LCD_EFFICIENCY.with(history.efficiency())),
                     GameText.resolve(MachineScreenTexts.LCD_SPAN.with(MINUTES)), history.made(), history.power());
         } else {
-            MachineArt.lcd(v.g(), v.font(), v.x(x), v.y(y), width, height, lcdLines(machine),
+            MachineArt.lcd(v.g(), v.font(), v.x(x), v.y(y), width, height, lcdLines(v, width - LCD_MARGINS),
                     machine.status() == MachineStatus.WORKING, true);
         }
     }
@@ -206,10 +212,7 @@ public final class StandardFace implements IMachineFace {
                     energy.rate(MachineScreenLayout.meterMark(this.peak)))));
         }
         if (onLcd(x, y)) {
-            return this.statistics ? statisticsTooltip(v.menu().history(), machine) : List.of(
-                    GameText.component(MachineBlockEntity.STATUS_LINE.with(machine.status().text())),
-                    GameText.component(MachineScreenTexts.TIP_LCD_STATISTICS.with(MINUTES))
-                            .withStyle(ChatFormatting.DARK_GRAY));
+            return this.statistics ? statisticsTooltip(v.menu().history(), machine) : readingsTooltip(machine);
         }
         if (MachineScreenLayout.on(x, y, SWITCH_X, SWITCH_Y, SWITCH_WIDTH, SWITCH_HEIGHT)) {
             return List.of(GameText.component(MachineScreenTexts.TIP_SWITCH.with(
@@ -222,6 +225,18 @@ public final class StandardFace implements IMachineFace {
             return List.of(GameText.component(MachineScreenTexts.TIP_RECIPES));
         }
         return List.of();
+    }
+
+    /* The LCD's readings told in full: its state, what the machine says of it, and what a click turns to. */
+    static List<Component> readingsTooltip(final MachineBlockEntity machine) {
+        final List<Component> lines = new ArrayList<>();
+        lines.add(GameText.component(MachineBlockEntity.STATUS_LINE.with(machine.status().text())));
+        if (!machine.note().isEmpty()) {
+            lines.add(GameText.component(machine.note()));
+        }
+        lines.add(GameText.component(MachineScreenTexts.TIP_LCD_STATISTICS.with(MINUTES))
+                .withStyle(ChatFormatting.DARK_GRAY));
+        return lines;
     }
 
     /*
@@ -275,22 +290,42 @@ public final class StandardFace implements IMachineFace {
         return MachineScreenLayout.onProgress(x, y, layout.lanes(), layout.inputs(), layout.outputs());
     }
 
-    /* The LCD's two lines: what it made the last minute, then how far its work is and what it draws, or its state. */
-    private static List<String> lcdLines(final MachineBlockEntity machine) {
+    /*
+     * The LCD's two lines, {@code room} wide: what it made the last minute, then how far its work is and what it draws,
+     * or its state.
+     */
+    private static List<String> lcdLines(final MachineView v, final int room) {
+        final MachineBlockEntity machine = v.machine();
+        if (!machine.note().isEmpty()) {
+            // A machine that says why it waits, or what it does, shows that under the word, in place of its count.
+            return List.of(GameText.resolve(lcdWord(machine.status())),
+                    along(v, GameText.resolve(machine.note()), room));
+        }
         final String count = machine.perMinute() > 0 || machine.running()
                 ? GameText.resolve(MachineScreenTexts.PER_MINUTE.with(UnitFormatter.forCurrentLocale()
                         .compact(machine.perMinute())))
                 : GameText.resolve(MachineScreenTexts.NO_COUNT);
         if (machine.status() != MachineStatus.WORKING) {
-            // A machine that says why it waits shows that under the word, in place of its count.
-            return machine.note().isEmpty() ? List.of(count, GameText.resolve(lcdWord(machine.status())))
-                    : List.of(GameText.resolve(lcdWord(machine.status())), GameText.resolve(machine.note()));
+            return List.of(count, GameText.resolve(lcdWord(machine.status())));
         }
         final int percent = machine instanceof ProcessingMachineBlockEntity processing
                 && processing.getMaxProgress() > 0
                 ? processing.getProgress() * PERCENT / processing.getMaxProgress() : 0;
         return List.of(count, GameText.resolve(MachineScreenTexts.PROGRESS.with(percent)) + "  "
                 + GameText.resolve(machine.power().energy().rate(machine.drawn())));
+    }
+
+    /*
+     * What the LCD shows of a line now: all of it when {@code room} takes it; a longer one runs along the screen a
+     * letter at a time, resting at its start, so it is read whole there and not only in a tooltip.
+     */
+    private static String along(final MachineView v, final String line, final int room) {
+        if (MachineArt.width(v.font(), line) <= room) {
+            return line;
+        }
+        final String loop = line + LCD_GAP;
+        final int step = (int) (v.tick() / TICKS_A_LETTER) % (loop.length() + LCD_REST);
+        return loop.substring(Math.max(0, step - LCD_REST)) + loop;
     }
 
     /* The LCD's short word for what keeps a machine from working. */
@@ -506,6 +541,26 @@ public final class StandardFace implements IMachineFace {
                     energy.amount(machine.capacityShown()))));
         }
         return lines;
+    }
+
+    /*
+     * What a sight glass of {@code fluids}, on the side of the machine's tank {@code side}, tells: the line its liquid
+     * comes by or goes to and what is there now, for a machine that names it; else every tank.
+     */
+    static List<Component> glassTooltip(final MachineBlockEntity machine, final Set<ResourceLocation> fluids,
+                                        final int side) {
+        final List<FluidTank> tanks = fluidTanks(machine);
+        if (machine instanceof ProcessingMachineBlockEntity processing && side < tanks.size()) {
+            for (final ResourceLocation fluid : fluids) {
+                final Optional<Text> name = processing.tankName(fluid, side < processing.layout().inputTanks());
+                if (name.isPresent()) {
+                    final int shown = tankFor(machine, fluids, side);
+                    return List.of(GameText.component(name.get()), tankLine(shown < 0
+                            ? new FluidTank(tanks.get(side).getCapacity()) : tanks.get(shown)));
+                }
+            }
+        }
+        return glassTooltip(machine);
     }
 
     private static Component tankLine(final FluidTank tank) {

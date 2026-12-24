@@ -13,6 +13,12 @@ import dev.jstech.core.energy.EnergyProtection;
 import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.inventory.FaceMode;
 import dev.jstech.core.inventory.ItemFilter;
+import dev.jstech.core.item.ItemGasTank;
+import dev.jstech.core.material.Material;
+import dev.jstech.core.material.MatterState;
+import dev.jstech.core.matter.IMatterHandler;
+import dev.jstech.core.matter.MatterCapabilities;
+import dev.jstech.core.matter.MatterStack;
 import dev.jstech.core.menu.CoreMenu;
 import dev.jstech.core.menu.MenuOpening;
 import dev.jstech.core.menu.MenuValidity;
@@ -22,6 +28,7 @@ import dev.jstech.core.menu.SyncedValue;
 import dev.jstech.core.team.Access;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -294,8 +301,9 @@ public final class MachineMenu extends CoreMenu {
     }
 
     /*
-     * The filter a hand holding {@code held} sets for {@code resource}: only its liquid, for liquids, only the item
-     * otherwise, and everything for an empty hand or a container with no liquid.
+     * The filter a hand holding {@code held} sets for {@code resource}: only its liquid, for liquids; only the
+     * material of that state it holds, for a state of matter, which goes by its material and never by an item; only
+     * the item, for items; and everything for an empty hand or one that holds none of it.
      */
     private static ItemFilter filterOf(final ItemStack held, final MachineResource resource) {
         if (held.isEmpty()) {
@@ -305,7 +313,23 @@ public final class MachineMenu extends CoreMenu {
             return FluidUtil.getFluidContained(held).map(fluid -> ItemFilter.only(new ItemFilter.Fuzzy(
                     BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString(), 0L))).orElse(ItemFilter.EVERYTHING);
         }
+        if (resource.matter().isPresent()) {
+            return materialIn(held, resource.matter().get()).map(material -> ItemFilter.only(new ItemFilter.Fuzzy(
+                    material.id().toString(), 0L))).orElse(ItemFilter.EVERYTHING);
+        }
         return ItemFilter.only(new ItemFilter.Fuzzy(BuiltInRegistries.ITEM.getKey(held.getItem()).toString(), 0L));
+    }
+
+    /* The material of {@code state} the item {@code held} holds, or the gas an empty cylinder is marked for. */
+    private static Optional<Material> materialIn(final ItemStack held, final MatterState state) {
+        final IMatterHandler inside = MatterCapabilities.item(state).map(kind -> held.getCapability(kind)).orElse(null);
+        for (int tank = 0; inside != null && tank < inside.tanks(); tank++) {
+            final Optional<MatterStack> stack = inside.stack(tank);
+            if (stack.isPresent()) {
+                return stack.map(MatterStack::material);
+            }
+        }
+        return state == MatterState.GAS ? ItemGasTank.markOf(held) : Optional.empty();
     }
 
     /* What one press of a pushing and pulling control makes of {@code now}. */
@@ -322,7 +346,11 @@ public final class MachineMenu extends CoreMenu {
         final int digit = (what - (push ? PUSH_UP : PULL_UP)) % 3;
         final boolean up = push ? what < PUSH_DOWN : what < PULL_DOWN;
         final int shown = (push ? now.pushRate() : now.pullRate()) / unit;
-        final int next = MachineWheels.turn(shown, digit, up);
+        /*
+         * A rate under the wheel's first step, as a liquid's or energy's before anybody turned its wheel, shows
+         * noughts: a drum turned down from them goes to the least the wheel sets, never round to its nines.
+         */
+        final int next = shown == 0 && !up ? 1 : MachineWheels.turn(shown, digit, up);
         return push ? now.pushing(now.push(), next * unit) : now.pulling(now.pull(), next * unit);
     }
 

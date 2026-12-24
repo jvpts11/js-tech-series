@@ -16,14 +16,15 @@ import dev.jstech.core.machine.MachineScreenLayout;
 import dev.jstech.core.machine.MachineScreenTexts;
 import dev.jstech.core.machine.MachineStatus;
 import dev.jstech.core.text.GameText;
+import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -50,6 +51,11 @@ public final class PictureFace implements IMachineFace {
     private final Function<MachineBlockEntity, ItemStack> making;
     /* What it shares with the standard face: the slots' locks drawn over the items. */
     private final StandardFace standard = new StandardFace();
+    /*
+     * The menu the range and the page below belong to, one menu a screen opened: a mod may hand the same face to every
+     * machine of a kind, and what was seen on one is nothing to the next.
+     */
+    private WeakReference<MachineMenu> shownFor = new WeakReference<>(null);
     private long peak;
     private boolean statistics;
 
@@ -95,6 +101,7 @@ public final class PictureFace implements IMachineFace {
 
     @Override
     public void draw(final MachineView v) {
+        startOver(v);
         final MachineBlockEntity machine = v.machine();
         final int frame = v.working() ? loopFrame(this.picture, v.tick() * MILLIS_A_TICK) : 0;
         frame(v.g(), v.x(0), v.y(0), this.frames, this.picture, frame);
@@ -156,6 +163,7 @@ public final class PictureFace implements IMachineFace {
      */
     @ApiStatus.Internal
     public void drawPanel(final MachineView v, final List<String> lines) {
+        startOver(v);
         final MachineBlockEntity machine = v.machine();
         MachineChrome.plates(v, plateName(v), plateRoom(this.picture));
         MachineChrome.lampsOnDark(v);
@@ -231,10 +239,8 @@ public final class PictureFace implements IMachineFace {
                     machine.drawn()), machine.power().energy().rate(MachineScreenLayout.meterMark(this.peak)))));
         }
         if (onLcd(x, y)) {
-            return this.statistics ? StandardFace.statisticsTooltip(v.menu().history(), machine) : List.of(
-                    GameText.component(MachineBlockEntity.STATUS_LINE.with(machine.status().text())),
-                    GameText.component(MachineScreenTexts.TIP_LCD_STATISTICS.with(StandardFace.MINUTES))
-                            .withStyle(ChatFormatting.DARK_GRAY));
+            return this.statistics ? StandardFace.statisticsTooltip(v.menu().history(), machine)
+                    : StandardFace.readingsTooltip(machine);
         }
         if (onSwitch(x, y)) {
             return List.of(GameText.component(MachineScreenTexts.TIP_SWITCH.with(
@@ -242,13 +248,22 @@ public final class PictureFace implements IMachineFace {
         }
         for (final FacePicture.Glass glass : this.picture.glasses()) {
             if (MachineScreenLayout.on(x, y, glass.x() - 3, glass.y() - 4, glass.w() + 6, glass.h() + 8)) {
-                return StandardFace.glassTooltip(machine);
+                return StandardFace.glassTooltip(machine, fluidsOf(glass), glass.tank());
             }
         }
         if (RecipeViewers.any() && onArt(x, y)) {
             return List.of(GameText.component(MachineScreenTexts.TIP_RECIPES));
         }
         return List.of();
+    }
+
+    /* On a screen opened since the last one drawn, the meter's range and the LCD's page are a new face's. */
+    private void startOver(final MachineView v) {
+        if (this.shownFor.get() != v.menu()) {
+            this.shownFor = new WeakReference<>(v.menu());
+            this.peak = 0L;
+            this.statistics = false;
+        }
     }
 
     /* The panel meter, its range engraved where the picture writes it, or under it. */
@@ -333,8 +348,8 @@ public final class PictureFace implements IMachineFace {
      * written where the picture writes it. A glass of a liquid no tank holds or has room for stands empty.
      */
     private static void glass(final MachineView v, final FacePicture.Glass glass) {
-        final int tank = glass.fluid().map(ids -> StandardFace.tankFor(v.machine(), Arrays.stream(ids.split("\\|"))
-                .map(ResourceLocation::parse).collect(Collectors.toSet()), glass.tank())).orElse(glass.tank());
+        final int tank = glass.fluid().isPresent() ? StandardFace.tankFor(v.machine(), fluidsOf(glass), glass.tank())
+                : glass.tank();
         if (tank < 0) {
             if (glass.slim()) {
                 StandardFace.slimGlass(v, glass.x(), glass.y(), glass.h(), Integer.MAX_VALUE);
@@ -348,6 +363,12 @@ public final class PictureFace implements IMachineFace {
         }
         glass.label().ifPresent(label -> MachineArt.textCentred(v.g(), v.font(),
                 StandardFace.symbol(v.machine(), tank), v.x(label.x()), v.y(label.y()), label.argb()));
+    }
+
+    /* The liquids a glass of a liquid shows; none for a glass of whatever its tank holds. */
+    private static Set<ResourceLocation> fluidsOf(final FacePicture.Glass glass) {
+        return glass.fluid().map(ids -> Arrays.stream(ids.split("\\|")).map(ResourceLocation::parse)
+                .collect(Collectors.toSet())).orElse(Set.of());
     }
 
     /**

@@ -93,6 +93,9 @@ public final class DeveloperTexts {
             "Create writes the file and opens it here, in the editor; the screen is then filled with Add");
     public static final TextKey EMPTY_FACE = TextKey.of("gui.jscore.new_screen.empty",
             "The face is empty. Add puts the first component here.");
+    /** Said before a new screen replaces the file of one there is. */
+    public static final TextKey WRITES_OVER = TextKey.of("gui.jscore.new_screen.writes_over",
+            "%s has a file already: press Create again to write over it");
     public static final TextKey NOT_WRITTEN = TextKey.of("gui.jscore.new_screen.not_written",
             "The file could not be written: %s");
 

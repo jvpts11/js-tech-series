@@ -34,6 +34,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -475,6 +476,16 @@ public final class SpaceParts implements IFieldPart {
         final IFacePart device = get(face);
         if (device != null) {
             device.neighbourChanged();
+        }
+    }
+
+    /** Tells every device its chunk was saved and unloads ({@link IFacePart#unloaded}). */
+    @ApiStatus.Experimental
+    public void unloaded(final ServerLevel level) {
+        for (final IFacePart device : this.devices) {
+            if (device != null) {
+                device.unloaded(level);
+            }
         }
     }
 

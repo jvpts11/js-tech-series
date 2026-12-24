@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.moving;
 
+import dev.jstech.core.grid.CoreGrids;
 import dev.jstech.core.util.Loaded;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -144,10 +145,18 @@ final class BlockMover {
                 }
             }
         }
-        for (final Lifted block : lifted) {
-            if (to.getBlockEntity(block.to) instanceof IMovesWithStructures told) {
-                told.moved(block.from, move);
+        final Runnable tell = () -> {
+            for (final Lifted block : lifted) {
+                if (to.getBlockEntity(block.to) instanceof IMovesWithStructures told) {
+                    told.moved(block.from, move);
+                }
             }
+        };
+        if (move.from() instanceof ServerLevel left) {
+            // Its cables leave their grids as they are told: together, or a great network is worked out for each.
+            CoreGrids.leavingTogether(left, tell);
+        } else {
+            tell.run();
         }
         NeoForge.EVENT_BUS.post(new StructureBlocksMovedEvent(move));
     }

@@ -7,9 +7,12 @@
  */
 package dev.jstech.core.multipart;
 
+import dev.jstech.core.protection.Protection;
 import dev.jstech.core.text.GameText;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -53,17 +56,34 @@ public final class MicroblockItem extends Item {
         if (placement.isEmpty()) {
             return InteractionResult.FAIL;
         }
-        if (level.isClientSide()) {
+        if (!(level instanceof ServerLevel server)) {
             return InteractionResult.SUCCESS;
         }
-        if (!SpacePlacement.place(level, placement.get())) {
+        final Player player = context.getPlayer();
+        final BlockPos pos = placement.get().pos();
+        // The claims were asked about the block clicked alone, and the microblock may go in the space beside it.
+        if (!pos.equals(context.getClickedPos()) && !Protection.mayPlace(player, server, pos)
+                || !placeByHand(context, server, placement.get())) {
             return InteractionResult.FAIL;
         }
         final SoundType sound = piece.material().defaultBlockState().getSoundType();
-        final Player player = context.getPlayer();
-        level.playSound(null, placement.get().pos(), sound.getPlaceSound(), SoundSource.BLOCKS,
+        level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS,
                 (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
         stack.consume(1, player);
         return InteractionResult.CONSUME;
+    }
+
+    /*
+     * Places the microblock a player's click places. The game tells other mods of a new block itself, once the click
+     * is done; of a microblock put into a space that already stands it says nothing, so they are told here.
+     */
+    private static boolean placeByHand(final UseOnContext context, final ServerLevel level,
+                                       final SpacePlacement.Placement placement) {
+        if (!(level.getBlockEntity(placement.pos()) instanceof ISpaceHolder holder)) {
+            return SpacePlacement.place(level, placement);
+        }
+        return Protection.placeInto(context.getPlayer(), level, placement.pos(), context.getClickedFace(),
+                () -> SpacePlacement.place(level, placement),
+                () -> holder.parts().removeMicroblock(placement.block().slot()));
     }
 }

@@ -31,6 +31,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A Structure Projector: the multiblock it shows and how, saved and sent to the players who see it, and where it
@@ -55,7 +56,14 @@ public final class StructureProjectorBlockEntity extends SyncedBlockEntity imple
             fields().nullable("Drawing", ProjectedDrawing.CODEC).save().toClient();
     private final PeripheralLink link = new PeripheralLink(fields(), PeripheralCableType.COMPUTING,
             PeripheralWorlds.of(PeripheralCableType.COMPUTING));
+    /*
+     * What it shows as last laid out, kept while it shows the same the same way: its screen and what draws its ghosts
+     * ask many times a second, and a great multiblock takes milliseconds to lay out.
+     */
+    private @Nullable Laid laid;
 
+    /* How long, in ticks, before it looks again whether the multiblock it shows is still the one of that id. */
+    private static final int READ_AGAIN = 20;
     /* The projectors loaded on this player's side, for what draws their ghosts; never filled on a server. */
     private static final Set<StructureProjectorBlockEntity> SHOWN =
             Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
@@ -138,11 +146,24 @@ public final class StructureProjectorBlockEntity extends SyncedBlockEntity imple
     /** What it shows laid out as it stands, every layer, its terminal's block in when known, when one is chosen. */
     public Optional<ShapePreview> preview() {
         final ResourceLocation id = this.chosen.get();
-        if (ProjectedDrawing.CHOSEN.equals(id)) {
-            return this.sentDrawing().map(sent -> sent.preview().turned(orientation()));
+        if (id == null) {
+            return Optional.empty();
         }
-        return Optional.ofNullable(id).flatMap(chosenId -> Projectables.preview(chosenId, 0))
-                .map(preview -> preview.turned(orientation()));
+        final Laid kept = this.laid;
+        final Orientation stands = orientation();
+        final long now = this.level == null ? 0L : this.level.getGameTime();
+        final boolean sent = ProjectedDrawing.CHOSEN.equals(id);
+        final boolean same = kept != null && kept.id().equals(id) && kept.stands().equals(stands);
+        if (same && !sent && now >= kept.readAt() && now - kept.readAt() < READ_AGAIN) {
+            return kept.preview();
+        }
+        // The drawing or the shape itself says whether it is another: a data pack read again gives new ones.
+        final Object from = sent ? this.drawing.get() : Projectables.get(id).orElse(null);
+        final Optional<ShapePreview> preview = same && kept.from() == from ? kept.preview()
+                : (sent ? this.sentDrawing().map(ProjectedDrawing::preview) : Projectables.preview(id, 0))
+                        .map(found -> found.turned(stands));
+        this.laid = new Laid(id, stands, from, preview, now);
+        return preview;
     }
 
     /**
@@ -209,5 +230,13 @@ public final class StructureProjectorBlockEntity extends SyncedBlockEntity imple
         }
         return Projectables.get(id).filter(shape -> shape instanceof MultiblockPattern pattern && pattern.mirrors())
                 .isPresent();
+    }
+
+    /*
+     * What the projector shows laid out as it stands: what it is and how it stands, the shape or the drawing it was
+     * laid out from, and when that was last looked at.
+     */
+    private record Laid(ResourceLocation id, Orientation stands, @Nullable Object from,
+                        Optional<ShapePreview> preview, long readAt) {
     }
 }

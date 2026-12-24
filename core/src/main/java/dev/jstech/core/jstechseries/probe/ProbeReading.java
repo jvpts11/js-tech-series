@@ -50,10 +50,12 @@ public record ProbeReading(boolean present, Unit unit, Optional<ResourceLocation
         implements CustomPacketPayload {
 
     /** The most groups and the most places of a group a reading carries. */
-    public static final int MOST_GROUPS = 48;
+    public static final int MOST_GROUPS = 256;
     public static final int MOST_PLACES = 16;
     /** How many seconds of flow it keeps. */
     public static final int SECONDS = 60;
+    /** What a group of blocks of more kinds than a reading tells apart has for its block. */
+    public static final ResourceLocation OTHERS = ResourceLocation.fromNamespaceAndPath(JsCore.MODID, "others");
 
     public static final Type<ProbeReading> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(JsCore.MODID,
             "probe_reading"));
@@ -74,7 +76,7 @@ public record ProbeReading(boolean present, Unit unit, Optional<ResourceLocation
         Objects.requireNonNull(narrowest, "narrowest");
         history = List.copyOf(history.size() > SECONDS ? history.subList(history.size() - SECONDS, history.size())
                 : history);
-        groups = List.copyOf(groups.size() > MOST_GROUPS ? groups.subList(0, MOST_GROUPS) : groups);
+        groups = List.copyOf(fitted(groups));
     }
 
     /** Nothing to read. */
@@ -130,6 +132,34 @@ public record ProbeReading(boolean present, Unit unit, Optional<ResourceLocation
     @Override
     public Type<? extends CustomPacketPayload> type() {
         return TYPE;
+    }
+
+    /*
+     * {@code groups} as a reading carries them. Of more than it has room for, the last become one group of
+     * {@link #OTHERS} for each role, so how many a role has and what it gives or takes stay whole.
+     */
+    private static List<Group> fitted(final List<Group> groups) {
+        if (groups.size() <= MOST_GROUPS) {
+            return groups;
+        }
+        final int own = MOST_GROUPS - LineSurvey.Role.values().length;
+        final List<Group> kept = new ArrayList<>(groups.subList(0, own));
+        for (final LineSurvey.Role role : LineSurvey.Role.values()) {
+            int count = 0;
+            long perTick = 0L;
+            final List<Long> places = new ArrayList<>();
+            for (final Group group : groups.subList(own, groups.size())) {
+                if (group.role() == role) {
+                    count += group.count();
+                    perTick += group.perTick();
+                    places.addAll(group.places());
+                }
+            }
+            if (count > 0) {
+                kept.add(new Group(role, OTHERS, count, perTick, places));
+            }
+        }
+        return kept;
     }
 
     private void write(final RegistryFriendlyByteBuf buf) {

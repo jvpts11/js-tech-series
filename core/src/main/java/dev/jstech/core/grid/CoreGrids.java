@@ -12,6 +12,7 @@ import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -79,7 +80,12 @@ public final class CoreGrids {
      */
     public static void place(final ServerLevel level, final GridKind kind, final GridPlace place,
                              final GridMember member, final Collection<GridPlace> neighbours) {
-        final GridPlaces places = places(level);
+        final LevelGrids grids = level.getData(CoreAttachments.GRIDS);
+        if (grids.isLeaving(kind, place)) {
+            // What stood there is gone but for the grid's word: it leaves first, so this is put in on its own.
+            grids.takeGathered().forEach((each, gone) -> takeOut(level, each, gone));
+        }
+        final GridPlaces places = grids.places();
         final long number = places.number(place);
         if (of(level, kind).contains(number)) {
             return;
@@ -97,26 +103,33 @@ public final class CoreGrids {
 
     /** Takes {@code place} out of the grid of {@code kind}, and forgets its number; nothing when it was not in. */
     public static void remove(final ServerLevel level, final GridKind kind, final GridPlace place) {
-        final GridPlaces places = places(level);
-        final OptionalLong number = places.find(place);
-        if (number.isEmpty()) {
+        final LevelGrids grids = level.getData(CoreAttachments.GRIDS);
+        final OptionalLong number = grids.places().find(place);
+        if (number.isPresent() && !grids.gathered(kind, place, number.getAsLong())) {
+            takeOut(level, kind, Map.of(place, number.getAsLong()));
+        }
+    }
+
+    /**
+     * Does {@code work}, which takes many places out of the grids of {@code level}, as the cables of a structure do as
+     * it leaves the place it stood in: they leave together once the work is done, so a grid works its parts out one
+     * time for all of them, where a grid of many thousands of cables would do so for each. Until then the grids still
+     * say what they said before.
+     */
+    @ApiStatus.Internal
+    public static void leavingTogether(final ServerLevel level, final Runnable work) {
+        final LevelGrids grids = level.getData(CoreAttachments.GRIDS);
+        if (!grids.gather()) {
+            work.run();
             return;
         }
-        if (kind.carriesNetwork()) {
-            networks().remove(level, number.getAsLong());
-        } else {
-            final Grid grid = of(level, kind);
-            if (grid.contains(number.getAsLong())) {
-                grid.remove(number.getAsLong());
-            }
+        try {
+            work.run();
+        } finally {
+            final Map<GridKind, Map<GridPlace, Long>> gone = grids.takeGathered();
+            grids.stopGathering();
+            gone.forEach((kind, places) -> takeOut(level, kind, places));
         }
-        // A device in several grids is one number in each: it is forgotten only when no grid still holds it.
-        for (final GridKind other : GridKind.all()) {
-            if (of(level, other).contains(number.getAsLong())) {
-                return;
-            }
-        }
-        places.forget(place);
     }
 
     /** Whether {@code place} is in the grid of {@code kind}. */
@@ -153,6 +166,25 @@ public final class CoreGrids {
     /** Hands the game's bus the ticking of every grid, once, from the Core's constructor. */
     public static void listen() {
         NeoForge.EVENT_BUS.addListener(LevelTickEvent.Post.class, CoreGrids::afterTick);
+    }
+
+    /* Takes the places {@code gone}, each by its number, out of the grid of {@code kind}, and forgets their numbers. */
+    private static void takeOut(final ServerLevel level, final GridKind kind, final Map<GridPlace, Long> gone) {
+        if (kind.carriesNetwork()) {
+            networks().removeAll(level, gone.values());
+        } else {
+            of(level, kind).removeAll(gone.values());
+        }
+        final GridPlaces places = places(level);
+        gone.forEach((place, number) -> {
+            // A device in several grids is one number in each: it is forgotten only when no grid still holds it.
+            for (final GridKind other : GridKind.all()) {
+                if (of(level, other).contains(number)) {
+                    return;
+                }
+            }
+            places.forget(place);
+        });
     }
 
     private static INetworkGrids networks() {

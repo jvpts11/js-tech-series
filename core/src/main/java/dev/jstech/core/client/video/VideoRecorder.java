@@ -151,9 +151,9 @@ public final class VideoRecorder {
 
     /* Writes what comes until it ends: the whole life of the thread it has. */
     private void write(final int bits) {
-        final VideoEncoder encoder = new VideoEncoder(shape, bits, VideoHands.EXECUTOR, VideoHands.COUNT);
         End end = null;
         try (VideoWriter writer = new VideoWriter(Files.newOutputStream(file), shape)) {
+            final VideoEncoder encoder = new VideoEncoder(shape, bits, VideoHands.EXECUTOR, VideoHands.COUNT);
             int whole = 0;
             int last = -1;
             while (end == null) {
@@ -172,20 +172,22 @@ public final class VideoRecorder {
             }
             if (end == End.DROP || last < 0) {
                 ended.completeExceptionally(new IOException("a video with nothing in it"));
-                return;
+            } else {
+                for (final VideoSound sound : end.sounds()) {
+                    writer.sound(sound.slower(slower));
+                }
+                ended.complete(writer.finish(Math.max(last + 1, end.millis())));
             }
-            for (final VideoSound sound : end.sounds()) {
-                writer.sound(sound.slower(slower));
-            }
-            ended.complete(writer.finish(Math.max(last + 1, end.millis())));
-        } catch (final IOException | RuntimeException broken) {
-            LOGGER.warn("Could not write a video: {}", broken.getMessage());
+        } catch (final IOException | RuntimeException | Error broken) {
+            // An error too, the memory running out among them: whoever took the video is waiting to be told.
+            LOGGER.warn("Could not write a video", broken);
             failed = true;
             ended.completeExceptionally(broken);
         } catch (final InterruptedException stopped) {
             Thread.currentThread().interrupt();
             ended.completeExceptionally(stopped);
         }
+        // Closed by now, so the file can go: nothing is left of a video nobody keeps.
         if (end == null || end == End.DROP || ended.isCompletedExceptionally()) {
             try {
                 Files.deleteIfExists(file);

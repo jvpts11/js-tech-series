@@ -303,7 +303,8 @@ public class EnergyStore implements IEnergyPort, IFieldPart {
             final CompoundTag own = tag.getCompound(this.key);
             this.capacity = own.contains(CAPACITY) ? Math.max(0L, own.getLong(CAPACITY)) : this.declaredCapacity;
             this.stored = Math.max(0L, Math.min(this.capacity, own.getLong(STORED)));
-            this.damaged = own.getBoolean(DAMAGED);
+            // One that fails safe never burns, so one saved burnt before it failed safe comes back whole.
+            this.damaged = !this.failsSafe && own.getBoolean(DAMAGED);
         }
     }
 

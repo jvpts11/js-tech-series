@@ -8,6 +8,7 @@
 package dev.jstech.core.multipart;
 
 import dev.jstech.core.machine.MachineWrench;
+import dev.jstech.core.protection.Protection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
@@ -24,7 +25,8 @@ import org.jetbrains.annotations.ApiStatus;
 /**
  * A wrench of any mod on a part of a cable or a space of parts: used, it turns the part looked at, when it turns; used
  * sneaking, it takes the part off into the player's hands. A part that does not turn is used as by hand, and a wire
- * looked at is left to the wrench's own work on wires. A place the player may not touch is left alone, as claims say.
+ * looked at is left to the wrench's own work on wires. A place the player may not touch is left alone, as claims say,
+ * and so is everything in the hands of a player who may not change the world, as in adventure or spectator mode.
  */
 public final class PartWrenching {
 
@@ -70,7 +72,8 @@ public final class PartWrenching {
     private static void onRightClick(final PlayerInteractEvent.RightClickBlock event) {
         final Player player = event.getEntity();
         final Level level = event.getLevel();
-        if (event.getHand() != InteractionHand.MAIN_HAND || !MachineWrench.isWrench(event.getItemStack())) {
+        if (event.getHand() != InteractionHand.MAIN_HAND || !MachineWrench.isWrench(event.getItemStack())
+                || !Protection.mayChangeTheWorld(player)) {
             return;
         }
         final int slot = aimed(level, event.getPos(), player);

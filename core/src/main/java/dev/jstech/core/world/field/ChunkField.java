@@ -18,6 +18,7 @@ import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -45,6 +46,8 @@ public final class ChunkField {
     /* What was added while a step was under way, in order: each held to nothing as it came, it is played again so. */
     private final Map<ResourceKey<Level>, Meanwhile> addedMeanwhile = new ConcurrentHashMap<>();
     private final Map<ResourceKey<Level>, Task<Long2FloatOpenHashMap>> stepping = new ConcurrentHashMap<>();
+    /* The dimensions some was added in since their values were last written to their saved data. */
+    private final Set<ResourceKey<Level>> unkept = ConcurrentHashMap.newKeySet();
 
     private static final Codec<Map<String, Float>> VALUES = Codec.unboundedMap(Codec.STRING, Codec.FLOAT);
 
@@ -92,6 +95,7 @@ public final class ChunkField {
     /** Adds {@code amount} at {@code chunk} of {@code level}; a negative amount takes away, never below nothing. */
     public void add(final ServerLevel level, final ChunkPos chunk, final float amount) {
         addTo(values(level), chunk.toLong(), amount);
+        this.unkept.add(level.dimension());
         final Meanwhile meanwhile = this.addedMeanwhile.get(level.dimension());
         if (meanwhile != null) {
             meanwhile.chunks.add(chunk.toLong());
@@ -168,8 +172,19 @@ public final class ChunkField {
                 }));
     }
 
+    /*
+     * Writes the values of {@code level} to its saved data if any was added to since they last were: as the level is
+     * saved, since a step writes them only now and then, and one that is never due not at all.
+     */
+    void keepAdded(final ServerLevel level) {
+        if (this.unkept.contains(level.dimension())) {
+            keep(level);
+        }
+    }
+
     /* Writes the values of {@code level} to its saved data. */
     void keep(final ServerLevel level) {
+        this.unkept.remove(level.dimension());
         final Map<String, Float> saved = new HashMap<>();
         for (final Long2FloatMap.Entry entry : values(level).long2FloatEntrySet()) {
             saved.put(Long.toString(entry.getLongKey()), entry.getFloatValue());
@@ -185,6 +200,7 @@ public final class ChunkField {
         }
         this.addedMeanwhile.remove(dimension);
         this.live.remove(dimension);
+        this.unkept.remove(dimension);
     }
 
     DimensionState<Map<String, Float>> state() {

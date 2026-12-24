@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
@@ -23,6 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -121,26 +123,61 @@ public abstract class CoreMenu extends AbstractContainerMenu {
         final boolean fromPlayer = route.getKey().playerSide();
         final ItemStack stack = slot.getItem();
         final ItemStack original = stack.copy();
-        for (final SlotGroup to : route.getValue()) {
-            /*
-             * From a machine into the player's inventory the game fills from the end, the hotbar first; between the
-             * player's own groups it fills from the start, as the game's own menus do.
-             */
-            moveItemStackTo(stack, to.start(), to.end(), to.playerSide() && !fromPlayer);
-            if (stack.isEmpty()) {
-                break;
-            }
+        if (!fromPlayer && stack.getCount() == 1 && slot instanceof SlotItemHandler) {
+            return takenWhole(player, slot, original, route.getValue());
         }
+        move(stack, route.getValue(), fromPlayer);
         if (stack.getCount() == original.getCount()) {
             return ItemStack.EMPTY;
         }
-        if (stack.isEmpty()) {
-            slot.setByPlayer(ItemStack.EMPTY);
-        } else {
-            slot.setChanged();
-        }
+        // Put back even when only part of it left: the stack shrank where it lies, which its machine heard nothing of.
+        slot.setByPlayer(stack.isEmpty() ? ItemStack.EMPTY : stack);
         slot.onTake(player, stack);
         return original;
+    }
+
+    /*
+     * The game grows a stack already in a slot where it lies and tells the slot alone, and a slot over a machine's
+     * inventory tells nobody: the machine went on working what it held before. Each one that changed is put again.
+     */
+    @Override
+    @ApiStatus.Internal
+    protected boolean moveItemStackTo(final ItemStack stack, final int startIndex, final int endIndex,
+                                      final boolean reverseDirection) {
+        final int[] before = new int[Math.max(0, endIndex - startIndex)];
+        for (int i = 0; i < before.length; i++) {
+            before[i] = slots.get(startIndex + i).getItem().getCount();
+        }
+        final boolean moved = super.moveItemStackTo(stack, startIndex, endIndex, reverseDirection);
+        for (int i = 0; moved && i < before.length; i++) {
+            if (slots.get(startIndex + i) instanceof SlotItemHandler slot && before[i] > 0
+                    && slot.getItem().getCount() != before[i]) {
+                slot.set(slot.getItem());
+            }
+        }
+        return moved;
+    }
+
+    /*
+     * A number key over a machine's slot given room for more than a stack: the game would put all of it in the hotbar
+     * as one stack, which a player is never saved with, so one stack goes, and only where there is nothing.
+     */
+    @Override
+    @ApiStatus.Internal
+    public void clicked(final int slotId, final int button, final ClickType clickType, final Player player) {
+        if (clickType == ClickType.SWAP && slotId >= 0 && slotId < slots.size()
+                && slots.get(slotId).getItem().getCount() > slots.get(slotId).getItem().getMaxStackSize()) {
+            final Slot slot = slots.get(slotId);
+            final Inventory inventory = player.getInventory();
+            if ((Inventory.isHotbarSlot(button) || button == Inventory.SLOT_OFFHAND)
+                    && inventory.getItem(button).isEmpty() && slot.mayPickup(player)) {
+                final ItemStack taken = slot.remove(slot.getItem().getMaxStackSize());
+                inventory.setItem(button, taken);
+                slot.onTake(player, taken);
+            }
+            return;
+        }
+        super.clicked(slotId, button, clickType, player);
     }
 
     @Override
@@ -299,6 +336,55 @@ public abstract class CoreMenu extends AbstractContainerMenu {
         if (!entries.isEmpty()) {
             PacketDistributor.sendToPlayer(serverPlayer, new MenuSyncPayload(containerId, entries));
         }
+    }
+
+    /*
+     * Sends {@code stack} to each of those groups in turn until it is all placed. From a machine into the player's
+     * inventory the game fills from the end, the hotbar first; between the player's own groups it fills from the start,
+     * as the game's own menus do.
+     */
+    private void move(final ItemStack stack, final List<SlotGroup> route, final boolean fromPlayer) {
+        for (final SlotGroup to : route) {
+            moveItemStackTo(stack, to.start(), to.end(), to.playerSide() && !fromPlayer);
+            if (stack.isEmpty()) {
+                return;
+            }
+        }
+    }
+
+    /*
+     * The one thing in a machine's slot, a part or a whole server, is taken out as a hand takes it and only then put
+     * where it goes: its machine hears it leave, and whatever goes with it is on it by the time it is in the
+     * inventory. With no room for it nothing is taken.
+     */
+    private ItemStack takenWhole(final Player player, final Slot slot, final ItemStack original,
+                                 final List<SlotGroup> route) {
+        if (route.stream().noneMatch(to -> hasRoom(to, original))) {
+            return ItemStack.EMPTY;
+        }
+        final ItemStack taken = slot.remove(1);
+        if (taken.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        move(taken, route, false);
+        if (!taken.isEmpty()) {
+            slot.setByPlayer(taken);
+            return ItemStack.EMPTY;
+        }
+        slot.onTake(player, original);
+        return original;
+    }
+
+    private boolean hasRoom(final SlotGroup in, final ItemStack stack) {
+        for (int i = in.start(); i < in.end(); i++) {
+            final Slot slot = slots.get(i);
+            final ItemStack there = slot.getItem();
+            if (slot.mayPlace(stack) && (there.isEmpty() || ItemStack.isSameItemSameComponents(there, stack)
+                    && there.getCount() < slot.getMaxStackSize(there))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* The group the slot belongs to, with the route declared for it; null when its group has none. */

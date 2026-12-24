@@ -24,6 +24,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -50,6 +51,7 @@ public final class Deposits {
     private static final Map<ResourceLocation, DepositType> DECLARED = new ConcurrentHashMap<>();
     private static final Set<ResourceLocation> SUPERSEDED = ConcurrentHashMap.newKeySet();
     private static final Map<ResourceLocation, BooleanSupplier> GATES = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, Integer> DRAWS = new ConcurrentHashMap<>();
     private static volatile Known known = new Known(-1, -1, -1, -1, false, List.of());
 
     private Deposits() {
@@ -90,6 +92,25 @@ public final class Deposits {
     public static boolean laid(final ResourceLocation id) {
         final BooleanSupplier gate = GATES.get(id);
         return gate == null || gate.getAsBoolean();
+    }
+
+    /**
+     * Places the kind {@code id} in the draw numbered {@code draw}, from 1, over the first one's: for a kind a mod adds
+     * once worlds were made with its others. Every kind of a draw shares the world's zones with the rest of it, so
+     * one more in the first would move every vein there is, and a world's new land would not match its old.
+     */
+    @ApiStatus.Experimental
+    public static void drawLater(final ResourceLocation id, final int draw) {
+        if (draw < 1) {
+            throw new IllegalArgumentException("a later draw is numbered from 1; got " + draw);
+        }
+        DRAWS.put(Objects.requireNonNull(id, "id"), draw);
+    }
+
+    /** The draw the kind {@code id} is placed in: 0, the first, unless it was put in a later one. */
+    @ApiStatus.Experimental
+    public static int drawOf(final ResourceLocation id) {
+        return DRAWS.getOrDefault(id, 0);
     }
 
     /** Every kind declared in code, by id. */

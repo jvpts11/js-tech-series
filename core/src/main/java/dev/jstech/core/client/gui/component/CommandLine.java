@@ -23,6 +23,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -116,6 +117,16 @@ public final class CommandLine extends UiComponent {
     /** Where the caret is in what is typed, counted in characters from the start. */
     public int caret() {
         return input.caret();
+    }
+
+    /**
+     * Puts {@code text} on the line in place of what is typed, with the caret {@code at} characters from its start,
+     * as a terminal does when it finishes a word for the player. Nothing is sent and nothing goes in the history.
+     */
+    @ApiStatus.Experimental
+    public void put(final String text, final int at) {
+        input.sync(text);
+        input.setCaret(at);
     }
 
     @Override

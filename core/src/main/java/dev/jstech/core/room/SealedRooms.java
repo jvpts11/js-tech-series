@@ -191,13 +191,13 @@ public final class SealedRooms {
     public static void track(final ServerLevel level, final BlockPos pos) {
         final LevelRooms rooms = Rooms.of(level);
         if (!wall(level, pos)) {
-            rooms.seed(pos.asLong());
+            rooms.seed(pos.asLong(), pos.asLong());
             return;
         }
         for (final Direction side : Direction.values()) {
             final BlockPos beside = pos.relative(side);
             if (!wall(level, beside)) {
-                rooms.seed(beside.asLong());
+                rooms.seed(beside.asLong(), pos.asLong());
             }
         }
     }
@@ -225,9 +225,9 @@ public final class SealedRooms {
         if (store == null) {
             return;
         }
-        store.unseed(pos.asLong());
+        store.unseed(pos.asLong(), pos.asLong());
         for (final Direction side : Direction.values()) {
-            store.unseed(pos.relative(side).asLong());
+            store.unseed(pos.relative(side).asLong(), pos.asLong());
         }
     }
 }

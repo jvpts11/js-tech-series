@@ -39,9 +39,11 @@ final class PayloadsPage extends StudioPage {
     private final List<CompoundTag> ticks = new ArrayList<>();
     private boolean everyone;
     private boolean asking;
-    private int chosen = -1;
+    /* The tick clicked, by its number: its place in the list moves with every answer. */
+    private long chosen = NONE;
     private int ticksShown;
 
+    private static final long NONE = -1L;
     private static final int EVERY = 40;
     private static final int CHART = 88;
     private static final int ROW = 14;
@@ -51,7 +53,7 @@ final class PayloadsPage extends StudioPage {
         this.whom = this.panel.add(new Button(() -> words(this.everyone ? ToolTexts.TO_YOU : ToolTexts.EVERYONE),
                 () -> {
                     this.everyone = !this.everyone;
-                    this.chosen = -1;
+                    this.chosen = NONE;
                     this.ask();
                 }));
     }
@@ -139,7 +141,8 @@ final class PayloadsPage extends StudioPage {
             return false;
         }
         final int bar = (int) ((mouseX - bars.x()) * this.ticks.size() / bars.width());
-        this.chosen = this.ticks.size() - 1 - Math.max(0, Math.min(this.ticks.size() - 1, bar));
+        final int index = this.ticks.size() - 1 - Math.max(0, Math.min(this.ticks.size() - 1, bar));
+        this.chosen = this.ticks.get(index).getLong(StudioKeys.TICK);
         return true;
     }
 
@@ -180,11 +183,11 @@ final class PayloadsPage extends StudioPage {
         if (this.ticks.isEmpty()) {
             return null;
         }
-        if (this.chosen >= 0 && this.chosen < this.ticks.size()) {
-            return this.ticks.get(this.chosen);
-        }
         CompoundTag busiest = this.ticks.getFirst();
         for (final CompoundTag tick : this.ticks) {
+            if (this.chosen != NONE && tick.getLong(StudioKeys.TICK) == this.chosen) {
+                return tick;
+            }
             if (bytesOf(tick) > bytesOf(busiest)) {
                 busiest = tick;
             }
@@ -226,8 +229,9 @@ final class PayloadsPage extends StudioPage {
             for (int i = 0; i < listed.size(); i++) {
                 this.ticks.add(listed.getCompound(i));
             }
-            if (this.chosen >= this.ticks.size()) {
-                this.chosen = -1;
+            if (this.ticks.stream().noneMatch(tick -> tick.getLong(StudioKeys.TICK) == this.chosen)) {
+                // Older than the last hundred by now, there is nothing left to show of it.
+                this.chosen = NONE;
             }
         });
     }

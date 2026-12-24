@@ -12,9 +12,14 @@ import dev.jstech.core.JsCore;
 import dev.jstech.core.state.CoreState;
 import dev.jstech.core.state.ServerState;
 import dev.jstech.core.uuid.NetworkUuid;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -67,14 +72,17 @@ public final class NetworkNames {
     /**
      * Names {@code network} {@code name}, trimmed and cut to {@link #MOST} characters; a blank name takes its name
      * away. A name another network holds, as {@link NetworkNameKey} reads names, is refused and the network keeps the
-     * one it had.
+     * one it had; one held by a network nobody runs any more is taken from it.
      */
     @ApiStatus.Experimental
     public static Naming name(final MinecraftServer server, final NetworkUuid network, final String name) {
         final String kept = clean(name);
         final Optional<NetworkUuid> holder = holder(server, kept).filter(other -> !other.equals(network));
         if (holder.isPresent()) {
-            return new Naming(of(server, network).orElse(""), holder);
+            if (NetworkRegistry.isRun(server, holder.get())) {
+                return new Naming(of(server, network).orElse(""), holder);
+            }
+            forget(server, holder.get());
         }
         NAMES.update(server, names -> {
             final Map<NetworkUuid, String> out = new LinkedHashMap<>(names);
@@ -88,19 +96,59 @@ public final class NetworkNames {
         return new Naming(kept, Optional.empty());
     }
 
-    /** The network holding {@code name}, as {@link NetworkNameKey} reads names, if one does. */
+    /**
+     * The network holding {@code name}, as {@link NetworkNameKey} reads names, if one does; of more than one, which
+     * only a world from before names were each one network's has, one that somebody runs.
+     */
     @ApiStatus.Experimental
     public static Optional<NetworkUuid> holder(final MinecraftServer server, final String name) {
         final String wanted = NetworkNameKey.of(name);
         if (wanted.isEmpty()) {
             return Optional.empty();
         }
+        NetworkUuid found = null;
         for (final Map.Entry<NetworkUuid, String> entry : NAMES.get(server).entrySet()) {
             if (NetworkNameKey.of(entry.getValue()).equals(wanted)) {
-                return Optional.of(entry.getKey());
+                found = entry.getKey();
+                if (NetworkRegistry.isRun(server, found)) {
+                    break;
+                }
             }
         }
-        return Optional.empty();
+        return Optional.ofNullable(found);
+    }
+
+    /**
+     * Gives each network a name of its own, in a world from before two networks could not share one: of those that
+     * read the same the first by its id keeps it, and the others take a number after it, "Main Base 2". Which were
+     * renamed, and to what; none in a world that has been through it.
+     */
+    @ApiStatus.Experimental
+    public static Map<NetworkUuid, String> tellApart(final MinecraftServer server) {
+        final Set<String> taken = new HashSet<>();
+        final Map<NetworkUuid, String> renamed = new LinkedHashMap<>();
+        final List<Map.Entry<NetworkUuid, String>> named = new ArrayList<>(NAMES.get(server).entrySet());
+        named.removeIf(entry -> !NetworkRegistry.isRun(server, entry.getKey()));
+        named.sort(Comparator.comparing(entry -> entry.getKey().asString()));
+        for (final Map.Entry<NetworkUuid, String> entry : named) {
+            String name = entry.getValue();
+            for (int number = 2; !taken.add(NetworkNameKey.of(name)); number++) {
+                final String after = " " + number;
+                name = clean(entry.getValue().substring(0, Math.min(entry.getValue().length(),
+                        MOST - after.length()))) + after;
+            }
+            if (!name.equals(entry.getValue())) {
+                renamed.put(entry.getKey(), name);
+            }
+        }
+        if (!renamed.isEmpty()) {
+            NAMES.update(server, names -> {
+                final Map<NetworkUuid, String> out = new LinkedHashMap<>(names);
+                out.putAll(renamed);
+                return Map.copyOf(out);
+            });
+        }
+        return renamed;
     }
 
     /** Lets {@code network}'s name go, free for any other network: what a network that is gone leaves. */

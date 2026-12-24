@@ -18,10 +18,12 @@ import org.jetbrains.annotations.ApiStatus;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 import java.util.function.ToIntBiFunction;
+import java.util.function.UnaryOperator;
 
 /**
  * The items a block entity holds, declared with where they go: {@link #save()}, {@link #toClient()}, and two more an
@@ -37,9 +39,17 @@ public final class FieldItemHandler extends ItemStackHandler implements IField {
     private BiPredicate<Integer, ItemStack> accepts = (slot, stack) -> true;
     private ToIntBiFunction<Integer, ItemStack> stackLimit = (slot, stack) -> STACK;
     private BooleanSupplier locked = () -> false;
+    /* An item as the players who see the block are told it: as it is, unless declared otherwise. */
+    private UnaryOperator<ItemStack> shownAs = UnaryOperator.identity();
     private boolean exposed;
     private boolean drops;
     private boolean beyondTheStack;
+    /*
+     * What the save held that has no place now, as it was written: a stack of a slot the holder no longer has, or an
+     * item no mod in the game has. It is saved again as it is, so a mod taken out for a day, or a slot given back,
+     * finds its items, and is never deleted for having been loaded once.
+     */
+    private final List<CompoundTag> aside = new ArrayList<>();
 
     /** The vanilla stack size, which a slot limit never exceeds. */
     private static final int STACK = 64;
@@ -48,6 +58,7 @@ public final class FieldItemHandler extends ItemStackHandler implements IField {
     private static final String SIZE = "Size";
     private static final String SLOT = "Slot";
     private static final String HELD = "Held";
+    private static final String ASIDE = "Aside";
 
     FieldItemHandler(final FieldFlags flags, final int slots) {
         super(slots);
@@ -64,6 +75,17 @@ public final class FieldItemHandler extends ItemStackHandler implements IField {
     public FieldItemHandler toClient() {
         flags.toClient();
         return this;
+    }
+
+    /**
+     * Sends the items to the players who see the block, each as {@code shown} gives it: an item that keeps something
+     * no player is to read goes without it, as a copy, {@code shown} never changing the stack it is given. What is
+     * saved is the item itself.
+     */
+    @ApiStatus.Experimental
+    public FieldItemHandler toClient(final UnaryOperator<ItemStack> shown) {
+        shownAs = shown;
+        return toClient();
     }
 
     /** Offers the items to pipes, hoppers and machines on every side. */
@@ -154,23 +176,7 @@ public final class FieldItemHandler extends ItemStackHandler implements IField {
 
     @Override
     public CompoundTag serializeNBT(final HolderLookup.Provider registries) {
-        final ListTag items = new ListTag();
-        for (int slot = 0; slot < stacks.size(); slot++) {
-            final ItemStack stack = stacks.get(slot);
-            if (!stack.isEmpty()) {
-                final CompoundTag item = new CompoundTag();
-                item.putInt(SLOT, slot);
-                if (stack.getCount() > Item.ABSOLUTE_MAX_STACK_SIZE) {
-                    item.putInt(HELD, stack.getCount());
-                }
-                items.add(stack.copyWithCount(Math.min(stack.getCount(), Item.ABSOLUTE_MAX_STACK_SIZE))
-                        .save(registries, item));
-            }
-        }
-        final CompoundTag saved = new CompoundTag();
-        saved.put(ITEMS, items);
-        saved.putInt(SIZE, stacks.size());
-        return saved;
+        return written(registries, UnaryOperator.identity());
     }
 
     @Override
@@ -183,13 +189,12 @@ public final class FieldItemHandler extends ItemStackHandler implements IField {
         for (int i = 0; i < stacks.size(); i++) {
             stacks.set(i, ItemStack.EMPTY);
         }
-        final ListTag items = saved.getList(ITEMS, Tag.TAG_COMPOUND);
-        for (int i = 0; i < items.size(); i++) {
-            final CompoundTag item = items.getCompound(i);
-            final int slot = item.getInt(SLOT);
-            if (slot >= 0 && slot < stacks.size()) {
-                ItemStack.parse(registries, item).ifPresent(stack -> stacks.set(slot, item.contains(HELD, Tag.TAG_INT)
-                        ? stack.copyWithCount(item.getInt(HELD)) : stack));
+        aside.clear();
+        for (final String list : List.of(ITEMS, ASIDE)) {
+            for (final Tag each : saved.getList(list, Tag.TAG_COMPOUND)) {
+                if (each instanceof CompoundTag item && !putBack(registries, item)) {
+                    aside.add(item.copy());
+                }
             }
         }
         onLoad();
@@ -229,7 +234,20 @@ public final class FieldItemHandler extends ItemStackHandler implements IField {
 
     @Override
     public void write(final CompoundTag tag, final HolderLookup.Provider registries) {
-        tag.put(flags.key(), serializeNBT(registries));
+        final CompoundTag saved = serializeNBT(registries);
+        if (!aside.isEmpty()) {
+            final ListTag kept = new ListTag();
+            aside.forEach(item -> kept.add(item.copy()));
+            saved.put(ASIDE, kept);
+        }
+        tag.put(flags.key(), saved);
+    }
+
+    /* What is kept aside is the save's own: a player's game has no use for it. */
+    @Override
+    @ApiStatus.Internal
+    public void writeClient(final CompoundTag tag, final HolderLookup.Provider registries) {
+        tag.put(flags.key(), written(registries, shownAs));
     }
 
     @Override
@@ -240,5 +258,56 @@ public final class FieldItemHandler extends ItemStackHandler implements IField {
     @Override
     public int menuSlots() {
         return 0;
+    }
+
+    /*
+     * The stacks kept aside that can be read, given up for the block to let fall as it goes: a slot it no longer has
+     * held them. An item no mod in the game has stays aside.
+     */
+    List<ItemStack> takeAside(final HolderLookup.Provider registries) {
+        final List<ItemStack> out = new ArrayList<>();
+        aside.removeIf(item -> {
+            final Optional<ItemStack> stack = stackOf(registries, item);
+            stack.ifPresent(out::add);
+            return stack.isPresent();
+        });
+        return out;
+    }
+
+    /* The items as a tag, each as {@code shown} gives it; the slots' own stacks are not touched. */
+    private CompoundTag written(final HolderLookup.Provider registries, final UnaryOperator<ItemStack> shown) {
+        final ListTag items = new ListTag();
+        for (int slot = 0; slot < stacks.size(); slot++) {
+            final ItemStack stack = shown.apply(stacks.get(slot));
+            if (!stack.isEmpty()) {
+                final CompoundTag item = new CompoundTag();
+                item.putInt(SLOT, slot);
+                if (stack.getCount() > Item.ABSOLUTE_MAX_STACK_SIZE) {
+                    item.putInt(HELD, stack.getCount());
+                }
+                items.add(stack.copyWithCount(Math.min(stack.getCount(), Item.ABSOLUTE_MAX_STACK_SIZE))
+                        .save(registries, item));
+            }
+        }
+        final CompoundTag saved = new CompoundTag();
+        saved.put(ITEMS, items);
+        saved.putInt(SIZE, stacks.size());
+        return saved;
+    }
+
+    /* Puts the stack {@code item} saved back into its slot; whether it could, the slot being there and empty. */
+    private boolean putBack(final HolderLookup.Provider registries, final CompoundTag item) {
+        final int slot = item.getInt(SLOT);
+        if (slot < 0 || slot >= stacks.size() || !stacks.get(slot).isEmpty()) {
+            return false;
+        }
+        final Optional<ItemStack> stack = stackOf(registries, item);
+        stack.ifPresent(read -> stacks.set(slot, read));
+        return stack.isPresent();
+    }
+
+    private static Optional<ItemStack> stackOf(final HolderLookup.Provider registries, final CompoundTag item) {
+        return ItemStack.parse(registries, item).map(stack -> item.contains(HELD, Tag.TAG_INT)
+                ? stack.copyWithCount(item.getInt(HELD)) : stack);
     }
 }

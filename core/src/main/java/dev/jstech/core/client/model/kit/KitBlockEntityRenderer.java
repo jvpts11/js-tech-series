@@ -50,8 +50,8 @@ import org.joml.Matrix4f;
  * driver and by what the server plays on it; holding what it holds at its locators. The terminal of a structure
  * whose blocks merge into its model draws, once formed, its structure's model instead, standing as the structure
  * stands. Only a block entity in sight is drawn, as the game draws any, and only one near enough to see move is
- * animated: one farther keeps its last pose. One of a big model of which little moves says so
- * ({@link Builder#mostlyStill}), and costs what moves.
+ * animated: one farther keeps its last pose, and one first seen from afar takes one, once. One of a big model of which
+ * little moves says so ({@link Builder#mostlyStill}), and costs what moves.
  *
  * <pre>{@code
  * event.registerBlockEntityRenderer(MY_MACHINE.get(), context -> KitBlockEntityRenderer.<MachineEntity>of(
@@ -149,7 +149,7 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         final Direction facing = KitStates.facing(entity.getBlockState());
         final double seconds = KitClock.seconds(partialTick);
         final BlockPos pos = entity.getBlockPos();
-        if (nearEnoughToMove(entity)) {
+        if (!instance.posed() || nearEnoughToMove(entity)) {
             this.driver.drive(entity, instance.animator(), seconds);
             instance.animate(KitClock.frame(), seconds, driven(entity, standing, partialTick), entity,
                     listener(entity, instance, pos, facing, standing));
@@ -304,7 +304,7 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         }
         if (moving.isPresent()) {
             final KitInstance parts = KitAnimations.part(entity, MOVING_PART, moving.get());
-            if (nearEnoughToMove(entity)) {
+            if (!parts.posed() || nearEnoughToMove(entity)) {
                 this.driver.drive(entity, parts.animator(), seconds);
                 parts.animate(KitClock.frame(), seconds, driver(), entity,
                         listener(entity, parts, entity.getBlockPos(), facing, Optional.empty()));

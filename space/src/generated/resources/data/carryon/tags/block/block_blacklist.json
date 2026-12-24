@@ -1,0 +1,30 @@
+{
+  "values": [
+    "jsspace:flight_computer",
+    "jsspace:hangar_terminal",
+    "jsspace:personnel_door",
+    "jsspace:loading_dock",
+    "jsspace:item_port",
+    "jsspace:hold_down_arm",
+    "jsspace:tower_frame",
+    "jsspace:swing_arm",
+    "jsspace:crew_access_arm",
+    "jsspace:crawler_engine",
+    "jsspace:pad_service_port",
+    "jsspace:transfer_pump",
+    "jsspace:launch_panel",
+    "jsspace:flight_console",
+    "jsspace:suit_locker",
+    "jsspace:oxygen_panel",
+    "jsspace:bunk_frame",
+    "jsspace:ship_crafting_table",
+    "jsspace:ship_smithing_table",
+    "jsspace:ship_furnace",
+    "jsspace:ship_barrel",
+    "jsspace:boarding_stair",
+    "jsspace:ship_pad",
+    "jsspace:shipyard_terminal",
+    "jsspace:landing_platform",
+    "jsspace:rocket_wreckage"
+  ]
+}

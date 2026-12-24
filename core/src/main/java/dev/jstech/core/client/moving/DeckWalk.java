@@ -48,6 +48,16 @@ public final class DeckWalk {
     private DeckWalk() {
     }
 
+    /**
+     * The world the player walked in is gone: what they walked on went with it, and the next world's first step owes
+     * nothing to its speed.
+     */
+    static void forget() {
+        walkedIn = null;
+        deckSpeed = Vec3.ZERO;
+        givenBack = null;
+    }
+
     /** Whether {@code player} walks in the frame of a structure whose floor pulls them, rather than the world's. */
     public static boolean walks(final LocalPlayer player) {
         return body(player) != null;

@@ -20,14 +20,19 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.PlayerTeam;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -99,6 +104,52 @@ public final class Protection {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Whether {@code player} may change the world with their own hands at all: nobody in spectator or adventure mode
+     * may. The game asks it of a block or a tool of its own only once every mod has heard of the click, so work done
+     * as the click is heard asks it here first.
+     */
+    @ApiStatus.Experimental
+    public static boolean mayChangeTheWorld(final Player player) {
+        return !player.isSpectator() && player.mayBuild();
+    }
+
+    /**
+     * Whether {@code player} may put something at {@code pos} of {@code level} with their own hands: for a place other
+     * than the block they clicked, the only one the game and the claims were asked about. With no player behind it, as
+     * for a machine's own hands, nothing here stops it.
+     */
+    @ApiStatus.Experimental
+    public static boolean mayPlace(@Nullable final Player player, final ServerLevel level, final BlockPos pos) {
+        if (player == null) {
+            return true;
+        }
+        return level.mayInteract(player, pos) && (!(player instanceof ServerPlayer person)
+                || may(Actor.of(person), ProtectedAction.PLACE, level, pos));
+    }
+
+    /**
+     * Puts something into a block that already stands at {@code pos}, a wire into a cable or a part into a space of
+     * parts, and lets other mods hear of it as of a block {@code player} placed on {@code face}: the game tells them
+     * only of a block that changes. {@code put} does it and says whether it could; {@code takeBack} undoes it when a
+     * mod refuses it.
+     *
+     * @return whether it is there now
+     */
+    @ApiStatus.Experimental
+    public static boolean placeInto(@Nullable final Player player, final ServerLevel level, final BlockPos pos,
+                                    final Direction face, final BooleanSupplier put, final Runnable takeBack) {
+        final BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, pos);
+        if (!put.getAsBoolean()) {
+            return false;
+        }
+        if (EventHooks.onBlockPlace(player, before, face)) {
+            takeBack.run();
+            return false;
+        }
+        return true;
     }
 
     /**

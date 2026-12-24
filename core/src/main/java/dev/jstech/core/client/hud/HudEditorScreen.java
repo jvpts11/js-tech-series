@@ -8,6 +8,7 @@
 package dev.jstech.core.client.hud;
 
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.StillLayer;
 import dev.jstech.core.client.gui.style.Styles;
 import dev.jstech.core.client.gui.tooltip.ItemTooltips;
 import dev.jstech.core.config.ConfigDraft;
@@ -22,6 +23,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -47,6 +49,8 @@ public final class HudEditorScreen extends Screen {
     private final boolean applies;
     private final List<HudElements.Editable> elements = HudElements.editable();
     private final Map<String, HudPlacement> placed = new LinkedHashMap<>();
+    /* The grid's picture. */
+    private final StillLayer still = new StillLayer();
     private @Nullable ResourceLocation picked;
     private Drag drag = Drag.NONE;
     private double grabX;
@@ -91,7 +95,8 @@ public final class HudEditorScreen extends Screen {
     public void renderBackground(final GuiGraphics g, final int mouseX, final int mouseY, final float partialTick) {
         final HudEditorPalette.Colours colours = HudEditorPalette.get();
         g.fill(0, 0, width, height, colours.dim());
-        grid(g, colours.grid());
+        // A dot for every other pixel of every line, many thousands on a large window: drawn once and laid down again.
+        still.draw(g, Objects.hash(width, height, colours.grid()), () -> g.drawManaged(() -> grid(g, colours.grid())));
         final Map<ResourceLocation, HudSnap.Box> boxes = boxes();
         for (final HudElements.Editable element : elements) {
             final HudSnap.Box box = boxes.get(element.id());
@@ -179,6 +184,7 @@ public final class HudEditorScreen extends Screen {
     @Override
     public void removed() {
         HudElements.preview(null);
+        still.release();
         super.removed();
     }
 

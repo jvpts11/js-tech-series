@@ -67,12 +67,14 @@ public final class Veins {
     /** Where the veins of {@code kinds} lie, as the server's settings make them. */
     public static VeinField field(final List<Deposits.Entry> kinds) {
         final List<VeinField.Kind> placed = new ArrayList<>(kinds.size());
+        final List<Integer> drawn = new ArrayList<>(kinds.size());
         for (final Deposits.Entry kind : kinds) {
+            drawn.add(Deposits.drawOf(kind.id()));
             // A kind its mod switched off is as rare as none: it keeps its place and lays nothing.
             final double rarity = Deposits.laid(kind.id()) ? VeinBalance.rarity(kind.id()) : 0;
             placed.add(kind.type().kind(rarity, VeinBalance.spread(kind.id())));
         }
-        return new VeinField(placed);
+        return new VeinField(placed, drawn);
     }
 
     /** How much of a vein of {@code kind} is ore at its middle, as the server's settings make it. */

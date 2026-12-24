@@ -758,11 +758,11 @@ public final class RocketDesignScreen extends AbstractContainerScreen<RocketDesi
         final String need = whole(reach.need());
         RocketDesignArt.small(g, this.font, need, x1 - RocketDesignArt.smallWidth(this.font, need), y + 1,
                 c.dimPaint());
-        final double short1 = reach.shortBy(this.report.deltaV());
-        RocketDesignArt.segments(g, x0 + 16, y + 9, x1 - x0 - 16, this.report.deltaV() / reach.need(),
+        final double short1 = reach.shortBy(this.report.budget());
+        RocketDesignArt.segments(g, x0 + 16, y + 9, x1 - x0 - 16, 1 - short1 / reach.need(),
                 short1 > 0 ? c.red() : c.green(), c.paintDeep(), SEGMENTS);
         final Text line = short1 > 0 ? RocketDesignTexts.SHORT.with(whole(short1))
-                : RocketDesignTexts.SPARE.with(whole(this.report.deltaV() - reach.need()));
+                : RocketDesignTexts.SPARE.with(whole(reach.spare(this.report.budget())));
         RocketDesignArt.small(g, this.font, fitSmall(GameText.resolve(line), x1 - x0 - 16), x0 + 16, y + 14,
                 short1 > 0 ? c.lightRed() : c.green());
     }

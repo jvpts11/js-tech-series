@@ -177,9 +177,9 @@ public final class FbxReader {
         final Layer materials = Layer.of(geometry.child("LayerElementMaterial"), "Materials", "");
         final List<Long> modelMaterials = childrenOf(modelId, "Material");
         final Weights weights = skin(geometryId, boneName, skins, points.length / 3);
-        final List<Morph> morphs = morphs(geometryId, points.length / 3);
-        final Map<Integer, MeshBuilder> byMaterial = new LinkedHashMap<>();
         final Matrix4f geometric = pose.geometric;
+        final List<Morph> morphs = morphs(geometryId, points.length / 3, geometric);
+        final Map<Integer, MeshBuilder> byMaterial = new LinkedHashMap<>();
         final Vector3f corner = new Vector3f();
         int polygonStart = 0;
         int polygon = 0;
@@ -289,9 +289,13 @@ public final class FbxReader {
         return new Weights(new Skinning(strongest, shares));
     }
 
-    /* The blend shapes of a geometry: how far each of its points moves at each channel's full weight. */
-    private List<Morph> morphs(final long geometryId, final int points) {
+    /*
+     * The blend shapes of a geometry: how far each of its points moves at each channel's full weight, turned and sized
+     * by {@code geometric} as the points are; a way to go, it is not moved by it.
+     */
+    private List<Morph> morphs(final long geometryId, final int points, final Matrix4f geometric) {
         final List<Morph> out = new ArrayList<>();
+        final Vector3f move = new Vector3f();
         for (final long blend : childrenOf(geometryId, "Deformer")) {
             if (!this.objects.get(blend).text(2).equals("BlendShape")) {
                 continue;
@@ -305,9 +309,11 @@ public final class FbxReader {
                     for (int i = 0; i < indexes.length && i * 3 + 2 < offsets.length; i++) {
                         final int point = (int) indexes[i];
                         if (point >= 0 && point < points) {
-                            moves[point * 3] += (float) offsets[i * 3];
-                            moves[point * 3 + 1] += (float) offsets[i * 3 + 1];
-                            moves[point * 3 + 2] += (float) offsets[i * 3 + 2];
+                            geometric.transformDirection(move.set(offsets[i * 3], offsets[i * 3 + 1],
+                                    offsets[i * 3 + 2]));
+                            moves[point * 3] += move.x;
+                            moves[point * 3 + 1] += move.y;
+                            moves[point * 3 + 2] += move.z;
                         }
                     }
                 }

@@ -7,9 +7,12 @@
  */
 package dev.jstech.core.multiblock;
 
+import dev.jstech.core.util.Loaded;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -44,9 +47,14 @@ public class RedstonePortBlockEntity extends MultiblockPartBlockEntity {
     @Nullable
     private IRedstonePortHost host(final BlockGetter level) {
         final BlockPos terminal = terminalPos();
-        if (terminal == null) {
+        if (terminal == null || level instanceof Level world && !Loaded.at(world, terminal)) {
             return null;
         }
-        return level.getBlockEntity(terminal) instanceof IRedstonePortHost host ? host : null;
+        final BlockEntity found = level.getBlockEntity(terminal);
+        // A port copied elsewhere still names the terminal it was copied from, which neither hears nor answers it.
+        if (found instanceof IStructureTerminal structure && !structure.holdsPlace(this.worldPosition)) {
+            return null;
+        }
+        return found instanceof IRedstonePortHost host ? host : null;
     }
 }

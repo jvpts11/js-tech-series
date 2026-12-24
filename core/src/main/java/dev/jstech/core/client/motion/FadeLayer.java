@@ -18,10 +18,11 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.jstech.core.client.live.LiveGraphics;
 import dev.jstech.core.client.live.RenderTargets;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 
@@ -33,11 +34,16 @@ import org.lwjgl.opengl.GL11;
  *
  * <p>Only the game's own window is drawn through the layer. A picture drawn for something in the world, a monitor's
  * face, shows everything solid, as every motion there is shown where it ends.
+ *
+ * <p>A thing that fades inside another that does is drawn into a layer of its own and laid over the other's, so the
+ * two fade together.
  */
 public final class FadeLayer {
 
-    @Nullable
-    private static TextureTarget layer;
+    /* The layers, one for each fade inside another, the outermost first; kept from one frame to the next. */
+    private static final List<TextureTarget> LAYERS = new ArrayList<>();
+    /* How many fades are being drawn now, one inside another. */
+    private static int depth;
 
     private FadeLayer() {
     }
@@ -55,16 +61,20 @@ public final class FadeLayer {
             return;
         }
         final RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        // What this one is laid over: the window, or the layer of the thing it is inside of.
+        final RenderTarget under = depth == 0 ? main : LAYERS.get(depth - 1);
         g.flush();
-        final TextureTarget into = sized(main.width, main.height);
+        final TextureTarget into = sized(depth, main.width, main.height);
         into.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
         into.clear(Minecraft.ON_OSX);
         into.bindWrite(true);
+        depth++;
         try {
             paint.run();
             g.flush();
         } finally {
-            main.bindWrite(true);
+            depth--;
+            under.bindWrite(true);
         }
         layDown(g, into, opacity);
     }
@@ -97,17 +107,20 @@ public final class FadeLayer {
         RenderSystem.enableDepthTest();
     }
 
-    private static TextureTarget sized(final int width, final int height) {
-        final TextureTarget held = layer;
+    /* The layer of the fade {@code at} deep, made again when the window has changed size since. */
+    private static TextureTarget sized(final int at, final int width, final int height) {
+        final TextureTarget held = at < LAYERS.size() ? LAYERS.get(at) : null;
         if (held != null && held.width == width && held.height == height) {
             return held;
         }
-        if (held != null) {
-            RenderTargets.release(held);
-        }
         final TextureTarget made = RenderTargets.make(width, height);
         made.setFilterMode(GL11.GL_NEAREST);
-        layer = made;
+        if (held == null) {
+            LAYERS.add(made);
+        } else {
+            RenderTargets.release(held);
+            LAYERS.set(at, made);
+        }
         return made;
     }
 }

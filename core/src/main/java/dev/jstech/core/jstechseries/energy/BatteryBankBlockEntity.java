@@ -9,6 +9,7 @@ package dev.jstech.core.jstechseries.energy;
 
 import dev.jstech.core.blockentity.PartField;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
+import dev.jstech.core.energy.CoreEnergy;
 import dev.jstech.core.energy.EnergyCharge;
 import dev.jstech.core.energy.EnergyFaults;
 import dev.jstech.core.energy.EnergyStore;
@@ -17,6 +18,7 @@ import dev.jstech.core.look.IDescribed;
 import dev.jstech.core.text.Text;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
@@ -24,7 +26,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The Lead-Acid Battery Bank: 50 MJ of J's Energy at low voltage, taking and giving through every face, its charge on
- * its gauge. While the series speaks FE, it speaks FE too.
+ * its gauge. While the series speaks FE, it speaks FE too. Broken, it keeps its charge in the item it drops, and placed
+ * again it holds it again.
  */
 public final class BatteryBankBlockEntity extends SyncedBlockEntity implements IDescribed {
 
@@ -58,6 +61,28 @@ public final class BatteryBankBlockEntity extends SyncedBlockEntity implements I
     @Override
     public void describe(final List<Text> lines, final boolean details) {
         lines.addAll(EnergyTooltips.store(this.store, this.level == null ? 0L : this.level.getGameTime()));
+    }
+
+    /*
+     * Its charge goes into its item, which the loot table copies from the block entity; an empty one says nothing of
+     * it, so it stacks with those never placed.
+     */
+    @Override
+    protected void collectImplicitComponents(final DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (this.store.stored() > 0) {
+            components.set(CoreEnergy.ENERGY.get(), this.store.stored());
+        }
+    }
+
+    /* A battery placed from an item that kept its charge holds it again. */
+    @Override
+    protected void applyImplicitComponents(final DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        final Long kept = input.get(CoreEnergy.ENERGY.get());
+        if (kept != null) {
+            this.store.setStored(kept);
+        }
     }
 
     /* What the store holds changed: it is saved and sent. */

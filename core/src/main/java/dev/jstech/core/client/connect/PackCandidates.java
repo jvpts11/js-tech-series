@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -118,7 +119,12 @@ final class PackCandidates {
                 switch (tile.kind()) {
                     case SKIP -> skips[i] = true;
                     case DEFAULT -> tiles[i] = null;
-                    default -> tiles[i] = sprite(OptifineRules.spriteOf(OptifineRules.tileFile(key.file(), tile)));
+                    default -> {
+                        final String file = OptifineRules.tileFile(key.file(), tile);
+                        // One the game refuses as a name is drawn from no file: that tile is nothing.
+                        skips[i] = file.isEmpty();
+                        tiles[i] = file.isEmpty() ? null : sprite(OptifineRules.spriteOf(file));
+                    }
                 }
             }
             return new Rule(key, tiles, skips);
@@ -140,7 +146,9 @@ final class PackCandidates {
 
     private static TextureAtlasSprite sprite(final String id) {
         final TextureAtlas atlas = Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS);
-        return atlas.getSprite(ResourceLocation.parse(id));
+        // A pack may name a texture the game refuses as a name: it is drawn as any that is not there.
+        final ResourceLocation named = ResourceLocation.tryParse(id);
+        return atlas.getSprite(named == null ? MissingTextureAtlasSprite.getLocation() : named);
     }
 
     /**

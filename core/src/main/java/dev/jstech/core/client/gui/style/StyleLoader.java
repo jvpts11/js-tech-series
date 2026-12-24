@@ -10,18 +10,25 @@ package dev.jstech.core.client.gui.style;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonParseException;
 import com.mojang.serialization.JsonOps;
 import dev.jstech.core.gui.style.StyleFile;
+import dev.jstech.core.gui.style.StyleFiles;
 import dev.jstech.core.log.CoreLogs;
+import java.io.BufferedReader;
+import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
@@ -51,6 +58,23 @@ public final class StyleLoader extends SimpleJsonResourceReloadListener {
         read.forEach((id, json) -> StyleFile.CODEC.parse(JsonOps.INSTANCE, json)
                 .resultOrPartial(problem -> LOGGER.warn("the style {} cannot be read: {}", id, problem))
                 .ifPresent(file -> files.put(id, file)));
-        Styles.load(files);
+        Styles.load(files, own(resources));
+    }
+
+    /* The game's style as the Core itself brings it, under whatever a pack puts over it; null when it has none. */
+    @Nullable
+    private static StyleFile own(final ResourceManager resources) {
+        final List<Resource> stack = resources.getResourceStack(StyleFiles.GAME.withPath(path -> StyleFile.FOLDER
+                + "/" + path + ".json"));
+        if (stack.isEmpty()) {
+            return null;
+        }
+        try (BufferedReader reader = stack.getFirst().openAsReader()) {
+            return StyleFile.CODEC.parse(JsonOps.INSTANCE, GSON.fromJson(reader, JsonElement.class)).result()
+                    .orElse(null);
+        } catch (final IOException | JsonParseException e) {
+            LOGGER.warn("the Core's own style of the game cannot be read: {}", e.getMessage());
+            return null;
+        }
     }
 }

@@ -139,6 +139,33 @@ public final class MediaSessions {
         }
     }
 
+    /**
+     * What plays under the key is carried about, as a phone's song is: it is heard from {@code places} from now on,
+     * by those hearing it without a gap. Places that are not the ones it plays from moved, another number of them or
+     * ones that play it another way, replace them as {@link #replace} does, which starts it again there.
+     */
+    public static synchronized void follow(final ServerLevel level, final String key, final List<MediaPlace> places) {
+        final Session session = find(level, key);
+        if (session == null) {
+            return;
+        }
+        if (!playAlike(session.places, places)) {
+            replace(level, key, places, session.volume);
+            return;
+        }
+        session.places = List.copyOf(places);
+        if (session.pausedAt >= 0) {
+            return;
+        }
+        final MediaMovePayload moved = new MediaMovePayload(key, session.places);
+        for (final UUID listener : session.listeners) {
+            final ServerPlayer player = level.getServer().getPlayerList().getPlayer(listener);
+            if (player != null) {
+                PacketDistributor.sendToPlayer(player, moved);
+            }
+        }
+    }
+
     /** How far into its recording what plays under the key has got, or -1 when nothing plays there. */
     public static synchronized long position(final ServerLevel level, final String key) {
         final Session session = find(level, key);
@@ -242,6 +269,22 @@ public final class MediaSessions {
     private static Session find(final ServerLevel level, final String key) {
         final Map<String, Session> here = SESSIONS.get(level.dimension());
         return here == null ? null : here.get(key);
+    }
+
+    /* Whether each of {@code now} plays a recording as the one of {@code was} in its place does, wherever it is. */
+    private static boolean playAlike(final List<MediaPlace> was, final List<MediaPlace> now) {
+        if (was.size() != now.size()) {
+            return false;
+        }
+        for (int i = 0; i < was.size(); i++) {
+            final MediaPlace before = was.get(i);
+            final MediaPlace after = now.get(i);
+            if (before.side() != after.side() || before.gain() != after.gain()
+                    || !before.response().equals(after.response())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /* Sends it to every player newly in hearing, and stops it for every one who went out of hearing. */

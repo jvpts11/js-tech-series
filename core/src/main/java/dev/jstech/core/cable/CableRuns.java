@@ -9,8 +9,6 @@ package dev.jstech.core.cable;
 
 import dev.jstech.core.network.payload.ClientPayloads;
 import dev.jstech.core.network.payload.IPayloadGate;
-import dev.jstech.core.protection.Actor;
-import dev.jstech.core.protection.ProtectedAction;
 import dev.jstech.core.protection.Protection;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -19,6 +17,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -28,6 +27,8 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
@@ -45,6 +46,7 @@ public final class CableRuns {
     public static final TextKey IN_THE_WAY = TextKey.of("jscore.cable.run.in_the_way", "something is in the way");
     public static final TextKey PROTECTED = TextKey.of("jscore.cable.run.protected", "the place is protected");
     public static final TextKey NONE_LEFT = TextKey.of("jscore.cable.run.none_left", "no cable is left in hand");
+    private static final TextKey NOT_LOADED = TextKey.of("jscore.cable.run.not_loaded", "the place is not loaded");
 
     /** How far from the player, in blocks, the run may start: a little past their reach, where they just laid it. */
     public static final double START_REACH = 2.0;
@@ -65,13 +67,14 @@ public final class CableRuns {
 
     /**
      * Lays the run of the cable in {@code player}'s {@code hand} from {@code from} to {@code to}, on the server, as far
-     * as it can; how many blocks it laid. The run starts within the player's reach, or it is not laid at all.
+     * as it can; how many blocks it laid. The run starts within the player's reach, or it is not laid at all, and
+     * neither is one of a player who may not change the world, as in adventure or spectator mode.
      */
     public static int lay(final ServerPlayer player, final ServerLevel level, final BlockPos from, final BlockPos to,
                           final InteractionHand hand) {
         final ItemStack held = player.getItemInHand(hand);
         if (!(held.getItem() instanceof CableItem item) || player.level() != level
-                || !player.canInteractWithBlock(from, START_REACH)) {
+                || !player.canInteractWithBlock(from, START_REACH) || !Protection.mayChangeTheWorld(player)) {
             return 0;
         }
         final CableType type = item.type();
@@ -85,15 +88,14 @@ public final class CableRuns {
             // Looked at only where loaded: reading a block entity loads the chunk it stands in.
             if (!level.isLoaded(pos)) {
                 stopped = pos;
-                why = PROTECTED;
+                why = NOT_LOADED;
                 break;
             }
             if (level.getBlockEntity(pos) instanceof CableBlockEntity cable && cable.holds(type)) {
                 done++;
                 continue;
             }
-            if (!Protection.may(Actor.of(player), ProtectedAction.PLACE, level, pos)
-                    || !level.mayInteract(player, pos)) {
+            if (!Protection.mayPlace(player, level, pos)) {
                 stopped = pos;
                 why = PROTECTED;
                 break;
@@ -103,9 +105,17 @@ public final class CableRuns {
                 why = NONE_LEFT;
                 break;
             }
+            final BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, pos);
             if (!CableItem.lay(level, pos, type)) {
                 stopped = pos;
                 why = IN_THE_WAY;
+                break;
+            }
+            // Other mods' claims hear of the cable as of one the player placed by hand, and may take it back.
+            if (EventHooks.onBlockPlace(player, before, Direction.UP)) {
+                CableItem.takeBack(level, pos, type, before);
+                stopped = pos;
+                why = PROTECTED;
                 break;
             }
             held.consume(1, player);

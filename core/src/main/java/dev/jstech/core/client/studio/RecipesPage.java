@@ -212,8 +212,10 @@ final class RecipesPage extends StudioPage {
         if (!list.contains(mouseX, mouseY) || this.thing == null) {
             return false;
         }
-        final int row = (int) ((mouseY - list.y() - StudioDraw.HEAD - 4 + 2) / ROW);
-        if (row >= 0 && row <= this.making.size()) {
+        // On a row that is drawn only: neither the panel's heading nor the strip under the last row chooses one.
+        final int row = (int) Math.floor((mouseY - list.y() - StudioDraw.HEAD - 4 + 2) / ROW);
+        if (row >= 0 && row <= this.making.size()
+                && list.y() + StudioDraw.HEAD + 4 + (row + 1) * ROW <= list.bottom() - UNIFY_ROOM) {
             this.choose(row);
         }
         return true;

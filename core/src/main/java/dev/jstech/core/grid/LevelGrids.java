@@ -8,8 +8,10 @@
 package dev.jstech.core.grid;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The grids of one dimension, one of each kind but data, whose grid is the data network's own and carries the
@@ -23,6 +25,8 @@ public final class LevelGrids {
     private final GridPlaces places = new GridPlaces();
     /* How many times the faces the wires of each kind cross or plug into have changed. */
     private final Map<GridKind, Long> taps = new HashMap<>();
+    /* The places leaving each grid together and the number of each, while many leave at once; null otherwise. */
+    private @Nullable Map<GridKind, Map<GridPlace, Long>> leaving;
 
     /** The grid of {@code kind}, which is never data. */
     public Grid of(final GridKind kind) {
@@ -50,5 +54,40 @@ public final class LevelGrids {
     /** The faces a wire of {@code kind} crosses or plugs into changed. */
     void tapsChanged(final GridKind kind) {
         this.taps.merge(kind, 1L, Long::sum);
+    }
+
+    /** From now on the places that leave are gathered, to go together; false when they are already. */
+    boolean gather() {
+        if (this.leaving != null) {
+            return false;
+        }
+        this.leaving = new LinkedHashMap<>();
+        return true;
+    }
+
+    /** Gathers {@code place}, known by {@code number}, to leave the grid of {@code kind}; false when none are. */
+    boolean gathered(final GridKind kind, final GridPlace place, final long number) {
+        if (this.leaving == null) {
+            return false;
+        }
+        this.leaving.computeIfAbsent(kind, key -> new LinkedHashMap<>()).put(place, number);
+        return true;
+    }
+
+    /** Whether {@code place} is gathered to leave the grid of {@code kind} and is in it still. */
+    boolean isLeaving(final GridKind kind, final GridPlace place) {
+        return this.leaving != null && this.leaving.getOrDefault(kind, Map.of()).containsKey(place);
+    }
+
+    /** The places gathered so far, which leave now; whatever leaves next is gathered again. */
+    Map<GridKind, Map<GridPlace, Long>> takeGathered() {
+        final Map<GridKind, Map<GridPlace, Long>> gone = this.leaving == null ? Map.of() : this.leaving;
+        this.leaving = new LinkedHashMap<>();
+        return gone;
+    }
+
+    /** No more places are gathered: each leaves on its own again. */
+    void stopGathering() {
+        this.leaving = null;
     }
 }

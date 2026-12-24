@@ -28,7 +28,8 @@ public final class SmallShipNotes {
     public static final TextKey DOCKING = note("docking",
             "A dorsal collar that docks with ships and stations, an airlock too.");
     public static final TextKey CORRIDOR = note("corridor", "A short passage joining two sections.");
-    public static final TextKey BAY = note("bay", "A hold of barrels behind belly doors, its hoist rail overhead.");
+    public static final TextKey BAY = note("bay",
+            "A hold of barrels whose roof opens in two leaves, a hoist rail inside.");
     public static final TextKey RAMP = note("ramp", "A hold that opens a ramp at the tail; it ends the spine.");
     public static final TextKey SIDE_DOOR = note("side_door", "A hold loaded through a door in its side.");
     public static final TextKey REACTOR_FLUSH = note("reactor_flush",

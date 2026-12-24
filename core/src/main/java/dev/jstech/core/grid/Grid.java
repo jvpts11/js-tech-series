@@ -24,6 +24,7 @@ import java.util.OptionalLong;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.function.LongPredicate;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A grid: positions joined into connected runs, each position holding a {@link GridMember}, a cable or a device that
@@ -176,38 +177,63 @@ public final class Grid {
         if (!this.posToId.containsKey(pos)) {
             throw new IllegalStateException("a position not in the grid: " + pos);
         }
-        final Set<Long> affected = collectComponent(pos);
+        return removeAll(List.of(pos)).getFirst();
+    }
+
+    /**
+     * Takes every position of {@code gone} that is in the grid out at once: the parts they were in are worked out again
+     * one time for all of them, where taking them out one by one works a whole part out again for each. A part none of
+     * them was in keeps its root.
+     *
+     * @return for each part they were in, its positions and how many parts they are in now
+     */
+    @ApiStatus.Internal
+    public List<Removal> removeAll(final Collection<Long> gone) {
+        final Set<Long> leaving = new LinkedHashSet<>(gone);
+        leaving.retainAll(this.posToId.keySet());
+        if (leaving.isEmpty()) {
+            return List.of();
+        }
+        final List<Set<Long>> parts = new ArrayList<>();
+        final Set<Long> cables = new HashSet<>();
+        for (final long pos : leaving) {
+            if (!cables.contains(pos)) {
+                final Set<Long> part = collectComponent(pos);
+                cables.addAll(part);
+                parts.add(part);
+            }
+        }
+        final Set<Long> joined = acrossDevices(cables);
         changed();
-        for (final long neighbour : this.adjacency.getOrDefault(pos, Set.of())) {
-            final Set<Long> edges = this.adjacency.get(neighbour);
-            if (edges != null) {
-                edges.remove(pos);
+        leaving.forEach(this::takeOut);
+        renumber(joined);
+        final List<Removal> out = new ArrayList<>(parts.size());
+        for (final Set<Long> part : parts) {
+            final Set<Integer> fragments = new HashSet<>();
+            for (final long each : part) {
+                final Integer id = this.posToId.get(each);
+                if (id != null) {
+                    fragments.add(this.dsu.find(id));
+                }
+            }
+            out.add(new Removal(Collections.unmodifiableSet(part), fragments.size()));
+        }
+        return out;
+    }
+
+    /**
+     * Every position of the grid joined to any of {@code positions} along cables and across the devices that bridge
+     * them, themselves included: all whose root {@link #removeAll} of them may change.
+     */
+    @ApiStatus.Internal
+    public Set<Long> joinedTo(final Collection<Long> positions) {
+        final Set<Long> cables = new HashSet<>();
+        for (final long pos : positions) {
+            if (this.posToId.containsKey(pos) && !cables.contains(pos)) {
+                cables.addAll(collectComponent(pos));
             }
         }
-        this.adjacency.remove(pos);
-        this.members.remove(pos);
-        // A device that touched it touches it no more: a way through the device no longer runs through it.
-        for (final long device : this.bridgedBy.getOrDefault(pos, Set.of())) {
-            final Set<Long> left = new HashSet<>(this.bridges.getOrDefault(device, Set.of()));
-            left.remove(pos);
-            if (left.isEmpty()) {
-                this.bridges.remove(device);
-            } else {
-                this.bridges.put(device, Set.copyOf(left));
-            }
-        }
-        this.bridgedBy.remove(pos);
-        final Set<Long> survivors = new LinkedHashSet<>(this.posToId.keySet());
-        survivors.remove(pos);
-        rebuild(survivors);
-        final Set<Integer> fragments = new HashSet<>();
-        for (final long each : affected) {
-            final Integer id = this.posToId.get(each);
-            if (id != null) {
-                fragments.add(this.dsu.find(id));
-            }
-        }
-        return new Removal(Collections.unmodifiableSet(affected), fragments.size());
+        return acrossDevices(cables);
     }
 
     /**
@@ -390,6 +416,29 @@ public final class Grid {
         this.livePartsKnown = false;
     }
 
+    /* Takes {@code pos} out of what is known of the grid's shape, its part still to be numbered again. */
+    private void takeOut(final long pos) {
+        for (final long neighbour : this.adjacency.getOrDefault(pos, Set.of())) {
+            final Set<Long> edges = this.adjacency.get(neighbour);
+            if (edges != null) {
+                edges.remove(pos);
+            }
+        }
+        this.adjacency.remove(pos);
+        this.members.remove(pos);
+        // A device that touched it touches it no more: a way through the device no longer runs through it.
+        for (final long device : this.bridgedBy.getOrDefault(pos, Set.of())) {
+            final Set<Long> left = new HashSet<>(this.bridges.getOrDefault(device, Set.of()));
+            left.remove(pos);
+            if (left.isEmpty()) {
+                this.bridges.remove(device);
+            } else {
+                this.bridges.put(device, Set.copyOf(left));
+            }
+        }
+        this.bridgedBy.remove(pos);
+    }
+
     private void rebuild(final Set<Long> survivors) {
         this.dsu.clear();
         this.posToId.clear();
@@ -397,28 +446,88 @@ public final class Grid {
             this.posToId.put(pos, this.dsu.makeSet());
         }
         for (final long pos : survivors) {
-            for (final long neighbour : this.adjacency.getOrDefault(pos, Set.of())) {
-                final Integer neighbourId = this.posToId.get(neighbour);
-                if (neighbourId != null) {
-                    this.dsu.union(this.posToId.get(pos), neighbourId);
-                }
-            }
+            unionNeighbours(pos);
         }
         // The devices still standing keep their joins; only the ones that are gone stop joining.
-        for (final Set<Long> touched : this.bridges.values()) {
-            Integer first = null;
-            for (final long pos : touched) {
-                final Integer id = this.posToId.get(pos);
-                if (id == null) {
-                    continue;
-                }
-                if (first == null) {
-                    first = id;
-                } else {
-                    this.dsu.union(first, id);
+        this.bridges.values().forEach(this::unionTouched);
+    }
+
+    /*
+     * Works out again the parts the positions of {@code joined} are in, which are whole parts, bridging devices
+     * included, some of whose positions may have been taken out. Every other part keeps its numbers and its root.
+     */
+    private void renumber(final Set<Long> joined) {
+        for (final long pos : joined) {
+            this.dsu.drop(this.posToId.get(pos));
+        }
+        final List<Long> left = new ArrayList<>(joined.size());
+        for (final long pos : joined) {
+            if (this.members.containsKey(pos)) {
+                this.posToId.put(pos, this.dsu.makeSet());
+                left.add(pos);
+            } else {
+                this.posToId.remove(pos);
+            }
+        }
+        final Set<Long> devices = new HashSet<>();
+        for (final long pos : left) {
+            unionNeighbours(pos);
+            devices.addAll(this.bridgedBy.getOrDefault(pos, Set.of()));
+        }
+        for (final long device : devices) {
+            unionTouched(this.bridges.getOrDefault(device, Set.of()));
+        }
+    }
+
+    private void unionNeighbours(final long pos) {
+        final int id = this.posToId.get(pos);
+        for (final long neighbour : this.adjacency.getOrDefault(pos, Set.of())) {
+            final Integer neighbourId = this.posToId.get(neighbour);
+            if (neighbourId != null) {
+                this.dsu.union(id, neighbourId);
+            }
+        }
+    }
+
+    /* One part of all the runs a device touching {@code touched} joins. */
+    private void unionTouched(final Set<Long> touched) {
+        Integer first = null;
+        for (final long pos : touched) {
+            final Integer id = this.posToId.get(pos);
+            if (id == null) {
+                continue;
+            }
+            if (first == null) {
+                first = id;
+            } else {
+                this.dsu.union(first, id);
+            }
+        }
+    }
+
+    /*
+     * The positions of {@code cables}, whole runs joined by cables alone, and every other one a device joins to them,
+     * however many devices lie between.
+     */
+    private Set<Long> acrossDevices(final Set<Long> cables) {
+        final Deque<Long> queue = new ArrayDeque<>();
+        for (final long pos : cables) {
+            if (this.bridgedBy.containsKey(pos)) {
+                queue.add(pos);
+            }
+        }
+        if (queue.isEmpty()) {
+            return cables;
+        }
+        final Set<Long> joined = new HashSet<>(cables);
+        while (!queue.isEmpty()) {
+            for (final long next : neighboursOf(queue.poll())) {
+                if (this.posToId.containsKey(next) && joined.add(next)) {
+                    queue.add(next);
                 }
             }
         }
+        return joined;
     }
 
     /* The positions joined to {@code start} by cables alone. */

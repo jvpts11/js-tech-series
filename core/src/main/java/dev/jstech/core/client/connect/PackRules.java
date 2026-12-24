@@ -175,10 +175,13 @@ record PackRules(Map<String, List<OptifineRule>> byTile, Map<String, List<Optifi
         resources.listResources("textures", id -> id.getPath().endsWith(PNG)).forEach((id, resource) -> {
             try {
                 resource.metadata().getSection(SECTION).map(CtmTextures::of).ifPresent(texture -> {
-                    out.put(textureOf(id), texture);
-                    texture.textures().forEach(companion -> files.add(fileOf(withNamespace(companion,
+                    // Every file it names is looked for first: one the game refuses leaves the whole of it out.
+                    final List<String> named = new ArrayList<>();
+                    texture.textures().forEach(companion -> named.add(fileOf(withNamespace(companion,
                             id.getNamespace()))));
-                    texture.proxy().ifPresent(proxy -> files.add(fileOf(withNamespace(proxy, id.getNamespace()))));
+                    texture.proxy().ifPresent(proxy -> named.add(fileOf(withNamespace(proxy, id.getNamespace()))));
+                    files.addAll(named);
+                    out.put(textureOf(id), texture);
                 });
             } catch (final IOException | RuntimeException e) {
                 LOGGER.warn("Connected texture {} is left out: {}", id, e.getMessage());

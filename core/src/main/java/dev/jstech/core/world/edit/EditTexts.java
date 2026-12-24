@@ -23,6 +23,8 @@ public final class EditTexts {
     /** The most blocks, then how many the box or the file holds. */
     static final TextKey TOO_BIG = TextKey.of("jscore.command.edit.too_big",
             "An edit moves at most %s blocks at once; this one holds %s");
+    static final TextKey NOT_LOADED = TextKey.of("jscore.command.edit.not_loaded",
+            "Part of the land between the two corners is not loaded");
     /** How many blocks, then the file's id. */
     public static final TextKey IMPORTING = TextKey.of("jscore.command.edit.importing",
             "Setting the %s blocks of %s; /jstech edit undo puts back what they replace");

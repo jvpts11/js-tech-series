@@ -9,6 +9,7 @@ package dev.jstech.core.guide;
 
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import org.jetbrains.annotations.ApiStatus;
 
 /** The words every manual prints whatever it holds: its front matter, its index, and the parts of every entry. */
 @TextHolder
@@ -66,6 +67,8 @@ public final class GuideTexts {
 
     /** A scene's strip: what the pointer and the wheel do to it, its Reset, and how many of its layers are shown. */
     public static final TextKey SCENE_HINT = TextKey.of("jscore.guide.scene_hint", "Drag to turn - wheel to zoom");
+    @ApiStatus.Experimental
+    public static final TextKey SCENE_HINT_SHORT = TextKey.of("jscore.guide.scene_hint_short", "Drag to turn");
     public static final TextKey SCENE_RESET = TextKey.of("jscore.guide.scene_reset", "Reset");
     public static final TextKey SCENE_LAYER = TextKey.of("jscore.guide.scene_layer", "Layer %s of %s");
     public static final TextKey SCENE_ALL_LAYERS = TextKey.of("jscore.guide.scene_all_layers", "All layers");

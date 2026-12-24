@@ -13,12 +13,14 @@ import dev.jstech.core.look.IDescribedAt;
 import dev.jstech.core.text.Text;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -48,6 +50,15 @@ public final class SpaceBlockEntity extends SyncedBlockEntity implements IPartHo
                 && !PartStates.showing(this.level, this.worldPosition, this.parts)) {
             this.level.scheduleTick(this.worldPosition, getBlockState().getBlock(), 1);
         }
+    }
+
+    @Override
+    @ApiStatus.Internal
+    public void onChunkUnloaded() {
+        if (this.level instanceof ServerLevel server) {
+            this.parts.unloaded(server);
+        }
+        super.onChunkUnloaded();
     }
 
     @Override

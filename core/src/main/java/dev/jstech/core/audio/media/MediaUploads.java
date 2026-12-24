@@ -13,12 +13,15 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -38,9 +41,17 @@ public final class MediaUploads {
     private static final Logger LOGGER = CoreLogs.MEDIA.logger();
     /** The recordings one player may have on their way at once. */
     private static final int MOST_AT_ONCE = 2;
+    private static final int TICKS_PER_SECOND = 20;
+    /*
+     * How much of what a player sent may wait for the pace to let it in: this many bytes, or a minute of the pace when
+     * that is more. A game that keeps to the pace is only ever ahead by as long as the server stood still, so one that
+     * goes past this is not keeping to it, and its pieces are not held in memory for it.
+     */
+    private static final long MOST_WAITING_BYTES = 32L * 1024 * 1024;
+    private static final long MOST_WAITING_SECONDS = 60L;
 
     private static final Map<String, IMediaUploadHandler> HANDLERS = new ConcurrentHashMap<>();
-    private static final Map<UUID, Map<Integer, Incoming>> INCOMING = new HashMap<>();
+    private static final Map<UUID, Sender> SENDERS = new HashMap<>();
 
     private MediaUploads() {
     }
@@ -80,7 +91,7 @@ public final class MediaUploads {
             final Path file = store.newIncoming(offer.media());
             final OutputStream out = Files.newOutputStream(file);
             final int pieces = MediaUploadPiecePayload.piecesFor(offer.media().bytes());
-            INCOMING.computeIfAbsent(player.getUUID(), uuid -> new HashMap<>()).put(offer.token(),
+            SENDERS.computeIfAbsent(player.getUUID(), uuid -> new Sender()).uploads.put(offer.token(),
                     new Incoming(offer, file, new MediaReceiver(offer.media(), pieces, out), out));
             reply(player, offer.token(), MediaOfferReplyPayload.SEND, Text.EMPTY);
         } catch (final IOException cannotWrite) {
@@ -90,48 +101,35 @@ public final class MediaUploads {
         }
     }
 
-    /** A piece of a recording a player was told to send. */
+    /**
+     * A piece of a recording a player was told to send. It is taken now, or waits its turn when the player is sending
+     * faster than the server's owner lets them.
+     */
     public static synchronized void piece(final ServerPlayer player, final MediaUploadPiecePayload piece) {
-        final Map<Integer, Incoming> theirs = INCOMING.get(player.getUUID());
-        final Incoming incoming = theirs == null ? null : theirs.get(piece.token());
+        final Sender sender = SENDERS.get(player.getUUID());
+        final Incoming incoming = sender == null ? null : sender.uploads.get(piece.token());
         if (incoming == null) {
             return;
         }
-        try {
-            incoming.receiver.accept(piece.index(), piece.data());
-        } catch (final IOException broken) {
-            end(player, theirs, incoming, false, MediaTexts.BROKEN.text());
+        if (sender.waitingBytes + piece.data().length > mostWaiting()) {
+            end(player, sender, incoming, false, MediaTexts.BROKEN.text());
             return;
         }
-        if (!incoming.receiver.complete()) {
-            return;
-        }
-        if (!incoming.receiver.verified()) {
-            end(player, theirs, incoming, false, MediaTexts.BROKEN.text());
-            return;
-        }
-        final Optional<MediaStore> store = MediaStore.current();
-        if (store.isEmpty()) {
-            end(player, theirs, incoming, false, MediaTexts.STORE_CLOSED.text());
-            return;
-        }
-        final MediaOfferPayload offer = incoming.offer;
-        // Counted again as it is kept: two offers sent at once each passed the quota without the other.
-        final long quota = MediaBalance.playerQuotaBytes();
-        if (quota > 0 && !store.get().has(offer.media())
-                && store.get().broughtBytes(player.getUUID()) + offer.media().bytes() > quota) {
-            end(player, theirs, incoming, false, MediaTexts.QUOTA_FULL.with(
-                    megabytes(store.get().broughtBytes(player.getUUID())), MediaBalance.playerQuotaMegabytes()));
-            return;
-        }
-        try {
-            final MediaId kept = store.get().adopt(incoming.file, offer.media());
-            store.get().broughtBy(kept, player.getUUID());
-            final MediaReceipt done = HANDLERS.get(offer.purpose()).received(player, offer.context(), offer.name(),
-                    kept, store.get().info(kept));
-            end(player, theirs, incoming, done.accepted(), done.message());
-        } catch (final IOException | RuntimeException unreadable) {
-            end(player, theirs, incoming, false, MediaTexts.UNREADABLE.text());
+        sender.waiting.addLast(piece);
+        sender.waitingBytes += piece.data().length;
+        takeWaiting(player, sender);
+    }
+
+    /** Takes the pieces that waited for the pace, as far as it lets them in now; once a tick. */
+    static synchronized void tick(final MinecraftServer server) {
+        for (final Map.Entry<UUID, Sender> entry : SENDERS.entrySet()) {
+            if (entry.getValue().waiting.isEmpty()) {
+                continue;
+            }
+            final ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            if (player != null) {
+                takeWaiting(player, entry.getValue());
+            }
         }
     }
 
@@ -151,9 +149,87 @@ public final class MediaUploads {
 
     /** The player left: whatever they were sending is dropped. */
     public static synchronized void forget(final UUID player) {
-        final Map<Integer, Incoming> theirs = INCOMING.remove(player);
-        if (theirs != null) {
-            theirs.values().forEach(Incoming::drop);
+        final Sender sender = SENDERS.remove(player);
+        if (sender != null) {
+            sender.uploads.values().forEach(Incoming::drop);
+        }
+    }
+
+    /* The most of what a player sent that may wait to be taken, in bytes. */
+    private static long mostWaiting() {
+        return Math.max(MOST_WAITING_BYTES, MOST_WAITING_SECONDS * bytesPerSecond());
+    }
+
+    private static long bytesPerSecond() {
+        return (long) MediaBalance.uploadBytesPerTick() * TICKS_PER_SECOND;
+    }
+
+    /* Takes what waits, in the order it came, until nothing does or the pace lets no more in. */
+    private static void takeWaiting(final ServerPlayer player, final Sender sender) {
+        while (!sender.waiting.isEmpty() && sender.pace.open(System.nanoTime(), bytesPerSecond())) {
+            final MediaUploadPiecePayload piece = sender.waiting.removeFirst();
+            sender.waitingBytes -= piece.data().length;
+            sender.pace.took(piece.data().length);
+            final Incoming incoming = sender.uploads.get(piece.token());
+            if (incoming != null) {
+                take(player, sender, incoming, piece);
+            }
+        }
+    }
+
+    /* Writes a piece down, and keeps the recording and hands it over when that was its last. */
+    private static void take(final ServerPlayer player, final Sender sender, final Incoming incoming,
+                             final MediaUploadPiecePayload piece) {
+        try {
+            incoming.receiver.accept(piece.index(), piece.data());
+        } catch (final IOException broken) {
+            end(player, sender, incoming, false, MediaTexts.BROKEN.text());
+            return;
+        }
+        if (!incoming.receiver.complete()) {
+            return;
+        }
+        if (!incoming.receiver.verified()) {
+            end(player, sender, incoming, false, MediaTexts.BROKEN.text());
+            return;
+        }
+        final Optional<MediaStore> store = MediaStore.current();
+        if (store.isEmpty()) {
+            end(player, sender, incoming, false, MediaTexts.STORE_CLOSED.text());
+            return;
+        }
+        final MediaOfferPayload offer = incoming.offer;
+        final boolean held = store.get().has(offer.media());
+        // Counted again as it is kept: two offers sent at once each passed the quota without the other.
+        final long quota = MediaBalance.playerQuotaBytes();
+        if (quota > 0 && !held && store.get().broughtBytes(player.getUUID()) + offer.media().bytes() > quota) {
+            end(player, sender, incoming, false, MediaTexts.QUOTA_FULL.with(
+                    megabytes(store.get().broughtBytes(player.getUUID())), MediaBalance.playerQuotaMegabytes()));
+            return;
+        }
+        final MediaReceipt done = keep(player, store.get(), incoming);
+        if (!done.accepted() && !held) {
+            // Put to no use, it is nobody's: left in the store it would go on taking the player's share for nothing.
+            try {
+                store.get().discard(offer.media());
+            } catch (final IOException cannotRemove) {
+                LOGGER.warn("Could not take out recording {} that nothing took: {}", offer.media().fileName(),
+                        cannotRemove.getMessage());
+            }
+        }
+        end(player, sender, incoming, done.accepted(), done.message());
+    }
+
+    /* Keeps a recording that came whole, and hands it to whoever it was brought for. */
+    private static MediaReceipt keep(final ServerPlayer player, final MediaStore store, final Incoming incoming) {
+        final MediaOfferPayload offer = incoming.offer;
+        try {
+            final MediaId kept = store.adopt(incoming.file, offer.media());
+            store.broughtBy(kept, player.getUUID());
+            return HANDLERS.get(offer.purpose()).received(player, offer.context(), offer.name(), kept,
+                    store.info(kept));
+        } catch (final IOException | RuntimeException unreadable) {
+            return MediaReceipt.refused(MediaTexts.UNREADABLE.text());
         }
     }
 
@@ -184,8 +260,8 @@ public final class MediaUploads {
         }
         // A token already on its way is that upload's: taking a second offer under it would leave the first one's file
         // open on the server, and a client could repeat that without ever filling its count.
-        final Map<Integer, Incoming> theirs = INCOMING.get(player.getUUID());
-        if (theirs != null && (theirs.size() >= MOST_AT_ONCE || theirs.containsKey(offer.token()))) {
+        final Sender sender = SENDERS.get(player.getUUID());
+        if (sender != null && (sender.uploads.size() >= MOST_AT_ONCE || sender.uploads.containsKey(offer.token()))) {
             return MediaTexts.BUSY.text();
         }
         return handler.refuse(player, offer.context(), offer.name(), offer.media());
@@ -201,13 +277,35 @@ public final class MediaUploads {
                 new MediaOfferReplyPayload(token, verdict, MediaBalance.uploadBytesPerTick(), reason));
     }
 
-    private static void end(final ServerPlayer player, final Map<Integer, Incoming> theirs, final Incoming incoming,
+    private static void end(final ServerPlayer player, final Sender sender, final Incoming incoming,
                             final boolean ok, final Text message) {
-        theirs.remove(incoming.offer.token());
+        final int token = incoming.offer.token();
+        sender.uploads.remove(token);
+        sender.forgetWaiting(token);
         if (!ok) {
             incoming.drop();
         }
-        PacketDistributor.sendToPlayer(player, new MediaUploadDonePayload(incoming.offer.token(), ok, message));
+        PacketDistributor.sendToPlayer(player, new MediaUploadDonePayload(token, ok, message));
+    }
+
+    /** What one player is sending: each recording on its way, and the pieces that came faster than the pace. */
+    private static final class Sender {
+
+        private final Map<Integer, Incoming> uploads = new HashMap<>();
+        private final Deque<MediaUploadPiecePayload> waiting = new ArrayDeque<>();
+        private final UploadPace pace = new UploadPace();
+        private long waitingBytes;
+
+        /* The upload under {@code token} ended: what waited of it is wanted by nobody. */
+        void forgetWaiting(final int token) {
+            waiting.removeIf(piece -> {
+                if (piece.token() != token) {
+                    return false;
+                }
+                waitingBytes -= piece.data().length;
+                return true;
+            });
+        }
     }
 
     /** One recording on its way in, the file it is written to and what has come of it. */

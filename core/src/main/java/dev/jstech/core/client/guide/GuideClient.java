@@ -19,11 +19,15 @@ import dev.jstech.core.guide.GuideManual;
 import dev.jstech.core.guide.GuidePages;
 import dev.jstech.core.guide.GuideStyle;
 import dev.jstech.core.guide.GuideTexts;
+import dev.jstech.core.guide.ManualCopies;
+import dev.jstech.core.guide.ManualItem;
 import dev.jstech.core.input.CoreKeys;
 import dev.jstech.core.input.KeyHold;
 import dev.jstech.core.text.GameText;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
@@ -37,6 +41,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
@@ -95,6 +101,8 @@ public final class GuideClient {
         GuideHooks.useOpener((manual, entry) -> Minecraft.getInstance().execute(() -> open(manual, entry)));
         GuideHooks.useLecternOpener((manual, pos) -> Minecraft.getInstance().execute(() -> openOnLectern(manual,
                 pos)));
+        GuideHooks.useCopyOpener((manual, copy, lectern) -> Minecraft.getInstance().execute(() -> openCopy(manual,
+                copy == null ? "" : copy.toString(), "", null, lectern)));
     }
 
     /**
@@ -103,18 +111,12 @@ public final class GuideClient {
      * @return whether the manual was found
      */
     public static boolean openOnLectern(final String manualId, final BlockPos pos) {
-        final GuideLibrary library = GuideLibrary.loaded();
-        final Optional<GuideManual> manual = library.manual(manualId);
-        final Optional<GuideStyle> style = manual.flatMap(found -> library.style(found.style()));
-        if (manual.isEmpty() || style.isEmpty()) {
-            return false;
-        }
-        Minecraft.getInstance().setScreen(ManualScreen.onLectern(manual.get(), style.get(), pos));
-        return true;
+        return openCopy(manualId, "", "", null, pos);
     }
 
     /**
-     * Opens a manual at an entry's page, or, when the entry is empty or not in it, where it was last closed.
+     * Opens a manual at an entry's page, or, when the entry is empty or not in it, where it was put down. The book it
+     * opens is the one the reader carries, in their hands before their pockets; with none, it opens at its cover.
      *
      * @return whether the manual was found
      */
@@ -128,17 +130,7 @@ public final class GuideClient {
      * @return whether the manual was found
      */
     public static boolean open(final String manualId, final String entry, @Nullable final Screen parent) {
-        final GuideLibrary library = GuideLibrary.loaded();
-        final Optional<GuideManual> manual = library.manual(manualId);
-        if (manual.isEmpty()) {
-            return false;
-        }
-        final Optional<GuideStyle> style = library.style(manual.get().style());
-        if (style.isEmpty()) {
-            return false;
-        }
-        Minecraft.getInstance().setScreen(new ManualScreen(manual.get(), style.get(), entry, parent));
-        return true;
+        return openCopy(manualId, carried(manualId), entry, parent, null);
     }
 
     /**
@@ -305,6 +297,32 @@ public final class GuideClient {
         }
         final ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return library.pageOf(id.toString()).orElse("");
+    }
+
+    /* Opens one copy of a manual, or the manual with no book of it when the copy is empty; whether it was found. */
+    private static boolean openCopy(final String manualId, final String copy, final String entry,
+                                    @Nullable final Screen parent, @Nullable final BlockPos lectern) {
+        final GuideLibrary library = GuideLibrary.loaded();
+        final Optional<GuideManual> manual = library.manual(manualId);
+        final Optional<GuideStyle> style = manual.flatMap(found -> library.style(found.style()));
+        if (manual.isEmpty() || style.isEmpty()) {
+            return false;
+        }
+        Minecraft.getInstance().setScreen(ManualScreen.ofCopy(manual.get(), style.get(), copy, entry, parent,
+                lectern));
+        return true;
+    }
+
+    /* The number of the copy of a manual the reader carries, in their hands before their pockets; empty for none. */
+    private static String carried(final String manualId) {
+        final Player reader = Minecraft.getInstance().player;
+        if (reader == null) {
+            return "";
+        }
+        final Inventory pockets = reader.getInventory();
+        return Stream.concat(Stream.of(reader.getMainHandItem(), reader.getOffhandItem()), pockets.items.stream())
+                .filter(stack -> stack.getItem() instanceof ManualItem book && book.manual().equals(manualId))
+                .flatMap(stack -> ManualCopies.of(stack).stream()).findFirst().map(UUID::toString).orElse("");
     }
 
     /*

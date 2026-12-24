@@ -60,12 +60,11 @@ final class AudioOptionsTab implements Tab {
                 AudioPrefs::setAcoustics);
         ringingEars = toggle(SoundMixerTexts.RINGING_EARS, SoundMixerTexts.RINGING_EARS_TIP, prefs.ringingEars(),
                 AudioPrefs::setRingingEars);
-        key = Button.builder(CommonComponents.optionNameValue(GameText.component(AudioTexts.TURN_OFF_LAST_SOUND),
-                AudioKeys.key().getTranslatedKeyMessage()), button -> {
-                    final Minecraft minecraft = Minecraft.getInstance();
-                    screen.rememberTab(INDEX);
-                    minecraft.setScreen(new KeyBindsScreen(screen, minecraft.options));
-                }).size(SoundMixerLayout.FULL, SoundMixerLayout.CONTROL_HEIGHT).build();
+        key = Button.builder(keyName(), button -> {
+            final Minecraft minecraft = Minecraft.getInstance();
+            screen.rememberTab(INDEX);
+            minecraft.setScreen(new KeyBindsScreen(screen, minecraft.options));
+        }).size(SoundMixerLayout.FULL, SoundMixerLayout.CONTROL_HEIGHT).build();
         note = new MultiLineTextWidget(GameText.component(SoundMixerTexts.KEY_NOTE), font)
                 .setMaxWidth(SoundMixerLayout.FULL).setCentered(true).setColor(SoundMixerPalette.get().note());
     }
@@ -120,8 +119,16 @@ final class AudioOptionsTab implements Tab {
         echoes.setPosition(left + SoundMixerLayout.COLUMN + SoundMixerLayout.GAP,
                 SoundMixerLayout.CONTENT_TOP + SoundMixerLayout.PITCH);
         ringingEars.setPosition(left, SoundMixerLayout.CONTENT_TOP + 2 * SoundMixerLayout.PITCH);
+        // Laid out again as the player comes back from the game's controls, where they may have chosen another key.
+        key.setMessage(keyName());
         key.setPosition(left, SoundMixerLayout.CONTENT_TOP + 3 * SoundMixerLayout.PITCH);
         note.setPosition(width / 2 - note.getWidth() / 2, SoundMixerLayout.OPTIONS_NOTE_TOP);
+    }
+
+    /* What the key's button says: what the key does, and the key it is now. */
+    private static Component keyName() {
+        return CommonComponents.optionNameValue(GameText.component(AudioTexts.TURN_OFF_LAST_SOUND),
+                AudioKeys.key().getTranslatedKeyMessage());
     }
 
     /* An ON/OFF option that is kept in the player's file the moment it changes. */

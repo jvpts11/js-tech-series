@@ -47,8 +47,11 @@ public final class TornSheetClient {
     private static final float SIDE = 128F;
     /** How many of the picture's pixels a pixel of the page is drawn with, so its small letters stay sharp. */
     private static final int SHARPNESS = 2;
-    /* The page of each sheet, laid out once for the manuals as they were read. */
-    private static final Map<TornSheets.Sheet, ManualScreen> PAGES = new HashMap<>();
+    /*
+     * Each manual a sheet was torn from, by its id, laid out once for the manuals as they were read: every sheet of it
+     * is drawn from the same pages, whatever the sheet itself says.
+     */
+    private static final Map<String, ManualScreen> BOOKS = new HashMap<>();
     private static final AtomicInteger FRAMES_DRAWN = new AtomicInteger();
 
     private static GuideLibrary laidFor;
@@ -91,10 +94,6 @@ public final class TornSheetClient {
         if (sheet == null) {
             return;
         }
-        final Optional<ManualScreen> page = pageOf(sheet);
-        if (page.isEmpty()) {
-            return;
-        }
         // Too far off for the page to be drawn, the frame shows the paper item as the game draws it.
         final ItemFrame frame = event.getItemFrameEntity();
         final double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
@@ -102,11 +101,15 @@ public final class TornSheetClient {
         if (!LiveRate.shows(distance)) {
             return;
         }
+        final Optional<ManualScreen> book = bookOf(sheet.manual());
+        if (book.isEmpty()) {
+            return;
+        }
         event.setCanceled(true);
-        final GuideStyle style = page.get().style();
+        final ManualScreen screen = book.get();
+        final GuideStyle style = screen.style();
         final int width = style.pageWidth();
         final int height = style.pageHeight();
-        final ManualScreen screen = page.get();
         final LiveScreen picture = LiveScreens.ask(sheet, (graphics, w, h, partialTick) -> screen.drawSheet(graphics,
                 sheet.target(), sheet.pagesIn()), width, height, SHARPNESS, Tube.COLOUR, distance);
         final PoseStack pose = event.getPoseStack();
@@ -127,26 +130,26 @@ public final class TornSheetClient {
         }
     }
 
-    /* The sheet's manual laid out as a page apart, once for the manuals as they were read; none when it is gone. */
-    private static Optional<ManualScreen> pageOf(final TornSheets.Sheet sheet) {
+    /* The manual of that id laid out to draw pages of it apart, once for the manuals as they were read, or none. */
+    private static Optional<ManualScreen> bookOf(final String id) {
         final GuideLibrary library = GuideLibrary.loaded();
         if (library != laidFor) {
             // The pages laid for the manuals as they were let go of what they hold on the graphics card first.
-            PAGES.values().forEach(ManualScreen::discard);
-            PAGES.clear();
+            BOOKS.values().forEach(ManualScreen::discard);
+            BOOKS.clear();
             laidFor = library;
         }
-        final ManualScreen known = PAGES.get(sheet);
+        final ManualScreen known = BOOKS.get(id);
         if (known != null) {
             return Optional.of(known);
         }
-        final Optional<GuideManual> manual = library.manual(sheet.manual());
+        final Optional<GuideManual> manual = library.manual(id);
         final Optional<GuideStyle> style = manual.flatMap(found -> library.style(found.style()));
         if (manual.isEmpty() || style.isEmpty()) {
             return Optional.empty();
         }
         final ManualScreen laid = ManualScreen.sheet(manual.get(), style.get());
-        PAGES.put(sheet, laid);
+        BOOKS.put(id, laid);
         return Optional.of(laid);
     }
 }

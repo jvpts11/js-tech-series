@@ -69,6 +69,8 @@ public final class PlayActing {
     private static final double PROGRESS = 0.05;
     private static final int STUCK_TICKS = 40;
     private static final int WALK_TICKS = 600;
+    /* How long the way is looked for in one tick, a few thousandths of a second, the game drawing on meanwhile. */
+    private static final long SEARCH_NANOS = 6_000_000L;
     private static final int BREAK_TICKS = 400;
     private static final int OPEN_TICKS = 40;
     private static final int SLOTS = 9;
@@ -237,8 +239,9 @@ public final class PlayActing {
         }
         final boolean sprint = call.flag("sprint", false);
         final Vec3 goal = Vec3.atBottomCenterOf(target.get());
-        // The way found as the walk starts, the place on it walked to next, the tick of the last jump, and how near
-        // the place walked to the player came, and since when no nearer.
+        // The search for the way as the walk starts, the way it found, the place on it walked to next, the tick of the
+        // last jump, and how near the place walked to the player came, and since when no nearer.
+        final PlayPaths.Search[] search = new PlayPaths.Search[1];
         final PlayPaths.Way[] way = new PlayPaths.Way[1];
         final int[] next = {0};
         final int[] jumped = {-JUMP_GAP};
@@ -257,7 +260,13 @@ public final class PlayActing {
                         player.getAbilities().flying = false;
                         player.onUpdateAbilities();
                     }
-                    way[0] = PlayPaths.find(player.level(), player, target.get());
+                    search[0] = PlayPaths.search(player.level(), player, target.get());
+                }
+                if (way[0] == null) {
+                    way[0] = search[0].go(System.nanoTime() + SEARCH_NANOS).orElse(null);
+                    if (way[0] == null) {
+                        return Optional.empty();
+                    }
                 }
                 final Options options = game.options;
                 final double dx = goal.x - player.getX();
@@ -315,11 +324,28 @@ public final class PlayActing {
 
             @Override
             public void release(final Minecraft game) {
-                game.options.keyUp.setDown(false);
-                game.options.keySprint.setDown(false);
-                game.options.keyJump.setDown(false);
+                letGo(game, game.options.keyUp, game.options.keySprint, game.options.keyJump);
             }
         });
+    }
+
+    /*
+     * Lets go of the keys an agent held, but for those the player holds themselves by now: a key pressed to take the
+     * controls back is down under their finger, and the game hears of it only as it is pressed.
+     */
+    private static void letGo(final Minecraft game, final KeyMapping... mappings) {
+        for (final KeyMapping mapping : mappings) {
+            if (!pressed(game, mapping.getKey())) {
+                mapping.setDown(false);
+            }
+        }
+    }
+
+    /* Whether the player holds {@code key} down on their keyboard, in the world rather than on a screen. */
+    private static boolean pressed(final Minecraft game, final InputConstants.Key key) {
+        return game.screen == null && key.getType() == InputConstants.Type.KEYSYM
+                && key.getValue() != InputConstants.UNKNOWN.getValue()
+                && InputConstants.isKeyDown(game.getWindow().getWindow(), key.getValue());
     }
 
     /*
@@ -401,8 +427,7 @@ public final class PlayActing {
 
             @Override
             public void release(final Minecraft game) {
-                game.options.keyJump.setDown(false);
-                game.options.keyShift.setDown(false);
+                letGo(game, game.options.keyJump, game.options.keyShift);
             }
         });
     }
@@ -417,7 +442,7 @@ public final class PlayActing {
 
             @Override
             public void release(final Minecraft game) {
-                game.options.keyJump.setDown(false);
+                letGo(game, game.options.keyJump);
             }
         });
     }
@@ -818,10 +843,11 @@ public final class PlayActing {
                     return;
                 }
                 this.held = false;
-                keys.forEach(each -> KeyMapping.set(each, false));
-                mapping.ifPresent(each -> each.setDown(false));
+                // Its own hold first: while it stands, the game is told the key is down whoever holds it.
                 keys.stream().filter(each -> each.getType() == InputConstants.Type.KEYSYM)
                         .forEach(each -> AgentKeys.release(each.getValue()));
+                keys.stream().filter(each -> !pressed(game, each)).forEach(each -> KeyMapping.set(each, false));
+                mapping.ifPresent(each -> letGo(game, each));
             }
         });
     }

@@ -16,6 +16,8 @@ public final class ProbeView {
     private static volatile ProbeReading latest = ProbeReading.nothing();
     private static volatile ProbeReading held = ProbeReading.nothing();
     private static volatile boolean holding;
+    /* Whether the server has said anything in this world. */
+    private static volatile boolean heard;
 
     private ProbeView() {
     }
@@ -23,13 +25,23 @@ public final class ProbeView {
     /** Takes in what the server read. */
     public static void accept(final ProbeReading reading) {
         latest = reading;
+        heard = true;
+    }
+
+    /** The player left the world: what was read in it, held or not, is nothing in the next. */
+    public static void forget() {
+        latest = ProbeReading.nothing();
+        held = latest;
+        holding = false;
+        heard = false;
     }
 
     /** What to show: the reading HOLD kept while it is pressed, the latest otherwise. */
     public static ProbeReading shown(final boolean hold) {
         if (hold && !holding) {
+            // A probe come into a world with HOLD pressed keeps the first reading it is told there.
             held = latest;
-            holding = true;
+            holding = heard;
         } else if (!hold) {
             holding = false;
         }

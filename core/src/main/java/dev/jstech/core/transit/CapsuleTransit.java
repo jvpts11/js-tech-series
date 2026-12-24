@@ -12,6 +12,7 @@ import dev.jstech.core.JsCore;
 import dev.jstech.core.state.CoreState;
 import dev.jstech.core.state.CoreStates;
 import dev.jstech.core.state.DimensionState;
+import dev.jstech.core.util.BlockDrops;
 import dev.jstech.core.util.Loaded;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -19,7 +20,6 @@ import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -94,7 +94,7 @@ public final class CapsuleTransit {
             return station.receive(capsule.items());
         }
         for (final ItemStack stack : capsule.items()) {
-            Block.popResource(level, capsule.to(), stack.copy());
+            BlockDrops.drop(level, capsule.to(), stack);
         }
         return true;
     }

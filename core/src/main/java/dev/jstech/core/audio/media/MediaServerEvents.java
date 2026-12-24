@@ -67,6 +67,7 @@ public final class MediaServerEvents {
 
     public static void onServerTick(final ServerTickEvent.Post event) {
         MediaDownloads.tick(event.getServer());
+        MediaUploads.tick(event.getServer());
         MediaSessions.tick(event.getServer());
         if (event.getServer().getTickCount() % FLUSH_EVERY == 0) {
             MediaStore.current().ifPresent(MediaStore::flush);

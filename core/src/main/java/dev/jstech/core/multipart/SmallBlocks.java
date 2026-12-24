@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.multipart;
 
+import dev.jstech.core.protection.Protection;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -301,8 +302,19 @@ public final class SmallBlocks {
         if (state == null || !takes(state.getBlock()) || !holder.parts().fitsSmall(state)) {
             return;
         }
-        if (!level.isClientSide() && holder.parts().addSmall(state)) {
-            final Player player = event.getPlayer();
+        final Player player = event.getPlayer();
+        // The use is heard before the game looks at the player's mode: in adventure or spectator nothing is hung.
+        if (player != null && !Protection.mayChangeTheWorld(player)) {
+            return;
+        }
+        if (level instanceof ServerLevel server) {
+            // The claims were asked about the block clicked alone, and the space may stand in another's.
+            if (!Protection.mayPlace(player, server, target) || !Protection.placeInto(player, server, target,
+                    context.getClickedFace(), () -> holder.parts().addSmall(state),
+                    () -> holder.parts().removeSmall(faceOf(state)))) {
+                event.cancelWithResult(ItemInteractionResult.FAIL);
+                return;
+            }
             final SoundType sound = state.getSoundType(level, target, player);
             level.playSound(null, target, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F,
                     sound.getPitch() * 0.8F);

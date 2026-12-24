@@ -12,6 +12,7 @@ import dev.jstech.core.grid.Grid;
 import dev.jstech.core.grid.GridMember;
 import dev.jstech.core.grid.INetworkGrids;
 import dev.jstech.core.uuid.NetworkUuid;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
@@ -45,6 +46,12 @@ public final class DataGrids implements INetworkGrids {
     @Override
     public void remove(final ServerLevel level, final long number) {
         index(level).onCableRemovedIfRegistered(number);
+    }
+
+    @Override
+    @ApiStatus.Internal
+    public void removeAll(final ServerLevel level, final Collection<Long> numbers) {
+        index(level).removeTogether(numbers);
     }
 
     @Override

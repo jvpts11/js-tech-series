@@ -253,7 +253,12 @@ public final class WorldEvents {
         if (WorldEventBalance.enabled()) {
             roll(level, kinds);
         }
-        for (final WorldEvent event : planned(level)) {
+        for (final WorldEvent listed : planned(level)) {
+            // As it stands now: a mod told of another event this tick may have stopped this one or put it off.
+            final WorldEvent event = find(level, listed.type()).orElse(null);
+            if (event == null) {
+                continue;
+            }
             final WorldEventType type = kinds.get(event.type());
             // One whose kind may happen no more, turned off by its mod's setting, ends now.
             if (type == null || now >= event.endsAt() || !allowed(event.type())) {
@@ -268,24 +273,34 @@ public final class WorldEvents {
                 replace(level, event.type(), WorldEvent::warn);
                 NeoForge.EVENT_BUS.post(new WorldEventStage.Warned(level, event.warn(), type));
             }
-            if (!event.started() && now >= event.startsAt()) {
-                final WorldEvent begun = event.start();
-                replace(level, event.type(), WorldEvent::start);
+            // A mod warned of it may have stopped it or put it off: it begins as it stands now, or not at all.
+            final WorldEvent stands = find(level, event.type()).orElse(null);
+            if (stands == null) {
+                continue;
+            }
+            if (!stands.started() && now >= stands.startsAt()) {
+                final WorldEvent begun = stands.start();
+                replace(level, stands.type(), WorldEvent::start);
                 if (type.announced()) {
                     tell(level, begun, type);
                 }
                 NeoForge.EVENT_BUS.post(new WorldEventStage.Started(level, begun, type));
             }
-            if (event.activeAt(now)) {
+            if (stands.activeAt(now)) {
                 type.effect().ifPresent(effect -> {
                     for (final ServerPlayer player : level.players()) {
-                        if (event.covers(player.blockPosition(), type.radius())) {
+                        if (stands.covers(player.blockPosition(), type.radius())) {
                             Effects.at(level, effect, player.position()).send();
                         }
                     }
                 });
             }
         }
+    }
+
+    /* The event of the kind {@code id} planned or under way in {@code level} now, if there is one. */
+    private static Optional<WorldEvent> find(final ServerLevel level, final ResourceLocation id) {
+        return planned(level).stream().filter(one -> one.type().equals(id)).findFirst();
     }
 
     /* On the first look of each day, finds each kind due by its schedule or its chance, and plans it. */

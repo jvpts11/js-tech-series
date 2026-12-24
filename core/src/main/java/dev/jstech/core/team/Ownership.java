@@ -46,7 +46,7 @@ public record Ownership(UUID owner, Access access, Map<UUID, Trust> trusted) {
     public static final TextKey DENIED = TextKey.of("jscore.ownership.denied", "This belongs to %s.");
     /** What a player told they may not break something reads. */
     public static final TextKey BREAK_DENIED = TextKey.of("jscore.ownership.break_denied",
-            "This belongs to %s, who has not trusted you to break it.");
+            "This belongs to %s: only its owner can break it.");
 
     /** The most players one thing trusts, more than any owner names. */
     public static final int MOST_TRUSTED = 256;

@@ -23,6 +23,8 @@ import dev.jstech.core.grid.LineSurvey;
 import dev.jstech.core.log.CoreLogs;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -342,18 +344,22 @@ public final class LevelEnergy implements IGridMover {
                     }
                 }
             }
+            // One node for a block, whichever faces it is met on: two would each offer what it holds once.
+            final Map<Long, Set<Direction>> met = new LinkedHashMap<>();
+            for (final CableParts.Plug plug : part.plugs()) {
+                met.computeIfAbsent(plug.at().asLong(), key -> new LinkedHashSet<>()).add(plug.face());
+            }
             final Map<Long, Long> machines = new HashMap<>();
             final Map<Long, Asked> objects = new HashMap<>();
+            for (final Map.Entry<Long, Set<Direction>> block : met.entrySet()) {
+                final long node = -(machines.size() + 1L);
+                machines.put(block.getKey(), node);
+                final Asked made = new Asked(node(level, BlockPos.of(block.getKey()), block.getValue(), ports));
+                network.addNode(node, made);
+                objects.put(node, made);
+            }
             for (final CableParts.Plug plug : part.plugs()) {
-                Long node = machines.get(plug.at().asLong());
-                if (node == null) {
-                    node = -(machines.size() + 1L);
-                    machines.put(plug.at().asLong(), node);
-                    final Asked made = new Asked(node(level, plug, ports));
-                    network.addNode(node, made);
-                    objects.put(node, made);
-                }
-                network.connect(plug.wire(), node);
+                network.connect(plug.wire(), machines.get(plug.at().asLong()));
             }
             this.parts.add(network);
             this.portsOfParts.add(ports);
@@ -364,17 +370,35 @@ public final class LevelEnergy implements IGridMover {
         }
     }
 
-    /* The block a wire plugs into, as a node: FE through the game's capability, a mod's energy through its port. */
-    private IEnergyNode node(final ServerLevel level, final CableParts.Plug plug, final List<PortNode> ports) {
-        if (this.energy == Energies.FE) {
-            return new MachineNode(BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, level, plug.at(),
-                    plug.face()));
+    /*
+     * The block at {@code at}, which wires of a part plug into on {@code faces}, as a node: FE through the game's
+     * capability, a mod's energy through its port.
+     */
+    private IEnergyNode node(final ServerLevel level, final BlockPos at, final Set<Direction> faces,
+                             final List<PortNode> ports) {
+        final List<BlockCapabilityCache<IEnergyStorage, @Nullable Direction>> fe = new ArrayList<>(faces.size());
+        final List<BlockCapabilityCache<IEnergyPort, @Nullable Direction>> own = new ArrayList<>(faces.size());
+        for (final Direction face : faces) {
+            fe.add(BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, level, at, face));
+            own.add(BlockCapabilityCache.create(EnergyPorts.PORT, level, at, face));
         }
-        final PortNode port = new PortNode(BlockCapabilityCache.create(EnergyPorts.PORT, level, plug.at(),
-                plug.face()), BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, level, plug.at(),
-                plug.face()), this.energy, this.lineClass);
+        if (this.energy == Energies.FE) {
+            return new MachineNode(fe);
+        }
+        final PortNode port = new PortNode(own, fe, this.energy, this.lineClass);
         ports.add(port);
         return port;
+    }
+
+    /* What the first of the faces {@code faces} read that answers at all gives; null when every one is closed. */
+    private static <T> @Nullable T firstOpen(final List<BlockCapabilityCache<T, @Nullable Direction>> faces) {
+        for (final BlockCapabilityCache<T, @Nullable Direction> face : faces) {
+            final T found = face.getCapability();
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 
     /**
@@ -432,39 +456,36 @@ public final class LevelEnergy implements IGridMover {
         }
     }
 
-    /* A machine a wire plugs into, seen through the game's energy capability on the face the wire meets. */
-    private record MachineNode(BlockCapabilityCache<IEnergyStorage, @Nullable Direction> cache)
+    /*
+     * A machine wires plug into, seen through the game's energy capability on the faces they meet: it gives through
+     * the first that gives and takes through the first that takes, so a face its player closed shuts no other.
+     */
+    private record MachineNode(List<BlockCapabilityCache<IEnergyStorage, @Nullable Direction>> faces)
             implements IEnergyNode {
 
         @Override
         public EnergyNodeRole role() {
-            final IEnergyStorage storage = this.cache.getCapability();
-            if (storage == null) {
+            if (giving() == null) {
                 return EnergyNodeRole.CONSUMER;
             }
-            if (storage.canExtract() && storage.canReceive()) {
-                return EnergyNodeRole.STORAGE;
-            }
-            return storage.canExtract() ? EnergyNodeRole.GENERATOR : EnergyNodeRole.CONSUMER;
+            return taking() == null ? EnergyNodeRole.GENERATOR : EnergyNodeRole.STORAGE;
         }
 
         @Override
         public long supply() {
-            final IEnergyStorage storage = this.cache.getCapability();
-            return storage == null || !storage.canExtract() ? 0L
-                    : Math.max(0, storage.extractEnergy(Integer.MAX_VALUE, true));
+            final IEnergyStorage storage = giving();
+            return storage == null ? 0L : Math.max(0, storage.extractEnergy(Integer.MAX_VALUE, true));
         }
 
         @Override
         public long demand() {
-            final IEnergyStorage storage = this.cache.getCapability();
-            return storage == null || !storage.canReceive() ? 0L
-                    : Math.max(0, storage.receiveEnergy(Integer.MAX_VALUE, true));
+            final IEnergyStorage storage = taking();
+            return storage == null ? 0L : Math.max(0, storage.receiveEnergy(Integer.MAX_VALUE, true));
         }
 
         @Override
         public void onSupplied(final long amount) {
-            final IEnergyStorage storage = this.cache.getCapability();
+            final IEnergyStorage storage = giving();
             long left = amount;
             while (storage != null && left > 0) {
                 final int given = storage.extractEnergy((int) Math.min(Integer.MAX_VALUE, left), false);
@@ -477,7 +498,7 @@ public final class LevelEnergy implements IGridMover {
 
         @Override
         public void onConsumed(final long amount) {
-            final IEnergyStorage storage = this.cache.getCapability();
+            final IEnergyStorage storage = taking();
             long left = amount;
             while (storage != null && left > 0) {
                 final int taken = storage.receiveEnergy((int) Math.min(Integer.MAX_VALUE, left), false);
@@ -487,27 +508,47 @@ public final class LevelEnergy implements IGridMover {
                 left -= taken;
             }
         }
+
+        private @Nullable IEnergyStorage giving() {
+            for (final BlockCapabilityCache<IEnergyStorage, @Nullable Direction> face : this.faces) {
+                final IEnergyStorage storage = face.getCapability();
+                if (storage != null && storage.canExtract()) {
+                    return storage;
+                }
+            }
+            return null;
+        }
+
+        private @Nullable IEnergyStorage taking() {
+            for (final BlockCapabilityCache<IEnergyStorage, @Nullable Direction> face : this.faces) {
+                final IEnergyStorage storage = face.getCapability();
+                if (storage != null && storage.canReceive()) {
+                    return storage;
+                }
+            }
+            return null;
+        }
     }
 
     /*
-     * A block's port of a mod's energy, seen on the face the wire meets. A port of another class than the line's
-     * takes and gives nothing on it, unless the energy's rule lets it, and is told what befalls it while the line is
-     * live.
+     * A block's port of a mod's energy, seen on the first open face of those the wires meet. A port of another class
+     * than the line's takes and gives nothing on it, unless the energy's rule lets it, and is told what befalls it
+     * while the line is live.
      */
     private static final class PortNode implements IEnergyNode {
 
-        private final BlockCapabilityCache<IEnergyPort, @Nullable Direction> cache;
-        private final BlockCapabilityCache<IEnergyStorage, @Nullable Direction> fe;
+        private final List<BlockCapabilityCache<IEnergyPort, @Nullable Direction>> faces;
+        private final List<BlockCapabilityCache<IEnergyStorage, @Nullable Direction>> fe;
         private final Energy energy;
         private final EnergyClass lineClass;
         /* Of what a block at its worth in FE was to give and take, the part of an FE not moved yet. */
         private long owedOut;
         private long owedIn;
 
-        private PortNode(final BlockCapabilityCache<IEnergyPort, @Nullable Direction> cache,
-                         final BlockCapabilityCache<IEnergyStorage, @Nullable Direction> fe, final Energy energy,
-                         final EnergyClass lineClass) {
-            this.cache = cache;
+        private PortNode(final List<BlockCapabilityCache<IEnergyPort, @Nullable Direction>> faces,
+                         final List<BlockCapabilityCache<IEnergyStorage, @Nullable Direction>> fe,
+                         final Energy energy, final EnergyClass lineClass) {
+            this.faces = faces;
             this.fe = fe;
             this.energy = energy;
             this.lineClass = lineClass;
@@ -568,12 +609,12 @@ public final class LevelEnergy implements IGridMover {
 
         /* Whether the block is reached through the game's energy, at its worth in FE, having no port of its own. */
         private boolean bridged() {
-            return this.cache.getCapability() == null;
+            return firstOpen(this.faces) == null;
         }
 
         /* A lightning surge reaches the port: it burns, unless its fuse blows first. */
         private void surge(final long gameTime) {
-            final IEnergyPort port = this.cache.getCapability();
+            final IEnergyPort port = firstOpen(this.faces);
             if (port != null && port.energy() == this.energy) {
                 port.meetWrongClass(WrongClass.BURNS, this.lineClass, gameTime);
             }
@@ -581,7 +622,7 @@ public final class LevelEnergy implements IGridMover {
 
         /* Tells the port what befalls it, when it is of another class than the live line. */
         private void meetIfWrong(final long gameTime) {
-            final IEnergyPort port = this.cache.getCapability();
+            final IEnergyPort port = firstOpen(this.faces);
             if (port != null && port.energy() == this.energy && port.portClass() != this.lineClass) {
                 final WrongClass what = this.energy.meeting(port.portClass(), this.lineClass);
                 if (what != WrongClass.NONE) {
@@ -595,9 +636,9 @@ public final class LevelEnergy implements IGridMover {
          * energy takes FE, a block with only the game's energy capability, at its worth in FE.
          */
         private @Nullable IEnergyPort working() {
-            final IEnergyPort port = this.cache.getCapability();
+            final IEnergyPort port = firstOpen(this.faces);
             if (port == null) {
-                final IEnergyStorage storage = this.energy.acceptsFe() ? this.fe.getCapability() : null;
+                final IEnergyStorage storage = this.energy.acceptsFe() ? firstOpen(this.fe) : null;
                 return storage == null ? null : FeBridge.port(storage, this.energy, this.lineClass);
             }
             if (port.energy() != this.energy) {

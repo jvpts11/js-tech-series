@@ -149,7 +149,8 @@ final class SpecConfigFiles {
     /**
      * One setting as NeoForge's: a number in its range (NeoForge pulls a value outside it to the nearer end, as the
      * Core does), a word in its list, a plain value as itself, and anything else as what its codec writes, which the
-     * setting's own reading checks.
+     * setting's own reading checks. A map or a list with one entry written wrong is right here: refused, NeoForge would
+     * write the default over every entry of it, where the Core keeps the rest ({@link ConfigValidator}).
      */
     private static ModConfigSpec.ConfigValue<?> define(final ModConfigSpec.Builder builder, final ConfigKey<?> key) {
         final Object defaultValue = key.defaultValue();
@@ -180,7 +181,7 @@ final class SpecConfigFiles {
         }
         final Object written = TomlConfigFormat.tomlValue(plainDefault(key));
         return builder.define(List.of(key.name()), () -> written,
-                raw -> raw != null && key.read(TomlConfigFormat.plainValue(raw)).result().isPresent());
+                raw -> raw != null && key.read(TomlConfigFormat.plainValue(raw)).resultOrPartial().isPresent());
     }
 
     private static <T> Object plainDefault(final ConfigKey<T> key) {

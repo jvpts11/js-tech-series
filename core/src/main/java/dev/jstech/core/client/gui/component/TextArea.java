@@ -8,6 +8,8 @@
 package dev.jstech.core.client.gui.component;
 
 import dev.jstech.core.client.gui.logic.TextDocument;
+import net.minecraft.client.KeyboardHandler;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -19,7 +21,8 @@ import org.lwjgl.glfw.GLFW;
  * lands, Enter and Backspace splitting and joining lines, and the view scrolling both ways to keep the
  * caret in view. A thin bar down the right edge shows where the view is when there are more rows than
  * fit, and one along the bottom when a row is wider than the field; Shift with the wheel slides the rows
- * sideways.
+ * sideways. Shift with the arrows or a click selects, and Control with A, C, X, V, Z and Y chooses it all, copies,
+ * cuts, pastes, takes a change back and puts it back.
  */
 public final class TextArea extends UiComponent {
 
@@ -143,6 +146,9 @@ public final class TextArea extends UiComponent {
         int ry = y() + 1;
         for (int i = scroll; i < doc.lineCount() && i - scroll < visible; i++) {
             final String text = doc.line(i);
+            if (doc.hasSelection()) {
+                drawSelection(g, ctx.font(), i, text, ry);
+            }
             Draw.text(g, ctx.font(), text, x() + INSET - shift, ry + 1, ctx.skin().fieldText(), ctx.skin().fieldBg());
             if (focused && i == doc.cursorLine()) {
                 final int cx = x() + INSET - shift
@@ -189,7 +195,7 @@ public final class TextArea extends UiComponent {
             while (col < text.length() && lastFont.width(text.substring(0, col + 1)) - lastFont.width(text.substring(col, col + 1)) / 2 <= target) {
                 col++;
             }
-            doc.setCursor(line, col);
+            doc.setCursor(line, col, Screen.hasShiftDown());
         }
         return true;
     }
@@ -211,6 +217,10 @@ public final class TextArea extends UiComponent {
         if (!isFocused()) {
             return false;
         }
+        final boolean select = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
+        if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0 && shortcut(key, select)) {
+            return true;
+        }
         switch (key) {
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
                 doc.newline();
@@ -231,12 +241,12 @@ public final class TextArea extends UiComponent {
                     onEdit.run();
                 }
             }
-            case GLFW.GLFW_KEY_LEFT -> doc.left();
-            case GLFW.GLFW_KEY_RIGHT -> doc.right();
-            case GLFW.GLFW_KEY_UP -> doc.up();
-            case GLFW.GLFW_KEY_DOWN -> doc.down();
-            case GLFW.GLFW_KEY_HOME -> doc.home(false);
-            case GLFW.GLFW_KEY_END -> doc.end(false);
+            case GLFW.GLFW_KEY_LEFT -> doc.left(select);
+            case GLFW.GLFW_KEY_RIGHT -> doc.right(select);
+            case GLFW.GLFW_KEY_UP -> doc.up(select);
+            case GLFW.GLFW_KEY_DOWN -> doc.down(select);
+            case GLFW.GLFW_KEY_HOME -> doc.home(select);
+            case GLFW.GLFW_KEY_END -> doc.end(select);
             default -> {
                 // A focused editor eats every other key so nothing behind it reacts to typing.
             }
@@ -258,5 +268,67 @@ public final class TextArea extends UiComponent {
         }
         scroll = Math.max(0, Math.min(max, scroll + (delta > 0 ? -1 : 1)));
         return true;
+    }
+
+    /*
+     * The keys held with Control that any text on any desktop answers to: the clipboard, choosing it all, and taking a
+     * change back or putting it back again. Copying and cutting take the selection, and nothing without one. False for
+     * a key that is none of them.
+     */
+    private boolean shortcut(final int key, final boolean shifted) {
+        final KeyboardHandler clipboard = Minecraft.getInstance().keyboardHandler;
+        switch (key) {
+            case GLFW.GLFW_KEY_A -> doc.selectAll();
+            case GLFW.GLFW_KEY_C -> {
+                if (doc.hasSelection()) {
+                    clipboard.setClipboard(doc.selectedText());
+                }
+            }
+            case GLFW.GLFW_KEY_X -> {
+                if (doc.hasSelection()) {
+                    clipboard.setClipboard(doc.selectedText());
+                    doc.deleteSelection();
+                    onEdit.run();
+                }
+            }
+            case GLFW.GLFW_KEY_V -> {
+                final String pasted = clipboard.getClipboard();
+                if (!pasted.isEmpty()) {
+                    // A tab has no width in the game's font, so it goes in as a space, as the code areas put it.
+                    doc.insertText(pasted.replace('\t', ' '));
+                    onEdit.run();
+                }
+            }
+            case GLFW.GLFW_KEY_Z -> {
+                if (shifted ? doc.redo() : doc.undo()) {
+                    onEdit.run();
+                }
+            }
+            case GLFW.GLFW_KEY_Y -> {
+                if (doc.redo()) {
+                    onEdit.run();
+                }
+            }
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /* The wash behind what is selected on row {@code index} of the text, whose top is at {@code ry}. */
+    private void drawSelection(final GuiGraphics g, final Font font, final int index, final String text, final int ry) {
+        final TextDocument.Spot from = doc.selectionStart();
+        final TextDocument.Spot to = doc.selectionEnd();
+        if (index < from.line() || index > to.line()) {
+            return;
+        }
+        final int start = index == from.line() ? Math.min(from.col(), text.length()) : 0;
+        final int end = index == to.line() ? Math.min(to.col(), text.length()) : text.length();
+        final int left = x() + INSET - shift;
+        // A row whose break is selected too shows it, so an empty line in the selection can be seen.
+        final int past = index < to.line() ? 3 : 0;
+        g.fill(left + font.width(text.substring(0, start)), ry, left + font.width(text.substring(0, end)) + past,
+                ry + LINE_H, ComponentPalette.get().selection());
     }
 }

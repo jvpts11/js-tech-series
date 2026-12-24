@@ -30,8 +30,12 @@ public final class EnergyTexts {
             "Output: %s to %s");
     /** A machine whose fuse blew, so its energy is cut. */
     public static final TextKey FUSE_BLOWN = TextKey.of("jscore.energy.fuse_blown", "Fuse blown: put in a new one");
-    /** A store a line of a class too high burnt. */
-    public static final TextKey DAMAGED = TextKey.of("jscore.energy.damaged", "Damaged: repair it to run again");
+    /**
+     * A store a line of a class too high burnt. A repair kit mends a machine; a converter, a battery bank and the like
+     * have no health for one to give back, and are whole again once taken down and placed.
+     */
+    public static final TextKey DAMAGED = TextKey.of("jscore.energy.damaged",
+            "Burnt: break it and place it again to run it again");
     /** A store a live line of a class below meets. */
     public static final TextKey UNDERVOLTAGE = TextKey.of("jscore.energy.undervoltage", "Undervoltage");
     /** A store a live line of a class above meets, where its energy lets it refuse to start rather than burn. */

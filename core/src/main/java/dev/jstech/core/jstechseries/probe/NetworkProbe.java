@@ -77,6 +77,8 @@ public final class NetworkProbe {
     public static final TextKey TAKE = TextKey.of("jscore.probe.take", "take %s");
     public static final TextKey NET = TextKey.of("jscore.probe.net", "net %s");
     public static final TextKey TIMES = TextKey.of("jscore.probe.times", "x%s");
+    /** The blocks of the kinds a reading has no room to tell apart. */
+    public static final TextKey OTHERS = TextKey.of("jscore.probe.others", "Other blocks");
     public static final TextKey OK_SHOWS = TextKey.of("jscore.probe.ok_shows", "OK: show it in the world");
     public static final TextKey NO_MEMBERS = TextKey.of("jscore.probe.no_members", "It plugs into nothing");
     public static final TextKey FLOW_MINUTE = TextKey.of("jscore.probe.flow_minute", "FLOW, THE LAST MINUTE");

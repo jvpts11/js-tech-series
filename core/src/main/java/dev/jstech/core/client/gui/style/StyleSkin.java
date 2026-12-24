@@ -20,6 +20,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A style worn as a skin: every component draws through it as it draws through a computer's system, so the same button
@@ -83,6 +84,12 @@ public final class StyleSkin implements ISkin {
     @Override
     public int fieldText() {
         return style.colour(StyleRole.FIELD_TEXT);
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public int buttonText(final boolean primary) {
+        return style.colour(StyleRole.BUTTON_TEXT);
     }
 
     @Override

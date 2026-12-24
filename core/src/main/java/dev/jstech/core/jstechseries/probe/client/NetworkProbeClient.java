@@ -25,8 +25,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * The network probe on the player's game: holding it up on its display, its reading beside the crosshair while it is in
@@ -50,6 +52,7 @@ public final class NetworkProbeClient {
         NetworkProbe.useOpener(hand -> Minecraft.getInstance().setScreen(new NetworkProbeScreen(hand)));
         modBus.addListener(RegisterGuiLayersEvent.class, event -> event.registerAbove(VanillaGuiLayers.CROSSHAIR,
                 LAYER, NetworkProbeClient::renderHud));
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> ProbeView.forget());
         ProbeMarks.listen();
     }
 

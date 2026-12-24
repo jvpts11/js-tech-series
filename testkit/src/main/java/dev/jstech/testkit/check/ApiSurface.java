@@ -76,7 +76,9 @@ public final class ApiSurface {
     private static final Pattern PROMISED_PACKAGES =
             Pattern.compile("\\bPROMISED_PACKAGES\\s*=\\s*List\\.of\\(([^)]*)\\)");
     private static final Pattern QUOTED = Pattern.compile("\"([\\w.]+)\"");
-    private static final Pattern VERSION = Pattern.compile("\\bint\\s+VERSION\\s*=\\s*(\\d+)\\s*;");
+    /* A number written plain, or worked out as the class loads so that the compiler copies it into no other mod. */
+    private static final Pattern VERSION =
+            Pattern.compile("\\bint\\s+VERSION\\s*=\\s*(?:Integer\\.valueOf\\(\\s*)?(\\d+)\\s*\\)?\\s*;");
     private static final Pattern COMMENT = Pattern.compile("(?s)/\\*.*?\\*/|//[^\\n]*");
     private static final Pattern PACKAGE_DECLARATION = Pattern.compile("\\bpackage\\s+[\\w.]+\\s*;");
     private static final Pattern EXPERIMENTAL_MARK = Pattern.compile("@(ApiStatus\\.)?Experimental\\b");

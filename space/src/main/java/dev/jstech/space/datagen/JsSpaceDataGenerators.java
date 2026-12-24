@@ -41,7 +41,8 @@ public final class JsSpaceDataGenerators {
         // The loose stones' block states name models written beside them, so they are known before any is asked for.
         LooseStoneModelProvider.announce(event.getExistingFileHelper());
         final ContentData data = ContentData.gather(event, SpaceContent.CONTENT)
-                .alsoNaming(SpaceAdvancementTabs::translations);
+                .alsoNaming(SpaceAdvancementTabs::translations)
+                .staysPut();
         data.client(new LooseStoneModelProvider(data.output(), data.existingFiles()));
         data.server(new AdvancementProvider(data.output(), data.lookup(), data.existingFiles(),
                 List.<AdvancementProvider.AdvancementGenerator>copyOf(SpaceAdvancementTabs.all())));

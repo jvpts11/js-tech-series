@@ -138,8 +138,10 @@ final class SettingsPage extends StudioPage {
         if (!left.contains(mouseX, mouseY)) {
             return false;
         }
-        final int row = (int) ((mouseY - left.y() - StudioDraw.HEAD - 3) / ROW);
-        if (row >= 0 && row < this.rows.size() && this.rows.get(row).file() != null) {
+        // On a row that is drawn only: neither the panel's heading nor the strip under the last row chooses one.
+        final int row = (int) Math.floor((mouseY - left.y() - StudioDraw.HEAD - 3) / ROW);
+        if (row >= 0 && row < this.rows.size() && this.rows.get(row).file() != null
+                && left.y() + StudioDraw.HEAD + 4 + (row + 1) * ROW <= left.bottom()) {
             this.chosen = row;
             this.scroll = 0;
             this.exported = "";

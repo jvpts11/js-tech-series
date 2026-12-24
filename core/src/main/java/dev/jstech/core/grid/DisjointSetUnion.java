@@ -22,6 +22,11 @@ public final class DisjointSetUnion {
 
     private int componentCount;
 
+    /* The ids dropped with their sets, given out again before new ones are. */
+    private int[] free = new int[16];
+
+    private int freed;
+
     public DisjointSetUnion(int initialCapacity) {
         if (initialCapacity <= 0) {
             throw new IllegalArgumentException(
@@ -38,6 +43,13 @@ public final class DisjointSetUnion {
     }
 
     public int makeSet() {
+        if (freed > 0) {
+            final int again = free[--freed];
+            parent[again] = again;
+            rank[again] = 0;
+            componentCount++;
+            return again;
+        }
         if (size == parent.length) {
             // Grow by 2x, the same strategy as ArrayList, amortized O(1).
             int newCapacity = parent.length * 2;
@@ -94,7 +106,7 @@ public final class DisjointSetUnion {
     }
 
     public int size() {
-        return size;
+        return size - freed;
     }
 
     public int componentCount() {
@@ -104,6 +116,23 @@ public final class DisjointSetUnion {
     public void clear() {
         size = 0;
         componentCount = 0;
+        freed = 0;
+    }
+
+    /*
+     * Drops element {@code x}, its id free for the next set. A set cannot lose one element alone, since the others may
+     * be told apart by it: every element of its set is dropped with it, one after the other, before anything else is
+     * asked of any of them.
+     */
+    void drop(final int x) {
+        validate(x);
+        if (parent[x] == x) {
+            componentCount--;
+        }
+        if (freed == free.length) {
+            free = Arrays.copyOf(free, free.length * 2);
+        }
+        free[freed++] = x;
     }
 
     private void validate(int x) {

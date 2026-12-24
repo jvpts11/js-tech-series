@@ -491,6 +491,11 @@ final class CamerasPage extends StudioPage {
         final StudioSheet.File file = StudioFiles.asset(ResourceLocation.fromNamespaceAndPath(id.getNamespace(),
                 FOLDER + id.getPath() + JSON));
         final Path written = StudioFiles.sourceOf(file).orElse(source.get().resolve(file.path()));
+        // A new path under the name of one there is already would write that one's file away.
+        if (this.named().isEmpty() && Files.exists(written)) {
+            this.studio.say(GameText.resolve(CameraPathTexts.NAME_TAKEN.with(id.toString())));
+            return;
+        }
         final JsonElement json = CameraPathCodecs.PATH.encodeStart(JsonOps.INSTANCE, path.get()).getOrThrow();
         try {
             Files.createDirectories(written.getParent());

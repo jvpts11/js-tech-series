@@ -46,6 +46,7 @@ public final class MediaNetwork {
                 MediaNetwork::onUploadDone);
         registrar.playToClient(MediaPlayPayload.TYPE, MediaPlayPayload.STREAM_CODEC, MediaNetwork::onPlay);
         registrar.playToClient(MediaStopPayload.TYPE, MediaStopPayload.STREAM_CODEC, MediaNetwork::onStop);
+        registrar.playToClient(MediaMovePayload.TYPE, MediaMovePayload.STREAM_CODEC, MediaNetwork::onMove);
     }
 
     private static void onWant(final MediaWantPayload payload, final IPayloadContext context) {
@@ -83,5 +84,9 @@ public final class MediaNetwork {
 
     private static void onStop(final MediaStopPayload payload, final IPayloadContext context) {
         context.enqueueWork(() -> MediaPlayer.onStop(payload.key()));
+    }
+
+    private static void onMove(final MediaMovePayload payload, final IPayloadContext context) {
+        context.enqueueWork(() -> MediaPlayer.onMove(payload));
     }
 }

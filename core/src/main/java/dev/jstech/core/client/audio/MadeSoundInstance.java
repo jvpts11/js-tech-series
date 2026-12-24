@@ -30,7 +30,7 @@ import net.minecraft.util.valueproviders.ConstantFloat;
  * <p>The samples are opened only when the game is about to play them, off the game's thread as its own files are,
  * so a muted sound, or one that found no free speaker, never opens its file at all.
  */
-final class MadeSoundInstance extends AbstractSoundInstance {
+class MadeSoundInstance extends AbstractSoundInstance {
 
     private final SoundKey key;
     private final IPcmOpener samples;
@@ -70,6 +70,11 @@ final class MadeSoundInstance extends AbstractSoundInstance {
      */
     void stop() {
         stopped = true;
+    }
+
+    /** Whether it was told to stop. */
+    boolean toldToStop() {
+        return stopped;
     }
 
     @Override

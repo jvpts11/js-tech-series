@@ -42,7 +42,9 @@ public final class JsCoreApi {
      * }
      * }</pre>
      */
-    public static final int VERSION = 125;
+    // Worked out as the class loads, never a literal: the compiler would copy a literal into the addon that reads it,
+    // and the check above would compare the number it was built with to itself.
+    public static final int VERSION = Integer.valueOf(125);
 
     /**
      * The Core's packages that are part of the promise beside this one, each a kit a mod may build on.

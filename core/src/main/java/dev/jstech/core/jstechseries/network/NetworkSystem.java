@@ -48,6 +48,11 @@ public final class NetworkSystem {
 
     private final NodeRegistry<NodeUuid, SupercomputerNode> supercomputers = new NodeRegistry<>(rosters);
 
+    /* The nodes of the supercomputers, computers of the network and never its servers, and each by who it is. */
+    private final NodeRegistry<NodeUuid, ClusterNode> clusterNodes = new NodeRegistry<>(rosters);
+
+    private final Map<NodeUuid, ClusterNode> clusterNodeById = new HashMap<>();
+
     private final NodeRegistry<Long, ServerRouterElement> routers = new NodeRegistry<>();
 
     /* The machines of any mod on a network through the Core, by network, and each by where it stands. */
@@ -63,9 +68,9 @@ public final class NetworkSystem {
      * added one can never be left out again (crafting and supercomputer nodes once were).
      */
     private final List<Map<?, ?>> registries = List.of(
-            mainframesByNetwork, mainframePosByNetwork, serverLocations, memberByPos, keptMembers);
+            mainframesByNetwork, mainframePosByNetwork, serverLocations, clusterNodeById, memberByPos, keptMembers);
     private final List<NodeRegistry<?, ?>> nodeRegistries = List.of(
-            subframes, servers, personalComputers, craftingComputers, supercomputers, routers, members);
+            subframes, servers, personalComputers, craftingComputers, supercomputers, clusterNodes, routers, members);
 
     /**
      * A machine of any mod on a network through the Core ({@link INetworkMember}): who it is, which network it is
@@ -253,6 +258,45 @@ public final class NetworkSystem {
         return supercomputers.of(networkUuid);
     }
 
+    /**
+     * Puts the supercomputer's node {@code node} on its network, off any other it was on; the same node again, as its
+     * cabinet says every tick, changes nothing.
+     */
+    @ApiStatus.Experimental
+    public void registerClusterNode(final ClusterNode node) {
+        Objects.requireNonNull(node, "node must not be null");
+        final ClusterNode before = clusterNodeById.put(node.nodeUuid(), node);
+        if (before != null && !before.networkUuid().equals(node.networkUuid())) {
+            clusterNodes.unregister(before.networkUuid(), before.nodeUuid());
+        }
+        clusterNodes.register(node.networkUuid(), node.nodeUuid(), node);
+    }
+
+    /** Takes the supercomputer's node {@code node} off {@code network}; nothing when it is not on it. */
+    @ApiStatus.Experimental
+    public void unregisterClusterNode(final NetworkUuid network, final NodeUuid node) {
+        final ClusterNode now = clusterNodeById.get(node);
+        if (now != null && now.networkUuid().equals(network)) {
+            clusterNodeById.remove(node);
+        }
+        clusterNodes.unregister(network, node);
+    }
+
+    /**
+     * The nodes of the network's supercomputers, in the order they joined: computers of the network that are none of
+     * its servers, so whatever keeps its items or carries out its Operations never meets them.
+     */
+    @ApiStatus.Experimental
+    public List<ClusterNode> clusterNodesOf(final NetworkUuid networkUuid) {
+        return clusterNodes.of(networkUuid);
+    }
+
+    /** The supercomputer's node {@code node}, with where it stands, while it is on a network. */
+    @ApiStatus.Experimental
+    public Optional<ClusterNode> clusterNode(final NodeUuid node) {
+        return Optional.ofNullable(clusterNodeById.get(node));
+    }
+
     public void unregisterServer(NetworkUuid network, NodeUuid node) {
         servers.unregister(network, node);
         serverLocations.remove(node);
@@ -311,7 +355,9 @@ public final class NetworkSystem {
     public void registerMember(final MemberNode member) {
         Objects.requireNonNull(member, "member must not be null");
         final MemberNode before = memberByPos.put(member.pos(), member);
-        if (before != null && !before.networkUuid().equals(member.networkUuid())) {
+        // Under another node, as one that turned out to be a copy takes, it leaves none behind under the first.
+        if (before != null && !(before.networkUuid().equals(member.networkUuid())
+                && before.nodeUuid().equals(member.nodeUuid()))) {
             members.unregister(before.networkUuid(), before.nodeUuid());
         }
         members.register(member.networkUuid(), member.nodeUuid(), member);

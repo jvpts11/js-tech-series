@@ -23,7 +23,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -69,6 +71,21 @@ public final class NetworkRegistry {
     /** What {@code network} is in {@code level}, or null when the dimension does not know it. */
     public static @Nullable NetworkUuidState networkState(final ServerLevel level, final NetworkUuid network) {
         return of(level).stateOf(network);
+    }
+
+    /**
+     * Whether {@code network} is anybody's still, in whichever dimension of {@code server} it is: one no dimension
+     * knows, or knows only as orphaned, has no Mainframe that will come back to it.
+     */
+    @ApiStatus.Experimental
+    public static boolean isRun(final MinecraftServer server, final NetworkUuid network) {
+        for (final ServerLevel level : server.getAllLevels()) {
+            final NetworkUuidState state = networkState(level, network);
+            if (state != null && state != NetworkUuidState.ORPHANED) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Writes {@code network} down as running in {@code level}, unless it is already known there. */

@@ -54,6 +54,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
 import net.neoforged.neoforge.items.wrapper.RangedWrapper;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -130,7 +131,7 @@ public abstract class ProcessingMachineBlockEntity extends MachineBlockEntity {
         locksField[0] = fields().part("Locks", this.locks).save().toClient();
         // Its inputs and outputs hold what an item's stack holds times the room its upgrades give them.
         getInventory().beyondTheStack().accepts((slot, stack) -> layout.isInput(slot) && this.locks.allows(slot, stack)
-                || layout.isUpgrade(slot) && stack.getItem() instanceof IUpgrade)
+                && goesIn(slot, stack) || layout.isUpgrade(slot) && stack.getItem() instanceof IUpgrade)
                 .stackLimit((slot, stack) -> layout.isUpgrade(slot) ? upgradeRoom(slot, stack)
                         : (int) Math.min(Integer.MAX_VALUE, upgradeEffect().held(stack.getMaxStackSize())))
                 .onChange(slot -> {
@@ -143,6 +144,26 @@ public abstract class ProcessingMachineBlockEntity extends MachineBlockEntity {
                     this.effect = null;
                     giveRoom();
                 });
+    }
+
+    /* One saved while a liquid could fill both its input tanks is freed of the second as it comes back. */
+    @Override
+    @ApiStatus.Internal
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide()) {
+            matter.untangle();
+            for (int i = 1; i < inputTanks.size(); i++) {
+                final FluidStack held = inputTanks.get(i).getFluid();
+                for (int before = 0; !held.isEmpty() && before < i; before++) {
+                    if (FluidStack.isSameFluidSameComponents(inputTanks.get(before).getFluid(), held)) {
+                        inputTanks.get(before).fillInside(held.copy(), IFluidHandler.FluidAction.EXECUTE);
+                        inputTanks.get(i).drainInside(held.getAmount(), IFluidHandler.FluidAction.EXECUTE);
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -408,6 +429,17 @@ public abstract class ProcessingMachineBlockEntity extends MachineBlockEntity {
     /** Its tanks of gases, supercritical fluids, slurries, plasmas and exotic matter. */
     public MatterTanks matter() {
         return matter;
+    }
+
+    /**
+     * What the liquid {@code fluid} of its tanks in ({@code in}), or of its tanks out, is to a player reading its
+     * window: the line it comes by or goes to, for a machine whose ports take the same few liquids for different ends,
+     * as a coolant distribution unit's four waters do. Said over what the tank holds, on the sight glass that shows it;
+     * nothing by default, and the glass then tells every tank.
+     */
+    @ApiStatus.Experimental
+    public Optional<Text> tankName(final ResourceLocation fluid, final boolean in) {
+        return Optional.empty();
     }
 
     /** Its input slots locked to an item. */
@@ -686,6 +718,17 @@ public abstract class ProcessingMachineBlockEntity extends MachineBlockEntity {
         return UpgradeEffect.combine(each);
     }
 
+    /**
+     * Whether input slot {@code slot} is a place for {@code stack}, for a machine whose slots are not all alike: one
+     * with a place of its own for a case or a mould keeps everything else out of it, and the case or the mould out of
+     * the others, so a shift-click and a pipe put each thing where the machine's window shows it. Every input slot
+     * takes anything unless the machine says. What already lies in a slot stays there.
+     */
+    @ApiStatus.Experimental
+    protected boolean goesIn(final int slot, final ItemStack stack) {
+        return true;
+    }
+
     /** Its input locks and the recipe picked, which only a machine of its kind can take. */
     @Override
     protected void writeSetup(final CompoundTag setup, final HolderLookup.Provider registries) {
@@ -943,8 +986,13 @@ public abstract class ProcessingMachineBlockEntity extends MachineBlockEntity {
             final ItemStack sample = kind.copy();
             final int each = total / open.size();
             int extra = total % open.size();
+            final int most = each + (extra > 0 ? 1 : 0);
+            // A slot that could not hold its share would lose what is over: they stay as they are then.
+            if (open.stream().anyMatch(slot -> getInventory().stackLimitOf(slot, sample) < most)) {
+                continue;
+            }
             for (final int slot : open) {
-                final int count = Math.min(sample.getMaxStackSize(), each + (extra > 0 ? 1 : 0));
+                final int count = each + (extra > 0 ? 1 : 0);
                 if (extra > 0) {
                     extra--;
                 }
@@ -1063,6 +1111,18 @@ public abstract class ProcessingMachineBlockEntity extends MachineBlockEntity {
             return MachineStatus.WORKING;
         }
 
+        /* Takes {@code amount} out of a slot, a stack at a time: one given room holds more than comes out at once. */
+        private void spend(final int slot, final int amount) {
+            int left = amount;
+            while (left > 0) {
+                final int out = getInventory().extractItem(slot, left, false).getCount();
+                if (out <= 0) {
+                    return;
+                }
+                left -= out;
+            }
+        }
+
         /*
          * How many sets of the work the inputs hold, at most the recipes the machine works at once: each input slot's
          * count, and each tank's fluid and matter as the upgrades spend them.
@@ -1070,8 +1130,13 @@ public abstract class ProcessingMachineBlockEntity extends MachineBlockEntity {
         private int setsHeld(final Processing work, final UpgradeEffect effect) {
             int sets = effect.recipesAtOnce();
             for (final Take take : work.takes()) {
+                // Two inputs may come out of one slot: a set is what they take of it together.
+                int taken = 0;
+                for (final Take other : work.takes()) {
+                    taken += other.index() == take.index() ? other.amount() : 0;
+                }
                 sets = Math.min(sets, getInventory().getStackInSlot(layout.laneInput(this.index, take.index()))
-                        .getCount() / Math.max(1, take.amount()));
+                        .getCount() / Math.max(1, taken));
             }
             for (final Take take : work.fluidTakes()) {
                 final long spent = effect.liquidSpent(take.amount());
@@ -1163,8 +1228,7 @@ public abstract class ProcessingMachineBlockEntity extends MachineBlockEntity {
                 }
             }
             for (final Take take : work.takes()) {
-                getInventory().extractItem(layout.laneInput(this.index, take.index()),
-                        saturatedInt(take.amount(), times), false);
+                spend(layout.laneInput(this.index, take.index()), saturatedInt(take.amount(), times));
             }
             for (final Take take : work.fluidTakes()) {
                 inputTanks.get(take.index()).drainInside((int) Math.min(Integer.MAX_VALUE,

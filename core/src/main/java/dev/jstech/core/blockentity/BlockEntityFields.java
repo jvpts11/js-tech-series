@@ -27,6 +27,7 @@ import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -291,6 +292,12 @@ public final class BlockEntityFields {
         whole = true;
     }
 
+    /** Whether the block is being taken away whole, so that whoever drops something as it goes drops nothing. */
+    @ApiStatus.Experimental
+    public boolean goesWhole() {
+        return whole;
+    }
+
     /**
      * Runs {@code listener} when the block moves with others, as a moving structure is made, set down or sent on,
      * with where it was: a link that keeps its places otherwise than in a field of a place follows them, and what it
@@ -332,6 +339,7 @@ public final class BlockEntityFields {
         for (final IField field : fields) {
             if (field instanceof FieldItemHandler items && items.dropsOnBreak()) {
                 BlockDrops.spill(level, pos, items);
+                items.takeAside(level.registryAccess()).forEach(stack -> BlockDrops.drop(level, pos, stack));
             }
         }
         for (final ItemStackHandler items : spilled) {

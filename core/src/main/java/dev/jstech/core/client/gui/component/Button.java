@@ -116,8 +116,8 @@ public final class Button extends UiComponent {
             final int tw = Math.round(ctx.skin().textWidth(ctx.font(), text) * labelScale);
             final int th = Math.round(7 * labelScale);
             ctx.skin().drawText(g, ctx.font(), text, x() + (width() - labelInsetRight - tw) / 2,
-                    y() + (height() - th) / 2 + (pressed ? 1 : 0), enabled() ? ctx.skin().text() : ctx.skin().dim(),
-                    labelScale);
+                    y() + (height() - th) / 2 + (pressed ? 1 : 0),
+                    enabled() ? ctx.skin().buttonText(primary) : ctx.skin().dim(), labelScale);
         }
     }
 

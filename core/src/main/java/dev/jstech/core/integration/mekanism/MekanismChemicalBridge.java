@@ -221,6 +221,32 @@ final class MekanismChemicalBridge implements IChemicalBridge {
             return new ArrayList<>(ids);
         }
 
+        @Override
+        public int tanks() {
+            return handler.getChemicalTanks();
+        }
+
+        @Override
+        public int tanksUsed() {
+            int used = 0;
+            for (int tank = 0; tank < handler.getChemicalTanks(); tank++) {
+                used += handler.getChemicalInTank(tank).isEmpty() ? 0 : 1;
+            }
+            return used;
+        }
+
+        @Override
+        public long room() {
+            long room = 0L;
+            for (int tank = 0; tank < handler.getChemicalTanks(); tank++) {
+                final long free = Math.max(0L, handler.getChemicalTankCapacity(tank)
+                        - handler.getChemicalInTank(tank).getAmount());
+                // A creative tank's capacity is the largest number there is.
+                room = room > Long.MAX_VALUE - free ? Long.MAX_VALUE : room + free;
+            }
+            return room;
+        }
+
         @Nullable
         private static ResourceLocation idOf(final Chemical chemical) {
             return MekanismAPI.CHEMICAL_REGISTRY.getKey(chemical);

@@ -666,10 +666,12 @@ public final class CoreConfigKeys {
 
     /** The file, each setting passed into the balance it sets. */
     public static final ConfigFile FILE = ConfigFile.builder("jstech-balance", ConfigSide.SERVER, ConfigFormats.TOML)
-            .version(2)
+            .version(3)
             // Layout 1 had those systems on by default, so a file of it has them on with nobody having chosen it.
             .upgrade(1, values -> OFF_UNTIL_CHOSEN.forEach(key -> ConfigTree.put(values,
                     ConfigTree.path(key.dottedPath()), false)))
+            // Up to layout 2 the numbers of loaded chunks always counted: a server that had them keeps them.
+            .upgrade(2, values -> ConfigTree.put(values, ConfigTree.path(WORLD_CHUNKS_QUOTA.dottedPath()), true))
             .comment("Balance of what the Core's systems do in the world.",
                     "Values outside their range are pulled to the nearer end when the file is read.")
             .sectionComment(MEDIA, "The recordings players hear and bring: how much of the connection they take, "

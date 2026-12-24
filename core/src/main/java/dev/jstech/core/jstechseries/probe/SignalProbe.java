@@ -72,6 +72,8 @@ public final class SignalProbe {
     public static final TextKey CARRIES = TextKey.of("jscore.signal_probe.carries", "Carries %s");
     public static final TextKey CLASHES = TextKey.of("jscore.signal_probe.clashes", "Clash: its receivers are silent");
     public static final TextKey LINKED_TO = TextKey.of("jscore.signal_probe.linked_to", "Reading %s at %s");
+    /* A sensor told to speak another of its readings: its name, then the reading's. */
+    public static final TextKey SPEAKS = TextKey.of("jscore.signal_probe.speaks", "%s: its redstone now tells: %s");
     public static final TextKey HUD_WIRE = TextKey.of("jscore.signal_probe.hud_wire", "Redstone %s");
     public static final TextKey HUD_HEARD = TextKey.of("jscore.signal_probe.hud_heard", "%s frequencies heard");
 

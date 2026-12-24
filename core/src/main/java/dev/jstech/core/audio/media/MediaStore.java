@@ -169,14 +169,23 @@ public final class MediaStore {
         int count = 0;
         long bytes = 0L;
         for (final MediaId media : ledger.unusedSince(clock.getAsLong() - Math.max(0L, unusedMillis), kept)) {
-            Files.deleteIfExists(path(media));
-            infos.remove(media.hash());
-            ledger.forget(media);
+            discard(media);
             count++;
             bytes += media.bytes();
         }
         flush();
         return new Held(count, bytes);
+    }
+
+    /**
+     * Takes out one recording, giving whoever brought it the room it took back.
+     *
+     * @throws IOException when its file cannot be removed now, and then it stays, and stays counted
+     */
+    void discard(final MediaId id) throws IOException {
+        Files.deleteIfExists(path(id));
+        infos.remove(id.hash());
+        ledger.forget(id);
     }
 
     /**
@@ -232,7 +241,9 @@ public final class MediaStore {
         if (known != null) {
             return known;
         }
-        final MediaInfo read = MediaProbe.probe(id.format(), path(id));
+        // Asked while the server ticks, the first time a song plays after it started: its file was checked whole when
+        // it was taken in, and is only looked at where it says what it is.
+        final MediaInfo read = MediaProbe.glance(id.format(), path(id));
         infos.put(id.hash(), read);
         return read;
     }

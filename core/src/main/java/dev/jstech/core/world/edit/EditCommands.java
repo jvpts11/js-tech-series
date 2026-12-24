@@ -12,6 +12,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.jstech.core.command.CommandRoot;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.util.Loaded;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.Util;
@@ -26,6 +27,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
  * {@code /jstech edit}, the large edits from the chat: {@code export <name> <from> <to>} saves a box of the world as
@@ -40,7 +42,7 @@ public final class EditCommands {
     private static final String TO = "to";
     private static final String AT = "at";
     private static final String ROTATION = "rotation";
-    /* The most blocks one export or import holds, read or planned whole in one tick. */
+    /* The most blocks one export or import holds: an export is read whole in one tick, an import kept to be undone. */
     private static final long MOST_BLOCKS = 1_000_000;
 
     private EditCommands() {
@@ -73,7 +75,12 @@ public final class EditCommands {
         if (blocks > MOST_BLOCKS) {
             return fail(context, EditTexts.TOO_BIG.with(MOST_BLOCKS, blocks));
         }
-        if (!WorldEdits.export(context.getSource().getLevel(), box, id)) {
+        final ServerLevel level = context.getSource().getLevel();
+        // Its corners are loaded, and the land between them may not be: reading it would generate it all in this tick.
+        if (!Loaded.area(level, box.minX(), box.minZ(), box.maxX(), box.maxZ())) {
+            return fail(context, EditTexts.NOT_LOADED.text());
+        }
+        if (!WorldEdits.export(level, box, id)) {
             return fail(context, EditTexts.NOT_EXPORTED.with(id));
         }
         return answer(context, EditTexts.EXPORTED.with(blocks, id));
@@ -84,21 +91,20 @@ public final class EditCommands {
         final ResourceLocation id = ResourceLocationArgument.getId(context, NAME);
         final ServerLevel level = context.getSource().getLevel();
         final BlockPos at = BlockPosArgument.getLoadedBlockPos(context, AT);
-        // A file is planned whole in this tick before its blocks are set a few a tick, so it too is held to a most.
-        final long size = level.getStructureManager().get(id).map(template -> (long) template.getSize().getX()
-                * template.getSize().getY() * template.getSize().getZ()).orElse(0L);
+        final Optional<StructureTemplate> file = level.getStructureManager().get(id);
+        if (file.isEmpty()) {
+            return fail(context, EditTexts.NO_FILE.with(id));
+        }
+        // Its edit keeps what it replaces to be undone, all of it in memory, so it too is held to a most.
+        final long size = (long) file.get().getSize().getX() * file.get().getSize().getY()
+                * file.get().getSize().getZ();
         if (size > MOST_BLOCKS) {
             return fail(context, EditTexts.TOO_BIG.with(MOST_BLOCKS, size));
         }
-        final Optional<EditPlan.Builder> plan = WorldEdits.planFrom(level, id, at, rotation);
-        if (plan.isEmpty()) {
-            return fail(context, EditTexts.NO_FILE.with(id));
-        }
-        final EditPlan made = plan.get().undoable().build();
-        if (WorldEdits.applyFor(level, who(context), made).isEmpty()) {
-            return fail(context, EditTexts.AT_LIMIT.text());
-        }
-        return answer(context, EditTexts.IMPORTING.with(made.size(), id));
+        // How many blocks it sets is known, and said, once it is laid out, away from the server's thread.
+        final Optional<WorldEdit> edit = WorldEdits.importFor(level, who(context), file.get(), at, rotation,
+                made -> answer(context, EditTexts.IMPORTING.with(made.size(), id)));
+        return edit.isPresent() ? 1 : fail(context, EditTexts.AT_LIMIT.text());
     }
 
     private static int undo(final CommandContext<CommandSourceStack> context) {

@@ -7,8 +7,11 @@
  */
 package dev.jstech.core.jstechseries.probe;
 
+import dev.jstech.core.signal.Reading;
+import dev.jstech.core.signal.SensorBlockEntity;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
@@ -25,8 +28,9 @@ import net.minecraft.world.level.Level;
 
 /**
  * The signal probe in hand: used on a block it links to that block and reads its redstone, a wire's or any block's;
- * used in the air it is held up and its display read. While held and on it reads every tick, and hears the frequencies
- * where the player stands.
+ * used in the air it is held up and its display read. Used sneaking on a sensor that reads several things, it has the
+ * sensor's signal speak the next of them. While held and on it reads every tick, and hears the frequencies where the
+ * player stands.
  */
 public final class SignalProbeItem extends Item {
 
@@ -45,6 +49,12 @@ public final class SignalProbeItem extends Item {
             return InteractionResult.SUCCESS;
         }
         final BlockPos pos = context.getClickedPos().immutable();
+        if (context.isSecondaryUseActive() && player.mayBuild()
+                && level.getBlockEntity(pos) instanceof SensorBlockEntity sensor && sensor.readings().size() > 1) {
+            player.displayClientMessage(GameText.component(SignalProbe.SPEAKS.with(GameText.of(
+                    level.getBlockState(pos).getBlock().getName()), chooseNext(sensor).name())), true);
+            return InteractionResult.CONSUME;
+        }
         context.getItemInHand().set(SignalProbe.LINK.get(), GlobalPos.of(server.dimension(), pos));
         SignalSessions.forget(player.getUUID());
         player.displayClientMessage(GameText.component(SignalProbe.LINKED_TO.with(GameText.of(
@@ -67,5 +77,14 @@ public final class SignalProbeItem extends Item {
         if (entity instanceof ServerPlayer player && (selected || player.getOffhandItem() == stack)) {
             SignalSessions.tick(player, stack);
         }
+    }
+
+    /* Has the sensor's signal speak the reading after the one it speaks, the first after the last, and give it out. */
+    private static Reading chooseNext(final SensorBlockEntity sensor) {
+        final List<Reading> all = sensor.readings();
+        final int next = (sensor.chosen() + 1) % all.size();
+        sensor.choose(next);
+        sensor.read();
+        return all.get(next);
     }
 }

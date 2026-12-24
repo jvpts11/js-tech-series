@@ -20,12 +20,15 @@ import java.util.stream.Stream;
  * The mods' data folders, and how many files each held when the data was last read. A build empties a mod's folder
  * before it copies it back, and pauses for seconds on the way, longer than a reload waits for the files to settle:
  * data read in between lacks that mod's recipes, loot tables and advancements, and the players' progress in those
- * advancements is gone at the next save, to be made again. While a folder holds fewer files than it did, it is being
- * filled again.
+ * advancements is gone at the next save, to be made again. While a folder holds many files fewer than it did, it is
+ * being filled again; a few gone are what the developer deleted, and hold up nothing.
  */
 final class DataFolders {
 
     private final Map<Path, Integer> read = new LinkedHashMap<>();
+
+    /** The most files gone at once that are a developer's own doing: a build takes away every one of them. */
+    static final int FEW = 8;
 
     DataFolders(final Collection<Path> folders) {
         for (final Path folder : folders) {
@@ -33,10 +36,12 @@ final class DataFolders {
         }
     }
 
-    /** Whether any folder holds fewer files than when the data was last read: one a build is copying back. */
+    /** Whether any folder holds many files fewer than when the data was last read: one a build is copying back. */
     synchronized boolean refilling() {
         for (final Map.Entry<Path, Integer> folder : this.read.entrySet()) {
-            if (files(folder.getKey()) < folder.getValue()) {
+            final int now = files(folder.getKey());
+            // Less than half of a small folder is a build at work too, however few files that is.
+            if (now < folder.getValue() - FEW || 2 * now < folder.getValue()) {
                 return true;
             }
         }

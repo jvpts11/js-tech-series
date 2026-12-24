@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Walks the pages of an Ogg file and hands back the first packets of its first logical stream, with the position the
@@ -23,6 +24,8 @@ final class OggPages {
 
     private static final byte[] CAPTURE = {'O', 'g', 'g', 'S'};
     private static final int HEADER = 27;
+    private static final int GRANULE_AT = 6;
+    private static final int SERIAL_AT = 14;
     private static final int LACING_CONTINUES = 255;
 
     private OggPages() {
@@ -48,8 +51,8 @@ final class OggPages {
             if (!startsWith(content, at, CAPTURE)) {
                 throw new IOException("not an Ogg page at byte " + at);
             }
-            final long granule = le64(content, at + 6);
-            final int pageSerial = (int) le32(content, at + 14);
+            final long granule = le64(content, at + GRANULE_AT);
+            final int pageSerial = (int) le32(content, at + SERIAL_AT);
             final int segments = content[at + 26] & 0xFF;
             int data = at + HEADER + segments;
             if (data > content.length) {
@@ -86,6 +89,44 @@ final class OggPages {
             at = data;
         }
         return new Result(packets, lastGranule);
+    }
+
+    /**
+     * The first packets of the file that starts with {@code start}, or null when they are not all whole in it and
+     * more of the file has to be read. The last granule is not looked for.
+     */
+    @Nullable
+    static Result readStart(final byte[] start, final int wanted) {
+        try {
+            final Result read = read(start, wanted, false, start.length);
+            return read.packets().size() < wanted ? null : read;
+        } catch (final IOException cutShort) {
+            // A page that runs past what was read; one that is no page at all is refused when the file is read whole.
+            return null;
+        }
+    }
+
+    /** The number of the first logical stream of the file that starts with {@code start}. */
+    static int serial(final byte[] start) {
+        return (int) le32(start, SERIAL_AT);
+    }
+
+    /**
+     * The position the last page of the stream {@code serial} ends on, from the end of a file alone; negative when
+     * none of its pages is in {@code end}. A page on which no packet ends carries no position, and the one before it
+     * says where the stream had got to.
+     */
+    static long lastGranule(final byte[] end, final int serial) {
+        for (int at = end.length - HEADER; at >= 0; at--) {
+            if (startsWith(end, at, CAPTURE) && end[at + CAPTURE.length] == 0
+                    && (int) le32(end, at + SERIAL_AT) == serial) {
+                final long granule = le64(end, at + GRANULE_AT);
+                if (granule >= 0) {
+                    return granule;
+                }
+            }
+        }
+        return -1L;
     }
 
     static boolean startsWith(final byte[] content, final int at, final byte[] prefix) {

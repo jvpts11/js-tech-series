@@ -49,8 +49,8 @@ public record ToneSoundPayload(ResourceLocation sound, boolean onScreen, double 
             ByteBufCodecs.FLOAT, Tone::volume,
             Tone::new);
 
-    private static final StreamCodec<RegistryFriendlyByteBuf, List<Tone>> TONES =
-            TONE.apply(ByteBufCodecs.list(MAX_TONES));
+    /* A line of notes, which a chord carries several of. */
+    static final StreamCodec<RegistryFriendlyByteBuf, List<Tone>> TONES = TONE.apply(ByteBufCodecs.list(MAX_TONES));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ToneSoundPayload> STREAM_CODEC =
             StreamCodec.of(ToneSoundPayload::encode, ToneSoundPayload::decode);

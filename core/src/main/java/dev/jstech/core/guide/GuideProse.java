@@ -33,6 +33,8 @@ public final class GuideProse {
     private static final Pattern YOU = Pattern.compile("\\b(you|your|yours|yourself)\\b");
     /** What a machine says or a reader types, in double quotes. */
     private static final Pattern QUOTED = Pattern.compile("\"[^\"]*\"");
+    /** A key to press, as plain text writes it: "[Tab]". */
+    private static final Pattern PRESSED = Pattern.compile("\\[[^\\[\\]]+]");
     /** What stands between two numbers of one list or range, which the second shares the first one's meaning across. */
     private static final Pattern JOINED = Pattern.compile(",\\s*|,?\\s+(?:or|and|to|through)\\s+");
     /**
@@ -108,8 +110,9 @@ public final class GuideProse {
      * nothing in that entry leads to the explanation, each with the first entry using it and the one explaining it. A
      * first use the manual makes a link of, as it makes one of a word's first use in a sentence, a use inside a link
      * of the writer's, or one beside a link to the explaining entry is one click from what the word means, and that is
-     * enough. What a machine says, quoted, is not the book using a word, and neither is a word inside a longer word
-     * the book explains: "engine" in "Automation Engine".
+     * enough. What a machine says, quoted, is not the book using a word, nor is the name of a key to press, the Tab key
+     * where a window's tabs are explained, and neither is a word inside a longer word the book explains: "engine" in
+     * "Automation Engine".
      */
     public static List<Early> usedBeforeExplained(final GuideContents contents, final IGuideText text) {
         final List<GuideEntry> entries = new ArrayList<>();
@@ -123,7 +126,8 @@ public final class GuideProse {
                 .toList();
         final Map<String, String> own = new HashMap<>();
         for (final GuideEntry entry : entries) {
-            own.put(entry.id(), QUOTED.matcher(wordsOf(entry, text)).replaceAll(" "));
+            final String said = QUOTED.matcher(wordsOf(entry, text)).replaceAll(" ");
+            own.put(entry.id(), PRESSED.matcher(said).replaceAll(" "));
         }
         final List<Early> wrong = new ArrayList<>();
         for (final GuideGlossary.Item item : glossary.items()) {

@@ -143,7 +143,8 @@ public final class KitModels extends SimplePreparableReloadListener<KitModels.Lo
             upload(images);
             LOOSE.put(file, read);
             return Optional.of(read);
-        } catch (final ModelFormatException broken) {
+        } catch (final RuntimeException broken) {
+            // Whatever is wrong with it, it is asked for every frame: it is said once and drawn as nothing.
             BROKEN_LOOKS.add(file);
             LOGGER.warn("The model {} does not read: {}", file, broken.getMessage());
             return Optional.empty();
@@ -308,23 +309,18 @@ public final class KitModels extends SimplePreparableReloadListener<KitModels.Lo
         if (named.isEmpty()) {
             return MissingTextureAtlasSprite.getLocation();
         }
-        final ResourceLocation beside = ResourceLocation.fromNamespaceAndPath(namespace, resolve(folder, named));
-        if (manager.getResource(beside).isPresent()) {
-            return beside;
-        }
         final String written = named.replace('\\', '/');
         final int textures = written.lastIndexOf(TEXTURES);
-        if (textures >= 0) {
-            final ResourceLocation inTextures = ResourceLocation.fromNamespaceAndPath(namespace,
-                    written.substring(textures));
-            if (manager.getResource(inTextures).isPresent()) {
-                return inTextures;
+        final String bare = written.substring(written.lastIndexOf('/') + 1);
+        for (final String path : List.of(resolve(folder, named), textures < 0 ? "" : written.substring(textures),
+                TEXTURES + "block/" + bare + (bare.endsWith(PNG) ? "" : PNG))) {
+            // A model names its pictures as its maker's files were called, which may be no name of the game's.
+            final ResourceLocation there = path.isEmpty() ? null : ResourceLocation.tryBuild(namespace, path);
+            if (there != null && manager.getResource(there).isPresent()) {
+                return there;
             }
         }
-        final String bare = written.substring(written.lastIndexOf('/') + 1);
-        final ResourceLocation byName = ResourceLocation.fromNamespaceAndPath(namespace, TEXTURES + "block/" + bare
-                + (bare.endsWith(PNG) ? "" : PNG));
-        return manager.getResource(byName).isPresent() ? byName : MissingTextureAtlasSprite.getLocation();
+        return MissingTextureAtlasSprite.getLocation();
     }
 
     private static void upload(final Map<ResourceLocation, NativeImage> images) {

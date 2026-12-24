@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * How the server plays the series' sounds: every sound goes through here and never through the game's own calls, so
@@ -240,12 +241,8 @@ public final class Audio {
         if (sound.spec().space() != SoundSpace.WORLD) {
             throw new IllegalArgumentException(sound.id() + " is a sound of the interface, not of the world");
         }
-        final float volume = Math.min(1.0F, host.audioVolume());
-        final List<Tone> played = new ArrayList<>();
-        for (final Tone tone : host.audioDevice().adapt(tones)) {
-            played.add(new Tone(tone.wave(), tone.frequency(), tone.millis(), tone.volume() * volume));
-        }
-        if (played.isEmpty() || volume <= 0.0F) {
+        final List<Tone> played = playedBy(host, tones);
+        if (played.isEmpty()) {
             return 0;
         }
         for (final Vec3 speaker : host.audioOutputs()) {
@@ -253,6 +250,58 @@ public final class Audio {
                     new ToneSoundPayload(sound.id(), false, speaker.x, speaker.y, speaker.z, played, voice));
         }
         return host.audioOutputs().size();
+    }
+
+    /**
+     * Plays lines of notes together through a machine's own hardware, a chord or a tune in parts, as {@link #tones}
+     * plays one: mixed into one sound for each of its speakers, since the game streams only a few sounds at a time and
+     * a line each would run out of them. The lines play in one voice, which {@link #stopVoice} stops whole.
+     *
+     * @param parts the lines, each its notes in order, all beginning together
+     * @return how many of its speakers played them
+     * @throws IllegalArgumentException when the sound is not a sound of the world made as it plays, there are no lines
+     *                                  or more than {@link ChordSoundPayload#MAX_PARTS}, or a line has no notes or
+     *                                  more than {@link ToneSoundPayload#MAX_TONES}
+     */
+    @ApiStatus.Experimental
+    public static int chord(final ServerLevel level, final IAudioHost host, final SoundKey sound,
+                            final List<List<Tone>> parts, final String voice) {
+        if (parts.isEmpty() || parts.size() > ChordSoundPayload.MAX_PARTS) {
+            throw new IllegalArgumentException("between 1 and " + ChordSoundPayload.MAX_PARTS + " lines are sent at"
+                    + " once, not " + parts.size());
+        }
+        final List<List<Tone>> played = new ArrayList<>();
+        for (final List<Tone> part : parts) {
+            requireMade(sound, part);
+            final List<Tone> line = playedBy(host, part);
+            if (!line.isEmpty()) {
+                played.add(line);
+            }
+        }
+        if (sound.spec().space() != SoundSpace.WORLD) {
+            throw new IllegalArgumentException(sound.id() + " is a sound of the interface, not of the world");
+        }
+        if (played.isEmpty()) {
+            return 0;
+        }
+        for (final Vec3 speaker : host.audioOutputs()) {
+            PacketDistributor.sendToPlayersNear(level, null, speaker.x, speaker.y, speaker.z, sound.spec().range(),
+                    new ChordSoundPayload(sound.id(), speaker.x, speaker.y, speaker.z, played, voice));
+        }
+        return host.audioOutputs().size();
+    }
+
+    /* The notes as the machine's device plays them, at its volume; none of them when it is silent. */
+    private static List<Tone> playedBy(final IAudioHost host, final List<Tone> tones) {
+        final float volume = Math.min(1.0F, host.audioVolume());
+        final List<Tone> played = new ArrayList<>();
+        if (volume <= 0.0F) {
+            return played;
+        }
+        for (final Tone tone : host.audioDevice().adapt(tones)) {
+            played.add(new Tone(tone.wave(), tone.frequency(), tone.millis(), tone.volume() * volume));
+        }
+        return played;
     }
 
     private static void requireFiles(final SoundKey sound) {

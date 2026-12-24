@@ -11,6 +11,7 @@ import dev.jstech.core.audio.AudioChannel;
 import dev.jstech.core.audio.AudioChannels;
 import dev.jstech.core.audio.SoundMixerTexts;
 import dev.jstech.core.client.audio.AudioMixer;
+import dev.jstech.core.client.audio.AudioPrefsStore;
 import dev.jstech.core.gui.layout.SoundMixerLayout;
 import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ final class ChannelsTab implements Tab {
         reset = Button.builder(GameText.component(SoundMixerTexts.RESET_CHANNELS), button -> {
             sliders.forEach(ChannelSlider::reset);
             AudioMixer.refreshVolumes();
+            AudioPrefsStore.save();
         }).size(SoundMixerLayout.COLUMN, SoundMixerLayout.CONTROL_HEIGHT).build();
         note = new MultiLineTextWidget(GameText.component(SoundMixerTexts.CHANNELS_NOTE), font)
                 .setMaxWidth(SoundMixerLayout.FULL).setCentered(true).setColor(SoundMixerPalette.get().note());

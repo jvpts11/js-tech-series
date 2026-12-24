@@ -7,7 +7,6 @@
  */
 package dev.jstech.core.multiblock.plan;
 
-import com.mojang.serialization.Codec;
 import dev.jstech.core.audio.Audio;
 import dev.jstech.core.audio.SoundKey;
 import dev.jstech.core.blockentity.IFieldPart;
@@ -26,7 +25,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -66,6 +64,8 @@ public final class PlanAssembler implements IFieldPart {
     private final Map<Item, Integer> held = new HashMap<>();
     /* What it holds by kind, in the order the kinds came in: the inbox's places. */
     private final List<Item> kinds = new ArrayList<>();
+    /* What it held of kinds no mod in the game has now, by id: saved again as it was, for when that mod comes back. */
+    private final Map<String, Integer> unknown = new HashMap<>();
     private final Inbox inbox = new Inbox();
     private @Nullable PlannedBuild build;
     private @Nullable PlanArms arms;
@@ -80,8 +80,6 @@ public final class PlanAssembler implements IFieldPart {
 
     /** Where what it holds is saved. */
     public static final String KEY = "Held";
-    private static final Codec<Map<Item, Integer>> HELD = Codec.unboundedMap(BuiltInRegistries.ITEM.byNameCodec(),
-            Codec.intRange(1, Integer.MAX_VALUE));
     private static final int TICKS_PER_SECOND = 20;
     /* How long it sleeps with nothing it can lay before looking again, for a place something stood in. */
     private static final int SLEEP = TICKS_PER_SECOND;
@@ -259,15 +257,26 @@ public final class PlanAssembler implements IFieldPart {
 
     @Override
     public void save(final CompoundTag tag, final HolderLookup.Provider registries) {
-        HELD.encodeStart(NbtOps.INSTANCE, Map.copyOf(this.held)).result().ifPresent(kept -> tag.put(KEY, kept));
+        final CompoundTag kept = new CompoundTag();
+        this.held.forEach((item, count) -> kept.putInt(BuiltInRegistries.ITEM.getKey(item).toString(), count));
+        this.unknown.forEach(kept::putInt);
+        tag.put(KEY, kept);
     }
 
     @Override
     public void load(final CompoundTag tag, final HolderLookup.Provider registries) {
         this.held.clear();
         this.kinds.clear();
-        if (tag.contains(KEY)) {
-            HELD.parse(NbtOps.INSTANCE, tag.get(KEY)).result().ifPresent(kept -> kept.forEach(this::add));
+        this.unknown.clear();
+        // Kind by kind, so one of a mod taken out of the game never takes the others with it.
+        final CompoundTag kept = tag.getCompound(KEY);
+        for (final String id : kept.getAllKeys()) {
+            final int count = kept.getInt(id);
+            if (count <= 0) {
+                continue;
+            }
+            Optional.ofNullable(ResourceLocation.tryParse(id)).flatMap(BuiltInRegistries.ITEM::getOptional)
+                    .ifPresentOrElse(item -> add(item, count), () -> this.unknown.put(id, count));
         }
     }
 

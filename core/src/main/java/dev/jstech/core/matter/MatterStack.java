@@ -8,6 +8,7 @@
 package dev.jstech.core.matter;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.core.material.Material;
 import dev.jstech.core.material.Materials;
@@ -27,10 +28,13 @@ public record MatterStack(Material material, long amount) {
 
     /** How a stack is kept with the world: its material's id and its amount. */
     public static final Codec<MatterStack> CODEC = RecordCodecBuilder.create(stack -> stack.group(
-            ResourceLocation.CODEC.fieldOf("material").forGetter(held -> held.material().id()),
-            Codec.LONG.fieldOf("amount").forGetter(MatterStack::amount)
-    ).apply(stack, (id, amount) -> new MatterStack(Materials.byId(id).orElseThrow(() ->
-            new IllegalArgumentException("no material " + id)), amount)));
+            ResourceLocation.CODEC.comapFlatMap(MatterStack::known, Material::id).fieldOf("material")
+                    .forGetter(MatterStack::material),
+            // Said to be wrong rather than thrown: what does not read is left out, and what holds it still loads.
+            Codec.LONG.validate(amount -> amount > 0 ? DataResult.success(amount)
+                    : DataResult.error(() -> "a stack holds something, not " + amount)).fieldOf("amount")
+                    .forGetter(MatterStack::amount)
+    ).apply(stack, MatterStack::new));
 
     public MatterStack {
         Objects.requireNonNull(material, "material");
@@ -42,5 +46,10 @@ public record MatterStack(Material material, long amount) {
     /** The same material, {@code amount} of it. */
     public MatterStack withAmount(final long amount) {
         return new MatterStack(this.material, amount);
+    }
+
+    private static DataResult<Material> known(final ResourceLocation id) {
+        return Materials.byId(id).map(DataResult::success)
+                .orElseGet(() -> DataResult.error(() -> "there is no material " + id));
     }
 }

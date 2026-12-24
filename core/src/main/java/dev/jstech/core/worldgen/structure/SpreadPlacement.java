@@ -26,7 +26,8 @@ import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
  * The structure placement {@code jscore:spread}: the game's random spread (one tried in each cell of {@code spacing}
  * chunks, never closer than {@code separation}, in that many of the cells as its {@code frequency} says), and besides:
  * none nearer the world's origin than {@code min_distance} blocks, and none within {@code clear_of} chunks of any other
- * structure of any mod, the game's included, so no two overlap.
+ * structure of any mod, the game's included, so no two overlap. Beside a structure of the Core's kind it keeps as many
+ * chunks more as the ground the two are read across needs, so a wide one, a campus or a village, is not built into.
  *
  * <pre>{@code
  * { "type": "jscore:spread", "spacing": 48, "separation": 20, "salt": 482919, "frequency": 0.6,
@@ -95,17 +96,43 @@ public final class SpreadPlacement extends RandomSpreadStructurePlacement {
             return false;
         }
         if (this.clearOf > 0) {
+            final int wide = ownWidth(state);
             boolean passedSelf = false;
             for (final Holder<StructureSet> other : state.possibleStructureSets()) {
-                final StructurePlacement placement = other.value().placement();
-                if (placement == this) {
+                if (other.value().placement() == this) {
                     passedSelf = true;
-                } else if (near(state, placement, x, z, !passedSelf)) {
+                } else if (near(state, other.value(), wide, x, z, !passedSelf)) {
                     return false;
                 }
             }
         }
         return true;
+    }
+
+    /* How far the widest structure this places reaches from its middle, in blocks; 0 when that is not known. */
+    private int ownWidth(final ChunkGeneratorStructureState state) {
+        for (final Holder<StructureSet> set : state.possibleStructureSets()) {
+            if (set.value().placement() == this) {
+                return width(set.value());
+            }
+        }
+        return 0;
+    }
+
+    /* How far the widest structure of {@code set} reaches from its middle, in blocks: only the Core's kind says so. */
+    private static int width(final StructureSet set) {
+        int widest = 0;
+        for (final StructureSet.StructureSelectionEntry entry : set.structures()) {
+            if (entry.structure().value() instanceof PlacedStructure placed) {
+                widest = Math.max(widest, placed.fit().footprint());
+            }
+        }
+        return widest;
+    }
+
+    /* The chunks that must lie between the starts of two structures reaching {@code blocks} together, not to meet. */
+    private static int chunksBetween(final int blocks) {
+        return Math.max(0, (blocks + 15) / 16 - 1);
     }
 
     /* Whether the cell picks this chunk, far enough from the origin, as often as the frequency says. */
@@ -119,20 +146,30 @@ public final class SpreadPlacement extends RandomSpreadStructurePlacement {
     }
 
     /*
-     * Whether {@code other} places a structure within the clearance of {@code x, z}. Another spread of the Core's is
-     * asked without its own clearance, so two never ask each other round and round; when both keep clear of others,
-     * only the one of the greater salt yields, and of two of one salt the later in the world's list, so one of the
-     * two still stands. Any other placement is asked as the game asks it.
+     * Whether the structures of {@code set} stand within the clearance of {@code x, z}. Another spread of the Core's
+     * is asked without its own clearance, so two never ask each other round and round; when both keep clear of others,
+     * only one yields, so one of the two still stands: the less wide, for many small ones not to leave a great and
+     * rare one nowhere to stand, else the one of the greater salt, else the later in the world's list. As only one of
+     * the two asks, it keeps the larger clearance of both. Any other placement is asked as the game asks it.
      */
-    private boolean near(final ChunkGeneratorStructureState state, final StructurePlacement other, final int x,
+    private boolean near(final ChunkGeneratorStructureState state, final StructureSet set, final int wide, final int x,
                          final int z, final boolean otherFirst) {
-        final boolean yields = !(other instanceof SpreadPlacement spread) || spread.clearOf() == 0
-                || spread.salt() < salt() || spread.salt() == salt() && otherFirst;
-        if (!yields) {
-            return false;
+        final StructurePlacement other = set.placement();
+        final int otherWide = width(set);
+        int clear = this.clearOf;
+        if (other instanceof SpreadPlacement spread && spread.clearOf() > 0) {
+            final boolean yields = otherWide != wide ? otherWide > wide
+                    : spread.salt() < salt() || spread.salt() == salt() && otherFirst;
+            if (!yields) {
+                return false;
+            }
+            clear = Math.max(clear, spread.clearOf());
         }
-        for (int i = x - this.clearOf; i <= x + this.clearOf; i++) {
-            for (int j = z - this.clearOf; j <= z + this.clearOf; j++) {
+        if (otherWide > 0) {
+            clear = Math.max(clear, chunksBetween(wide + otherWide));
+        }
+        for (int i = x - clear; i <= x + clear; i++) {
+            for (int j = z - clear; j <= z + clear; j++) {
                 if (other instanceof SpreadPlacement spread) {
                     if (spread.spreadChunk(state, i, j)
                             && spread.applyAdditionalChunkRestrictions(i, j, state.getLevelSeed())) {

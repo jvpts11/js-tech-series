@@ -59,7 +59,6 @@ public final class StepReader {
     private final Map<Integer, List<Usage>> usages = new HashMap<>();
     private final Matrix4d upright;
     private final Matrix4d backward;
-    private boolean tessellated;
     private int faces;
     private int dropped;
 
@@ -95,12 +94,6 @@ public final class StepReader {
         this.tolerance = tolerance(millimetres);
         this.upright = new Matrix4d().rotateX(-Math.PI / 2);
         this.backward = new Matrix4d(this.upright).invert();
-        for (final Entity entity : file.all().values()) {
-            if (TESSELLATED.contains(entity.type())) {
-                this.tessellated = true;
-                break;
-            }
-        }
     }
 
     /**
@@ -402,10 +395,14 @@ public final class StepReader {
         if (this.bones.isEmpty()) {
             // A file of shapes alone, as some programs write: every solid a bone of its own, where it is.
             final Painted painted = new Painted();
+            // Nothing says which triangles are of which solid: a file that carries any is drawn by them alone.
+            final boolean byTriangles = this.file.all().values().stream().anyMatch(StepReader::isTessellated);
             int count = 0;
             for (final Entity entity : this.file.all().values()) {
                 if (isSolid(entity) && !partOfAnother(entity)) {
-                    shape(entity, painted, CadLook.STEEL);
+                    if (!byTriangles || isTessellated(entity)) {
+                        shape(entity, painted, CadLook.STEEL);
+                    }
                     count++;
                 }
             }
@@ -424,8 +421,10 @@ public final class StepReader {
         final List<Instance> mapped = new ArrayList<>();
         final Integer representation = this.productShapes.get(product);
         if (representation != null) {
-            for (final int each : space(representation)) {
-                representation(each, painted, mapped);
+            final Set<Integer> space = space(representation);
+            final boolean byTriangles = byTriangles(space);
+            for (final int each : space) {
+                representation(each, byTriangles, painted, mapped);
             }
         }
         final String bone = addBone(wanted, parent, place, painted.meshes());
@@ -438,8 +437,12 @@ public final class StepReader {
         }
     }
 
-    /* The shapes of one representation into {@code painted}, and the items it maps from others. */
-    private void representation(final int id, final Painted painted, final List<Instance> mapped) {
+    /*
+     * The shapes of one representation into {@code painted}, only those of triangles for a shape drawn
+     * {@code byTriangles}, and the items it maps from others.
+     */
+    private void representation(final int id, final boolean byTriangles, final Painted painted,
+                                final List<Instance> mapped) {
         final Entity representation = this.file.get(id).orElse(null);
         if (representation == null) {
             return;
@@ -461,7 +464,7 @@ public final class StepReader {
                     }
                     mapped.add(new Instance(source.id(), entity.string(0), place));
                 }
-            } else if (isSolid(entity)) {
+            } else if (isSolid(entity) && (!byTriangles || isTessellated(entity))) {
                 shape(entity, painted, colour == null ? CadLook.STEEL : colour);
             }
         }
@@ -473,8 +476,10 @@ public final class StepReader {
         }
         final Painted painted = new Painted();
         final List<Instance> inner = new ArrayList<>();
-        for (final int each : space(instance.representation())) {
-            representation(each, painted, inner);
+        final Set<Integer> space = space(instance.representation());
+        final boolean byTriangles = byTriangles(space);
+        for (final int each : space) {
+            representation(each, byTriangles, painted, inner);
         }
         final String bone = addBone(instance.name().isEmpty() ? parent + "_part" : instance.name(), parent,
                 instance.place(), painted.meshes());
@@ -518,6 +523,30 @@ public final class StepReader {
         return SOLIDS.contains(entity.type());
     }
 
+    private static boolean isTessellated(final Entity entity) {
+        return TESSELLATED.contains(entity.type());
+    }
+
+    /*
+     * Whether the shape the representations {@code space} hold carries its own triangles. It is drawn by them then, as
+     * its exact solids beside them would draw the same twice; the shapes of the file's other parts are as they are.
+     */
+    private boolean byTriangles(final Set<Integer> space) {
+        for (final int representation : space) {
+            final Entity entity = this.file.get(representation).orElse(null);
+            if (entity == null) {
+                continue;
+            }
+            for (final Object item : entity.list(1)) {
+                final Entity shape = this.file.at(item);
+                if (shape != null && isTessellated(shape)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /* Whether a shape is part of a bigger one (a shell of a solid, a face of a shell), so it is not drawn twice. */
     private boolean partOfAnother(final Entity entity) {
         return switch (entity.type()) {
@@ -533,11 +562,6 @@ public final class StepReader {
     private void shape(final Entity entity, final Painted painted, final int inherited) {
         final Integer own = this.colours.get(entity.id());
         final int colour = own == null ? inherited : own;
-        final boolean tessellatedOne = TESSELLATED.contains(entity.type());
-        if (this.tessellated && !tessellatedOne) {
-            // A file that carries its triangles is drawn by them; its exact solids would draw the same twice.
-            return;
-        }
         switch (entity.type()) {
             case "MANIFOLD_SOLID_BREP", "FACETED_BREP" -> shell(this.file.at(entity.arg(1)), painted, colour);
             case "BREP_WITH_VOIDS" -> {

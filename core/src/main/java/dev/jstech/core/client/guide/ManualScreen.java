@@ -97,6 +97,8 @@ public final class ManualScreen extends Screen {
     /* The manual and its style, read again from the resource packs each time the screen is laid out. */
     private GuideManual manual;
     private GuideStyle style;
+    /* Which copy of the manual it is, or empty for one read with no book of it at hand. */
+    private final String copy;
     private final String openAt;
     /* The screen it was opened from, which closing it goes back to; none for the game itself. */
     @Nullable
@@ -114,6 +116,8 @@ public final class ManualScreen extends Screen {
     private final Map<String, Integer> ways = new HashMap<>();
     /** The colours of each terminal a session names, read once when the manual's colours are. */
     private final Map<String, Map<String, Integer>> terminals = new HashMap<>();
+    /** How each block of recipes shown is named, worked out the first time it is drawn. */
+    private final Map<GuidePiece.Recipes, RecipeNames> recipeNames = new HashMap<>();
     /** What each tab leads to: a chapter, or a section in a book tabbed by section. */
     private final List<String> chapters = new ArrayList<>();
     /** The letters on each section's tab, in a book tabbed by section. */
@@ -194,7 +198,10 @@ public final class ManualScreen extends Screen {
     private static final int SPINE_WIDTH = 14;
     private static final int SLOT = 18;
     private static final int SLOT_GAP = 2;
+    /** The room of the name of what a recipe makes, how far it stands from its slot, and the shortest arrow. */
     private static final int NAME_ROOM = 52;
+    private static final int NAME_GAP = 2;
+    private static final int LEAST_ARROW = 22;
     private static final int ICON_SCALE_PERCENT = 75;
     private static final int LABEL_PAD = 10;
     private static final int LABEL_WIDTH = 136;
@@ -259,7 +266,7 @@ public final class ManualScreen extends Screen {
     /** The mouse's side buttons, back and forward, as the game numbers them. */
     private static final int MOUSE_BACK = GLFW.GLFW_MOUSE_BUTTON_4;
     private static final int MOUSE_FORWARD = GLFW.GLFW_MOUSE_BUTTON_5;
-    /* The way back of each manual, by its id, for as long as the game runs: the history is the book's own. */
+    /* The way back of each book, by its copy or its manual, for as long as the game runs: the history is its own. */
     private static final Map<String, GuideHistory> HISTORIES = new HashMap<>();
 
     public ManualScreen(final GuideManual manual, final GuideStyle style, final String openAt) {
@@ -269,27 +276,37 @@ public final class ManualScreen extends Screen {
     /** The manual opened from {@code parent}, a settings screen's link, which closing it goes back to. */
     public ManualScreen(final GuideManual manual, final GuideStyle style, final String openAt,
                         @Nullable final Screen parent) {
-        this(manual, style, openAt, parent, null, false);
+        this(manual, style, "", openAt, parent, null, false);
     }
 
-    private ManualScreen(final GuideManual manual, final GuideStyle style, final String openAt,
+    private ManualScreen(final GuideManual manual, final GuideStyle style, final String copy, final String openAt,
                          @Nullable final Screen parent, @Nullable final BlockPos lectern, final boolean sheet) {
         super(GameText.component(GuideTexts.CONTENTS));
         this.manual = manual;
         this.style = style;
+        this.copy = copy;
         this.openAt = openAt == null ? "" : openAt;
         this.parent = parent;
         this.lectern = lectern;
         this.sheet = sheet;
-        this.history = HISTORIES.computeIfAbsent(manual.id(), id -> new GuideHistory());
+        if (!copy.isEmpty()) {
+            ManualMarks.handOver(manual.id(), copy);
+        }
+        this.history = HISTORIES.computeIfAbsent(this.bookKey(), id -> new GuideHistory());
     }
 
     /**
-     * The manual read from the lectern at {@code pos}, where it was last put down: a strip under it says where the
-     * lectern is, with the buttons that take the manual off it and that close it.
+     * One copy of the manual, opened at an entry's page or, with none asked, where that copy was put down. Read from a
+     * lectern, a strip under it says where the lectern is, with the buttons that take the manual off it and that close
+     * it.
+     *
+     * @param copy    the copy's number, or empty for a manual read with no book of it at hand
+     * @param parent  the screen closing it goes back to, or null for the game
+     * @param lectern the lectern it is read from, or null when it is in the reader's hands
      */
-    public static ManualScreen onLectern(final GuideManual manual, final GuideStyle style, final BlockPos pos) {
-        return new ManualScreen(manual, style, "", null, pos, false);
+    static ManualScreen ofCopy(final GuideManual manual, final GuideStyle style, final String copy,
+                               final String openAt, @Nullable final Screen parent, @Nullable final BlockPos lectern) {
+        return new ManualScreen(manual, style, copy, openAt, parent, lectern, false);
     }
 
     /**
@@ -297,7 +314,7 @@ public final class ManualScreen extends Screen {
      * and leaves no mark of its reader.
      */
     static ManualScreen sheet(final GuideManual manual, final GuideStyle style) {
-        final ManualScreen laid = new ManualScreen(manual, style, "", null, null, true);
+        final ManualScreen laid = new ManualScreen(manual, style, "", "", null, null, true);
         laid.init(Minecraft.getInstance(), SHEET_ROOM_WIDTH, SHEET_ROOM_HEIGHT);
         return laid;
     }
@@ -365,7 +382,7 @@ public final class ManualScreen extends Screen {
                     new ClientGuideText(this.font, this.style, this.recipes));
         }
         if (this.marks == null) {
-            this.marks = new ManualMarksView(this.manual.id(), this.font, this.style,
+            this.marks = new ManualMarksView(this.bookKey(), this.font, this.style,
                     new ClientGuideText(this.font, this.style, this.recipes));
         }
         this.contents = contents;
@@ -400,7 +417,7 @@ public final class ManualScreen extends Screen {
         } else if (asked.isPresent()) {
             this.goToPage(asked.getAsInt());
         } else {
-            ManualPlaces.of(this.manual.id()).filter(place -> !place.cover())
+            ManualPlaces.of(this.copy).filter(place -> !place.cover())
                     .ifPresent(place -> this.book.pageOf(place.target())
                             .ifPresent(page -> this.goToPage(page + place.pagesIn())));
         }
@@ -788,10 +805,12 @@ public final class ManualScreen extends Screen {
         return false;
     }
 
-    /* The page the manual is closed at is where it opens next time from its item, the game closed in between. */
+    /* The page a copy is closed at is where that copy opens next time, the game closed in between. */
     @Override
     public void removed() {
-        ManualPlaces.leave(this.manual.id(), this.place());
+        if (!this.copy.isEmpty()) {
+            ManualPlaces.leave(this.copy, this.place());
+        }
         if (this.marks != null) {
             this.marks.keep();
         }
@@ -1267,9 +1286,14 @@ public final class ManualScreen extends Screen {
                 : chapter.equals(current);
     }
 
+    /* What the reader's marks in this book are kept by: the copy's number, or the manual's id with no book at hand. */
+    private String bookKey() {
+        return this.copy.isEmpty() ? this.manual.id() : this.copy;
+    }
+
     /** The spread a ribbon keeps: the one the book was put down at last time, or none. */
     private int keptSpread() {
-        final Optional<ManualPlaces.Place> place = ManualPlaces.of(this.manual.id()).filter(found -> !found.cover());
+        final Optional<ManualPlaces.Place> place = ManualPlaces.of(this.copy).filter(found -> !found.cover());
         if (place.isEmpty()) {
             return UNSET;
         }
@@ -1288,6 +1312,7 @@ public final class ManualScreen extends Screen {
     private void resolveColours() {
         this.colours.clear();
         this.terminals.clear();
+        this.recipeNames.clear();
         // The binder's colours are the ground every role falls back on, read once here and not on each frame.
         this.colours.putAll(PaletteRoles.read(GuidePalettes.BINDER.get()));
         if (!this.style.palette().isEmpty()) {
@@ -2088,13 +2113,15 @@ public final class ManualScreen extends Screen {
             Draw.blended(() -> g.blit(image, x, y, picture.width(), picture.height(), 0.0F,
                     (float) frame * picture.height(), picture.width(), picture.height(), picture.width(),
                     picture.height() * picture.frames()));
-            return;
+        } else {
+            final IGuideBlockRenderer renderer = rendererOf(picture.drawing());
+            if (renderer != null) {
+                renderer.draw(g, this.font, x, y, picture.width(), picture.height(), this.dataOf(picture.data()),
+                        mx + this.left, my + this.top);
+            }
         }
-        final IGuideBlockRenderer renderer = rendererOf(picture.drawing());
-        if (renderer != null) {
-            renderer.draw(g, this.font, x, y, picture.width(), picture.height(), this.dataOf(picture.data()),
-                    mx + this.left, my + this.top);
-        }
+        // The edge a scene's frame has, so a picture pale at its sides still ends where it ends.
+        Draw.outline(g, x, y, picture.width(), picture.height(), this.colour(GuideStyle.RULE));
     }
 
     /**
@@ -2500,7 +2527,7 @@ public final class ManualScreen extends Screen {
     private void drawRecipes(final GuiGraphics g, final int x, final int y, final GuidePiece.Recipes rows,
                              final String chapter, final int mx, final int my) {
         final List<GuideRecipes.Line> lines = this.recipes.lines(rows.type(), rows.output());
-        final TextSize nameSize = TextSize.SMALL;
+        final RecipeNames names = this.namesOf(rows, lines);
         final int row = GuideLayout.recipeRow(this.style);
         for (int i = 0; i < rows.count() && rows.first() + i < lines.size(); i++) {
             final GuideRecipes.Line line = lines.get(rows.first() + i);
@@ -2526,9 +2553,7 @@ public final class ManualScreen extends Screen {
                         this.colour(GuideStyle.FAINT, chapter));
                 continue;
             }
-            // One output is named beside its slot, as long as the arrow keeps room enough to read.
-            final boolean named = view.outputs().size() == 1 && rows.width() - slotX + x > 2 * NAME_ROOM;
-            final int nameRoom = named ? NAME_ROOM : 0;
+            final int nameRoom = names.room();
             final int outputsWidth = view.outputs().size() * (SLOT + SLOT_GAP);
             final int arrowStart = slotX + 2;
             final int arrowEnd = x + rows.width() - nameRoom - outputsWidth - 4;
@@ -2558,12 +2583,62 @@ public final class ManualScreen extends Screen {
                 this.drawSlot(g, outX, rowY, output, chapter, mx, my);
                 outX += SLOT + SLOT_GAP;
             }
-            if (named) {
-                final String name = this.fit(view.outputs().getFirst().getHoverName().getString(), nameRoom - 2,
-                        nameSize);
-                GuideFonts.draw(g, this.font, name, nameSize, this.style, outX + 2, rowY + (SLOT - 6) / 2, ink);
+            if (nameRoom > 0) {
+                final List<String> name = names.lines().get(rows.first() + i);
+                final int pitch = TextSize.SMALL.lineHeight();
+                for (int part = 0; part < name.size(); part++) {
+                    GuideFonts.draw(g, this.font, name.get(part), TextSize.SMALL, this.style, outX + NAME_GAP,
+                            rowY + (SLOT - name.size() * pitch) / 2 + 1 + part * pitch, ink);
+                }
             }
         }
+    }
+
+    /*
+     * How the rows of recipes are named beside what they make: all of them or none. A name wraps between its words, on
+     * as many lines as a row is tall for, and no word is cut: where one needs more room than the arrow and what stands
+     * over and under it leave, the slot alone says what is made, by its tooltip.
+     */
+    private RecipeNames namesOf(final GuidePiece.Recipes rows, final List<GuideRecipes.Line> lines) {
+        final RecipeNames known = this.recipeNames.get(rows);
+        if (known != null) {
+            return known;
+        }
+        final List<GuideRecipes.Line> made = lines.stream().filter(GuideRecipes.Line::last).toList();
+        int room = made.isEmpty() || made.stream().anyMatch(line -> line.view().outputs().size() != 1) ? 0
+                : rows.width();
+        int word = 0;
+        for (final GuideRecipes.Line line : room == 0 ? List.<GuideRecipes.Line>of() : made) {
+            final int arrow = Math.max(LEAST_ARROW, 4 + Math.max(this.smallWidth(line.view().time().getString()),
+                    this.smallWidth(line.view().energy().getString())));
+            room = Math.min(room, rows.width() - (line.inputs().size() + 1) * (SLOT + SLOT_GAP) - arrow - 6);
+            for (final String part : nameOf(line).split(" ")) {
+                word = Math.max(word, this.smallWidth(part));
+            }
+        }
+        final int most = GuideLayout.recipeRow(this.style) / TextSize.SMALL.lineHeight();
+        RecipeNames names = RecipeNames.NONE;
+        if (word + NAME_GAP <= room) {
+            // The room they had before is enough for most, and leaves the arrows as long; the longest take all of it.
+            for (final int tried : new int[] {Math.min(room, Math.max(NAME_ROOM, word + NAME_GAP)), room}) {
+                final List<List<String>> wrapped = lines.stream().map(line -> line.last()
+                        ? GuideLayout.wrap(nameOf(line), tried - NAME_GAP, TextSize.SMALL,
+                        new ClientGuideText(this.font, this.style, this.recipes)) : List.<String>of()).toList();
+                if (names == RecipeNames.NONE && wrapped.stream().allMatch(name -> name.size() <= most)) {
+                    names = new RecipeNames(tried, wrapped);
+                }
+            }
+        }
+        this.recipeNames.put(rows, names);
+        return names;
+    }
+
+    private static String nameOf(final GuideRecipes.Line line) {
+        return line.view().outputs().getFirst().getHoverName().getString();
+    }
+
+    private int smallWidth(final String words) {
+        return GuideFonts.width(this.font, words, TextSize.SMALL, this.style);
     }
 
     private void drawSlot(final GuiGraphics g, final int x, final int y, final ItemStack stack, final String chapter,
@@ -2976,6 +3051,12 @@ public final class ManualScreen extends Screen {
     private record PlacedScene(GuidePiece.Scene scene, int x, int y) {
     }
 
+    /** The room a block of recipes gives the name of what each makes, 0 for none, and each row's name in lines. */
+    private record RecipeNames(int room, List<List<String>> lines) {
+
+        private static final RecipeNames NONE = new RecipeNames(0, List.of());
+    }
+
     /* What the reader's marks are told of the book as it is shown now. */
     private final class MarksHost implements ManualMarksView.Host {
 
@@ -3006,7 +3087,7 @@ public final class ManualScreen extends Screen {
         public List<ManualMarksView.Row> rows() {
             final ManualScreen screen = ManualScreen.this;
             final List<ManualMarksView.Row> rows = new ArrayList<>();
-            for (final ManualMarks.Bookmark bookmark : ManualMarks.bookmarks(screen.manual.id())) {
+            for (final ManualMarks.Bookmark bookmark : ManualMarks.bookmarks(screen.bookKey())) {
                 final OptionalInt page = screen.pageAt(bookmark.place());
                 if (page.isPresent()) {
                     final String title = GuideLibrary.loaded().titleKeyOf(bookmark.place().target())

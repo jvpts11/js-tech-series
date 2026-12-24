@@ -21,6 +21,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -49,6 +50,11 @@ public final class StudioClient {
         KeyActionsClient.onPress(CoreKeys.OPEN_STUDIO, () -> {
             if (DeveloperMode.on()) {
                 open();
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, event -> {
+            if (event.getLevel().isClientSide()) {
+                StructuresPage.forget();
             }
         });
         StudioHeatMap.listen();

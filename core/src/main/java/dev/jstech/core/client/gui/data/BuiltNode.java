@@ -24,7 +24,8 @@ import org.jetbrains.annotations.Nullable;
  * @param id        the name the file gave it, or none
  * @param box       its box in the layout
  * @param component what it draws, in its box; none for a box that only lays others out
- * @param placed    what it does once placed, given its box in the screen's space (a slot moves the menu's slot there)
+ * @param placed    what it does once placed, given its box in the screen's space (a slot moves the menu's slot there);
+ *                  one hidden is given a box far off the window, so what it moves goes with it
  * @param visible   whether it is shown
  * @param enabled   whether it can be used
  * @param tooltip   the translation key of what the pointer resting on it shows

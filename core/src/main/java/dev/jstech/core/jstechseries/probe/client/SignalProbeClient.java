@@ -23,8 +23,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * The signal probe on the player's game: holding it up on its display, and its reading beside the crosshair while it
@@ -48,6 +50,7 @@ public final class SignalProbeClient {
         SignalProbe.useOpener(hand -> Minecraft.getInstance().setScreen(new SignalProbeScreen(hand)));
         modBus.addListener(RegisterGuiLayersEvent.class, event -> event.registerAbove(VanillaGuiLayers.CROSSHAIR,
                 LAYER, SignalProbeClient::renderHud));
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> SignalView.forget());
     }
 
     /** The probe the player holds, in the main hand first, or nothing. */
@@ -78,7 +81,7 @@ public final class SignalProbeClient {
         final String first = reading.linked() ? GameText.resolve(SignalProbe.HUD_WIRE.with(Text.literal(
                 String.valueOf(reading.strength())))) : GameText.resolve(SignalProbe.TITLE);
         final String second = GameText.resolve(SignalProbe.HUD_HEARD.with(Text.literal(String.valueOf(
-                reading.heard().size()))));
+                reading.heardHere()))));
         final int x = g.guiWidth() / 2 + FROM_CROSSHAIR;
         final int y = g.guiHeight() / 2 + FROM_CROSSHAIR / 2;
         final int width = Math.max(minecraft.font.width(first), (int) Math.ceil(minecraft.font.width(second)

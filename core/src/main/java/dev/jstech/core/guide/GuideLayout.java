@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.IntConsumer;
 
 /**
  * Lays a manual out on pages: the contents and the "About this manual" page first, then each chapter with its opening
@@ -184,7 +185,7 @@ public final class GuideLayout {
     /** What a link to a manual's glossary names. */
     public static final String GLOSSARY = "glossary";
     /** The strip along the foot of a scene's frame, holding what the pointer does to it and its buttons. */
-    public static final int SCENE_STRIP = 11;
+    public static final int SCENE_STRIP = 13;
     /** How tall the switch over a figure drawn more than one way is. */
     public static final int SWITCH_ROW = 11;
     /** A line of a scene's legend: how tall it is, and how far its words are set in past its balloon. */
@@ -197,7 +198,13 @@ public final class GuideLayout {
     private static final String BREAKS_AFTER = "/\\.(<,=:_-@|";
     private static final int PARAGRAPH_GAP = 4;
     private static final int BLOCK_GAP = 6;
-    private static final int CAPTION_GAP = 3;
+    private static final int CAPTION_GAP = 4;
+    /** The room a figure or a table keeps over it besides, so it stands apart from the words before it. */
+    private static final int FLOAT_GAP = 3;
+    /** The fewest lines of a paragraph left at the foot of a column, and the fewest that go on in the next. */
+    private static final int LEAST_LINES = 2;
+    /** The shortest a scene's picture is drawn, which the legend under it may shorten it to and no more. */
+    private static final int SCENE_LEAST = 60;
     private static final int LABEL_GAP = 4;
     private static final int STEP_INDENT = 12;
     private static final int SMALL_STEP_INDENT = 9;
@@ -265,8 +272,6 @@ public final class GuideLayout {
      */
     private static final String FOLIO_PAGES = "-000";
     private static final int LEADER_DOTS = 6;
-    /** The fewest lines of what a glossary's word means at the foot of one page and at the top of the next. */
-    private static final int LEAST_LINES = 2;
 
     private GuideLayout(final GuideManual manual, final GuideStyle style, final IGuideText text) {
         this.manual = manual;
@@ -412,9 +417,10 @@ public final class GuideLayout {
         this.commandEntries = GuideCommandPage.entries(contents, this.text);
         final List<Leader> contentsLines = this.drawings ? List.of() : this.contentsLines(contents);
         final int contentsPages = this.drawings ? 0 : this.contentsPages(contentsLines);
+        final List<List<GuidePiece>> about = this.drawings ? List.of() : this.aboutPages();
         // Two pages side by side start a chapter on a left page; an even front matter keeps that count simple.
-        final boolean pad = this.style.spread() && !this.drawings && (contentsPages + 1) % 2 == 1;
-        this.front = contentsPages + 1 + (pad ? 1 : 0);
+        final boolean pad = this.style.spread() && !this.drawings && (contentsPages + about.size()) % 2 == 1;
+        this.front = contentsPages + about.size() + (pad ? 1 : 0);
         for (final GuideContents.Chapter chapter : contents.chapters()) {
             this.chapter(chapter);
         }
@@ -429,7 +435,10 @@ public final class GuideLayout {
         this.fillLeaders(bodyFolios);
         if (!this.drawings) {
             this.layContents(pages, contentsLines, bodyFolios);
-            this.layAbout(pages, contentsPages + 1);
+            for (final List<GuidePiece> page : about) {
+                pages.add(new GuideBook.Page(roman(pages.size() + 1), this.text.text(GuideTexts.ABOUT.key()), "",
+                        page));
+            }
             if (pad) {
                 pages.add(new GuideBook.Page(roman(pages.size() + 1), "", "", this.blankPieces()));
             }
@@ -656,10 +665,14 @@ public final class GuideLayout {
                 at = end;
                 continue;
             }
-            if (!this.waiting.isEmpty() && kindOf(block) != Kind.FLOWS) {
-                this.layWaiting();
+            if (!this.waiting.isEmpty() && this.partsRoundWhatWaits(at)) {
+                continue;
             }
-            if (this.waiting.isEmpty() && this.mayWait(at) && this.wouldMoveOn(block, entry)) {
+            // The first that waits, and what fits under it, opens the next column; the text fills the room of the rest.
+            while (!this.waiting.isEmpty() && !this.fillsTheRoom(at)) {
+                this.layWaiting(false);
+            }
+            if (this.waiting.isEmpty() && this.mayWait(at) && this.tried(List.of(block), entry).moves()) {
                 // It waits for the top of the next column with the figures and tables right after it, and the running
                 // text after them fills the room it would leave here empty.
                 final int end = this.runEnd(at);
@@ -667,9 +680,123 @@ public final class GuideLayout {
                 at = end;
                 continue;
             }
-            this.block(block, entry);
+            this.apart(block, entry);
         }
         this.layWaiting();
+    }
+
+    /* Near a third of the column: what a page leaves empty at its foot and no reader would call finished. */
+    private int muchOfAColumn() {
+        return (this.bottom() - this.top) * 3 / 10;
+    }
+
+    private boolean leavesMuch() {
+        return this.bottom() - this.y >= this.muchOfAColumn();
+    }
+
+    /*
+     * Whether the running text at {@code at} fits whole in the room left while a figure or a table waits: text cut
+     * there would go on under the figure, on the far side of it from its own beginning. A heading is judged with what
+     * it heads, or with the first sentence or step of it where much of the column would stand empty, and one that
+     * heads a figure or a table goes with it, after what waits.
+     */
+    private boolean fillsTheRoom(final int at) {
+        int end = at;
+        while (end + 1 < this.entryBlocks.size() && this.entryBlocks.get(end) instanceof GuideBlock.Heading) {
+            end++;
+        }
+        final List<GuideBlock> blocks = this.entryBlocks.subList(at, end + 1);
+        if (!blocks.stream().allMatch(block -> kindOf(block) == Kind.FLOWS)) {
+            return false;
+        }
+        if (this.tried(blocks, this.layingEntry).endsAt() - PARAGRAPH_GAP <= this.bottom()) {
+            return true;
+        }
+        if (end == at || !this.leavesMuch()) {
+            return false;
+        }
+        final int under = this.bottom() - this.tried(blocks.subList(0, end - at), this.layingEntry).endsAt();
+        return switch (blocks.getLast()) {
+            case GuideBlock.Paragraph paragraph -> this.sentencesIn(this.said(paragraph.key()), under) > 0;
+            case GuideBlock.Steps steps -> this.stepsIn(steps, under) > 0;
+            default -> false;
+        };
+    }
+
+    /*
+     * Lays the paragraph or the steps at {@code at} in two while a figure or a table waits: the sentences or the steps
+     * that fit in the room left, then what waits, then the rest, so nobody meets a figure in the middle of a sentence.
+     * Only where much of the column would stand empty for it. Says whether it laid them.
+     */
+    private boolean partsRoundWhatWaits(final int at) {
+        final GuideBlock block = this.entryBlocks.get(at);
+        if (!this.leavesMuch() || this.fillsTheRoom(at)) {
+            return false;
+        }
+        if (block instanceof GuideBlock.Steps steps) {
+            final int cut = this.stepsIn(steps, this.bottom() - this.y);
+            if (cut == 0) {
+                return false;
+            }
+            this.steps(steps, 0, cut);
+            this.layWaiting(false);
+            this.steps(steps, cut, steps.keys().size());
+            return true;
+        }
+        if (!(block instanceof GuideBlock.Paragraph paragraph)) {
+            return false;
+        }
+        final String said = this.said(paragraph.key());
+        final int cut = this.sentencesIn(said, this.bottom() - this.y);
+        if (cut == 0) {
+            return false;
+        }
+        this.prose(said.substring(0, cut).strip());
+        this.layWaiting(false);
+        this.prose(said.substring(cut).strip());
+        return true;
+    }
+
+    /* Where the last of the first sentences of {@code said} that fit in a room that tall ends, or 0 for none. */
+    private int sentencesIn(final String said, final int room) {
+        final TextSize size = this.sized(TextSize.BODY);
+        final Set<String> termsBefore = Set.copyOf(this.usedTerms);
+        int fits = 0;
+        for (int end = sentenceEnd(said, 0); end > 0; end = sentenceEnd(said, end)) {
+            final int tall = this.richWrap(said.substring(0, end), this.width, size).size() * size.lineHeight();
+            this.usedTerms.clear();
+            this.usedTerms.addAll(termsBefore);
+            if (tall > room) {
+                break;
+            }
+            fits = end;
+        }
+        return fits;
+    }
+
+    /* Where the first sentence that ends after {@code from} with another after it ends, or 0 when none does. */
+    private static int sentenceEnd(final String said, final int from) {
+        int inside = 0;
+        boolean quoted = false;
+        for (int i = 0; i + 2 < said.length(); i++) {
+            final char at = said.charAt(i);
+            quoted ^= at == '"';
+            inside = Math.max(0, inside + (at == '(' || at == '[' ? 1 : at == ')' || at == ']' ? -1 : 0));
+            if (i >= from && inside == 0 && !quoted && (at == '.' || at == '!' || at == '?')
+                    && said.charAt(i + 1) == ' ' && Character.isUpperCase(said.charAt(i + 2))) {
+                return i + 1;
+            }
+        }
+        return 0;
+    }
+
+    /* Lays a block, a figure or a table a little apart from the words before it; a drawing has its own places. */
+    private void apart(final GuideBlock block, final GuideEntry entry) {
+        // Under its own heading it stands as close as what it heads does.
+        if (kindOf(block) == Kind.FLOATS && !this.drawings && this.y > this.top && this.headingFrom < 0) {
+            this.y += FLOAT_GAP;
+        }
+        this.block(block, entry);
     }
 
     /*
@@ -699,10 +826,10 @@ public final class GuideLayout {
     }
 
     /*
-     * Whether a block would move on to the next column whole, learnt by trying it: laid where the cursor stands with
-     * nothing moving on, then taken away again, every count it moved put back.
+     * What laying blocks where the cursor stands comes to, learnt by trying them: laid with nothing moving on, then
+     * taken away again, every count they moved put back.
      */
-    private boolean wouldMoveOn(final GuideBlock block, final GuideEntry entry) {
+    private Tried tried(final List<GuideBlock> blocks, final GuideEntry entry) {
         final List<GuidePiece> page = this.pieces;
         final int startY = this.y;
         final int figuresBefore = this.figures;
@@ -713,13 +840,18 @@ public final class GuideLayout {
         final int cutBefore = this.cut.size();
         final int headingAt = this.headingFrom;
         final int headingTall = this.headingHeight;
+        final int wordsBefore = this.indexLines.size();
         final Set<String> termsBefore = Set.copyOf(this.usedTerms);
         this.triedFrom = page.size();
         this.triedRoom = false;
         this.wouldMove = false;
         this.trying = true;
+        int endsAt = startY;
         try {
-            this.block(block, entry);
+            for (final GuideBlock block : blocks) {
+                this.apart(block, entry);
+            }
+            endsAt = this.y;
         } finally {
             this.trying = false;
             page.subList(this.triedFrom, page.size()).clear();
@@ -730,12 +862,13 @@ public final class GuideLayout {
             this.entryScenes = scenesBefore;
             this.modeGroups = groupsBefore;
             this.cut.subList(cutBefore, this.cut.size()).clear();
+            this.indexLines.subList(wordsBefore, this.indexLines.size()).clear();
             this.headingFrom = headingAt;
             this.headingHeight = headingTall;
             this.usedTerms.clear();
             this.usedTerms.addAll(termsBefore);
         }
-        return this.wouldMove;
+        return new Tried(this.wouldMove, endsAt);
     }
 
     /** Lays everything that waited, in its order, where the text has reached: nothing after it can fill a room. */
@@ -757,11 +890,11 @@ public final class GuideLayout {
             boolean first = true;
             while (!this.waiting.isEmpty()) {
                 final GuideBlock block = this.waiting.getFirst();
-                if (!first && !all && this.wouldMoveOn(block, this.layingEntry)) {
+                if (!first && !all && this.tried(List.of(block), this.layingEntry).moves()) {
                     break;
                 }
                 this.waiting.removeFirst();
-                this.block(block, this.layingEntry);
+                this.apart(block, this.layingEntry);
                 first = false;
             }
         } finally {
@@ -1061,14 +1194,18 @@ public final class GuideLayout {
         final int lead = (captioned ? this.captionHeight(label, caption) + CAPTION_GAP : 0) + table.headHeight();
         final int whole = lead + table.height();
         final int fitsHere = whole(table, 0, this.bottom() - this.y - lead);
-        // Three rows of it fit here and three go on: the table parts at the foot rather than leave the room empty.
-        final boolean partsHere = fitsHere >= MIN_PART_ROWS && table.rows() - fitsHere >= MIN_PART_ROWS;
+        /*
+         * Three rows of it fit here and three go on: the table parts at the foot rather than leave the room empty. Two
+         * on either side are enough when what it would leave empty is a third of the column or more.
+         */
+        final int least = this.leavesMuch() ? LEAST_LINES : MIN_PART_ROWS;
+        final boolean partsHere = fitsHere >= least && fitsHere < table.rows() && table.rows() >= 2 * least
+                || fitsHere > 0 && this.underLoneHeading();
         if (whole <= this.bottom() - this.top) {
             if (!partsHere) {
                 this.ensure(whole);
             }
-        } else if (this.y > this.top
-                && whole(table, 0, this.bottom() - this.y - lead) < Math.min(MIN_PART_ROWS, table.rows())) {
+        } else if (this.y > this.top && !partsHere && fitsHere < Math.min(MIN_PART_ROWS, table.rows())) {
             // A table that must part starts on the next page rather than leave a row or two at this one's foot.
             this.nextColumn();
         }
@@ -1081,7 +1218,7 @@ public final class GuideLayout {
         int row = 0;
         int line = 0;
         while (row < table.rows()) {
-            final int[] end = partEnd(table, row, line, this.bottom() - this.y);
+            final int[] end = partEnd(table, row, line, this.bottom() - this.y, this.muchOfAColumn(), least);
             while (row < end[0] || (row == end[0] && line < end[1])) {
                 final int to = row < end[0] ? table.lines(row) : end[1];
                 this.placeAll(table.slice(this.x(), this.y, row, line, to));
@@ -1107,6 +1244,15 @@ public final class GuideLayout {
     }
 
     /**
+     * Whether nothing but a heading stands over this place in the column: what it heads parts here rather than move on
+     * whole and leave the heading a page of its own.
+     */
+    private boolean underLoneHeading() {
+        return !this.measuring && this.headingFrom >= 0 && this.headingFrom < this.pieces.size()
+                && this.y - this.headingHeight <= this.top;
+    }
+
+    /**
      * A listing of code ({@link GuideListing}), framed under its strip, its rows numbered and coloured. One that fits
      * on a page moves on whole; a longer one runs on, its strip said again with "(continued)", keeping at least three
      * rows on either side of where it parts.
@@ -1119,8 +1265,14 @@ public final class GuideLayout {
                 this.text.highlight(block.language(), block.lines()), columns);
         final int frame = LISTING_HEAD + 2 * CODE_PAD;
         final int whole = frame + rows.size() * CODE_PITCH;
+        // Moved on whole it may leave half the column empty: then it parts too, three rows at least on either side.
+        final int fitsHere = (this.bottom() - this.y - frame) / CODE_PITCH;
+        final boolean partsHere = fitsHere >= MIN_PART_ROWS && (this.underLoneHeading()
+                || rows.size() - fitsHere >= MIN_PART_ROWS && this.bottom() - this.y >= (this.bottom() - this.top) / 2);
         if (whole <= this.bottom() - this.top) {
-            this.ensure(whole);
+            if (!partsHere) {
+                this.ensure(whole);
+            }
         } else if (this.y > this.top
                 && (this.bottom() - this.y - frame) / CODE_PITCH < Math.min(MIN_PART_ROWS, rows.size())) {
             this.nextColumn();
@@ -1233,10 +1385,12 @@ public final class GuideLayout {
     /**
      * Where the part of a table starting at line {@code line} of row {@code row} ends, in {@code room}: the row, and
      * the line of it, it stops before. A row whose rest does not fit even alone is cut after the lines that do, one at
-     * least; a part that would leave fewer than three rows for the next ends earlier, so three go on, when it keeps
-     * three of its own.
+     * least, and so is one that would leave {@code empty} of the room or more with nothing on it, two of its lines at
+     * least on either side, a stacked one between two of its cells; a part that would leave fewer than {@code least}
+     * rows for the next ends earlier, so as many go on, when it keeps as many of its own.
      */
-    private static int[] partEnd(final GuideTable table, final int row, final int line, final int room) {
+    private static int[] partEnd(final GuideTable table, final int row, final int line, final int room,
+                                 final int empty, final int least) {
         int end = row;
         int used = 0;
         int from = line;
@@ -1246,11 +1400,22 @@ public final class GuideLayout {
             from = 0;
         }
         if (end == row) {
-            return new int[] {row, line + Math.max(1, table.fitting(row, line, room))};
+            // What goes on is two lines at least, unless a page has no room for two of them.
+            final int most = Math.max(line + 1, table.lines(row) - LEAST_LINES);
+            final int here = Math.min(most, line + Math.max(1, table.fitting(row, line, room)));
+            final int between = table.partsAt(row, here);
+            return new int[] {row, between > line ? between : here};
+        }
+        if (end < table.rows() && room - used >= empty) {
+            final int here = table.partsAt(end, Math.min(table.fitting(end, 0, room - used),
+                    table.lines(end) - LEAST_LINES));
+            if (here >= LEAST_LINES) {
+                return new int[] {end, here};
+            }
         }
         final int left = table.rows() - end;
-        if (left > 0 && left < MIN_PART_ROWS && table.rows() - MIN_PART_ROWS - row >= MIN_PART_ROWS) {
-            end = table.rows() - MIN_PART_ROWS;
+        if (left > 0 && left < least && table.rows() - least - row >= least) {
+            end = table.rows() - least;
         }
         return new int[] {end, 0};
     }
@@ -1288,21 +1453,48 @@ public final class GuideLayout {
     }
 
     private void steps(final GuideBlock.Steps steps) {
+        this.steps(steps, 0, steps.keys().size());
+    }
+
+    /** The steps from the one at {@code from} to the one before {@code to}, numbered as they are among all of them. */
+    private void steps(final GuideBlock.Steps steps, final int from, final int to) {
         final TextSize body = this.sized(TextSize.BODY);
-        final TextSize bold = this.sized(TextSize.BOLD);
-        // Every step's words start where the widest number ends, so steps 9 and 10 line up.
-        final int least = this.style.decor().smallText() ? SMALL_STEP_INDENT : STEP_INDENT;
-        final int indent = Math.max(least, this.text.width(this.stepNumber(steps.keys().size()), bold) + 4);
-        int number = 0;
-        for (final String key : steps.keys()) {
-            number++;
-            final List<List<Run>> lines = this.richWrap(this.said(key), this.width - indent, body);
-            this.ensure(body.lineHeight());
-            this.place(new GuidePiece.Text(this.x(), this.y, this.stepNumber(number), bold, GuideStyle.NUMBER, ""));
+        final int indent = this.stepIndent(steps);
+        for (int at = from; at < to; at++) {
+            final List<List<Run>> lines = this.richWrap(this.said(steps.keys().get(at)), this.width - indent, body);
+            // The number stands where the step's first line will, wherever that is.
+            this.fitting(lines.size(), body.lineHeight());
+            this.place(new GuidePiece.Text(this.x(), this.y, this.stepNumber(at + 1), this.sized(TextSize.BOLD),
+                    GuideStyle.NUMBER, ""));
             this.placeRich(lines, indent, body, GuideStyle.INK);
             this.y += 2;
         }
         this.y += PARAGRAPH_GAP;
+    }
+
+    /* Every step's words start where the widest number ends, so steps 9 and 10 line up. */
+    private int stepIndent(final GuideBlock.Steps steps) {
+        final int least = this.style.decor().smallText() ? SMALL_STEP_INDENT : STEP_INDENT;
+        return Math.max(least, this.text.width(this.stepNumber(steps.keys().size()), this.sized(TextSize.BOLD)) + 4);
+    }
+
+    /* How many of the first of those steps fit whole in a room that tall. */
+    private int stepsIn(final GuideBlock.Steps steps, final int room) {
+        final TextSize body = this.sized(TextSize.BODY);
+        final Set<String> termsBefore = Set.copyOf(this.usedTerms);
+        int left = room;
+        int fits = 0;
+        for (final String key : steps.keys()) {
+            left -= this.richWrap(this.said(key), this.width - this.stepIndent(steps), body).size()
+                    * body.lineHeight() + 2;
+            if (left < 0) {
+                break;
+            }
+            fits++;
+        }
+        this.usedTerms.clear();
+        this.usedTerms.addAll(termsBefore);
+        return fits;
     }
 
     private String stepNumber(final int number) {
@@ -1451,55 +1643,55 @@ public final class GuideLayout {
         final TextSize body = this.sized(TextSize.BODY);
         final boolean small = this.style.decor().smallText();
         final int indent = small ? SMALL_FIX_INDENT : FIX_INDENT;
+        final TextSize bold = this.sized(TextSize.BOLD);
         for (final GuideBlock.Problem problem : problems.problems()) {
-            this.ensure(2 * body.lineHeight());
-            this.lines(this.plainOf(this.text.text(problem.problemKey())), 0, this.width, this.sized(TextSize.BOLD),
-                    GuideStyle.INK, "");
-            this.richLines(this.said(problem.fixKey()), indent, this.width - indent, body, GuideStyle.INK);
+            final List<String> wrong = wrap(this.plainOf(this.text.text(problem.problemKey())), this.width, bold,
+                    this.text);
+            final List<List<Run>> fix = this.richWrap(this.said(problem.fixKey()), this.width - indent, body);
+            this.keepOver(wrong.size() * bold.lineHeight(), fix.size(), body.lineHeight());
+            this.placeLines(wrong, 0, bold, GuideStyle.INK, "");
+            this.placeRich(fix, indent, body, GuideStyle.INK);
             this.y += small ? 3 : PARAGRAPH_GAP;
         }
     }
 
+    /* Room for a line of {@code over} that tells what follows, and for enough of the lines it tells of under it. */
+    private void keepOver(final int over, final int lines, final int pitch) {
+        // Three lines cannot part with two of them on either side, so they stay together.
+        this.ensure(over + (lines <= LEAST_LINES + 1 ? lines : LEAST_LINES) * pitch);
+    }
+
     private void define(final GuideBlock.Define define, final GuideEntry entry) {
         final TextSize body = this.sized(TextSize.BODY);
-        final String term = this.text.text(define.termKey());
-        this.ensure(2 * body.lineHeight());
-        this.indexLines.add(new PendingLine(term, entry.id(), "", true, this.body.size()));
-        this.lines(term, 0, this.width, this.sized(TextSize.BOLD), GuideStyle.HEADING, "");
-        this.richLines(this.said(define.definitionKey()), FIX_INDENT, this.width - FIX_INDENT, body,
-                GuideStyle.INK);
+        final TextSize bold = this.sized(TextSize.BOLD);
+        final List<String> term = wrap(this.text.text(define.termKey()), this.width, bold, this.text);
+        final List<List<Run>> meaning = this.richWrap(this.said(define.definitionKey()), this.width - FIX_INDENT, body);
+        this.keepOver(term.size() * bold.lineHeight(), meaning.size(), body.lineHeight());
+        this.indexLines.add(new PendingLine(this.text.text(define.termKey()), entry.id(), "", true,
+                this.body.size()));
+        this.placeLines(term, 0, bold, GuideStyle.HEADING, "");
+        this.placeRich(meaning, FIX_INDENT, body, GuideStyle.INK);
         this.y += PARAGRAPH_GAP;
     }
 
+    /* "See 1.2.3, 4.5.6 and 7.8.9", each leading to its page, wrapped as any sentence with links is. */
     private void seeAlso(final GuideBlock.SeeAlso see) {
-        final TextSize body = this.sized(TextSize.BODY);
-        this.ensure(body.lineHeight());
-        int at = this.x();
-        final String lead = this.text.text(GuideTexts.SEE.key()) + " ";
-        this.place(new GuidePiece.Text(at, this.y, lead, body, GuideStyle.INK, ""));
-        at += this.text.width(lead, body);
+        final List<Run> runs = new ArrayList<>();
+        runs.add(new Run(this.text.text(GuideTexts.SEE.key()) + " ", ""));
         for (int i = 0; i < see.entries().size(); i++) {
             final String target = see.entries().get(i);
             // A page this book does not hold is named by its title in the book that does.
             final String held = this.numbers.get(target);
             final String title = held == null ? this.titleElsewhere(target) : null;
-            final String number = held != null ? held : title != null ? title : GuideIds.path(target);
-            final String joint = i == 0 ? "" : i == see.entries().size() - 1
-                    ? " " + this.text.text(GuideTexts.AND.key()) + " " : ", ";
-            final int needed = this.text.width(joint + number, body);
-            if (at + needed > this.x() + this.width) {
-                this.y += body.lineHeight();
-                this.ensure(body.lineHeight());
-                at = this.x();
+            if (i > 0) {
+                runs.add(new Run(i == see.entries().size() - 1 ? " " + this.text.text(GuideTexts.AND.key()) + " "
+                        : ", ", ""));
             }
-            if (!joint.isEmpty()) {
-                this.place(new GuidePiece.Text(at, this.y, joint, body, GuideStyle.INK, ""));
-                at += this.text.width(joint, body);
-            }
-            this.place(new GuidePiece.Text(at, this.y, number, body, GuideStyle.LINK, target));
-            at += this.text.width(number, body);
+            runs.add(new Run(held != null ? held : title != null ? title : GuideIds.path(target), target));
         }
-        this.y += body.lineHeight() + PARAGRAPH_GAP;
+        final TextSize body = this.sized(TextSize.BODY);
+        this.placeRich(this.wrapRuns(runs, this.width, body), 0, body, GuideStyle.INK);
+        this.y += PARAGRAPH_GAP;
     }
 
     /** What follows goes on in the next column or on the next page; a page of one column runs straight on. */
@@ -1534,7 +1726,7 @@ public final class GuideLayout {
         final int indent = Math.max(LEGEND_GAP, widest + 3);
         for (final GuideBlock.Callout callout : views.callouts()) {
             final List<String> lines = wrap(this.text.text(callout.key()), this.width - indent, body, this.text);
-            this.ensure(body.lineHeight());
+            this.fitting(lines.size(), body.lineHeight());
             this.place(new GuidePiece.Text(this.x(), this.y, String.valueOf(callout.number()), bold,
                     GuideStyle.NUMBER, ""));
             this.placeLines(lines, indent, body, GuideStyle.INK, "");
@@ -1546,29 +1738,60 @@ public final class GuideLayout {
     /**
      * A scene in its frame with the strip of its controls under it, then its caption, numbered with the figures, and
      * the legend of its balloons: in two columns when every line of it fits half the column, as a short list does.
-     * The frame moves on whole with its caption.
+     * The frame is as tall as the scene needs to stand in it from side to side, and never taller than its writer
+     * asked. It moves on whole with its caption and its legend, which are read beside it.
      */
     private void scene(final GuideBlock.Scene scene) {
         this.figures++;
         final String label = this.figureLabel();
         final List<String> caption = this.captionLines(label, this.text.text(scene.captionKey()));
         final int captionRoom = CAPTION_GAP + this.captionHeight(label, caption);
-        // A scene taller than a fresh page holds with its caption is drawn shorter, so nothing runs past the foot; and
-        // shorter still under a heading that moved on with it, measured once it has moved.
-        final int asked = scene.height() + SCENE_STRIP;
-        this.ensure(Math.min(asked, this.bottom() - this.top - captionRoom) + captionRoom);
-        final int room = this.measuring ? this.bottom() - this.top : this.bottom() - this.y;
-        final int frame = Math.min(asked, room - captionRoom);
+        final int legendRoom = scene.balloons().isEmpty() ? 0 : CAPTION_GAP + this.legendHeight(scene.balloons());
+        // A scene taller than a fresh page holds with its words is drawn shorter, so nothing runs past the foot; and
+        // shorter still under a heading that moved on with it, measured once it has moved. A legend too long to stand
+        // on its page goes on in the next.
+        final int asked = Math.max(Math.min(SCENE_LEAST, scene.height()), Math.min(scene.height(),
+                SceneProjection.heightFor(scene, this.width - 2) + 1)) + SCENE_STRIP;
+        final int column = this.bottom() - this.top;
+        final int under = column - captionRoom - legendRoom >= SCENE_LEAST + SCENE_STRIP ? captionRoom + legendRoom
+                : captionRoom;
+        // A little shorter it may stand here, rather than leave the page before it half empty.
+        final int least = Math.min(asked, Math.max(SCENE_LEAST + SCENE_STRIP, asked * 3 / 4));
+        this.ensure(Math.min(least, column - under) + under);
+        final int room = this.measuring ? column : this.bottom() - this.y;
+        final int frame = Math.min(asked, Math.max(room - under, Math.min(room - captionRoom,
+                SCENE_LEAST + SCENE_STRIP)));
         this.entryScenes++;
         final String id = this.currentEntry + "#" + this.entryScenes;
         this.place(new GuidePiece.Scene(this.x(), this.y, this.width, frame, id, scene));
         this.y += frame + CAPTION_GAP;
         this.caption(label, caption);
-        this.y += CAPTION_GAP;
         if (!scene.balloons().isEmpty()) {
+            this.y += CAPTION_GAP;
             this.legend(scene.balloons(), id);
         }
         this.y += BLOCK_GAP;
+    }
+
+    /* Whether every line of a legend fits half the column, so it is set in two. */
+    private boolean legendInTwo(final List<GuideBlock.SceneBalloon> balloons) {
+        return balloons.size() > 1 && balloons.stream().allMatch(balloon -> this.text.width(this.text.text(
+                balloon.key()), TextSize.SMALL) <= (this.width - COLUMN_GAP) / 2 - SCENE_KEY_ROOM);
+    }
+
+    /* The lines a balloon's words take in a legend of one column, and how tall they stand. */
+    private List<String> legendLines(final GuideBlock.SceneBalloon balloon) {
+        return wrap(this.text.text(balloon.key()), this.width - SCENE_KEY_ROOM, TextSize.SMALL, this.text);
+    }
+
+    private static int legendRow(final List<String> lines) {
+        return Math.max(SCENE_KEY_ROW, lines.size() * TextSize.SMALL.lineHeight() + 2 * KEY_TEXT_DROP);
+    }
+
+    /* How tall the legend of a scene is, as {@link #legend} sets it. */
+    private int legendHeight(final List<GuideBlock.SceneBalloon> balloons) {
+        return this.legendInTwo(balloons) ? (balloons.size() + 1) / 2 * SCENE_KEY_ROW
+                : balloons.stream().mapToInt(balloon -> legendRow(this.legendLines(balloon))).sum();
     }
 
     /** The lines of a scene's legend in small letters, each its balloon's number and what it points at. */
@@ -1577,9 +1800,7 @@ public final class GuideLayout {
         final List<GuideBlock.SceneBalloon> sorted = balloons.stream()
                 .sorted(Comparator.comparingInt(GuideBlock.SceneBalloon::number)).toList();
         final int half = (this.width - COLUMN_GAP) / 2;
-        final boolean twoColumns = sorted.size() > 1 && sorted.stream().allMatch(balloon ->
-                this.text.width(this.text.text(balloon.key()), body) <= half - SCENE_KEY_ROOM);
-        if (twoColumns) {
+        if (this.legendInTwo(balloons)) {
             final int rows = (sorted.size() + 1) / 2;
             this.ensure(rows * SCENE_KEY_ROW);
             for (int i = 0; i < sorted.size(); i++) {
@@ -1593,9 +1814,8 @@ public final class GuideLayout {
             return;
         }
         for (final GuideBlock.SceneBalloon balloon : sorted) {
-            final List<String> lines = wrap(this.text.text(balloon.key()), this.width - SCENE_KEY_ROOM, body,
-                    this.text);
-            final int height = Math.max(SCENE_KEY_ROW, lines.size() * body.lineHeight() + 2 * KEY_TEXT_DROP);
+            final List<String> lines = this.legendLines(balloon);
+            final int height = legendRow(lines);
             this.ensure(height);
             this.place(new GuidePiece.SceneKey(this.x(), this.y, this.width, height, scene, balloon.number()));
             for (int i = 0; i < lines.size(); i++) {
@@ -1681,11 +1901,8 @@ public final class GuideLayout {
     /** Places lines from the cursor down, each {@code indent} into its column, running on where it must. */
     private void placeLines(final List<String> lines, final int indent, final TextSize size, final String colour,
                             final String link) {
-        for (final String line : lines) {
-            this.ensure(size.lineHeight());
-            this.place(new GuidePiece.Text(this.x() + indent, this.y, line, size, colour, link));
-            this.y += size.lineHeight();
-        }
+        this.placeParted(lines.size(), size.lineHeight(), line -> this.place(new GuidePiece.Text(this.x() + indent,
+                this.y, lines.get(line), size, colour, link)));
     }
 
     /**
@@ -1702,12 +1919,15 @@ public final class GuideLayout {
      * number stays with its words, and a comma after a link stays with it.
      */
     private List<List<Run>> richWrap(final String sentence, final int room, final TextSize size) {
+        // A word another entry explains leads there the first time this entry uses it.
+        return this.wrapRuns(this.glossary.linked(GuideLinks.runs(sentence, this::numberOf, this::elsewhere,
+                this::titleElsewhere), this.currentEntry, this.usedTerms), room, size);
+    }
+
+    /* The same for a sentence already in runs, each plain or leading somewhere. */
+    private List<List<Run>> wrapRuns(final List<Run> runs, final int room, final TextSize size) {
         final List<List<Run>> words = new ArrayList<>();
         List<Run> word = new ArrayList<>();
-        // A word another entry explains leads there the first time this entry uses it.
-        final List<Run> runs = this.glossary.linked(GuideLinks.runs(sentence, this::numberOf, this::elsewhere,
-                this::titleElsewhere),
-                this.currentEntry, this.usedTerms);
         for (final Run run : runs) {
             if (run.key()) {
                 // A key is drawn as one key, its name never broken even where it has a space, as Page Up does.
@@ -1804,11 +2024,56 @@ public final class GuideLayout {
 
     /** Places lines of runs from the cursor down, each {@code indent} into its column, running on where it must. */
     private void placeRich(final List<List<Run>> lines, final int indent, final TextSize size, final String colour) {
-        for (final List<Run> line : lines) {
-            this.ensure(size.lineHeight());
-            this.placeRun(line, indent, size, colour);
-            this.y += size.lineHeight();
+        this.placeParted(lines.size(), size.lineHeight(),
+                line -> this.placeRun(lines.get(line), indent, size, colour));
+    }
+
+    /**
+     * Places lines one under the other from the cursor down, parted where the column ends with two of them at least on
+     * either side: a line is never left alone at the foot of a column, nor sent on alone to the top of the next.
+     */
+    private void placeParted(final int lines, final int pitch, final IntConsumer place) {
+        int line = 0;
+        while (line < lines) {
+            final int here = this.fitting(lines - line, pitch);
+            for (int i = 0; i < here; i++) {
+                place.accept(line++);
+                this.y += pitch;
+            }
         }
+    }
+
+    /*
+     * How many of that many lines stand here, one at least: moves on to the next column first where too few of them
+     * would. A block being tried or measured is laid in one run, over the foot if need be, to learn how tall it is.
+     */
+    private int fitting(final int lines, final int pitch) {
+        if (this.trying || this.measuring) {
+            this.ensure(pitch);
+            return lines;
+        }
+        int here = this.linesHere(lines, pitch);
+        if (here == 0 && this.y > this.top) {
+            // Three lines cannot part with two of them on either side, so they go on together.
+            this.ensure(Math.min(lines <= LEAST_LINES + 1 ? lines : LEAST_LINES, this.linesTall(pitch)) * pitch);
+            here = this.linesHere(lines, pitch);
+        }
+        return here > 0 ? here : Math.max(1, Math.min(lines, (this.bottom() - this.y) / pitch));
+    }
+
+    /* How many of that many lines the room left holds with two at least on either side of where they part, or none. */
+    private int linesHere(final int lines, final int pitch) {
+        final int room = Math.max(0, (this.bottom() - this.y) / pitch);
+        if (lines <= room) {
+            return lines;
+        }
+        final int here = Math.min(room, lines - LEAST_LINES);
+        return here >= LEAST_LINES ? here : 0;
+    }
+
+    /* How many lines a whole column holds. */
+    private int linesTall(final int pitch) {
+        return Math.max(1, (this.bottom() - this.top) / pitch);
     }
 
     /**
@@ -2156,12 +2421,13 @@ public final class GuideLayout {
         return page == null || page >= bodyFolios.size() ? "" : bodyFolios.get(page);
     }
 
-    /** The "About this manual" page; what does not fit on it is left off, an about page being one page. */
-    private void layAbout(final List<GuideBook.Page> pages, final int number) {
+    /** The "About this manual" page, going on to as many pages after it as its words need. */
+    private List<List<GuidePiece>> aboutPages() {
         final String about = this.text.text(GuideTexts.ABOUT.key());
         final int x = this.style.margin();
         final int bottom = bottom(this.style, 0);
-        final List<GuidePiece> page = new ArrayList<>();
+        final List<List<GuidePiece>> pages = new ArrayList<>();
+        List<GuidePiece> page = new ArrayList<>();
         int lineY = this.top;
         for (final String line : wrap(about, this.fullWidth, TextSize.HEADING, this.text)) {
             page.add(new GuidePiece.Text(x, lineY, line, TextSize.HEADING, GuideStyle.HEADING, ""));
@@ -2171,14 +2437,17 @@ public final class GuideLayout {
         for (final String key : this.manual.aboutKeys()) {
             for (final String line : wrap(this.text.text(key), this.fullWidth, TextSize.BODY, this.text)) {
                 if (lineY + TextSize.BODY.lineHeight() > bottom) {
-                    break;
+                    pages.add(page);
+                    page = new ArrayList<>();
+                    lineY = this.top;
                 }
                 page.add(new GuidePiece.Text(x, lineY, line, TextSize.BODY, GuideStyle.INK, ""));
                 lineY += TextSize.BODY.lineHeight();
             }
             lineY += PARAGRAPH_GAP;
         }
-        pages.add(new GuideBook.Page(roman(number), about, "", page));
+        pages.add(page);
+        return pages;
     }
 
     /**
@@ -2420,6 +2689,15 @@ public final class GuideLayout {
     /** A row of the drawing list: a drawing's number, its title, and the entry it is. */
     /** A row of the drawing list: a drawing, or the title its section's drawings stand under. */
     private record DrawingRow(String number, String title, String target, boolean heading) {
+    }
+
+    /**
+     * What trying blocks came to.
+     *
+     * @param moves  whether the first of them would move on to the next column whole
+     * @param endsAt how far down the column they would reach, past its foot where they do not fit
+     */
+    private record Tried(boolean moves, int endsAt) {
     }
 
     /** What a block does at a column's foot ({@link #kindOf}). */
