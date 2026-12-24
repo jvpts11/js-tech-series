@@ -43,6 +43,8 @@ how their figures were reached stays here.
 | Darkmont (E server) | 3100 | +7% over Skymont 2.9 | Cedar, Maple, Aspen Forest 3.35 / 3.75 / 4.05. |
 | NVIDIA designs, Rubin and after | 1.35 flat | same as Ampere through Blackwell | The mod's table kept 1.35 for four generations; the gain shows in cores, clock and matrix factor instead. |
 | RDNA 5 to RDNA 10 | 2.2, 2.3, 2.4, 2.5, 2.6, 2.7 | +0.1 a generation | RDNA 3 2.0, RDNA 4 2.1. |
+| Alchemist, Battlemage | 0.8, 1.2 | the real cards against the Vertex of their years | The A770 lands between the RTX 3060 and the RTX 2080 class with twice their shaders; the B580 a little over the RTX 4060. |
+| Celestial, Druid, Enchanter, Familiar | 1.35, 1.45, 1.55, 1.65 | +0.1 a generation | The first two are the names Intel has given its next designs; the two after are ours. |
 | CDNA 4 and after | 1.35 flat | Hopper-class | CDNA 3 backs out at about 1.33 from the A100/H100 factor 12. |
 
 ### Matrix factors for the AI's formula
@@ -55,6 +57,8 @@ how their figures were reached stays here.
 | Feynman and every later datacenter chip | computed per chip (see compute table) | Each factor is round(real or extrapolated dense FP16 TFLOPS x 480 / power). The ratio column shows the result; tokens per TFLOPS stays near 480 by construction (the Advanced's cards run 420 to 550). |
 | Consumer Rubin (RTX 60) | 3 | Same as Blackwell consumer: NVIDIA's consumer FP16 tensor rate per shader has not moved since Ampere. |
 | Consumer Feynman and after | 4 to 6, one step up every other generation | Real consumer tensor throughput grows faster than shaders (4090 330 to 5090 419 TFLOPS against shaders +33%). |
+| Alchemist and Battlemage | 3 | The consumer class: an A770's 262 INT8 TOPS and a B580's 233 are an RTX 4060's 242. |
+| Celestial to Familiar | 4, 5, 6, 7 | A step a generation, as RDNA's. |
 | RDNA 5 and after | 4, then 5, 5, 6, 6, 7 | RDNA 5 is the UDNA merge with CDNA's matrix units; the factor starts above RDNA 3 and 4 (3). |
 | NPUs (cards and in-processor) | none: 250 tokens per tick per INT8 TOPS | Approved rule. FP8 TFLOPS of a TPU or Trainium are taken as INT8 TOPS. |
 
@@ -64,6 +68,26 @@ how their figures were reached stays here.
 | --- | --- | --- | --- | --- | --- | --- |
 | Stratix Layer CXL DDR5-262144 (E3.S) | 256 GB CXL memory expander | 2027 | DDR5 | 65,536 items | 256 GB | 25 |
 | Stratix Layer CXL DDR6-1048576 (E3.S) | 1 TB CXL expander | 2032 | DDR6 | 262,144 items | 1024 GB | 38 |
+
+## Integra's cheapest and its Arcos
+
+**The Celers** go to the end of the real line: the Celeron 1.3 on Socket 370, the 440 and the E3400 on LGA 775, the
+G1101 on LGA 1156, the G1610 on LGA 1155, the G1820 on LGA 1150, the G3930 and the G4900 on LGA 1151, the G5905 on LGA
+1200 and the G6900 on LGA 1700, the last (2022). Intel sells the same place in its line since as plain "Processor", so
+the Processor 300 closes ours. Their recipes are ranked among the Celers of their socket alone, under an aluminium lid
+instead of a copper one: the recipe of no other processor moves, and no chip a player stored changes what it makes.
+
+**The Arcos** are Intel's Arc cards, by their real names:
+
+| Line | Cards | Built with |
+| --- | --- | --- |
+| Desk | A310, A380, A580, A750, A770 (Alchemist, 2022-23); B570, B580 (Battlemage, 2024-25) | An aluminium heatsink and a fan |
+| Workstation | Pro A40, Pro A60, Pro B50, Pro B60, Pro B70 | A copper heatsink |
+| Edge | A580E, A750E | Twice the aluminium and no fan |
+| Desk, Exa | C580, C770 (2028), D580, D770 (2030), E770 (2033), F770 (2036) | As the desk's |
+
+Their figures are the makers' own (shaders, graphics clock, memory and board power); the Exa's go by the Exa's curves.
+Each line is ranked by itself in the recipes, since each is built its own way.
 
 ## Sun Mesosystems and Prophet: SPARC
 
@@ -239,6 +263,10 @@ formula with an efficiency per design, calibrated on the Haswell's HD 4600.
 | 2015 | Integra Centro c7 6700HQ | Intel Core i7-6700HQ 2.6 "Skylake" (2015) | x86-64 | 4P (SMT) | 2.6 GHz | SKYLAKE | 45 | 1,448 | HD Graphics 530 | - | - |
 | 2015 | Integra Mote x7-Z8700 | Intel Atom x7-Z8700 1.6 "Cherry Trail" (2015) | x86-64 | 4P | 1.6 GHz | AIRMONT | 2 | 282 | Gen8 (16 EU) | - | - |
 | 2011 | Integra Mote N570 | Intel Atom N570 1.66 "Pineview" (2011) | x86-64 | 2P (SMT) | 1.66 GHz | BONNELL | 8.5 | 96 | GMA 3150 | - | - |
+| 2011 | Integra Celer 847 | Intel Celeron 847 1.1 "Sandy Bridge" (2011) | x86-64 | 2P | 1.1 GHz | SANDY | 17 | 211 | HD Graphics (Sandy Bridge) | - | - |
+| 2012 | Integra Centro c5 3427U | Intel Core i5-3427U 1.8 "Ivy Bridge" (2012) | x86-64 | 2P (SMT) | 1.8 GHz | IVY | 17 | 415 | HD Graphics 4000 | - | - |
+| 2013 | Integra Celer 2955U | Intel Celeron 2955U 1.4 "Haswell" ULT (2013) | x86-64 | 2P | 1.4 GHz | HASWELL | 15 | 302 | HD Graphics (Haswell) | - | - |
+| 2016 | Integra Celer N3060 | Intel Celeron N3060 1.6 "Braswell" (2016) | x86-64 | 2P | 1.6 GHz | AIRMONT | 6 | 141 | HD Graphics 400 | - | - |
 | 2011 | Velocion Fuse E-350 | AMD E-350 1.6 "Zacate" (2011) | x86-64 | 2P | 1.6 GHz | BOBCAT | 18 | 115 | Radeon HD 6310 | - | - |
 | 2011 | Velocion Fuse A8-3500M | AMD A8-3500M 1.5 "Llano" (2011) | x86-64 | 4P | 1.5 GHz | K10 | 35 | 360 | Radeon HD 6620G | - | - |
 | 2012 | Velocion Fuse A10-4600M | AMD A10-4600M 2.3 "Trinity" (2012) | x86-64 | 4P | 2.3 GHz | PILEDRIVER | 35 | 497 | Radeon HD 7660G | - | - |
@@ -253,11 +281,13 @@ formula with an efficiency per design, calibrated on the Haswell's HD 4600.
 | 2020 | Integra Centro c7 1185G7 | Intel Core i7-1185G7 3.0 "Tiger Lake" (2020) | x86-64 | 4P (SMT) | 3 GHz | TIGER_LAKE | 28 | 1,843 | Iris Xe 96 EU | - | - |
 | 2022 | Integra Centro c7 12700H | Intel Core i7-12700H "Alder Lake-P" (2022) | x86-64 | 6P + 8E (SMT) | 2.3 ; E 1.7 GHz | ALDER ; E GRACEMONT | 45 | 3,636 | Iris Xe 96 EU | - | - |
 | 2023 | Integra Centro c9 13900HX | Intel Core i9-13900HX "Raptor Lake-HX" (2023) | x86-64 | 8P + 16E (SMT) | 2.2 ; E 1.6 GHz | RAPTOR ; E GRACEMONT | 55 | 5,396 | UHD Graphics (32 EU) | - | - |
-| 2023 | Integra Centro Ultra c7 155H | Intel Core Ultra 7 155H "Meteor Lake" (2023) | x86-64 | 6P + 8E (SMT) | 1.4 ; E 0.9 GHz | REDWOOD ; E CRESTMONT | 28 | 2,241 | Arc 8 Xe | 11 | 2,750 |
-| 2024 | Integra Centro Ultra c7 258V | Intel Core Ultra 7 258V "Lunar Lake" (2024) | x86-64 | 4P + 4E | 2.2 ; E 2.2 GHz | ARROW ; E SKYMONT | 17 | 2,394 | Arc 140V (8 Xe2) | 48 | 12,000 |
-| 2025 | Integra Centro Ultra c9 285H | Intel Core Ultra 9 285H "Arrow Lake-H" (2025) | x86-64 | 6P + 8E | 2.9 ; E 2.3 GHz | ARROW ; E SKYMONT | 45 | 4,849 | Arc 140T (8 Xe) | 13 | 3,250 |
+| 2023 | Integra Centro Ultra c7 155H | Intel Core Ultra 7 155H "Meteor Lake" (2023) | x86-64 | 6P + 8E (SMT) | 1.4 ; E 0.9 GHz | REDWOOD ; E CRESTMONT | 28 | 2,241 | Arco 8 Xe | 11 | 2,750 |
+| 2024 | Integra Centro Ultra c7 258V | Intel Core Ultra 7 258V "Lunar Lake" (2024) | x86-64 | 4P + 4E | 2.2 ; E 2.2 GHz | ARROW ; E SKYMONT | 17 | 2,394 | Arco 140V (8 Xe2) | 48 | 12,000 |
+| 2025 | Integra Centro Ultra c9 285H | Intel Core Ultra 9 285H "Arrow Lake-H" (2025) | x86-64 | 6P + 8E | 2.9 ; E 2.3 GHz | ARROW ; E SKYMONT | 45 | 4,849 | Arco 140T (8 Xe) | 13 | 3,250 |
 | 2025 | Integra Centro Ultra c9 275HX | Intel Core Ultra 9 275HX "Arrow Lake-HX" (2025) | x86-64 | 8P + 16E | 2.7 ; E 1.9 GHz | ARROW ; E SKYMONT | 55 | 6,896 | Graphics (4 Xe) | 13 | 3,250 |
-| 2026 | Integra Centro Ultra X9 388H | Intel Core Ultra X9 388H "Panther Lake" (CES 2026) | x86-64 | 4P + 8E | 2.5 ; E 2 GHz | COUGAR ; E DARKMONT | 25 | 3,624 | Arc B390 (12 Xe3) | 50 | 12,500 |
+| 2026 | Integra Centro Ultra X9 388H | Intel Core Ultra X9 388H "Panther Lake" (CES 2026) | x86-64 | 4P + 8E | 2.5 ; E 2 GHz | COUGAR ; E DARKMONT | 25 | 3,624 | Arco B390 (12 Xe3) | 50 | 12,500 |
+| 2017 | Integra Centro c5 7Y57 | Intel Core i5-7Y57 1.2 "Kaby Lake-Y" (fanless notebooks, 2017) | x86-64 | 2P (SMT) | 1.2 GHz | KABY_LAKE | 4.5 | 334 | HD Graphics 615 | - | - |
+| 2019 | Integra Celer 5205U | Intel Celeron 5205U 1.9 "Comet Lake" (2019) | x86-64 | 2P | 1.9 GHz | COMET_LAKE | 15 | 441 | UHD Graphics (12 EU) | - | - |
 | 2017 | Velocion Awayken 7 2700U | AMD Ryzen 7 2700U 2.2 "Raven Ridge" (2017) | x86-64 | 4P (SMT) | 2.2 GHz | WAY1 | 15 | 1,140 | Radeon Vega 10 | - | - |
 | 2020 | Velocion Awayken 7 4800H | AMD Ryzen 7 4800H 2.9 "Renoir" (2020) | x86-64 | 8P (SMT) | 2.9 GHz | WAY2 | 45 | 3,452 | Radeon Vega 7 | - | - |
 | 2021 | Velocion Awayken 9 5900HX | AMD Ryzen 9 5900HX 3.3 "Cezanne" (2021) | x86-64 | 8P (SMT) | 3.3 GHz | WAY3 | 45 | 4,435 | Radeon Vega 8 | - | - |
@@ -287,6 +317,8 @@ formula with an efficiency per design, calibrated on the Haswell's HD 4600.
 | 2033 | Integra Centro Ultra 700H (Summit Lake) | invented in the Intel -Lake pattern | x86-64 | 12P + 28E | 2.9 ; E 2.3 GHz | INT33 ; E INT33E | 45 | 17,285 | E | 480 | 120,000 |
 | 2035 | Integra Centro Ultra 800H (Harbor Lake) | invented in the Intel -Lake pattern | x86-64 | 12P + 32E | 3.1 ; E 2.4 GHz | INT35 ; E INT35E | 45 | 20,779 | E | 820 | 205,000 |
 | 2037 | Integra Centro Ultra 900H (Delta Lake) | invented in the Intel -Lake pattern | x86-64 | 14P + 36E | 3.2 ; E 2.6 GHz | INT37 ; E INT37E | 45 | 26,493 | E | 1380 | 345,000 |
+| 2029 | Integra Centro Ultra 500U (Razar Lake) | the 500H's design at a thin notebook's 15 W | x86-64 | 4P + 8E | 2.2 ; E 1.7 GHz | INT29 ; E INT29E | 15 | 3,523 | Arco C390 (12 Xe) | 170 | 42,500 |
+| 2033 | Integra Centro 700U (Juniper Lake) | the desk's Juniper Lake cut down for cheap notebooks | x86-64 | 2P + 8E | 2.4 ; E 1.9 GHz | JUNIPER_LAKE ; E JUNIPER_LAKE_E | 15 | 3,339 | Arco E340 (8 Xe) | 480 | 120,000 |
 | 2027 | Velocion Awayken AI 500 (Medusa Point) | AMD Zen 6 "Medusa Point" (CES 2027, leaks) | x86-64 | 4P + 6E (SMT) | 2.4 ; E 2.4 GHz | WAY6 ; E WAY6 | 28 | 4,458 | RDNA 3.5+ class (E) | 100 | 25,000 |
 | 2028 | Velocion Awayken AI Max 500 (Medusa Halo) | AMD "Medusa Halo" (leak name, 2027-28) | x86-64 | 24P (SMT) | 3 GHz | WAY6 | 60 | 14,861 | RDNA 5 class (E) | 100 | 25,000 |
 | 2029 | Velocion Awayken AI 700 (Chimera Point) | invented AMD mobile name (mythical-creature pattern) | x86-64 | 6P + 8E (SMT) | 2.6 ; E 2.6 GHz | WAY7 ; E WAY7 | 28 | 7,114 | E | 170 | 42,500 |
@@ -367,6 +399,9 @@ formula with an efficiency per design, calibrated on the Haswell's HD 4600.
 | 2016 | Velocion Radiance Pro 460 | AMD Radeon Pro 460 "Polaris 11" (MacBook Pro, 2016) | discrete | 1,024 cores | 907 | 1 | 4,096 MB | 35 | 929 | x1 = 929 |
 | 2016 | Envya Vertex GTX 1070 Laptop | NVIDIA GeForce GTX 1070 (laptop, 2016) | discrete | 2,048 cores | 1443 | 1.35 | 8,192 MB | 115 | 3,990 | x1 = 3,990 |
 | 2016 | Envya Vertex GTX 1080 Laptop | NVIDIA GeForce GTX 1080 (laptop, 2016) | discrete | 2,560 cores | 1556 | 1.35 | 8,192 MB | 150 | 5,378 | x1 = 5,378 |
+| 2011 | Integra HD Graphics (Sandy Bridge) | Intel HD Graphics in the Sandy Bridge Celerons (2011) | integrated | 6 execution units | 800 | 6.4 | shared | 6 | 31 | x1 = 31 |
+| 2013 | Integra HD Graphics (Haswell) | Intel HD Graphics in the Haswell Celerons (2013) | integrated | 10 execution units | 1000 | 12.6 | shared | 8 | 126 | x1 = 126 |
+| 2016 | Integra HD Graphics 400 | Intel HD Graphics 400 in Braswell (2016) | integrated | 12 execution units | 600 | 11.4 | shared | 3 | 82 | x1 = 82 |
 | 2017 | Integra HD Graphics 630 | Intel HD Graphics 630, Kaby Lake (2017) | integrated | 24 execution units | 1100 | 12 | shared | 15 | 317 | x1 = 317 |
 | 2017 | Integra UHD Graphics 620 | Intel UHD Graphics 620 (2017) | integrated | 24 execution units | 1100 | 12.5 | shared | 15 | 330 | x1 = 330 |
 | 2018 | Integra UHD Graphics 630 | Intel UHD Graphics 630 (2018) | integrated | 24 execution units | 1150 | 12.5 | shared | 15 | 345 | x1 = 345 |
@@ -387,16 +422,16 @@ formula with an efficiency per design, calibrated on the Haswell's HD 4600.
 | 2023 | Velocion Radiance RX 7600M XT | AMD Radeon RX 7600M XT (2023) | discrete | 2,048 cores | 1900 | 2 | 8,192 MB | 90 | 7,782 | x3 = 23,346 |
 | 2023 | Velocion Radiance 780M | AMD Radeon 780M in Phoenix (2023) | integrated | 768 cores | 2700 | 2 | shared | 15 | 4,147 | x3 = 12,441 |
 | 2023 | Velocion Radiance (2 CU) | AMD Radeon Graphics 2 CU in Dragon Range (2023) | integrated | 128 cores | 2200 | 2 | shared | 5 | 563 | x1 = 563 |
-| 2023 | Integra Arc Graphics (8 Xe) | Intel Arc Graphics 8 Xe-cores, Meteor Lake (2023) | integrated | 1,024 shader lanes | 2250 | 1.35 | shared | 15 | 3,110 | x1 = 3,110 |
-| 2024 | Integra Arc 140V (8 Xe2) | Intel Arc 140V, Lunar Lake (2024) | integrated | 1,024 shader lanes | 1950 | 1.7 | shared | 17 | 3,395 | x3 = 10,185 |
+| 2023 | Integra Arco Graphics (8 Xe) | Intel Arc Graphics 8 Xe-cores, Meteor Lake (2023) | integrated | 1,024 shader lanes | 2250 | 1.35 | shared | 15 | 3,110 | x1 = 3,110 |
+| 2024 | Integra Arco 140V (8 Xe2) | Intel Arc 140V, Lunar Lake (2024) | integrated | 1,024 shader lanes | 1950 | 1.7 | shared | 17 | 3,395 | x3 = 10,185 |
 | 2024 | Velocion Radiance 890M | AMD Radeon 890M in Strix Point (2024) | integrated | 1,024 cores | 2900 | 2.05 | shared | 15 | 6,088 | x3 = 18,264 |
-| 2025 | Integra Arc 140T (8 Xe) | Intel Arc 140T, Arrow Lake-H (2025) | integrated | 1,024 shader lanes | 2250 | 1.35 | shared | 15 | 3,110 | x1 = 3,110 |
+| 2025 | Integra Arco 140T (8 Xe) | Intel Arc 140T, Arrow Lake-H (2025) | integrated | 1,024 shader lanes | 2250 | 1.35 | shared | 15 | 3,110 | x1 = 3,110 |
 | 2025 | Integra Graphics (4 Xe) | Intel Graphics 4 Xe-cores, Arrow Lake-HX (2025) | integrated | 512 shader lanes | 1900 | 1.35 | shared | 8 | 1,313 | x1 = 1,313 |
 | 2025 | Velocion Radiance 8060S | AMD Radeon 8060S (40 CU) in Strix Halo (2025) | integrated | 2,560 cores | 2900 | 2.05 | shared | 45 | 15,219 | x3 = 45,657 |
 | 2025 | Envya Vertex RTX 5060 Laptop | NVIDIA GeForce RTX 5060 (laptop, 2025) | discrete | 3,328 cores | 1455 | 1.35 | 8,192 MB | 100 | 6,537 | x3 = 19,611 |
 | 2025 | Envya Vertex RTX 5080 Laptop | NVIDIA GeForce RTX 5080 (laptop, 2025) | discrete | 7,680 cores | 1500 | 1.35 | 16,384 MB | 150 | 15,552 | x3 = 46,656 |
 | 2025 | Envya Vertex RTX 5090 Laptop | NVIDIA GeForce RTX 5090 (laptop, 2025) | discrete | 10,496 cores | 1500 | 1.35 | 24,576 MB | 150 | 21,254 | x3 = 63,762 |
-| 2026 | Integra Arc B390 (12 Xe3) | Intel Arc B390, Panther Lake (CES 2026) | integrated | 1,536 shader lanes | 2400 | 1.8 | shared | 20 | 6,636 | x3 = 19,908 |
+| 2026 | Integra Arco B390 (12 Xe3) | Intel Arc B390, Panther Lake (CES 2026) | integrated | 1,536 shader lanes | 2400 | 1.8 | shared | 20 | 6,636 | x3 = 19,908 |
 | 2020 | Quince Q1 GPU (8 cores) | Apple M1 GPU | integrated | 1,024 shader lanes (128 per core) | 1278 | 1.85 | shared | 10 | 2,421 | x1 = 2,421 |
 | 2021 | Quince Q1 Pro GPU (16 cores) | Apple M1 Pro GPU | integrated | 2,048 shader lanes | 1296 | 1.85 | shared | 20 | 4,910 | x1 = 4,910 |
 | 2021 | Quince Q1 Max GPU (32 cores) | Apple M1 Max GPU | integrated | 4,096 shader lanes | 1296 | 1.85 | shared | 35 | 9,821 | x1 = 9,821 |
@@ -411,6 +446,8 @@ formula with an efficiency per design, calibrated on the Haswell's HD 4600.
 | 2025 | Quadcomm Adreno X2-90 | Qualcomm Adreno X2-90 (2025) | integrated | 1,536 shader lanes | 1850 | 1.7 | shared | 20 | 4,831 | x1 = 4,831 |
 | 2019 | Quadcomm Adreno 685 | Qualcomm Adreno 685 in the 8cx Gen 2 (2019) | integrated | 384 shader lanes | 650 | 1.5 | shared | 4 | 374 | x1 = 374 |
 | 2026 | Envya N1X Graphics | NVIDIA Blackwell GPU in N1X (2026?) | integrated | 6,144 cores | 2000 | 1.35 | shared | 50 | 16,589 | x3 = 49,767 |
+| 2017 | Integra HD Graphics 615 | Intel HD Graphics 615, Kaby Lake-Y (2017) | integrated | 24 execution units | 950 | 12 | shared | 4.5 | 274 | x1 = 274 |
+| 2019 | Integra UHD Graphics (12 EU) | Intel UHD Graphics in the Comet Lake Celerons (2019) | integrated | 12 execution units | 900 | 12.5 | shared | 8 | 135 | x1 = 135 |
 | 2027 | Envya Vertex RTX 60 (Rubin) Laptop | NVIDIA GeForce RTX 60 laptop (Rubin, rumoured 2H 2027, maybe 2028) | discrete | 12,288 cores | 1600 | 1.4 | 32,768 MB | 160 | 27,525 | x3 = 82,575 |
 | 2029 | Envya Vertex RTX 70 (Noether) Laptop | invented in NVIDIA's scientists pattern | discrete | 16,384 cores | 1800 | 1.55 | 49,152 MB | 160 | 45,711 | x3 = 137,133 |
 | 2031 | Envya Vertex RTX 80 (Dirac) Laptop | invented | discrete | 24,576 cores | 1950 | 1.6 | 65,536 MB | 170 | 76,677 | x3 = 230,031 |
@@ -447,6 +484,8 @@ formula with an efficiency per design, calibrated on the Haswell's HD 4600.
 | 2032 | Snapdrake X7 Elite graphics | extrapolated graphics of x7 | integrated | by growth rule | 1 | - | shared | 15 | 16,785 | 0 |
 | 2034 | Snapdrake X9 Elite graphics | extrapolated graphics of x9 | integrated | by growth rule | 1 | - | shared | 15 | 26,226 | 0 |
 | 2036 | Snapdrake X11 Elite graphics | extrapolated graphics of x11 | integrated | by growth rule | 1 | - | shared | 15 | 40,978 | 0 |
+| 2029 | Integra Arco C390 (12 Xe) | Intel Arc on a processor's die, Celestial (extrapolated) | integrated | 1,536 shader lanes | 2600 | 1.35 | shared | 15 | 5,391 | x4 = 21,564 |
+| 2033 | Integra Arco E340 (8 Xe) | invented: the design after Druid on a processor's die | integrated | 1,024 shader lanes | 2800 | 1.55 | shared | 12 | 4,444 | x6 = 26,664 |
 
 ### Notebooks
 
@@ -502,6 +541,9 @@ formula with an efficiency per design, calibrated on the Haswell's HD 4600.
 | 2016 | Quince | Russet Book Pro 15 (2016) | Apple MacBook Pro 15-inch (late 2016) | Integra Centro c7 6700HQ | 1,448 | Velocion Radiance Pro 460 | 929 | 16 GB, soldered | 256 GB SSD, proprietary | 15.4 in Retina | 76 | 5.2 h (14.6 W) | 1.83 | no | nothing | $$$$ |
 | 2016 | MF | MF Realm G752 | ASUS ROG G752VS (2016) | Integra Centro c7 6700HQ | 1,448 | Envya Vertex GTX 1070 Laptop | 3,990 | 16-32 GB, SO-DIMM | SSD + hard disk | 17.3 in | 90 | 3.7 h (24.2 W) | 4.4 | no | RAM, disks | $$$$ |
 | 2012 | Tokiba | Tokiba Portage Z930 | Toshiba Portege Z930 (2012) | Integra Centro c5 3317U | 392 | Integra HD Graphics 4000 | 198 | 4-6 GB, soldered | 128 GB SSD | 13.3 in | 47 | 6.7 h (7.0 W) | 1.1 | no | SSD | $$$ |
+| 2013 | Doodle | Doodle Chromobook Pixel | Google Chromebook Pixel (2013) | Integra Centro c5 3427U | 415 | Integra HD Graphics 4000 | 198 | 4 GB, soldered | 32 GB eMMC | 12.9 in touch 2560x1700 | 59 | 8.4 h (7.0 W) | 1.52 | yes | nothing | $$$$ |
+| 2013 | Pakard | Pakard Chromobook 11 | HP Chromebook 11 (2013) | Integra Celer 847 | 211 | Integra HD Graphics (Sandy Bridge) | 31 | 2 GB, soldered | 16 GB eMMC | 11.6 in 1366x768 | 30 | 4.3 h (7.0 W) | 1.04 | no | nothing | $ |
+| 2014 | Tokiba | Tokiba Chromobook 2 | Toshiba Chromebook 2 (2014) | Integra Celer 2955U | 302 | Integra HD Graphics (Haswell) | 126 | 4 GB, soldered | 16 GB eMMC | 13.3 in 1920x1080 | 44 | 6.5 h (6.8 W) | 1.35 | no | nothing | $ |
 | 2018 | Tokiba | Tokiba Portage X30 | Toshiba Portege X30 (2018) | Integra Centro c7 8550U | 1,002 | Integra UHD Graphics 620 | 330 | 16 GB, soldered | 512 GB M.2 SSD | 13.3 in | 45 | 10.8 h (4.1 W) | 1.05 | no | M.2 SSD | $$$$ |
 | 2019 | Midsoft | Midsoft Surfaze Pro X | Microsoft Surface Pro X (2019) | Snapdrake 8cx (SQ1) | 1,814 | Quadcomm Adreno 685 | 374 | 8-16 GB, soldered | 128-512 GB M.2 SSD | 13 in touch | 38 | 11.1 h (3.4 W) | 0.77 | yes | SSD | $$$$ |
 | 2019 | Midsoft | Midsoft Surfaze Laptop 3 | Microsoft Surface Laptop 3 (2019) | Integra Centro c7 1065G7 | 774 | Integra Iris Plus G7 | 676 | 16 GB, soldered | 256 GB removable SSD | 13.5 in touch | 45 | 10.8 h (4.1 W) | 1.27 | yes | SSD | $$$ |
@@ -514,21 +556,24 @@ formula with an efficiency per design, calibrated on the Haswell's HD 4600.
 | 2023 | Dwell | Alienwarp m18 | Alienware m18 (2023) | Integra Centro c9 13900HX | 5,396 | Envya Vertex RTX 4090 Laptop | 19,108 | 32 GB, SO-DIMM | M.2 SSD x3 | 18 in 165 Hz | 97 | 4.6 h (21.2 W) | 4 | no | RAM, SSDs | $$$$ |
 | 2023 | Quince | Russet Book Pro 16 | Apple MacBook Pro 16-inch M3 Max (2023) | Quince Q3 Max | 9,124 | Quince Q3 Max GPU (40 cores) | 15,053 | 36-128 GB, unified, in the package | SSD, soldered | 16.2 in mini-LED | 100 | 17.7 h (5.6 W) | 2.15 | no | nothing | $$$$ |
 | 2023 | Formwork | Formwork Notebook 16 | Framework Laptop 16 (2023) | Velocion Awayken 7 7840HS | 5,545 | Velocion Radiance RX 7600M XT | 7,782 | 16-64 GB, SO-DIMM | 2 M.2 SSDs | 16 in 165 Hz | 85 | 8.0 h (10.7 W) | 2.1 | no | EVERYTHING, including the graphics module | $$$$ |
-| 2024 | MF | MF Zenbuk 14 OLED | ASUS Zenbook 14 OLED (2024) | Integra Centro Ultra c7 155H | 2,241 | Integra Arc Graphics (8 Xe) | 3,110 | 16-32 GB, soldered | 1 TB M.2 SSD | 14 in OLED 2.8K | 75 | 16.4 h (4.6 W) | 1.2 | no | M.2 SSD | $$$ |
-| 2024 | Pakard | Pakard Spectro x360 14 | HP Spectre x360 14 (2024) | Integra Centro Ultra c7 155H | 2,241 | Integra Arc Graphics (8 Xe) | 3,110 | 16-32 GB, soldered | 1 TB M.2 SSD | 14 in OLED touch 2-in-1 | 68 | 14.9 h (4.6 W) | 1.4 | yes | M.2 SSD | $$$$ |
+| 2024 | MF | MF Zenbuk 14 OLED | ASUS Zenbook 14 OLED (2024) | Integra Centro Ultra c7 155H | 2,241 | Integra Arco Graphics (8 Xe) | 3,110 | 16-32 GB, soldered | 1 TB M.2 SSD | 14 in OLED 2.8K | 75 | 16.4 h (4.6 W) | 1.2 | no | M.2 SSD | $$$ |
+| 2024 | Pakard | Pakard Spectro x360 14 | HP Spectre x360 14 (2024) | Integra Centro Ultra c7 155H | 2,241 | Integra Arco Graphics (8 Xe) | 3,110 | 16-32 GB, soldered | 1 TB M.2 SSD | 14 in OLED touch 2-in-1 | 68 | 14.9 h (4.6 W) | 1.4 | yes | M.2 SSD | $$$$ |
 | 2024 | Midsoft | Midsoft Surfaze Pro 11 | Microsoft Surface Pro 11 (2024) | Snapdrake X Elite | 6,202 | Quadcomm Adreno X1-85 | 3,456 | 16-32 GB, soldered | 256 GB-1 TB removable M.2 | 13 in OLED touch | 53 | 12.5 h (4.2 W) | 0.9 | yes | SSD | $$$$ |
 | 2024 | Midsoft | Midsoft Surfaze Laptop 7 | Microsoft Surface Laptop 7 15-inch (2024) | Snapdrake X Elite | 6,202 | Quadcomm Adreno X1-85 | 3,456 | 16-64 GB, soldered | 256 GB-1 TB M.2 | 15 in touch | 66 | 15.5 h (4.2 W) | 1.66 | yes | SSD | $$$$ |
 | 2024 | Dwell | Dwell XPZ 13 (ARM) | Dell XPS 13 9345 (2024) | Snapdrake X Plus | 4,134 | Quadcomm Adreno X1-45 | 1,728 | 16 GB, soldered | 512 GB M.2 SSD | 13.4 in | 55 | 12.9 h (4.2 W) | 1.2 | no | M.2 SSD | $$$ |
 | 2024 | MF | MF Zenbuk S 16 | ASUS Zenbook S 16 (2024) | Velocion Awayken AI 9 HX 370 | 4,198 | Velocion Radiance 890M | 6,088 | 32 GB, soldered | 1 TB M.2 SSD | 16 in OLED 3K | 78 | 17.1 h (4.6 W) | 1.5 | no | M.2 SSD | $$$$ |
 | 2024 | Pakard | Pakard OmniTome Ultra 14 | HP OmniBook Ultra 14 (2024) | Velocion Awayken AI 9 HX 375 | 4,198 | Velocion Radiance 890M | 6,088 | 32 GB, soldered | 1 TB M.2 SSD | 14 in OLED touch | 59 | 12.9 h (4.6 W) | 1.4 | yes | M.2 SSD | $$$$ |
-| 2025 | Legendo | Legendo ThinkPack X1 Carbon | Lenovo ThinkPad X1 Carbon Gen 13 Aura Edition (2025) | Integra Centro Ultra c7 258V | 2,394 | Integra Arc 140V (8 Xe2) | 3,395 | 32 GB, in the package | 1 TB M.2 SSD | 14 in OLED | 57 | 14.7 h (3.9 W) | 0.98 | no | M.2 SSD | $$$$ |
+| 2025 | Legendo | Legendo ThinkPack X1 Carbon | Lenovo ThinkPad X1 Carbon Gen 13 Aura Edition (2025) | Integra Centro Ultra c7 258V | 2,394 | Integra Arco 140V (8 Xe2) | 3,395 | 32 GB, in the package | 1 TB M.2 SSD | 14 in OLED | 57 | 14.7 h (3.9 W) | 0.98 | no | M.2 SSD | $$$$ |
 | 2025 | Quince | Russet Air 13 Q4 | Apple MacBook Air M4 (2025) | Quince Q4 | 4,774 | Quince Q4 GPU (10 cores) | 4,140 | 16-32 GB, unified, in the package | SSD, soldered | 13.6 in Liquid Retina | 53.8 | 12.9 h (4.2 W) | 1.24 | no | nothing | $$$ |
 | 2025 | MF | MF Realm Flow Z13 | ASUS ROG Flow Z13 (2025) | Velocion Awayken AI Max+ 395 | 9,446 | Velocion Radiance 8060S | 15,219 | 32-128 GB, soldered | M.2 SSD | 13.4 in touch 180 Hz | 70 | 11.2 h (6.3 W) | 1.2 | yes | M.2 SSD | $$$$ |
 | 2025 | MF | MF Realm Strix Scar 18 | ASUS ROG Strix Scar 18 (2025) | Integra Centro Ultra c9 275HX | 6,896 | Envya Vertex RTX 5090 Laptop | 21,254 | 32-64 GB, SO-DIMM | M.2 SSD x2 | 18 in 240 Hz | 90 | 5.7 h (15.7 W) | 3.1 | no | RAM, SSDs | $$$$ |
 | 2025 | Formwork | Formwork Notebook 13 (AI) | Framework Laptop 13 Ryzen AI 300 (2025) | Velocion Awayken AI 9 HX 370 | 4,198 | Velocion Radiance 890M | 6,088 | up to 96 GB, SO-DIMM | M.2 SSD | 13.5 in 3:2 | 61 | 13.4 h (4.6 W) | 1.3 | no | EVERYTHING | $$$ |
 | 2025 | Quince | Russet Book Pro 14 Q5 | Apple MacBook Pro 14-inch M5 (2025) | Quince Q5 | 4,942 | Quince Q5 GPU (10 cores) | 4,915 | 16-32 GB, unified, in the package | SSD, soldered | 14.2 in mini-LED | 70 | 16.7 h (4.2 W) | 1.55 | no | nothing | $$$$ |
 | 2026 | Quince | Russet Book Pro 16 Q5 Max | Apple MacBook Pro 16-inch M5 Max (2026) | Quince Q5 Max | 8,818 | Quince Q5 Max GPU (40 cores) | 19,661 | unified, in the package | SSD, soldered | 16.2 in mini-LED | 100 | 16.8 h (5.9 W) | 2.15 | no | nothing | $$$$ |
-| 2026 | Dwell | Dwell XPZ 14 (Panther Lake) | A 2026 Panther Lake X9 notebook (several makers; Dell's XPS 14 relaunch was reported) | Integra Centro Ultra X9 388H | 3,624 | Integra Arc B390 (12 Xe3) | 6,636 | 32 GB, in the package | M.2 SSD | 14 in OLED | 70 | 16.0 h (4.4 W) | 1.3 | no | M.2 SSD | $$$$ |
+| 2026 | Dwell | Dwell XPZ 14 (Panther Lake) | A 2026 Panther Lake X9 notebook (several makers; Dell's XPS 14 relaunch was reported) | Integra Centro Ultra X9 388H | 3,624 | Integra Arco B390 (12 Xe3) | 6,636 | 32 GB, in the package | M.2 SSD | 14 in OLED | 70 | 16.0 h (4.4 W) | 1.3 | no | M.2 SSD | $$$$ |
+| 2017 | Doodle | Doodle Pixelbook | Google Pixelbook (2017) | Integra Centro c5 7Y57 | 334 | Integra HD Graphics 615 | 274 | 8 GB, soldered | 128 GB eMMC | 12.3 in touch 2400x1600 | 41 | 12.8 h (3.2 W) | 1.11 | yes | nothing | $$$$ |
+| 2019 | Dwell | Dwell Chromobook 3100 | Dell Chromebook 3100 (2019) | Integra Celer N3060 | 141 | Integra HD Graphics 400 | 82 | 4 GB, soldered | 32 GB eMMC | 11.6 in 1366x768 | 42 | 12.6 h (3.3 W) | 1.29 | no | nothing | $ |
+| 2020 | Legendo | Legendo Flex 5 Chromobook | Lenovo IdeaPad Flex 5 Chromebook (2020) | Integra Celer 5205U | 441 | Integra UHD Graphics (12 EU) | 135 | 4 GB, soldered | 64 GB eMMC | 13.3 in touch 1920x1080 | 51 | 12.3 h (4.1 W) | 1.35 | yes | nothing | $$ |
 | 2027 | Quince | Russet Book Pro 14 Q6 | Apple MacBook Pro M6 with OLED and touch (leaks, 2027) | Quince Q6 | 5,256 | Quince Q6 graphics | 6,500 | unified, in the package | SSD, soldered | 14 in OLED touch | 72 | 22.7 h (3.2 W) | 1.5 | yes | nothing | $$$$ |
 | 2027 | Legendo | Legendo ThinkPack X1 Nova | A Nova Lake ThinkPad (extrapolated) | Integra Centro Ultra 400H (Nova Lake) | 7,104 | Integra Centro Ultra 400H graphics | 9,700 | 32 GB, soldered | M.2 SSD | 14 in OLED | 60 | 13.9 h (4.3 W) | 1 | no | M.2 SSD | $$$$ |
 | 2027 | Formwork | Formwork Notebook 13 (Medusa) | A Framework with a Medusa Point board (extrapolated) | Velocion Awayken AI 500 (Medusa Point) | 4,458 | Velocion Awayken AI 500 graphics | 8,500 | up to 128 GB, SO-DIMM/CAMM | M.2 SSD | 13.5 in 3:2 | 61 | 17.6 h (3.5 W) | 1.3 | no | EVERYTHING | $$$ |
@@ -539,3 +584,15 @@ formula with an efficiency per design, calibrated on the Haswell's HD 4600.
 | 2032 | Midsoft | Midsoft Surfaze Laptop 8 | extrapolated | Snapdrake X7 Elite | 21,562 | Snapdrake X7 Elite graphics | 16,785 | 32-64 GB, soldered | removable M.2 | 15 in touch | 70 | 17.2 h (4.1 W) | 1.5 | yes | SSD | $$$$ |
 | 2035 | Formwork | Formwork Notebook 13 (Exa) | extrapolated | Velocion Awayken AI 1000 (Griffin Point) | 13,728 | Velocion Awayken AI 1000 graphics | 50,664 | up to 256 GB, CAMM | M.2 SSD | 13.5 in | 65 | 18.7 h (3.5 W) | 1.2 | no | EVERYTHING | $$$ |
 | 2037 | Legendo | Legio 9 | extrapolated | Integra Centro Ultra 900H (Delta Lake) | 26,493 | Envya Vertex RTX 110 (Meitner) Laptop | 354,632 | 128 GB, SO-DIMM/CAMM | M.2 SSD x3 | 17 in | 99 | 7.5 h (13.1 W) | 3 | no | RAM, SSDs | $$$$ |
+| 2029 | Doodle | Doodle Pixelbook Exa | extrapolated | Integra Centro Ultra 500U (Razar Lake) | 3,523 | Integra Arco C390 (12 Xe) | 5,391 | 16 GB, soldered | 256 GB SSD, soldered | 13.5 in OLED touch | 50 | 17.6 h (2.8 W) | 1 | yes | nothing | $$$$ |
+| 2033 | Pakard | Pakard Chromobook Exa 14 | extrapolated | Integra Centro 700U (Juniper Lake) | 3,339 | Integra Arco E340 (8 Xe) | 4,444 | 16 GB, soldered | 128 GB SSD, soldered | 14 in | 55 | 19.4 h (2.8 W) | 1.2 | no | nothing | $$ |
+
+**The Chromobooks** are the small notebooks made for Doodle's ChromoOS
+([Operating systems](operating-systems.md)): Doodle's own three and the plain ones of Pakard, Tokiba, Dwell and
+Legendo. The Pixel and the Exa's Pixelbook have Doodle's light bar across the lid, in four colours; the others have the
+system's round mark in the lid's corner. As in the real ones, everything in them is soldered, the memory is small and
+the system goes on flash. Each has what its real one had, but for three, which take the nearest processor whose design
+has a chip in the chain: the Pakard Chromobook 11 a Celer 847 in the place of a 32-bit ARM chip, the Tokiba Chromobook 2
+a Celer 2955U in the place of a Bay Trail Celeron, and the Dwell Chromobook 3100 a Celer N3060 in the place of a Gemini
+Lake one. The Exa's two are extrapolated: Integra's 15 W parts of 2029 and 2033, their graphics the Arcos' designs on
+the processor's die.

@@ -109,6 +109,9 @@ whose it is, where it comes from, its bars and its value, clashes marked, and th
 that are not heard there, so a player walks to find where a receiver or a relay will hear well. OK on its radio's page
 outlines where the chosen one comes from.
 
+Used sneaking on a sensor of the kit that reads several things, it has the sensor's signal speak the next of them, and
+says which on the action bar.
+
 ## What can go wrong
 
 - **A receiver gives nothing.** Its transmitter is another owner's on a private frequency, two transmitters clash on

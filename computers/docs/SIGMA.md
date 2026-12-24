@@ -19,7 +19,8 @@ lost. *Added 2026-12-22.*
 
 A listing is built for one instruction set, and runs on processors of that set and of the newer ones of its line
 (an x86-64 machine runs an x86 listing). *Added 2026-11-09.* Quince's machines have lines of their own, the 68k, the
-PowerPC and the ARM64 ([Hardware](HARDWARE.md#quinces-computers)). `sigma build file.sgs --isa powerpc,x86-64`
+PowerPC and the ARM64 ([Hardware](HARDWARE.md#quinces-computers)). A `#warning` is printed by the build and stops
+nothing, and after a hundred errors a build says that there are more. `sigma build file.sgs --isa powerpc,x86-64`
 builds a program for the instruction sets named; with more than one, it writes a **universal build**, the listing
 for each one after another in one file, as big as all of them together, and each machine runs the listing for its
 own processor. With no `--isa`, it builds for the language's own default, as `sgsc` does. A system can also carry a
@@ -153,7 +154,7 @@ What is typed while a program is in front is written into its console as it is t
 at the machine shows it once, and a save keeps the exchange, the line left open included.
 
 A program can read less than a line. `getchar()` takes the next character typed, and `scanf` reads one value a
-call, with a format of one hole and the variable handed with `out`: `%d`, `%i` and `%u` read a whole number into
+call, with a format of one hole and the variable handed with `out`, or with `&` in Σ, as C hands it: `%d`, `%i` and `%u` read a whole number into
 an `int` or a `long`, `%f` and `%e` a number into a `double`, `%s` a word into a `string`, and `%c` a character.
 Spaces before a value are skipped, what follows it waits for the next read, and `scanf` gives back 1 when it read
 a value and 0 when what was typed was not one, in which case that line is let go and the next read takes the next
@@ -172,7 +173,7 @@ type's `ToUpper`, `ToLower`, `IsDigit`, `IsLetter` and `IsWhiteSpace`, `Convert.
 | `putchar(c)` | `Console.Print(c)`: one character, on the open line |
 | `gets()` | `Console.ReadLine()` |
 | `getchar()` | `Console.Read()`: the next character typed, the line break at the end of a line included |
-| `scanf("%d", out n)` | `Console.Scan(out n)`: one value into `n`, of the kind its hole names; 1 when there was one, 0 when not |
+| `scanf("%d", out n)` | `Console.Scan(out n)`: one value into `n`, of the kind its hole names; 1 when there was one, 0 when not. In Σ, `scanf("%d", &n)` |
 | `exit(status)` | `Program.Exit(status)` |
 | `abs(n)`, `sqrt(x)`, `pow(x, y)`, `floor(x)`, `min(a, b)`, `max(a, b)` | `Math.Abs`, `Math.Sqrt`, `Math.Pow`, `Math.Floor`, `Math.Min`, `Math.Max` |
 | `atoi(text)` | `Convert.ToInt(text, 0)`: the number the text is, or 0 when it is not one |
@@ -286,12 +287,16 @@ and a class that replaces one of its base's methods has to say so:
 - Writing a method that has the name and parameters of a base method, without `override`, is an error:
   either the one above is `virtual` and you meant `override`, or it is not and the two are a collision
   rather than a replacement. There is no way to hide a base method.
+- `base.Name()` in an `override` runs the base class's own method, never the override again, however many classes
+  stand in between.
 - `abstract` on a method leaves it without a body, for the classes below to fill in; only an `abstract`
   class may hold one, an `abstract` class cannot be made with `new`, and the first class below it that
   can be made has to give every one of them a body.
 - Giving an interface the method it asked for is not replacing anything, so it needs no word.
 - `static` methods, constructors and everything in a `struct` take none of the three: a struct is
   copied rather than pointed at, so there is no object whose real type could decide.
+
+A struct is never nothing: a variable, a field and each place of an array of structs start as an empty one.
 
 ## The budget and the clock
 
@@ -329,7 +334,8 @@ From version 3, Σ# has `try`, `catch`, `finally` and `throw`, and thirteen exce
 through. In a program that uses exceptions a halt of the language is thrown as its exception, so a `catch` can
 take it; running out of memory and calling too deep still halt. An exception that nothing catches stops the
 program, which writes its message and its trace to the console. `sigma stop`, the Task Manager and `kill` run a
-program's `finally` blocks before it stops; `kill -9` and a machine that loses power run nothing. A `throw`
+program's `finally` blocks before it stops; so does a machine switched off or without
+power; `kill -9` runs nothing. A `throw`
 costs 50 instructions, and 5 more for each call it leaves.
 
 Before version 3 those words, with `goto`, `const`, `comefrom`, `abstainfrom` and `reinstate`, were reserved, so
@@ -361,7 +367,9 @@ debugs one program in the studios at a time.
 
 `public`, `private`, `protected` and `internal` hold as in C#. A public or an internal member is
 reached from anywhere in the program; a private one only from inside its own type and the types nested
-in it, and a member written with no word of access is private; a protected one from its own type and
+in it, and a member written with no word of access is private; a property may give its `set` a narrower word of
+its own (`public int Count { get; private set; }`), and one with a `get` alone is given its value in the
+constructor; a protected one from its own type and
 the types that stand on it. Reaching one from where its word does not let you is S3060.
 
 A shift is of the kind of its left side, and takes only the low bits of its count, as C# does: five
@@ -483,7 +491,7 @@ anyway halts with the refusal. So does one that names a computer that is off, or
 Iql.Run(string statement) -> IqlResult { Ok, Message, Rows }
 Iql.Query(string statement) -> List<Map<string, object>>     halts when the network refuses
 Iql.Exec(string procedure[, List<string> args]) -> IqlResult
-Iql.RunFile(string path) -> IqlResult                         one statement a line
+Iql.RunFile(string path) -> IqlResult                         a file as the studio saves it
 ```
 
 A statement goes to the Mainframe as it would from the prompt or the IQL Server Management Studio, under
@@ -497,7 +505,8 @@ Interfaces of the machine that runs the statement, as `Redstone` does. `SET INTE
 `UPDATE` has a personal-use card of the machine that runs it change an item the network holds:
 `UPDATE 64 raw_iron SET SMELT`, `UPDATE diamond_sword SET ENCHANT OFFER 3` (with no `OFFER` it lists the three
 offers and changes nothing), `UPDATE diamond_pickaxe SET REPAIR`, `UPDATE iron_sword SET COMBINE WITH
-enchanted_book`, `UPDATE diamond_sword SET NAME 'Old Faithful'`. Only a Personal Computer with the card in can,
+enchanted_book 'Sharpness V'` (the kind in quotes, matched against the name and the enchantments, is needed when the
+network holds several), `UPDATE diamond_sword SET NAME 'Old Faithful'`. Only a Personal Computer with the card in can,
 and the card's levels are paid by whoever works the machine, who has to be there; smelting is free. From Σ 2 the
 same goes as `Operations.Update(item, action, qty)`, the action written as it is after `SET`:
 
@@ -567,7 +576,6 @@ CraftRouter.Named("North") -> CraftRouter           the router of that name, or 
 craftRouter("North")                                the same
 north.Only("gravel"), north.AllBut("dirt")          its filter: the inputs it carries
 north.Any()                                         an empty filter, which carries anything
-north.Tag("c:gravels"), north.Fuzzy(true)           an item tag in its filter, and the loose match
 ```
 
 The same settings in IQL, as the parts' windows write them under Software:

@@ -137,7 +137,8 @@ rewritten just before the game reads them, so recipes of every mod and every kin
 under `item` or `id`, and an item named bare where a recipe says what it makes (`result`, `results`, `output`,
 `outputs`). A recipe's conditions are left as they are.
 
-The world's file `serverconfig/jstech-unification.toml` sets it, read as the world's data loads:
+The file `config/jstech-unification.toml` sets it, or a copy of it in a world's `serverconfig` folder for that world
+alone, read as the world's data loads:
 
 | Setting | What it does |
 | --- | --- |

@@ -40,7 +40,7 @@ starts at an era.
 | Patterns in a Crafting Interface | 3 | 6 | 8 | 9 | 12 |
 | Video memory one monitor block holds | 64 KB (1 colour), 256 KB (16 colours) | 4 MB | 16 MB | 64 MB | 256 MB |
 | Memory of a program of the era that says none of its own | 1 MB | 16 MB | 48 MB | 96 MB | 256 MB |
-| Systems that start here | MC-DOS, MC-NET, UNIX System V | Frames 95, Frames XP, FreeBSD, Debian, Ubuntu, Fedora, Arch, Gentoo | Frames 7 | Frames 10 | Frames 11 |
+| Systems that start here | MC-DOS, MC-NET, UNIX System V | Frames 95, Frames XP, FreeBSD, Debian, Ubuntu, Fedora, Arch, Gentoo | Frames 7 | Frames 10, ChromoOS | Frames 11 |
 
 ## What fits with what
 
@@ -99,12 +99,14 @@ A commercial brand gets a parody; the codename of a design or a chip stays the r
 | MF | ASUS / Gigabyte | motherboards and power supplies |
 | Forge Logic | FPGA accelerators | Crafting Cards |
 
-- **Integra processors:** Pentix (from the Pentix 75 to the Pentix 4, Pentix D and Pentix G), Celer (entry level),
+- **Integra processors:** Pentix (from the Pentix 75 to the Pentix 4, Pentix D and Pentix G), Celer (entry level, to the
+  G6900 that ended the name),
   Centro 2 Duo, Quad and Extreme (Transition), Centro c3, c5, c7 and c9, Centro Ultra (Advanced), and Servo (servers and
   workstations, with the Bronzo, Plata, Oro and Platina ranges in the Advanced).
 - **Velocion processors:** 5x86, K5 and K6 (Vintage), Duro (entry level), Sprint XP, Sprint 64 and Sprint II, Semper,
   Ascent (Phenom), Optera (servers), FX, Fuse (processor and graphics on one chip), Awayken (desktops, Advanced),
   Threadkiller (high-end desktops) and Epic (servers and Mainframes).
+- **Integra graphics:** Arco, from the Advanced on: the desk's, the workstation's Pro and the edge's E.
 - **Envya graphics:** Prism (the first 3D cards) and Vertex; Tessera (compute, for servers).
 - **Atrion graphics:** Wonder, Rave and Radiance; Radiance passes to Velocion from the HD 6000 on.
 - **Stratix memory:** the Layer line, with RDIMM modules for servers.
@@ -219,7 +221,7 @@ wait on it, and operators set it with `/jstech progress`.
   | Dwell | Dell | Latitudo, Inspirion and XPZ notebooks, the Alienwarp gaming line |
   | Formwork | Framework | the modular notebook (2021), every part swappable |
   | Quadcomm | Qualcomm | the Snapdrake ARM processors of Frames notebooks |
-  | Doodle | Google | the TPX neural processor cards; Droidix |
+  | Doodle | Google | the TPX neural processor cards; the Chromobook Pixel and the Pixelbooks; Droidix, ChromoOS |
   | Amazone | Amazon | the Trainium neural processor cards |
   | Metta | Meta | the augmented reality glasses |
   | Hayzes | Hayes | modems |

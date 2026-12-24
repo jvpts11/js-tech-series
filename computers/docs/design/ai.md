@@ -62,7 +62,9 @@ the bay's slot.
 
 **An item's dataset** is made with the **SAMPLE** Operation, which **reads** stored items destructively: a stored item
 is already information, and reading turns it into a sample (`SAMPLE 1024 iron_ingot INTO '\\data\datasets\iron.ds'`, in
-IQL, in the AI program or in Σ#). The file grows with the samples. Quality follows how many there are (estimates):
+IQL, in the AI program or in Σ#). A name given without its ending gets it: `.ds` where a SAMPLE writes its dataset and
+where a TRAIN reads one, `.mdl` where a new model is made, since only those are read as datasets and models. The file
+grows with the samples. Quality follows how many there are (estimates):
 
 | Samples | Highest accuracy the item reaches |
 | ---: | ---: |
@@ -85,7 +87,9 @@ server), and the dataset records it. The player keeps them apart: an INFER deliv
 **Model collapse.** A model trained on synthetic samples learns the models' mistakes: its highest accuracy falls with
 the dataset's synthetic share (a quarter takes it to about 0.85 of its ceiling) and, past half, the model **collapses**:
 what it misses comes out as AI Slop, and the program says so. Each generation retrained on what another made carries the
-share on. The numbers are estimates.
+share on. The share is of the samples that taught it to make items, and of nothing else: a stock series and a database's
+timed plans say nothing of making, so learning them neither adds to the share nor waters it down. The numbers are
+estimates.
 
 **Making a model from scratch**, in the AI program ("New Model"): choose the **architecture**, the **size** (the number
 of parameters) and the **context window** (below). The file weighs the number of parameters times the bytes of each,
@@ -137,6 +141,10 @@ computer running the framework). It reads the dataset, trains, and writes the mo
 An AI Server's **inference service** **loads** a model: the weights and the context window go into video memory, in a
 time that is the file's size divided by the link's speed. The model stays resident until it is unloaded.
 
+- **A model loads with as much window as it needs.** It takes its whole window where the machine has the memory for it.
+  Where it has not, it takes the tokens of the dearest item it makes that does fit, and says so: a longer window would
+  give it nothing. `LOAD MODEL 'gold-v2' ON ai-1 WINDOW 600000` says how many tokens, which also leaves memory for other
+  models beside it. A model loaded with a short window makes only the items that fit in it; its file keeps the whole.
 - A server, or a rack joined by the GPU Interconnect Switch, holds **several models** loaded at once, while they fit.
 - **Offload:** what doesn't fit in video memory spills into the server's memory (the memory ledger,
   [Hardware](hardware.md)), and the part in memory works at a fraction of the speed (an estimate: a tenth): a model with
@@ -155,7 +163,9 @@ INFER is the Operation that generates items: from the AI program, from IQL (`INF
   second of each server and of the rack.
 - **The context window** is how much the model works on at once: **an item whose tokens don't fit in the window can't be
   generated** by that model; one pass generates as many items as fit in it. The window spends video memory (the real KV
-  cache): in the Transformer it grows very fast with size, in the SSM slowly.
+  cache): in the Transformer it grows very fast with size, in the SSM slowly, and in none past 4 MB a token, since a
+  real model's keys and values follow its width and its layers rather than its parameters, and the largest share them
+  between heads.
 - **Where it goes:** the Mainframe only looks at servers with a loaded model that knows the item, picks the one that
   gives the most **good** items per tick (accuracy counts) and splits a big INFER across several, in proportion to each
   one's speed. A server's tokens per tick are shared between the INFERs it serves, by priority. With no loaded model
@@ -175,10 +185,13 @@ INFER is the Operation that generates items: from the AI program, from IQL (`INF
 - A dataset can also be made from the **network's data**, without using up items (`SAMPLE STOCK OF iron_ingot`: the
   series of stock and demand, taken from the Operations log and the event log). It teaches forecasting only: a
   model knows each item for what it learned it from (samples of the item to make it, a stock series to forecast
-  it, timed plans to cost a database's), so no stock series teaches a model to generate an item.
+  it, timed plans to cost a database's), so no stock series teaches a model to generate an item. The stock of an item
+  the network never held is no series: a SAMPLE of it is refused, and it teaches nothing.
 - **A model learns each sample once.** A dataset keeps its identity as it grows, and a model keeps how much of each
   dataset it learned: training on the same dataset again learns only what was sampled into it since, and a
-  dataset learned whole is refused. A SAMPLE whose dataset cannot be written gives the items it read back.
+  dataset learned whole is refused. A SAMPLE whose dataset cannot be written gives the items it read back, the synthetic
+  ones as synthetic; what finds no room in storage by then waits, kept with the world, and goes in as soon as there is
+  some.
 - A **forecasting model** (RNN, LSTM, Transformer, SSM) predicts demand, an RNN a week ahead and the others a month.
   The **Predictive Cache** takes one in its Properties in Frames' Services (Forecast model), loaded on the cache's
   machine: it stages the next half hour of reads as forecast, and a read comes 20% sooner instead of 15%. **Predictive
@@ -213,7 +226,10 @@ are estimates.
 - **Pre-trained models:** media with a model already trained, found in other mods' structures (J's Overworld's abandoned
   labs, J's Space's wrecks). J's Computers gives a **loot function** any mod or data pack uses to put "a USB stick with
   a model" in a table (the architecture, the items, within the AI's list, the accuracy and the size, chosen or at
-  random).
+  random, and the era of the place). A model found comes with the longest window the hardware of its era holds beside
+  its weights: the video memory of a full AI Rack, three AI Servers of eight of the era's largest compute cards joined
+  by a GPU Interconnect Switch (288 GB in the Standard, 6.75 TB in the Advanced, 192 TB in the Exa). It knows only
+  items that window makes.
 - **J's Robotics**, installed alongside, trains robots' behaviours on this infrastructure: it records actions into a
   dataset, TRAIN runs on the AI Servers, and the model is installed in the robot. J's Computers lets add-ons **register
   dataset and model types** through the API ([The API](api.md)) and never knows what a robot is.

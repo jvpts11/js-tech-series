@@ -458,6 +458,9 @@ strength, while it is in the main hand; its panel at the screen's left shows bot
 beam runs from its muzzle to the point it holds, the structure's box is lit, and beside the point it says the
 structure's name, its mass and how far away it is held.
 
+It moves a structure nobody made, one its holder made, or one a teammate of theirs made, and none that stands in a claim
+that does not let them.
+
 It is made at a crafting table, an iron body round a lodestone, an amethyst at its muzzle and redstone in its grip,
 for as long as `moving_structures.physics_tool_recipe` is on: its recipe is a shaped recipe a setting turns on and off,
 `jscore:crafting_shaped_switch`, which any mod can use for its own.

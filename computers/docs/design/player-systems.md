@@ -124,6 +124,10 @@ model:
   ([Operating systems](operating-systems.md)). The boot manager lists it by its name.
 - Systems and desktops are published to the Mirror as packages, and any machine of the network installs them from there
   ([Programs](programs.md)); media copy them too.
+- **A system is its builder's.** The game knows it by its author, its name and its version, and a desktop by its name.
+  The player who built it first builds it again whenever they like; anybody else's build under the same ones is
+  refused, since every machine it is installed on runs from what was built. Anybody may install it, copy its medium,
+  and build one of their own under another author, name or version. No desktop takes the name of one of the mod's.
 - **Trust:** a package shows its author on the Mirror and on its medium, and only a machine's owner installs a system
   on it.
 

@@ -224,7 +224,8 @@ again, from the Interactor's detail, the Task Manager, IQL, Σ# and jobs alike:
 - **RETRY** runs a failed, locked, discarded or partial Operation's statement again, as a new Operation linked to the
   old one in the log: `RETRY OPERATION 1234`, or the Retry button in the Interactor's detail of a settled one.
 - **WAIT FOR** and **WAIT UNTIL**, in a procedure's, a trigger's or a job's body, hold the rest of it without holding
-  the tick: until an Operation settles (`WAIT FOR OPERATION @last`, `@last` being the last one the body started) or
+  the tick: until an Operation settles (`WAIT FOR OPERATION @last`, `@last` being the last one the body started, and
+  outside a body the last one whoever types started on that network, for the verbs above too, *changed 2026-12-24*) or
   until the stock reaches an amount (`WAIT UNTIL STOCK iron_ingot >= 64 TIMEOUT 10m`; the comparison may be `>=`, `>`,
   `<=`, `<` or `=`). With a `TIMEOUT`, a body whose wait does not come stops there and the event log says so (WARN); with
   none, it waits as long as it takes.
@@ -416,8 +417,8 @@ the engine.
 
 | Engine | From | What it adds |
 | --- | --- | --- |
-| Midsoft IQL Server | every Mainframe | The default on every new Mainframe: IQL with views and procedures. Versions by era: 4.2 (Vintage), 2000 (Legacy), 2008 (Transition), 2012 (Standard), 2022 (Advanced). |
-| NextgreIQL | Legacy | An explicit plan by cost: EXPLAIN and EXPLAIN ANALYZE; hints after a statement (PREFER SOURCE, AVOID SOURCE, MAX PARALLEL, PREFER MACHINE, PREFER BENCH); rules, statistics and other mods' notes in the planner. Versions 7.0, 8.3, 9.0 and 16. |
+| Midsoft IQL Server | every Mainframe | The default on every new Mainframe: IQL with views and procedures. Versions by era: 4.2 (Vintage), 2000 (Legacy), 2008 (Transition), 2012 (Standard), 2022 (Advanced), 2025 (Exa). |
+| NextgreIQL | Legacy | An explicit plan by cost: EXPLAIN and EXPLAIN ANALYZE; hints after a statement (PREFER SOURCE, AVOID SOURCE, MAX PARALLEL, PREFER MACHINE, PREFER BENCH); rules, statistics and other mods' notes in the planner. Versions 7.0, 8.3, 9.0, 16 and 18 (Exa). |
 | Prophet YourIQL | Legacy | Declarative: the player declares a state (KEEP item >= n, BETWEEN; WATCH ... DO; CRAFT item TO n; FORGET; SHOW STATES) and it finds the Operations that reach and keep it. Versions 3.23, 5.0, 5.6 and 8.0. |
 
 - **Without an engine**, pulling, pushing, moving, exporting and filling still work, but crafts, plans and IQL are

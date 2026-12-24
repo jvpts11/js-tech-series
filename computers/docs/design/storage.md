@@ -18,9 +18,18 @@ the player takes them from there. The same path serves an INSERT by hand: handin
 - **Personal Computer:** a slider per disk sets what part is public and what part private (in thousandths). A new disk
   starts all private. The private part doesn't show in the index and can't be reached by other players' Operations or by
   automation. The public part joins the index **read only**: the network reads from it, as the last resort of a SELECT,
-  but never writes to it.
+  but never writes to it. Which items are public is chosen when the slider is set: what the network takes of them is
+  gone from that part, nothing private moves up into the room it leaves, and only what the owner puts in fills it again.
 - **The other computers** (Mainframe, Crafting Computer, Cluster Management Computer) have no slider: their disks hold
   their system, their network engine and their programs, and are not part of the network's storage.
+
+**A mirror on Linux.** `mdadm` joins two disks of a Linux machine in a RAID 1 array, at most four arrays a machine. What
+it copies is **items** and nothing else: the two disks count as one, with the room of the smaller, and go on as one
+whichever of them is lost. A system, its programs and its files stay on the disk they were written to, and a disk that
+dies takes them with it. Making an array, or adding a disk to one, brings together what the two hold, and is refused
+when it doesn't fit on the smaller. A disk pulled out leaves the items with the array, on its other disk, and comes out
+with its files and none of them, so nothing is there twice; pulled while the other is still being rebuilt, it keeps
+them. Put back, it is a new disk, to be added. Stopping an array leaves what it held on one of the disks.
 
 The network's index lives in the Mainframe's memory (not on disks): it is volatile, rebuilt every time the Mainframe
 starts ([Operations](operations.md)).

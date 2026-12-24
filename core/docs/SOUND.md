@@ -119,6 +119,21 @@ own limits: the waves it can make, how many notes at once, its bits and sample r
 A tone a device cannot make is played with the nearest it can. `AudioDecoders.register(extension, decoder)` adds a
 file format; WAV and Ogg Vorbis are there already.
 
+*Added 2026-12-24:* a machine that is an `IAudioHost` (it says its sound device, its volume and where its speakers are)
+plays several lines of notes together with `Audio.chord`, a chord or a tune in parts, each line a list of tones:
+
+```java
+Audio.chord(level, machine, MySounds.BEEPER, List.of(
+        List.of(Tone.beep(262, 400), Tone.beep(294, 400)),
+        List.of(Tone.beep(330, 400), Tone.beep(349, 400)),
+        List.of(Tone.beep(392, 800))), "jingle");
+Audio.stopVoice(level, "jingle"); // stops every line of it, wherever it has got
+```
+
+The lines begin together and are mixed into one sound for each speaker: the game plays only a few such sounds at a
+time, and an `Audio.tones` for each line would leave some of them unheard. Up to 16 lines go in one call. It answers how
+many speakers played them, none for a machine whose device synthesises nothing or whose volume is down.
+
 ## Recordings
 
 *Added 2026-09-27.*
@@ -133,6 +148,19 @@ their computer.
   moves and stops it.
 - A mod names the recordings it still needs with `MediaKeepers.register(...)`, so clearing out old ones never
   deletes them. `/jstech media prune <days>` clears what nobody used in that many days.
+
+*Added 2026-12-24:* a recording that is carried about, as a phone's song goes with whoever holds it, follows its carrier
+with `MediaSessions.follow`, given the key it plays under and the places it is heard from now:
+
+```java
+final Vec3 at = player.position();
+MediaSessions.follow(level, key, List.of(
+        new MediaPlace(at.x, at.y, at.z, StereoSide.BOTH, FrequencyResponse.FULL)));
+```
+
+Those hearing it hear it move with no gap, where `replace` starts it again for them from the point it has reached. Once
+or twice a second while the carrier moves is enough. Places that are not the ones it plays from moved (another number of
+them, or ones that play another side, another band or another loudness) replace them as `replace` does.
 
 ## How sound travels
 

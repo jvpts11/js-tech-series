@@ -221,7 +221,10 @@ Remote Control (Midsoft, Standard, Frames XP or newer and the Linux desktops) li
 chassis, system, state) and opens the chosen one's **remote control**: the window shows that machine's screen, its
 firmware, its prompt or its whole desktop if it has one, with full interaction. It is the easy way into rack servers
 with no monitor ([Servers and racks](servers-and-racks.md)), with the same power as `ssh` and no command line needed.
-Being on the same network is access; a computer refuses with `config remote off`.
+Being on the same network is access; a computer refuses with `config remote off`. It is one switch for every way in
+over the network: `ssh` is refused, Courier calls the computer unreachable, Remote Control doesn't list it, no remote
+desktop opens on it, and no program of another computer runs on it. TeamPeeker is apart, as whoever has the code its
+window shows gets in.
 
 ## Package managers and the Mirror
 
@@ -291,6 +294,11 @@ on their own.
     their era, with their real native capacity, and on a tape an item weighs what it weighs on a disk of the tape's era:
     the reel holds 150 items, the DLT 2,560, the LTO-3 1,600, the LTO-6 10,240 and the LTO-9 73,728. A tape winds before
     it reads or writes.
+  - **How many it keeps:** a backup the network can see, on a tape in a library or as a file on a drive, always stays.
+    One out of sight may be on a tape in a chest or on a stick put away, so the newest of each job stay too: 30 for a
+    job that writes to a drive, 256 for one that writes to tapes (four tapes of 64). Past those the oldest goes for good
+    when the job runs again, or when one of its tapes is erased, and a tape or a file that names it restores nothing. No
+    job deletes its files from a drive: the player does.
   - Backups run by hand or as an Automation Engine job, with the BACKUP verb (every night, for example, with the
     `clock` and `weekday` fields of WHEN). The ledger of losses counts the servers in racks.
   - **Restoring** puts files back: a system image fixes a corrupted system ([Storage](storage.md)); a restored wallet
@@ -384,7 +392,7 @@ holds most of, each priced against the stock. Simulation Studio waits for the co
   | Sun Mesosystems | Solarix, and the SPARC machines until Prophet buys it in 2010 ([Hardware](hardware.md)) |
   | Prophet | also the Prophet Database, Prophet IQL Developer, and Sun's SPARC machines and Solarix after 2010 |
   | Pakard | PK-UX, its UNIX; its Itanic machines and notebooks |
-  | Doodle | Droidix (for phones and, in the Exa, for PCs), the Chromo browser, TensorStream and TensorServe |
+  | Doodle | Droidix (for phones and, in the Exa, for PCs), ChromoOS (Standard on), the Chromo browser, TensorStream and TensorServe |
   | Metta | PyLantern |
   | Stuttgard Lab | NeuroSim, Lantern, Theia and Espresso, the AI frameworks of the Vintage to the Standard |
   | Chronos Group | OpenCompute, the compute toolkit for every maker's cards |

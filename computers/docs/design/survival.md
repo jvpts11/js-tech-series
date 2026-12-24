@@ -200,7 +200,7 @@ Crafting Interface, so the network's autocrafting runs the whole chain ([Autocra
 | Group | Machine | Size (wide, tall, deep) | What it does |
 | --- | --- | --- | --- |
 | Ore and metals | Crusher | 3x3x3 | ore into crushed ore and its byproducts; a toothed double-roll crusher (J's Industrial's Macerator is a jaw crusher) |
-| | Grinder | 2x2x2 | ingots, crystals and glass into dust |
+| | Grinder | 2x2x2 | ingots, fluorspar crystals and logs into dust |
 | | Induction Furnace | 3x3x3 | dusts into ingots and alloys; sand and coke into metallurgical silicon; coke and calcite into calcium carbide |
 | | Electrolytic Cell | 3x2x2 | hydrogen and oxygen from water, chlorine from salt, refined copper, aluminium from alumina; the first charge that forms a battery |
 | | Rolling Mill | 3x2x2 | ingot into plate, sheet and foil |
@@ -243,7 +243,11 @@ Crafting Interface, so the network's autocrafting runs the whole chain ([Autocra
   hydrogen (H2); the Plasma Etcher's chlorine (CL2) and argon (AR); the Display Line's two liquid inlets liquid
   crystal (LC) and mercury (HG); the ArF Lithography Station's ultrapure water (H2O) and photoresist (RES). The
   Chemical Reactor's two liquid and two gas inlets are bound by role, A and B: while it works a recipe, A takes the
-  recipe's first liquid or gas and B its second; idle, each takes anything, so a recipe that takes others can start.
+  recipe's first liquid or gas and B its second; idle, each takes what any of its recipes takes, and nothing else, so
+  a recipe that takes others can start. An inlet gives nothing back to a line: what it took waits in its tank for a
+  recipe that takes it. An empty bucket held to a liquid inlet takes a bucket of it back out, unless work in progress
+  has claimed it, so a liquid put in by mistake never leaves the machine stuck; what is left under a whole bucket,
+  which no bucket holds, is poured away.
   The Crystal Puller has one gas inlet (the nitrogen of gallium nitride), the Board Etcher one for its ferric chloride,
   and the Lithography Station a gas inlet for its laser (Legacy, Transition, Standard).
 - **Every machine shows what it is processing:** it draws the recipe at work with its material, its colour, its part
@@ -384,6 +388,12 @@ lithography draws 10 kW, as the real one is the hungriest machine of a fab, and 
    four families (Hightide in the Legacy, the Transition and the Standard; Quince qA in the Transition, the
    Standard and the Advanced; Motoroller MX in the Transition; Sunsung Exo in the Standard and the Advanced).
 
+The Packaging Line also sorts each chip's dies into **classes**, A to F, as a fab grades its own, where models of one
+family are told apart by it: the class goes with the chip, and a recipe asks for its own. **A published model keeps its
+class for good.** A player's stored chips and written patterns carry the class's number, so a model added later takes a
+class none of the published ones has, and moves none of them; one published with a plain chip that comes to need a
+class still takes the plain chip as well.
+
 What each layer uses, by machine:
 
 | Machine | Every layer |
@@ -480,8 +490,10 @@ assembling a computer by hand works as it does today.
   blocks are the Case Lift, two Robot Arms and the Parts Tray, with its terminal.
 - It builds every computer that is one block: the Personal Computer, the Crafting Computer, the Cluster Management
   Computer, the small computers to come, and every rack server chassis. The Mainframe and the other big blocks are
-  assembled where they stand. A rack server chassis rises and comes down with no arm at work: its parts are not drawn
-  on the trays.
+  assembled where they stand. A rack server is built before the player's eyes too: its chassis lies open on the table,
+  and the arms bring its board, its processors, its memory, its cards, its supply and its disks to their places.
+- What a case has no room for, such as a memory module more than its board takes, stays among the inputs for the next
+  computer and stops nothing; a part no rule of the case takes is refused, and it says why.
 - It takes the Crafting Interface, so the network orders computers like any other craft. Its window is the machine
   screen, with its own face.
 

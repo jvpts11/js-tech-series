@@ -60,7 +60,8 @@ ore that is not a material's; a material's ore lies in veins (below). What else 
 
 *Added 2026-10-16.*
 
-Ores do not lie scattered: they lie in **veins**. The world is cut into zones three chunks a side, and a zone holds
+With `veins.enabled` on (it is off until a server's owner or a modpack turns it on), ores do not lie scattered: they
+lie in **veins**. The world is cut into zones three chunks a side, and a zone holds
 at most one vein, of a kind picked by the kinds' frequencies, dense at its middle and thinning to nothing at its edge,
 so a player finds nothing in one place and hundreds of ores in the next. A kind of vein, a **deposit type**, is
 declared in code and written as a data file:
@@ -139,7 +140,7 @@ In `jstech-balance.toml`, section `veins`:
 
 | Setting | Means | The default |
 | --- | --- | --- |
-| `enabled` | Ores lie in veins. Off, no vein is laid and the game's scattered ores come back. | on |
+| `enabled` | Ores lie in veins. Off, no vein is laid and the game's scattered ores come back. | off |
 | `rarity` | How many times as often each kind is found, by its id: `"jscore:iron" = 0.5`. 0 lays none. | none named |
 | `spread` | How many times as large each kind is, never wider than its zone. | none named |
 | `density` | How many times as dense each kind is, at most all ore at its middle. | none named |
@@ -519,12 +520,13 @@ An event covers the whole dimension, or, with `radius(blocks)`, only so far roun
 standing in its `biomes`. It happens only in its dimensions and its seasons, one of a kind at a time. What is planned
 and under way is kept with each dimension, so a restart loses nothing; `WorldEvents.planned(level)`,
 `active(level)` and `activeAt(level, id, pos)` read it, for any mod and the series' computers. Operators list, start,
-plan, put off and stop events with `/jstech event` ([Commands](COMMANDS.md)), and the server's settings switch them
-off, make each happen more or less often, keep some from ever happening by themselves, or make some harmless
-(`world_events` in `jstech-balance.toml`): a harmless event still comes, warns and plays its effects, and its stages
-say `consequences()` is false, so its mod leaves the world as it is. A mod whose own setting turns a kind off gives
-it `onlyWhile(MyConfig::stormsOn)`: while that says no, the kind is not planned, by the days or by an operator, and one
-under way ends. A data pack writes over or adds one under `data/<namespace>/jstech/world_events/`:
+plan, put off and stop events with `/jstech event` ([Commands](COMMANDS.md)). None happens by itself until a server's
+owner or a modpack turns `world_events.enabled` on, and the settings (`world_events` in `jstech-balance.toml`) make
+each happen more or less often, keep some from ever happening by themselves, or make some harmless: a harmless event
+still comes, warns and plays its effects, and its stages say `consequences()` is false, so its mod leaves the world as
+it is. A mod whose own setting turns a kind off gives it `onlyWhile(MyConfig::stormsOn)`: while that says no, the kind
+is not planned, by the days or by an operator, and one under way ends. A data pack writes over or adds one under
+`data/<namespace>/jstech/world_events/`:
 
 ```json
 { "name": "mymod.event.solar_storm", "english": "Solar storm", "dimensions": ["minecraft:overworld"],
@@ -1379,7 +1381,7 @@ from its screen.
 - **The layers of rock never show.** The rock of the land is not in the tag they replace.
 - **A vein lays nothing.** No installed mod uses its materials' ores in the rocks where it lies, its biome is not one
   of its biomes, or `without_ore` names its materials.
-- **The game's iron is still scattered.** The world's chunks were made before veins were on, or `veins.enabled` is
-  off.
+- **The game's iron is still scattered.** `veins.enabled` is off, as it comes, or the world's chunks were made before
+  it was turned on.
 - **A reservoir never shows.** Its rock is not the rock it replaces where it lies, its biome is not one of its biomes,
   or its soaked rock's id names no block.

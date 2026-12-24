@@ -210,7 +210,7 @@ of 16), in three parts.
 
 **The Crafting Interface** (one per era: Vintage, Legacy, Transition, Standard, Advanced) keeps the patterns of **one**
 machine (3, 6, 8, 9, 12 or 16 by era) and feeds it: directly when it sits against it, or through a crafting cable of its
-own, dyed apart from the main one.
+own, dyed apart from the main one. Taken off its cable, it keeps them in its item, with its name and its settings.
 
 - **Exclusive mode** (one recipe at a time; when the recipe changes, it waits for the machine to empty; the default when
   it feeds through routers) or **shared** (several jobs, different recipes; the default when it feeds directly).

@@ -343,8 +343,8 @@ network that runs another.
 
 ## Server settings
 
-The settings of the Operations engine are the series' own, in `jstech-operations.toml` (in the world's
-`serverconfig` folder; also on the settings screen): how long an Operation waits before it gives up, how fast a
+The settings of the Operations engine are the series' own, in `jstech-operations.toml` (in the `config`
+folder, or in a world's `serverconfig` folder for that world alone; also on the settings screen): how long an Operation waits before it gives up, how fast a
 waiting one climbs in priority, how long a saved one nobody resumed is kept. J's Computers' own are in
 `jscomputers-server.toml`:
 

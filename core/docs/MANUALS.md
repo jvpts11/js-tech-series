@@ -420,28 +420,52 @@ A table is laid out to fit the page, never the other way round:
 
 - Words are written small and a column of nothing but data (code and amounts) in the style's code font, one cell a
   character, so its figures line up. A cell wraps between words only: every column is at least as wide as its longest
-  word, and the room left over is shared out by how much each column holds.
+  word, and the room left over goes where it makes the table shortest: a column whose cells wrap most takes from one
+  whose cells have room to spare (*changed 2026-12-24*).
 - When the columns cannot stand side by side (their longest words are wider together than the page, or a column of
   words would be left narrower than about nine letters), each row is laid out under the one before it instead: its
-  first cell in the heading's colour with its second beside it, then each further cell set in beside its column's
-  head. A table of error codes with what each says, means and how to fix it reads this way.
+  first cell in the heading's colour across the whole table, then each further cell set in under it beside its
+  column's head (*changed 2026-12-24*; a table of two columns, whose second needs no telling, writes it without the
+  head). A table of error codes with what each says, means and how to fix it reads this way. The heads take two
+  fifths of the width, or a half, or three fifths, whichever makes the table shortest, and never the room a cell's
+  longest word needs.
+- A row's words stand as far from the rule over them as from the one under, and so do a head's from the edges of its
+  box (*changed 2026-12-24*).
 - Before a table is stacked, a column of code may break its words after a dot, a bracket or a comma, as a printed
   reference breaks a long name (*changed 2026-12-10*): `CraftRouter.Named(name)` beside what it does is written
   `CraftRouter.` over `Named(name)`, and both columns stand side by side, as long as every column of words that wraps
   keeps about thirteen letters; narrower, the rows stay stacked. A table that stands side by side with its words
   whole keeps them whole.
 - A table that does not fit the room left on its page parts at the foot when three of its rows fit there and three
-  go on (*changed 2026-12-10*), as a printed table does: its caption is said again with "(continued)" and its head
+  go on, or two on either side when it would leave near a third of the column empty (*changed 2026-12-24*), as a
+  printed table does: its caption is said again with "(continued)" and its head
   over the rest. A shorter one moves on to the next page whole. A table taller than a page runs on the same way; a row
   taller than a page is cut between two of its lines rather than run past the page's foot.
+
+#### Where a page parts
+
+*Added 2026-12-24.*
+
+- A paragraph never leaves its first line alone at the foot of a page, nor sends its last alone to the next.
+- A problem's title goes with the first lines of its answer, and an explained word with the first lines of what it
+  means.
+- A row of a table is cut between two of its lines when moving it whole would leave more than a third of the column
+  empty.
+- The names under a recipe's slots are all said or none is, wrapped between words, so a row of them never says one
+  thing and leaves out the next.
+- A picture has a fine edge round it, as a scene and a listing have, so one that is pale at its sides still ends where
+  it ends.
 
 #### What does not fit floats
 
 *Added 2026-12-10.*
 
 A table or a figure (a picture, a scene, a listing, a session, a multiblock) that moves on whole would leave the room
-under it empty. When running text comes after it in its entry, that text fills the room instead, and the table or the
-figure opens the next column or page, as a printed book floats its figures. Tables and figures one after another
+under it empty. When running text comes after it in its entry and fits that room whole, that text fills it instead,
+and the table or the figure opens the next column or page, as a printed book floats its figures. Text that would be
+cut round the table or the figure stays after it; where near a third of the column would stand empty for it, a
+paragraph parts between two of its sentences and numbered steps between two of them, never inside one
+(*changed 2026-12-24*). Tables and figures one after another
 float together and keep their order. One that a heading heads, or that a sentence ending in a colon introduces,
 reads on from it, so it moves on with them and does not float. A set of drawings keeps every view on its sheet.
 
@@ -470,7 +494,8 @@ keeps that list empty, with nothing drawn under a page's foot and no page left e
 A listing is printed in the code font on a paper of its own, under a strip with its number, its file's name and a
 Copy button that puts the whole code on the clipboard, which the game's editors paste. Its lines are numbered; a line
 too long for the page goes on under itself, set in two places, unnumbered, broken after a space or an opening bracket
-and never inside a word. A listing that fits on a page moves on whole; a longer one runs on under its strip, marked
+and never inside a word. A listing that fits on a page moves on whole, unless
+that leaves half the column empty (*changed 2026-12-24*); a longer one runs on under its strip, marked
 "(continued)". A click on a listing opens it over the whole book with no line broken (the wheel scrolls it down, and
 across with Shift), with Copy and Close.
 
@@ -552,7 +577,10 @@ state its properties give, with what its block entity holds written as a compoun
 The reader drags the scene to turn it (across turns it round, up and down tilts it), turns the wheel over it to bring
 it nearer or send it farther, within limits, and presses Reset on the strip under it to go back to how the book
 shows it. `view(yaw, pitch, zoom)` sets that: turned by no degrees the scene is seen from its south side, head on; a
-positive tilt looks down on it; a zoom of 1 fits the whole scene, turned any way, in its frame. A scene declared with
+positive tilt looks down on it; a zoom of 1 fits the whole scene, turned any way, in its frame. On the page a scene
+always stands whole in its frame, whatever zoom its view asks for, with room round it for its balloons, and the reader
+brings it nearer from there (*changed 2026-12-24*). The frame is as tall as the scene needs in the column's width, up
+to the height you give, so a low scene has no empty frame over and under it. A scene declared with
 `layers()` has two more buttons on its strip, which hide its top layer or show the next, to see inside a multiblock.
 
 Each balloon is numbered and pinned to a part: a whole block (`ScenePart.of(x, y, z)`), or a box inside one in its
@@ -560,7 +588,7 @@ sixteen pixels each way (`box(...)`), such as the tray of a drive. It stands at 
 with a line to the part's middle, and its line of the legend under the scene says what the part is. The pointer on a
 balloon, or on its line of the legend, outlines the part and lights both, and its tooltip adds the second sentence
 given, such as what to do with the part. The legend is set in two columns when every line of it fits half the
-column.
+column, and it stands on its scene's page.
 
 A scene is drawn into a picture of its own only when it is turned, brought nearer, peeled, or shown at another size,
 so a page holding one costs nothing frame to frame. Read as text, in a help program, a scene is its numbered caption
@@ -928,8 +956,10 @@ system's help shows for the command in place of the page made of its words alone
 ## What a player does with it
 
 - Using the manual item opens it at its cover the first time; after that, at the page it was closed at, the game
-  closed and opened in between: each client keeps where every book was left, in `jstech/manuals.json` in the game's
-  folder. A click on the cover opens it to its contents.
+  closed and opened in between. The page is that copy's own (*changed 2026-12-24*): two copies of one manual keep
+  their places apart, and a copy of another world opens at its own cover. A copy is numbered in its reader's hands or
+  at a lectern (the component `jscore:manual_copy`, given by the server), and each client keeps where every copy was
+  left, by its number, in `jstech/manuals.json` in the game's folder. A click on the cover opens it to its contents.
 - The arrows, the arrow keys, Page Up and Page Down and the mouse wheel turn the pages; Home goes to the contents.
 - A line of the contents, a number after "See", a link in a sentence, a line of the search and a chapter's tab each
   go to their page; so does an item on the plate under an entry's title whose page is another.
@@ -954,7 +984,9 @@ system's help shows for the command in place of the page made of its words alone
   wear over the page shown, up to eight in a book. A right click on a page writes a note in its margin, on yellow
   paper, kept as the player typed it (Enter or a click elsewhere keeps it; nothing written takes it off). Bookmarks,
   notes and the entries seen are the player's own, kept in `jstech/manual_marks.json` in the game's folder, each by
-  where its page stands in its entry, so they stay on their words in another language or resource pack.
+  where its page stands in its entry, so they stay on their words in another language or resource pack. Bookmarks and
+  notes belong to the copy they were made in, the entries seen to the manual whatever its copy (*changed
+  2026-12-24*).
 - The contents say "NEW" beside an entry that came into the book since the player last read it (the first time a
   manual is opened, all it holds is what the player finds there), and "not yet" beside one their team cannot do yet;
   a chapter's tab holding something new has a gold dot.

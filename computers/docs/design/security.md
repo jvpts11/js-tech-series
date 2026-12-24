@@ -1,8 +1,10 @@
 # Security
 
 A network **without** security lets everyone do everything, and that is how it is played until someone sets security up:
-no base breaks because security exists. Today the only refusal is a computer refusing other machines' programs, with
-`config remote off`; everything else on this page is still to build.
+no base breaks because security exists. Today a computer refuses the others in two ways: with `config remote off`, which
+stops ssh, Courier, Remote Control, the remote desktops and other machines' programs alike ([Programs](programs.md)),
+and with its firewall, port by port ([The Internet of the world](internet.md)). Everything else on this page is still
+to build.
 
 ## To build
 

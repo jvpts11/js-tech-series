@@ -37,22 +37,22 @@ The pieces, from the smallest to the largest:
 
 Every server has a height in rack units and budgets of its own (estimates, to be tuned in play):
 
-| Server | Era | Height | Drives | Gadgets | Processors | Cards |
-| --- | --- | --- | ---: | ---: | ---: | ---: |
-| Vintage Server | Vintage | 1U | 1 | 0 | 1 | 1 |
-| Legacy Server | Legacy | 1U | 2 | 1 | 2 | 1 |
-| Transition Server | Transition | 1U | 4 | 1 | 2 | 2 |
-| Server | Standard | 1U | 3 | 1 | 2 | the board's |
-| Advanced Server | Advanced | 1U | 4 | 1 | 2 | the board's |
-| Storage Server | Standard | 2U | 8 | 2 | 1 | 1 |
-| Compute Server | Standard | 2U | 1 | 1 | 4 | the board's |
-| Supercomputer Node | Standard | 2U | 1 | 1 | 2 | 2 |
-| Advanced Supercomputer Node | Advanced | 2U | 2 | 1 | 2 | 4 |
+| Server | Era | Height | Drives | Processors | Cards |
+| --- | --- | --- | ---: | ---: | ---: |
+| Vintage Server | Vintage | 1U | 1 | 1 | 1 |
+| Legacy Server | Legacy | 1U | 3 | 2 | 2 |
+| Transition Server | Transition | 1U | 5 | 2 | 2 |
+| Server | Standard | 1U | 4 | 2 | the board's |
+| Advanced Server | Advanced | 1U | 5 | 2 | the board's |
+| Storage Server | Standard | 2U | 10 | 1 | 2 |
+| Compute Server | Standard | 2U | 2 | 4 | the board's |
+| Supercomputer Node | Standard | 2U | 2 | 2 | 2 |
+| Advanced Supercomputer Node | Advanced | 2U | 3 | 2 | 4 |
 
 "The board's" means as many as the motherboard offers, up to 6.
 
 - The **Server** is the generalist: services and general server work.
-- The **Storage Server** is where data is kept without worry: the most drives, 8 plus 2 gadgets. It has no performance
+- The **Storage Server** is where data is kept without worry: the most drives, 10. It has no performance
   bonus; its value is being bulky.
 - The **Compute Server** is where heavy computing runs. Front slots beyond its budget are blocked by its cooling and its
   accelerators.
@@ -125,8 +125,7 @@ era or older: a chassis of a later era is refused.
 ### Joining the network
 
 - A rack only joins the **backbone** line of its era or older, never the Access or High compute lines. Backbone fibre
-  (from the Standard on) only goes in if a server in the rack has an Optical Network Card
-  ([Peripherals](peripherals.md)).
+  (from the Standard on) goes in through a Fibre Optic Interface mounted in the rack, as far as that interface's era.
 - The cable goes into the rack and reaches every server in it.
 - Every server inside is a node of its own on the network, with its own id. The network's management lists them one by
   one; the rack is only a detail.
@@ -159,8 +158,8 @@ front slots of its rows.
 
 - The number of **active** front slots follows the chassis in the bay. Slots beyond its budget show as **blocked**,
   always visible and always with the reason in the tooltip.
-- The slots take drives (HDD, SSD, NVMe: [Storage devices](storage-devices.md)) and gadgets (the RAID Controller and the
-  Cache Card, below). A gadget slot is generic: new gadgets go in without changing the model.
+- The slots take drives (HDD, SSD, NVMe: [Storage devices](storage-devices.md)) only: the RAID Controller and the Cache Card
+  (below) are expansion cards, which go on the server's own board.
 - **Real hot-swap:** drives can go in and out with the server **on**, with honest physical consequences, the same as on
   any computer: pulling the system's disk ends the session and that server's services at once; pulling a data disk takes
   that storage off the network at once. The network's index goes **stale**, and the index health view lists the item
@@ -193,11 +192,11 @@ the **same** stack (POST, boot manager, terminal or desktop), with no logic writ
    lists the network's rack machines and puts the chosen one's session (POST, firmware, terminal or the whole desktop)
    on this monitor. Whoever doesn't want a command line runs everything from here.
 
-## Bay gadgets
+## Storage cards
 
 ### The RAID Controller
 
-A RAID Controller in a bay's gadget slot joins the drives **of that bay** into an array. Its modes are set in the
+A RAID Controller among a server's expansion cards joins the drives **of that bay** into an array. Its modes are set in the
 controller's own window:
 
 | Mode | Usable room | What it does in the game |
@@ -212,11 +211,11 @@ controller's own window:
 - Without a RAID Controller, a bay's drives are separate volumes, like any computer's disks.
 - The numbers (+25%, rebuild times) are estimates.
 
-A Storage Server with 8 drives and RAID 5 is the dream NAS; the player chooses between room, speed and resilience.
+A Storage Server with 10 drives and RAID 5 is the dream NAS; the player chooses between room, speed and resilience.
 
 ### The Cache Card
 
-A read cache in the gadget slot: it cuts 25% off the effective latency of the reads served by that bay's drives (an
+A read cache among the server's expansion cards: it cuts 25% off the effective latency of the reads served by that bay's drives (an
 estimate). It adds up with the Predictive Cache service (−15%, [Programs](programs.md)), which is software and works on
 top. It protects no data (the cache is volatile): turning the server off empties it.
 
@@ -243,7 +242,8 @@ bar. Rack units go in all of them but the immersion tank.
 
 - **Server Rack** (one per era): Servers, Storage Servers, Compute Servers.
 - **Supercomputer Rack** (Standard, Advanced and Exa): only Supercomputer Nodes. It only joins the High compute line (a
-  Server Rack refuses High compute, and a Supercomputer Rack never hands a data network on).
+  Server Rack refuses High compute, and a Supercomputer Rack never hands a data network on), and takes no peripheral
+  cable, so a monitor stands against it. Its nodes are computers of the network their HBW Interface is on (below).
 - **The immersion tank** (the Exa's): servers alone, standing in a fluid (below).
 
 ## The Exa's racks
@@ -365,16 +365,28 @@ A supercomputer is the set of **Supercomputer Racks** (Standard and Advanced), w
 other by the **High compute** line (InfiniBand in the Transition, High Compute in the Standard, OSFP in the Advanced:
 [The network](network.md)) and to **one** HBW Interface (Standard and Advanced), its uplink to the network.
 
-- A **Supercomputer Node** (2U) has 1 drive, 1 gadget, 2 processors and 2 cards: a Phi and the graphics card the machine
-  needs to be used. An **Advanced Supercomputer Node** (2U, with four sleds) has 2 drives, 1 gadget, 2 processors and 4
+- A **Supercomputer Node** (2U) has 2 drives, 2 processors and 2 cards: a Phi and the graphics card the machine
+  needs to be used. An **Advanced Supercomputer Node** (2U, with four sleds) has 3 drives, 2 processors and 4
   cards.
 - A Supercomputer Rack only answers to the High compute line; its link light means "the fibre reaches an HBW Interface
   that has a network".
+- **A node whose fabric reaches an HBW Interface that is on a network is a computer of that network**, as a server in a
+  Server Rack is and as a real cluster's nodes are. It has an address and a hostname, it is found by name, it answers
+  ssh, Remote Control, shares and the network tools, its programs reach the network, and its log goes to the network's.
+  The Network Manager lists it with the hardware, and the Map hangs it from its supercomputer.
+- What a node is not: a server that keeps the network's items (its disk is no room of the network's storage), a
+  processor of Operations, or a member of a Server Router's section. The crafts of its Phi go to the network through the
+  Interface, and its jobs through Slurry, as ever.
+- A node leaves the network when the fabric, the Interface or the network goes, when its bay is switched off, and when
+  it leaves the rack or the rack is broken or unloaded; joined again it has the address it had. A node past the sixth,
+  or one with no Phi, is a computer of the network all the same: it only adds no crafts.
 - The HBW Interface registers on the network whenever its uplink has a network, with or without a Phi, so a cluster
   without coprocessors shows up in the network's management with the reason ("NO PHI CARD"). An Interface has six
   coprocessor slots ([Autocrafting](autocrafting.md)); each node takes one, in the order the fibre reaches it (an
   Advanced node counts as one), and a node too many is "unslotted".
-- A node is INCOMPLETE, BAY OFF, INSTALLING, NO PHI, PHI LOW, INERT, NO SYSTEM or ONLINE.
+- A node is INCOMPLETE, BAY OFF, INSTALLING, NO PHI, PHI LOW, INERT, NO SYSTEM or ONLINE. The rack's own window says in
+  a sentence, in the tooltip of the node's row, why it is not online, and says it too of a node whose high compute cable
+  reaches no HBW Interface, or whose Interface is on no network.
 - The Server Router leaves Supercomputer Racks out of its sections.
 
 ## The supercomputer at work

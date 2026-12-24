@@ -23,14 +23,20 @@ and tables sit beside it. Every number on it is a first estimate.
   those servers alone (master stops writing there). `ALTER DATABASE shop ADD FILE ON srv-6` gives it one more. Its
   log is on the Mainframe unless LOG ON puts it elsewhere, or on its first server when the Mainframe's system keeps
   no folders (MC-NET's flat disk). A database whose files could not all be written is not made, and says so.
+- **ADD FILE by how a database stands.** One with servers of its own takes the new server too: its items may lie there
+  and master stops writing on it, so master's last one is refused. One that shares the network's disks goes on sharing
+  them: it gets a file on that server, its items stay where they lie, and master goes on writing there. Either way
+  that server away leaves the database Recovery Pending, and a file that can't be written is not added.
 - Each database has its own tables; `USE shop` (kept for each player and each job); `shop.prices` reads another
   database's table.
 - **Items in tables**: `CREATE TABLE ores AS ITEMS [(price REAL)]` holds real items, a row a kind, with columns of its
   own if given. The items lie on the network's servers and the table holds them apart, so nothing else takes them.
   The item verbs address tables: `SELECT 64 diamond FROM shop.ores`, `MOVE 64 diamond FROM items TO shop.ores`,
-  `MOVE * FROM shop TO master.items`. `INSERT INTO` an item table is refused (it would invent items): its rows change
-  only by the item verbs, and no item verb runs inside a transaction. A database with servers of its own takes only
-  items lying on them.
+  `MOVE * FROM shop TO master.items`. `INSERT INTO` an item table is refused (it would invent items): its rows come and
+  go only by the item verbs, and no item verb runs inside a transaction. The columns of its own are written by
+  `UPDATE shop.ores SET price = 2.5 WHERE item = 'iron_ore'`, by their types and rules, and never `item` or `qty`; what
+  was written for a kind goes with the last of it to leave the table (*added 2026-12-24*). A database with servers of its
+  own takes only items lying on them.
 - **The player's tables**, with the types INT, REAL, TEXT, BOOL, TIME (game time), ITEM (an item, by its id or its
   shown name, comparable with `items.item`) and **FILEPOINTER**, a whole file stored in the database, weighing on its
   disks what it weighs on a computer's (`INSERT INTO docs VALUES ('manual', FILE '/home/steve/manual.pdf')`); PRIMARY
@@ -50,15 +56,35 @@ and tables sit beside it. Every number on it is a first estimate.
 - **SELECT stays the verb that takes items**: `SELECT * FROM a_table` answers that SELECT takes items out of the
   network, and to read rows, use QUERY.
 - **Transactions** (BEGIN TRANSACTION, COMMIT, ROLLBACK) over table rows only; an item verb inside one is refused.
+  A player has one open at a time on a network, and each job one of its own. ROLLBACK undoes what its owner did in
+  it, the last first: rows written, changed and taken out, tables made (while nobody else put anything in them) and
+  tables dropped, back with their indexes and triggers. A row somebody else changed since is theirs and stays, and so
+  is one whose key another row took: the answer counts them. Items moved before it began stay where they went, and
+  so does whatever else a statement made in it (a database, an index, a trigger). DROP DATABASE, TRUNCATE DATABASE and
+  ALTER TABLE, which no rollback could undo, are refused inside one. Others read the rows as they are written, before
+  the COMMIT. One left open is undone when its player leaves the world, or when its job's run ends, a WAIT of the
+  job's keeping it open. A `GO` in a script ends a batch and runs nothing, so a transaction goes on past it.
   **Triggers** (`CREATE TRIGGER n AFTER INSERT|UPDATE|DELETE ON t AS { ... }`, with the `inserted` and `deleted`
   tables), also on item tables (items coming in and going out), nesting at most 32 deep; a failing trigger undoes the
   statement that fired it. **Procedures with parameters** (`@min INT, @item TEXT = 'diamond'`), given by place or by
   name, as values and never as words of the statement. **WAIT** (`WAIT 30`, `WAIT 100t`, `WAIT 5m`) pauses a
   procedure, a trigger or a job in the world's time, never holding the tick, and the rest runs on after a save; at
   most 256 wait on a Mainframe.
+- **One reading of a script** (*added 2026-12-24*): a semicolon ends a statement, except inside quotes, braces and a
+  `BEGIN ... END`; in a text with none, each line is a statement where every line reads as one by itself. The prompt,
+  `run`, a program's `RunFile`, a job and the studios all read by it. The whole text is looked over before any of it
+  runs, so a mistake moves nothing; one that is refused as it runs stops the text there. A job's body may hold several
+  statements and a WAIT, the job never starting again while its last run waits; one that stops writes in the network's
+  event log at which statement and why, once for each reason.
+- **COUNT** (*changed 2026-12-24*): after an item, how many of it the network holds, 0 when none; after a table, its rows.
+- **What follows a view's name**, a WHERE, an ORDER BY and a LIMIT, works on the rows the view gives
+  (*changed 2026-12-24*).
 - **Each engine's touch of dialect**: TOP n in Midsoft's, LIMIT in NextgreIQL's and Prophet YourIQL's, FETCH FIRST n
   ROWS ONLY in the Prophet Database's; USE in every one. A refusal is numbered as each engine numbers it: Msg in
   Midsoft's, ERROR in NextgreIQL's and YourIQL's, ORA in the Prophet Database's.
+- **What a statement may weigh**, so no query holds the server: 65,535 letters, brackets 64 deep, 512 values joined by
+  signs, texts of 65,535 letters worked out, and 20 comparisons for each joined row its machine may read (2,000,000 on a
+  machine alone). Past any of them the statement is refused and says which. ORDER BY puts numbers before texts.
 
 ## What may be dropped
 
@@ -109,7 +135,10 @@ and tables sit beside it. Every number on it is a first estimate.
 - **The studio** shows the databases, their tables, triggers and indexes; New Database (servers, dedicated or shared,
   the log's server, the files it will make, and the script), Database Properties (state, size, rows, what is kept in
   memory, the files and what fills them) and a table's Design open in windows of their own; the toolbar's picker sets
-  the database a query tab uses.
+  the database a query tab uses. The computer remembers a studio's open tabs, unsaved work included; a query too long
+  for that is written every two seconds to a file of its own at the top of the computer's disk (`isms_recovery_1.iql`,
+  `isms_recovery_2.iql`), read back into its tab, and deleted once the query is saved or thrown away. It is a script
+  like any other, to be read and copied.
 - **Σ# connects to a database** with a connection string: `Iql.Connect("Server=mainframe;Database=shop;User=clerk")`,
   the server by hostname or address with an optional port, Database defaulting to master, `User=` kept as the
   engine's log names it; `Run`, `Query` and `Exec` take `@parameters` as values, against injection. A network's sites
@@ -124,7 +153,13 @@ and tables sit beside it. Every number on it is a first estimate.
   - Partitioning (8): the catalogue split by mod; a query whose WHERE names one mod's items reads only that part.
   - Materialized Views (8i): a query's rows kept as a table, refreshed every so many minutes or by hand.
   - RMAN (8i): a database written whole into a backup set in the engine's folder, where the Backup Console and the
-    tapes take it; an item table comes back empty, as items that left never come back from a backup.
+    tapes take it; an item table comes back empty, as items that left never come back from a backup. A set is named
+    after its database and the day (`shop_12.bkp`), so a second one in a day takes the first one's place. One longer
+    than a file holds goes on in the files beside it (`shop_12.bkp.2`, `shop_12.bkp.3`, 64 in all), and a restore
+    reads them all; one that doesn't all fit is not made, and what was there stays. The engine lists its last 16 sets:
+    with one more the oldest leaves the list, its files staying on the disk. A restore is refused while the database
+    holds items, and leaves its blockchain tables as they are now. An unplugged catalogue is written in files the same
+    way.
   - Advanced Queuing (8i): message queues between programs, at most 256 messages a queue.
   - RAC (9i): the Subframes act as full peers, a lookup on a Subframe's part of the index paying no hop; still one
     Mainframe a network.

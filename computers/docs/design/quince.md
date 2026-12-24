@@ -105,7 +105,9 @@ Disk and memory in MB, estimates, as for every system ([Operating systems](opera
 - **Its programs:** the Seeker, TextPad, Preview, **qTunes** (the music player), the browser of its day (**Mosaik**
   on Quince System, **Netscope Navigator** on Quince OS 9, **Safaro** from Quince OS X), the Terminal (from Quince
   OS X), System Preferences and the **QuinceTime Player**, Quince's name for the Media Player
-  ([Programs](programs.md)).
+  ([Programs](programs.md)). **HyperDeck** (after HyperCard) installs on them, a card for each item the network holds;
+  the script and the notes the player writes in it are kept in `hyperdeck.cfg`, at the top of the computer's disk, a
+  text to be read and copied to another Quince.
 - **System Preferences** has the panels of its real one, with Memory and Mirror among them. quinceOS starts into its
   **recovery** from the start-up choices: Startup Disk, Reinstall quinceOS and Disk Utility. **Quince OS X Server**
   runs its services from **Server Admin**: the Mainframe's, which are the IQL Engine and the Automation Engine.

@@ -291,6 +291,11 @@ systems shut themselves down. A line one class too high, or a lightning surge, d
 and carries the computers on its battery; two classes too high, not even a UPS holds. Looking at it says how it
 stands and how long the battery lasts.
 
+*Changed 2026-12-24.* Its front shows how full the battery is, with a needle on the Vintage, lights on the others and
+the percent on the glass from the Standard on, and right-clicking it opens its window: the battery, the way the power
+takes, the load, how long it lasts, what charges, and every computer it protects. There you switch its alarm off and
+test its battery.
+
 The **Rack UPS** (1U) does the same for its whole rack: 2.7 MJ for up to 3 kW, and every **UPS Battery Expansion**
 in the rack adds 2.7 MJ more. The rack's screen shows its charge on its faceplate and, with it picked, where the
 power comes from, the charge, what it holds, the load, how long it lasts and when it shuts down; its header says ON

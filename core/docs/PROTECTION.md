@@ -45,6 +45,22 @@ Protection.register("mymod:zones", (actor, action, level, pos) ->
 `IProtectionAdapter.claimOwner(level, pos)` says who holds the claim a place is in, which is how the world's own work
 is kept inside one: `Protection.sameClaim(adapter, level, origin, pos)`.
 
+## A player's own hands
+
+*Added 2026-12-24.*
+
+The game and the claims are asked about the block a player clicked, and about a block that changes. Three helpers ask
+for what a click does beyond that:
+
+- `Protection.mayChangeTheWorld(player)` says whether the player may change the world at all, which nobody in spectator
+  or adventure mode may. Ask it first in work done as a click is heard, before the game itself has asked.
+- `Protection.mayPlace(player, level, pos)` says whether they may put something at `pos`, a place other than the block
+  they clicked: the far end of a line, the other blocks of a large machine. With no player behind it, nothing here
+  stops it.
+- `Protection.placeInto(player, level, pos, face, put, takeBack)` puts something into a block that already stands, a
+  wire into a cable or a part into a space of parts, and lets other mods hear of it as of a block placed. `put` does it
+  and says whether it could; `takeBack` undoes it when a mod refuses it. It gives back whether the thing is there now.
+
 ## Machines act for their owner
 
 *Added 2026-10-15.*

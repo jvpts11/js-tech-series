@@ -144,7 +144,7 @@ In the world's balance file, under `explosions`:
 | `consequences` | none | What each mod's explosions do, by its id or by an explosive's: `full`, `spare_blocks` or `harmless`. |
 | `blocks_looked_at` | `32768` | How many blocks the blasts of a level look at in a tick. |
 | `blocks_broken` | `1024` | How many blocks the blasts of a level break in a tick. |
-| `show_game_explosions` | `true` | Whether the game's own explosions show the fireball, the smoke and the scorch marks. |
+| `show_game_explosions` | `false` | Whether the game's own explosions show the fireball, the smoke and the scorch marks. |
 
 ```toml
 [explosions.consequences]
@@ -220,8 +220,8 @@ every fire in it fills it.
 - **The sprinkler**, hung under a ceiling and fed water by a pipe or a tank beside it: it takes water in and gives none
   out, its bulb bursts at 68 °C, and it showers the place under it while the heat lasts and half a minute after.
 - **The smoke and heat detectors**, hung under a ceiling: sensors that give their alarm, full, on every side, or what
-  they read, the smoke as a share of the light lost or the temperature, chosen with a signal probe. A smoke detector
-  calls at a tenth of the light lost, a heat detector at 57 °C.
+  they read, the smoke as a share of the light lost or the temperature: a signal probe used on one while sneaking
+  changes which. A smoke detector calls at a tenth of the light lost, a heat detector at 57 °C.
 - **Charred logs, charred planks and ash**, what fire leaves, drawn as the game loads from its own oak and powder.
 
 ### Fire settings
@@ -230,6 +230,9 @@ In the world's balance file, under `fire`:
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `remains` | `true` | Whether what burned stays burned, as data packs say, instead of vanishing. |
-| `wind` | `true` | Whether the wind spreads fire faster downwind and makes it leap ahead. |
-| `smoke` | `true` | Whether fires give off smoke that rises and drifts with the wind. |
+| `remains` | `false` | Whether what burned stays burned, as data packs say, instead of vanishing. |
+| `wind` | `false` | Whether the wind spreads fire faster downwind and makes it leap ahead. |
+| `smoke` | `false` | Whether fires give off smoke that rises and drifts with the wind. |
+
+The three are off until a server's owner or a modpack turns them on, so a world with the Core alone burns as the game
+does. The smoke detectors read a fire's smoke whether it is drawn or not.

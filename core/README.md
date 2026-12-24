@@ -137,8 +137,8 @@ What a technology mod needs, whichever mod it is.
 
 ## Configuration
 
-The server's settings live in one server config, `jstech-balance.toml`, written next to the world save
-(`serverconfig/`). Every key has a documented range and is clamped into it on load, so an out-of-range value
+The server's settings live in one server config, `jstech-balance.toml`, in the `config` folder, or in a
+world's `serverconfig/` folder for that world alone. Every key has a documented range and is clamped into it on load, so an out-of-range value
 degrades a setting instead of breaking the world; the file is re-read when it changes.
 
 | Key | Default | What it tunes |

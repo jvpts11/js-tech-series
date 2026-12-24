@@ -56,11 +56,16 @@ too, each in its own case on its own logic board ([Quince](quince.md)).
 
 ### Notebook
 
-The portable computer, each one a model after a real one, 87 of them, from the Kompakt Portable of 1983 to the Formwork
+The portable computer, each one a model after a real one, 95 of them, from the Kompakt Portable of 1983 to the Formwork
 and the Exa's ([New parts](new-parts.md)), by real date: the first portables and laptops in the Vintage (the Kompakt
 Portable, the first ThinkPack and PowerQ Book), the Centrino years in the Legacy, the netbooks (the Eeh PC) and the
-first ultrathin (the Russet Air) in the Transition, the ultrabooks and the touch 2-in-1s in the Standard, the gaming
-notebooks and the ones with a neural processor in the Advanced, the extrapolated ones in the Exa.
+first ultrathin (the Russet Air) in the Transition, the ultrabooks, the touch 2-in-1s and the first Chromobooks in the
+Standard, the gaming notebooks and the ones with a neural processor in the Advanced, the extrapolated ones in the Exa.
+
+**The Chromobooks**, eight of the 95 from the Standard to the Exa, are the small and mostly cheap ones made for
+Doodle's ChromoOS ([Operating systems](operating-systems.md)): Doodle's Chromobook Pixel and Pixelbooks, and the plain
+ones of Pakard, Tokiba, Dwell and Legendo. They are notebooks as the others are, everything in them soldered. Like every
+computer they come with no system, and take any that runs on their processor.
 
 - **An item and a block at once.** Used in the hand, pointing at no block, it opens its lid and is held up as the
   tablet is, its desktop at a monitor's size and the top rows of its keys at the window's foot; sneaking, the lid
@@ -250,6 +255,24 @@ Breaking a computer that is one block (the Personal Computer, the Crafting Compu
 the small computers) gives the whole computer, with its parts inside, as a rack server does; parts come out by opening
 the case. The Prebuilder makes computers as that same item, and its motherboard needs firmware from the Preinstaller
 before the computer can start: a board with none powers its fans and nothing else ([Survival](survival.md)).
+
+## The inside of a case
+
+With its side off, a small computer's case shows what is in it, each part in its seat and saying what it is, as a real
+one's sticker does: the watts on a supply, the name on a graphics card's side, how much a disk holds, the memory's
+kind; and the board has its tracks, its brass posts and its words.
+
+The drives have homes of their own. The **disks** stand in a steel cage at the foot of the front, a tray each: a hard
+disk shows its label, a 2.5-inch disk comes in its adapter with the same label on its front, and a tray with nothing in
+it keeps its numbered cover. From the Advanced on that cage is behind a window in the supply's cover. The **bays** at the
+top of the front have a frame of rails and posts round them, screwed in the old cases and with tool-less latches from the
+Transition on; the optical drive or the hot-swap bay in one shows its body, what it is and how fast it reads, and an
+empty one is seen through.
+
+The supply's and the data's **cables** run by themselves from the supply and the board to the parts that are in, and one
+goes in or out with its part; they take no slot and no item. The drives' go down the gap between the supply and the backs
+of the drives, coloured wires and folded grey ribbons to the Legacy, sleeved wires and thin red data cables after. The
+Mainframe, the WAN Gateway Computer and the rack servers show no cables.
 
 ## Making a Subframe
 

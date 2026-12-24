@@ -39,12 +39,13 @@ another computer or another network, and players make sites that browsers of eve
   Network names are unique on the server, so the server is that domain's registry: creating or renaming a network with
   a taken name is refused, and renaming a network renames its domain.
 - **A network's own domains**: in the Network Manager, Addressing, DNS, Add domain, any name and any ending
-  (`oresnetwork.com`), with no purchase and no registry; the network's DNS on its Mainframe answers for it, seen by the
-  network itself and its federated networks only. Its computers are named under it one by one, or all at once with
-  "name every computer under this domain" (`mine-computer.oresnetwork.com` is then also
-  `mine-computer.ores.com`); aliases are CNAMEs. The bare own domain answers as the network's `<name>.com` until the
-  owner points it elsewhere. `www` is a site's name, a CNAME to the server that hosts it; a server holds several sites
-  by name (virtual hosts), and a name opens in a browser only where a web server answers.
+  (`oresnetwork.com`) but the `.com` another network has by its name, with no purchase and no registry; the network's
+  DNS on its Mainframe answers for it, seen by the network itself and its federated networks only. Its computers are
+  named under it one by one, or all at once with "name every computer under this domain"
+  (`mine-computer.oresnetwork.com` is then also `mine-computer.ores.com`); aliases are CNAMEs. The bare own domain
+  answers as the network's `<name>.com` until the owner points it elsewhere. `www` is a site's name, a CNAME to the
+  server that hosts it; a server holds several sites by name (virtual hosts), and a name opens in a browser only where a
+  web server answers.
 - **Conflicts.** Two computers with one hostname on one network is a real conflict, as in DNS: the record flips
   between the two, whatever is sent to the name lands on either, and a copy may land half on each and corrupt; the
   systems say "A duplicate name exists on the network", the Map rings both in red (NAME CONFLICT) and the Cluster
@@ -62,8 +63,12 @@ another computer or another network, and players make sites that browsers of eve
   today's channels do, priced as they are, with the speed and latency of the cables and of the long-distance links
   ([Σ and Σ#](sigma.md)).
 - **Every system gets its firewall** (the Frames Firewall, nftables on Linux, pf on the BSDs), simple allow and deny by
-  port, since IPv6 is global. BorderLink gets a new right, **call**, beside see, take, send and craft, for a federated
-  network's programs to call this network's servers ([The network](network.md)). Deeper security comes later.
+  port, since IPv6 is global. Inside the network it closes what other computers reach: ssh and Courier's playbooks come
+  in on port 22, the folders a Frames computer shares on 445 (SMB), and those of a Linux, a BSD or another UNIX on 2049
+  (NFS). With 22 closed at either end ssh times out and Courier calls the computer unreachable; with the port of its
+  shares closed, nobody sees or opens its folders. BorderLink gets a new right, **call**, beside see, take, send and
+  craft, for a federated network's programs to call this network's servers ([The network](network.md)). Deeper security
+  comes later.
 
 ## HTTP and the web
 
@@ -76,7 +81,8 @@ another computer or another network, and players make sites that browsers of eve
   days, a year, or with no limit); every system trusts its own network's authority and those the player adds; the
   browser shows the padlock, or "your connection is not private". What encryption does against eavesdroppers comes
   with the attacks of the security cycle.
-- **Services**: a program installs as a service (systemd on Linux, Services on Frames, rc.d on the BSDs), which starts
+- **Services**: a program installs as a service (systemd on Linux, OpenRC's scripts on Gentoo, *changed 2026-12-24*,
+  Services on Frames, rc.d on the BSDs), which starts
   at boot, restarts when it falls and runs with no window ([Programs](programs.md)).
 - **A web browser per era**: Mosaik (Vintage); Netscope Navigator and Midsoft's Internet Expedition (Legacy);
   Fireferret (Transition); Doodle's Chromo (Standard on); Safaro on the Quince; Midsoft's Ledge on Frames 10 and 11;
@@ -114,7 +120,8 @@ Vintage's long-distance line; Frames 95's Dial-Up Networking dials another netwo
 
 - **The Interdimensional Communication Interface** (ICI), a card for WAN Gateway Computers, links, and so federates,
   two networks in different dimensions. Each end needs a WAN Gateway with an ICI card; they link by address, the other
-  gateway's IP or name: the gateway dials it, even in another dimension.
+  gateway's IP or name (its network's name, with `.com` or without, or a domain of that network's own): the gateway
+  dials it, even in another dimension. A network's name comes before the domains others gave themselves.
 - The link behaves as a long-distance cable: its own speed (512 items a tick, an estimate), a fixed latency per
   Operation, heavy power while linked. BorderLink's rights are unchanged; only the path differs. Both ends must be
   loaded: a gateway in an unloaded Nether chunk is a link down, and the event log says so (which is what the Anchor

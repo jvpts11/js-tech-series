@@ -77,13 +77,17 @@ the water: **1 mB a second carries 1 kW**. Every number here is an estimate.
   cold water into hot as its heat over its air budget needs, up to **8 mB/s**, and its budget grows by **1,000 W** for
   each: up to **+8,000 W**. Short of cold water, or with its hot water's way out full, it gets the share that went
   through. Its window shows a drop before its state while water cools it: blue while it gets all it asks, amber when
-  short; the drop's tooltip gives the watts and the flow.
+  short; the drop's tooltip gives the watts and the flow, and, when short, where the water goes in. A rack hotter than
+  its air sheds with no water coming says NO WATER in place of its state.
 - **The CDU** (placed whole, the Supercomputer Rack's own cabinet, 2 wide, 3 high, 2 deep) stands between the racks
   and the plant: its pumps take the racks' Hot Water back and send them Cold Water, up to **64 mB/s** (eight racks),
   and its plate exchanger turns a mB of the plant's Cold Water into Hot Water, for the Chiller, for every mB it cools;
   its pumps draw up to **1.5 kW**. Its four water ports are in its roof: as one faces its front, the racks' pair on
   the left (COLD out at the front, HOT in at the back), the plant's on the right (COLD in at the front, HOT out at the
-  back); its energy at the bottom of its back left.
+  back); its energy at the bottom of its back left. Its window says in one line what it waits for, the first thing a
+  player has to see to first: no energy, no water in the racks' loop, no cold water from the plant, an outlet that is
+  full, or the racks, which send no heat, so it rests; and while it works, the water it moves and the kilowatts. Each of
+  its sight glasses names its port.
 - **The Chiller** (3 long, 2 high, 2 deep) cools the CDUs' Hot Water into Cold Water, up to **120 mB/s** (120 kW), for
   its compressor's **30 kW** at full load; for every 20 mB it cools it turns **25 mB** of the tower's Cold Water into
   Hot Water (150 kW at full load: the racks' heat and its own). Without the tower's water it cools nothing. Its water
@@ -113,8 +117,16 @@ the water: **1 mB a second carries 1 kW**. Every number here is an estimate.
   ([Computers](computers.md)): the facility's Cold Water in on the roof of its front block and Hot Water out on the
   roof of its back block, through the series' liquid ports; it carries the Mainframe's heat into the water, 1 mB/s a
   kilowatt, up to **16 kW**, and the Mainframe's budget grows by what it carries.
-- **Filling a loop**: plain water piped into any COLD inlet counts as Cold Water, so a loop is filled once from any
-  water supply, as a real plant fills its loops from the mains; the tower makes its own from FILL.
+- **Filling a loop**: the liquid is plain water, poured in with a **bucket**. Used on any block of a CDU, as a real
+  one's fill port charges its loops, the first bucket fills the racks' loop, at their COLD outlet, the second the
+  plant's, at its COLD inlet, and from then on each goes where there is less; the line over the hotbar says which loop
+  it filled and what each holds, or that both are full. The same bucket fills the COLD inlet of a Supercomputer Rack, an
+  AI Rack, an immersion tank or a Mainframe's Cooling Module, used on any of its blocks. In creative the bucket stays
+  full. Plain water piped into any COLD inlet counts as Cold Water too, and joins the Cold Water already there; the
+  tower makes its own from FILL.
+- **Telling the ports apart**: the item of the CDU, of a rack cooled by water and of a Cooling Module lists its ports,
+  and whoever looks at one of them in the world, with Jade, reads which it is. The ports of the CDU and of a Cooling
+  Module stand side by side, so their pipes are dyed apart where they touch, or they join.
 
 The Chiller, the Cooling Tower and the Dry Cooler are built of the chain's kit (Machine Casing, Liquid Inlets and
 Outlets, a Power Entry and the machine's terminal) and parts of their own (the tower's Basin, Louvres, Fills and Fan;
@@ -145,10 +157,38 @@ only starts again once it has cooled below 60 °C, or below its surroundings plu
 and the POST shows the real warning, "CPU over temperature". This only happens to whoever gets it wrong (a processor
 with no cooler, a closed case in the Nether, too few fans for what is inside): a machine sized well stays under 80 °C.
 
+## Overclocking
+
+A computer the player builds can run its processors faster than their maker set them, or slower, from the firmware's
+tuning page ([Operating systems](operating-systems.md)). A house's own machines (the workstations of Sun and Pakard, the
+Quinces) keep theirs. Every number here is an estimate.
+
+- **Two settings:** the **clock**, from 50% under the processor's own to 120% over it, and the **voltage**, from 0.15 V
+  under its own 1.25 V to 0.6 V over it, a step of 25 mV at a time. The machine's capacity goes with the clock; the watts
+  go with the clock and with the **square** of the voltage, and the heat with the watts.
+- **Who can be pushed:** before the Standard, every processor, by the bus itself. From the Standard on, Integra locks
+  every processor whose number does not end in a K or an X (a few old favourites aside), and a locked one goes only 5%
+  over its own, by its base clock; Velocion locks none.
+- **What a clock holds** depends on the chip, on its voltage and on how cold it is kept. Its maker leaves less over it
+  the later it is: 20% in the Vintage, 12% in the Legacy, 18% in the Transition and the Standard, 8% in the Advanced and
+  5% in the Exa. The bottom of a maker's line (the Celer, the Duro, the Semper) holds 15% more: it is the same die, sold
+  slow. Every 100 mV over its own holds 7.5% more, and every 10 °C under 60 °C holds 1.4% more.
+- **Past what it holds**, up to 8% over, the machine starts and its system crashes sooner or later, one chance in 300 a
+  second for every 1% over; past that it never comes up: it goes dark, the board puts the processors back at their own
+  settings, and the next self-test says so.
+- **The Nitrogen Pot**, a copper pot over the processor with its liquid nitrogen poured from a **Nitrogen Dewar** (8,000
+  mB, filled at an Air Separation Unit), holds 1,000 mB and keeps the processor some 170 °C under what it would be: it
+  takes away 1,500 W while it holds any and 15 W dry, and boils off 0.4 mB a second and another for every 160 W. A record
+  lasts minutes, as the real ones do. The pot is poured into with the computer's side off.
+- **Profile 1** keeps the settings on the page for another day, on the Advanced's firmware.
+- **By itself:** the Standard's *Faster*, the Advanced's *Game Boost* and the Exa's *Find the best for me* set the
+  fastest clock that holds as warm as the processor is now, 2% short of it, on no more than 150 mV and nine tenths of
+  what its cooler takes away.
+
 ## Where it shows, and what else it weighs on
 
 - The temperature shows in the Local header, in the Task Manager's graph ([Interface](interface.md)), in the Device
-  Manager, in the rack's window ("THROTTLED x%" with the degrees) and in the firmware, whose hardware page shows the
+  Manager, in the rack's window ("THROTTLED x%" with the degrees) and in the firmware, whose setup shows the
   processor's temperature, the case fans that turn and the power supply's wear, as real BIOSes do. The POST's warnings
   (a degraded power supply, a thermal trip at the last shutdown) never stop the boot.
 - A machine slowing down from heat wears its power supply twice as fast ([Power](power.md)).

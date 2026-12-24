@@ -130,8 +130,8 @@ cannot be read returns to the default. All three also appear on J's Core's setti
 
 | File | Where | What it holds |
 | --- | --- | --- |
-| `jstech-balance.toml` (J's Core, server) | the world's `serverconfig` | The Core's balance that computing uses: how long an Operation waits, how fast waiting Operations climb in priority, each disk type's wait, the Subframe's share, how long an orphaned Operation is kept, the real time programs run per tick (per machine and per server), media and the calendar. |
-| `jscomputers-server.toml` (J's Computers, server) | the world's `serverconfig` | Booting (the boot menu), installing Arch and Gentoo by hand, the `listcmd` command, components that reach outside the game, and Soundfoundry's catalogue and speeds. |
+| `jstech-balance.toml` (J's Core, server) | `config`, or a world's `serverconfig` for it alone | The Core's balance that computing uses: how long an Operation waits, how fast waiting Operations climb in priority, each disk type's wait, the Subframe's share, how long an orphaned Operation is kept, the real time programs run per tick (per machine and per server), media and the calendar. |
+| `jscomputers-server.toml` (J's Computers, server) | `config`, or a world's `serverconfig` for it alone | Booting (the boot menu), installing Arch and Gentoo by hand, the `listcmd` command, components that reach outside the game, and Soundfoundry's catalogue and speeds. |
 | `jscomputers-client.toml` (J's Computers, each player) | the player's `config` | Reduced motion on the desktops, each system's cursors, components that reach outside the game. |
 
 Every key, with its default and range, is listed in [Implementation](implementation.md).

@@ -167,7 +167,7 @@ slot and its draw.
 | Crafting Card | Crafting Computer | What makes a Crafting Computer craft: speed and threads, and by era the interfaces it drives and the bench recipes in its memory ([Autocrafting](autocrafting.md)). |
 | Personal-use cards (the Workshop) | Personal Computer | The Crafting Table, Furnace, Enchanting and Anvil Cards, for the Workshop program and the UPDATE Operation ([Operations](operations.md)). |
 | Cluster Interface Card | Cluster Management Computer (one per machine) | The reach and lanes of rack management ([Servers and racks](servers-and-racks.md)). |
-| Optical Network Card | Mainframe, rack server, Cluster Management Computer | Lets the machine take the backbone's fibre ([The network](network.md)). Standard, PCIe 3.0, 15 W. |
+| Optical Network Card | Mainframe, Cluster Management Computer | Lets the machine take the backbone's fibre ([The network](network.md)). Standard, PCIe 3.0, 15 W. |
 | Phi coprocessor | Supercomputer Node | The supercomputer's crafting slots ([Autocrafting](autocrafting.md)). |
 
 The sound cards, with their synthesis, voices and recording, are in [the catalogue](catalogue.md).
@@ -211,8 +211,8 @@ By Integra, PCIe 3.0, Standard:
 | Integra Phi 7290 | 72 | 1.50 | 4 | 270 W |
 | Integra Phi 9000 | 96 | 1.80 | 6 | 300 W |
 
-Redstone is not a card: it is the Redstone Interface peripheral (above). RAID is not a card either: it is the RAID
-Controller bay gadget ([Servers and racks](servers-and-racks.md)).
+Redstone is not a card: it is the Redstone Interface peripheral (above). The RAID Controller and the Cache Card go on a
+server's board ([Servers and racks](servers-and-racks.md)).
 
 ## The drives, touch and the Dock Station
 

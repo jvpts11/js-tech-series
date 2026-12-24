@@ -28,7 +28,7 @@ Settings are declared once with J's Core, each with its range: a value outside i
 warning in the log, and a file with something wrong is written again in full. Every TOML file has a settings screen in
 the mods menu ([Overview](overview.md)).
 
-**`jstech-balance.toml`** (J's Core, server, in each world's `serverconfig`):
+**`jstech-balance.toml`** (J's Core, server, in `config`, or in a world's `serverconfig` for that world alone):
 
 ```toml
 [balance]

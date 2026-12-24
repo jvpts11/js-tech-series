@@ -397,15 +397,16 @@ file (`WIN386.SWP` on Frames 95, `pagefile.sys` from Frames XP on). MC-DOS and M
   2004 to 2020); Atrion's, then Velocion's, **CrossWire** (CrossFire, 2005 to 2017, bridgeless over PCI Express from the
   R9 290 on); Envya's **EVLink** (NVLink: the Tessera datacenter cards and the RTX 2080, 2080 Ti and 3090). A linked
   group counts as one card: its power is the sum with real diminishing returns (two cards 1.8 times one, three 2.4,
-  four 2.8), it takes one Mainframe queue instead of one per card, and it has one gaming graphics score. SLX and
+  four 2.8), and it has one gaming graphics score. A group joined by a bridge takes one Mainframe queue instead of one
+  per card; cards that link over the bus with no bridge (CrossWire from the R9 290 on) keep a queue each. SLX and
   CrossWire mirror the video memory (the group has its smallest card's), EVLink pools it (the sum: two linked 3090s
-  load a model one cannot). So separate cards give more parallel queues and linked ones a stronger single queue, still
-  capped by the processors. SLX and EVLink need the same chip, CrossWire the same family (a 7970 with a 7950); every
-  card in a slot of at least x8 electrical; and a bridge item of the right size (2, 3 or 4-way; Pascal's
-  high-bandwidth bridge 2-way only), except bridgeless CrossWire. On the assembly screen a bridge goes on a dotted
-  outline across the far edges of two cards that can link, with no seat of its own; with two graphics cards or more, a
-  GRAPHICS row takes the place of NETWORK on the front panel ("x8 + x8", or the link's name and its gain, "SLX X2
-  1.8x").
+  load a model one cannot). So separate cards, and those linked with no bridge, give more parallel queues and bridged
+  ones a stronger single queue, still capped by the processors. SLX and EVLink need the same chip, CrossWire the same
+  family (a 7970 with a 7950); every card in a slot of at least x8 electrical; and a bridge item of the right size (2,
+  3 or 4-way; Pascal's high-bandwidth bridge 2-way only), except bridgeless CrossWire. On the assembly screen a bridge
+  goes on a dotted outline across the far edges of two cards that can link, with no seat of its own; with two graphics
+  cards or more, a GRAPHICS row takes the place of NETWORK on the front panel ("x8 + x8", or the link's name and its
+  gain, "SLX X2 1.8x").
 - **SPARC**, Sun's platform, born, grown and gone as the real one: the SuperSPARK, SPARKstation and UltraSPARK I and II
   in the Vintage, the UltraSPARK III in the Legacy, the T1 and T2 "Niagara" in the Transition (8 cores, up to 64
   threads), Prophet's SPARC T4, T5 and M7 in the Standard and the M8 in the Advanced (2017, the last); no SPARC in the

@@ -5,7 +5,7 @@ code that declares the parts, so it always matches the mod. A processor's capaci
 are in items per tick, worked out with the formulas in [Hardware](hardware.md); a memory module's buffer is its size
 at 4 MB per item; a disk's room is in items, at the item size of its era ([Storage devices](storage-devices.md)).
 
-In all: 284 processors, 110 motherboards, 63 memory modules, 120 graphics and compute cards,
+In all: 295 processors, 111 motherboards, 65 memory modules, 140 graphics and compute cards,
 9 neural processor cards, 5 sound cards, 17 power supplies, 44 disks and 7 quantum processor modules. The compute
 cards are marked; they and the neural processor cards belong to the AI
 ([Artificial intelligence](ai.md)).
@@ -57,7 +57,7 @@ cards are marked; they and the neural processor cards belong to the AI
 | Sun UPA Board | own | UPA | 2 | SIMM | 8 | SBus | 4 | 2 |
 | Sun PCI Board | own | UPA | 2 | SDRAM | 16 | PCI | 4 | 2 |
 | Sun Gigaplane Board | own | UPA | 4 | SDRAM | 20 | PCI | 10 | 8 |
-| Sun Starflare System Board | MTX | UPA | 4 | SDRAM | 16 | SBus | 2 | 0 |
+| Sun Starflare System Board | own | UPA | 4 | SDRAM | 16 | SBus | 2 | 0 |
 
 ### Memory
 
@@ -147,6 +147,7 @@ cards are marked; they and the neural processor cards belong to the AI
 | Velocion Optera 250 | Socket 940 | 1 | 2.4 GHz | K8 SledgeHammer | 89 | 125 |
 | PowerQ G3 | POWERQ G3 | 1 | 400 MHz | 750 Arthur | 8 | 18 |
 | PowerQ G4 | POWERQ G4 | 1 | 1.25 GHz | 7450 Apollo | 30 | 60 |
+| Integra Celer 1.3 | Socket 370 | 1 | 1.3 GHz | P6 Tualatin | 32 | 52 |
 | Sun UltraSPARK III 750 | FIREPLANE | 1 | 750 MHz | UltraSPARK III Cheetah | 70 | 38 |
 | Sun UltraSPARK III Cu 900 | FIREPLANE | 1 | 900 MHz | UltraSPARK III Cheetah+ | 65 | 45 |
 | Sun UltraSPARK III Cu 1200 | FIREPLANE | 1 | 1.2 GHz | UltraSPARK III Cheetah+ | 55 | 60 |
@@ -177,7 +178,7 @@ cards are marked; they and the neural processor cards belong to the AI
 | Sun IIIi Board | EEB | MPGA 959 | 2 | DDR | 8 | PCI | 3 | 4 |
 | Pakard i2000 Board | EATX | PAC418 | 2 | SDRAM | 16 | PCI | 6 | 2 |
 | Pakard zx1 Board | own | PAC611 | 2 | DDR | 12 | PCI | 4 | 4 |
-| Pakard sx1000 Cell Board | MTX | PAC611 | 4 | DDR | 32 | PCI | 4 | 0 |
+| Pakard sx1000 Cell Board | own | PAC611 | 4 | DDR | 32 | PCI | 4 | 0 |
 
 ### Memory
 
@@ -278,6 +279,9 @@ cards are marked; they and the neural processor cards belong to the AI
 | Velocion Optera 8356 | Socket F | 4 | 2.3 GHz | K10 Barcelona | 95 | 552 |
 | Velocion Optera 8384 | Socket F | 4 | 2.7 GHz | K10 Shanghai | 75 | 648 |
 | Velocion Optera 8435 | Socket F | 6 | 2.6 GHz | K10 Istanbul | 75 | 936 |
+| Integra Celer 440 | LGA 775 | 1 | 2 GHz | Centro Conroe-L | 35 | 128 |
+| Integra Celer E3400 | LGA 775 | 2 | 2.6 GHz | Centro Wolfdale | 65 | 333 |
+| Integra Celer G1101 | LGA 1156 | 2 | 2.26 GHz | Westmere Clarkdale | 73 | 362 |
 | Sun UltraSPARK T1 1000 | LGA 1933 | 8 (2 threads each) | 1 GHz | Niagara Niagara | 72 | 384 |
 | Sun UltraSPARK T1 1400 | LGA 1933 | 8 (2 threads each) | 1.4 GHz | Niagara Niagara | 72 | 538 |
 | Sun UltraSPARK T2 1400 | LGA 1831 | 8 (2 threads each) | 1.4 GHz | Niagara 2 Niagara 2 | 95 | 1,075 |
@@ -302,9 +306,9 @@ cards are marked; they and the neural processor cards belong to the AI
 | Sun Niagara Board | EEB | LGA 1933 | 1 | DDR2 | 16 | PCIe 1.0 | 5 | 4 |
 | Sun Niagara 2 Board | EEB | LGA 1831 | 1 | DDR2 | 16 | PCIe 1.0 | 6 | 8 |
 | Pakard zx2 Board | own | PAC611 | 2 | DDR2 | 8 | PCIe 1.0 | 4 | 4 |
-| Pakard sx2000 Cell Board | MTX | PAC611 | 4 | DDR2 | 32 | PCIe 1.0 | 6 | 0 |
+| Pakard sx2000 Cell Board | own | PAC611 | 4 | DDR2 | 32 | PCIe 1.0 | 6 | 0 |
 | Pakard Boxboro Board | EEB | LGA 1248 | 2 | DDR3 | 24 | PCIe 2.0 | 6 | 8 |
-| Pakard Hyperdome 2 Cell Board | MTX | LGA 1248 | 4 | DDR3 | 32 | PCIe 2.0 | 4 | 0 |
+| Pakard Hyperdome 2 Cell Board | own | LGA 1248 | 4 | DDR3 | 32 | PCIe 2.0 | 4 | 0 |
 
 ### Memory
 
@@ -401,6 +405,8 @@ cards are marked; they and the neural processor cards belong to the AI
 | Integra Servo 2620 | LGA 2011 | 6 (2 threads each) | 2 GHz | Sandy Bridge | 95 | 1,382 |
 | Integra Servo 2690 | LGA 2011 | 8 (2 threads each) | 2.9 GHz | Sandy Bridge | 135 | 2,673 |
 | Integra Servo 2697 v2 | LGA 2011 | 12 (2 threads each) | 2.7 GHz | Ivy Bridge | 130 | 3,732 |
+| Integra Celer G1610 | LGA 1155 | 2 | 2.6 GHz | Ivy Bridge | 55 | 499 |
+| Integra Celer G1820 | LGA 1150 | 2 | 2.7 GHz | Haswell | 53 | 583 |
 | Prophet SPARC T4 3000 | SPARC T | 8 (2 threads each) | 3 GHz | S3 T4 | 120 | 2,074 |
 | Prophet SPARC T5 3600 | SPARC T | 16 (2 threads each) | 3.6 GHz | S3+ T5 | 140 | 5,530 |
 | Prophet SPARC M7 4130 | SPARC M | 32 (2 threads each) | 4.13 GHz | S4 M7 | 250 | 15,225 |
@@ -425,7 +431,7 @@ cards are marked; they and the neural processor cards belong to the AI
 | Prophet SPARC T Board | EEB | SPARC T | 2 | DDR3 | 16 | PCIe 2.0 | 6 | 8 |
 | Prophet SPARC M7 Board | EEB | SPARC M | 8 | DDR4 | 64 | PCIe 3.0 | 8 | 8 |
 | Pakard i4 Board | EEB | LGA 1248 | 2 | DDR3 | 24 | PCIe 2.0 | 6 | 8 |
-| Pakard Hyperdome 2 i4 Cell Board | MTX | LGA 1248 | 4 | DDR3 | 32 | PCIe 2.0 | 4 | 0 |
+| Pakard Hyperdome 2 i4 Cell Board | own | LGA 1248 | 4 | DDR3 | 32 | PCIe 2.0 | 4 | 0 |
 
 ### Memory
 
@@ -560,6 +566,11 @@ cards are marked; they and the neural processor cards belong to the AI
 | Quince Q1 (graphics on the die) | Quince Q | 4 P + 4 E | 3.2 GHz (E 2.06 GHz) | Firestorm | 20 | 2,657 |
 | Quince Q2 (graphics on the die) | Quince Q | 4 P + 4 E | 3.49 GHz (E 2.42 GHz) | Avalanche | 22 | 3,085 |
 | Quince Q3 (graphics on the die) | Quince Q | 4 P + 4 E | 4.05 GHz (E 2.75 GHz) | Everest | 22 | 3,745 |
+| Integra Celer G3930 | LGA 1151 | 2 | 2.9 GHz | Kaby Lake | 51 | 673 |
+| Integra Celer G4900 | LGA 1151 | 2 | 3.1 GHz | Coffee Lake | 54 | 719 |
+| Integra Celer G5905 | LGA 1200 | 2 | 3.5 GHz | Comet Lake | 58 | 812 |
+| Integra Celer G6900 | LGA 1700 | 2 | 3.4 GHz | Alder Lake | 46 | 979 |
+| Integra Processor 300 | LGA 1700 | 2 (2 threads each) | 3.9 GHz | Raptor Lake | 46 | 1,348 |
 | Prophet SPARC M8 5060 | SPARC M | 32 (2 threads each) | 5.06 GHz | S5 M8 | 300 | 20,208 |
 | Integra Itanic 9740 | LGA 1248 | 8 (2 threads each) | 2.13 GHz | Kittson Kittson | 170 | 2,127 |
 | Integra Itanic 9760 | LGA 1248 | 8 (2 threads each) | 2.66 GHz | Kittson Kittson | 170 | 2,656 |
@@ -593,7 +604,7 @@ cards are marked; they and the neural processor cards belong to the AI
 | MF Mining Board (Advanced) | MNG | LGA 1151 | 1 | DDR4 | 2 | PCIe 4.0 | 8 | 1 |
 | Prophet SPARC M Board | EEB | SPARC M | 8 | DDR4 | 64 | PCIe 3.0 | 8 | 8 |
 | Pakard i6 Board | EEB | LGA 1248 | 2 | DDR3 | 24 | PCIe 2.0 | 6 | 8 |
-| Pakard Hyperdome 2 i6 Cell Board | MTX | LGA 1248 | 4 | DDR3 | 32 | PCIe 2.0 | 4 | 0 |
+| Pakard Hyperdome 2 i6 Cell Board | own | LGA 1248 | 4 | DDR3 | 32 | PCIe 2.0 | 4 | 0 |
 
 ### Memory
 
@@ -640,6 +651,20 @@ cards are marked; they and the neural processor cards belong to the AI
 | Envya Tessera B200 (compute) | PCIe 5.0 | 20,480 | 1,665 MHz | 192 GB | Blackwell GB100 | 1000 | 46,034 |
 | Envya Tessera B300 (compute) | PCIe 5.0 | 20,480 | 1,665 MHz | 288 GB | Blackwell GB110 | 1100 | 46,034 |
 | Velocion Radiance MI355X (compute) | PCIe 5.0 | 16,384 | 2,400 MHz | 288 GB | CDNA 4 MI355 | 1400 | 53,084 |
+| Integra Arco A310 | PCIe 4.0 | 768 | 2,000 MHz | 4 GB | Alchemist ACM-G11 | 75 | 1,229 |
+| Integra Arco A380 | PCIe 4.0 | 1,024 | 2,000 MHz | 6 GB | Alchemist ACM-G11 | 75 | 1,638 |
+| Integra Arco A580 | PCIe 4.0 | 3,072 | 1,700 MHz | 8 GB | Alchemist ACM-G10 | 185 | 4,178 |
+| Integra Arco A750 | PCIe 4.0 | 3,584 | 2,050 MHz | 8 GB | Alchemist ACM-G10 | 225 | 5,878 |
+| Integra Arco A770 | PCIe 4.0 | 4,096 | 2,100 MHz | 16 GB | Alchemist ACM-G10 | 225 | 6,881 |
+| Integra Arco B570 | PCIe 4.0 | 2,304 | 2,500 MHz | 10 GB | Battlemage BMG-G21 | 150 | 6,912 |
+| Integra Arco B580 | PCIe 4.0 | 2,560 | 2,670 MHz | 12 GB | Battlemage BMG-G21 | 190 | 8,202 |
+| Integra Arco Pro A40 | PCIe 4.0 | 1,024 | 1,500 MHz | 6 GB | Alchemist ACM-G11 | 50 | 1,229 |
+| Integra Arco Pro A60 | PCIe 4.0 | 2,048 | 1,900 MHz | 12 GB | Alchemist ACM-G12 | 130 | 3,113 |
+| Integra Arco Pro B50 | PCIe 5.0 | 2,048 | 1,700 MHz | 16 GB | Battlemage BMG-G21 | 70 | 4,178 |
+| Integra Arco Pro B60 | PCIe 5.0 | 2,560 | 2,400 MHz | 24 GB | Battlemage BMG-G21 | 200 | 7,373 |
+| Integra Arco Pro B70 | PCIe 5.0 | 4,096 | 2,280 MHz | 32 GB | Battlemage BMG-G31 | 230 | 11,207 |
+| Integra Arco A580E | PCIe 4.0 | 3,072 | 1,700 MHz | 16 GB | Alchemist ACM-G10 | 185 | 4,178 |
+| Integra Arco A750E | PCIe 4.0 | 3,584 | 2,050 MHz | 16 GB | Alchemist ACM-G10 | 225 | 5,878 |
 
 ### Neural processor cards
 
@@ -748,6 +773,7 @@ cards are marked; they and the neural processor cards belong to the AI
 
 | Board | Form factor | Socket | CPUs | Memory | Memory slots | Bus | Expansion slots | Disks |
 | --- | --- | --- | ---: | --- | ---: | --- | ---: | ---: |
+| MF Mining Board (Exa) | MNG | LGA 1954 | 1 | DDR5 | 2 | PCIe 5.0 | 8 | 1 |
 | MF ATX Exa Motherboard (LGA 1954) | ATX | LGA 1954 | 1 | DDR5 | 4 | PCIe 5.0 | 4 | 4 |
 | MF ATX Exa Motherboard (AM5) | ATX | AM5 | 1 | DDR5 | 4 | PCIe 5.0 | 4 | 4 |
 | MF ATX Exa Motherboard (AM6) | ATX | AM6 | 1 | DDR6 | 4 | PCIe 6.0 | 4 | 4 |
@@ -792,11 +818,19 @@ cards are marked; they and the neural processor cards belong to the AI
 | Stratix Layer DDR6-2097152 RDIMM | DDR6 | 2048 GB | 524,288 | 48 |
 | Stratix Layer DDR6-PIM 131072 | DDR6 | 128 GB | 32,768 | 30 |
 | Stratix Layer DDR6-PIM 524288 | DDR6 | 512 GB | 131,072 | 44 |
+| Stratix Layer CXL DDR5-262144 (E3.S) | DDR5 | 256 GB | 65,536 | 25 |
+| Stratix Layer CXL DDR6-1048576 (E3.S) | DDR6 | 1024 GB | 262,144 | 38 |
 
 ### Graphics cards
 
 | Card | Slot | Cores | Clock | VRAM | Design | Watts | Power |
 | --- | --- | ---: | ---: | ---: | --- | ---: | ---: |
+| Integra Arco C580 | PCIe 5.0 | 3,072 | 2,750 MHz | 16 GB | Celestial CLS-G21 | 190 | 11,405 |
+| Integra Arco C770 | PCIe 5.0 | 6,144 | 2,700 MHz | 24 GB | Celestial CLS-G31 | 300 | 22,395 |
+| Integra Arco D580 | PCIe 6.0 | 4,096 | 2,850 MHz | 24 GB | Druid DRD-G21 | 200 | 16,927 |
+| Integra Arco D770 | PCIe 6.0 | 10,240 | 2,800 MHz | 32 GB | Druid DRD-G31 | 320 | 41,574 |
+| Integra Arco E770 | PCIe 7.0 | 15,360 | 2,850 MHz | 48 GB | Enchanter ENC-G31 | 340 | 67,853 |
+| Integra Arco F770 | PCIe 8.0 | 22,528 | 2,900 MHz | 64 GB | Familiar FAM-G31 | 360 | 107,796 |
 | Envya Vertex RTX 6090 | PCIe 5.0 | 24,576 | 2,200 MHz | 32 GB | Rubin GR202 | 600 | 72,991 |
 | Envya Vertex RTX 6080 | PCIe 5.0 | 15,360 | 2,250 MHz | 24 GB | Rubin GR203 | 380 | 46,656 |
 | Envya Vertex RTX 6070 | PCIe 5.0 | 7,680 | 2,300 MHz | 18 GB | Rubin GR204 | 250 | 23,846 |

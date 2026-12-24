@@ -156,7 +156,9 @@ A cable type with `windows(...)` shows it: a pipe's liquid or gas through its si
 liquid's own colours or a material's; a line of items its items sliding through, as many as it is full. A player who
 holds an item of the tag `jscore:sees_flow` (the Basic Wrench), or wears one on the head (goggles), reads beside the
 crosshair what the wire they look at carries, which way and how much a tick, and how the end they point at is set. A mod
-puts its own wrench or goggles in the tag.
+puts its own wrench or goggles in the tag. A wire of energy, heat, data or motion has no flow of its own to tell, since
+what those lines carry is shared over the whole of them or they only join: it shows how its end is set and no more, and
+the network probe reads the flow of a line of energy.
 
 ## Laying a run at once
 

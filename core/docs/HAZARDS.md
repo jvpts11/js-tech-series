@@ -481,16 +481,16 @@ silk touch, and grows back into grass.
 
 *Added 2026-10-17.*
 
-In the world's balance file, under `hazards`:
+In the world's balance file, under `hazards`. The hazards are off until a server's owner or a modpack turns them on:
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `radiation` | `true` | Whether there is radiation at all: off, no dose, no contamination, no source, and the devices read nothing. |
-| `natural_radioactivity` | `true` | Whether minerals with uranium or thorium in them are radioactive. |
-| `mobs_suffer` | `true` | Whether creatures suffer hazards as players do. |
-| `lungs` | `true` | Whether dust harms the lungs. |
-| `body_temperature` | `true` | Whether a player's core warms and cools by the place, bringing hypothermia and heatstroke. |
-| `item_hazards` | `true` | Whether what is carried harms its carrier. |
-| `dissonance` | `true` | Whether laws of physics that depart from ours build up dissonance. |
-| `pollution` | `true` | Whether there is pollution: soot, acid, heavy metals and carbon dioxide; fallout goes with radiation. |
-| `withering` | `true` | Whether contamination withers the land. |
+| `radiation` | `false` | Whether there is radiation at all: off, no dose, no contamination, no source, and the devices read nothing. |
+| `natural_radioactivity` | `false` | Whether minerals with uranium or thorium in them are radioactive. |
+| `mobs_suffer` | `false` | Whether creatures suffer hazards as players do. |
+| `lungs` | `false` | Whether dust harms the lungs. |
+| `body_temperature` | `false` | Whether a player's core warms and cools by the place, bringing hypothermia and heatstroke. |
+| `item_hazards` | `false` | Whether what is carried harms its carrier. |
+| `dissonance` | `false` | Whether laws of physics that depart from ours build up dissonance. |
+| `pollution` | `false` | Whether there is pollution: soot, acid, heavy metals and carbon dioxide; fallout goes with radiation. |
+| `withering` | `false` | Whether contamination withers the land. |

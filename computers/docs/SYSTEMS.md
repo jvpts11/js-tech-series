@@ -23,6 +23,7 @@ memory while it runs.
 | OpenBSD | Legacy | a shell; a desktop comes up once xenodm is switched on | guided, question by question |
 | Debian, Ubuntu, Fedora | Legacy | a shell until a desktop is added | guided |
 | Linux Mint | Standard | the Cinnamon desktop; its medium starts a live session | guided, from the live desktop |
+| ChromoOS | Standard | a shelf, a launcher and Chromo, on x86-64 and ARM64; a face of its own in each era | guided, or tried first from its medium |
 | Arch Linux | Legacy | a shell until a desktop is added | by hand, step by step, as Arch is |
 | Gentoo | Legacy | a shell until a desktop is added | compiled from source, as Gentoo is |
 | Frames 7 | Transition | the Frames 7 desktop | from DVD, guided |

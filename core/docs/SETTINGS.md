@@ -71,7 +71,7 @@ int heat = FILE.get(KILN_HEAT);
 | --- | --- | --- |
 | `CLIENT` | the player's `config` folder | one player's own taste; never sent anywhere |
 | `COMMON` | the `config` folder of every game | the same on the server and every player's game |
-| `SERVER` | `serverconfig` inside each world | one world's rules, set by its owner, sent to every player |
+| `SERVER` | `config`, or `serverconfig` inside a world for that world alone; a format the Core keeps, always the world's | the rules of a world, set by its owner, sent to every player |
 
 **The format** is TOML (handed to NeoForge, which writes it and reloads it when it changes), or JSON, JSON5, YAML or
 NBT (kept by the Core, written safely so a crash mid-write never leaves half a file). TOML, JSON5 and YAML keep their
@@ -215,7 +215,8 @@ of value no control fits is left out.
 
 ## The Core's own settings
 
-The Core's server settings are in `jstech-balance.toml`, in each world's `serverconfig` folder:
+The Core's server settings are in `jstech-balance.toml`, in the `config` folder. A copy of the file in a world's
+`serverconfig` folder counts for that world alone, over the one in `config`:
 
 | Setting | Default | What it tunes |
 | --- | --- | --- |

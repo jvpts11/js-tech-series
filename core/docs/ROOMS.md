@@ -248,16 +248,17 @@ be breathed, from air that could not), `Leaking` and `Removed`.
 
 *Added 2026-10-17.*
 
-In the Core's settings, the section `rooms` ([Settings](SETTINGS.md)):
+In the Core's settings, the section `rooms` ([Settings](SETTINGS.md)). What a room's air does to what is in it is off
+until a server's owner or a modpack turns it on:
 
 | Setting | Means | Default |
 | --- | --- | --- |
-| `decompression_pull` | The air rushing out through a hole pulls things towards it. | on |
-| `fire_in_pure_oxygen` | Any flame in air mostly of oxygen sets everything round it alight at once. | on |
-| `fire_needs_oxygen` | Fire goes out, and will not light, with too little oxygen. | on |
-| `mobs_breathe` | Mobs that breathe suffocate in air they cannot breathe. | on |
-| `plants_need_air` | Crops and saplings grow only where there is air. | on |
-| `blocks_burst` | A block facing more pressure than it stands bursts. | on |
+| `decompression_pull` | The air rushing out through a hole pulls things towards it. | off |
+| `fire_in_pure_oxygen` | Any flame in air mostly of oxygen sets everything round it alight at once. | off |
+| `fire_needs_oxygen` | Fire goes out, and will not light, with too little oxygen. | off |
+| `mobs_breathe` | Mobs that breathe suffocate in air they cannot breathe. | off |
+| `plants_need_air` | Crops and saplings grow only where there is air. | off |
+| `blocks_burst` | A block facing more pressure than it stands bursts. | off |
 | `largest_room` | The largest room, in blocks: a larger closed space is the open air. | 16,384 |
 
 ## What can go wrong

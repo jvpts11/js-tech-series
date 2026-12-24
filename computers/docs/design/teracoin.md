@@ -266,7 +266,11 @@ site's own, and curl gets them as plain HTML.
   (none: Teracoin has none), the site's escrow, how long it is held and where a refund goes. The wallet's PIN confirms
   it, chosen at the wallet's first payment (four characters at least, its hash kept in the wallet's file); a Coldkey
   signs on its right button instead. The TRC go to the site's escrow at once.
-- **The escrow**: items are held until delivered; a file is the buyer's at once, saved into the computer's Downloads
+- **The escrow**: items are held until delivered, and those sent to another network are delivered once all of them are
+  in it, not once they leave: what found no room there, or was turned back on the way, goes home to the site and is
+  sent again, the rest alone, until the last of it is there or the order is refunded. Only then is the seller paid, and
+  once. What a refund or a listing taken down gives back to its seller's network is sent the same way until it is
+  there. A file is the buyer's at once, saved into the computer's Downloads
   and downloaded again from the orders; anything else is held until the buyer confirms it was done, or three game days
   pass. Then the seller is paid, less the fee, as soon as the escrow's TRC have arrived; a refund goes back to the
   wallet that paid. Before an order is released its buyer may open a dispute, and the admin pays the seller or refunds

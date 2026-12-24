@@ -28,11 +28,17 @@ system, when the dispatch picks them up on its own.
 
 | Era | Firmware |
 | --- | --- |
-| Vintage | text BIOS |
-| Legacy | blue BIOS |
-| Transition | blue BIOS |
-| Standard | UEFI |
-| Advanced | UEFI |
+| Vintage | a text BIOS on the tube, after Award's: a menu of capitals in two columns, its keys along the foot |
+| Legacy | a blue BIOS, after Phoenix-Award's: yellow on blue, a red bar, the item's help beside every page |
+| Transition | a grey BIOS with tabs, after AMI's |
+| Standard | the first graphic UEFI: an EZ Mode with the whole machine on one panel, and an Advanced Mode of tabs |
+| Advanced | a gamers' UEFI, black and red: an EZ Mode of dials, and an OC Explorer |
+| Exa | titanium and cyan: it asks what to start, and tunes the processor on its own curve of clock against voltage |
+
+Every one of them does the same things: start a device, put a disk first in the order, install a system, format a disk,
+set the storage controller's array and the processor's clock ([Temperature](temperature.md)), and read the machine's
+parts and how warm it is. Starting, ordering, installing and formatting are done at once; the clock is kept only when the
+setup is saved, which starts the machine over.
 
 - A real **POST** when the computer is turned on and at every restart: counting the memory and finding the drives; DEL
   during the POST enters the setup.
@@ -80,6 +86,7 @@ same as Linux's at a prompt, and that is all they share: nothing made for one ru
 | Gentoo | Legacy | `linux` | terminal | 4,096 | 12 | compiled | `emerge` |
 | Frames 7 | Transition | `nt` | desktop | 16,384 | 1,024 | guided | `pckmgr` |
 | Frames 10 | Standard | `nt` | desktop | 16,384 | 3,072 | guided | `pckmgr` |
+| ChromoOS | Standard | `linux` | desktop | 6,144 | 768 | guided | `apt` |
 | Frames 11 | Advanced | `nt` | desktop | 20,480 | 8,192 | guided | `pckmgr` |
 
 Disk and memory are in MB, as the box would print them; they are estimates. What a system costs in items depends on the
@@ -127,6 +134,9 @@ package tree and the sources of the kernel and GRUB, as its universal discs did.
 install or after it, is the rest: desktops, programs, and anything newer than the disc (`emerge --sync`, `@world`). The machine just installed
 can become that Mirror, filled from the same disc ([Programs](programs.md)).
 
+The disc's shell takes several commands on a line, joined with `&&` or a semicolon. An install left halfway comes back
+with the world, on a disk with no system yet too, and goes on with the command it had reached (*changed 2026-12-24*).
+
 By default, Arch and Gentoo only ask for the steps without which the system won't boot; the server's settings can make
 them ask for every step of the guide.
 
@@ -139,8 +149,22 @@ them ask for every step of the guide.
   Files and in programs.
 - The **shell** speaks its family's language: the DOS verbs or the POSIX commands, and every system has its own commands
   (the package managers, `uname`, `df`, `mkfs` or `format` with the system disk protected, `screenfetch`).
-- The **terminal:** Tab completion (commands and devices), history kept **per computer**, line wrapping, the extended
-  colour palette.
+- The **terminal:** history kept **per computer**, line wrapping, the extended colour palette.
+- **Tab** finishes the word the caret is in, at every prompt that takes a computer's command line: the full-screen
+  consoles, a live medium's shell included, the terminal windows and panels of the desktops, a command prompt of the
+  MC-DOS Shell. In an ssh session, a zone or a guest it is that system's names that are offered. A program that has the
+  whole screen, or that asked for a line of its own, keeps its own Tab.
+  - **What is offered** is what the computer has there and then: its commands for the first word and after a pipe, and
+    what a command takes for the rest (folders alone after `cd`, files, switches, sub-commands, packages, services,
+    hosts, disks, processes, items). Never something the command would refuse; where nobody can list what fits, nothing.
+  - **One that fits** is written whole, a folder with its stroke and anything else with a space after it. **Several**
+    share a beginning, which the first Tab writes; from there Tab goes round them and Shift+Tab goes back. Typing goes
+    on from the one on the line, and Escape puts back what was typed. A name with spaces goes in quotes, and one that
+    begins with a dot is offered once the dot is typed.
+  - The Unix systems, Quince and MC-NET **show the names** under the line in columns while Tab goes round them, the
+    chosen one marked, in four rows at most, and never in the scrollback. MC-DOS and Frames only go round them. Letters
+    count as they are written on a Unix alone.
+  - One press asks the machine once; going round asks it nothing.
 - **Manual pages:** `help` on DOS, `man` on UNIX and FreeBSD, `info` on Linux (below).
 
 ## MC-NET and operating spaces
@@ -154,8 +178,8 @@ more; put back, it comes back. An add-on can register another operating space, a
 ## Desktops
 
 - Every Frames brings its desktop. On Linux, FreeBSD and UNIX, a desktop is a **package** ([Programs](programs.md)): KDE
-  Plasma and GNOME from the Legacy, Cinnamon from the Standard, and CDE from the Vintage, as the UNIX workstations
-  of 1993 had it (CDE runs on UNIX, FreeBSD and Linux; the others on Linux and FreeBSD). Every desktop has its era's
+  Plasma, GNOME and CDE from the Legacy, and Cinnamon from the Standard (CDE runs on UNIX, Solarix, PK-UX, the BSDs
+  and Linux; the others on Linux and FreeBSD). Every desktop has its era's
   face: the Transition's KDE is the KDE of that time.
 - They all have the same programs, with the names their system gives them: Files is Dolphin on KDE and the File Manager
   on CDE; Frames adds the Device Manager, and CDE the Workstation Info.
@@ -198,10 +222,9 @@ commands that have them in their name or summary.
 
 ## Memory and crashes
 
-A program holds what it declares on a Legacy machine, a sixteenth of that on a Vintage one, 8 times on a Transition, 32
-on a Standard and 128 on an Advanced, each era four times the last past that: the ratio between the typical machines'
-memories, so the typical machine of each era (two modules of its middle size: 32 MB, 512 MB, 4 GB, 16 GB, 64 GB) holds
-its system and about eight average programs, and a full board five to ten times that. A program that declares nothing
+A program holds what it declares on a Legacy machine, a sixteenth of that on a Vintage one, twice on a Transition, 4
+times on a Standard, 8 on an Advanced and 16 on an Exa, each era twice the last past that. The machines' memories grow
+faster than that, so a later machine holds more programs at once than an earlier one. A program that declares nothing
 holds 48 MB on a Legacy machine, a tool the system ships 16, a service 24, a desktop 64. The numbers are estimates, to
 tune in play.
 
@@ -303,6 +326,30 @@ the kernel ignores a kill of init from the system; here it is what it would do i
   catalogue, by Mint's categories with Network and Desktops, with no ratings, a featured row and the newest
   arrivals; and the **Update Manager**, which applies a program at once and the desktop the next time it starts, its
   shield on the panel only when there are updates ([Programs](programs.md)).
+- **ChromoOS:** Doodle's, in the manner of Google's ChromeOS, from the Standard, on the `linux` kernel, on x86-64 and
+  ARM64; 6,144 MB of disk and 768 of memory, the lightest system of its time with a desktop. It is what a Chromobook is
+  made for ([New parts](new-parts.md)) and, as **ChromoOS Flex**, it goes on any PC that meets the era:
+  - Its desktop is a **shelf** along the foot, with the launcher at its left, the pinned and the open apps on it and
+    the status at its right. The **launcher** is a search over pages of apps; the **quick settings** rise from the
+    status, with the network, Do not disturb, the volume, the brightness, the memory in use and a notebook's battery.
+    Everything on them is the computer's own: what the mod has no data for is not shown.
+  - It wears the face of the machine's era, as the real one changed: a dark, clear shelf with the apps beside the
+    launcher on the Standard; a pale one with them in its middle on the Advanced; a dark one, dark windows and the hour
+    large over the wallpaper on the Exa. Each has a wallpaper of its own. It comes up behind Doodle's round mark, then
+    signs the player in over that wallpaper by itself, until the accounts come.
+  - Its browser is Chromo, and its Terminal is a Debian's, with `bash` and `apt`: the **Linux development
+    environment**. It starts its own desktop whatever else is installed, so `apt` offers no other.
+  - **Flex's installer** asks everything on one page: whether to put it on this PC or **try it first**, which runs it
+    from its medium as Linux Mint's live desktop does, on which disk, and the computer's name. A disk that holds
+    something asks before it is erased. A disk that already has ChromoOS is offered to be **recovered** instead: the
+    system is written again and its files stay.
+  - **Verified Boot:** it looks at its own files as it starts and puts back the ones that are gone, saying "ChromoOS is
+    repairing itself. Please wait." while it does. The player's files, and those of the programs installed, are never
+    touched. It starts from its kernel, so with the kernel gone the machine stops at a page of the system's own,
+    "ChromoOS is missing or damaged.", and is recovered from a medium. It brings no boot manager.
+  - **Powerwash**, in the About page of its Settings, takes every file, program and setting off the disk it runs from and
+    leaves the system as new, after asking once more. The items stored on the disk stay, since they are no file of
+    anybody's. It is refused from a live session, during an install and on a disk another system shares.
 - **The portable devices' mobile systems** ([Wireless](wireless.md)): real systems, from the factory, with no installer,
   parodies of the real ones, with their own catalogue's apps and the Mirror's store: Midsoft's **Frames Pocket** on the
   PDAs, **qOS** on Quince's phones and tablets, and **Droidix**, open and on the Linux kernel, on the other makers'.

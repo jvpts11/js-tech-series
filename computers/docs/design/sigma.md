@@ -134,7 +134,7 @@ machines. An add-on can bring its own instruction set ([The API](api.md), [Hardw
   through a program in the same second.
 - Credits are handed out in rounds of at most 64 instructions, across every program of the machine and every thread of
   each, so none finishes its share before another starts. A low-priority program skips one round in two.
-- What protects the server is the **clock**, not a ceiling on credits. Two limits in `jstech-balance.toml`: the real
+- What protects the server is the **clock**, not a ceiling on credits. Two limits in `jscomputers-server.toml`: the real
   time a machine may spend on its programs per tick (`program_machine_micros`, 1,000) and what they may all spend
   together (`program_server_micros`, 8,000). A machine that finds the server's time spent runs nothing that tick and
   goes first on the next: a busy server slows every computer evenly and never stops one.
@@ -145,9 +145,12 @@ machines. An add-on can bring its own instruction set ([The API](api.md), [Hardw
 - **Leaving the program costs:** looking at something the computer knows about itself, 5; something the network knows,
   10; gathering a list from the computer, 30; a read, 50; a write, 100; asking the network to do something, 200. A call
   that brings back rows costs one more per row. Virtual Studio shows a line's price while it is written.
+- **A call pays for what it reads.** Searching, joining or copying text and lists costs one instruction more for every 64
+  letters or places it looks at, so one call can't do the work of a million. A call that would still do too much at once
+  is refused, and the program halts saying so.
 - **Threads** (`System.Threading`) take turns a few instructions at a time over the same memory, so nothing runs at the
   same instant and an expression is never torn; `lock` keeps a sequence together. Threads, waits and locks come back
-  from a save where they were.
+  from a save where they were. A program has at most 64 threads at once.
 - Time is in ticks (`Time.Tick`, `Time.DayTime`, `Time.Day`); there is no wall clock.
 - A computer runs several programs, each with its own memory and console. A program starts others (`Program.Start`),
   reads what they printed and their exit code, and trades lines with them; and it starts programs on other computers of

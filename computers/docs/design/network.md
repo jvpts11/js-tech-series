@@ -22,6 +22,10 @@ J's Core sorts what joins a network into three categories:
 - **C:** a smart node that runs Operations, with its own id: the computers. Every Operation type of J's Computers needs
   a C node.
 
+A **supercomputer's node** is a computer of the network of its HBW Interface, with an id, an address and a hostname, and
+is found and reached as any other; but it runs none of the network's Operations and keeps none of its items, so the
+network keeps its nodes in a list of their own, apart from its servers ([Servers and racks](servers-and-racks.md)).
+
 The hierarchy is sealed in J's Core: a network node is either a computer node or a service node. **Topology elements**
 (routers, the Server Router, switches) are something else: they are not nodes, receive no Operations, and only have a
 local id to save the topology.
@@ -113,7 +117,8 @@ Photonic Link carries optics to the graphics cards, as the racks of 576 GPUs.
   shares a block.
 - **Who joins where:** the small computers (Personal Computer, Crafting Computer, Cluster Management Computer) join on
   Access, through a router, never on the backbone; the Mainframe and the racks are on the Backbone; Supercomputer Racks
-  only on High compute.
+  only on High compute, their nodes joining the network their HBW Interface is on. The rack hands no network on: what
+  the Interface tells it is its nodes' alone.
 - There is no "quantum bridge" and no wireless transmitter of the data network: long-distance links are cables between
   WAN Gateway Computers.
 
@@ -242,6 +247,11 @@ line's speed and the gateway's capacity, so a gateway with a weak processor is t
   branch office: its machines join the network's index, at the line's speed.
 - **Federation:** there is a Mainframe on each side. They are two networks linked, never merged; each keeps owning its
   index, and one Mainframe per network is still the rule.
+
+A Mainframe switched off, or one that fell with a standby about to take its place, still has its network: the line goes
+on as a federation under the same rights, and never becomes an extension that would take that network's servers into the
+neighbour's. The neighbour goes on seeing the line up and the network at its other end; what it asks of that network
+waits, saying that it is not loaded, until its Mainframe runs again.
 
 **How an Operation crosses a federation:** the asking Mainframe sends the request to the other network's; that one plans
 its half in its own storage and sends the items down the line. Each side logs it, and locks stay local to each network.

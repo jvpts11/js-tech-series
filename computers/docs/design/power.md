@@ -119,7 +119,9 @@ between Mainframes ([Computers](computers.md)).
 
 A UPS block per era, the MF PowerGuard, and the Rack UPS (1U) for a whole rack. The PowerGuard is a whole block, as
 real tower UPSes are: the energy cable plugs into the inlet in the middle of its back or of either side, its outlets
-are on top, and its front shows the battery, with its screen, its button and its lamps.
+are on top, and its front shows how full the battery is, in the way of its age: a needle on the Vintage's meter, a
+column of lights on the Legacy's, a row of them on the Transition's, and glass with the percent on it from the Standard
+on. The next light blinks while the battery charges.
 
 - It stands against the computer it protects: the energy cable goes into the UPS, the computer draws from it through
   the face they share, and it charges its battery while energy flows. Whether FE reaches a computer directly stays J's
@@ -143,8 +145,16 @@ are on top, and its front shows the battery, with its screen, its button and its
   them ([Servers and racks](servers-and-racks.md)).
 - An empty battery charges in 10 game minutes, and what it takes is drawn on top of the load.
 - Above what it carries, the UPS goes into **bypass**, as a real one does: the computer runs straight from the line,
-  unprotected. The beep comes with the sound pass.
+  unprotected.
 - Its red "replace battery" lamp lights when the battery is near its end.
+- Right-clicked, it opens a **window**, as the software of a real one shows: the battery, the way the power takes from
+  the line through the UPS to the load, the load of the most it carries, how long the battery lasts at it, what comes
+  in and what charges the battery, and every computer it protects with what each draws. The window is kept by the
+  block, so everyone at it sees the same.
+- Its **alarm** can be switched off there; its lamps and the systems' own notices go on.
+- **Test battery** runs the load on the battery for five seconds with the line there to take it back, and says whether
+  it passed. The computers are not told: no notice is shown and none shuts itself down. A battery that cannot carry
+  the load fails, and the line takes the load back at once.
 - A supply of the wrong voltage class reaching the UPS is its to take.
 - **A computer protects itself as a real power supply does:** it connects in J's Core's low voltage class, and
   on a higher class it does not start; nothing of it burns.

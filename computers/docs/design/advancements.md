@@ -1,6 +1,6 @@
 # Advancements
 
-J's Computers has 138 advancements in six tabs, each with its own root:
+J's Computers has 139 advancements in six tabs, each with its own root:
 
 | Tab | Count | What they are about |
 | --- | ---: | --- |
@@ -8,7 +8,7 @@ J's Computers has 138 advancements in six tabs, each with its own root:
 | Hardware | 27 | assembling machines of each era, racks, the supercomputer (TOP500), the quantum computer, memory filled to the top, power and heat |
 | Networks | 27 | the network, SELECT, automatic crafting, conflicts and deadlocks, wireless, the players' apps, the AR glasses and distant networks |
 | Σ | 14 | writing, compiling, publishing, running and debugging programs |
-| Systems | 46 | installing and using the systems (I Use Arch BTW, Format C:, RTFM, Press DEL to Enter Setup) |
+| Systems | 47 | installing and using the systems (I Use Arch BTW, Format C:, RTFM, Press DEL to Enter Setup) |
 | Teracoin | 10 | wallets, mining, pools, the 3D printers and a wallet's key found |
 
 Their names are jokes from computing culture, in English. Some are challenges.
@@ -79,6 +79,7 @@ earned. Before and after:
   | Good Enough to Lick | Install Quince OS X | task | hello | Quince OS X installed | prismarine crystals |
   | Only Two Remote Holes | Install OpenBSD | task | It's Not Linux, Stop Asking | OpenBSD installed | pufferfish (OpenBSD's Puffy) |
   | Mint Condition | Install Linux Mint | task | The Universal Operating System | Linux Mint installed | DVD-RW |
+  | Light as a Browser | Install ChromoOS on a computer and boot it | task | Operating Systems | ChromoOS starting for the first time | feather |
   | Slide to Unlock | Unlock a portable for the first time | task | Operating Systems | a portable unlocked for the first time | qPhone |
   | Not Properly Shut Down | Watch a system check its disk after a sudden shutdown | task, hidden | Press DEL to Enter Setup | the first boot that checks a disk after a sudden shutdown | a Vintage hard disk |
   | Abandonware | Install a system found in an abandoned building | task | Operating Systems | a system found in an abandoned building installed | cobweb |
@@ -130,5 +131,5 @@ earned. Before and after:
   ([Artificial intelligence](ai.md)).
 - **"The Gigalarper"** (challenge, Systems, after Professional Larper, an item frame): run fetch on every system of
   the Transition era and after that has a shell: Frames 7, Frames Server 2008, Frames 10, 11 and 12, NixOS, Linux Mint,
-  CachyOS, Solarix 10, 11 and 11.4, PK-UX 11i v3, NonStop OS, Quince OS X Server, QuinceOS and QuinceOS 30. Droidix,
-  which keeps to its Store's apps, has no prompt to run it at ([Programs](programs.md)).
+  CachyOS, ChromoOS, Solarix 10, 11 and 11.4, PK-UX 11i v3, NonStop OS, Quince OS X Server, QuinceOS and QuinceOS 30.
+  Droidix, which keeps to its Store's apps, has no prompt to run it at ([Programs](programs.md)).

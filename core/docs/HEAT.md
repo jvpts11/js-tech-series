@@ -321,8 +321,8 @@ A block that holds heat does what a hot thing does to what is around it (`HeatHa
 - **past 150 °C** it burns whoever stands against it or on it, more the hotter it is, with the Core's heat damage
   (`jscore:heat`, a kind of fire), which resisting fire stops.
 
-Each is a setting of consequence in the balance file: `heat.ignites`, `heat.hot_surfaces_burn`, and
-`heat.overheating_damages` for machines past their limit.
+Each is a setting of consequence in the balance file: `heat.ignites` and `heat.hot_surfaces_burn`, off until a
+server's owner or a modpack turns them on, and `heat.overheating_damages` for machines past their limit.
 
 ## Reading it
 

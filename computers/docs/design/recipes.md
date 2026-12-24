@@ -1007,6 +1007,8 @@ and heat pipes than the era's tower cooler for their size.
 | Standard Case Fan, 120 mm | Standard | 1 electric motor and 3 polycarbonate sheets |
 | Stock Cooler (Standard) | Standard | 1 aluminium plate, 1 Standard case fan, 1 thermal paste and 1 copper rod |
 | Tower Cooler (Standard) | Standard | 4 aluminium sheets, 2 copper rods, 1 Standard case fan and 1 thermal paste |
+| Nitrogen Pot | Transition | 6 copper plates, 2 polycarbonate sheets and 1 thermal paste |
+| Nitrogen Dewar | Transition | 8 steel sheets, 1 polycarbonate sheet and 1 copper plate |
 | MF AquaLoop 240 (Standard) | Standard | 1 copper plate, 1 electric motor, 4 aluminium sheets, 2 Standard case fans, 1 PVC sheet, 1 water bottle and 1 thermal paste |
 | MF AquaLoop 360 (Standard) | Standard | 1 copper plate, 1 electric motor, 6 aluminium sheets, 3 Standard case fans, 1 PVC sheet, 1 water bottle and 1 thermal paste |
 | Advanced Case Fan, 120 mm | Advanced | 1 electric motor, 3 polycarbonate sheets and 1 LED |
@@ -1451,7 +1453,7 @@ A notebook takes its processor's dies (soldered), its discrete graphics chip, me
 | Russet Book Pro Retina 15 | Standard bench | 1 Standard populated board, 1 Standard Ivy Bridge processor chip (class A), 1 Standard Kepler graphics chip, 33 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
 | Legendo Yogi 13 | Standard bench | 1 Standard populated board, 1 Standard Ivy Bridge processor chip (class E), 8 Standard memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 polycarbonate sheets and 1 Notebook Keyboard |
 | Legendo ThinkPack X1 Carbon | Standard bench | 1 Standard populated board, 1 Standard Ivy Bridge processor chip (class C), 8 Standard memory chips, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
-| Midsoft Surfaze Pro | Standard bench | 1 Standard populated board, 1 Standard Ivy Bridge processor chip (class B), 9 Standard memory chips, 1 Standard controller chip, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Midsoft Surfaze Pro | Standard bench | 1 Standard populated board, 1 Standard Ivy Bridge processor chip (class C), 9 Standard memory chips, 1 Standard controller chip, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
 | Midsoft Surfaze Pro 3 | Standard bench | 1 Standard populated board, 1 Standard Haswell processor chip (class B), 8 Standard memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
 | Alienwarp 17 | Standard bench | 1 Standard populated board, 1 Standard Haswell processor chip (class A), 1 Standard Maxwell graphics chip, 8 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
 | Dwell XPZ 13 | Standard bench | 1 Standard populated board, 1 Broadwell Processor Chip (class A), 8 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
@@ -1462,6 +1464,9 @@ A notebook takes its processor's dies (soldered), its discrete graphics chip, me
 | Russet Book Pro 15 2016 | Standard bench | 1 Standard populated board, 1 Skylake Processor Chip (class B), 1 Standard Gcn graphics chip, 36 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
 | MF Realm G752 | Standard bench | 1 Standard populated board, 1 Skylake Processor Chip (class A), 1 Standard Pascal graphics chip, 8 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
 | Tokiba Portage Z930 | Standard bench | 1 Standard populated board, 1 Standard Ivy Bridge processor chip (class D), 8 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Doodle Chromobook Pixel | Standard bench | 1 Standard populated board, 1 Standard Ivy Bridge processor chip (class B), 9 Standard memory chips, 1 Standard controller chip, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Pakard Chromobook 11 | Standard bench | 1 Standard populated board, 1 Standard Sandy Bridge processor chip, 5 Standard memory chips, 1 Standard controller chip, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Tokiba Chromobook 2 | Standard bench | 1 Standard populated board, 1 Standard Haswell processor chip, 9 Standard memory chips, 1 Standard controller chip, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
 | Tokiba Portage X30 | Advanced bench | 1 Advanced populated board, 1 Skylake Processor Chip (class A), 8 Advanced memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
 | Midsoft Surfaze Pro X | Advanced bench | 1 Advanced populated board, 1 Snapdrake SQ (A76) Processor Chip (class A), 4 Advanced memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
 | Midsoft Surfaze Laptop 3 | Advanced bench | 1 Advanced populated board, 1 Ice Lake Processor Chip (class A), 8 Advanced memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
@@ -1489,6 +1494,9 @@ A notebook takes its processor's dies (soldered), its discrete graphics chip, me
 | Russet Book Pro 14 Q5 | Advanced bench | 1 Advanced populated board, 1 Quince Q5 Processor Chip (class B), 10 Advanced memory chips, 1 Advanced controller chip, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
 | Russet Book Pro 16 Q5 Max | Advanced bench | 1 Advanced populated board, 1 Quince Q5 Processor Chip (class A), 20 Advanced memory chips, 1 Advanced controller chip, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
 | Dwell XPZ 14 | Advanced bench | 1 Advanced populated board, 1 Panther Lake Processor Chip (class A), 16 Advanced memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Doodle Pixelbook | Advanced bench | 1 Advanced populated board, 1 Advanced Kaby Lake processor chip, 5 Advanced memory chips, 1 Advanced controller chip, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Dwell Chromobook 3100 | Advanced bench | 1 Advanced populated board, 1 Atomo (Airmont) Processor Chip, 3 Advanced memory chips, 1 Advanced controller chip, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Legendo Flex 5 Chromobook | Advanced bench | 1 Advanced populated board, 1 Advanced Comet Lake processor chip, 3 Advanced memory chips, 1 Advanced controller chip, 1 lcd screen, 1 indium tin oxide foil, 2 polycarbonate sheets and 1 Notebook Keyboard |
 
 ### The SO-DIMMs, the notebook keyboard, the batteries, the chargers and the docks
 
@@ -1578,7 +1586,7 @@ A notebook takes its processor's dies (soldered), its discrete graphics chip, me
 | High-NA Optics | Crafting Table | `molybdenum plate, silicon wafer, molybdenum plate / ruthenium nugget, clean room casing, ruthenium nugget / molybdenum plate, silicon wafer, molybdenum plate` |
 | Exa Lithography Station | Crafting Table | `machine terminal / High-NA Optics` |
 | Bond Head | Advanced bench | 1 clean room casing, 2 electric motors, 2 glass lenses, 2 polished granites and 1 Advanced etched board |
-| Plasma Chamber | Crafting Table | `glass, copper coil, glass / ., vacuum casing, . / ., transformer, .` |
+| Plasma Chamber | Crafting Table | `aluminium plate, copper coil, aluminium plate / ., vacuum casing, . / ., transformer, .` |
 | Anneal Oven | Crafting Table | `copper wire, glass, copper wire / copper wire, refractory casing, copper wire` |
 | Hybrid Bonder | Crafting Table | `machine terminal / Bond Head` |
 | Draw Furnace | Crafting Table | `copper coil, coke lump, copper coil / copper coil, refractory casing, copper coil` |
@@ -1900,6 +1908,8 @@ The new dies:
 | Midsoft Surfaze Laptop 8 | Exa bench | 1 Exa Populated Board, 1 Oryon 5 Processor Chip (class A), 8 Exa Memory Chips, 1 lcd screen, 1 indium tin oxide foil, 2 Titanium Plates and 1 Notebook Keyboard |
 | Formwork Notebook 13 Exa | Exa bench | 1 Exa Populated Board, 1 Way 10 Processor Chip (class A), 1 lcd screen, 2 Titanium Plates and 1 Notebook Keyboard |
 | Legio 9 | Exa bench | 1 Exa Populated Board, 1 Delta Lake Processor Chip (class A), 1 Meitner Graphics Chip, 24 Exa Memory Chips, 1 lcd screen, 2 Titanium Plates and 1 Notebook Keyboard |
+| Doodle Pixelbook Exa | Exa bench | 1 Exa Populated Board, 1 Razor Lake Processor Chip, 5 Exa Memory Chips, 1 Exa Controller Chip, 1 MicroLED Screen, 1 indium tin oxide foil, 2 Titanium Plates and 1 Notebook Keyboard |
+| Pakard Chromobook Exa 14 | Exa bench | 1 Exa Populated Board, 1 Juniper Lake Processor Chip, 5 Exa Memory Chips, 1 Exa Controller Chip, 1 lcd screen, 2 Titanium Plates and 1 Notebook Keyboard |
 | Exa Dock | Exa bench | 2 Titanium Plates, 1 Exa Etched Board, 2 Exa Controller Chips (class A), 2 copper wires and 1 steel rod |
 | Exa Notebook Charger (140 W) | Exa bench | 1 ferrite, 1 copper coil, 2 Exa Controller Chips (class A), 1 polycarbonate sheet and 2 copper wires |
 | Exa Notebook Battery | Exa bench | 4 lithium ion cells, 1 aluminium foil, 1 polycarbonate sheet and 1 Exa Controller Chip (class A) |
