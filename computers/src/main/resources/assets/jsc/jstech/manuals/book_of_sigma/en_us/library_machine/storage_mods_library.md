@@ -4,11 +4,40 @@ order: 456
 ---
 # AE2 and Refined Storage from a program
 
-When an interface block joins your network to Applied Energistics 2's ME system or to a Refined Storage network, your program reaches that network too: what it holds, moving items between it and yours, and asking it to craft. The interface blocks are explained in [](jsc:ae2_and_refined_storage).
+When an interface block joins your network to Applied Energistics 2's ME system or to a Refined Storage network, your program reaches that network too: what it holds, moving items between it and yours, and asking it to craft. The interface blocks, the ME Computational Interface and the Refined Computational Interface, are explained in [](jsc:ae2_and_refined_storage).
 
-MeNetwork lives in the namespace External.AE2 and RsNetwork in External.RefinedStorage, so a file that uses them starts with `using External.AE2.*;` or `using External.RefinedStorage.*;`. `MeNetwork.Present` and `RsNetwork.Present` say whether the mod is installed in this world.
+MeNetwork lives in the namespace External.AE2 and RsNetwork in External.RefinedStorage, so a file that uses them starts with `using External.AE2.*;` or `using External.RefinedStorage.*;`. In Sigma, the lines are use ae2; and use refined;. Both came in version 3. `MeNetwork.Present` and `RsNetwork.Present` say whether the mod is installed in this world. A program on a server in a rack reaches neither: run it on a computer.
 
-The programs call the interface block a Network Bridge. The ME Computational Interface and the Refined Computational Interface are both that Network Bridge: the first joins your network to AE2's, the second to Refined Storage's. `MeNetwork.Nearest()` and `RsNetwork.Nearest()` find the one nearest this machine.
+```sgs Borrow.sgs
+using System.*;
+using System.IO.*;
+using External.AE2.*;
+
+namespace Garage;
+
+class Borrow
+{
+    static void Main()
+    {
+        if (!MeNetwork.Present)
+        {
+            Console.PrintLine("Applied Energistics 2 is not here");
+            return;
+        }
+        MeNetwork me = MeNetwork.Nearest();
+        if (me == null)
+        {
+            Console.PrintLine("No interface joins an ME system to this network");
+            return;
+        }
+        Console.PrintLine("Iron there: " + me.Count("iron_ingot"));
+        int came = me.Extract("iron_ingot", 64);
+        Console.PrintLine(came + " came to our network");
+    }
+}
+```
+
+The messages of a program call the interface block a Network Bridge. The ME Computational Interface and the Refined Computational Interface are both that Network Bridge: the first joins your network to AE2's, the second to Refined Storage's. `MeNetwork.Nearest()` and `RsNetwork.Nearest()` find the one nearest this machine.
 
 To get something only the other mod makes, call `MeNetwork.Craft(item, count)` or `RsNetwork.Craft(item, count)`. The other mod makes it, and what it makes comes to your network, as it does for an order you place yourself. The CraftJob or RsCraftJob it gives back tells you how far the craft has come.
 
@@ -58,6 +87,8 @@ Table: RsNetwork members
 
 An item is named by its id, such as iron_ingot or minecraft:iron_ingot. A machine follows up to 64 crafts at once; past that, the oldest is forgotten.
 
+Craft, Insert and Extract cost 100 instructions. Reading the network costs 10 instructions, and reading a craft costs 5 instructions. Nothing calls your program when a craft is over, so look at Done now and then, in OnTick or after a Thread.Sleep.
+
 ## If something goes wrong
 
 > [!PROBLEM] The program stops and says the mod is not installed in this world.
@@ -66,10 +97,16 @@ An item is named by its id, such as iron_ingot or minecraft:iron_ingot. A machin
 > [!PROBLEM] The program stops and says no Network Bridge joins this machine's network to the mod.
 > Place the interface block against the other network's cable, with your network's cable at its back.
 
+> [!PROBLEM] Insert or Extract gives fewer than you asked for.
+> The network it takes from held no more, or the other one had no room. The number it gives is how many moved.
+
+> [!PROBLEM] Craft gives null.
+> The other mod has no pattern for that item, or cannot take the order now. Its own crafting screens say which.
+
 > [!PROBLEM] The program stops and says the text names no item, fluid or chemical.
 > Check the item's id, such as minecraft:torch.
 
 > [!PROBLEM] The program stops and says the machine no longer follows that craft.
-> The machine forgot it after 64 newer crafts, or the machine was restarted. Ask for the craft again.
+> The machine forgot it after 64 newer crafts, or the world was loaded again since. Ask for the craft again.
 
 > [!SEE] jsc:ae2_and_refined_storage

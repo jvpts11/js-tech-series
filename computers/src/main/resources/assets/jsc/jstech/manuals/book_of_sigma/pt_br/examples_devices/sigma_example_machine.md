@@ -4,9 +4,9 @@ order: 505
 ---
 # Máquina
 
-Este exemplo lê a máquina em que roda: seu nome, seu processador, seu sistema, sua memória, seus discos e seus processos. Ele também lê e escreve arquivos, com os caminhos que o shell usa.
+Este exemplo lê a máquina em que está rodando: o nome, o processador, o sistema, a memória, os discos e os processos dela. Ele também grava, lê e apaga arquivos, com os mesmos caminhos que você usa no prompt.
 
-Os registros que a máquina fornece são fotografias, tiradas quando o programa pede. Um programa que precisa do estado de novo pede outra vez, e guarda o que lhe foi informado enquanto isso. Se você mudar a máquina, peça de novo para ver o novo estado.
+O que a máquina responde é uma foto do momento em que o programa perguntou. Se alguma coisa mudar depois, a resposta que ele guardou continua igual, então pergunte de novo quando precisar do estado atual.
 
 ## O programa
 
@@ -18,12 +18,12 @@ using System.Machine.*;
 namespace Corpus;
 class MachineCorpus {
     static void Main() {
+        bool wrote = File.Write("a.txt", "x") && File.Append("a.txt", "y");
         bool there = File.Exists("a.txt");
         string text = File.Read("a.txt");
         if (File.TryRead("a.txt", out string held)) {
             Console.PrintLine(held);
         }
-        bool wrote = File.Write("a.txt", "x") && File.Append("a.txt", "y");
         bool tidied = File.Delete("a.txt") && File.MkDir("d");
         foreach (string entry in File.List("C:\\")) {
             Console.PrintLine(entry);
@@ -48,41 +48,46 @@ class MachineCorpus {
 }
 ```
 
-## O que as linhas fazem
+Ele não precisa de nada além do computador. Só cuidado com uma coisa: ele cria um arquivo chamado a.txt na pasta em que você está, lê e depois apaga, então não rode ele em uma pasta onde você tenha um a.txt seu. Em um sistema Unix, escreva File.List("/") no lugar do caminho com C:, senão essa list vem vazia.
 
-Table: Linhas do programa
+A primeira linha que aparece é xy, o texto que ele gravou. Depois vêm os nomes da pasta, o nome e as peças da máquina, uma linha para cada disco e uma linha para cada programa rodando, incluindo este mesmo.
+
+## O que cada linha faz
+
+Table: As linhas do programa
 
 | Linha | O que faz |
 | --- | --- |
-| `File.Exists("a.txt")` | Informa se o arquivo está ali. |
-| `File.Read("a.txt")` | Lê o arquivo inteiro como texto. O programa para quando o arquivo não existe. |
-| `File.TryRead("a.txt", out held)` | Lê o arquivo e responde true quando consegue. O texto vai para held. |
-| `File.Write, File.Append` | Escreve texto no arquivo, ou acrescenta texto ao seu fim. Cada um responde true quando acontece. |
-| `File.Delete, File.MkDir` | Apaga um arquivo, ou cria uma pasta. Cada um responde true quando acontece. |
-| `File.List(...)` | Lista as entradas de uma pasta, uma de cada vez. |
-| `Computer.Name, Cpu, Os` | O nome da máquina, o seu processador (velocidade, núcleos, era e arquitetura) e o seu sistema. |
-| `Computer.RamMb, FreeRamMb` | A memória da máquina em megabytes, e a parte dela que está livre. |
-| `Computer.Disks()` | Reúne cada disco, com o seu ponto de montagem, os megabytes usados e a sua capacidade. |
-| `Computer.Programs()` | Lista os programas da máquina. |
-| `Computer.Processes()` | Reúne cada processo, com seu número, nome, estado e os bytes que ocupa. |
+| `File.Write, File.Append` | Gravam um texto no arquivo, ou colocam um texto no fim dele. Os dois respondem true quando deu certo. |
+| `File.Exists("a.txt")` | Diz se o arquivo está lá. |
+| `File.Read("a.txt")` | Lê o arquivo inteiro como texto. Se ele não estiver lá, o programa para. |
+| `File.TryRead("a.txt", out string held)` | Lê o arquivo e responde true se conseguiu. O texto vai para held. |
+| `File.Delete, File.MkDir` | Apagam um arquivo, ou criam uma pasta. Os dois respondem true quando deu certo, então o MkDir responde false na segunda vez que você roda o exemplo, porque a pasta d já existe. |
+| `File.List(...)` | Devolve os nomes de uma pasta, que o foreach percorre um por um. |
+| `Computer.Name, Cpu, Os` | O nome da máquina, o processador (velocidade, núcleos, era e arquitetura) e o sistema. |
+| `Computer.RamMb, FreeRamMb` | A memória da máquina em megabytes, e quanto dela está livre. |
+| `Computer.Online` | Diz se a máquina está em uma rede. |
+| `Computer.Disks()` | Junta os discos, cada um com a letra ou o lugar dele, os megabytes usados e a capacidade. |
+| `Computer.Programs()` | Lista os programas instalados na máquina. |
+| `Computer.Processes()` | Junta os processos, cada um com o número, o nome, o estado e os bytes que ocupa. |
 
 > [!DEFINE] Caminho
-> O caminho de um arquivo ou de uma pasta, escrito com as pastas que o contêm.
+> O lugar de um arquivo ou de uma pasta, escrito com as pastas em que ele está.
 
 > [!DEFINE] Bloco
-> A unidade em que um arquivo é lido ou escrito. O custo de ler ou escrever cresce a cada bloco.
+> A unidade em que um arquivo é lido ou gravado, de 4 KB. Quanto mais blocos, mais caro fica ler ou gravar.
 
-O record do processador informa a sua era, que é a era de hardware da máquina ([](jsc:eras)).
+O processador também diz a era dele, que é a era de hardware da máquina ([](jsc:eras)).
 
 ## Se algo der errado
 
-> [!PROBLEM] File.Read é chamado para um arquivo que não existe, e o programa para.
-> Use File.TryRead no lugar, que responde false quando o arquivo não está ali.
+> [!PROBLEM] O File.Read pede um arquivo que não está lá, e o programa para.
+> Use o File.TryRead, que só responde false quando o arquivo não existe.
 
-> [!PROBLEM] Uma escrita não acontece, porque o disco está cheio, e a escrita responde false.
-> Confira a resposta de cada escrita e libere um pouco de espaço no disco.
+> [!PROBLEM] A gravação não acontece, porque o disco está cheio, e responde false.
+> Confira a resposta de cada gravação, e libere espaço no disco. O Program.LastError diz por que não deu certo.
 
-> [!PROBLEM] Ler ou escrever um arquivo grande custa mais, bloco por bloco.
-> Leia o arquivo uma vez e guarde o seu texto em uma variável.
+> [!PROBLEM] Ler ou gravar um arquivo grande custa mais, bloco por bloco.
+> Leia o arquivo uma vez só, e guarde o texto em uma variável.
 
 > [!SEE] jsc:sigma_library, jsc:eras

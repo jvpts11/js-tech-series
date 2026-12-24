@@ -5,22 +5,32 @@ icon: jsc:personal_computer
 ---
 # A janela Rede
 
-A janela Rede alcança o armazenamento da rede e o trabalho dela a partir deste computador. Seu ícone na área de trabalho se chama Rede, e sua janela se chama Interator de Rede. Ela vem em toda área de trabalho, e faz o que o terminal MC-NET faz ([](jsc:mc_net)).
+A janela Rede é o lugar onde você mais vai mexer na rede: é nela que você guarda os seus itens, pede eles de volta e manda craftar coisas, tudo sem sair do computador. O ícone dela na área de trabalho se chama Rede, e no título da janela está escrito Interator de Rede. Ela já vem em toda área de trabalho, então não precisa instalar nada, e faz o mesmo que o terminal do MC-NET ([](jsc:mc_net)).
 
-```drawing jsc:desktop 97 A janela Rede no Frames 10: o armazenamento de uma rede de dois servidores, na sua grade.
+O computador precisa estar em uma rede com o Mainframe ligado, e essa rede precisa de servidores com discos, que é onde os itens ficam ([](jsc:first_network)).
+
+```drawing jsc:desktop 97 A janela Rede no Frames 10: o armazenamento de uma rede de dois servidores, na grade dela.
 {"system":"jsc:frames_10","windows":[{"program":"jsc:network","x":6,"y":6,"w":340,"h":210,"example":"storage"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
 ```
 
-Por ela, você pede itens à rede, tira itens do armazenamento local para o seu inventário, envia itens do armazenamento local de volta à rede e pede à rede que fabrique itens. Os itens que você pede chegam primeiro ao armazenamento local deste computador.
+Os itens andam em duas etapas. O que você pede à rede chega primeiro no armazenamento local deste computador, que são os discos dele, e de lá vai para o seu inventário. Por isso o computador precisa ter um disco com espaço livre ([](jsc:local_storage)).
 
 > [!DEFINE] Armazenamento local
-> O armazenamento em disco deste computador, em oposição ao armazenamento que a rede guarda.
+> O espaço nos discos deste computador, que é separado do armazenamento da rede.
 
-> [!DEFINE] Requisição
-> Pedir à rede que coloque itens no armazenamento local deste computador.
+> [!DEFINE] Pedir
+> Mandar a rede colocar itens no armazenamento local deste computador.
 
 > [!DEFINE] Favorito
-> Um item que você favorita, para que ele fique na própria aba Favoritos.
+> Um item que você marcou com a estrela, para ele ficar em uma aba só dos favoritos.
+
+## Guardando e pegando itens
+
+1. Na aba Rede, pegue uma pilha no inventário que fica no pé da janela e clique com ela na grade, ou segure [[Shift]] e clique na pilha. Ela vai para a rede e aparece na grade. O botão direito coloca um item só, em vez da pilha toda.
+2. Para pegar algo de volta, dê um clique duplo no item, digite quantos quer e aperte Pedir. Ele chega no armazenamento local deste computador.
+3. Na aba Local, dê um clique duplo nele e aperte Para o Inventário. Pronto, está com você.
+
+Na aba Local, a pilha que você solta na grade fica nos discos deste computador, e não na rede. E um recipiente vazio funciona como no mundo: com um balde vazio na mão, clique com o botão direito em um fluido da grade para encher ele.
 
 ## A janela
 
@@ -28,119 +38,135 @@ Table: Partes da janela Rede
 
 | Parte | O que faz |
 | --- | --- |
-| Barra de ferramentas | O campo de busca, e os botões Ordenar, Mod e Categoria. |
+| Barra de ferramentas | O campo de busca, e os botões Ordenar, Mod, Categoria e Imprimir. |
 | Abas | Seis abas, e a aba Favoritos no fim. |
-| Grade | Os itens da aba, em uma área de células com uma legenda acima. |
-| Painel de detalhes | O item que você escolheu, as suas ações e os seus detalhes. |
-| Faixa do inventário | Os slots do seu inventário, na parte inferior da janela. |
-| Alças | Dois handles que remodelam a janela: um adiciona colunas à grade, e o outro mostra de 1 a 4 linhas do seu inventário. |
+| Grade | Os itens da aba, com uma legenda em cima. |
+| Painel de detalhes | O item que você escolheu: onde ele está, o que faz ele, no que ele é usado, e os botões Pedir, Craftar e Atualizar.... |
+| Faixa do inventário | Os slots do seu inventário, no pé da janela. |
+| Alças | Duas alças que mudam a janela por dentro: uma acrescenta colunas à grade, e a outra mostra de 1 a 4 linhas do seu inventário. |
 | Barra de status | O estado do Mainframe, as contagens e um medidor de armazenamento. |
 
-Arraste uma alça para mudar o tamanho. A janela lembra o seu tamanho.
+Arraste uma alça para mudar o tamanho. A janela lembra do tamanho, e abre de novo na aba em que você estava. O botão Imprimir manda a lista, do jeito que ela está na tela, para uma impressora ligada ao computador ([](jsc:printers)).
 
 ## As abas
 
 Table: Abas da janela Rede
 
-| Aba | O que lista | Quando está vazia |
+| Aba | O que mostra | Quando está vazia |
 | --- | --- | --- |
-| Status | O cartão de rede. | Nunca fica vazia. |
-| Local | Itens nos discos deste computador. | Nada nos discos deste computador. |
+| Status | O cartão da rede. | Nunca fica vazia. |
+| Local | Os itens nos discos deste computador. | Nada nos discos deste computador. |
 | Rede | Todos os itens que a rede guarda. | Nada na rede. |
-| Fabricação | Itens que a rede pode fabricar a partir dos seus padrões. | Nenhum padrão na rede. |
-| Operações | As Operações da rede, as em execução primeiro. | Nenhuma operação na rede. |
-| Favoritos | Os itens que você favoritou. | Nada favoritado ainda. |
-| Federated | Os itens de uma rede federada com esta, depois da aba Rede. | Nenhuma rede está federada com esta. |
+| Federated | Os itens das redes federadas com esta. | Nenhuma rede está federada com esta. |
+| Crafting | O que a rede sabe craftar, pelos padrões dela. | Nenhum padrão na rede. |
+| Operations | As Operações da rede, com as que estão rodando primeiro. | Nenhuma operação na rede. |
+| Favoritos | Os itens que você marcou com a estrela. | Nada marcado com estrela ainda. |
 
-Pressione [[F]] sobre um item, ou sobre a estrela dele nos detalhes, para favoritá-lo. O cartão de status, na aba Status, mostra o estado da rede. O cabeçalho dele diz Esta rede, e depois Mainframe online ou Mainframe offline. Abaixo, um medidor ARMAZENAMENTO mostra o espaço de disco em uso e os itens guardados. Depois vêm as contagens de tipos de item, servidores, itens fabricáveis e favoritos, e a contagem de Operações em execução.
+Para marcar um favorito, aperte [[F]] com o item escolhido, ou clique na estrela dele nos detalhes. Já a aba Status mostra o cartão da rede. No alto dele está escrito Esta rede, seguido de Mainframe online ou Mainframe offline. Embaixo, o medidor ARMAZENAMENTO mostra quanto do espaço em disco está em uso e quantos itens estão guardados. Depois vêm quantos tipos de item, servidores, itens que dá para craftar e favoritos existem, e quantas Operações estão rodando.
 
-## Requisições e o inventário
+## A janelinha do pedido
 
-Pressione [[Enter]] sobre um item, ou clique nele, para abrir a caixa de diálogo dele. Na aba Rede, Requisitar pede à rede que coloque os itens no armazenamento local deste computador. Na aba Local, Para o Inventário tira itens do armazenamento local e os põe no seu inventário, até onde o inventário tiver espaço. Para a Rede envia itens do armazenamento local à rede, e o que a rede não aceitar volta ao armazenamento local.
+Um clique escolhe o item, e dois cliques abrem a janelinha dele; [[Enter]] também abre. Para escolher vários, segure [[Ctrl]] ou [[Shift]], ou arraste uma caixa pela grade. Na aba Rede, o botão Pedir traz os itens para o armazenamento local deste computador. Na aba Local, Para o Inventário passa os itens dos discos para o seu inventário, até onde couber, e Para a Rede manda eles para a rede. O que a rede não aceitar volta para os discos.
 
-O botão Adv abre um painel avançado, onde você escolhe de onde os itens vêm e para onde vão. Para um item, PULL DE lista onde ele está: cada linha uma tabela de um banco de dados num servidor, como master.items · srv-1, com quantos estão ali. Desmarque as linhas que deixa de fora, e a linha debaixo delas diz quantos as linhas escolhidas guardam e quantos podem vir. Um item que uma tabela de itens guarda é solto dessa tabela à medida que o pedido o pega ([](jsc:databases_items)). SEND TO escolhe este computador ou outro da rede.
+Os botões de quantidade somam ou tiram 1, 10, 100 ou 1.000, e Máx coloca o máximo possível. Você também pode digitar o número, e [[Backspace]] apaga o último número. Com vários itens escolhidos, a quantidade vale para cada um deles, ou o que a rede tiver, se for menos.
 
-Fluidos e químicos não podem ir para o seu inventário. Um pedido de um fluido enche primeiro os recipientes vazios guardados no armazenamento local deste computador, um balde vazio virando um cheio, e você os tira como qualquer item.
+Em PRIORIDADE, as setas mudam a [prioridade](jsc:priorities) do pedido um nível por vez: BAIXA, MÉD-, MÉD, MÉD+ e ALTA. O normal é MÉD.
 
-Os botões de quantidade mudam o valor em 1, 10, 100 ou 1.000, para cima ou para baixo, e Máximo usa a maior quantidade permitida. Você também pode digitar números, e [[Backspace]] apaga o último. Com vários itens escolhidos, pergunta-se a quantidade de cada item, ou o que a rede tem dele, se for menos.
+Fluidos e químicos não cabem no inventário. Quando você pede um fluido, a rede enche primeiro os recipientes vazios que estão no armazenamento local deste computador, então um balde vazio vira um cheio, e aí você tira ele como qualquer item.
 
-O botão Prio define a [prioridade](jsc:priorities) da requisição. Ele passa por LOW, MED-, MED, MED+ e HIGH, e começa no valor padrão, MEDIUM.
+O botão Avanç. abre um painel em que você escolhe de onde os itens vêm e para onde vão. Para um item só, PULL DE mostra onde ele está: cada linha é uma tabela de um banco de dados em um servidor, como master.items · srv-1, com quantos há ali. Desmarque as linhas que você não quer usar, e a linha de baixo conta quantos sobram e quantos podem vir. Se o item pertence a uma tabela de itens, ele sai dela quando o pedido pega ele ([](jsc:databases_items)). Em ENVIAR PARA, você escolhe este computador ou outro da rede, e aí os itens chegam no armazenamento local daquele.
 
-## Busca, filtro e ordenação
+## Buscando, filtrando e ordenando
 
-Pressione [[/]] na grade para ir ao campo de busca. Digite parte de um nome, e a lista mostra os itens cujos nomes combinam. [[Esc]] sai do campo. O botão Ordenar alterna entre A-Z, MOST e LEAST: em ordem alfabética, maior total primeiro ou menor total primeiro. Os botões Mod e Categoria abrem menus que reduzem a lista a um mod, ou a uma categoria de itens.
+Aperte [[/]] na grade para ir para o campo de busca. Digite um pedaço do nome, e só os itens que combinam ficam na lista. [[Esc]] sai do campo. O botão Ordenar passa por A-Z, MAIS e MENOS: ordem alfabética, o que tem mais primeiro ou o que tem menos primeiro. Os botões Mod e Categoria mostram só os itens de um mod, ou só os de um tipo.
 
-A busca e os filtros se aplicam à aba em que você está, e não às abas Status ou Operações ({{table}}).
+A busca e os filtros valem para a aba em que você está, menos nas abas Status e Operations. A {{table}} mostra o que dá para fazer pelo teclado.
 
 Table: Teclas na grade
 
 | Tecla | O que faz |
 | --- | --- |
-| `Arrow keys` | Move a célula pontilhada. |
-| `Shift` | Com uma seta, estende a seleção. |
-| `Enter` | Abre a caixa de diálogo dos itens selecionados. |
-| `C` | Abre a caixa de diálogo de fabricação do item da célula, se ele puder ser fabricado. |
-| `F` | Marca ou desmarca a seleção como favorita. Se todos estiverem favoritados, todos são desfavoritados. |
+| `Setas` | Movem a célula pontilhada. |
+| `Shift` | Com uma seta, aumenta a seleção. |
+| `Enter` | Abre a janelinha dos itens selecionados. |
+| `C` | Abre a janelinha de craft do item, se der para craftar ele. |
+| `F` | Marca ou desmarca a seleção como favorita. Se todos já forem favoritos, desmarca todos. |
 | `Ctrl+A` | Seleciona todos os itens da aba. |
-| `/` | Move para o campo de busca. |
+| `/` | Vai para o campo de busca. |
 
-## Fabricação
+## Craftando
 
-A aba Fabricação lista os itens que a rede pode fabricar a partir dos seus [padrões](jsc:pattern_encoders). Um padrão é a receita que a rede conhece, e um [Computador de Fabricação](jsc:crafting_computers) os carrega.
+A aba Crafting mostra tudo o que a rede sabe craftar com os [padrões](jsc:pattern_encoders) dela. Um padrão é uma receita que a rede conhece, e quem carrega os padrões é um [Computador de Crafting](jsc:crafting_computers).
 
-Pressione [[C]], ou [[Enter]] sobre um item fabricável, para abrir a caixa de diálogo de fabricação. Ela mostra um plano: a receita usada, as máquinas e as etapas, e o que cada entrada custa em estoque. Fabricar faz a quantidade inteira, Parcial faz o que pode ser feito agora, e [[Enter]] também faz a quantidade inteira.
+Aperte [[C]], ou [[Enter]] em um item que dá para craftar, para abrir a janelinha do craft. Ela mostra um plano: a receita, as máquinas e os estágios, e quanto de cada ingrediente há em estoque. Craftar faz a quantidade toda, igual ao [[Enter]], e Parcial faz só o que dá agora. O botão Prio muda a prioridade. O que ficar pronto vai para o armazenamento da rede, e de lá você pede ([](jsc:asking_for_a_craft)).
 
-Quando um item pode ser fabricado de mais de uma forma, até três cartões de receita ficam lado a lado. [[Left]] e [[Right]] trocam o cartão, e o computador lembra a escolha de cada item. A estimativa, marcada EST, mostra um tempo, ou EST -- enquanto o plano ainda está sendo calculado.
+Se existe mais de um jeito de fazer o item, até três receitas ficam lado a lado. [[Left]] e [[Right]] trocam de receita, e o computador lembra da sua escolha para cada item. A estimativa, marcada com EST, mostra um tempo, ou EST -- enquanto o plano ainda está sendo calculado.
 
-## Atualizando um item
+## Melhorando um item
 
-A caixa de diálogo de um item único também tem um botão Atualizar... Ele abre uma janela com três abas: Encantar, Fundir e Reparar. Uma aba fica apagada quando este computador não tem um cartão para ela, ou quando o item não a aceita. Os cartões são as placas de uso pessoal da [Workshop](jsc:workshop). A janela se fecha assim que a rede tiver aceito a atualização.
+A janelinha de um item só também tem o botão Atualizar..., que abre uma janela com três abas: Encantar, Fundir e Consertar. Uma aba fica apagada quando este computador não tem a placa dela, ou quando o item não aceita aquilo. Essas placas são as de uso pessoal, as mesmas do [Workshop](jsc:workshop). A janela fecha quando a rede aceita a mudança.
 
-## Operações
+## As Operações
 
-A aba Operações lista as [Operações](jsc:what_operations_are) da rede. As que estão em execução vêm primeiro, depois o log recente, que guarda as últimas 256 Operações. O cabeçalho da aba conta as duas: as que estão em execução e as do log. Cada linha mostra o seu estado de forma abreviada:
+A aba Operations mostra as [Operações](jsc:what_operations_are) da rede: primeiro as que estão rodando, depois o log, que guarda as últimas 256 Operações. O cabeçalho conta os dois grupos. Cada linha traz o estado abreviado:
 
-Table: Estados na aba Operações
+Table: Estados na aba Operations
 
 | Abreviado | Nome completo |
 | --- | --- |
-| `done` | Concluída |
-| `part` | Concluída (parcial) |
-| `fail` | Falhou |
-| `run` | Processando |
-| `wait` | Aguardando |
-| `lock` | Recurso bloqueado |
+| `feito` | Concluída |
+| `parc` | Concluída (parcial) |
+| `falha` | Falhou |
+| `exec` | Processando |
+| `esper` | Aguardando |
+| `bloq` | Recurso travado |
 | `pend` | Pendente |
-| `drop` | Descartada |
+| `pausa` | Pausada |
+| `desc` | Descartada |
 
-Abra uma linha para ver a instrução que a pôs em andamento, sob QUERY, de onde ela tirou os itens e para onde foram, quanto da Operação já andou, e as suas partes: uma sub-operação para cada máquina que trabalha nela, ou as suas fontes. Com um Supercomputador, a legenda também mostra quantas fabricações paralelas estão em andamento, em relação ao número que o Supercomputador tem.
+Abra uma linha para ver a instrução que deu origem a ela, em QUERY, de onde os itens saíram e para onde foram, quanto já andou, e as partes dela: uma sub-operação para cada máquina que trabalha nela, ou as fontes. Se a rede tem um Supercomputador, a legenda também mostra quantos crafts em paralelo estão rodando, do total que ele aguenta.
+
+Ali mesmo ficam os botões que mexem naquela Operação:
+
+Table: Botões de uma Operação
+
+| Botão | O que faz |
+| --- | --- |
+| Pausar | Segura um craft: nada novo começa até você apertar Retomar. Só dá para pausar crafts. |
+| Cancelar | Para uma Operação que está rodando. O que ela tinha pego volta para a rede. |
+| Repetir | Roda de novo uma que falhou ou que não fez tudo. |
+| Copiar consulta | Copia a instrução dela, para você colar onde quiser. |
+| Abrir no estúdio | Abre a instrução dela no IQL Server Management Studio. |
 
 ## Redes federadas
 
-Quando esta rede está federada com outra por [Computadores Gateway WAN](jsc:wan_gateways), a aba Federated mostra os itens daquela rede numa vista só deles, nunca misturados com os desta rede. O cartão dela diz por qual porta e linha ela é alcançada, o que esta rede pode fazer lá, e o que há nela. Com várias, Próxima rede passa de uma para a outra.
+Quando a sua rede está federada com outra por [Computadores Gateway WAN](jsc:wan_gateways), a aba Federated mostra os itens da outra rede, sempre separados dos seus. O cartão dela diz por qual porta e por qual linha você chega lá, o que a sua rede pode fazer e o que há guardado. Se forem várias redes, uma lista na barra de ferramentas escolhe uma delas, ou Todas as redes juntas, e aí os detalhes do item dizem em qual rede ele está.
 
-Pedir traz itens daquela rede para o armazenamento local deste computador, e Fabricar lá faz ela fabricar algo, que fica naquela rede. Solte uma pilha na grade dela para enviá-la para lá. A outra rede decide quais dessas coisas permite, no BorderLink do seu próprio gateway, e cada uma atravessa a linha como uma Operation. Na aba Operations, a linha dela diz para qual rede foi, e os detalhes dizem até onde ela chegou.
+Pedir traz os itens de lá para o armazenamento local deste computador. Craftar lá manda a outra rede fazer o craft, e o resultado fica com ela. Para mandar itens seus, solte a pilha na grade. Quem decide o que pode é a outra rede, no BorderLink do gateway dela. Cada uma dessas coisas atravessa a linha como uma Operação, e na aba Operations você vê para qual rede ela foi e até onde já chegou.
 
-Os pedidos também usam as redes federadas por conta própria. Quando um pedido não tem itens suficientes, a rede preenche o que falta com as redes federadas cujos gateways deixam preencher pedidos ali, manda fabricar o que nenhuma tem numa que fabrica para os pedidos dela, e guarda o seu excedente numa que deixa. Essas linhas aparecem como FETCH e STORE na aba Operations ([](jsc:wan_gateways)). Um envio para uma rede sem espaço tira só o que cabe, e a linha diz o motivo quando falha.
+Os pedidos também usam as redes federadas sozinhos. Se faltar item para um pedido, a sua rede completa com o das redes que deixam ela fazer isso, manda craftar em uma que aceite craftar para ela o que nenhuma tem, e guarda o que sobra em uma que deixe. Essas linhas aparecem como FETCH e STORE na aba Operations ([](jsc:wan_gateways)). Se a outra rede não tiver espaço para o que você mandou, só vai o que couber, e a linha explica o motivo quando não dá certo.
 
 ## Se algo der errado
 
 > [!PROBLEM] O cartão de status diz Mainframe offline.
-> Esta janela não consegue alcançar a rede. Coloque o computador em uma rede cujo Mainframe esteja em funcionamento.
+> A janela não consegue chegar à rede. Coloque o computador em uma rede com o Mainframe ligado.
 
 > [!PROBLEM] A aba Rede diz Nada na rede.
-> Os discos da rede ainda não guardam nada. Coloque itens na rede primeiro.
+> Os discos da rede ainda estão vazios. Guarde alguma coisa nela primeiro.
 
-> [!PROBLEM] A aba Fabricação diz Nenhum padrão na rede.
-> Nenhum Computador de Fabricação tem um padrão ainda. Carregue arquivos .craft em um Computador de Fabricação.
+> [!PROBLEM] Você apertou Pedir, e não chegou nada no seu inventário.
+> O que você pede para no armazenamento local deste computador. Abra a aba Local e tire de lá com Para o Inventário.
 
-> [!PROBLEM] A aba Fabricação lista menos itens do que você espera.
-> A aba mostra apenas o que os padrões permitem. Carregue mais padrões em um Computador de Fabricação.
+> [!PROBLEM] A aba Crafting diz Nenhum padrão na rede.
+> Nenhum Computador de Crafting tem padrões ainda. Carregue arquivos .craft em um.
 
-> [!PROBLEM] A caixa de diálogo de fabricação mostra EST --.
-> O plano ainda está sendo preparado, ou ainda não existe uma rota. Espere um momento e olhe de novo.
+> [!PROBLEM] A aba Crafting mostra menos itens do que você esperava.
+> Ela só mostra o que os padrões ensinam. Carregue mais padrões em um Computador de Crafting.
+
+> [!PROBLEM] A janelinha de craft mostra EST --.
+> O plano ainda está sendo calculado, ou não existe um jeito de fazer o item. Espere um pouco e olhe de novo.
 
 > [!PROBLEM] A aba Federated diz que a outra rede não deixa esta ver os itens dela.
-> Quem decide isso é o gateway de lá. Ligue Ver os nossos itens na porta desta rede, no BorderLink daquele gateway.
+> Quem decide isso é o gateway de lá. No BorderLink dele, ligue Ver os nossos itens na porta da sua rede.
 
 > [!SEE] jsc:mc_net, jsc:what_a_network_is, jsc:states_and_queues, jsc:crafting_computers

@@ -8,29 +8,37 @@ covers: [jscore:geiger_counter]
 
 ## O que é
 
-Um medidor de radiação numa caixa amarela: a agulha e os números mostram quanta radiação chega a você onde está, e ele estala mais rápido quando ela sobe.
+O Contador Geiger é o aparelho que mede a radiação do lugar onde você está. É aquela caixa amarela com ponteiro: quanto mais radiação, mais o ponteiro sobe e mais rápido ele estala.
+
+> [!NOTE]
+> O mundo vem sem radiação nenhuma, e aí o contador mostra DESL. Quem liga é o dono do mundo, nas configurações do J's Core, na lista de Mods: "Radiação", em Perigos. Logo ao lado tem "Minerais radioativos", que faz os minérios com urânio ou tório soltarem um pouco de radiação.
 
 ## Para que serve
 
-Saber onde está a radiação antes que ela lhe dê dose, e marcar no seu mapa de perigos os chunks por onde passa.
+Radiação não se vê. Sem um contador, você só descobre que o lugar é perigoso depois de já ter tomado dose; com ele, dá tempo de voltar. Ele também vai marcando no seu mapa de perigos os chunks por onde você passa, e assim você sabe depois quais lugares evitar ([](jscore:hazard_map)).
 
 > [!DEFINE] Taxa de dose
-> A rapidez com que a radiação dá dose onde você está, em milisieverts por hora (mSv/h). O chão emite um pouco em todo lugar; perto de rejeitos ou de um reator ela sobe.
+> A velocidade com que a radiação dá dose em você ali, em milisieverts por hora (mSv/h). O céu dá um pouco em todo lugar, e mais quanto mais alto você está; perto de um minério de urânio, de rejeitos ou de um reator, ela sobe.
 
 ## Como conseguir
 
-No criativo, pegue na aba J's Tech; os mods que precisam dele dão a receita.
+Ele não tem receita. Pegue na aba criativa J's Tech.
 
 ## Como usar
 
-1. Mantenha-o na barra de atalhos ou na mão secundária: ele aparece na sua tela e lê enquanto você anda.
-2. Use-o para erguê-lo. ESCALA lê dez e depois cem vezes mais alto, para um lugar onde a agulha está presa; SOM liga e desliga os estalos.
-3. Onde ele aparece na sua tela, e de que tamanho, fica nas configurações dos aparelhos de perigo.
+1. Deixe o contador na hotbar ou na mão secundária. A leitura aparece na sua tela e vai mudando enquanto você anda.
+2. Clique com o botão direito para olhar o contador de perto. Ali você tem dois botões: o ESCALA, que faz o ponteiro medir dez e depois cem vezes mais, para quando ele trava no máximo, e o SOM, que liga e desliga os estalos.
+3. Se a leitura estiver atrapalhando, você pode mudar o canto e o tamanho dela nas configurações dos aparelhos de perigo, que ficam nas configurações do J's Core.
+
+Até 0,1 mSv/h não faz nada com você, por mais tempo que você fique ali. Acima disso a dose vai acumulando: uma hora a 1.000 mSv/h dá um sievert, que já basta para o primeiro mal-estar ([](jscore:pocket_dosimeter)).
 
 ## O que pode dar errado
 
 > [!PROBLEM] Ele mostra DESL.
-> Não há radiação neste mundo: o servidor a desligou, ou nenhum mod a traz.
+> Este mundo está sem radiação, que é como ele vem. Quem liga é o dono do mundo, nas configurações do J's Core, em Perigos.
 
-> [!PROBLEM] A agulha está presa à direita.
-> A taxa passou da escala: aperte ESCALA, e afaste-se.
+> [!PROBLEM] Ele não aparece na sua tela.
+> Ele está no meio do inventário. Passe para a hotbar ou para a mão secundária.
+
+> [!PROBLEM] O ponteiro travou lá na direita.
+> A radiação passou da escala. Aperte ESCALA, e saia dali.

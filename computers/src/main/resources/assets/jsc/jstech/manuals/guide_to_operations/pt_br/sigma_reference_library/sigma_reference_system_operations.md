@@ -4,7 +4,11 @@ order: 193
 ---
 # System.Operations
 
-Cada tipo de System.Operations e cada uma das suas chamadas, como você as chama do Sigma#; o Sigma tem uma parte da biblioteca, como diz o Livro do Sigma. Custa é o que uma chamada acrescenta à instrução que a faz, e Desde é a versão da linguagem em que ela chegou.
+É pelo System.Operations que o seu programa dá trabalho para a rede: Operations move itens, crafta e cancela, OperationInfo diz como uma Operação está indo, e AskResult é a resposta da rede ao que você pediu. O Livro do Sigma ensina a usar ([](jsc:operations_library)).
+
+Um arquivo de Sigma# que usa ele começa com `using System.Operations.*;`. O Sigma alcança só uma parte da biblioteca, com `use standard;` ([](jsc:library_overview)).
+
+Na tabela, Devolve é o que a chamada entrega para você. Custa é quanto ela pesa, em créditos, além da instrução que faz a chamada ([](jsc:call_costs)). E Desde é a versão da linguagem em que ela apareceu.
 
 ```table
 source: jsc:sigma_library_system_operations

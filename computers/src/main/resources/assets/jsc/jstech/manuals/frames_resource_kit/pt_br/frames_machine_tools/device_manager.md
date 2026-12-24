@@ -4,68 +4,73 @@ order: 222
 ---
 # O Gerenciador de Dispositivos
 
-O Gerenciador de Dispositivos lista o hardware da máquina e a porta em que cada peça está conectada. Ele permite desativar um dispositivo, o que impede o computador de usá-lo, e ativá-lo de novo. Ele existe só no Frames.
+O Gerenciador de Dispositivos mostra o hardware da máquina e em que porta cada coisa está ligada. Ele serve para ver se o computador achou um aparelho, quais portas estão livres, e para desativar um aparelho, que é fazer o computador parar de usar ele, ou ativar de novo. Só existe no Frames, e vem em todas as edições.
 
-A aparência segue a edição. No Frames 95 ele fica em Propriedades do Sistema, sob o nome Sistema. No Frames XP é uma janela de console, com as visões no menu Visão. No Frames 11 as visões são uma opção na sua barra de menus.
+A cara dele muda com a edição. No Frames 95 ele se chama Sistema, e a janela é a das Propriedades do Sistema: no alto ficam botões redondos para escolher a visão, e embaixo da lista, os botões do que dá para fazer. No Frames XP e no 7 é uma janela de console, com as visões no menu Exibir. Do Frames 10 em diante, as visões ficam na própria linha dos menus.
 
 A {{table}} mostra as visões:
 
-Table: Visões
+Table: As visões
 
-| Visão | Pelo que a lista agrupa |
+| Visão | Como a lista é separada |
 | --- | --- |
-| Dispositivos por tipo | O que cada dispositivo é. |
-| Dispositivos por conexão | Como cada dispositivo está conectado. |
-| Dispositivos por porta | A porta em que cada dispositivo está conectado. |
+| Dispositivos por tipo | Pelo que cada aparelho é. |
+| Dispositivos por conexão | Por como cada aparelho está ligado. |
+| Dispositivos por porta | Pela porta em que cada aparelho está. As portas livres também aparecem. |
 
-Os menus da janela têm estas entradas; algumas estão lá só porque a janela original as tem, e não fazem nada:
+Do Frames XP em diante a janela tem quatro menus, que estão na {{table}}. O botão direito num aparelho abre as mesmas opções do menu Ação.
 
-Table: Menus da janela
+Table: Os menus da janela
 
-| Menu | Entradas |
+| Menu | Opções |
 | --- | --- |
-| Arquivo | Imprimir... (não faz nada), Sair |
-| Ação | Ativar ou Desativar, Atualizar driver... (não faz nada), Desinstalar (não faz nada), Propriedades |
-| Visão | As três visões, e Mostrar dispositivos ocultos (não faz nada) |
-| Ajuda | Sobre o Gerenciador de Dispositivos |
+| Arquivo | Sair |
+| Ação | Ativar ou Desativar, Atualizar driver... (cinza), Desinstalar (cinza), Propriedades e Atualizar |
+| Exibir | As três visões, e Mostrar dispositivos ocultos (cinza) |
+| Ajuda | Sobre o Gerenciador de Dispositivos (cinza) |
 
-## Desativando um dispositivo
+As opções cinza estão ali porque a janela de verdade tem, mas não fazem nada. A barra de baixo conta os aparelhos, e avisa quando algum precisa de atenção, como uma fonte já gasta.
 
-1. Selecione o dispositivo na lista.
-2. Abra o menu Ação e escolha Desativar. Um dispositivo que já está desativado oferece Ativar.
-3. Olhe a lista: um dispositivo desativado aparece riscado.
+## Desativando um aparelho
 
-Um dispositivo que você desativa continua conectado, e você pode ativá-lo de novo a qualquer momento. Só um dispositivo em uma das portas com link deste próprio computador pode ser desativado.
+1. Escolher o aparelho na lista.
+2. Abrir o menu Ação e escolher Desativar. Se ele já estiver desativado, aparece Ativar. No Frames 95, apertar o botão Desativar.
+3. Olhar a lista: o aparelho desativado aparece riscado.
 
-## O que um dispositivo desativado deixa de fazer
+O aparelho desativado continua ligado na porta, e você pode ativar de novo quando quiser. Só dá para desativar o que está numa porta deste computador.
 
-Table: Quando um dispositivo está desativado
+## O que para quando você desativa
 
-| Dispositivo | O que para |
+Table: O que para em cada aparelho
+
+| Aparelho | O que para |
 | --- | --- |
-| Monitor | Ele não é acionado, e a sua memória de vídeo não é contada. |
-| Alto-falante | Ele fica em silêncio. |
-| Qualquer Redstone Interface | Ela não faz nada enquanto o seu link estiver desativado. |
-| Gateway de Rede | Ele não fica ativo enquanto o seu proprietário estiver desativado. |
-| Estação de Dock | Ela não inicia uma área de trabalho. |
+| Monitor | Fica escuro, e a memória de vídeo dele deixa de contar. |
+| Alto-falante | Fica mudo. |
+| Qualquer Redstone Interface | Não lê nem solta sinal. |
+| Gateway de Rede | Não funciona enquanto o dono dele estiver desativado. |
+| Dock Station e as unidades | O computador não lê o que está nelas. |
 
 > [!DEFINE] Porta
-> Um soquete da máquina, como um slot de placa ou uma porta de link, no qual um dispositivo é conectado.
+> Um encaixe da máquina, como um slot de placa ou uma porta de cabo, onde um aparelho é ligado.
 
 > [!DEFINE] Hub
-> Um dispositivo que adiciona portas próprias. Um dispositivo conectado a um hub aparece listado sob ele.
+> Um aparelho que acrescenta portas. O que está ligado num hub aparece embaixo dele na lista.
 
-Um hub também é um dispositivo, e desativar um hub desativa todos os dispositivos ligados a ele. Se você desvincular um dispositivo, a configuração de desativado dele é removida, então um dispositivo que você vincular de novo volta ativado.
+Um hub também é um aparelho, então desativar ele desativa tudo o que está embaixo. E se você desligar um aparelho do cabo, ele esquece que estava desativado: quando for ligado de novo, volta ativado.
 
 ## Se algo der errado
 
-> [!PROBLEM] O dispositivo que você quer desativar não aparece na lista.
-> Só um dispositivo em uma das portas com link deste computador pode ser desativado. Faça o link antes ([](jsc:peripheral_cables)).
+> [!PROBLEM] O aparelho que você quer desativar não está na lista.
+> Só dá para desativar o que está numa porta deste computador. Ligue ele primeiro ([](jsc:peripheral_cables)).
 
-> [!PROBLEM] Todos os dispositivos sob um hub ficam desativados.
-> Ative o hub de novo. Um dispositivo desativado por si mesmo continua desativado, então ative-o também.
+> [!PROBLEM] Você desativou o único monitor do computador.
+> Quebre o cabo periférico dele e coloque de novo. Ele volta ativado ([](jsc:disable_device)).
 
-> [!PROBLEM] Atualizar driver, Desinstalar, Mostrar dispositivos ocultos e Imprimir não fazem nada quando você os escolhe.
-> Use Ativar e Desativar, que são as ações que funcionam.
+> [!PROBLEM] Tudo o que está num hub ficou desativado.
+> Ative o hub de novo. Um aparelho que você tinha desativado sozinho continua assim, então ative ele também.
+
+> [!PROBLEM] Atualizar driver, Desinstalar e Mostrar dispositivos ocultos estão cinza.
+> Aqui eles não fazem nada. O que funciona é Ativar e Desativar.
 
 > [!SEE] jsc:disable_device, jsc:peripheral_cables

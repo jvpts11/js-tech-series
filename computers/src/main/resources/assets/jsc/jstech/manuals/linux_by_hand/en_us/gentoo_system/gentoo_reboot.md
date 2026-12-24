@@ -6,6 +6,8 @@ order: 326
 
 The reboot is the last step. Before it starts the new system, the machine checks that the system has everything it needs to boot. If you missed something, it lists the missing items and refuses to start ([](jsc:reboot_checklist)).
 
+If you want a name of your own for the machine, give it first, inside the new system: type hostname and the name, such as hostname jgentoo.
+
 1. Type exit and press [[Enter]].
 2. Type cd and press [[Enter]].
 3. Type umount -R /mnt/gentoo and press [[Enter]]. The command prints nothing.
@@ -39,7 +41,9 @@ Table: Checked when every step is asked
 
 The name is set inside the new system, with echo <name> > /etc/hostname or with hostname <name>. A name starts with a letter or digit, holds up to 15 characters, and may contain hyphens.
 
-When every item is in place, the reboot makes the disk you chose boot first. The machine answers "Rebooting into the new system".
+When every item is in place, the system is written to the disk, and the reboot makes that disk boot first. The machine answers "Installation complete. Rebooting into the new system ...". It runs its self-test, GRUB shows Gentoo, and the system comes up at a prompt with its name. You can take the CD out now.
+
+From here you can add a desktop and other programs ([](jsc:building_from_source)), and learn the prompt in the chapter [The shell](jsc:shell).
 
 ## If something goes wrong
 
@@ -48,6 +52,9 @@ When every item is in place, the reboot makes the disk you chose boot first. The
 
 > [!PROBLEM] The machine says "The new system will not boot" and lists items.
 > Each item names its fix in brackets. Do that step, then type reboot again.
+
+> [!PROBLEM] The machine says "The installation could not be written to the disk (no space or no disk)."
+> The disk has less than 4,096 MB free, or it is no longer in the computer. Put the disk back, or move items off it, then type reboot again.
 
 > [!PROBLEM] hostname says "the specified hostname is invalid".
 > Use up to 15 letters, digits and hyphens, and start with a letter or digit.

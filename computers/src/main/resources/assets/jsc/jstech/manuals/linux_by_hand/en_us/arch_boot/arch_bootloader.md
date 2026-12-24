@@ -5,7 +5,7 @@ icon: jsc:cd_rom
 ---
 # Installing the boot loader
 
-When the firmware starts a disk, it starts the first program on it: the boot loader. The boot loader then starts the kernel with the boot images. Arch uses GRUB for that job. GRUB shows a menu, or starts its only entry, and loads the kernel.
+When the firmware starts a disk, it starts the first program on it: the boot loader. The boot loader then starts the kernel with the boot images. Arch uses GRUB for that job. GRUB shows a menu, waits 5 seconds for you to choose, and loads the kernel.
 
 > [!DEFINE] firmware
 > The program on the motherboard that starts the computer, before any system runs.
@@ -16,7 +16,7 @@ When the firmware starts a disk, it starts the first program on it: the boot loa
 > [!DEFINE] GRUB
 > The boot loader that Arch uses.
 
-The boot loader comes as two packages, and you install both with pacman. The efibootmgr package is the tool that tells the firmware where the boot loader is. The grub-install command refuses until the grub package is installed.
+The boot loader comes as two packages, and you install both with pacman. Both are on the CD, so you need no network. The efibootmgr package is the tool that tells the firmware where the boot loader is. The grub-install command refuses until the grub package is installed.
 
 Table: The packages for the boot loader
 
@@ -45,7 +45,7 @@ Table: The install for each firmware
 | UEFI, in the Standard era and later | `grub-install --efi-directory=/boot` | `x86_64-efi` |
 | BIOS, in the Legacy and Transition eras | `grub-install /dev/sda` | `i386-pc` |
 
-Which row is yours depends on your computer's firmware ([](jsc:firmware_for_install)). On older firmware, the boot loader goes on the whole disk, not in a partition. On UEFI, mount the EFI system partition at /mnt/boot before you step in ([](jsc:mounting)), so that /boot inside the new system is that partition.
+Which row is yours depends on your computer's firmware ([](jsc:firmware_for_install)). On older firmware, the boot loader goes on the whole disk, not in a partition. On UEFI, mount the EFI system partition at /mnt/boot before you step in ([](jsc:mounting)), so that /boot inside the new system is that partition. The walkthrough writes --target=x86_64-efi in the command too; you may type it or leave it out.
 
 On UEFI the screen says "Installing for x86_64-efi platform.", and on BIOS it says "Installing for i386-pc platform.". Both end with "Installation finished. No error reported." The install does not write the boot list. That is the next step ([](jsc:arch_grub_config)).
 
@@ -58,7 +58,7 @@ On UEFI the screen says "Installing for x86_64-efi platform.", and on BIOS it sa
 > You are on the live medium. Step in first with arch-chroot /mnt ([](jsc:arch_chroot)).
 
 > [!PROBLEM] The screen says "grub-install: error: /boot/efi doesn't look like an EFI partition."
-> The EFI system partition is not mounted where the command looks. Mount it at /mnt/boot before you step in ([](jsc:mounting)), then run grub-install --efi-directory=/boot.
+> The EFI system partition is not mounted where the command looks, which is /boot/efi when you do not say. If you mounted it at /mnt/boot, type grub-install --efi-directory=/boot. If you did not mount it, type exit, mount it ([](jsc:mounting)), and step back in.
 
 > [!PROBLEM] The screen says "grub-install: error: install device isn't specified."
 > On older firmware, name the disk: grub-install /dev/sda.

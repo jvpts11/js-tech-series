@@ -5,80 +5,95 @@ icon: jsc:cd_rom
 ---
 # Setting up Frames 95 and XP
 
-Frames 95 and Frames XP both come on a CD, so you need a CD Drive joined to the computer ([](jsc:drives)). The disc holds the setup program, SETUP.EXE, which copies the system onto a disk. Frames 95 and XP each have their own setup pages, and the keys below matter on the Frames XP disk page.
+Setup is the installer that puts Frames on a disk: it asks where the system goes and what to call the computer, then copies the files. Frames 95 and Frames XP each come on a CD of their own, so you need a CD Drive joined to the computer, or an internal one in its case ([](jsc:drives)), and a disk with room ([](jsc:frames_which_machine)).
+
+Both start the same way. Put the CD in the drive, turn the computer on, and press [[F12]] while it tests itself. The Boot Menu opens: choose "Frames 95 installer" or "Frames XP installer" ([](jsc:boot_menu)). If the computer has no system yet, it goes to its firmware by itself, and you start the installer from there ([](jsc:setup_utility)).
+
+You can close the monitor at any time with [[Esc]]. Setup stays where it was, and a copy that has begun goes on without you.
 
 ## Frames 95
 
-The firmware offers the disc as "Frames 95 installer", and choosing it starts the setup ([](jsc:firmware)).
-
-1. Put the Frames 95 CD in a CD Drive that is joined to the computer.
-2. Turn the computer on, and choose "Frames 95 installer" in the firmware.
-3. Read the check on the first page, then press [[Enter]] to continue, or [[F3]] to exit.
-4. Choose the disk for the system, then go on to the next page.
-5. Type the computer's name, then go on.
-6. Wait while the files are copied.
-7. When the last page says "Setup is finished.", the copy is done.
-8. You can then take the CD out of the drive.
+1. Read the check on the first page, then press [[Enter]] to continue, or [[F3]] to leave.
+2. Choose the disk for the system with [[Up]] and [[Down]], then press [[Enter]].
+3. Type the computer's name, then press [[Enter]].
+4. Wait while the files are copied, and leave the CD in.
+5. When the page says "Setup is finished.", take the CD out and press [[Enter]] to restart into Frames.
 
 Table: The pages of Frames 95
 
 | Page | What it shows |
 | --- | --- |
-| Welcome | The check: Generation, Processor, Memory, the disk and the installation medium, each with its answer. |
-| Disk | "Choose a Disk", with the disks of the machine. |
-| Name | "Computer Name": the name is cut to 256 letters. |
+| Welcome | "Setup is checking this computer before it starts.", with the Generation, the Processor, the Memory, the disk and the Installation medium, each with its answer. |
+| Disk | "Choose a Disk", with the disks of the machine, what each holds and what is free on it. |
+| Name | "Computer Name": how the computer is called at the prompt and on the network. A name holds up to 256 letters. |
 | Copy | "Copying Files". |
 | Done | "Setup is finished." |
 
+Setup proposes the first disk that has room for the system. On an empty disk it takes the whole of it. On a disk with something on it already, it uses the free space beside what is there and leaves the rest alone, and a line under the list says which of the two it is going to do.
+
+If the disk you want has no room, the page says "No room here. Erase this disk, or choose another." To erase it, press [[E]]. Setup asks "Erase Disk 0?", with the number of your disk, and [[Y]] says yes. Nothing is erased yet: that happens as the copy starts, and choosing another disk before then takes it back.
+
 ## Frames XP
 
-Frames XP comes on the same CD and starts the same way: choose "Frames XP installer" in the firmware. Its pages are different, and its disk page lists the keys you need.
+The setup of Frames XP starts on a blue text screen, and goes on in a window once the files are copied. It does not choose between whole disks: it lists every partition of every disk, and the free space between them ([](jsc:partitions)).
 
-{{table}} shows the keys on the Frames XP disk page:
+1. Choose where the system goes with [[Up]] and [[Down]]: a partition, or some unpartitioned space. On a new disk, that space is the only row. Press [[Enter]].
+2. Choose how to format it, and press [[Enter]] again. If you are not sure, take the first row, the quick NTFS.
+3. Wait for the first copy, and leave the CD in.
+4. Type the computer's name when the window asks for it, then press [[Enter]].
+5. Wait for the rest of the copy.
+6. When the page says "Setup is finished.", take the CD out and press [[Enter]] to restart into Frames.
 
-Table: The keys on the Frames XP disk page
+{{table}} shows the keys of the two text pages:
+
+Table: The keys of the Frames XP setup
 
 | Key | What it does |
 | --- | --- |
-| `ENTER` | Installs the system on the chosen disk. |
-| `E` | Erases the chosen disk, after you confirm it twice. |
-| `F3` | Quits the setup. |
+| `UP, DOWN` | Choose a row of the list. |
+| `ENTER` | Goes on with the chosen row. |
+| `D` | On the list of partitions: deletes the chosen partition, after you answer Y. Every file and item on it is lost. |
+| `ESC` | On the format page: goes back to the list. |
+| `F3` | Leaves the setup, as long as the copy has not begun. |
 
-These are the pages the Frames XP setup goes through, and the words each one shows:
+These are its pages, in order:
 
 Table: The pages of Frames XP
 
 | Page | What it shows |
 | --- | --- |
-| Disk | "The following list shows the disks on this computer." |
-| Name | "Computer Name". |
+| Partitions | "The following list shows the existing partitions and unpartitioned space on this computer." |
+| Format | The file systems you can format the partition with: NTFS or FAT, each quick or not. On a partition that Frames can use as it is, there is a last row, "Leave the current file system intact (no changes)". |
 | Copy | "Please wait while Setup copies files to the disk." |
-| Install | "Installing Frames", with the steps Installing Frames and Finalizing installation. |
+| Name | "Computer Name", in the window. |
+| Install | The steps Installing Frames and Finalizing installation. |
 | Done | "Setup is finished.", and the key ENTER restarts the computer. |
 
 ```drawing jsc:installer 97 Frames XP's setup asks for the disk.
 {"system":"jsc:frames_xp","page":"disk"}
 ```
 
-## Choosing the disk
-
-Both setups use the same rules for the disk. The setup proposes the first disk with room for the system. A disk has room when its free space is at least the system's footprint.
-
-If the chosen disk is too small, the setup says "No room here. Erase this disk, or choose another." Erasing is asked twice: the first answer only asks, and the second erases the disk. The question reads "Erase Disk" with the disk's number. The erase happens before the copy, and choosing another disk before the copy starts cancels it.
+NTFS is the file system to take. FAT is the older one: above 2 GB it is FAT32, which keeps no file over 4 GB. There is no key to erase a whole disk here. Delete its partitions one by one with [[D]], and they become free space.
 
 > [!DEFINE] Setup
 > The installer program that copies a system onto a disk.
 
 ## If something goes wrong
 
-> [!PROBLEM] The screen says: "No disk in this machine has room for it."
+> [!PROBLEM] Frames 95 says: "No disk in this machine has room for it."
 > Erase a disk you no longer need, or add a bigger disk ([](jsc:disks)).
 
-> [!PROBLEM] The screen says: "No room here. Erase this disk, or choose another."
-> Choose another disk from the list, or erase this one if its files are not needed.
+> [!PROBLEM] Frames 95 says: "No room here. Erase this disk, or choose another."
+> Choose another disk from the list, or press [[E]] to erase this one if you do not need what is on it.
+
+> [!PROBLEM] Frames XP says: "There is not room for Frames XP here."
+> Choose a bigger partition or free space, or delete a partition you no longer need with [[D]].
+
+> [!PROBLEM] Frames XP says: "The disk's partition table has no room for another partition."
+> A disk of this era holds four partitions at most. Delete one, or install on a partition that is already there.
 
 > [!PROBLEM] The firmware does not offer the installer, and says: "No installation medium is in a drive linked to this machine."
-> Put the CD in a CD Drive that is joined to the computer ([](jsc:peripheral_cables)).
+> Put the CD in a CD Drive that is joined to the computer, and close its tray ([](jsc:peripheral_cables)).
 
 > [!PROBLEM] The copy stops and says: "The medium was taken out before the system was written."
 > Put the CD back in the drive and start the setup again. Leave the CD in until the copy is done.

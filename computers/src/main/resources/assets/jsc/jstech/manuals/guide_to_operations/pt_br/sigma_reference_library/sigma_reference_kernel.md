@@ -4,7 +4,11 @@ order: 201
 ---
 # Kernel
 
-Cada tipo de Kernel e cada uma das suas chamadas, como você as chama: o hardware da máquina, a que as partes de um sistema que você escreve chegam, do Sigma# com `using Kernel.*;` e do Sigma com `use kernel;`. Custa é o que uma chamada acrescenta à instrução que a faz, e Desde é a versão da linguagem em que ela chegou.
+O Kernel é o hardware puro da máquina, para as partes de um sistema que você mesmo escreve: o único tipo dele, Hardware, alcança as portas, o que a máquina tem de memória, disco e rede, os programas que ela roda, e as chamadas para o kernel dela. Um programa comum não precisa dele. O Livro do Sigma ensina a usar ([](jsc:player_os_parts)).
+
+Um arquivo de Sigma# que usa ele começa com `using Kernel.*;`, e um de Sigma, com `use kernel;`.
+
+Na tabela, Devolve é o que a chamada entrega para você. Custa é quanto ela pesa, em créditos, além da instrução que faz a chamada ([](jsc:call_costs)). E Desde é a versão da linguagem em que ela apareceu.
 
 ```table
 source: jsc:sigma_library_kernel

@@ -4,66 +4,56 @@ order: 219
 ---
 # This PC
 
-This PC is the window that shows the machine itself: its name, its disks, the drives linked to it, the hardware seated in it and the programs installed on it. Open it when you want to know what the computer holds. On Frames 7 the same window is called Computer.
+This PC shows the drives of your computer: the disks in it, the readers and Dock Stations linked to it, and what is in each. Open it to see how full a disk is, to look into a drive, or to install something from a disc. It is on the desktop of every edition, called My Computer on Frames 95 and XP and Computer on Frames 7.
 
-## On the Frames
+On every Frames it opens the file window on that place ([](jsc:file_explorer)), so everything you do with files works there too. A drive shows its name, its letter, and how much of it is free. A reader with nothing in it keeps its letter, and asks for a disk when you open it.
 
-On the Frames, This PC on the desktop opens File Explorer on its This PC place ([](jsc:file_explorer)), which lists your disks and drives. The machine's facts are not there. They are in Settings, under System: the computer's name, its board, processor, memory, graphics, power supply and linked peripherals, then the edition of the system and whether the build comes up. On Frames XP and Frames 95 the same facts are in System Properties ([](jsc:system_properties)).
+## Installing from a disc
 
-To rename the machine on the Frames, type the new name in the Computer name field of Settings > System and press [[Enter]]. The field takes 24 characters at most. To rename a disk, right-click its drive in This PC and choose Rename. On Frames 10 the Computer tab of the ribbon has a Rename button too.
+1. Put the disc, the floppy or the stick in a drive linked to the computer ([](jsc:drives)).
+2. Open This PC, and double-click that drive.
+3. Double-click SETUP.EXE, and follow the pages of the setup.
+4. Look for the program in the Start menu: that is how you know it worked.
 
-The rest of this page describes This PC on the other desktops.
+The files on an install disc cannot be copied, changed or deleted. To take the disc out, right-click the drive and choose Eject.
 
-## The card at the top
+## Names
 
-The top of the window is a card for the machine. It shows the machine's name, its kind, its era, its system and whether it is on a network. A machine with no system says "No system installed".
+A computer has two names: the one people read, in lists and on the map of the network, and the one the network finds it by. To change both, open Settings, then System, and press "Rename this PC" ([](jsc:frames_settings)). You may also type just the first in the box Computer name on that page, which takes 24 characters at most.
 
-## Renaming the machine
+A disk or a medium has a name too. Right-click its drive in This PC, choose Rename, type the name and press [[Enter]]. It takes 32 characters at most, and a blank name is ignored. On Frames 10 the Computer tab of the ribbon has a Rename button that does the same.
 
-You can give the machine a name of your own. The name can be 32 characters long at most, and the machine trims the spaces at both ends before it keeps the name.
+## Where the facts of the machine are
 
-1. Press Rename on the card.
-2. Type the new name in the field.
-3. Press [[Enter]] to save the name.
+This PC does not tell what the computer is made of. {{table}} says where to read that.
 
-A disk or medium has a name too. Select its row and press Rename: the name is cut to 32 characters, and a blank name is ignored.
+Table: Where to read about the machine
 
-## Devices and drives
-
-Under the card, Devices and drives lists each disk with a bar that shows how full it is, and the system it holds. Each linked drive names what is in it. For an installer, the row says what it would install.
-
-{{table}} shows the buttons on a row.
-
-Table: Buttons on a row
-
-| Button | What it does |
+| You want to know | Open |
 | --- | --- |
-| `Open` | Opens the disk or medium in the Files window ([](jsc:file_explorer)). |
-| `Install` | Starts an install from an installer medium ([](jsc:installing)). |
-| `Eject` | Takes the medium out of the drive ([](jsc:drives)). |
-
-Install appears only on an installer. Eject appears only on a drive that holds a medium.
-
-Further down, the window lists the hardware seated in the machine. Installed programs follows, as a grid of the programs on the machine.
+| Its board, processor, memory, graphics, power supply and peripherals | Settings, on the page System; on Frames 95 and XP, also System Properties ([](jsc:system_properties)) |
+| What is plugged into each port | The Device Manager ([](jsc:device_manager)) |
+| How busy it is | The System Monitor ([](jsc:system_monitor)) or the Task Manager ([](jsc:task_manager)) |
+| Which programs are installed | Settings, on the page Programs |
 
 > [!DEFINE] Device
 > A piece of hardware attached to the machine, such as a drive or a monitor.
 
 > [!DEFINE] Volume
-> The name a disk or medium carries. This PC and the Files tree show it.
+> A disk, or a part of one, that Frames shows as a drive with a letter and a name of its own.
 
 ## If something goes wrong
 
-> [!PROBLEM] The window says "No disks installed and no drives linked".
-> Install a disk in the computer, or link a drive to it ([](jsc:drives)).
+> [!PROBLEM] A drive you linked is not in the list.
+> Its cable does not reach the computer, or its device is disabled. Check the cable ([](jsc:peripheral_cables)), then the Device Manager ([](jsc:device_manager)).
 
-> [!PROBLEM] The window says "No system installed".
-> Install a system first ([](jsc:installing)).
+> [!PROBLEM] A disk of the computer is not in the list.
+> It has no partition, or one in a file system Frames does not read, such as a Linux one. Look at it in Disk Management ([](jsc:disk_tools_of_each_system)).
 
-> [!PROBLEM] The name does not change after you press Enter.
-> The field was blank once its spaces were trimmed, and a blank name is ignored. Type a name.
+> [!PROBLEM] The window says "Please insert a disk into" a drive, or "The device is not ready." on Frames 95.
+> The drive is empty. Put a disc or a floppy in it. On Frames 95, press Retry then.
 
-> [!PROBLEM] You cannot type more than 32 characters.
-> The field stops at 32 characters. Use a shorter name.
+> [!PROBLEM] The name of a disk does not change after you press [[Enter]].
+> The field was blank once its spaces were trimmed. Type a name.
 
-> [!SEE] jsc:drives, jsc:installing
+> [!SEE] jsc:drives, jsc:installing, jsc:programs

@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # NetBSD
 
-O BSD que roda em todas as máquinas a que os seus ports chegam: o seu pkgsrc, o seu swap, e o seu X sob o CTWM.
+O BSD que roda em praticamente qualquer máquina: como instalar programas com o pkgsrc, como cuidar do swap, e a área de trabalho dele, o X com o CTWM.

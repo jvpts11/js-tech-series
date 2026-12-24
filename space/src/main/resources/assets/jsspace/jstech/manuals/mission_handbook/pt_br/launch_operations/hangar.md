@@ -8,11 +8,19 @@ covers: [jsspace:hangar_terminal, jsspace:hangar_wall, jsspace:hangar_frame, jss
 
 ## O que é
 
-Um prédio de forma e tamanho únicos, onde uma ponte rolante constrói um foguete a partir de um projeto desenhado na sua tela, como o salão alto do Vehicle Assembly Building. A baia tem 29 blocos de largura, 37 de comprimento e 108 de altura, para foguetes de até 96 blocos de altura e 17 de largura. Na parede do fundo, uma porta escalonada: uma porta baixa de 25 de largura e 12 de altura para o transportador e o deck da plataforma, e uma fenda de 17 de largura acima dela, até 106, para o foguete e a torre. Encostada numa parede comprida fica a sala de controle: uma fileira de consoles diante de janelas para a baia, o Terminal do Hangar entre eles, uma cadeira em cada, o Console da Porta do Hangar no fim da fileira, a Mesa do Projeto de Foguete num degrau ao fundo, o Painel de Status na parede do fim. A doca de carga fica na parede de fora da sala de controle.
+O Hangar de Foguetes é o prédio onde o seu foguete nasce. Você desenha ele numa tela, e uma ponte rolante monta tudo, já de pé, como acontece no Vehicle Assembly Building de verdade. O prédio tem um tamanho só, com um vão de 29 blocos de largura, 37 de comprimento e 108 de altura, e nele cabem foguetes de até 96 blocos de altura e 17 de largura.
+
+Na parede do fundo fica a porta, em dois degraus: embaixo, uma parte de 25 blocos de largura por 12 de altura, por onde passam o transportador e o deck da plataforma, e em cima uma fenda de 17 blocos de largura que vai até a altura 106, para o foguete e a torre. Encostada numa das paredes compridas está a sala de controle, com uma fileira de consoles de frente para o vão, uma cadeira em cada um e o Terminal do Hangar no meio deles. No fim da fileira fica o Console da Porta do Hangar, no fundo, em cima de um degrau, a Mesa do Projeto de Foguete, e na parede do lado, o Painel de Status. A doca de carga fica do lado de fora da sala, e as Portas de Pessoal abrem com um clique.
 
 ## Para que serve
 
-Mandar construir um foguete sobre a sua [plataforma móvel](jsspace:launcher) e levá-lo para fora pela porta no [transportador](jsspace:crawler). O terminal guarda até 16 planos.
+Para montar o foguete em cima da [plataforma móvel](jsspace:launcher) dele. Depois é o [transportador](jsspace:crawler) que leva os dois pela porta até a [base de lançamento](jsspace:launch_pad). O terminal também guarda até 16 projetos seus.
+
+> [!DEFINE] Estágio
+> Um pedaço do foguete com motor e tanques próprios. Quando o propelente dele acaba, ele se solta, para o resto do foguete não carregar peso à toa.
+
+> [!DEFINE] Delta-v
+> É o quanto o foguete ainda consegue mudar de velocidade, em metros por segundo. Pense nele como o combustível de uma viagem: cada trecho tem um preço em delta-v, e um estágio dá mais quando leva mais propelente e menos peso.
 
 ## Como conseguir
 
@@ -22,31 +30,55 @@ No menu criativo, aba J's Space.
 
 ```multiblock
 id: jsspace:rocket_hangar
-caption: O Hangar de Foguetes, construído
+caption: O Hangar de Foguetes, pronto
 height: 180
 yaw: -145
 ```
 
-1. Construa-o pelo fantasma de um Projetor de Estruturas, ou use um Construtor de Multiblocos no projetor. O piso, com as duas faixas de cascalho do transportador, fica assentado no chão.
-2. Ponha o Terminal do Hangar por último, no seu lugar na fileira de consoles. O prédio se forma: os consoles e o Painel de Status acendem, e a ponte rolante toma a sua forma.
-3. Use o terminal ou a Mesa do Projeto de Foguete para abrir o Projeto de Foguete. Arraste peças até os nós verdes e depois Confirmar e montar ([[E]]). Para boosters, ponha o espelho em um, dois ou quatro e arraste um motor até o nó ao lado do motor do primeiro estágio, depois um tanque sobre eles: ele se empilha em cada um.
-4. Alimente os blocos pela Doca de Carga, com funil ou cano, ou coloque-os à mão onde o holograma mostra.
-5. Ponha Plataformas de Trabalho ao redor do foguete: cada uma tem o guarda-corpo na borda para onde você olhava, quando nenhuma plataforma vem depois.
-6. Aperte a tela do Console da Porta do Hangar no alto para abrir a porta do hangar, embaixo para fechá-la. A porta também abre sozinha para um transportador que passa por ela.
+1. Monte o prédio seguindo o fantasma de um [Projetor de Estruturas](jscore:structure_projector), ou use um [Construtor de Multiblocos](jscore:multiblock_builder) no projetor, que ele monta para você. O piso fica enterrado no nível do chão, com as duas faixas de cascalho do transportador.
+2. Deixe o Terminal do Hangar por último, no lugar dele na fileira de consoles. É aí que o prédio se forma: os consoles e o Painel de Status acendem, e a ponte rolante ganha a forma dela.
+3. Clique no terminal ou na Mesa do Projeto de Foguete para abrir o Projeto de Foguete. Arraste as peças das gavetas até os nós verdes e, quando terminar, use Confirmar e montar ([[E]]). Se quiser boosters, ponha o espelho em um, dois ou quatro, arraste um motor até o nó do lado do motor do primeiro estágio, e depois um tanque em cima: ele vai para todos de uma vez.
+4. Mande os blocos pela Doca de Carga, com um funil ou um cano, e a ponte rolante vai colocando. Ou coloque você mesmo, seguindo o holograma. A plataforma embaixo do foguete já faz parte do projeto.
+5. Ponha Plataformas de Trabalho em volta do foguete para alcançar as partes altas. O guarda-corpo de cada uma fica na borda para onde você estava olhando, se não tiver outra plataforma ali.
+6. Para abrir a porta do hangar, clique na parte de cima da tela do Console da Porta do Hangar, e para fechar, na parte de baixo. Ela leva cinco segundos. Quando o transportador passa, ela abre sozinha.
+
+### O primeiro foguete
+
+A {{table}} é um foguete pequeno, com peças de três blocos de largura, que leva um jogador até a órbita e traz ele de volta. A tela dá uns 9.890 m/s de delta-v para ele, e a subida do Overworld até a órbita baixa pede 9.400.
+
+Table: Um primeiro foguete, de cima para baixo
+
+| Peça | Altura |
+| --- | --- |
+| Cápsula | 3 blocos |
+| Tanque | 5 camadas |
+| Motor de Vácuo | 3 blocos |
+| Anel de Separação | 1 bloco |
+| Tanque | 14 camadas |
+| Motor de Nível do Mar | 2 blocos |
+
+1. Comece arrastando o Motor de Nível do Mar, porque o foguete é montado de baixo para cima.
+2. Arraste um Tanque para cima dele e estique com a ferramenta Esticar até ficar com 14 camadas. Siga a lista do mesmo jeito, subindo.
+3. Olhe a placa da direita. Ela mostra o delta-v de cada estágio, se o foguete sai do chão e, em Destinos, quanto sobra ou falta para chegar a cada lugar. O letreiro embaixo muda para Pronto quando dá para montar.
+4. Dê um nome ao projeto e salve com [[S]]. Os projetos salvos ficam em [[L]].
+
+Na tela, o botão direito do mouse gira a vista, a rodinha aproxima, e [[Ctrl]]+[[Z]] desfaz.
+
+> [!SEE] jsspace:launcher, jsspace:launch_panel
 
 ## O que pode dar errado
 
 > [!PROBLEM] O terminal abre uma tela de máquina em vez do Projeto de Foguete.
-> O prédio não está inteiro: a tela diz que bloco falta, e onde.
+> O prédio não está completo. A própria tela diz qual bloco falta, e onde.
 
 > [!PROBLEM] O Projeto de Foguete diz que o foguete é alto ou largo demais.
-> O hangar constrói foguetes de até 96 blocos de altura e 17 de largura, a largura da fenda da porta.
+> O limite é 96 blocos de altura e 17 de largura, que é o que passa pela fenda da porta.
 
-> [!PROBLEM] O Projeto de Foguete recusa a ordem da pilha.
-> O motor de cada estágio fica no pé dele; no máximo uma cápsula, no topo, sem nada por cima além de uma torre de escape ou de uma porta de acoplagem; sem cápsula, o módulo lunar no topo; o estágio de subida do módulo fica sobre o de descida. O foguete precisa de uma cápsula ou de um módulo lunar: é o computador de voo deles que o pilota. Os boosters só se penduram ao lado do motor do primeiro estágio, cada um um motor com tanques do mesmo tamanho por cima.
+> [!PROBLEM] O Projeto de Foguete não aceita a ordem das peças.
+> O motor de cada estágio vai sempre embaixo. Só cabe uma cápsula, e no topo; sem cápsula, quem fica no topo é o módulo lunar, com o estágio de subida em cima do de descida. Um dos dois tem que ter, porque é o computador de voo deles que pilota. Já os boosters só vão do lado do motor do primeiro estágio, cada um com o seu motor e tanques do mesmo tamanho em cima.
 
 > [!PROBLEM] A Doca de Carga não aceita nada.
-> Ela só aceita os blocos que o plano enviado à baia ainda quer, e não mais de cada um do que ele quer.
+> Ela só aceita os blocos que ainda faltam no foguete, e só a quantidade que falta.
 
 > [!CAUTION]
-> Quebrar o terminal desfaz o hangar: as partes do foguete se desmancham, e os blocos que a ponte rolante segurava caem.
+> Quebrar o terminal desfaz o hangar: as partes do foguete se desmontam, e os blocos que a ponte rolante segurava caem. Mandar outro projeto também desmonta o foguete que está no vão.

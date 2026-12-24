@@ -24,6 +24,8 @@ int main(void) {
 }
 ```
 
+This program prints "Ada Lovelace has 12 letters", and then "found".
+
 A text written in quotes fits anywhere a text is wanted. Written where an array is declared, as char name[32] = "Ada";, it is copied into the array. An array is never given a new text with =; copy one in with strcpy instead.
 
 {{table}} shows the functions on text.
@@ -39,7 +41,11 @@ Table: The functions on text
 | `strcmp(a, b)` | Below zero when a comes first, zero when they are the same, above zero otherwise. |
 | `strstr(s, part)` | The address of part inside s, or NULL when it is not there. |
 | `sprintf(dest, format, ...)` | Writes what printf would print into dest, and gives back how many characters. |
-| `atoi(s)` | The whole number written in s. |
+| `atoi(s)` | The whole number written in s, or 0 when it is not one. |
+
+None of them checks the room in dest. A text longer than its array runs past the end, and the program dies there, so give every array room to spare. When a text comes from outside, such as a line of a file, cut it with strncpy(name, line, 31) and then name[31] = '\0';, so it always ends in a zero.
+
+To compare two texts, use strcmp(a, b) == 0. With ==, you would ask whether they lie at the same address.
 
 Each of these is a call of the library underneath, which a Sigma# program in unsafe code can make too, and which the listing names.
 
@@ -59,15 +65,19 @@ Table: What Sigma's text comes down to
 > [!DEFINE] NULL
 > The address of nothing. A function that finds nothing gives it back, and 0 written where an address is wanted means the same.
 
+## Reading what the player types
+
+gets() gives back the next line typed, and atoi(gets()) reads it as a number. getchar() gives back the next character typed, as its number. While your program waits for a line, the question you printed without a line break stands where the prompt was, and the answer is typed after it.
+
 ## Memory
 
-An array declared in a function lives as long as the function runs. Memory that must outlive it, or whose size is known only while the program runs, comes from calloc or malloc, and goes back with free. sizeof gives how many bytes a type takes, so calloc(64, sizeof(struct stock)) gives room for 64 of them, all zero.
+An array declared in a function lives as long as the function runs, so never give its address back with return. Memory that must outlive it, or whose size is known only while the program runs, comes from calloc or malloc, and goes back with free. sizeof gives how many bytes a type takes, so calloc(64, sizeof(struct stock)) gives room for 64 of them, all zero. It takes a type, not a variable.
 
 Table: The functions on memory
 
 | Function | What it does |
 | --- | --- |
-| `malloc(size)` | Gives size bytes of memory, or NULL when there is none. |
+| `malloc(size)` | Gives size bytes of memory, all zero. |
 | `calloc(count, size)` | Gives count times size bytes, all zero. |
 | `realloc(p, size)` | Makes the memory at p size bytes long, keeping what it held. |
 | `free(p)` | Gives the memory at p back. |
@@ -75,11 +85,13 @@ Table: The functions on memory
 | `memset(p, value, size)` | Sets size bytes to value. |
 | `memcmp(a, b, size)` | Compares size bytes, as strcmp compares text. |
 
+When the program has no memory left, malloc and calloc stop it with an out of memory message instead of giving NULL. A program has 1 MB unless you start it with more ([](jsc:sigma_run)).
+
 ## Files, the network and errors
 
-A file is opened with fopen, which gives back a FILE *, or NULL when it cannot be opened. fgets reads its next line into an array of characters, without the line's end, and gives back NULL at the end of the file. fputs and fprintf write to it, and fclose writes what was written back to the disk.
+A file is opened with fopen, which gives back a FILE *, or NULL when it cannot be opened. Its second value says what for: "r" to read, "w" to write from nothing, "a" to add at the end. fgets reads its next line into an array of characters, without the line's end, and gives back NULL at the end of the file. What does not fit in the array is left out. fputs and fprintf write to it, and fclose writes what was written back to the disk.
 
-Sigma has no exceptions. A function that fails says so with what it gives back, NULL, 0 or -1, and last_error() gives the text of why the last call of the library that answered no did so.
+Sigma has no exceptions. A function that fails says so with what it gives back, NULL, 0 or -1, and last_error() gives the text of why the last call of the library failed.
 
 ```sg Notes.sg
 use standard;
@@ -98,7 +110,7 @@ int main(void) {
 }
 ```
 
-bus_items(list, most) reads what the network holds into an array of your own struct. The struct needs a field char name[N] for each item's name, cut to fit, and a field int amount or long amount for how many there are. It writes at most most rows, and gives back how many it wrote.
+bus_items(list, most) reads what the network holds into an array of your own struct. The struct needs a field char name[N] for each item's name, cut to fit, and a field int amount or long amount for how many there are. It writes at most most rows, and gives back how many it wrote. Your computer must be on a network ([](jsc:what_a_network_is)).
 
 ## If something goes wrong
 
@@ -108,7 +120,13 @@ bus_items(list, most) reads what the network holds into an array of your own str
 > [!PROBLEM] The compiler says bus_items fills an array of a struct with a char array called name and an int or a long called amount.
 > Give the struct those two fields, with those names, and hand bus_items an array of it.
 
-> [!PROBLEM] The program prints only the start of a long text.
+> [!PROBLEM] The program dies with "attempted to read or write protected memory", or "Segmentation fault (core dumped)", at a strcpy, a strcat or a sprintf.
 > The array has less room than the text. Declare it longer, with room for the zero as well.
+
+> [!PROBLEM] The program dies the same way when it prints a text copied with strncpy.
+> The text was cut and got no zero. Put one in the last place of the array yourself.
+
+> [!PROBLEM] The program prints only the start of a long line of a file.
+> The array handed to fgets has less room than the line. Declare it longer.
 
 > [!SEE] jsc:sigma_c_programs, jsc:sigma_pointers, jsc:sigma_printf_old_names

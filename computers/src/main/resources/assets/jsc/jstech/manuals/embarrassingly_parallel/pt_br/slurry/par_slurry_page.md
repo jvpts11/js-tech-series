@@ -4,18 +4,33 @@ order: 610
 ---
 # Trabalhos na fila
 
-Um trabalho pede nós; o Slurry começa-o quando houver esses nós livres, pela ordem em que os trabalhos chegaram. Um trabalho que não cabe deixa um menor que esteja atrás ir primeiro, para nenhum nó ficar parado. O LINPACK quer a máquina toda: espera por todos os nós, e segura o que vem depois dele.
+Um supercomputador não faz nada por conta própria. Você manda um trabalho, e o Slurry, a fila da JSC Technologies, arruma os nós para ele.
 
-Table: O Slurry num prompt Linux
+> [!DEFINE] Trabalho
+> Uma tarefa para um supercomputador: o tipo dela, os nós que ela ocupa e o quanto há para fazer.
 
-| Comando | O que faz |
+Cada trabalho pede uma quantidade de nós, e o Slurry começa quando houver essa quantidade livre, por ordem de chegada. Se um não cabe, um menor que esteja atrás passa na frente, para nenhum nó ficar parado, e desse furo de fila ninguém reclama. Já o LINPACK quer a máquina inteira: ele espera todos os nós ficarem livres e segura quem vier depois.
+
+Você manda trabalhos de dois jeitos: no prompt de qualquer computador Linux da rede com o pacote slurry instalado, ou pelo Gerenciador de Cluster. A {{table}} mostra os comandos.
+
+Table: O Slurry num prompt do Linux
+
+| Comando | O que ele faz |
 | --- | --- |
-| sbatch weather [dias] | Envia uma previsão do tempo. |
-| sbatch hpl | Envia o LINPACK para o TOP500. |
+| sbatch weather [dias] | Manda uma previsão do tempo. |
+| sbatch hpl | Manda o LINPACK para o TOP500. |
 | sbatch seismic <levantamento> | Faz a imagem de um levantamento sísmico. |
-| squeue | Lista a fila. |
+| sbatch train <modelo> <dataset> | Treina um modelo em 16 nós, com as placas de vídeo deles ([](jsc:hal_uses_page)). |
+| squeue | Mostra a fila. |
 | scancel <trabalho> | Cancela um trabalho. |
 
-A aba Trabalhos do Gerenciador de Cluster faz o mesmo com botões: Reter guarda o lugar e o progresso de um trabalho, Liberar deixa-o continuar, Cancelar acaba com ele.
+Se a rede tiver mais de um supercomputador, termine a linha do sbatch com --on e o nome do que você quer usar.
 
-Um trabalho corre tão rápido quanto os nós que você lhe dá. O dobro dos nós, metade do tempo: é por isso que o problema se chama embaraçosamente paralelo.
+A aba Trabalhos do Gerenciador de Cluster faz a mesma coisa com botões: Reter guarda o lugar e o progresso de um trabalho, Liberar deixa ele continuar, e Cancelar acaba com ele.
+
+Um trabalho corre conforme os nós que você dá para ele. O dobro de nós, metade do tempo. É por isso que o problema se chama embaraçosamente paralelo.
+
+> [!PROBLEM] O sbatch diz que o trabalho não foi aceito.
+> A máquina tem menos nós prontos do que ele precisa, ou não há nada para fazer, como um levantamento com um número que não existe. Digite squeue para ver quem está ocupando os nós.
+
+> [!SEE] jsc:slurry, jsc:cluster_manager

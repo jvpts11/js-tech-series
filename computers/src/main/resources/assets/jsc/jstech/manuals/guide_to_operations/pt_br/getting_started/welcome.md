@@ -7,35 +7,44 @@ shows: [jsc:personal_computer, jsc:monitor, jsc:mainframe, jsc:server_rack, jsc:
 ---
 # Bem-vindo ao J's Computers
 
-J's Computers é sobre computadores. Mas o que é um computador aqui? Você pode esperar uma caixa que se coloca no lugar e se liga. Ele é isso, mas também é montado peça por peça, como um computador de verdade.
+O J's Computers é um mod de computadores. Só que aqui o computador não é só uma caixa que você coloca no chão e liga: você monta ele peça por peça, como um de verdade.
 
-Computadores ligados por cabo de dados a um Mainframe ([](jsc:mainframes)) formam uma rede ([](jsc:what_a_network_is)). A rede guarda seus itens nos discos dela, move-os e fabrica o que você pedir.
+Um computador sozinho já roda programas e guarda arquivos. O melhor vem quando você junta vários: computadores ligados por cabo de dados a um Mainframe ([](jsc:mainframes)) formam uma rede ([](jsc:what_a_network_is)). É a rede que guarda os seus itens nos discos dela, transporta eles e crafta o que você pedir.
 
-Quando um computador liga, a primeira coisa que ele roda é o firmware ([](jsc:firmware)): o programa que verifica o hardware e encontra os discos. Depois ele passa o controle para um sistema operacional, o sistema que você usa no dia a dia.
+Quando o computador liga, a primeira coisa que roda é o firmware ([](jsc:firmware)), o programa que confere as peças e procura os discos. Depois disso ele passa a vez para o sistema operacional, que é o que você usa no dia a dia.
 
-Para montar um computador funcional você precisa de peças: uma placa-mãe, um processador (CPU), memória (RAM) e uma fonte de alimentação (PSU). Um disco guarda o sistema, e uma placa de vídeo (GPU) mostra a imagem no monitor. Cada peça tem a sua própria entrada, e [Montando seu primeiro computador](jsc:first_computer) as reúne.
+Para montar um computador que funcione, você precisa de uma placa-mãe, um processador (CPU), memória (RAM) e uma fonte de alimentação (PSU). O disco guarda o sistema, e a placa de vídeo (GPU) é quem manda a imagem para o monitor. Ele também precisa de energia, que chega por um cabo. Cada peça tem a sua página, e [Montando seu primeiro computador](jsc:first_computer) junta todas elas.
 
-No survival você faz cada peça ao longo da cadeia do próprio mod, do minério que você cava à Bancada de Eletrônica da era dela ([](jsc:fab_from_ore)), e o visualizador de receitas, o JEI ou o EMI, mostra como cada coisa é feita. No criativo, as peças ficam nas abas criativas: J's Computers reúne o que todas as eras têm em comum, e há uma aba para cada era, de J's Computers - Vintage até J's Computers - Advanced ([](jsc:eras)).
+No survival dá para achar peças em construções abandonadas ([](jsc:abandoned_buildings)), comprar de aldeões ([](jsc:computer_villagers)) ou fazer tudo pela cadeia de produção do próprio mod, do minério que você minera até a Bancada de Eletrônica de cada era ([](jsc:fab_from_ore)). O visualizador de receitas, seja o JEI ou o EMI, mostra como cada coisa é feita. Já no criativo, as peças ficam nas abas: a J's Computers tem o que serve para todas as eras, e há mais uma aba para cada era, da J's Computers - Vintage até a J's Computers - Exa ([](jsc:eras)).
 
 ## Como ler este manual
 
-Cada entrada começa em uma página própria. A fileira de itens sob o título de uma entrada, a placa de itens, é clicável: clique em um item para ir à página dele. Um número entre colchetes é um link para outra entrada.
+Cada assunto começa numa página só dele. A fileira de itens embaixo do título é clicável: clique num item para ir até a página dele. Os números entre parênteses também são links, e levam a outra página.
 
-Segure a tecla do manual sobre um item e o manual abre na página do item. A tecla do manual é [[M]], a menos que você a tenha alterado.
+Segure a tecla do manual em cima de um item, no inventário ou com ele na mão, e o manual abre direto na página dele. A tecla é o [[M]], a não ser que você tenha mudado.
 
-O botão Pesquisar encontra qualquer coisa no manual pelo nome. Uma pesquisa que não acha nada diz "Nada com esse nome".
+Os botões do alto servem para andar pelo livro. Na esquerda, um deles abre o sumário, e Voltar e Avançar refazem o caminho dos links que você seguiu. Na direita, a lupa procura no manual inteiro enquanto você digita: primeiro nos títulos, depois em todas as páginas que têm aquelas palavras. Quando não acha nada, ela diz "Nada com esse nome". No fim do sumário ficam o glossário, com todas as palavras que o manual explica, e o índice.
 
-Os botões Sumário, Índice e Glossário, e Voltar e Avançar, movem você pelo livro.
+Do lado da lupa, a fita guarda os seus marcadores: "+ Marcar esta página" marca a página em que você está. E, clicando com o botão direito numa página, você escreve uma nota na margem dela.
 
-Este livro, o Guia de Operações, é um de sete livros. Os outros seis são o Kit de Recursos do Frames, A Referência de Mesa do Linux, Linux à Mão, O Manual do Daemon, Aprendendo IQL e O Livro do Sigma. Cada livro é um item da aba criativa do J's Computers, e a biblioteca ([](jsc:library)) diz o que cada um cobre.
+Este livro, o Guia de Operações, é o geral. Os outros vão mais fundo, cada um num assunto: os sistemas Frames, os Linux, o Sigma, a IQL, o wi-fi, a mineração e por aí vai. Veja o que cada um explica, e como conseguir, na página da biblioteca ([](jsc:library)).
+
+## Mais uma cópia deste livro
+
+Você faz este guia numa crafting table. Se colocar ele num atril, qualquer um que passar por ali pode ler.
+
+```recipes
+type: minecraft:crafting
+making: jsc:guide_to_operations
+```
 
 > [!DEFINE] Firmware
-> O programa na placa-mãe que inicia o computador. É a primeira coisa que roda quando você liga o computador.
+> O programa da placa-mãe que faz o computador começar. É a primeira coisa que roda quando você liga ele.
 
 > [!DEFINE] Sistema operacional
-> O sistema em que um computador inicia, e sobre o qual roda todo programa. MC-DOS, Frames e as distribuições Linux são sistemas operacionais.
+> O sistema que aparece quando o computador termina de ligar, e em cima do qual todos os programas rodam. MC-DOS, Frames e as distribuições Linux são sistemas operacionais.
 
 > [!DEFINE] Era
-> Uma geração de hardware, como Vintage ou Standard. As peças de uma era são feitas para encaixar nas placas dessa era.
+> Uma geração de hardware, como a Vintage ou a Standard. As peças de uma era são feitas para as placas-mãe daquela era.
 
 > [!SEE] jsc:tour, jsc:library

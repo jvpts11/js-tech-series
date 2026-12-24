@@ -2,24 +2,25 @@
 section: wifi_network_settings
 order: 504
 ---
-# O seu nome e a sua senha
+# O nome e a senha
 
-Todo ponto de acesso de uma rede leva a mesma Wi-Fi, e você a define num só lugar: a aba Wireless do Network Manager no Mainframe da rede. Sem mexer, a Wi-Fi é aberta e tem o nome da rede.
+Todos os access points de uma rede transmitem o mesmo Wi-Fi, e você configura ele num lugar só: a aba Sem fio do Gerenciador de Rede, no Mainframe da rede. Se ninguém mexer nisso, o Wi-Fi fica aberto e com o nome da rede, ou seja, qualquer jogador que chegar perto pode colocar o celular dele na sua rede e pegar os seus itens. Então, se não é isso que você quer, coloque uma senha.
 
-```drawing jsc:desktop 97 A aba Wireless do Network Manager: o nome e a senha da Wi-Fi, e os pontos de acesso da rede.
+```drawing jsc:desktop 97 A aba Sem fio do Gerenciador de Rede: o nome e a senha do Wi-Fi, e os access points da rede.
 {"system":"jsc:frames_10","windows":[{"program":"jsc:network_manager","x":6,"y":6,"w":360,"h":220,"example":"wireless"}],"zoom":1.25,"zoom_x":0,"zoom_y":0}
 ```
 
-1. Abra o Network Manager no Mainframe, e a sua aba Wireless.
-2. Digite o nome da Wi-Fi, até 32 caracteres.
-3. Digite uma senha, até 32 caracteres, e marque Ask for the password.
-4. Aperte Apply. Todo ponto de acesso da rede leva a nova Wi-Fi na hora.
+1. Abra o Gerenciador de Rede no Mainframe e vá na aba Sem fio.
+2. Digite o nome do Wi-Fi, com até 32 letras.
+3. Digite uma senha, também com até 32 letras, e marque Pedir a senha.
+4. Aperte Aplicar. Todos os access points da rede passam para o Wi-Fi novo na mesma hora.
+5. Conecte cada computador ([](jsc:wifi_network_icon)) e cada portátil ([](jsc:wifi_portable_join)).
 
-Abaixo da Wi-Fi, a aba lista todo ponto de acesso da rede: onde ele está, a sua era, o seu alcance, quantos dispositivos estão na rede por ele, e se ele está ligado.
+Embaixo do Wi-Fi, a aba lista todos os access points da rede: onde cada um fica, a era, o alcance, quantos aparelhos estão usando ele, e se ele está ligado.
 
 > [!WARNING]
-> Uma senha nova afasta todo dispositivo que se conectou com a antiga. Cada um só volta quando você escolhe a Wi-Fi nele de novo e digita a senha nova.
+> Trocar a senha derruba todos os aparelhos que entraram com a antiga. Cada um só volta quando você escolher o Wi-Fi nele de novo e digitar a senha nova.
 
-Desmarque Ask for the password, e a Wi-Fi fica aberta de novo: qualquer dispositivo ao alcance pode se conectar.
+Se você desmarcar Pedir a senha, o Wi-Fi volta a ficar aberto, e qualquer aparelho ao alcance entra.
 
 > [!SEE] jsc:network_manager, jsc:wifi_network_icon

@@ -2,66 +2,72 @@
 section: sigma_basics
 order: 414
 ---
-# Operadores e a sua ordem
+# Os operadores e a ordem deles
 
-Um operador é um símbolo que combina valores: + soma dois números, e == pergunta se dois valores são iguais. Um trecho de código que devolve um valor, como 2 + 3 ou um nome, é uma expressão. Você junta expressões com operadores para criar expressões maiores.
+Um operador é um símbolo que combina valores: + soma dois números, e == pergunta se dois valores são iguais. Já uma expressão é qualquer pedaço de código que dá um valor, como 2 + 3 ou o nome de uma variável. Com os operadores, você junta expressões para formar outras maiores.
 
-Quando uma linha tem vários operadores, a precedência decide qual deles é calculado primeiro. A multiplicação tem prioridade maior que a adição, então 2 + 3 \* 4 dá 14, e não 20. Parênteses mudam a ordem: (2 + 3) \* 4 dá 20.
+Quando a linha tem vários operadores, é a precedência que decide qual conta sai primeiro. A multiplicação vem antes da soma, então 2 + 3 \* 4 dá 14, e não 20. Com parênteses você muda a ordem: (2 + 3) \* 4 dá 20.
 
 A {{table}} mostra a precedência dos operadores.
 
-Table: Precedência dos operadores
+Table: A precedência dos operadores
 
-| Grupo | Operadores, começando pelo grupo mais fraco |
+| Grupo | Operadores, do grupo que sai por último ao que sai primeiro |
 | --- | --- |
-| Atribuição | `= += -= *= /= %= &= \|= ^= <<= >>= (right to left)` |
+| Atribuição | `= += -= *= /= %= &= \|= ^= <<= >>= (da direita para a esquerda)` |
 | Condicional | `?:` |
 | Ou | `\|\|` |
 | E | `&&` |
-| OU bit a bit | `\|` |
-| OU exclusivo bit a bit | `^` |
-| E bit a bit | `&` |
+| Ou, bit a bit | `\|` |
+| Ou exclusivo, bit a bit | `^` |
+| E, bit a bit | `&` |
 | Igualdade | `== !=` |
 | Comparação e testes de tipo | `< <= > >= is as` |
-| Deslocamentos | `<< >>` |
-| Adição | `+ -` |
+| Deslocamento | `<< >>` |
+| Soma | `+ -` |
 | Multiplicação | `* / %` |
-| Unários, antes de um valor | `! - + ~ ++ -- and casts` |
-| Membro, chamada, índice e depois de um valor | `. () [] ++ --` |
+| Unários, antes do valor | `! - + ~ ++ -- e os casts` |
+| Membro, chamada, índice e depois do valor | `. () [] ++ --` |
 
-Os operadores aritméticos são + para somar, - para subtrair, \* para multiplicar, / para dividir e % para o resto. Quando os dois lados de / são números inteiros, o resultado é um número inteiro: a fração é cortada, então 7 / 2 dá 3, e 7 % 2 dá 1. Dividir por zero, ou calcular um resto com zero, interrompe o programa com uma mensagem.
+Repare que os operadores bit a bit saem depois do ==. Por isso, para testar um bit, coloque parênteses: (flags & 4) != 0.
 
-O operador + junta textos. Quando um dos lados é texto, o resultado é texto, então "y = " + y coloca o número depois das palavras. Os operadores de comparação < <= > >= funcionam somente com números. Para colocar dois textos em ordem, use string.Compare, como explica a página de texto.
+Os operadores de conta são + para somar, - para subtrair, \* para multiplicar, / para dividir e % para o resto da divisão. Se os dois lados da / forem números inteiros, o resultado também é inteiro, e a parte depois da vírgula é cortada: 7 / 2 dá 3, e 7 % 2 dá 1. Para ter 3,5, escreva 7 / 2.0. Dividir por zero, ou tirar o resto por zero, para o programa com uma mensagem.
 
-A {{table}} mostra o que == compara:
+No Sigma#, o + também junta textos. Se um dos lados for texto, o resultado é texto, então "y = " + y coloca o número depois das palavras. Ele vai da esquerda para a direita: 1 + 2 + "a" dá 3a, enquanto "a" + 1 + 2 dá a12. Já as comparações < <= > >= só funcionam com números. Para saber qual de dois textos vem primeiro, use string.Compare, como explica a [página de texto](jsc:sigma_strings_chars).
 
-Table: O que == compara
+A {{table}} mostra o que o == compara:
 
-| Tipo de valor | O que compara |
+Table: O que o == compara
+
+| Tipo de valor | O que é comparado |
 | --- | --- |
-| Números | Os valores deles. |
+| Números | O valor deles. |
 | bool | Se os dois são verdadeiros, ou os dois são falsos. |
-| Texto | Os caracteres, um após o outro. |
-| Struct e record | Cada campo, um após o outro. |
-| Objeto de classe | Se os dois nomes apontam para o mesmo objeto, e não para o que ele guarda. |
+| Texto | Os caracteres, um por um. No Sigma, em que um texto é um endereço, use strcmp. |
+| Struct e record | Cada campo, um por um. |
+| Objeto de uma classe | Se os dois nomes apontam para o mesmo objeto. O que ele guarda não entra na conta. |
 
-Os operadores lógicos e bit a bit trabalham sobre estes valores:
+E os operadores lógicos e bit a bit funcionam com estes valores:
 
 Table: Operadores lógicos e bit a bit
 
-| Operadores | Atuam sobre |
+| Operadores | Funcionam com |
 | --- | --- |
-| `&& \|\| !` | Somente valores bool. |
-| `& \| ^` | Valores bool ou números inteiros. |
-| `<< >>` | Somente números inteiros. |
-| `~` | Somente números inteiros. |
-| `++ --` | Somente números, antes ou depois do nome. |
+| `&& \|\| !` | Só valores bool. No Sigma, também números e ponteiros. |
+| `& \| ^` | Valores bool, ou números inteiros. |
+| `<< >>` | Só números inteiros. |
+| `~` | Só números inteiros. |
+| `++ --` | Só números, antes ou depois do nome. |
 
-O operador ++ soma um, e -- tira um. Uma linha pode ter só o operador, como count++ sozinho. Dentro de uma expressão maior, a forma depois do nome dá o valor antigo, e a forma antes do nome dá o novo.
+O && e o || param assim que a resposta já está decidida. Em text != null && text.Length > 0, se text for null, a segunda metade nem é olhada, e por isso nada dá errado.
 
-As formas compostas juntam um operador a uma atribuição. total += 5; faz o mesmo que total = total + 5;, e o mesmo vale para as outras formas compostas.
+O operador condicional escolhe entre dois valores: count > 0 ? "some" : "none" dá "some" quando o teste é verdadeiro, e "none" quando não é.
 
-Um deslocamento move os bits do número à sua esquerda pela contagem à sua direita, e dá um número do tipo do lado esquerdo. Ele usa só os bits baixos da contagem, como o C#: cinco para um int e seis para um long. Assim, 1 << 32 é 1, e 1 << 33 é 2.
+O ++ soma um, e o -- tira um. Ele pode ficar sozinho na linha, como count++. No meio de uma expressão maior, a posição faz diferença: depois do nome, ele dá o valor antigo; antes do nome, dá o novo.
+
+As formas compostas juntam uma conta com uma atribuição. total += 5; é o mesmo que total = total + 5;, e as outras seguem a mesma ideia.
+
+Um deslocamento anda com os bits do número da esquerda, tantas casas quanto o número da direita disser, e o resultado é do tipo do lado esquerdo. Como no C#, só contam os bits de baixo do número de casas: cinco para um int e seis para um long. Por isso, 1 << 32 dá 1, e 1 << 33 dá 2.
 
 ```sg Operators.sg
 int x = 3;
@@ -71,29 +77,32 @@ int shifted = 1 << 4;     // 16
 printf("y = %d\n", y);
 ```
 
-No Sigma#, o + também junta texto: "y = " + y dá o texto y = 7.
+Essas linhas vão dentro de uma função, como a main. Os operadores de ponteiros, \*, & e ->, têm uma página própria ([](jsc:sigma_pointers)).
 
 > [!DEFINE] Expressão
-> Um trecho de código que devolve um valor, como 2 + 3 ou um nome.
+> Um pedaço de código que dá um valor, como 2 + 3 ou o nome de uma variável.
 
 > [!DEFINE] Operador
 > Um símbolo que combina valores, como + ou ==.
 
 > [!DEFINE] Precedência
-> A regra que decide qual operador é calculado primeiro quando uma linha tem vários.
+> A regra que decide qual operador é calculado primeiro quando a linha tem vários.
 
 ## Se algo der errado
 
 > [!PROBLEM] O compilador diz que '<' não pode ser aplicado a 'string' e 'string'.
-> Compare textos com string.Compare, que devolve um número para colocá-los em ordem.
+> Compare os textos com string.Compare, que devolve um número dizendo qual vem primeiro.
 
 > [!PROBLEM] O compilador diz "uma condição é um bool, não 'int'".
-> Um if, um while ou um for precisa de um teste verdadeiro ou falso. Escreva if (count > 0) em vez de if (count).
+> No Sigma#, um if, um while ou um for precisa de um teste que dê verdadeiro ou falso. Escreva if (count > 0) em vez de if (count). O Sigma aceita os dois.
+
+> [!PROBLEM] O compilador diz que '&' não pode ser aplicado a 'int' e 'bool'.
+> O == do lado foi calculado antes. Coloque o & entre parênteses, como em (flags & 4) == 4.
 
 > [!PROBLEM] O compilador diz "só uma chamada, uma atribuição, um incremento, um decremento ou um novo objeto pode ser usado como um comando".
-> Guarde o valor em uma variável, ou passe-o para um método, para que a linha faça alguma coisa.
+> A linha calcula um valor e não faz nada com ele. Guarde o valor em uma variável, ou passe ele para um método.
 
 > [!PROBLEM] O compilador diz "o lado esquerdo de uma atribuição precisa ser uma variável, um campo, uma propriedade ou um elemento".
-> Coloque um nome à esquerda do sinal de igual, como total = 5;
+> Coloque um nome do lado esquerdo do sinal de igual, como em total = 5;
 
 > [!SEE] jsc:sigma_control_flow, jsc:sigma_strings_chars

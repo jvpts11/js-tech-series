@@ -8,37 +8,44 @@ QUERY reads the network and shows you what it holds. It moves nothing. SELECT is
 
 ## QUERY
 
-Name the object after QUERY: the table you want to read. You can also write an item, or a star for every item.
+Name the table you want to read after QUERY, or write a star for every item. To see one item only, ask the `items` table for it: QUERY items WHERE item = iron_ingot. SHOW means the same as QUERY.
 
-{{table}} shows the objects you can query.
+{{table}} shows the tables you can query.
 
-Table: Objects you can query
+Table: Tables you can query
 
-| Object | What the rows are |
+| Table | What the rows are |
 | --- | --- |
 | `items, or *` | Every item the network holds. |
 | `servers` | Every server on the network. |
-| `operations` | The Operations that run or wait. |
+| `operations` | The Operations in flight, then those in the log. |
 | `computers` | The computers on the network. |
 | `recipes` | The recipes the network knows. |
 | `disks` | The disks of the network. |
 | `events` | The world events the network sees: under way where it stands, or coming when a machine on it is the event's instrument. |
 | `power` | Every server of a rack with a PDU: the rack unit it tops, what it draws in watts, and whether its bay is on. |
+| `local` | What this computer holds in its own storage. |
+| `locks` | Every lock taken by hand ([](jsc:lock_unlock)). |
+| `inventory` | What you carry, at a prompt you type at ([](jsc:insert_delete_move_drop)). |
 
 Machines of other mods on the network have tables of their own. Name one by its id, such as QUERY mymod:reactors, or by the part after the colon when no other table has it. Each row is one machine, with its columns, their units in the heading, and at, where it stands.
 
-A name no table has is refused: "No table is named <name>". A name two tables share asks for the id. After a QUERY, the reply counts the rows, such as "12 rows" or "1 row". To read the rows themselves, open the table view in the Management Studio ([](jsc:studio_queries)).
+A name no table has is refused: "No table is named <name>". A name two tables share asks for the id.
 
 ```iql stock.iql
 QUERY items WHERE qty > 100 ORDER BY qty DESC LIMIT 5
 ```
 
+At the prompt, each row is a line: the name and where it lies on the left, the quantity on the right. You get at most 64 rows, unless a LIMIT asks for more. The Management Studio shows every column in a grid, and says how many rows came, such as "12 rows" ([](jsc:studio_queries)).
+
+QUERY has a longer form too, which chooses the columns, joins two tables and adds rows up. You know it by the word FROM, which there names the table: QUERY item, qty FROM items. It reads the network's own tables and the ones you make ([](jsc:databases_tables)).
+
 ## SELECT
 
-SELECT takes items out of the network. You type a quantity, the item and, if you want, a server. A quantity of ALL, or no quantity at all, asks for everything the network can give. SELECT 64 iron_ingot and SELECT ALL iron_ingot do the same thing.
+SELECT takes items out of the network. You type a quantity, the item and, if you want, a server. A quantity of ALL, or no quantity at all, asks for everything the network can give, so SELECT ALL iron_ingot and SELECT iron_ingot do the same thing.
 
 1. Type SELECT, a quantity and the item, such as SELECT 64 iron_ingot.
-2. To take from one server only, add FROM and the server's name as one word.
+2. To take from one server only, add FROM and the server's name, in quotes when it has a space.
 3. Press [[Enter]], then read the reply.
 
 {{table}} shows the replies of SELECT.
@@ -74,11 +81,11 @@ QUERY items WHERE name contains "rare" AND NOT damaged = true
 
 ## ORDER BY and LIMIT
 
-ORDER BY sorts the rows by one field: smallest first, or A to Z for words. ASC is the default, and DESC sorts the other way. LIMIT keeps only the first rows. It takes a row count, not a percentage.
+ORDER BY sorts the rows by one field: smallest first, or A to Z for words. ASC is the default, and DESC sorts the other way. LIMIT keeps only the first rows. It takes a row count of 1 or more, not a percentage.
 
-{{table}} shows how you sort a QUERY.
+{{table}} shows how the prompt sorts a QUERY.
 
-Table: Sorting a QUERY
+Table: Sorting a QUERY at the prompt
 
 | Field | How the rows are sorted |
 | --- | --- |
@@ -87,14 +94,19 @@ Table: Sorting a QUERY
 | `server` | By word. |
 | Any other field | Not sorted: the order stays as it was. |
 
-With ORDER BY and LIMIT together, the rows are sorted first, and LIMIT keeps the first ones of the sorted list. By default a QUERY reads up to 4,096 rows before it sorts them.
+The grid of the Management Studio sorts by any column of the table. With no ORDER BY, the prompt lists the items you have most of first.
 
-For SELECT and the other actions, WHERE, ORDER BY and LIMIT choose which item types the statement works on. The sort uses the item fields listed above, and LIMIT then takes the first item types.
+With ORDER BY and LIMIT together, every row is sorted first, and LIMIT keeps the first ones of the sorted list. So the listing above answers with your five largest stocks. With no LIMIT, the Management Studio and a program get at most 4,096 rows.
+
+For SELECT and the other actions, WHERE, ORDER BY and LIMIT choose which item types the statement works on. SELECT * ORDER BY qty DESC LIMIT 5, for one, brings the five kinds of item you have most of.
 
 ## If something goes wrong
 
-> [!PROBLEM] FROM is not valid on a read
-> A QUERY has no FROM. Move the server into WHERE, as in QUERY items WHERE server = "Main Storage".
+> [!PROBLEM] syntax: there is no table <server>
+> You wrote a server after FROM in a QUERY, where a table goes. Move the server into WHERE, as in QUERY items WHERE server = "Main Storage".
+
+> [!PROBLEM] No table is named <item>
+> QUERY reads a table, not an item. Write QUERY items WHERE item = and the item's id.
 
 > [!PROBLEM] unknown item: <name>
 > The WHERE kept no row for the item, so the reply says unknown item even though the item exists. Check the WHERE, the server after FROM and the stock with QUERY items.

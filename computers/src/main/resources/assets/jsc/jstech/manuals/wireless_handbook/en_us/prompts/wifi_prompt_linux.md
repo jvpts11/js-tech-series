@@ -4,7 +4,7 @@ order: 519
 ---
 # Linux: nmcli, and the wireless tools
 
-From the Transition on, Linux has NetworkManager, and you list and join the Wi-Fi with its nmcli. Give the password once, after the word password; a Wi-Fi joined before needs only its name.
+On a computer with no desktop, or when you would rather type, you join the Wi-Fi from the prompt. From the Transition on, Linux has NetworkManager, and you list and join the Wi-Fi with its nmcli. Give the password once, after the word password; a Wi-Fi joined before needs only its name.
 
 {{table}} shows what nmcli does.
 

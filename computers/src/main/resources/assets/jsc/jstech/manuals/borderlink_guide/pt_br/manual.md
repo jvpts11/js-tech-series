@@ -7,6 +7,6 @@ priority: 50
 ---
 # Guia do Administrador do BorderLink
 
-Este fichário é para quem cuida dos gateways de uma rede. Ele leva você da linha entre dois lugares a duas redes trabalhando juntas: o gateway e as suas linhas, a janela e o comando do BorderLink, o que cada porta deixa o outro lado fazer, e o que atravessa sozinho.
+Este fichário é para quem cuida dos gateways de uma rede. Ele começa na linha que liga dois lugares e vai até duas redes trabalhando juntas: o gateway e as linhas dele, a janela e o comando do BorderLink, o que cada porta deixa a outra ponta fazer, e o que atravessa a linha sozinho.
 
-A lupa na borda superior encontra qualquer coisa pelo nome, e as abas na borda da página direita abrem cada capítulo.
+A lupa na borda de cima acha qualquer coisa pelo nome, e cada aba na borda da página da direita abre um capítulo.

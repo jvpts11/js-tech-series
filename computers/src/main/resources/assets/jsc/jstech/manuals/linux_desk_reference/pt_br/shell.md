@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # O shell
 
-O prompt e a árvore de pastas, os comandos que trabalham com arquivos, texto, a máquina, os seus processos e os seus dispositivos, e como os comandos são encadeados.
+O prompt e a árvore de pastas, os comandos que cuidam dos arquivos, do texto, da máquina, dos processos e dos dispositivos dela, e como juntar um comando com outro.

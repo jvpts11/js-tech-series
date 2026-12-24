@@ -7,10 +7,12 @@ icon: jsc:cd_rom
 
 Inside the new system, pacman -S installs programs, so that they are on the new system when it starts. The packages grub and efibootmgr are on the CD; any other comes from a Mirror ([](jsc:mirror)), and needs a network that has one. A program you install this way is a package, with its files and the names of what it needs.
 
-Type pacman -S, a space, and then the names of the programs you want. Each name is the command name of a program that the Mirror has for Linux.
+This step is optional. Everything here can also be installed later, once the system runs.
+
+Type pacman -S, a space, and then the names of the programs you want. Each name is the command name of a program that the Mirror has for Linux: kde-plasma, gnome or cde for a desktop, for example.
 
 1. Make sure you are inside the new system.
-2. Type pacman -S and the names, for example pacman -S grub efibootmgr.
+2. Type pacman -S and the names, for example pacman -S kde-plasma.
 3. Answer the question with Y or press [[Enter]] to install, or type n to stop.
 
 Pacman asks "Proceed with installation? [Y/n]" before it changes anything. An answer that starts with n stops it, and nothing is installed. Any other answer, even an empty one, goes on.
@@ -19,7 +21,7 @@ Pacman asks "Proceed with installation? [Y/n]" before it changes anything. An an
 {"lines": [{"prompt": "[root@archiso /]# ", "text": "pacman -S efibootmgr", "typed": true}, {"text": ":: Proceed with installation? [Y/n]"}], "look": "jsc:guide/terminal/zsh", "title": "Arch Linux"}
 ```
 
-Each program you name is remembered, and it is installed on the new system when the install finishes. The package grub is also what the boot loader needs ([](jsc:arch_bootloader)).
+Each program you name is remembered, and it is installed on the new system when the install finishes. The package grub is also what the boot loader needs ([](jsc:arch_bootloader)). A program that runs in the background, a service, cannot be added here: install it once the system runs.
 
 ## pacman on the system you installed
 
@@ -44,7 +46,7 @@ id: jsc:command/linux/pacman
 ## If something goes wrong
 
 > [!PROBLEM] The screen says "error: target not found:" and then the name you typed.
-> The Mirror has no program by that name for Linux, or this machine cannot run it. Check the spelling, and look at the programs on the Mirror ([](jsc:programs)).
+> The Mirror has no program by that name for Linux, or this machine cannot run it, or it is a service. Check the spelling, and look at the programs on the Mirror ([](jsc:programs)).
 
 > [!PROBLEM] The screen says "error: no targets specified (use -h for help)".
 > You typed only flags, and no name. Add the name of a program after -S.

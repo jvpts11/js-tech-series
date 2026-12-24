@@ -5,7 +5,7 @@ icon: jsc:monitor
 ---
 # The Front Panel and EXIT
 
-Each control of the Front Panel shows its name when you rest the pointer on it, such as "File Manager" or "Trash Can" ({{table}}).
+The Front Panel is the strip along the bottom of CDE, and everything you do on CDE starts from it. Each control shows its name when you rest the pointer on it, such as "File Manager" or "Trash Can" ({{table}}). A control with a small arrow at its head has a subpanel: press the arrow to raise it, and once more to put it away.
 
 Table: The controls
 
@@ -19,6 +19,10 @@ Table: The controls
 | Applications | Opens a subpanel headed Applications: the Application Manager, System Monitor and Workstation Info |
 | Trash Can | Opens the Trash, and its picture shows whether it is empty or full |
 | Help Viewer | Opens the Help Viewer |
+
+In the middle of the panel is the workspace switch, with the four workspaces: One, Two, Three and Four. Press one to go to it.
+
+## Turning the computer off
 
 The EXIT button sits at the right end of the workspace switch, beside the four workspaces. It is not at the far right of the panel. Press it to open the Exit dialog, which has three buttons: Shut Down, Restart and Cancel.
 

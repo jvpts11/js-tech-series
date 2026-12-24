@@ -3,147 +3,164 @@ section: engine_choice
 order: 394
 icon: jsc:mainframe
 ---
-# Iniciando, parando e substituindo um motor
+# Iniciando, parando e trocando de motor
 
-Você inicia, para e substitui motores na aba Serviços do Gerenciador de Rede. O cartão de cabeçalho da aba mostra o estado do motor em uma palavra: Rodando, Parado ou Substituindo. Os botões abaixo dele dependem dessa palavra.
+Você inicia, para e troca de motor na aba Serviços do Gerenciador de Rede, no próprio Mainframe ([](jsc:network_manager)). O cartão no alto da aba mostra o motor e como ele está, numa palavra: Rodando ou Trocando. Quando não tem nenhum rodando, é isso que o cartão diz. Os botões embaixo mudam conforme o estado.
 
-```drawing jsc:desktop 97 A aba Serviços: o Midsoft IQL Server rodando no seu Mainframe, dois Subframes emprestando a sua parte.
+```drawing jsc:desktop 97 A aba Serviços: o Midsoft IQL Server rodando no Mainframe dele, e dois Subframes emprestando a parte deles.
 {"system":"jsc:frames_10","windows":[{"program":"jsc:network_manager","x":6,"y":6,"w":340,"h":210,"example":"services"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
 ```
 
 ## Os botões
 
+A {{table}} mostra quais botões aparecem, e em quais dá para clicar.
+
 Table: Os botões da aba Serviços
 
-| Estado | Botões | O que você pode clicar |
+| Estado | Botões | Em quais dá para clicar |
 | --- | --- | --- |
-| Rodando | Configurar..., Parar, Trocar... | Parar e Trocar estão disponíveis; Configurar... fica sempre desativado. |
-| Substituindo | Configurar..., Parar, Trocar... | Nada: os três ficam desativados. |
-| Parado, ou nenhum escolhido | Iniciar... | Iniciar..., quando qualquer motor estiver instalado. |
+| Rodando | Configurar..., Parar, Trocar... | Em Parar e em Trocar. Configurar... está sempre apagado. |
+| Trocando | Configurar..., Parar, Trocar... | Em nenhum: os três ficam apagados. |
+| Parado, ou nenhum escolhido | Iniciar... | Em Iniciar..., se tiver algum motor instalado. |
 
-Um botão faz o que diz ou nada. Se o servidor recusar um clique, nada acontece e a aba mostra de novo o estado real.
+Um botão ou faz o que diz, ou não faz nada. Se o servidor recusar o clique, nada acontece, e a aba volta a mostrar o estado de verdade.
 
 ## Parando um motor
 
-Parar não pede confirmação. Ele para o motor ativo, que continua instalado e escolhido. Até você iniciar um motor de novo, a rede não tem motor rodando.
+O botão Parar não pergunta nada. Ele para o motor ativo, que continua instalado e escolhido, e a rede fica sem motor até você iniciar um.
 
-A aba então diz "Nenhum Network Operations Engine rodando". O armazenamento continua, e as Operations em andamento seguem. As transferências ainda funcionam, mas as fabricações e as consultas IQL são recusadas até um motor rodar.
+A aba então diz "Nenhum motor da rede rodando". O que está guardado continua guardado, e as Operações em andamento seguem até o fim. Você ainda pode pegar e guardar itens, mas os crafts e tudo o que se digita em IQL são recusados até um motor rodar.
 
-Um motor só roda enquanto o seu Mainframe estiver ligado. Quando o Mainframe é desligado, o motor para junto.
+Um motor só roda com o Mainframe ligado. Se você desliga o Mainframe, o motor para junto, e quando liga de novo, ele volta sozinho.
 
 ## Iniciando um motor
 
 1. Clique em Iniciar... na aba Serviços.
-2. Escolha o motor na lista intitulada "Iniciar um Network Operations Engine".
+2. Escolha o motor na lista "Iniciar um motor da rede".
 3. Clique em Iniciar para confirmar.
 
-A lista começa com o primeiro motor parado selecionado. A nota dele diz "O engine inicia na hora e planeja todo pedido novo."
+A lista já vem com o primeiro motor parado selecionado. A nota dele diz "O motor inicia na hora e planeja todo pedido novo."
 
-Se você escolher um motor instalado que não é o ativo, a rede troca para ele na hora. As etapas temporizadas de uma substituição não rodam nesse caso.
+Se você escolher um motor instalado que não é o ativo, a rede passa para ele na hora, sem as etapas demoradas de uma troca.
 
-## Substituindo um motor
+## Trocando de motor
 
-Uma substituição muda a rede do motor que está rodando para outro motor instalado. Ela leva tempo, e a aba mostra Substituindo até terminar. O novo motor inicia no fim.
+Uma troca passa a rede do motor que está rodando para outro que já está instalado. Ela leva um tempo, e a aba mostra Trocando até acabar. O motor novo só começa no fim.
 
-> [!DEFINE] Substituição
-> A troca temporizada de um motor instalado para outro, durante a qual nenhum motor planeja.
+> [!DEFINE] troca de motor
+> A passagem, que leva um tempo, de um motor instalado para outro. Enquanto ela dura, nenhum motor planeja.
 
-1. Clique em Trocar... na aba Serviços.
-2. Escolha o motor na lista intitulada "Trocar o Network Operations Engine".
-3. Leia o que a caixa de diálogo diz e depois clique em Trocar para confirmar.
+1. Instale o motor novo, como explicado mais embaixo, se ele ainda não estiver na lista da aba.
+2. Clique em Trocar... na aba Serviços.
+3. Escolha o motor na lista "Trocar o motor da rede".
+4. Leia o que a janela diz, e clique em Trocar para confirmar.
 
-Na caixa de diálogo, o botão Trocar fica desativado quando o motor escolhido é o que já está ativo ({{table}}).
+Deu certo quando o cartão mostra o nome do motor novo e a palavra Rodando. Na janela, o botão Trocar fica apagado se você escolher o motor que já está ativo ({{table}}).
 
-Table: O que a caixa de diálogo Trocar diz
+Table: O que a janela Trocar diz
 
-| Linha da caixa de diálogo | O que ela informa |
+| A linha da janela | O que ela quer dizer |
 | --- | --- |
-| Os novos pedidos vão para <new engine>. | Toda requisição a partir de agora é planejada pelo novo motor. |
-| As <number> Operations em andamento terminam com os planos com que começaram. | O trabalho já em execução não é planejado de novo. |
-| Scripts escritos com as instruções próprias do <old engine> podem parar de funcionar; o núcleo do IQL funciona em todos os motores. | Instruções que usam os extras do motor antigo podem falhar, mas o núcleo do IQL continua funcionando. |
-| <Subframe> não receberá trabalho até rodar também o <new engine>. | Um Subframe só recebe trabalho quando roda o mesmo motor que o Mainframe. |
-| Nenhum outro motor está instalado neste Mainframe. Instale um a partir do disco dele para trocar este. | Ainda não há para onde trocar. |
+| Os pedidos novos vão para <motor novo>. | Daqui para a frente, quem planeja é o motor novo. |
+| As <número> Operações em andamento terminam nos planos com que começaram. | O que já está rodando não é planejado de novo. |
+| Scripts escritos nos comandos próprios do <fabricante do motor antigo> podem parar de funcionar; o núcleo do IQL funciona em todo motor. | Instruções que usam os extras do motor antigo podem falhar, mas o básico do IQL continua funcionando. |
+| <Subframe> não vai receber trabalho até rodar <motor novo> também. | Um Subframe só recebe trabalho quando roda o mesmo motor que o Mainframe. |
+| Nenhum outro motor instalado neste Mainframe. Instale um pelo disco para trocar este. | Ainda não existe outro motor para colocar no lugar. |
 
 > [!DEFINE] Subframe
-> Um segundo computador da rede que recebe trabalho, quando roda o mesmo motor que o Mainframe.
+> Um segundo Mainframe na rede, que empresta a força dele para o primeiro quando os dois rodam o mesmo motor.
 
-## Quanto tempo leva uma substituição
+## Quanto tempo leva uma troca
 
-Uma substituição leva 40 ticks, mais um tick para cada quatro tipos de item que a rede armazena, até 2.400 ticks. Um tick é a unidade básica de tempo do jogo: 20 ticks formam um segundo.
+Uma troca leva 40 ticks, mais um tick para cada quatro tipos de item guardados na rede, até no máximo 2.400 ticks. Um tick é o passo do relógio do jogo: 20 ticks dão um segundo.
 
 > [!DEFINE] Tick
 > Um vigésimo de segundo no jogo.
 
 > [!DEFINE] Tipo de item
-> Um tipo de item que a rede armazena, como um lingote de ferro.
+> Um dos itens diferentes que a rede guarda, como o lingote de ferro.
 
-Table: Quanto tempo leva uma substituição
+Table: Quanto tempo leva uma troca
 
-| Tipos de item armazenados | Tempo |
+| Tipos de item guardados | Tempo |
 | --- | --- |
 | 0 | 40 ticks, 2 segundos |
 | 400 | 140 ticks, 7 segundos |
 | 9.440 ou mais | 2.400 ticks, 2 minutos |
 
-A janela de progresso passa pelas etapas da substituição em ordem. O N na etapa Manter é o número de Operations que ainda estão rodando.
+A janela de progresso passa pelas etapas da troca, uma por uma. Na etapa Manter, o N é quantas Operações ainda estão rodando.
 
-Table: As etapas de uma substituição
+Table: As etapas de uma troca
 
-| Etapa na janela de progresso | Parcela do tempo |
+| Etapa na janela de progresso | Parte do tempo |
 | --- | --- |
-| Parar de receber novos planos | 2% |
-| Manter N Operations em andamento nos seus planos | 2% |
-| Parar <old engine>, ou Nada a parar quando a rede não tinha nenhum | 2% |
-| Iniciar <new engine> | 2% |
+| Parar de aceitar planos novos | 2% |
+| Manter N Operações em andamento nos seus planos | 2% |
+| Parar <motor antigo>, ou Nada a parar, se a rede não tinha nenhum | 2% |
+| Iniciar <motor novo> | 2% |
 | Descobrir armazenamento e máquinas | 22% |
-| Construir índices | 60% |
-| Publicar capacidades | 10% |
+| Construir os índices | 60% |
+| Publicar as capacidades | 10% |
 
-Construir índices é a etapa que mais leva tempo, porque a rede indexa cada tipo de item que armazena. Depois a janela diz Pronto.
+A parte mais demorada é a dos índices, porque a rede passa por cada tipo de item que guarda. No fim, a janela diz Pronto.
 
-Enquanto uma substituição roda, nenhum motor planeja. As Operations já em andamento continuam, mas uma requisição nova que precise de planejamento é recusada até o novo motor estar pronto. Quando o tempo acaba, o novo motor vira o motor ativo e inicia.
+Durante a troca, nenhum motor planeja. As Operações que já estavam andando continuam, mas um pedido novo que precise de um plano é recusado até o motor novo estar pronto. Quando o tempo acaba, ele vira o motor ativo e começa a rodar.
 
 ## Instalando um motor
 
-Um motor vem do seu disco, como todo programa. Você coloca o disco em uma unidade ligada ao Mainframe e depois instala o programa como instala qualquer outro ([](jsc:programs)).
+Um motor é um programa, e você instala ele no Mainframe como qualquer outro ([](jsc:programs)). O disco dele aparece nos baús das construções abandonadas da era dele, e um Programador também vende ([](jsc:abandoned_buildings), [](jsc:computer_villagers)). Coloque o disco em uma unidade ligada ao Mainframe e digite o comando no prompt dele. Se a sua rede tem um Mirror, ele instala o motor pelo mesmo nome ([](jsc:mirror)).
 
-A instalação coloca o motor na lista do Mainframe, na versão da era do Mainframe. Se nenhum motor estiver escolhido ainda, o novo vira o motor ativo e inicia na hora.
+A {{table}} mostra o disco de cada motor e o que digitar.
 
-Uma instalação é recusada quando o motor já está instalado, ou quando ele não foi feito para a era do Mainframe.
+Table: Como instalar cada motor
 
-> [!WARNING] Formatar o disco do Mainframe remove todos os motores instalados nele.
+| Motor | O disco dele | No prompt |
+| --- | --- | --- |
+| Midsoft IQL Server | Era Legacy, um CD | `install iqlengine` |
+| NextgreIQL | Era Legacy, um CD | `install nextgreiql` |
+| Prophet YourIQL | Era Legacy, um CD | `install youriql` |
+| Prophet Database | Era Vintage, um disquete | `install prophetdb` |
 
-Remover o motor em execução deixa a rede sem motor, como acontece com uma parada.
+A instalação coloca o motor na lista do Mainframe, na versão da era dele. Se nenhum motor estava escolhido, o novo já vira o ativo e começa na hora. Se já tinha um, o novo fica esperando na lista até você clicar em Trocar... ou em Iniciar...
+
+A instalação é recusada se o motor já estiver instalado, ou se ele não existir para a era desse Mainframe.
+
+> [!WARNING] Formatar o disco do Mainframe apaga todos os motores instalados nele.
+
+Se você remover o motor que está rodando, a rede fica sem motor, como se você tivesse parado ele.
 
 ## O comando iqlengine
 
-O Midsoft IQL Server também tem um comando próprio, digitado no prompt do Mainframe: iqlengine. Ele aceita um de quatro verbos. O motor roda no Mainframe, então o comando está lá e em nenhum outro lugar: num PC, o prompt responde que não conhece a palavra.
+O Midsoft IQL Server também tem um comando só dele, o iqlengine, que você digita no prompt do Mainframe. O motor roda lá, então o comando só existe lá: num PC, o prompt responde que não conhece a palavra. E um Mainframe sem o Midsoft IQL Server instalado também não conhece.
 
 A {{table}} mostra os verbos do iqlengine.
 
 Table: Os verbos do iqlengine
 
-| Verbo | O que faz |
+| Verbo | O que ele faz |
 | --- | --- |
-| `install` | Coloca o Midsoft IQL Server no Mainframe. |
-| `start` | Inicia o Midsoft IQL Server e troca a rede para ele na hora, se outro motor estiver ativo. |
-| `stop` | Para o Midsoft IQL Server, mas só enquanto ele for o motor ativo e estiver rodando. |
-| `status` | Mostra se o Midsoft IQL Server não está instalado, rodando ou parado. |
+| `start` | Inicia o Midsoft IQL Server. Se outro motor estiver ativo, a rede passa para o Midsoft na hora. |
+| `stop` | Para o Midsoft IQL Server, mas só se ele for o motor ativo e estiver rodando. |
+| `status` | Diz se o Midsoft IQL Server está rodando ou parado. |
+| `role` | Diz qual é o papel do motor deste Mainframe. Com orchestrator ou subframe depois, muda o papel ([](jsc:subframes)). |
 
-Em uma rede que roda o NextgreIQL, iqlengine stop responde que o Midsoft IQL Server já está parado, porque o Midsoft não é o motor ativo.
+Numa rede que roda o NextgreIQL, iqlengine stop responde que o Midsoft IQL Server já está parado, porque ele não é o motor ativo.
 
 ## Se algo der errado
 
 > [!PROBLEM] Você clica em Trocar e nada acontece.
-> Trocar fica desativado enquanto uma substituição está rodando, quando o motor escolhido já está rodando, ou quando o Mainframe está desligado. Leia primeiro a palavra de estado.
+> O botão fica apagado durante uma troca, quando o motor escolhido já está rodando, ou quando o Mainframe está desligado. Olhe primeiro a palavra do estado.
 
-> [!PROBLEM] A caixa de diálogo Trocar diz que nenhum outro motor está instalado.
-> Instale outro motor a partir do disco dele, em uma unidade ligada ao Mainframe.
+> [!PROBLEM] Você clica em Iniciar, e a aba continua dizendo que nenhum motor está rodando.
+> Faltou memória no Mainframe, e o sistema dele encerrou o motor. Feche alguns programas ou coloque mais memória, e clique em Iniciar de novo.
+
+> [!PROBLEM] A janela Trocar diz que nenhum outro motor está instalado.
+> Instale outro motor pelo disco dele, numa unidade ligada ao Mainframe.
 
 > [!PROBLEM] A aba Serviços diz que nenhum motor está instalado.
-> Coloque o disco do motor em uma unidade ligada ao Mainframe e depois instale-o.
+> Coloque o disco de um motor numa unidade ligada ao Mainframe e instale ele.
 
-> [!PROBLEM] Uma substituição leva mais tempo do que você esperava.
-> O tempo cresce com os tipos de item que a rede armazena, até 2 minutos.
+> [!PROBLEM] A troca está demorando mais do que você esperava.
+> Ela demora mais quanto mais tipos de item a rede guarda, até 2 minutos.
 
 > [!SEE] jsc:engine_problems, jsc:midsoft_iql_server

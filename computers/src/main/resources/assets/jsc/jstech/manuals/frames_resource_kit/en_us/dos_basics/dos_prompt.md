@@ -4,7 +4,9 @@ order: 203
 ---
 # The prompt, the drives and the paths
 
-MC-DOS waits for you at the prompt, the line where you type a command and press [[Enter]]. The prompt shows where you are: the folder you are in, then a greater-than sign. At the top of the system disk it reads C:\\>, and in a folder called SYSTEM it reads C:\\SYSTEM>. A command works on the folder the prompt shows, unless you name another place.
+MC-DOS waits for you at the prompt, the line where you type a command and press [[Enter]]. There are no windows and no icons: every job is a word you type. The prompt shows where you are: the folder you are in, then a greater-than sign. At the top of the system disk it reads C:\\>, and in a folder called SYSTEM it reads C:\\SYSTEM>. A command works on the folder the prompt shows, unless you name another place.
+
+Two words are enough to begin. Type dir to see what is in the folder, and help to read about every command.
 
 Every disk and drive has a drive letter: a letter and a colon, such as C:. Type the letter and the colon to change drive, for example D:. You then stand at the top folder of that drive. MC-DOS keeps no current folder for each drive, so a drive does not remember where you were.
 
@@ -14,12 +16,11 @@ Table: The drive letters
 
 | Letter | Which drive it is |
 | --- | --- |
-| `C:` | The system disk, or the first data disk when there is no system disk. |
-| D: and up | The data disks in the disk slots, in slot order; the first one is D: when there is a system disk. |
-| After the disks | The readers, the Dock Station bays and the case-front drives, each keeping its letter. |
+| `C:` | The disk, or the partition of a disk, that MC-DOS started from. |
+| D: and up | The other disks in the disk slots and their partitions, then the readers, the Dock Station bays and the case-front drives. Each takes the lowest free letter when it first joins the computer, and keeps it. |
 | `A: and B:` | Never. The machine has no drive A: and no drive B:. |
 
-Removable drives are the ones you join to the computer ([](jsc:drives)). Data disks are the disks in its slots ([](jsc:disks)).
+Removable drives are the ones you join to the computer ([](jsc:drives)). Data disks are the disks in its slots ([](jsc:disks)). A partition in a file system MC-DOS cannot read, such as one Linux made, gets no letter.
 
 {{table}} shows what you type at the prompt.
 
@@ -35,13 +36,15 @@ Table: Typed at the prompt
 
 A path is the full address of a file or a folder: its drive, its folders and its name. A path can join the folders with a backslash or a slash, so C:\\DOS\\README.TXT and C:/DOS/README.TXT name the same file.
 
-When you type only a word, MC-DOS takes it for a built-in command first, and then for a program. It looks for the program in the folder you are in, then in the folders of the search path, the list kept in the PATH setting.
+When you type only a word, MC-DOS takes it for a command first, its own or one an installed program brought. After that it looks for a batch file of that name in the folder you are in, a file that ends in .BAT and holds commands, one a line. Last, it looks for a program you built, in the folder you are in and then in the folders of the search path, the list kept in the PATH setting.
 
-To run a program that is in another folder, type its full path, such as C:\\DOS\\HELLO.
+To run a program that is in another folder, type its full path, such as C:\\TOOLS\\HELLO.
 
 The commands for folders are dir, cd, mkdir and rmdir. dir lists a folder, cd shows the current folder or changes it, mkdir makes a folder and rmdir removes an empty one. [Working with files and folders](jsc:working_with_files) explains them all.
 
-Type a command's name, a space and /? to read its page. Typing help dir opens the same page ([](jsc:dos_help)).
+Press [[Tab]] and the prompt finishes the word you are typing: a command at the start of the line, a folder after cd, a file or a folder after type. When several names fit, each press shows the next one and [[Shift]]+[[Tab]] the one before. The prompt shows one name at a time and never a list of them. [[Esc]] puts back what you had typed.
+
+Type a command's name, a space and /? to read its page at the prompt. Typing help dir opens the page of dir in the full-screen help ([](jsc:dos_help)).
 
 ```drawing jsc:console 97 The prompt shows the folder you are in.
 {"system":"jsc:mc_dos","lines":["C:\\>CD DOS",""],"prompt":"C:\\DOS>","zoom":2}
@@ -62,21 +65,21 @@ Type a command's name, a space and /? to read its page. Typing help dir opens th
 ## If something goes wrong
 
 > [!PROBLEM] The prompt says "command not found: HELLO".
-> No command or program of that name is in the folder you are in or on the search path. Check the spelling, or type the full path, such as C:\\DOS\\HELLO. [Finding a command](jsc:finding_a_command) explains the rest.
+> No command or program of that name is in the folder you are in or on the search path. Check the spelling, or type the full path, such as C:\\TOOLS\\HELLO. [Finding a command](jsc:finding_a_command) explains the rest.
 
-> [!PROBLEM] The prompt says E:\\ The system cannot find the drive specified.
+> [!PROBLEM] The prompt says "E:\\ The system cannot find the drive specified."
 > The machine has no drive with that letter. Type one of the letters in {{table:-2}}.
 
 > [!PROBLEM] The prompt says "D:\\ The device is not ready."
 > The drive has no disk in it. Put a disk or a medium in the drive ([](jsc:drives)).
 
-> [!PROBLEM] The prompt says no system disk or OS installed.
-> The computer has no system disk to start from. Put a disk in a disk slot, or install MC-DOS on one ([](jsc:dos_install)).
+> [!PROBLEM] The prompt says "no system disk or OS installed".
+> The computer has no system disk any more: it was taken out. Put it back in its slot, or install MC-DOS on another disk ([](jsc:dos_install)).
 
-> [!PROBLEM] The prompt says The system cannot find the path specified.
+> [!PROBLEM] The prompt says "The system cannot find the path specified."
 > The folder does not exist. List the folder with dir, then type the name again.
 
-> [!PROBLEM] The prompt says The directory is not empty.
+> [!PROBLEM] The prompt says "The directory is not empty."
 > Delete the files in the folder first, then remove the folder with rmdir.
 
 > [!SEE] jsc:working_with_files, jsc:paths_and_drives

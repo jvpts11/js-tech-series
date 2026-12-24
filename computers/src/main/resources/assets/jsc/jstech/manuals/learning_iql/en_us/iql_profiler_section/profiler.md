@@ -4,16 +4,23 @@ order: 407
 ---
 # The IQL Server Profiler
 
-The IQL Server Profiler records the network's work as it happens, one row for each event. When a craft or a query does something you did not expect, the Profiler shows you what the network did, row by row.
+The IQL Server Profiler records the network's work as it happens, one row for each event. When a craft or a query does something you did not expect, the Profiler shows you what the network did, row by row, and who asked for it.
 
-Open it from the studio's Tools menu, with the item IQL Server Profiler, or from the desktop. It opens in its own window, not as a tab of the studio.
+It is part of the IQL Server Management Studio, so there is nothing more to install ([](jsc:studio_overview)). Open it from the studio's Tools menu, with the item IQL Server Profiler. It opens in its own window, not as a tab of the studio, and you can leave it recording while you work elsewhere.
 
 Recording is done in a trace: one session that you start, pause, stop and save as a file. Each new trace is numbered.
 
 > [!DEFINE] Trace
 > One recording session in the Profiler. It starts, pauses and stops, and its rows can be saved as a file.
 
+1. Press Events and tick the groups you care about. All of them at once fill the window fast on a busy network.
+2. Press Start.
+3. Do what you want to watch: ask for the craft, or run the query.
+4. Press Stop, click a row, and read its details under the grid.
+
 ## What it records
+
+{{table}} shows the events, and the group each belongs to.
 
 Table: The events the Profiler records
 
@@ -27,15 +34,17 @@ Table: The events the Profiler records
 | `PlanChosen` | Plans | the engine chose how a craft is made |
 | `BusMoved` | Buses | an Import Bus or an Export Bus moved items |
 
-Each row has the columns EventClass, TextData, Requester, Computer, Items, Duration and StartTime.
+Each row has the columns EventClass, TextData, Requester, Computer, Items, Duration and StartTime. Duration is in ticks, and StartTime is the world's clock.
 
 ## Starting, pausing and stopping
+
+{{table}} shows what each button does.
 
 Table: The buttons of the Profiler
 
 | Button | What it does |
 | --- | --- |
-| New Trace | Stops the trace, empties the rows and numbers the new trace. [[Ctrl]]+[[N]] does the same. |
+| New Trace | Ends the trace, empties the rows and begins a new trace, with the next number. [[Ctrl]]+[[N]] does the same. |
 | Open | Reads a trace file back into the window. |
 | Save | Writes the rows to a file. |
 | Start | Begins the trace, or continues it, with the groups you chose. |
@@ -45,21 +54,21 @@ Table: The buttons of the Profiler
 | Find | Searches the rows as text. |
 | Events | Chooses the groups to record: Statements, Operations, Locks, Plans and Buses. |
 
-Changing the groups while a trace runs restarts it with the new groups. A group that is not chosen records nothing.
+Changing the groups while a trace runs restarts it with the new groups, and the rows stay. A group that is not chosen records nothing.
 
-The status line reads "Trace is running.", "Trace is paused." or "Trace is stopped." A new trace with no rows says "No events yet. Start the trace to record what the network does."
+The status line reads "Trace is running.", "Trace is paused." or "Trace is stopped." With no rows, the window says "No events yet. Start the trace to record what the network does."
 
 ## Reading the rows
 
-Under the grid, the detail lines of the row you choose appear. An event shows who asked for it, as "asked by: <requester> on <computer>", and how long it took, as "took <n> ticks (<n> s)". Twenty ticks make one second. When nobody asked, the requester reads "network".
+Under the grid, the detail lines of the row you choose appear. An event shows who asked for it, as "asked by: <requester> on <computer>", and how long it took, as "took <n> ticks (<n> s)". Twenty ticks make one second. When no player asked, as for a job or a bus, the requester is the engine itself, such as Midsoft IQL Server.
 
 The Profiler keeps at most 2,000 rows. When the trace is full, the oldest rows are dropped. The bottom bar shows "Ln <n>, Col 1" for the selected row, where Ln is the row number, and "Rows: <n>" for the count of rows.
 
 ## Finding and replaying
 
-Find searches the rows as text. Find Next moves to the next match, and Escape closes the find strip. When nothing else matches, it says "Nothing more holds <text>."
+Find searches the rows as text. Find Next, or [[Enter]], moves to the next match, and Escape closes the find strip. When nothing else matches, it says "Nothing more holds <text>."
 
-Replay Statement, in the Replay menu, runs a recorded statement again. It is on only when you have selected a StatementStarting or a StatementCompleted row. It opens the studio and runs the statement in a new query.
+Replay Statement, in the Replay menu, runs a recorded statement again. It is on only when you have selected a StatementStarting or a StatementCompleted row. It opens the studio and runs the statement in a new query. It runs for real: a SELECT brings its items again.
 
 ## Saving and opening
 
@@ -70,7 +79,7 @@ The detail lines of a row are joined with " | ", and a line break inside a row b
 ## If something goes wrong
 
 > [!PROBLEM] The window says "No events yet. Start the trace to record what the network does."
-> Press Start. The Profiler records only what happens after the trace starts.
+> Press Start. The Profiler records only what happens after the trace starts, and only in the groups you chose.
 
 > [!PROBLEM] The trace has stopped by itself.
 > A trace ends when the player who started it leaves the game, and when the server stops. Use New Trace to start a new one.

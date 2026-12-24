@@ -15,9 +15,11 @@ The monitor is the screen of a computer. Everything you do with its programs, yo
 > [!DEFINE] Peripheral Cable
 > The cable that joins a computer to its devices. It carries no network: the network has its own data cables.
 
+For a picture you need three things: a computer that is switched on ([](jsc:turning_on)), a video output on it, from a graphics card or from a processor with built-in graphics ([](jsc:graphics_cards)), and the monitor joined to it.
+
 When you place a monitor, its glass turns to face you, and the port for its cable sits in the middle of its back. Lay the peripheral cable against that back, or stand the monitor against any face of the computer. A monitor takes no energy cable of its own. Once it finds its computer, the line over your hotbar names that computer, where it stands, and how many blocks of cable lie between them, or says that the monitor stands against it.
 
-Thirteen monitors come in six eras. The Vintage has four: the Mono I with paper-white, the Mono II with green, the Amber, and the CGA with sixteen colours. The Legacy is the first full colour tube. The Transition, Standard, Advanced and Exa monitors are flat colour panels, and the Standard, the Advanced and the Exa also come as touch monitors. The Exa has one more, the Holographic Monitor, which projects its picture over its plinth.
+Thirteen monitors come in six eras. The Vintage has four: the Mono I with paper-white, the Mono II with green, the Amber, and the CGA with sixteen colours. The Legacy is the first full colour tube. The Transition, Standard, Advanced and Exa monitors are flat colour panels, and the Standard, the Advanced and the Exa also come as touch monitors. The Exa has one more, the Holographic Monitor, which projects its picture over its plinth. Beside these thirteen, Quince makes a display of its own for each era from the Legacy to the Advanced, which works as a monitor of its era ([](jsc:quince_computers)).
 
 Table: The monitors
 
@@ -40,18 +42,18 @@ Table: The monitors
 > [!DEFINE] Flat panel
 > A monitor that can join others into one big screen: the Transition, Standard, Advanced and Exa monitors.
 
-A flat panel joins its neighbours into one big screen. Put monitors of the same kind side by side, touching, in one wall and facing the same way, and they become one screen. A gap, or a step in the wall, leaves them as separate monitors. The game's tooltip reads "Joins the same monitors beside it into one screen, up to 8 wide and 6 tall", so one screen holds 48 monitors at most. Vintage and Legacy monitors do not join.
+A flat panel joins its neighbours into one big screen. Put monitors of the same kind side by side, touching, in one wall and facing the same way, and they become one screen. Together they must fill a whole rectangle: a gap, a step in the wall or a missing corner leaves them as separate monitors. The game's tooltip reads "Joins the same monitors beside it into one screen, up to 8 wide and 6 tall", so one screen holds 48 monitors at most. Vintage and Legacy monitors do not join.
 
 ```scene
 {"balloons": [{"detail": "Monitors of one kind, touching and facing the same way, make one screen.", "number": 1, "part": {"x": 15, "y": 0, "z": 14}, "text": "A flat Monitor"}, {"detail": "Click it to switch the whole screen on or off.", "number": 2, "part": {"box": [13, 1, 15, 15, 3, 16], "x": 16, "y": 0, "z": 14}, "text": "Power button"}], "blocks": [{"state": "jsc:monitor[facing=north,button=false,lit=true]", "x": 14, "y": 0, "z": 14}, {"state": "jsc:monitor[facing=north,button=false,lit=true]", "x": 15, "y": 0, "z": 14}, {"state": "jsc:monitor[facing=north,button=true,lit=true]", "x": 16, "y": 0, "z": 14}], "caption": "Three flat Monitors side by side in one wall, switched on. Only the corner monitor shows its power button. Drag the scene to see the back.", "height": 110}
 ```
 
-Each monitor takes one video output of its computer. A video output is a connector on a graphics card, or on a board, and you can use it for one monitor only ([](jsc:graphics_cards)).
+Each monitor takes one video output of its computer. A video output is a connector on a graphics card, or on a board, and you can use it for one monitor only ([](jsc:graphics_cards)). A big screen counts as one monitor: it takes one output, and one cable to any of its monitors is enough for all of them.
 
 > [!DEFINE] Video output
 > A connector on a graphics card, or on a board, that drives one monitor.
 
-A lit monitor also takes video memory, one block for each monitor of its screen. The bigger the era, the more memory a block takes:
+A lit monitor also takes video memory, one share for each block of its screen, so a big screen three monitors wide takes three. The newer the monitor's era, the more memory a block takes:
 
 ```table
 {"caption": "Video memory per block", "heads": ["Monitor", "Memory per block"], "rows": [[{"words": "Vintage, monochrome"}, {"amount": 64, "unit": "KB"}], [{"words": "Vintage, sixteen colours"}, {"amount": 256, "unit": "KB"}], [{"words": "Legacy"}, {"amount": 4, "unit": "MB"}], [{"words": "Transition"}, {"amount": 16, "unit": "MB"}], [{"words": "Standard"}, {"amount": 64, "unit": "MB"}], [{"words": "Advanced"}, {"amount": 256, "unit": "MB"}], [{"words": "Exa"}, {"amount": 1, "unit": "GB"}]]}
@@ -67,7 +69,9 @@ From the Legacy on, a monitor that is switched on with no picture sleeps, and it
 
 The monitor shows what its computer is doing at each stage: the self-test when the computer powers up, the Boot Menu, the Setup, the installer and the progress of an install. On a rack with a [KVM Switch](jsc:kvm_switch), it also shows the picker of the channels.
 
-One player at a time sits at a monitor. If someone else is at it, you are told that another player is using the monitor.
+One player at a time sits at a monitor. If someone else is at it, the line over your hotbar tells you who is using it.
+
+A monitor also plays the sound of its computer. With speakers joined too, both play, until you choose one of them in the sound settings of the computer's system ([](jsc:speakers)).
 
 Everyone near enough sees what the glass shows, windows included: Settings, the Task Manager, the Network Manager, BorderLink and the Network window show on the face what the computer last told them, and ask it again every few seconds while a player is in sight. The Network window's face shows only the 64 items the network holds most of, and its status line. Its whole list is for the player at the monitor.
 
@@ -96,7 +100,7 @@ A projection is heavy work for its computer. It holds a picture for every way it
 
 ## How to make it
 
-The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+The bench of each era assembles its own monitors ([](jsc:electronics_workbench)). Here is one monitor of each era, oldest first. The others of an era, the touch monitors and the Holographic Monitor among them, are made at the same bench, each by a recipe of its own.
 
 ```recipes
 type: jsc:vintage_electronics
@@ -116,6 +120,16 @@ making: jsc:transition_monitor
 ```recipes
 type: jsc:standard_electronics
 making: jsc:monitor
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:color_monitor
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_monitor
 ```
 
 ## If something goes wrong

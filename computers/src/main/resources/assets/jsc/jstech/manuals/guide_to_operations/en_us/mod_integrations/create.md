@@ -5,7 +5,9 @@ covers_family: jsc:create
 ---
 # Create
 
-Create is a mod of machines that turn, and of contraptions: blocks that a bearing, a piston, a pulley or a train carries off and sets down again. Create is optional.
+Create is a mod of machines that turn, and of contraptions: blocks that a bearing, a piston, a pulley or a train carries off and sets down again. Create is optional. With it, J's Computers does three things more: its computers ride contraptions while they run, five new blocks join your network to Create's shafts, trains and logistics, and your queries read and drive Create's machines.
+
+It works with the versions of Create it is tested with, from version 6.0.10 up to, but not including, version 6.1. With another, the log says so and this work stays off ([](jscore:create_and_sable)).
 
 ## Computers on contraptions
 
@@ -15,7 +17,7 @@ A computer that copies files or installs a system is not carried until it is don
 
 The big machines ride whole: the Mainframe, the Server Rack, the Mining Computer and the WAN Gateway. A contraption that takes one of their blocks takes them all, and they come down working.
 
-The blocks of J's Core, J's Industrial and J's Space ride contraptions too: a machine goes on with its work, and a network aboard works through its own cables and power. The page on Create and Sable gives the versions this works with ([](jscore:create_and_sable)).
+The blocks of J's Core, J's Industrial and J's Space ride contraptions too: a machine goes on with its work, and a network aboard works through its own cables and power.
 
 ## Computers on ships
 
@@ -23,7 +25,7 @@ Create Aeronautics builds ships that fly with their blocks. A computer aboard ke
 
 ## The blocks for Create
 
-With Create installed, five blocks join the creative tab, from the Vintage era on. Each is a device a program finds by the name you type into its screen. You make each at the Vintage Electronics Workbench ([](jsc:electronics_workbench)), from the part of Create it works with, an etched board and a controller chip; the recipe viewer shows what each takes.
+Create brings five blocks to J's Computers, from the Vintage era on. You make each at the Vintage Electronics Workbench ([](jsc:electronics_workbench)), from the part of Create it works with, an etched board and a controller chip; the recipe viewer shows what each takes. Each is a device a program finds by the name you type into its screen.
 
 {{table}} shows the blocks for Create.
 
@@ -37,13 +39,28 @@ Table: The blocks for Create
 | Portable Computational Interface | Two of them face to face on contraptions, up to two blocks apart, dock and join the cables at their backs. |
 | Logistics Uplink | With a Create Packager and a Stock Link against its item face, the network's storage becomes stock of Create's logistics network. |
 
+## Turning a shaft from a computer
+
+1. Place a Rotational Interface so that the shaft out of its face meets the shaft or the cogwheel you want to turn.
+2. Run a Peripheral Cable from it to a computer ([](jsc:peripheral_cables)), and switch the computer on.
+3. Right-click the interface to open its screen, and type a name for it.
+4. Set the rocker to DRIVE, turn the knob to the speed you want, and set the capacity with the thumbwheels. The shaft turns at once.
+
+The interface gives the capacity you set for nothing, so one of them can run a whole workshop. From then on a query or a program can set it by its name.
+
 The Rotational Interface's screen is a steel panel. The rocker chooses DRIVE or READ. A click on the knob turns the speed a notch of 8 RPM, and Shift or the mouse wheel turns it a single RPM. A click on a thumbwheel's upper half turns it up, on its lower half down.
 
-The Station Monitor's HOLD lever holds the train at the platform, and SEND sends it on. Edit opens the train's schedule in Create's editor; your hand must be empty.
+## Holding a train
+
+Stand a Station Monitor against a Train Station, and join it to a computer with a Peripheral Cable. The Station Monitor's HOLD lever holds the train at the platform, and SEND sends it on. Edit opens the train's schedule in Create's editor; your hand must be empty.
+
+## Joining a train or a ship by cable
 
 Two Portable Computational Interfaces docked join two data cables in a federation, or let a Peripheral Cable reach across. A connector only meets a connector that carries the same kind of cable.
 
 Long-distance cables from the ports of two WAN Gateway Computers, one at each interface's back, become one line while the two stay docked. The gateways link as they would over one cable, and each port's BorderLink settings decide what the other network may do. A train that carries a gateway federates its network with the station's this way while it stands at the platform, and the two part as it leaves.
+
+## Create's logistics network
 
 The Logistics Uplink's window has four tabs. CONFIGURE sets what Create sees of the network, how many of each item it keeps and never sends away, whether it takes Create's orders, and whether a craft of the network orders from Create what it lacks. CREATE STOCK shows what Create holds and orders it. ACTIVITY lists each package as an Operation.
 

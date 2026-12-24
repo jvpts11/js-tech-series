@@ -3,45 +3,52 @@ section: arch_finish
 order: 316
 icon: jsc:cd_rom
 ---
-# Verificando e reiniciando
+# Conferir e reiniciar
 
-Antes de reiniciar, o instalador verifica se o sistema novo consegue iniciar. Se uma peça estiver faltando, a máquina lista o que falta e se recusa a reiniciar até você adicionar a peça.
+Antes de reiniciar, a máquina confere se o sistema novo tem tudo para iniciar. Se faltar alguma parte, ela diz qual é, e recusa o reboot até você resolver.
 
-Quando a verificação passa, o instalador copia o sistema novo para o disco que contém /mnt. Depois a máquina reinicia nele. A cópia também leva a tabela do sistema de arquivos que você escreveu, o nome que você escolheu e os programas que você pediu com pacman -S.
+Quando está tudo certo, o sistema novo é copiado para o disco que está em /mnt, e a máquina reinicia já nele. Vão junto a tabela de sistemas de arquivos que você escreveu, a lista de boot, o nome que você escolheu e os programas que você pediu com pacman -S.
 
-1. Digite exit e aperte [[Enter]]. O prompt mostra de novo a mídia ao vivo.
-2. Digite reboot e aperte [[Enter]].
+1. Digite exit e aperte [[Enter]]. O prompt volta a ser o da mídia ao vivo.
+2. Digite umount -R /mnt e aperte [[Enter]]. Ele não responde nada.
+3. Digite reboot e aperte [[Enter]].
 
-A {{table}} mostra o que a verificação procura.
+Deu certo se aparecer "Instalação concluída. Reiniciando no novo sistema ...". O computador faz o autoteste, o GRUB mostra Arch Linux, e o sistema abre em um prompt com o nome que você deu à máquina. Daqui para a frente ele inicia pelo próprio disco, então já pode tirar o CD.
 
-Table: O que a verificação procura
+A {{table}} mostra o que a máquina confere.
 
-| Parte faltando | A mensagem que ela exibe |
+Table: O que a máquina confere
+
+| O que falta | A mensagem que aparece |
 | --- | --- |
-| O sistema base | `no base system installed (pacstrap)` |
-| A tabela do sistema de arquivos | `no filesystem table (genfstab -U /mnt >> /mnt/etc/fstab)` |
-| O gerenciador de inicialização | `no bootloader (grub-install)` |
-| A lista de inicialização | `nothing for the bootloader to start (grub-mkconfig -o /boot/grub/grub.cfg)` |
+| O sistema base | `nenhum sistema base instalado (pacstrap)` |
+| A tabela de sistemas de arquivos | `nenhuma tabela de sistemas de arquivos (genfstab -U /mnt >> /mnt/etc/fstab)` |
+| O bootloader | `nenhum bootloader (grub-install)` |
+| A lista de boot | `nada para o bootloader iniciar (grub-mkconfig -o /boot/grub/grub.cfg)` |
 
-As imagens de inicialização não estão nesta lista. Se a configuração do servidor Every step of Arch estiver ligada, a lista também verifica o relógio de hardware e o nome da máquina ([](jsc:arch_clock_and_name)).
+As imagens de boot não entram nessa lista. Já se o servidor estiver com a configuração Todos os passos do Arch ligada, entram também o relógio de hardware e o nome da máquina ([](jsc:arch_clock_and_name)).
 
-Se uma peça estiver faltando, a reinicialização para e lista o que falta:
+Quando falta alguma parte, o reboot para e mostra a lista:
 
 ```session
 {"lines": [{"prompt": "root@archiso ~ # ", "text": "reboot", "typed": true}, {"text": "The new system will not boot:"}, {"text": "  - no bootloader (grub-install)"}, {"text": "  - nothing for the bootloader to start (grub-mkconfig -o /boot/grub/grub.cfg)"}], "look": "jsc:guide/terminal/zsh", "title": "Arch Linux"}
 ```
 
-Depois de uma recusa, faça cada passo listado, neste capítulo, e depois reinicie de novo. O firmware inicia primeiro o disco instalado, e a lista de inicialização mostra a entrada Arch Linux.
+Nesse caso, faça cada passo da lista, que está neste capítulo, e tente o reboot de novo.
+
+## E agora?
+
+O seu Arch Linux inicia em um prompt, sem janelas. A partir daqui você pode instalar uma área de trabalho ([](jsc:install_a_desktop)) e outros programas com o pacman ([](jsc:arch_pacman_in_system)), desde que o computador esteja em uma rede com um Mirror. Para aprender a usar o prompt em si, leia o capítulo [O shell](jsc:shell).
 
 ## Se algo der errado
 
-> [!PROBLEM] A tela mostra "reboot: você está dentro do sistema novo. saia primeiro."
-> Você ainda está dentro do sistema novo. Digite exit e depois reboot.
+> [!PROBLEM] Aparece "reboot: você está dentro do sistema novo. saia primeiro."
+> Você ainda está dentro do sistema novo. Digite exit, e depois reboot.
 
-> [!PROBLEM] A tela mostra "O sistema novo não vai inicializar:" e lista as peças que faltam.
-> Faça cada passo listado e depois reinicie de novo.
+> [!PROBLEM] Aparece "O sistema novo não vai inicializar:" e a lista do que falta.
+> Faça cada passo da lista, e tente o reboot de novo.
 
-> [!PROBLEM] A tela mostra "A instalação não pôde ser gravada no disco (sem espaço ou sem disco)."
-> O disco que contém /mnt não tem espaço para o sistema, ou não está lá. Verifique o disco e depois instale de novo.
+> [!PROBLEM] Aparece "A instalação não pôde ser gravada no disco (sem espaço ou sem disco)."
+> O disco que está em /mnt tem menos de 2.048 MB livres, ou não está mais no computador. Coloque o disco de volta, ou tire itens dele, e digite reboot de novo.
 
 > [!SEE] jsc:when_reboot_refuses

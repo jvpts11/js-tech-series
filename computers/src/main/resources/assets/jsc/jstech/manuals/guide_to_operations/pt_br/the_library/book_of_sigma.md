@@ -6,15 +6,15 @@ covers: [jsc:book_of_sigma]
 ---
 # O Livro do Sigma
 
-O Livro do Sigma é o livro clássico da linguagem: uma definição, depois um programa que a mostra, e os programas são o destaque. Ele ensina Sigma e Sigma#, as duas linguagens em que os computadores são programados, com a sua biblioteca e as suas ferramentas.
+O Livro do Sigma é um livro de programação à moda antiga: primeiro a definição, depois um programa que mostra ela funcionando, e quem manda aqui são os programas. Ele ensina o Sigma e o Sigma#, as duas linguagens em que você programa os computadores, com a biblioteca e as ferramentas delas.
 
-Seus capítulos são Primeiros passos, A linguagem, A biblioteca (cada classe e cada membro), Programas em execução, Erros, Compartilhamento e Exemplos.
+Os capítulos dele são Primeiros passos, A linguagem, A biblioteca (todas as classes e todos os membros), Execução de programas, Erros, Compartilhamento e Exemplos.
 
-Nenhuma ajuda de sistema abre este livro primeiro. Você chega a ele por [A biblioteca](jsc:library), ou o pega na aba criativa.
+A ajuda de nenhum sistema abre este livro primeiro: ele fica no meio dos outros ([](jsc:library)). Comece por [Duas linguagens](jsc:sigma_two_languages).
 
 ## Se algo der errado
 
 > [!PROBLEM] Você não tem este livro.
-> Pegue-o na aba criativa J's Computers, entre os programas, ao lado do Guia.
+> Imprima ele pela ajuda de um computador, numa Impressora de Grande Escala ([](jsc:large_scale_printer)), ou pegue na aba criativa J's Computers, no meio dos programas, ao lado do Guia.
 
 > [!SEE] jsc:sigma_two_languages, jsc:library

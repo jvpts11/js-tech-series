@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # A linguagem
 
-Tudo com que um programa é escrito, de comentários e tipos a classes, interfaces e lambdas.
+Tudo o que você usa para escrever um programa: dos comentários e tipos até classes, interfaces e lambdas, passando pelo estilo próprio do Sigma e pelas novidades da versão 3.

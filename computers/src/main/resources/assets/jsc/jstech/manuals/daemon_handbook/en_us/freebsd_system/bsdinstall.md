@@ -9,7 +9,7 @@ bsdinstall is FreeBSD's own installer. It asks its questions on pages, always in
 > [!DEFINE] bsdinstall
 > FreeBSD's own installer, which asks its questions on pages in one fixed order.
 
-You need a computer with a disk and an install medium: the FreeBSD CD (compact disc), put in a CD Drive. A Mirror on the network is optional. With one, the installer also offers desktops and fetches packages from it.
+You need a computer of the Legacy era or newer, with a disk that has 2,048 MB of room, and the FreeBSD CD in a CD Drive joined to the computer. Press [[F12]] as the computer starts, and pick the CD ([](jsc:boot_menu)). A Mirror on the network is optional. With one, the installer also offers desktops, and it lays down the ports tree.
 
 > [!DEFINE] Ports Collection
 > The ports tree, the folder of recipes that builds programs from source.
@@ -24,13 +24,14 @@ Table: The pages of bsdinstall
 | Set Hostname | Keep the name the field shows, or type another one. |
 | Distribution Select | Tick ports to install the Ports Collection. It is ticked by default. |
 | Partitioning | Choose the disk and how it is used. |
+| ZFS Configuration | Only after Auto (ZFS): choose how the pool uses the disks. |
 | Mirror Selection | Choose the Mirror to fetch from, or none to install from the CD only. |
 | Archive Extraction | Wait while the system is copied. |
 | System Configuration | Tick the services to start at boot. cron is ticked by default, and sshd is not. |
 | Desktop | Only when a Mirror answers: choose a desktop, or None. |
 | Complete | Remove the CD and reboot. |
 
-The Welcome page has the button Install, and every other page has OK. bsdinstall has no Back button: each page offers only Cancel and its own button, so to change an earlier answer, press Cancel and start the installer again.
+UP and DOWN move through the choices of a page, [[Space]] ticks a box, and [[Enter]] presses the page's button. The button is Install on the Welcome page, Select on ZFS Configuration, Reboot on the last one, and OK on the rest. bsdinstall has no Back button: to change an earlier answer, press Cancel and start the installer again. Nothing is written before the Archive Extraction page.
 
 ```drawing jsc:installer 97 The Distribution Select page, its sets ticked.
 {"system":"jsc:freebsd","page":"components","zoom":1.5,"zoom_x":50,"zoom_y":50}
@@ -38,11 +39,11 @@ The Welcome page has the button Install, and every other page has OK. bsdinstall
 
 ## Choosing the disk
 
-The Partitioning page lists one row per disk. The disks are named ada0, ada1 and so on, in the order of the drives. Each row offers a way to use that disk. Auto (UFS) puts the UNIX File System (UFS) on the whole disk.
+The Partitioning page lists the ways to install, each with the disk it would use, and every disk under them. The disks are named ada0, ada1 and so on, in the order of the drives. Auto (UFS) puts the UNIX File System (UFS) on the whole disk.
 
-{{table}} shows the choices for each disk.
+{{table}} shows the ways to install.
 
-Table: The choices for each disk
+Table: The ways to install
 
 | Choice | When you see it |
 | --- | --- |
@@ -56,7 +57,7 @@ Table: The choices for each disk
 
 ## Auto (ZFS) and the ZFS Configuration page
 
-Auto (ZFS) puts the system on a ZFS pool, named zroot, in place of UFS. It opens the ZFS Configuration page before anything is written. Its first lines are Install, which goes on with the install, and Pool Type/Disks, which picks how the pool uses the disks: stripe uses 1 disk, and mirror keeps the same files on 2 disks. A mirror needs a second disk in the computer. The page also shows the pool's name, its partition scheme and the size of its swap.
+Auto (ZFS) puts the system on a ZFS pool, named zroot, in place of UFS. ZFS takes snapshots of your files and can keep them twice ([](jsc:snapshots), [](jsc:zfs_mirrors)). It opens the ZFS Configuration page before anything is written. Its first lines are Install, which goes on with the install, and Pool Type/Disks, which picks how the pool uses the disks: stripe uses 1 disk, and mirror keeps the same files on 2 disks. [[T]] changes it too. A mirror needs a second disk in the computer, at least as large as the system. The page also shows the pool's name, its partition scheme and the size of its swap.
 
 > [!DEFINE] ZFS pool
 > The disks ZFS keeps the system on, as one place. A mirror pool keeps every file twice, on two disks.
@@ -67,7 +68,7 @@ Before the installer erases a disk, it asks "Erase ada0?" and names what it eras
 
 ## The services and the Mirror
 
-The Mirror Selection page asks where pkg and ports fetch from. The mirror:// row, with the name of the Mirror, appears only when one answers ([](jsc:mirror)). Otherwise you install from the CD.
+The Mirror Selection page asks where pkg and ports fetch from. The row "the network's Mirror" appears only when one answers ([](jsc:mirror)). Otherwise you install from the CD.
 
 When the copy is done, your answers become settings. Ticking cron turns cron on, and ticking sshd turns remote on. Both are the settings you can change later ([](jsc:rc_services)). With the ports box ticked and a Mirror in use, the whole ports tree is laid onto the disk now. Without a Mirror, the installer leaves an empty /usr/ports folder for portsnap to fill.
 
@@ -78,10 +79,10 @@ At the end, the computer restarts into the new system once you take the CD out.
 
 ## If something goes wrong
 
-> [!PROBLEM] The Desktop page has no desktop in its list.
-> No Mirror answered, or this computer's era is older than the desktop's minimum. Connect to a network with a Mirror, or use a newer computer.
+> [!PROBLEM] The Desktop page never came, or has no desktop in its list.
+> No Mirror answered, you chose none, or the Mirror holds no desktop for FreeBSD. You can add one later ([](jsc:install_a_desktop)).
 
-> [!PROBLEM] The Mirror Selection page has no mirror:// row.
+> [!PROBLEM] The Mirror Selection page offers only "none".
 > This network has no Mirror. Start a Mirror Server on one of its computers ([](jsc:mirror)).
 
 > [!PROBLEM] You want to change an answer, and there is no Back button.

@@ -2,66 +2,69 @@
 section: disk_tools
 order: 304
 ---
-# Vendo os discos (lsblk)
+# Como ver os discos (lsblk)
 
-Antes de mudar qualquer coisa num disco, olhe para ele. O comando lsblk lista todos os discos que o computador tem, e todas as partições desses discos, numa única tabela. Ele responde na hora e não muda nada.
+Antes de mexer em um disco, olhe o que você tem. O lsblk mostra em uma tabela só todos os discos do computador, e as partições que você já criou neles. Ele responde na hora e não muda nada, então pode usar à vontade.
 
-Você o usa em três momentos: primeiro para achar o seu disco, depois de dividi-lo, e depois de criar os sistemas de arquivos, para conferir se cada passo fez o que você queria. lsblk não precisa de nada depois do nome.
+Ele ajuda em três momentos: para achar o seu disco, depois de dividir ele e depois de montar, para conferir se cada passo fez o que você queria. É só digitar lsblk, sem nada depois.
 
 Table: As colunas do lsblk
 
-| Coluna | O que ela informa |
+| Coluna | O que ela diz |
 | --- | --- |
-| `NAME` | O nome do dispositivo, como sda para um disco ou sda2 para a sua segunda partição. |
-| `MAJ:MIN` | Dois números que o kernel usa para distinguir os dispositivos, que você pode ignorar. |
-| `RM` | Se o dispositivo pode ser removido; todas as linhas aqui mostram 0. |
-| `SIZE` | O tamanho do dispositivo: 512M são 512 megabytes, 1G é 1 gigabyte. |
-| `RO` | 1 quando o dispositivo é somente leitura: a mídia ao vivo é, e os seus discos não são. |
-| `TYPE` | disk para um disco inteiro, part para uma partição, e loop para a mídia ao vivo. |
-| `MOUNTPOINTS` | Onde o dispositivo está montado, ou none quando não está. |
+| `NAME` | O nome do dispositivo, como sda para um disco, ou sda2 para a segunda partição dele. |
+| `MAJ:MIN` | Dois números que o kernel usa para não confundir os dispositivos. Pode ignorar. |
+| `RM` | Se o dispositivo é removível. Aqui todas as linhas mostram 0. |
+| `SIZE` | O tamanho: 512M são 512 megabytes, e 1G é 1 gigabyte. |
+| `RO` | É 1 quando o dispositivo só pode ser lido. A mídia ao vivo é assim, e os seus discos não. |
+| `TYPE` | disk é um disco inteiro, part é uma partição, e loop é a mídia ao vivo. |
+| `MOUNTPOINTS` | Onde o dispositivo está montado. Fica vazio quando ele não está. |
 
-Os tamanhos são escritos com M para megabytes, G para gigabytes e T para terabytes. Uma casa decimal aparece só quando é preciso: 512M, 1G, 1,5G, 4T.
+Nos tamanhos, M é megabyte, G é gigabyte e T é terabyte. A casa decimal só aparece quando precisa, e com ponto, não com vírgula: 512M, 1G, 1.5G, 4T.
 
-## Lendo os nomes
+## Como ler os nomes
 
-Um disco recebe o nome do slot onde está, não de quantos discos você tem. O primeiro slot é sda, o segundo sdb, e assim por diante. Um slot vazio também ocupa a sua letra, então um disco sozinho no terceiro slot é sdc. Os slots do próprio computador vêm primeiro, depois a baia na frente da caixa ([](jsc:case_front)).
+O nome de um disco vem do slot em que ele está, e não de quantos discos você tem. O primeiro slot é o sda, o segundo é o sdb, e assim vai. Um slot vazio também gasta a letra dele, então um disco sozinho no terceiro slot é o sdc. Primeiro contam os slots do próprio computador, e depois a baia da frente do gabinete ([](jsc:case_front)).
 
-Leia o nome no lsblk e use exatamente esse nome em todos os comandos seguintes. Seu disco pode não ser sda.
+Veja o nome no lsblk e use exatamente ele em todos os comandos seguintes, porque o seu disco pode não ser o sda. Se você tem mais de um, dá para saber qual é qual pelo tamanho.
 
 ## Um disco com partições
 
-Uma partição é uma parte de um disco que tem seu próprio sistema de arquivos. O lsblk lista cada partição abaixo do seu disco. Uma barra vertical e um traço marcam todas as partições, exceto a última, e a última tem um acento grave e um traço. Um disco que ninguém dividiu não mostra nenhuma linha de partição.
+Uma partição é um pedaço do disco com o seu próprio sistema de arquivos. O lsblk mostra as partições embaixo do disco delas: todas começam com uma barra em pé e um traço, menos a última, que começa com um acento grave e um traço. Um disco que você ainda não dividiu não tem nenhuma linha dessas. O mesmo vale para um disco que já tem outro sistema: ele continua lá, inteiro, só que a mídia lista apenas as partições que você cria por ela.
 
 ```session
-{"lines": [{"prompt": "root@archiso ~ # ", "text": "lsblk", "typed": true}, {"text": "NAME      MAJ:MIN RM   SIZE RO TYPE MOUNTPOINTS"}, {"text": "loop0     7:0      0  1126M  1 loop /run/archiso/airootfs"}, {"text": "sda       8:0      0     1G  0 disk"}, {"text": "|-sda1    8:1      0   512M  0 part /mnt/boot"}, {"text": "`-sda2    8:2      0   512M  0 part /mnt"}], "look": "jsc:guide/terminal/bash", "title": "Arch"}
+{"lines": [{"prompt": "root@archiso ~ # ", "text": "lsblk", "typed": true}, {"text": "NAME      MAJ:MIN RM   SIZE RO TYPE MOUNTPOINTS"}, {"text": "loop0     7:0      0  1.1G  1 loop /run/archiso/airootfs"}, {"text": "sda       8:0      0     1G  0 disk"}, {"text": "|-sda1    8:1      0   512M  0 part /mnt/boot"}, {"text": "`-sda2    8:2      0   512M  0 part /mnt"}], "look": "jsc:guide/terminal/bash", "title": "Arch"}
 ```
 
-Aqui o seu disco é sda, com 1G de tamanho, e ele está dividido em duas partições. Você as criou com fdisk na próxima entrada. A coluna MOUNTPOINTS mostra onde o novo sistema está anexado: sda2 é o sistema de arquivos raiz, montado em /mnt, e sda1 está montado em /mnt/boot. A linha loop0 é a mídia ao vivo com que você está trabalhando, somente leitura, e não é um disco onde se instala.
+Neste exemplo o disco é o sda, de 1G, dividido em duas partições. Quem cria elas é o fdisk, que está na próxima página. A coluna MOUNTPOINTS mostra onde o sistema novo está preso: o sda2 é o sistema de arquivos raiz, montado em /mnt, e o sda1 está montado em /mnt/boot. Já a linha loop0 é a mídia ao vivo de onde você está trabalhando. Ela só pode ser lida, e não é um disco para instalar nada. Repare que este disco é pequeno para caber na página, e o seu precisa de mais espaço ([](jsc:what_you_need)).
 
 > [!DEFINE] Dispositivo
-> Um disco ou uma partição que o sistema consegue ler e gravar, com o nome que lsblk mostra.
+> Um disco ou uma partição que o sistema consegue ler e gravar, com o nome que o lsblk mostra.
 
 > [!DEFINE] Tabela de partições
-> A lista guardada no início de um disco que indica onde cada partição começa e termina.
+> A lista que fica no começo do disco e diz onde cada partição começa e termina.
 
 > [!DEFINE] Sistema de arquivos
-> A forma como uma partição guarda seus arquivos: uma tabela de nomes, pastas e dados. Cada partição tem uma, e uma ferramenta chamada mkfs cria uma vazia.
+> O jeito de uma partição guardar arquivos: uma tabela com os nomes, as pastas e os dados. Cada partição tem o seu, e a ferramenta mkfs cria um vazio.
 
 > [!DEFINE] Montar
-> Anexar um sistema de arquivos a uma pasta, para que os seus arquivos apareçam dentro dessa pasta.
+> Prender um sistema de arquivos a uma pasta, para que os arquivos dele apareçam dentro dela.
 
 > [!DEFINE] Ponto de montagem
-> A pasta à qual um sistema de arquivos está anexado.
+> A pasta onde um sistema de arquivos está montado.
 
 > [!DEFINE] Sistema de arquivos raiz
-> O sistema de arquivos onde todo o novo sistema vive. O sistema o vê como a sua pasta de topo, /.
+> O sistema de arquivos onde fica o sistema novo inteiro. Para ele, é a pasta mais alta de todas, a /.
 
 ## Se algo der errado
 
-> [!PROBLEM] Seu disco não está na tabela do lsblk.
-> Somente um disco num dos slots de disco do computador, ou na sua baia de troca a quente, é um dispositivo. Coloque o disco ali e execute lsblk de novo.
+> [!PROBLEM] O seu disco não aparece no lsblk.
+> Só conta um disco que esteja em um slot de disco do computador, ou na baia hot-swap dele. Coloque o disco lá e digite lsblk de novo.
 
 > [!PROBLEM] O disco tem um nome diferente do que você esperava.
-> A letra segue o slot onde o disco está. Use o nome que lsblk mostra para ele em todos os comandos seguintes.
+> A letra vem do slot em que o disco está. Use o nome que o lsblk mostra em todos os comandos seguintes.
+
+> [!PROBLEM] As partições que você criou não aparecem.
+> Você saiu do fdisk sem gravar. Abra ele de novo, crie as partições e saia com w ([](jsc:partitioning_with_fdisk)).
 
 > [!SEE] jsc:disks, jsc:case_front, jsc:server_racks

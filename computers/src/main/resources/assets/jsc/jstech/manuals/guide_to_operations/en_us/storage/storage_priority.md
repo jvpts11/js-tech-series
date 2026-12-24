@@ -5,7 +5,7 @@ icon: jsc:disk_vaultis_trench_20m
 ---
 # Storage priority
 
-When the network stores items, it must choose a storage for them, and the storage priority decides the order. The storage with the highest priority fills first. This is not the priority of an Operation ([](jsc:states_and_queues)), which orders the jobs themselves.
+When the network stores items, it must choose a storage for them, and the storage priority decides the order. The storage with the highest priority fills first. You need it only when an External Storage Bus is on your network ([](jsc:external_storage_bus)): with it you say whether that chest fills before your disks or after them. This is not the priority of an Operation ([](jsc:states_and_queues)), which orders the jobs themselves.
 
 > [!DEFINE] Storage priority
 > The number that orders the storages when items go in. The highest fills first, and the network's own storage counts as priority 0.
@@ -38,9 +38,9 @@ These are the default values, and the mod's configuration can change them.
 
 ## Priority on buses
 
-Only an External Storage Bus has a storage priority, and only from the Standard era on. Servers, racks and computers always count as 0. You set a bus's priority from -99 to 99. The same number also decides which bus claims an item first ([](jsc:bus_keep_max_and_priority)).
+Only an External Storage Bus has a storage priority, and only from the Standard era on. Your servers always count as 0, and the storage network of another mod, joined to yours, counts as -1 ([](jsc:ae2_and_refined_storage)). You set a bus's priority from -99 to 99, on the PRIORITY row of its window ([](jsc:bus_window)). The same number also decides which bus claims an item first ([](jsc:bus_keep_max_and_priority)).
 
-A bus with a negative priority fills after the network's own storage, and a bus with a positive one fills before it.
+A bus with a negative priority fills after the network's own storage, and a bus with a positive one fills before it. At 0 it fills after the disks too, since every disk is faster than a bus.
 
 ## Faster reads and writes
 

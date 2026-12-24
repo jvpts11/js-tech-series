@@ -7,6 +7,6 @@ priority: 50
 ---
 # Doomscrolling para Iniciantes
 
-Este manual é para quem leva um telefone, um tablet ou um PDA, ou usa um par de óculos AR, e quer saber o que ele faz além de devorar a noite: escolher um, ajeitar-se com ele, a câmera, os apps, fazer um app seu, e a rede sobre o mundo.
+Este manual é para quem anda com um celular, um tablet ou um PDA, ou usa óculos AR, e quer saber o que mais eles fazem além de engolir a sua noite inteira. Aqui você escolhe um, arruma ele do seu jeito, aprende a usar a câmera e os apps, faz um app seu e, no fim, coloca a rede por cima do mundo.
 
-A lupa na borda de cima encontra qualquer coisa pelo nome, e as abas na borda da página direita abrem cada uma um capítulo.
+A lupa na borda de cima acha qualquer coisa pelo nome, e cada aba na borda da página da direita abre um capítulo.

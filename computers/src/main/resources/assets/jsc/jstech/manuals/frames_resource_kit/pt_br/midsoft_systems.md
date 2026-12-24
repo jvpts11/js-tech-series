@@ -3,6 +3,6 @@ kind: chapter
 order: 0
 own_books_only: true
 ---
-# Os sistemas Midsoft
+# Os sistemas da Midsoft
 
-Qual Frames vai em qual máquina, como cada um é instalado, e o que acontece quando dois compartilham um disco.
+Qual sistema vai em cada máquina, como instalar cada um, quanta memória ele ocupa, e o que acontece quando dois dividem o mesmo disco.

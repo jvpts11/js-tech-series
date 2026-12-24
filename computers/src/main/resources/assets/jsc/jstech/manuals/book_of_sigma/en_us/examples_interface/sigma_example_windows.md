@@ -4,9 +4,9 @@ order: 513
 ---
 # Windows
 
-A window is a box on the desktop, with a title. This example builds a window, puts a row and a column of widgets in it, and shows it. A widget is a piece of a window, such as a label, a button or a box to type in. You make a window with a title, a width and a height.
+A window is a box on the desktop, with a title. This example opens one, puts a row and a column of widgets in it, and answers what you do there. A widget is a piece of a window, such as a label, a button or a box to type in. You make a window with a title, a width and a height.
 
-The machine's own system draws the widgets, so the same program looks like the system it runs under. The example closes its window near the end of Main, and then shows a message box.
+The machine's own system draws the widgets, so the same program looks like the system it runs under. The program is a script, so it stays up and answers your clicks. A program with a Main would end at once, and its window with it ([](jsc:windows_and_layout)).
 
 ## The program
 
@@ -15,87 +15,110 @@ using System.*;
 using System.IO.*;
 using System.UI.*;
 namespace Corpus;
-class UiCorpus {
-    static void Main() {
-        Window window = new Window("Corpus", 240, 150);
-        window.Title = "Corpus";
+class UiCorpus : IScript {
+    Window window;
+    Label said;
+    TextBox box;
+    CheckBox check;
+    ProgressBar bar;
+    ListBox lines;
+    Canvas canvas;
+
+    public void OnInit() {
+        window = new Window("Corpus", 300, 260);
+        said = new Label("name");
+        Button more = new Button("Add");
+        more.OnClick += Added;
+        Button none = new Button("Clear");
+        none.Width = 40;
+        none.OnClick += Cleared;
         Row row = new Row();
-        Column column = new Column();
         row.Spacing = 2;
+        row.Add(said, 1);
+        row.Add(more);
+        row.Add(none);
+
+        box = new TextBox("iron");
+        box.OnChange += Typed;
+        box.OnSubmit += Added;
+
+        check = new CheckBox("say it", true);
+        check.OnToggle += Ticked;
+
+        bar = new ProgressBar(0, 10);
+
+        lines = new ListBox();
+        lines.Add("one");
+        lines.Add("two", "second");
+        lines.Selected = 1;
+        lines.OnSelect += Picked;
+        bar.Value = lines.Count;
+
+        canvas = new Canvas(100, 50);
+        canvas.Clear(0);
+        canvas.FillRect(0, 0, 10, 10, 1);
+        canvas.DrawLine(0, 0, 10, 10, 2);
+        canvas.DrawText("hi", 20, 10, 15);
+        canvas.SetPixel(50, 25, 4);
+        canvas.OnClick += Drawn;
+
+        Column column = new Column();
         column.Spacing = 2;
-
-        Label label = new Label();
-        Label named = new Label("name");
-        named.Text = "name";
-        named.Visible = true;
-        named.Enabled = true;
-        named.Width = 40;
-        named.Height = 10;
-
-        Button button = new Button();
-        Button pressed = new Button("press");
-        pressed.Text = "press";
-        pressed.OnClick += Clicked;
-
-        TextBox box = new TextBox();
-        TextBox typed = new TextBox("x");
-        typed.Text = "y";
-        typed.OnChange += Clicked;
-        typed.OnSubmit += Clicked;
-
-        CheckBox check = new CheckBox();
-        CheckBox labelled = new CheckBox("on");
-        CheckBox ticked = new CheckBox("on", true);
-        ticked.Text = "on";
-        ticked.Checked = false;
-        ticked.OnToggle += Clicked;
-
-        ProgressBar bar = new ProgressBar();
-        ProgressBar ranged = new ProgressBar(0, 10);
-        ranged.Value = 5;
-        ranged.Least = 0;
-        ranged.Most = 10;
-
-        ListBox listBox = new ListBox();
-        listBox.Add("one");
-        listBox.Add("two", "second");
-        listBox.Selected = 0;
-        listBox.OnSelect += Clicked;
-
-        Canvas canvas = new Canvas();
-        Canvas sized = new Canvas(100, 50);
-        sized.Clear(0);
-        sized.FillRect(0, 0, 10, 10, 1);
-        sized.DrawLine(0, 0, 10, 10, 2);
-        sized.DrawText("hi", 1, 1, 3);
-        sized.SetPixel(2, 2, 4);
-        sized.OnClick += Clicked;
-
-        row.Add(label);
-        row.Add(named, 1);
         column.Add(row);
-        column.Add(sized, 1);
         column.Add(box);
         column.Add(check);
-        column.Add(labelled);
         column.Add(bar);
+        column.Add(lines, 1);
         column.Add(canvas);
         window.Content = column;
-        window.Add(button, 0, 0, 20, 10);
-        window.OnClose += Clicked;
+        window.OnClose += Closed;
         window.Show();
-        Console.PrintLine("" + window.Open + listBox.Count + sized.ClickX + sized.ClickY);
-        row.Clear();
-        column.Clear();
-        listBox.Clear();
-        window.Close();
-        MessageBox.Show("title", "text");
+        MessageBox.Show("Corpus", "The window is open.");
     }
 
-    static void Clicked() {
+    public void OnTick() {
+    }
+
+    public void OnDestroy() {
+        window.Close();
+    }
+
+    void Typed() {
+        said.Text = box.Text;
+    }
+
+    void Added() {
+        lines.Add(box.Text);
+        bar.Value = lines.Count;
+        if (check.Checked) {
+            Console.PrintLine("added " + box.Text);
+        }
+    }
+
+    void Cleared() {
+        lines.Clear();
+        bar.Value = 0;
+    }
+
+    void Ticked() {
+        said.Enabled = check.Checked;
+    }
+
+    void Picked() {
+        said.Text = "line " + lines.Selected;
+    }
+
+    void Drawn() {
+        canvas.SetPixel(canvas.ClickX, canvas.ClickY, 15);
+    }
+
+    void Closed() {
+        Console.PrintLine("closed");
     }
 }
 ```
+
+It needs a desktop, and nothing else. Run it, and a window called Corpus opens, with a message box over it. Type in the box, and the label beside the buttons follows you. Press Add, and your text joins the list while the bar grows. Click on the canvas, and a dot appears where you clicked. Closing the last of its windows ends the program.
 
 ## What the lines do
 
@@ -103,23 +126,28 @@ Table: Lines of the program
 
 | Line | What it does |
 | --- | --- |
-| `new Window("Corpus", 240, 150)` | Makes a window with the title Corpus, a width of 240 and a height of 150. |
+| `class UiCorpus : IScript` | Makes the program a script: OnInit runs once, OnTick every tick, and OnDestroy when it is stopped. |
+| `Window window; Label said;` | Keep the window and the widgets in fields, so the handlers can reach them later. |
+| `new Window("Corpus", 300, 260)` | Makes a window with the title Corpus, a width of 300 and a height of 260. |
 | `new Row(), new Column(), Spacing` | A row lines its widgets up across, and a column lines them up down. Spacing sets the room between them. |
-| `new Label("name"), Text, Width, Height` | A label shows a text. Its size is set by Width and Height. |
-| `new Button("press"), OnClick` | A button with a text on it. OnClick names the method called when the player clicks it. |
-| `new TextBox("x"), OnChange, OnSubmit` | A box to type in. OnChange runs when its text changes, and OnSubmit when the player submits it. |
-| `new CheckBox("on", true), Checked` | A tick box with a text. Checked says whether it is ticked. |
-| `new ProgressBar(0, 10), Value, Least, Most` | A bar that shows a value between a least and a most. |
-| `ListBox: Add, Selected, OnSelect` | A list of lines. Selected is the chosen line, and OnSelect runs when one is picked. |
-| `new Canvas(100, 50), Clear, FillRect, DrawLine` | A blank area to draw on, 100 wide and 50 high. Each drawing call paints one shape or text in a colour from 0 to 15. |
+| `new Label("name"), said.Text` | A label shows a text. Writing its Text changes what it shows. |
+| `new Button("Add"), OnClick` | A button with a text on it. OnClick names the method called when the player clicks it. |
+| `none.Width = 40;` | Sets how wide the widget is. Width and Height work on any widget. |
+| `new TextBox("iron"), OnChange, OnSubmit` | A box to type in. OnChange runs when its text changes, and OnSubmit when the player presses Enter in it. |
+| `new CheckBox("say it", true), Checked` | A tick box with a text. Checked says whether it is ticked, and OnToggle runs when that changes. |
+| `new ProgressBar(0, 10), Value` | A bar that shows a value between a least and a most. |
+| `ListBox: Add, Selected, OnSelect` | A list of lines, each with a second text at its right if you give one. Selected is the chosen line, counted from 1, and OnSelect runs when one is picked. |
+| `new Canvas(100, 50), Clear, FillRect, DrawLine` | An area to draw on, 100 wide and 50 high. Each drawing call paints one shape or text in a colour from 0 to 15. |
 | `DrawText, SetPixel, ClickX, ClickY` | Draw a text or one point. ClickX and ClickY give where the player last clicked. |
-| `row.Add(named, 1)` | Adds the label with a weight of 1, which takes a share of the room left over. |
-| `window.Content = column` | Makes the column the main content of the window. |
-| `window.Add(button, 0, 0, 20, 10)` | Places the button at position 0, 0, with a width of 20 and a height of 10. |
+| `row.Add(said, 1)` | Adds the label with a weight of 1, which takes a share of the room left over. The buttons keep their own size. |
+| `window.Content = column;` | Makes the column the main content of the window. |
 | `window.OnClose` | Names the method called when the window closes. |
-| `window.Show()` | Opens the window on the desktop and its taskbar. The window stays open after the tick that opened it. |
-| `window.Open, window.Close()` | Open says whether the window is open. Close closes it. |
-| `MessageBox.Show("title", "text")` | Shows a small box with a title and a line of text. |
+| `window.Show()` | Opens the window on the desktop and its taskbar. |
+| `MessageBox.Show(...)` | Shows a small box with a title and a line of text. |
+| `window.Close()` | Closes the window, here when the program is stopped. |
+| `said.Enabled = check.Checked;` | Greys the label out, or brings it back. Enabled and Visible work on any widget. |
+
+One thing is not in the program: window.Add(widget, x, y, width, height) places a widget at an exact place, in place of the rows and columns.
 
 > [!DEFINE] Window
 > A box on the desktop, with a title and widgets inside it.
@@ -141,6 +169,9 @@ Table: Lines of the program
 
 ## If something goes wrong
 
+> [!PROBLEM] The program stops with "this computer has no desktop to open a window on", or says there is no Canvas on a screen of letters.
+> Run it on a computer whose system has a desktop.
+
 > [!PROBLEM] A window holds more than 256 widgets, counting the ones inside rows and columns, and the program stops with "a window holds at most 256 widgets, counting the ones inside rows and columns".
 > Put fewer widgets in the window. Widgets inside rows and columns count too, so remove some of those as well.
 
@@ -151,6 +182,6 @@ Table: Lines of the program
 > Put each widget in one place only, and never inside itself.
 
 > [!PROBLEM] A canvas gets more than 4,096 strokes, and the program stops with "a canvas holds at most 4096 strokes".
-> Draw fewer shapes, or use a second canvas for the rest.
+> Clear the canvas before you draw it again: the strokes under the new ones still count.
 
 > [!SEE] jsc:sigma_example_widgets, jsc:sigma_library

@@ -7,62 +7,87 @@ icon: minecraft:raw_iron
 
 ## O que é
 
-Os minérios ficam de um de dois jeitos, como o servidor escolher. Num mundo novo, ficam espalhados pela rocha, como os minérios do próprio jogo e os dos outros mods: nós de uns nove blocos de um minério, cada tipo entre as suas próprias alturas (a {{table}} e a {{table:+2}}). Os metais da primeira era do J's Computers ficam em uns trinta e cinco blocos de cada por chunk, perto da superfície; o cobalto, a prata e o lítio em uns vinte, mais fundo; os quatro da ardósia profunda em uns nove; o estanho em uns cinquenta. O ferro, o cobre e o ouro do próprio jogo ficam como o jogo os põe.
+Esta página fala dos minérios da série e de como eles ficam embaixo da terra. Existem dois jeitos, e quem escolhe é o dono do mundo: espalhados, que é como o mundo vem, ou em veios.
 
-Um servidor pode escolher veios no lugar disso (`veins.enabled` em `jstech-balance.toml`). Um veio é um corpo de minério denso no meio e que vai rareando até sumir na borda, então um lugar não tem nada e o seguinte tem centenas de blocos de minério. Entre os veios um pouco de cada minério fica solto, em pequenos nós de um punhado de blocos: cavar em qualquer lugar encontra um pouco de cada tipo nas suas alturas, o bastante para começar, nunca o bastante para viver disso.
+Espalhados, eles ficam como os minérios do jogo e dos outros mods: em nós de uns nove blocos, cada tipo na sua faixa de altura (a {{table}} e a {{table:+3}}). Os metais da primeira era do J's Computers dão uns trinta e cinco blocos de cada por chunk, perto da superfície. O cobalto, a prata e o lítio dão uns vinte, mais fundo. Já na ardosiabissal, o zircônio, o tungstênio, o molibdênio e o rutênio dão uns nove, e a ilmenita e o magnésio, uns cinco. O estanho dá uns cinquenta. O ferro, o cobre e o ouro do jogo continuam como o jogo faz.
 
-Sobre um veio, alguns pedaços do minério dele ficam no chão, como pedras soltas: de dois a quatro pedacinhos do próprio minério do veio juntos, umas oito dessas manchas sobre cada veio, em chão firme e nunca na água. Quebrados com a mão, dão um do minério, ferro bruto no caso do ferro.
+Em veios, cada minério fica em corpos enormes, cheios no meio e que vão rareando até sumir na borda. Então um lugar não tem nada, e o seguinte tem centenas de blocos. Entre um veio e outro sobra um pouco de cada minério solto, em nós de um punhado de blocos: cavando em qualquer lugar você acha um pouco de tudo, o bastante para começar, mas nunca para viver disso.
+
+> [!NOTE]
+> Quem liga os veios é o dono do mundo, nas configurações do J's Core, na lista de Mods: "Os minérios ficam em veios", em Veios (`veins.enabled` no `jstech-balance.toml`). Só muda o terreno criado dali em diante.
+
+Em cima de um veio, alguns pedaços do minério ficam no chão, como pedras soltas. São de dois a quatro pedacinhos juntos, em uns oito pontos por veio, sempre em chão firme e nunca na água. Quebre com a mão, e cada um dá um minério: ferro bruto, no caso do ferro.
 
 > [!DEFINE] Zona
-> Um quadrado do mundo de três chunks de lado. Uma zona tem no máximo um veio, e a maioria não tem nenhum.
+> Um quadrado do mundo com três chunks de lado. Cada zona tem no máximo um veio, e a maioria não tem nenhum.
 
 ## Para que serve
 
-Saber onde cavar. Um veio de ferro perto da superfície alimenta uma fornalha por muito tempo; um veio de ouro lá embaixo vale um túnel comprido.
+Para você saber onde cavar: em que altura cada minério fica, espalhado ou não, e, num mundo com veios, qual veio vale o túnel. Um veio de ferro perto da superfície abastece uma fornalha por muito tempo.
 
 ## Como conseguir
 
-Todo mundo tem veios, e eles ficam onde a semente do mundo diz, iguais em todo servidor com essa semente. Estes são os veios da série; um modpack ou um mod pode mudá-los e acrescentar outros.
+Com os minérios espalhados, é só cavar na altura que as tabelas mostram. Com veios, eles ficam onde a semente do mundo manda, iguais em todo servidor com a mesma semente. Um modpack ou um mod pode mudar os veios e colocar outros.
 
-A {{table}} mostra os veios da série.
+A {{table}} mostra os veios do J's Core, que existem com qualquer mod da série.
 
 Table: Os veios da série
 
-| Veio | O meio fica | Onde se encontra | De largura, de altura |
+| Veio | O meio fica | Onde tem | De largura e de altura |
 | --- | --- | --- | --- |
-| Ferro | de y -48 a 96 | no Overworld, cerca de uma zona em seis | 20 blocos, 6 |
-| Cobre | de y -16 a 112 | no Overworld, cerca de uma zona em oito | 22 blocos, 7 |
-| Ouro | de y -64 a 32 | no Overworld, cerca de uma zona em vinte | 16 blocos, 5 |
-| Ouro do Nether | de y 10 a 117 | no Nether, cerca de uma zona em cinco | 18 blocos, 6 |
-| Estanho | de y -16 a 80 | no Overworld, cerca de uma zona em doze, em todo mundo | 18 blocos, 6 |
+| Ferro | de y -48 a 96 | no Overworld, mais ou menos uma zona em seis | 20 blocos, 6 |
+| Cobre | de y -16 a 112 | no Overworld, mais ou menos uma zona em oito | 22 blocos, 7 |
+| Ouro | de y -64 a 32 | no Overworld, mais ou menos uma zona em vinte | 16 blocos, 5 |
+| Ouro do Nether | de y 10 a 117 | no Nether, mais ou menos uma zona em cinco | 18 blocos, 6 |
+| Estanho | de y -16 a 80 | no Overworld, mais ou menos uma zona em doze | 18 blocos, 6 |
 
-O J's Computers acrescenta os veios dos metais da sua cadeia, todos no Overworld, cada um na pedra e na ardósia profunda, exceto a fluorita, que fica na pedra, na ardósia profunda, no granito, no andesito e no tufo, e a última linha, que fica só na ardósia profunda. Um servidor pode desligá-los com `survival.own_chain` em `jscomputers-server.toml`, nos chunks feitos depois.
+Com o J's Industrial instalado, os depósitos dele entram no lugar dos quatro veios do Overworld aí de cima. Cada depósito junta os minerais que se formam juntos na natureza, mais uma parte do minério comum do metal deles. A {{table}} mostra quais são.
 
-Table: Os veios da cadeia do J's Computers
+Table: Os depósitos do J's Industrial
 
-| Veio | O meio fica | Onde se encontra | De largura, de altura |
+| Depósito | Os minérios dele | O meio fica | Onde tem |
 | --- | --- | --- | --- |
-| Chumbo, zinco, níquel, alumínio, tântalo, cromo, manganês, mercúrio | de y 0 a 80 | cerca de uma zona em dezesseis | 18 blocos, 6 |
-| Fluorita | de y -32 a 80 | cerca de uma zona em dezesseis | 18 blocos, 6 |
-| Cobalto, prata, lítio | de y -16 a 40 | cerca de uma zona em vinte e oito | 18 blocos, 6 |
-| Zircônio, tungstênio, molibdênio, rutênio | de y -64 a 0, só na ardósia profunda | cerca de uma zona em sessenta e quatro | 18 blocos, 6 |
+| Ferro bandado | Hematita, magnetita | de y -48 a 64 | mais ou menos uma zona em dez |
+| Ferro sedimentar | Siderita, hematita, pirita | de y 0 a 80 | mais ou menos uma zona em dezessete |
+| Pórfiro de cobre | Calcopirita, pirita, magnetita | de y -32 a 48 | mais ou menos uma zona em dezessete |
+| Zona oxidada | Malaquita, cuprita | de y 40 a 96, mais em terra seca | mais ou menos uma zona em dezessete |
+| Escarnito | Magnetita, calcopirita, malaquita em cima | de y -16 a 48 | mais ou menos uma zona em vinte |
+| Sulfeto maciço | Pirita, calcopirita | de y -48 a 32 | mais ou menos uma zona em vinte |
+| Greisen de estanho | Cassiterita | de y 0 a 64 | mais ou menos uma zona em dezessete |
+| Ouro epitermal | Eletro | de y 16 a 96 | mais ou menos uma zona em vinte e cinco |
+
+O J's Computers acrescenta os veios dos metais que ele usa, todos no Overworld. Os das três primeiras linhas ficam na pedra e na ardosiabissal, a fluorita também no granito, no andesito e no tufo, e os das duas últimas linhas, só na ardosiabissal. O servidor pode desligar tudo isso com `survival.own_chain`, no `jscomputers-server.toml`, para os chunks criados depois. A {{table}} mostra quais são.
+
+Table: Os veios do J's Computers
+
+| Veio | O meio fica | Onde tem | De largura e de altura |
+| --- | --- | --- | --- |
+| Chumbo, zinco, níquel, alumínio, tântalo, cromo, manganês, mercúrio | de y 0 a 80 | mais ou menos uma zona em dezesseis | 18 blocos, 6 |
+| Fluorita | de y -32 a 80 | mais ou menos uma zona em dezesseis | 18 blocos, 6 |
+| Cobalto, prata, lítio | de y -16 a 40 | mais ou menos uma zona em vinte e oito | 18 blocos, 6 |
+| Zircônio, tungstênio, molibdênio, rutênio | de y -64 a 0, só na ardosiabissal | mais ou menos uma zona em sessenta e quatro | 18 blocos, 6 |
+| Ilmenita, magnésio | de y -64 a 0, só na ardosiabissal | mais ou menos uma zona em cento e quatorze | 18 blocos, 6 |
 
 ## Como usar
 
-1. Andando pelo terreno, procure pedaços de minério no chão: um veio desse minério está embaixo deles, em algum ponto mais fundo da coluna e ao redor, e onde há vários o meio dele está perto.
-2. Olhe onde o minério aparece na parede de uma caverna ou num penhasco: um veio é bem maior do que o que aparece, então cave em volta.
-3. Siga-o para o lado em que o minério fica mais grosso: para lá está o meio.
-4. Siga-o de uma rocha a outra: o mesmo veio põe minério de ferro na pedra e minério de ferro de ardósia profunda na ardósia profunda.
-5. Com o instrumento de prospecção de um mod, saiba para que lado ficam os veios mais próximos e com que força cada um aparece; de pé dentro de um, o que ele tem e mais ou menos quanto.
-6. Quando um veio se esgota, procure alguns chunks adiante: o próximo está a pelo menos uma zona de distância.
+Se os minérios do mundo ficam espalhados, abra um túnel na altura do minério que você quer, ou procure nas paredes das cavernas dessa altura. Se ficam em veios, primeiro ache o veio:
+
+1. Andando pelo terreno, procure pedaços de minério no chão. Tem um veio daquele minério embaixo deles, em algum ponto mais fundo ali por perto, e, onde vários aparecem juntos, você está perto do meio.
+2. Num tablet ou celular do J's Computers, abra o app Prospecção: ele aponta para os veios a até 64 blocos e diz se o sinal de cada um é forte ou fraco ([os apps de um portátil](jsc:portable_apps)).
+3. Repare onde o minério aparece na parede de uma caverna ou num penhasco. O veio é bem maior do que o pedaço que aparece, então cave em volta.
+4. Siga para o lado em que tem mais minério, que é onde fica o meio. O mesmo veio atravessa as rochas: na pedra ele é minério de ferro, e na ardosiabissal, minério de ferro de ardosiabissal.
+5. Quando o veio acabar, procure uns chunks adiante: o próximo está a pelo menos uma zona dali.
 
 ## O que pode dar errado
 
-> [!PROBLEM] Nenhum minério em lugar nenhum, por chunks a fio.
-> Cada tipo fica entre as suas próprias alturas: cave nelas, mais fundo para os metais das eras seguintes. Um terreno feito antes de o mundo pôr os minérios da série espalhados pode não ter nenhum: siga para um terreno ainda não visitado. Com veios, a maioria das zonas não tem veio, e entre elas só ficam pequenos nós: siga alguns chunks. Um servidor escolhe quanto minério fica solto entre os veios em `jstech-balance.toml` (`veins.loose`, 0 para nenhum).
+> [!PROBLEM] Você cava chunks e chunks e não acha minério nenhum.
+> Cada tipo tem a sua altura, então cave nela, mais fundo para os metais das eras seguintes. O terreno criado antes de você instalar o mod não tem nenhum: vá para um lugar que ninguém visitou ainda. Com veios, a maioria das zonas não tem veio, e no meio só tem nós pequenos, então ande mais uns chunks. O dono do mundo define quanto minério fica solto entre os veios (`veins.loose` no `jstech-balance.toml`, 0 para nenhum).
 
-> [!PROBLEM] O ferro do jogo sumiu de onde costumava ficar.
-> Enquanto os minérios ficam em veios, o ferro, o cobre e o ouro espalhados do jogo não são postos. Um servidor desliga os veios em `jstech-balance.toml` (`veins.enabled`); só os chunks feitos depois mudam.
+> [!PROBLEM] O ferro do jogo sumiu de onde sempre ficava.
+> Enquanto os minérios ficam em veios, o jogo não espalha mais o ferro, o cobre e o ouro dele. Desligando os veios, eles voltam nos chunks criados depois.
 
-> [!PROBLEM] Um veio tem o seu minério numa rocha e não em outra.
-> Um minério só fica numa rocha em que algum mod o tem: um bloco de um veio cujo material não tem minério nessa rocha fica como estava.
+> [!PROBLEM] O veio tem minério numa rocha e não tem em outra.
+> Um minério só existe nas rochas para as quais algum mod fez ele. Onde não existe, o bloco do veio continua sendo a rocha que era.
+
+> [!PROBLEM] O app Prospecção diz que não tem nenhum veio por perto.
+> Não tem nenhum a até 64 blocos, ou os minérios deste mundo ficam espalhados: o app só acha veios.

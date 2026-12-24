@@ -3,6 +3,6 @@ kind: chapter
 order: 4
 own_books_only: true
 ---
-# Para que serve
+# Para que mais serve
 
-Previsões, o Plan Coach, a busca vetorial e a Tallas HX1.
+Previsões, o Plan Coach, a busca por vetor e a Tallas HX1.

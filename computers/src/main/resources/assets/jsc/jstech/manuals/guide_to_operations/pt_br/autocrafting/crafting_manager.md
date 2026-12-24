@@ -2,76 +2,92 @@
 section: autocrafting
 order: 147
 ---
-# O Gerenciador de Fabricação
+# O Gerenciador de Crafting
 
-O Gerenciador de Fabricação é o programa que carrega receitas nas placas e nas interfaces de um Computador de Fabricação, e que mostra o que as peças de fabricação dele estão fazendo. Ele só roda em um Computador de Fabricação e não vem com nenhum sistema. Instale-o pelo CD dele, ou, numa área de trabalho Linux, pelo Mirror, em um sistema com janelas: o Frames XP ou mais novo, ou uma área de trabalho Linux, FreeBSD ou UNIX ([](jsc:programs)).
+O Gerenciador de Crafting é o programa que coloca as receitas nas placas e nas interfaces de um Computador de Crafting, e que mostra o que cada peça do autocrafting está fazendo. Você abre ele no próprio Computador de Crafting: nenhum outro tipo de computador roda o programa, nem carrega receitas ([](jsc:crafting_computers)).
 
-Você precisa de uma Placa de Fabricação para gerenciar receitas, e só um Computador de Fabricação carrega receitas ([](jsc:crafting_computers)).
+Ele é da Autodeck e não vem com nenhum sistema. O CD aparece nas construções abandonadas da era Legacy, principalmente nos escritórios de software house ([](jsc:abandoned_buildings)), e um Programador pode ter ele para vender a partir do segundo nível ([](jsc:computer_villagers)). Se o Mirror da sua rede tiver o programa, dá para instalar pelo nome, sem disco nenhum. Ele precisa de um sistema com janelas: Frames XP ou mais novo, um dos sistemas da Quince, ou um Linux, BSD ou UNIX com área de trabalho ([](jsc:programs)). O computador também precisa de uma Placa de Crafting, porque sem ela não existe lugar para guardar receita ([](jsc:crafting_cards)).
 
-O Gerenciador de Fabricação tem duas abas, "Receitas" e "Interfaces".
+O programa tem duas abas, "Receitas" e "Interfaces".
 
 ## A aba Receitas
 
-O painel da esquerda lista as pastas e os arquivos .craft de um disco. Pressione o botão ao lado de De para escolher esse disco: o disco do próprio computador, ou uma mídia gravável em uma unidade vinculada ([](jsc:drives)). Um padrão que você salvou com Salvar no disco no Pattern Studio fica no disco do próprio computador, na pasta crafts quando o disco tem pastas ([](jsc:pattern_studio)). Clique duas vezes em uma pasta para abri-la, e clique duas vezes em ".." para voltar. Sem disco para ler, o botão mostra "nenhum disco" e o painel mostra "Insira um disco em uma unidade conectada". Uma pasta sem arquivos de padrão mostra "Nenhum arquivo .craft".
+No painel da esquerda ficam as pastas e os arquivos .craft de um disco. Para escolher qual, use o botão ao lado de De: pode ser o disco do próprio computador ou uma mídia gravável em uma unidade ligada a ele ([](jsc:drives)). O que você salvou com Salvar no disco, no Estúdio de Patterns, está no disco do computador, na pasta crafts se o disco tiver pastas ([](jsc:pattern_studio)). Um clique duplo abre uma pasta, e um clique duplo em ".." volta para a de cima. Se não houver disco nenhum para ler, o botão diz "nenhum disco" e o painel diz "Insira um disco em uma unidade conectada". Uma pasta sem padrões diz "Nenhum arquivo .craft".
 
-Clique em um arquivo para escolhê-lo. Shift+clique escolhe uma sequência de arquivos, Ctrl+clique põe ou tira um, e Ctrl+A escolhe todos.
+Clique em um arquivo para selecionar. Com Shift+clique você pega uma sequência, com Ctrl+clique adiciona ou tira um, e com Ctrl+A seleciona todos.
 
-O painel da direita lista os lugares onde o computador guarda receitas: a ROM de cada placa, e cada interface com as receitas da sua máquina. As receitas de bancada vão para a ROM de uma placa, e as receitas de máquina e de pipeline vão para uma interface. Digite na caixa Buscar receitas para reduzir essa lista às receitas cujo nome, ou o nome de cujo lugar, contém o que você digitou.
+No painel da direita ficam os lugares em que o computador guarda receitas: a ROM de cada placa e cada interface, com as receitas da máquina dela. As receitas de crafting table vão para a ROM de uma placa, e as de máquina e de pipeline vão para uma interface. Se a lista estiver grande, digite em Buscar receitas o nome da receita, ou o do lugar em que ela está.
 
 Table: Os botões da aba Receitas
 
-| Botão | O que faz |
+| Botão | O que ele faz |
 | --- | --- |
-| Carregar | Coloca a receita selecionada no lugar escolhido em "em", ou no primeiro lugar com espaço. |
-| Carregar tudo | Carrega todas as receitas da mídia. |
-| Baixar | Grava as receitas de volta na mídia. |
-| Remover | Remove a receita selecionada. |
-| Mover para | Move a receita selecionada para outro lugar. |
+| Carregar | Coloca os arquivos selecionados no lugar escolhido no botão ao lado, ou cada um no primeiro lugar com espaço. |
+| Carregar tudo | Carrega todas as receitas da pasta aberta que o computador ainda não tem. |
+| Baixar | Salva as receitas selecionadas à direita como arquivos .craft na pasta aberta à esquerda. |
+| Remover | Remove as receitas selecionadas à direita. |
+| Mover para | Leva a receita selecionada para outro lugar. |
 
 ## Carregando uma receita de um disco
 
-1. Insira o disco com os arquivos .craft em uma unidade vinculada.
-2. Pressione o botão ao lado de De, e escolha esse disco.
-3. Selecione a receita no painel da esquerda.
-4. Escolha o lugar em "em", ou deixe no primeiro lugar com espaço.
-5. Pressione Carregar.
+1. Colocar o disco com os arquivos .craft em uma unidade ligada ao computador.
+2. Apertar o botão ao lado de De e escolher esse disco.
+3. Selecionar a receita no painel da esquerda.
+4. Escolher o destino no botão que começa com "em", ou deixar em "a primeira com espaço".
+5. Apertar Carregar. A receita aparece no painel da direita, embaixo do lugar para onde ela foi.
+
+Uma interface manda para a máquina dela qualquer receita que estiver guardada ali. Então, se você tem várias máquinas, escolha no passo 4 a interface da máquina certa.
+
+Para duas máquinas dividirem o trabalho da mesma receita, carregue ela nas duas interfaces: escolha a segunda interface como destino e aperte Carregar de novo ([](jsc:crafting_interfaces)).
 
 ## A aba Interfaces
 
-A aba Interfaces tem uma linha para cada Interface de Fabricação no cabo. A linha de resumo acima das linhas informa quantas das interfaces do cabo as placas comandam, e o número de Placas de Fabricação.
+Aqui aparece uma linha para cada Interface de Crafting que este computador comanda. O resumo, em cima, diz quantas interfaces do cabo as placas estão comandando e quantas Placas de Crafting o computador tem.
 
 Table: As colunas da aba Interfaces
 
-| Coluna | O que mostra |
+| Coluna | O que ela mostra |
 | --- | --- |
-| INTERFACE | O nome que você deu à interface, ou então o nome da máquina que ela alimenta. |
-| PADRÕES | As receitas que ela guarda, como dois números: as receitas guardadas e a capacidade. |
-| MODO | "Exclusiva" ou "Não exclusiva", como são os seus modos ([](jsc:crafting_interfaces)). |
-| ESTADO | "Ociosa", "Pausado", "Não encosta em nenhuma máquina" quando não há nada que ela possa alimentar na frente dela, ou o que ela está fazendo enquanto trabalha. |
-| JOBS | "Auto" quando o limite é 0, senão o próprio limite. |
+| INTERFACE | O nome que você deu para a interface, ou o nome da máquina que ela alimenta. |
+| PADRÕES | Dois números: quantas receitas ela tem e quantas cabem. |
+| MODO | "Exclusiva" ou "Não exclusiva", os modos da interface ([](jsc:crafting_interfaces)). |
+| ESTADO | "Ociosa", "Pausado", "Esvaziando" enquanto ela espera as saídas que faltam, "Não encosta em nenhuma máquina" quando não tem nada na frente dela que ela consiga alimentar, ou o que ela está fazendo no momento. |
+| JOBS | O limite de jobs, ou "Auto" quando o limite é 0. |
 
-Clique no modo para trocá-lo, e clique nas tarefas para aumentá-las em uma. As tarefas sobem até 16 tarefas, depois voltam para Auto, e um clique com o botão direito as diminui. A tela da própria interface permite até 64 tarefas. Os botões Pausar e Retomar pausam e reiniciam uma interface.
+Clique no modo para trocar, e nos jobs para aumentar de um em um. Eles vão até 16 e depois voltam para Auto, e o botão direito diminui. Na tela da própria interface dá para ir até 64. Os botões Pausar e Retomar param a interface e colocam ela para trabalhar de novo.
 
-Cada placa aparece listada com as interfaces que comanda e com o quanto a ROM dela está cheia. Aparece a linha "N a mais no Cabo de Fabricação aguardam, sem comando de nenhuma, até que outra placa seja colocada" quando algumas interfaces não têm uma placa para comandá-las.
+Embaixo vem a lista das placas, com quantas interfaces cada uma comanda e o quanto a ROM dela está cheia. Se faltar placa, uma linha avisa: "Mais N no cabo de crafting esperam, sem computador que as comande, até entrar outra placa" ([](jsc:crafting_cards)).
 
 ## Se algo der errado
 
-> [!PROBLEM] A tela diz "É necessária uma Placa de Fabricação para gerenciar receitas."
-> Coloque uma Placa de Fabricação no Computador de Fabricação.
+> [!PROBLEM] A tela diz "É necessária uma Placa de Crafting para gerenciar receitas."
+> Coloque uma Placa de Crafting no Computador de Crafting.
 
-> [!PROBLEM] A tela diz "Nenhuma Interface de Fabricação no cabo de fabricação deste computador."
-> Coloque uma Interface de Fabricação no cabo de fabricação deste computador.
+> [!PROBLEM] A tela diz "Nenhuma Interface de Crafting no cabo de crafting deste computador."
+> Coloque uma Interface de Crafting no Cabo de Crafting deste computador.
 
 > [!PROBLEM] A tela diz "Nenhuma placa e nenhuma interface".
-> Dê ao computador uma Placa de Fabricação, e coloque interfaces no cabo dele.
+> Dê uma Placa de Crafting ao computador e coloque interfaces no cabo dele.
 
 > [!PROBLEM] O painel diz "Insira um disco em uma unidade conectada".
-> O Gerenciador de Fabricação não tem disco para ler. Insira um disco gravável em uma unidade ligada ao computador, ou salve o seu padrão no disco do próprio computador pelo Pattern Studio.
-
-> [!PROBLEM] A tela diz que o cabo passa de um número de blocos, e que "as máquinas depois dele ficam fora de alcance".
-> O seu cabo de fabricação continua além do que o computador segue. Encurte o trecho: aproxime as máquinas do Computador de Fabricação ([](jsc:how_autocrafting_works)).
+> O programa não tem nenhum disco para ler. Coloque um disco gravável em uma unidade ligada ao computador, ou salve o padrão no disco do próprio computador pelo Estúdio de Patterns.
 
 > [!PROBLEM] A tela diz "Nenhum arquivo .craft".
-> A mídia não tem nenhum padrão. Grave o padrão de novo, ou insira a mídia certa.
+> Não tem padrão nenhum nessa pasta. Abra a pasta certa, grave o padrão de novo ou coloque a mídia certa.
+
+> [!PROBLEM] A tela diz que carregou menos receitas do que você escolheu, e que "não sobrou espaço onde eles vão".
+> As placas ou as interfaces estão cheias. Remova uma receita que você não usa, coloque mais uma placa, se a receita for de crafting table, ou mais uma interface, se for de máquina.
+
+> [!PROBLEM] A tela diz "Já carregado".
+> O computador já tem essa receita. Para colocar em uma segunda interface, escolha essa interface como destino antes.
+
+> [!PROBLEM] A tela diz "Nada para carregar".
+> Os arquivos não têm nenhuma receita que o jogo conheça. Um padrão de crafting table precisa formar uma receita de verdade, então escreva ele de novo no Estúdio de Patterns.
+
+> [!PROBLEM] A tela diz "Não movido", e depois o nome de um lugar.
+> Esse lugar está cheio, já tem a receita, ou é do outro tipo: placa guarda receita de crafting table, e interface guarda receita de máquina e de pipeline.
+
+> [!PROBLEM] A tela diz que o cabo passa de uma quantidade de blocos, e que "as máquinas depois dele ficam fora de alcance".
+> O seu Cabo de Crafting é mais comprido do que o computador consegue seguir. Encurte o caminho, trazendo as máquinas para perto do Computador de Crafting ([](jsc:how_autocrafting_works)).
 
 > [!SEE] jsc:crafting_computers, jsc:crafting_interfaces, jsc:crafting_cards, jsc:drives, jsc:pattern_encoders, jsc:input_routers_and_receiving_buses

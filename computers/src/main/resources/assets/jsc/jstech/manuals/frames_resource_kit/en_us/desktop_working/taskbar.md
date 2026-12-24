@@ -5,7 +5,7 @@ icon: jsc:monitor
 ---
 # The taskbar and its menu
 
-The taskbar is the bar along the bottom of the screen. It holds the Start button, a button for every open program, and the status area at the right. Every Frames edition has a taskbar that is 24 pixels tall, but each one looks different.
+The taskbar is the bar along the bottom of the screen. It holds the Start button, a button for every open program, and the status area at the right. It is how you find a window you cannot see and go back to it. Every Frames edition has one, but each looks different, as {{table}} shows.
 
 Table: The taskbar of each edition
 
@@ -16,6 +16,7 @@ Table: The taskbar of each edition
 | Frames 7 | A superbar of icons without titles. Each program is a glass button with its icon alone. A program with several windows shows the edge of a second pane behind its own. |
 | Frames 10 | A dark bar: Start, the search box, the Task View button, one square for each program, then the status area and the Action Center button. |
 | Frames 11 | A flat dark band. Start and the program icons sit together, centred. Each icon has a small mark that shows what its program is doing. The bar shows no window titles. |
+| Frames 12 | The bar of Frames 11, with the box of [Autopilot](jsc:frames_12) beside Start, when the processor can run it. |
 
 ## Clicking a program's button
 
@@ -50,9 +51,9 @@ Table: The menu of an open program
 | Maximize | The program has one window. |
 | Close all windows | The program has several windows. |
 | Close | The program has one window. |
-| Pin to taskbar, or Unpin from taskbar | Every Frames edition. It keeps the program's button on the bar, even when the program is closed. |
+| Pin to taskbar, or Unpin from taskbar | From Frames XP on. It keeps the program's button on the bar, even when the program is closed. |
 
-A closed program has a shorter menu: Open, and Unpin from taskbar if it is pinned.
+A pinned program that is closed has a shorter menu: Open, and Unpin from taskbar.
 
 ## The menu of the empty bar
 
@@ -70,22 +71,25 @@ Table: The menu of the empty bar
 
 ## The status area
 
-At the right of the bar, the status area shows the network, the sound, the memory and the clock, and on some editions the day. The memory is random-access memory (RAM).
+At the right of the bar, the status area shows the network, the sound, the memory and the clock, and on some editions the day. The memory is random-access memory (RAM). {{table}} says how to read it.
 
 Table: The status area
 
 | Shows | What it reads |
 | --- | --- |
 | The network | "Network connected" or "No network". |
-| The memory | "RAM" and the amount in use. |
+| The memory | "RAM and swap", with the memory in use and the total, in megabytes (MB). |
 | The clock | The time: 24-hour by default, or 12-hour if you choose it on Personalize. |
+| The sound | A speaker, crossed out while the sound is muted. |
 | The day | On Frames 7 and Frames 10: the current in-game day, under the time, marked "Day". |
+
+Click the speaker to open the volume control, or turn the mouse wheel over it to make the sound louder or softer. On a computer with a wireless card, a click on the network icon lists the Wi-Fi networks in reach ([](jsc:wireless)). A program can put an icon of its own here too.
 
 ## The Task Manager
 
-The [Task Manager](jsc:task_manager) lists the programs that are running. It also shows the processor, the memory, the network and the disks, and it ends a program that stops answering. Its pages are Applications, Processes, Performance, Networking, Services and Storage.
+The [Task Manager](jsc:task_manager) lists the programs that are running. It also shows the processor, the memory, the network and the disks, and it ends a program that stops answering. Open it from the menu of the empty bar or, from Frames XP on, with [[Ctrl]]+[[Shift]]+[[Esc]].
 
-Frames 95 gives its Task Manager the shape of a close box. Frames XP and Frames 7 use tabs, and Frames 10 and Frames 11 use a modern shape with graphs.
+Frames 95 gives it the shape of a small box, Close Program. Frames XP and Frames 7 use tabs, and Frames 10 and the later editions use a modern shape with graphs.
 
 > [!WARNING] Ending a program may lose unsaved work.
 

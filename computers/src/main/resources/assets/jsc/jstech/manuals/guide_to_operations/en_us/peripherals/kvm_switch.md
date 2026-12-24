@@ -11,7 +11,7 @@ A KVM Switch lets one monitor reach every computer of a rack. It is a rack unit 
 > [!DEFINE] Rack unit
 > One slot of height in a rack, counted in U. A KVM Switch takes one.
 
-To mount it, hold it and click the front of the rack, as you mount any rack unit. Then join a monitor to the rack with a peripheral cable, or stand the monitor against the rack: the rack takes the cable on every face of its cabinet.
+To mount it, hold it and click the front of the rack, as you mount any rack unit. It works from any row of the rack, and it needs no cable of its own. A rack takes the KVM Switch of its own era or of an older one. Then join a monitor to the rack with a peripheral cable, or stand the monitor against the rack: the rack takes the cable on every face of its cabinet. A Supercomputer Rack takes no peripheral cable: stand the monitor against it.
 
 Each computer of the rack is a channel. A rack with one computer needs no KVM Switch: the monitor shows that computer. With two or more, the monitor first shows the channel bar, and you pick the machine you want.
 
@@ -75,6 +75,6 @@ making: jsc:exa_kvm_switch
 > Put a computer in the rack.
 
 > [!PROBLEM] The channel says OFF.
-> That machine is not running: switch it on at its case.
+> That machine is not running. Open the rack and click the power button on the machine's faceplate ([](jsc:server_racks)).
 
 > [!SEE] jsc:server_racks, jsc:rack_equipment, jsc:monitors

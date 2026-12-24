@@ -5,17 +5,19 @@ icon: jsc:mainframe
 ---
 # Filas e placas de vídeo
 
-Uma fila é uma faixa que move itens para uma Operação por vez. O Mainframe tem uma fila para o seu processador, e mais uma para cada placa de vídeo nele. Um Mainframe com um processador e três placas de vídeo trabalha com quatro filas ao mesmo tempo.
+Uma fila é uma pista por onde passa uma Operação de cada vez. Então o número de filas diz quantas Operações a sua rede consegue tocar ao mesmo tempo. O Mainframe tem uma fila para os processadores dele, todos juntos, e mais uma para cada placa de vídeo. Com três placas de vídeo, por exemplo, são quatro filas trabalhando ao mesmo tempo.
 
-> [!DEFINE] Motor
-> O programa do Mainframe que lê IQL e planeja o trabalho da rede.
+É por isso que uma placa de vídeo vale o espaço que ocupa num Mainframe, mesmo sem desenhar nada na tela. Se muita gente, muitos barramentos e muitos crafts usam a sua rede ao mesmo tempo, coloque mais placas de vídeo. Já se o que demora é um pedido só, bem grande, o que ajuda é um processador mais rápido ([](jsc:mainframes)).
 
-Os Subframes da mesma rede também emprestam as filas de suas placas de vídeo, se rodarem o mesmo motor. Um Subframe que roda outro motor não empresta nenhuma ([](jsc:subframes)).
+> [!DEFINE] motor
+> O programa do Mainframe que lê o IQL e planeja o trabalho da rede.
 
-> [!DEFINE] Itens por tick (it/t)
-> Quantos itens uma fila ou o Mainframe move em um tick do jogo.
+Os Subframes da mesma rede também emprestam as filas das placas de vídeo deles, mas só se rodarem o mesmo motor que o Mainframe. Com um motor diferente, eles não emprestam nenhuma ([](jsc:subframes)).
 
-Cada fila roda na sua própria velocidade, medida em itens por tick (it/t). A fila do processador roda na capacidade do processador. A fila de uma placa de vídeo roda na menor velocidade entre a capacidade do processador e a velocidade da própria placa. Uma placa fraca, ou uma placa num slot mais antigo, é mais lenta.
+> [!DEFINE] itens por tick (it/t)
+> Quantos itens uma fila, ou o Mainframe inteiro, move em um tick do jogo.
+
+Cada fila tem a sua velocidade, medida em itens por tick (it/t). A dos processadores anda na capacidade deles. A de uma placa de vídeo anda na menor entre duas velocidades: a capacidade dos processadores e a da própria placa. Uma placa fraca, ou encaixada em um slot antigo, deixa a fila dela mais lenta.
 
 A {{table}} mostra a velocidade de cada fila.
 
@@ -23,20 +25,23 @@ Table: A velocidade de cada fila
 
 | Fila | Velocidade |
 | --- | --- |
-| A fila do processador | A capacidade do processador. |
-| A fila de cada placa de vídeo | O menor valor entre a capacidade do processador e a velocidade da placa. |
+| A dos processadores | A capacidade dos processadores. |
+| A de cada placa de vídeo | A menor entre a capacidade dos processadores e a velocidade da placa. |
 
-As filas não dividem a capacidade entre si. Uma segunda placa de vídeo lhe dá uma segunda faixa. Ela não deixa a primeira faixa mais rápida.
+Uma fila não tira velocidade da outra. Uma segunda placa de vídeo abre mais uma pista, só que não deixa a primeira mais rápida.
 
-O ritmo do Mainframe inteiro é o menor entre dois números. Um é a sua capacidade de orquestração: quantos itens por tick o Mainframe, com os seus Subframes, consegue mover. O outro é o buffer da memória de acesso aleatório (RAM), a memória de trabalho do Mainframe em itens por tick ([](jsc:memory)).
+O ritmo do Mainframe inteiro também é o menor entre dois números. Um é a capacidade de orquestração, que é quantos itens por tick o Mainframe consegue mover junto com os Subframes dele. O outro é o buffer da memória RAM, que é quanto ele consegue ter em mãos ao mesmo tempo, também em itens por tick ([](jsc:memory)).
 
-O Gerenciador de Rede mostra as filas em uso, como Filas paralelas, e a Capacidade de orquestração, em itens por tick. Um passo de máquina de uma autofabricação não ocupa nenhuma dessas filas ([](jsc:how_autocrafting_works)).
+Na aba Hardware do Gerenciador de Rede, você vê as filas em uso, em Filas paralelas, e a Capacidade de orquestração, em itens por tick ([](jsc:network_manager)). Alguns trabalhos não ocupam fila nenhuma, porque o Mainframe só espera por eles: o passo de uma máquina no autocrafting ([](jsc:how_autocrafting_works)), e o treino e o uso de um modelo de IA ([](jsc:ai_statements)).
 
-Você pode fazer a troca a quente de uma placa de vídeo sem perder trabalho. O número de filas muda no lugar, e as Operações continuam rodando.
+Dá para trocar uma placa de vídeo com o Mainframe ligado, sem perder trabalho nenhum. O número de filas muda na hora, e as Operações continuam rodando.
 
 ## Se algo der errado
 
 > [!PROBLEM] A rede parece lenta.
-> Olhe primeiro para o Mainframe. O processador e as placas de vídeo dele definem quantas Operações rodam ao mesmo tempo, e com que velocidade ([](jsc:mainframes)).
+> Olhe primeiro para o Mainframe. As placas de vídeo dele decidem quantas Operações rodam ao mesmo tempo, e os processadores e a memória decidem com que velocidade ([](jsc:mainframes)). Se a aba Processos mostra Operações na fila, faltam filas. Se mostra uma só, rodando há muito tempo, falta velocidade.
+
+> [!PROBLEM] Você colocou uma placa de vídeo, e nada ficou mais rápido.
+> A placa abre mais uma fila, e não acelera as outras. A diferença só aparece quando várias Operações rodam ao mesmo tempo.
 
 > [!SEE] jsc:operation_states, jsc:priorities

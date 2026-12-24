@@ -4,10 +4,15 @@ order: 620
 ---
 # Sem foto, não aconteceu
 
-A câmera pega o que você vê, sem a sua mão e sem o HUD. O jogo desenha a cena mais uma vez no tamanho da própria câmera, então uma foto de um telefone da Advanced tem 4.032 pixels de largura, seja qual for a sua janela.
+Todo smartphone e todo tablet tem câmera, e ela pega o que você está vendo, sem a sua mão e sem o HUD na frente. Abra ela, clique na imagem para mirar e aperte o botão esquerdo para tirar a foto; o direito volta para a tela. O jogo desenha a cena de novo, no tamanho da própria câmera, então a foto de um celular da era Advanced tem 4.032 pixels de largura, não importa o tamanho da sua janela. A galeria guarda 60 fotos e vídeos, e depois disso você vai ter que escolher entre as doze selfies com o mesmo creeper.
 
-Escolha VÍDEO e aperte o botão vermelho para filmar. O Landmark filma a 480p, os da Standard a 1080p, os da Advanced em 4K a até 60 imagens por segundo, com câmera lenta. O seu jogo também precisa rodar a essa velocidade: um jogo lento filma devagar. O primeiro qPhone não filma nada; eram tempos mais simples.
+Para filmar, escolha VÍDEO e aperte o botão vermelho, e o botão esquerdo para parar. O Landmark filma em 480p, os da era Standard em 1080p, e os da Advanced em 4K, a até 60 imagens por segundo, com câmera lenta. Só que o seu jogo também precisa rodar nessa velocidade: jogo travando faz vídeo travando. O primeiro qPhone não filma nada. Eram tempos mais simples.
 
-O vídeo vai para o servidor em segundo plano, e a galeria diz até onde ele chegou. Depois toque-o, corte a parte chata e dê um coração ao resto. Mande-o a um computador e ele é um MP4 em Vídeos.
+O vídeo vai para o servidor em segundo plano, e a galeria mostra em que pé está. Depois assista, corte a parte chata e dê um coração para o resto. Mandado para um computador da rede, ele vira um MP4 na pasta Vídeos, e uma foto vira um PNG na pasta de imagens.
 
-Os telefones da Advanced também gravam a própria tela, para quem quiser ver você rolar.
+Os celulares da era Advanced também gravam a própria tela, para quem quiser assistir a você rolando o feed.
+
+> [!PROBLEM] A galeria não manda para lugar nenhum.
+> Nenhum computador pessoal da sua rede está ligado, ou o disco dele não tem mais espaço.
+
+> [!SEE] jsc:portable_apps, jsc:portable_video

@@ -4,118 +4,127 @@ order: 479
 ---
 # Programas e processos
 
-Um programa é um arquivo que o computador executa para você. Você o escreve em Sigma ou Sigma#, e o compilador o transforma numa listagem (um arquivo que termina em .asm) que o computador executa. Uma listagem longa demais para um arquivo fica compactada, que você não consegue ler mas o computador executa como qualquer outra. Veja [Compilando com sgsc e scc](jsc:sigma_compile).
+Um programa é um arquivo que o computador roda para você. Você escreve ele em Sigma ou Sigma#, e o compilador transforma em uma listagem, um arquivo que termina em .asm e que o computador consegue rodar. Uma listagem grande demais para um arquivo só é guardada compactada: você não consegue ler, mas o computador roda ela como qualquer outra ([](jsc:sigma_compile)).
 
-Enquanto executa, o programa é um processo: uma entrada na lista de programas em execução do computador, com número, nome e memória próprios. A lista fica no computador, não nos seus discos. Um programa que você instalou fica num disco e não faz nada até ser iniciado.
+Enquanto está rodando, o programa vira um processo: uma linha na lista de programas em execução do computador, com um número, um nome e a memória que ele recebeu. Essa lista é do computador, e não dos discos dele. Um programa instalado fica parado em um disco e não faz nada até alguém iniciar ele. E, se você iniciar o mesmo arquivo duas vezes, são dois processos, cada um com a própria memória.
 
-Um processo sai da lista quando termina. Desligar o computador interrompe todos eles. O que acontece com eles depois de um save está em [Programas e o save do mundo](jsc:saved_with_world).
+Quando acaba, o processo sai da lista. Desligar o computador para todos. O que acontece com eles quando o mundo é salvo está em [Programas e o save do mundo](jsc:saved_with_world).
 
 ## O número e o nome
 
-Cada processo tem um número, e o primeiro é o número 1. O computador conta a partir de 1 e pula cada número que um processo em execução ainda usa. Depois do maior número que ele consegue guardar, recomeça no número 1. Um programa pode dar um nome a si mesmo com Program.SetName. Até lá, o nome dele é sigma.
+Todo processo tem um número, o id, e é por ele que você diz qual quer parar, ou para qual vai mandar uma mensagem. Os seus programas começam no número 1000, porque os números abaixo dele são dos processos e serviços do próprio sistema. Daí o computador vai contando para cima, e pula os números que ainda estão em uso.
 
-## Iniciando um programa no prompt
+O processo também tem um nome, que o programa se dá com o Program.SetName. Se ele nunca fizer isso, aparece com o nome do arquivo, quando foi compilado para um .exe, ou então como sigma, que é o nome do runtime. Por isso, dê um nome aos seus programas: uma lista com cinco linhas chamadas sigma não ajuda ninguém.
 
-Depois que o runtime é instalado ([Instalando os compiladores e o runtime](jsc:sigma_installing)), o prompt passa a conhecer o comando sigma. Os comandos dele são estes:
+## Iniciando um programa pelo prompt
+
+Com o runtime instalado ([Instalando os compiladores e o runtime](jsc:sigma_installing)), o prompt passa a ter o comando sigma, que faz isto:
 
 Table: Comandos no prompt
 
 | Comando | O que faz |
 | --- | --- |
-| `sigma run <file>` | Inicia o programa a partir do seu arquivo, e passa a ele as palavras que vêm depois do nome do arquivo como argumentos. |
-| `sigma run <file> --heap 16M` | Define a memória que o programa recebe, em megabytes: escreva 16M ou 16. |
-| `sigma ps` | Lista os programas em execução, o mesmo que sigma list ou apenas sigma. |
-| `sigma stop <id>` | Encerra o programa com esse número, o mesmo que sigma kill. |
+| `sigma run <file>` | Inicia o programa desse arquivo, e passa para ele, como argumentos, as palavras que vierem depois do nome. |
+| `sigma run <file> --heap 16M` | Diz quanta memória o programa recebe, em megabytes: tanto faz escrever 16M ou 16. |
+| `sigma ps` | Lista os programas que estão rodando. O sigma list faz a mesma coisa, e digitar só sigma também. |
+| `sigma stop <id>` | Para o programa que tem esse número. O sigma kill faz a mesma coisa. |
 
-1. Digite sigma run, o nome do arquivo e os argumentos que quiser, depois pressione [[Enter]].
+1. Digite sigma run, o nome do arquivo e os argumentos, se tiver, e aperte [[Enter]].
 2. Digite sigma ps para ver o número do programa e o que ele está fazendo.
 
-Um programa que fica ativo em segundo plano é um serviço. O prompt não espera por ele e informa com qual número ele foi iniciado. Qualquer outro programa mantém o prompt até retornar, e tudo o que você digitar vai para esse programa.
+Um computador sem o runtime, como todo Vintage, roda o programa pelo nome: hello no MC-DOS, ./hello em um sistema Unix ([](jsc:sigma_run)).
 
-A lista tem uma linha por processo. Sem nada em execução, o prompt diz que nenhum programa está em execução.
+Um programa que fica rodando em segundo plano é um serviço. O prompt não espera por ele, e só diz com que número ele começou, como em "Monitor.asm iniciado como 1000". Mesmo assim, o que ele escreve continua saindo no terminal em que você iniciou ele. Já qualquer outro programa fica com o prompt até acabar, e tudo o que você digita vai para ele. Para parar, aperte [[Ctrl]]+[[C]].
 
-A {{table}} mostra as colunas de sigma ps:
+A lista tem uma linha para cada processo. Quando nada está rodando, o prompt avisa.
 
-Table: As colunas de sigma ps
+A {{table}} explica as colunas do sigma ps:
+
+Table: As colunas do sigma ps
 
 | Coluna | O que mostra |
 | --- | --- |
-| id | O número do programa, que sigma stop recebe. |
-| name | O nome do programa, cortado em 20 caracteres, com um til (~) no fim quando for cortado. |
-| state | O que o processo está fazendo, como explica a tabela abaixo. |
-| memory | A memória que ele ocupa, de toda a memória que recebeu: bytes abaixo de um kilobyte (KB), kilobytes acima disso. |
+| id | O número do programa, que é o que você passa para o sigma stop. |
+| nome | O nome do programa, cortado em 20 caracteres. Se foi cortado, termina com um til (~). |
+| estado | O que o processo está fazendo, como explica a próxima tabela. |
+| memória | Quanto ele está usando da memória que recebeu: em bytes até um quilobyte (KB), e em quilobytes daí para cima. |
 
 O estado de cada processo é uma destas palavras:
 
 Table: Os estados de um processo
 
-| Estado | O que significa |
+| Estado | O que quer dizer |
 | --- | --- |
-| `input` | Parou numa leitura e espera uma linha que você digita. |
-| `running` | Ainda tem instruções para executar. |
-| `parked` | Espera por algo fora dele, e não usa turnos até que isso termine. |
-| `finished` | Executou até o fim. |
-| `halted` | Parou por causa de um erro, e a mensagem dele foi escrita no console. |
+| `input` | Está esperando você digitar uma linha. |
+| `running` | Ainda tem instruções para rodar. |
+| `parked` | Está esperando alguma coisa fora dele, e não gasta nada até ela acontecer. Um script entre um tick e outro também aparece assim. |
+| `finished` | Rodou até o fim. |
+| `halted` | Parou por causa de um erro, e a mensagem ficou no console dele. |
 
-Uma parada (halt) é uma interrupção causada por um erro nos próprios passos do programa. Os motivos de cada uma estão em [As paradas durante a execução de um programa](jsc:sigma_runtime_stops).
+Um halt é uma parada por causa de um erro em algum passo do próprio programa. Cada motivo está explicado em [Quando um programa para no meio](jsc:sigma_runtime_stops).
 
-## Encerrando um programa
+As ferramentas do próprio sistema mostram os mesmos processos: o Gerenciador de Tarefas no Frames, e o ps, o top e o kill em um sistema Unix.
 
-Um programa termina de uma de três formas: retorna do método onde começou, chama Program.Exit com um número, ou você o para. O número com que ele termina é o seu código de saída. Um programa que retorna por conta própria termina com código de saída 0, a menos que tenha definido outro código. Um programa interrompido informa código de saída 1.
+## Como um programa termina
 
-Quando você para um programa, ele recebe uma despedida: pode executar os seus próprios passos de encerramento antes de ser removido. Os pais dele são avisados de que ele terminou. A despedida tem um orçamento, descrito em [Quanto uma máquina executa a cada tick](jsc:credits_per_tick).
+Um programa termina de três jeitos: o método em que ele começou acaba, ele chama Program.Exit com um número, ou você para ele. O número com que ele termina é o código de saída, e serve para contar a quem iniciou ele como foi: 0 quer dizer que deu tudo certo, e qualquer outro, que alguma coisa deu errado. Um programa que acaba sozinho sai com 0, a não ser que o Main devolva outro código ou que ele tenha definido um. Já um que parou por causa de um erro sai com 1.
 
-Um processo que já terminou sai da lista assim que nada mais espera por ele. Um processo que outro programa iniciou mantém sua saída e seu código de saída até que esse pai deixe de existir.
+Quando você para um programa, ele ainda pode se despedir, ou seja, rodar os últimos passos dele antes de sair da lista. Se foi outro programa que iniciou ele, esse outro fica sabendo que ele acabou. A despedida tem um limite, explicado em [Quanto uma máquina roda a cada tick](jsc:credits_per_tick).
+
+Um processo que terminou sai da lista assim que ninguém mais precisa dele. Se foi outro programa que iniciou ele, a saída e o código de saída ficam guardados até esse outro acabar. E um script que parou por causa de um erro continua na lista como halted, para você ver que ele caiu, até você parar ele.
 
 ## Console e script
 
-Um programa tem uma de duas formas, console ou script. Um programa de console começa no seu método de entrada, mantém o prompt enquanto executa, escreve no terminal que o iniciou e some quando retorna.
+Todo programa é de um destes dois tipos: console ou script. Um programa de console começa no método de entrada, fica com o prompt enquanto roda, escreve no terminal em que foi iniciado e some quando acaba.
 
-Qualquer outra forma é um script. Um script é configurado uma vez, é chamado de novo a cada tick enquanto o computador estiver ligado, e é avisado quando é parado. Depois que o mundo é carregado de novo, ele volta.
+Já um script fica rodando. Ele se prepara uma vez, é chamado de novo a cada tick enquanto o computador está ligado, e é avisado quando alguém para ele. Se o último tick ainda não terminou, ele perde o próximo, porque os ticks nunca se acumulam. O tipo depende de como você escreve o programa ([](jsc:sigma_entry_points)).
 
 ## Threads
 
-Um processo começa com uma thread, a thread principal, que sempre tem o número 1. Um programa cria mais threads com Thread.Start, e cada nova thread recebe o próximo número: thread 2, depois thread 3, e assim por diante. As threads de um processo compartilham a sua memória, mas cada uma mantém a sua própria posição nas chamadas que está fazendo.
+Todo processo começa com uma thread, a principal, que é sempre a de número 1. O programa cria outras com o Thread.Start, e cada uma recebe o número seguinte: thread 2, thread 3 e assim por diante, até 64 threads ao mesmo tempo. Elas dividem a memória do processo, mas cada uma segue o próprio caminho pelas chamadas. Em um programa de console, quando o Main acaba, as outras threads acabam junto.
 
-O computador dá turnos ao processo, e o processo divide esses turnos entre as suas threads que estão prontas para executar. Cada turno é uma fatia de no máximo 64 instruções. Uma thread que espera por algo não recebe turno até poder continuar.
+O computador dá a vez ao processo, e o processo divide ela entre as threads que têm o que fazer. Cada vez é uma fatia de no máximo 64 instruções. Uma thread que está esperando alguma coisa fica de fora até poder continuar.
 
-Iniciar uma thread custa 49 instruções além da chamada, porque cada thread mantém uma pilha de chamadas própria.
+Criar uma thread custa 49 instruções além da chamada, porque cada uma precisa da própria pilha de chamadas.
 
 Table: Chamadas de thread
 
 | Chamada | O que faz |
 | --- | --- |
-| `Thread.Start(action)` | Inicia outra thread, que executa a ação que você indicar. |
-| `Thread.Sleep(ticks)` | Espera tantos ticks e depois continua. |
-| `Thread.Yield()` | Abre mão do resto do seu turno. |
-| `Thread.Join()` | Espera até que essa thread termine. |
-| `Thread.Join(ticks)` | Espera até tantos ticks, e retorna false se a thread não tiver terminado até lá. |
-| `Thread.Stop()` | Encerra essa thread. |
-| `Thread.Id` | O número da thread, que é 1 para a thread principal. |
+| `Thread.Start(action)` | Cria outra thread, que roda a ação que você passar. |
+| `Thread.Sleep(ticks)` | Espera essa quantidade de ticks e continua. |
+| `Thread.Yield()` | Abre mão do resto da vez dela. |
+| `Thread.Join()` | Espera a thread terminar. |
+| `Thread.Join(ticks)` | Espera no máximo essa quantidade de ticks, e devolve false se a thread não terminou até lá. |
+| `Thread.Stop()` | Acaba com a thread. |
+| `Thread.Id` | O número da thread, que na principal é 1. |
 
-Cada objeto pode ter um bloqueio. Liberar um bloqueio que você não possui interrompe o programa. [Threads e bloqueios](jsc:threads_and_locks) explica como pegar e liberar um.
+Todo objeto pode ter um lock, e soltar um lock que não é seu para o programa. Como pegar e soltar um está em [Threads e lock](jsc:threads_and_locks).
 
 > [!DEFINE] Processo
-> Um programa em execução num computador, com número, nome e memória próprios.
+> Um programa rodando em um computador, com número, nome e memória próprios.
 
 > [!DEFINE] Tick
-> Uma batida do relógio do jogo. Vinte ticks fazem um segundo.
+> Uma batida do relógio do jogo. Um segundo tem vinte ticks.
 
 > [!DEFINE] Instrução
-> Um passo simples do trabalho de um programa. Cada passo que um programa dá custa uma instrução.
+> Um passo simples do trabalho de um programa. Cada passo que ele dá custa uma instrução.
 
 ## Se algo der errado
 
-> [!PROBLEM] O prompt responde com o nome e a extensão do arquivo, na forma "nome: nada instalado executa um .ext".
-> Nenhuma linguagem instalada executa arquivos desse tipo. Compile um arquivo-fonte com sgsc ou scc antes, ou instale o pacote que executa esse tipo de arquivo ([a página de programas](jsc:programs)).
+> [!PROBLEM] O prompt não conhece o comando sigma.
+> O runtime não está instalado neste computador, ou ele é um Vintage, que não aceita o runtime. Instale ele ([](jsc:sigma_installing)), ou rode o programa pelo nome.
 
-> [!PROBLEM] O prompt responde com o nome do arquivo e "não compila", sem dar nenhum motivo.
-> O prompt não deu motivo. Execute o compilador no arquivo você mesmo para ver as mensagens. [Como ler uma linha de erro](jsc:sigma_reading_an_error) mostra como interpretá-las.
+> [!PROBLEM] O sigma run responde com uma linha de erro que tem um código, como S2001.
+> Você mandou rodar um arquivo-fonte, e ele não compila. O prompt só mostra o primeiro erro, então compile o arquivo com o sgsc ou o scc para ver todos. [Lendo uma linha de erro](jsc:sigma_reading_an_error) explica como ler cada um.
 
-> [!PROBLEM] O prompt diz "<file> não é um programa <language>".
-> sigma run só inicia arquivos que terminam em .asm, .sgs ou .sg. Inicie um desses.
+> [!PROBLEM] Aparece "hello.txt não é um programa Σ#".
+> O sigma run só inicia arquivos que terminam em .asm, .sgs ou .sg. Já um programa feito com o sigma build, como hello.exe, roda pelo próprio nome.
 
-> [!PROBLEM] O prompt responde "sigma: nada está em execução como <id>".
-> O número está errado, ou esse programa já terminou. Digite sigma ps para ver os números que estão em execução.
+> [!PROBLEM] Aparece "sigma: nada está em execução como 1004".
+> O número está errado, ou esse programa já acabou. Digite sigma ps para ver os números que estão rodando.
+
+> [!PROBLEM] Um script parou de trabalhar, e o sigma ps mostra ele como halted.
+> Ele parou por causa de um erro, e a mensagem está no que ele escreveu. Pare ele com sigma stop, corrija o código, compile e inicie de novo.
 
 > [!SEE] jsc:sigma_run, jsc:sigma_entry_points

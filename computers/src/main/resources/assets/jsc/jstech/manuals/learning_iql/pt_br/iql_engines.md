@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Os motores
 
-Os três motores que respondem às consultas, como iniciá-los e trocá-los, e o que cada um acrescenta à linguagem.
+Os quatro motores que respondem às consultas, como iniciar e trocar de motor, e o que cada um acrescenta à linguagem.

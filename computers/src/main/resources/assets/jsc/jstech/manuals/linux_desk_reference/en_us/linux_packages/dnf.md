@@ -4,7 +4,7 @@ order: 292
 ---
 # dnf, verb by verb
 
-dnf is the package manager of Fedora. It works the way apt does: you type dnf, a verb, then the name of what it works on. On Ubuntu and Debian the word is not a command, and the shell answers "command not found: dnf".
+dnf is the package manager of Fedora: the command that installs, removes and updates programs by their names. It works the way apt does: you type dnf, a verb, then the name of what it works on, and it fetches from the network's Mirror ([](jsc:mirror_and_packages)). On Ubuntu and Debian the word is not a command, and the shell answers "command not found: dnf".
 
 The verbs are the same as apt's, with one difference. On dnf, update is the upgrade: it brings installed packages up to date. Upgrade does the same job, so either word works.
 
@@ -24,6 +24,8 @@ Table: The dnf verbs
 id: jsc:command/linux/dnf
 ```
 
+To install a program, type dnf search and a word of its name, find the command name in the first column, and type dnf install and that name. The program is ready when the last line says Complete!
+
 An install on Fedora prints its own lines, in this order ({{table}}).
 
 ```table
@@ -31,19 +33,19 @@ An install on Fedora prints its own lines, in this order ({{table}}).
 ```
 
 ```text
-{"text": "A remove prints \"Removing:  <package>\" in place of the install lines. Every other refusal is the same as apt's, and begins with \"E: \"."}
+{"text": "A remove prints \"Removing:  <package>\" in place of the install lines. Every refusal is the same as apt's, and begins with \"E: \" ([](jsc:apt))."}
 ```
 
 ## If something goes wrong
 
 > [!PROBLEM] command not found: dnf
-> This is Ubuntu or Debian, which use apt. Type apt in its place ([](jsc:apt)).
+> This is not Fedora. Ubuntu, Debian, Linux Mint and ChromoOS use apt. Type apt in its place ([](jsc:apt)).
 
 > [!PROBLEM] E: could not resolve mirror:// - connect this computer to a network with a Mirror
-> The computer is not on a network with a Mirror. Connect it, as [](jsc:mirror_and_packages) explains.
+> The computer is not on a network with a Mirror that is on. Connect it, as [](jsc:mirror_and_packages) explains.
 
 > [!PROBLEM] E: unable to locate package <name>
-> The name is wrong, or the program is not offered on Linux. Find the right name with dnf search.
+> The name is wrong, or the Mirror does not hold the program yet. Find the right name with dnf search. If it is not listed, take the disc it comes on to the Mirror.
 
 > [!PROBLEM] <name> is already the newest version
 > Nothing to do. dnf update brings every installed package up to date.

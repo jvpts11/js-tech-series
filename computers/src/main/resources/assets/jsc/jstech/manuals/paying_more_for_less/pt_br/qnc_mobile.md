@@ -3,6 +3,6 @@ kind: chapter
 order: 3
 own_books_only: true
 ---
-# Em movimento
+# Na rua
 
-Notebooks, telefones e tablets que só conversam entre si.
+Notebooks, celulares e tablets que só falam com gente do nível deles.

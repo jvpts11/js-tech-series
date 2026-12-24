@@ -4,7 +4,7 @@ order: 339
 ---
 # Editors on FreeBSD
 
-FreeBSD comes with two editors for text files: ee, the small one, and vi, the editor of UNIX. Both are already on the system, so you never install them.
+You write a text file at the prompt with an editor: a program that takes the whole screen until you leave it. FreeBSD comes with two of them: ee, the small one, and vi, the editor of UNIX. Both are already on the system, so you never install them. Take ee if you have never used one, because it writes its keys on the screen. vim and emacs are packages you can add ([](jsc:pkg)).
 
 {{table}} shows the two editors.
 

@@ -4,32 +4,34 @@ order: 239
 ---
 # Texto: find, sort, more e o pipe
 
-A família DOS tem três comandos para texto. O find mostra as linhas que contêm algum texto, o sort coloca as linhas em ordem, e o more mostra um arquivo uma tela por vez.
+A família DOS tem três comandos para lidar com texto, no MC-DOS e em todo Frames. O find mostra as linhas que têm um certo texto, o sort coloca as linhas em ordem, e o more mostra um arquivo uma tela de cada vez. Eles rendem mais atrás de outro comando: uma lista enorme vira as duas linhas que você queria.
 
-O find e o sort recebem o texto de um arquivo que você indica, ou de um pipe. O more lê somente o arquivo que você indica.
+O find e o sort pegam o texto de um arquivo que você indica ou de um pipe.
 
 > [!DEFINE] Pipe
-> Uma linha com dois ou mais comandos unidos por um símbolo de barra vertical, de modo que a saída do primeiro comando vira a entrada do seguinte.
+> Uma linha com dois ou mais comandos ligados por uma barra vertical, em que a saída do primeiro vira a entrada do próximo.
 
-O pipe envia a saída de um comando ao comando seguinte, como entrada. Cada barra precisa de um comando de cada lado. Cada etapa entrega no máximo 4.096 linhas à seguinte.
+Por exemplo, tasklist | find /I "editor" mostra só as tarefas que têm editor na linha, e dir | sort lista a pasta com as linhas em ordem. Cada barra precisa de um comando de cada lado. De um para o outro passam no máximo 4.096 linhas.
 
 > [!DEFINE] Redirecionamento
-> Enviar a saída de um comando para um arquivo, ou ler a entrada dele de um arquivo, com um símbolo de seta.
+> Mandar a saída de um comando para um arquivo, ou ler a entrada dele de um arquivo, com uma seta.
 
-Table: Símbolos que unem e redirecionam
+Table: Os símbolos que ligam e redirecionam
 
 | Símbolo | O que faz |
 | --- | --- |
-| `\|` | Envia a saída do comando da esquerda para o comando da direita. |
-| `>` | Grava a saída em um arquivo, substituindo o que o arquivo tinha. |
-| `>>` | Acrescenta a saída ao fim de um arquivo. |
+| `\|` | Manda a saída do comando da esquerda para o da direita. |
+| `>` | Grava a saída num arquivo, no lugar do que ele tinha. |
+| `>>` | Acrescenta a saída no fim de um arquivo. |
 | `<` | Lê a entrada de um arquivo. |
 
-As ferramentas de texto do DOS aceitam um nome de arquivo ou um pipe. Os sistemas Unix têm ferramentas com os mesmos nomes, que funcionam separadamente, com regras próprias ([](jsc:text_tools)).
+Então dir > LIST.TXT guarda a lista no arquivo LIST.TXT, e não aparece nada na tela.
+
+Um comando que toma a tela inteira, como um editor, não pode entrar num pipe. Os sistemas Unix têm ferramentas do mesmo tipo, com nomes e regras próprios ([](jsc:text_tools)).
 
 ## find
 
-O find mostra as linhas que contêm o texto entre aspas duplas. Ele diferencia maiúsculas de minúsculas, a menos que você acrescente /I, que ignora letras maiúsculas. /V mostra as linhas que não contêm o texto.
+O find mostra as linhas que têm o texto entre aspas duplas. Maiúscula e minúscula fazem diferença, a não ser que você coloque /I. Já o /V mostra as linhas que não têm o texto.
 
 ```command
 id: jsc:command/mc_dos/find
@@ -37,7 +39,7 @@ id: jsc:command/mc_dos/find
 
 ## sort
 
-O sort coloca as linhas em ordem, comparando-as como texto. /R inverte a ordem. Ele lê um pipe ou o arquivo que você indica.
+O sort coloca as linhas em ordem comparando elas como texto, sem ligar para maiúscula e minúscula. O /R inverte a ordem. Ele lê de um pipe ou do arquivo que você indicar.
 
 ```command
 id: jsc:command/mc_dos/sort
@@ -45,23 +47,25 @@ id: jsc:command/mc_dos/sort
 
 ## more
 
-O more mostra um arquivo uma tela por vez. É um paginador: um visualizador que espera você entre as telas. Suas teclas são estas.
+O more mostra um arquivo uma tela de cada vez. É o que se chama de paginador: ele espera você entre uma tela e outra. As teclas são estas.
 
 > [!DEFINE] Paginador
-> Um visualizador que mostra uma tela de um arquivo por vez e espera você continuar.
+> Um programa que mostra um arquivo uma tela de cada vez e espera você mandar seguir.
 
-Table: Teclas no more
+Table: As teclas do more
 
 | Tecla | O que faz |
 | --- | --- |
-| `Space` | Avança para a próxima tela. |
-| `Page Down` | Avança para a próxima tela. |
+| `Espaço` | Vai para a próxima tela. |
+| `Page Down` | Vai para a próxima tela. |
 | `b` | Volta uma tela. |
 | `Page Up` | Volta uma tela. |
-| Setas para cima e para baixo | Move uma linha. |
-| `/` | Procura o texto que você digitar. |
-| `n` | Encontra a próxima ocorrência da busca. |
-| `q` | Devolve o terminal. |
+| Setas para cima e para baixo | Andam uma linha. |
+| `/` | Procura o texto que você digitar, depois do Enter. |
+| `n` | Vai para o próximo lugar em que o texto aparece. |
+| `q` | Devolve o prompt. |
+
+O more só faz as pausas com um arquivo que você indica. No fim de um pipe ele mostra tudo de uma vez, então para ler uma lista comprida aos poucos, grave ela num arquivo antes e abra esse arquivo com o more.
 
 ```command
 id: jsc:command/mc_dos/more
@@ -70,15 +74,15 @@ id: jsc:command/mc_dos/more
 ## Se algo der errado
 
 > [!PROBLEM] O find não mostra nada.
-> O find diferencia maiúsculas de minúsculas, a menos que você acrescente /I. Confira também as letras maiúsculas e mantenha o texto entre aspas duplas.
+> Nenhuma linha tem aquele texto. Sem o /I, maiúscula e minúscula fazem diferença, então confira isso também, e deixe o texto entre aspas duplas.
 
-> [!PROBLEM] O sort não coloca os números em ordem como números.
-> O sort compara as linhas como texto, então a linha "10" vem antes da linha "9". O sort do DOS não tem opção numérica.
+> [!PROBLEM] O sort não coloca os números em ordem.
+> Ele compara as linhas como texto, então "10" vem antes de "9". O sort do DOS não tem opção para números.
 
-> [!PROBLEM] A linha diz erro de sintaxe perto de token inesperado, e cita a barra.
-> Um pipe precisa de um comando de cada lado da barra.
+> [!PROBLEM] A linha diz erro de sintaxe próximo ao token inesperado, e cita um símbolo ou newline.
+> Falta um pedaço da linha: um comando de um dos lados da barra, ou o nome do arquivo depois de uma seta, como em > RESULT.TXT.
 
-> [!PROBLEM] Uma seta não tem nome de arquivo depois dela, e a linha para com um erro de sintaxe.
-> Digite o nome do arquivo depois da seta, como em > RESULT.TXT.
+> [!PROBLEM] A linha diz que um comando toma o terminal inteiro, então não pode ser encadeado com pipe nem redirecionado.
+> Esse comando desenha na tela toda. Rode ele sozinho numa linha.
 
-> [!SEE] jsc:pipes_and_variables, jsc:text_tools
+> [!SEE] jsc:working_with_files, jsc:pipes_and_variables, jsc:text_tools

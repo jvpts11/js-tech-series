@@ -8,30 +8,37 @@ covers: [jsspace:launcher_deck, jsspace:crew_access_arm, jsspace:exhaust_frame, 
 
 ## O que é
 
-A plataforma sobre a qual um foguete fica do hangar até o lançamento, construída pela ponte rolante do [hangar](jsspace:hangar) embaixo do foguete. O seu Deck da Plataforma Móvel, com três blocos de espessura, fica sobre seis colunas de Pedestal da Plataforma de três blocos de altura, em duas fileiras entre as quais o transportador passa. A abertura no deck, tão larga quanto o pé do foguete, é revestida de Moldura de Escape, com um Braço de Fixação em cada canto e três Mastros de Serviço da Cauda ao redor. Ao lado do foguete fica a Torre Umbilical vermelha, de Estrutura da Torre, com cinco blocos de lado e um bloco mais alta que o foguete, com o seu guindaste em cima. O Elevador da Torre sobe pelo poço; um Braço Giratório chega a cada tanque e a cada Placa Umbilical, e o Braço de Acesso da Tripulação à escotilha da cápsula.
+É a base em que o foguete fica de pé, do hangar até o lançamento. Quem monta ela é a ponte rolante do [hangar](jsspace:hangar), junto com o foguete. O piso, feito de Deck da Plataforma Móvel, tem três blocos de espessura e fica em cima de seis colunas de Pedestal da Base, em duas fileiras, com espaço para o transportador passar no meio. No centro tem uma abertura do tamanho do pé do foguete, por onde sai o fogo, cercada de Moldura de Escape, com um Braço de Fixação em cada canto e três Mastros de Serviço da Cauda em volta.
+
+Do lado do foguete sobe a Torre Umbilical, a torre vermelha, de Estrutura da Torre, com cinco blocos de lado, um bloco mais alta que o foguete e com um guindaste em cima. Dentro dela fica o Elevador da Torre, que você sobe como uma escada de mão. Da torre saem os Braços Giratórios, um para cada tanque e cada Placa Umbilical, e o Braço de Acesso da Tripulação, que vai até a escotilha da cápsula.
 
 ## Para que serve
 
-Levar o foguete até a base e segurá-lo ali até ele partir: os braços de fixação seguram o pé do foguete até os motores chegarem à potência total, e a tripulação sobe pelo elevador até o braço de acesso.
+Para levar o foguete até a base e segurar ele lá até a hora certa. Os braços de fixação prendem o pé do foguete enquanto os motores não chegam à força total, e é pela torre que a tripulação sobe para embarcar.
 
 ## Como conseguir
 
-No menu criativo, aba J's Space.
+Você não precisa projetar nada: ela entra em todo projeto que o hangar monta, do tamanho do foguete, desde que caiba no vão. Os blocos dela estão no menu criativo, aba J's Space.
 
 ## Como usar
 
-1. Dê à baia uma Porta do Hangar e espaço para o foguete sobre uma plataforma, embaixo do guincho; a tela de projeto passa a dizer Sobre plataforma móvel.
-2. O deck aponta para a porta, com a torre na ponta oposta: gire a cápsula até a escotilha ficar virada para a torre.
-3. Confirmar e montar. Cada parte toma a sua própria forma quando fica inteira: o deck, a torre e depois cada braço.
-4. Construa o [transportador](jsspace:crawler) embaixo do deck, entre os pedestais.
+1. Olhe as verificações na tela de projeto. Se aparecer Sobre plataforma móvel, é porque ela cabe embaixo do foguete.
+2. O deck aponta para a porta do hangar, e a torre fica na outra ponta. Gire a cápsula até a escotilha ficar de frente para a torre.
+3. Use Confirmar e montar. Cada parte ganha a forma final quando fica completa: o deck, depois a torre, depois cada braço.
+4. Monte o [transportador](jsspace:crawler) embaixo do deck, entre os pedestais.
+
+Depois do lançamento, a plataforma móvel fica na base. Para liberar o lugar, leve o transportador vazio de volta para baixo dela e use a cabine de novo, que ele carrega a plataforma até a outra ponta.
 
 ## O que pode dar errado
 
-> [!PROBLEM] O braço de acesso da tripulação dá na parede da cápsula.
-> Ele vai da torre até o lado do foguete virado para ela, na altura da escotilha. Gire a cápsula até a escotilha ficar virada para a torre.
+> [!PROBLEM] A tela de projeto diz Plataforma não cabe.
+> O foguete junto com a plataforma passa do tamanho do vão. Assim ele ficaria direto no piso, e de lá nenhum transportador tira. Faça um foguete menor.
+
+> [!PROBLEM] O braço de acesso da tripulação bate na parede da cápsula.
+> Ele vai da torre até o lado do foguete que está de frente para ela, na altura da escotilha. Gire a cápsula até a escotilha ficar desse lado.
 
 > [!PROBLEM] Um tanque ficou sem braço giratório.
-> Um braço só é posto onde cabe, e nenhum na altura do braço de acesso da tripulação nem um bloco acima ou abaixo dela.
+> Os braços só entram onde há espaço, e nunca na altura do braço da tripulação nem um bloco acima ou abaixo dele. O tanque enche do mesmo jeito, o braço é só visual.
 
 > [!CAUTION]
-> Uma parte da plataforma se desfaz em blocos do kit quando um dos seus blocos é quebrado.
+> Se um bloco de uma parte da plataforma quebrar, aquela parte se desmancha de volta em blocos.

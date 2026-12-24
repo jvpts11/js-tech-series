@@ -20,7 +20,7 @@ The Overworld's moon: a round world of rock and dust with no air, under a black 
 
 ## What it is for
 
-A crew finds the Moon's own ground there, and nowhere else:
+The first world past the sky, a minute away, and the one to learn on. A crew finds the Moon's own ground there, and nowhere else:
 
 - Mare Regolith, the dark dust of the maria, and Highland Regolith, the pale dust of the highlands.
 - Mare Basalt, the dark lava rock under the maria's regolith, bare on their steep walls.
@@ -32,17 +32,23 @@ Ores lie in veins in those rocks: ilmenite, the Moon's titanium, with armalcolit
 
 ## How to get it
 
-A crew reaches the Moon by rocket. Count the launch down at [the launch panel](jsspace:launch_panel) and the rocket climbs from its pad to orbit. On the Flight Computer's XFER page, choose the Moon: there is no transfer window to wait for, so a crew leaves when it likes. The usual cruise takes {{jsspace:moon_trip}}, and spending more than the least shortens it. With no air to brake in, the rocket burns its engines to stop in the Moon's orbit.
+A crew reaches the Moon by rocket, or flies there in a [starship](jsspace:flying_a_ship), which needs thrusters to land where there is no air. By rocket, the page of [the lander](jsspace:lander) has one built for the trip. Count the launch down at [the launch panel](jsspace:launch_panel) and the rocket climbs from its pad to orbit. On the [Flight Computer's](jsspace:flight_computer) XFER page, choose the Moon: there is no transfer window to wait for, so a crew leaves when it likes. The usual cruise takes {{jsspace:moon_trip}}, and spending more than the least shortens it. With no air to brake in, the rocket burns its engines to stop in the Moon's orbit.
 
 From orbit, mark a spot on the LAND page and the rocket [comes down](jsspace:coming_down) somewhere in the landing ellipse round it. With no air, it needs no heat shield. It does need legs, Landing Legs or a Lunar Lander Descent Stage, and propellant for {{jsspace:moon_landing_delta_v}} to brake down onto them.
-
-Every team knows where the Moon is from the start. A server may also ask that a team knows what kills there before its crew lands: its atmosphere, temperature, radiation, gravity and relief.
 
 The blocks of this page are found on the Moon and mined there, each dropping itself: the regoliths with a shovel, Mare Basalt and Anorthosite with a pickaxe, Icy Regolith with anything, and loose stones at a touch. They are also in the creative menu, J's Space tab.
 
 To leave, set a transfer on the Flight Computer: when its time comes, the rocket lights its lowest stage left and climbs from the ground, with no pad. A Lunar Lander Ascent Stage leaves its descent stage behind as its launch platform.
 
 ## How to use it
+
+### Staying alive
+
+1. Go out in [the Lunar Suit](jsspace:lunar_suit), worn whole, and carry a full [Oxygen Bottle](jsspace:suit_supplies) and a Suit Patch.
+2. For a base, close a room on every side with whole blocks of stone or rock. The game's glass, doors, trapdoors and gates do not stand the room's air against the vacuum outside, and burst as the room fills.
+3. Put an [Atmosphere Detector](jscore:atmosphere_detector) in the room or in its wall. The room counts as sealed from then on, and the detector shows its leaks.
+4. Fill it with oxygen: stand a [Gas Vent](jscore:gas_vent) in it and bring oxygen to the vent by an Iron Gas Pipe. The pump of a [propellant depot](jsspace:propellant_depot) of liquid oxygen gives it, boiled back to gas. Once the detector's HYPOXIA lamp is dark, your helmet comes off.
+5. Put a bed in the room, and you come back to it if you die there.
 
 ### Figures
 
@@ -82,7 +88,7 @@ Gravity is a share of the Overworld's pull. The hour follows the longitude, as o
 ## What can go wrong
 
 > [!WARNING]
-> There is no air. Out of a sealed room your air runs down as under water, and then you drown. Outside, the tanks of [the Lunar Suit](jsspace:lunar_suit) worn whole are your only air.
+> There is no air. Out of a sealed room your air runs down as under water, and then you die. Outside, the tanks of [the Lunar Suit](jsspace:lunar_suit) worn whole are your only air.
 
 > [!CAUTION]
 > Flames need air. Torches, lanterns, candles and campfires burn only in a sealed room with air, using up its oxygen, and furnaces burn their fuel only where a fire could. Light a base with lights that burn nothing, such as glowstone or a redstone lamp. J's Space's settings can let torches, lanterns, candles and campfires burn anywhere.
@@ -97,7 +103,7 @@ Gravity is a share of the Overworld's pull. The hour follows the longitude, as o
 > The sky's radiation reaches the open ground. Every solid block overhead stops most of it, so live under a roof of rock or regolith; the Radiation Vest, fitted to the suit, stops part of it too.
 
 > [!PROBLEM] The landing is held in orbit.
-> The server asks that your team knows what kills on the Moon first, and it does not yet: its atmosphere, temperature, radiation, gravity and relief. Or the rocket has no legs, or too little propellant to brake, and the server holds such landings rather than let them crash.
+> The rocket has no legs, or too little propellant to brake, and the server holds such landings rather than let them crash. Or the server lets crews land only where their team knows what kills, which nothing teaches yet in this release: [coming down](jsspace:coming_down) says which setting to turn off.
 
 > [!PROBLEM] The rocket crashes at touchdown.
 > It had no legs, or too little propellant left to brake the {{jsspace:moon_landing_delta_v}} down. Fit Landing Legs or a Lunar Lander Descent Stage, and keep that much in the tanks.

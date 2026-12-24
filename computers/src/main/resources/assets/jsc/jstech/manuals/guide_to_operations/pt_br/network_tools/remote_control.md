@@ -5,9 +5,18 @@ icon: jsc:monitor
 ---
 # Controle Remoto
 
-O Controle Remoto assume o controle de outra máquina da rede e põe a tela dela neste monitor. É a versão com cliques do [ssh](jsc:remote_access), o shell seguro. Ele é mais útil para um servidor em um rack, que não tem tela própria ([](jsc:server_racks)).
+O Controle Remoto coloca a tela de outra máquina da rede no seu monitor, e deixa você usar ela dali. É o [ssh](jsc:remote_access) de quem prefere clicar a digitar. Ele faz mais falta para um servidor de rack, que não tem tela própria ([](jsc:server_racks)). E como ele mostra tudo o que a máquina mostra, até o firmware, dá para instalar um sistema nela sem sair do lugar.
 
-A janela lista as máquinas desta rede sob o cabeçalho Máquinas nesta rede. Cada linha mostra o tipo da máquina e o seu sistema, e se ela está ligada ou desligada. Selecione uma máquina e pressione Assumir controle. Assumir o controle põe a sessão da máquina neste monitor: o seu autoteste de inicialização, o seu firmware, o seu terminal ou a sua área de trabalho completa ([](jsc:monitors)).
+O programa é da Midsoft e não vem em uma área de trabalho nova. Procure o DVD dele nas construções abandonadas da era Standard ([](jsc:abandoned_buildings)), compre de um Programador ([](jsc:computer_villagers)) ou instale pelo Mirror da rede, onde o nome dele é remotectl ([](jsc:programs)). Ele roda no Frames XP em diante e nas áreas de trabalho do Linux, dos BSDs, dos UNIX e do Quince OS X.
+
+## Assumindo o controle de uma máquina
+
+1. Abra o Controle Remoto em um computador da rede. A janela lista as máquinas da rede pelo nome. Embaixo do nome ficam o nome completo, o endereço, o tipo e o sistema, e do lado aparece se ela está ativa ou desligada.
+2. Clique em uma máquina ativa e aperte Assumir controle.
+
+A partir daí, o seu monitor mostra a sessão dela, seja qual for: o autoteste de quando ela liga, o firmware, o terminal ou a área de trabalho completa ([](jsc:monitors)).
+
+O monitor continua com a outra máquina até você se sentar na frente dele de novo. Feche a tela e use o monitor como você faz para usar o seu próprio computador: ele volta a mostrar o seu, e a sessão remota acaba ali.
 
 A {{table}} mostra as partes do Controle Remoto.
 
@@ -16,25 +25,29 @@ Table: Partes do Controle Remoto
 | Parte | O que mostra |
 | --- | --- |
 | Cabeçalho | Máquinas nesta rede. |
-| Linhas | O tipo da máquina e o seu sistema, e se ela está ligada ou desligada. |
-| Botão | Assumir controle, ou Selecionar uma máquina quando nenhuma linha estiver escolhida. |
+| Linhas | O nome, o endereço, o tipo e o sistema da máquina, e se ela está ativa ou desligada. |
+| Botão | Assumir controle, ou Selecione uma máquina quando nenhuma linha está escolhida. |
 
-O Controle Remoto não vem numa área de trabalho nova: instale-o como você instala qualquer programa ([](jsc:programs)), e depois abra-o pela área de trabalho de um computador da rede.
-
-O monitor mostra a máquina que você assumiu até você se sentar de novo diante dele. Use o monitor como faz para se sentar no seu próprio computador, e ele volta a mostrar esse computador: a sessão remota acaba aí.
+Um rack ocupa uma linha só, com o nome do servidor que o monitor dele mostra. Se ele tem dois servidores ou mais, primeiro aparece a barra de canais, e ali você escolhe o servidor. Para isso, o rack precisa de um KVM Switch ([](jsc:kvm_switch)). Computadores de Crafting e Computadores de Gerenciamento de Cluster não aparecem na lista: para eles, use o ssh ou uma [área de trabalho remota](jsc:remote_desktop).
 
 ## Se algo der errado
 
 > [!PROBLEM] Uma máquina aparece como desligada.
-> Ligue a máquina antes de poder controlá-la.
+> Vá até ela e ligue. Só dá para assumir o controle de uma máquina ativa.
 
-> [!PROBLEM] A lista diz que nenhuma outra máquina é alcançável.
-> Confira se este computador está na rede cujas máquinas você quer alcançar.
+> [!PROBLEM] A lista diz que nenhuma outra máquina está alcançável.
+> Confira se este computador está na mesma rede das máquinas que você quer usar.
+
+> [!PROBLEM] Uma máquina da rede não está na lista.
+> Ela recusa os outros computadores. Digite config remote on nela ([](jsc:remote_access)). Se for um servidor, veja também se ele não está dentro da linha do rack dele.
 
 > [!PROBLEM] O botão Assumir controle não faz nada.
-> Nenhuma linha está escolhida, ou a máquina que você escolheu está desligada. Clique na linha de uma máquina ligada e depois aperte Assumir controle.
+> Nenhuma linha está escolhida, ou a máquina que você escolheu está desligada. Clique em uma que esteja ativa e aperte de novo.
+
+> [!PROBLEM] A janela fecha, e uma mensagem diz que o rack precisa de um KVM Switch.
+> O rack tem mais de um servidor, e o monitor não tem como saber qual você quer. Coloque um KVM Switch nele ([](jsc:kvm_switch)), ou entre no servidor por ssh.
 
 > [!PROBLEM] O monitor continua mostrando a outra máquina.
-> A sessão remota dura até você se sentar de novo diante do monitor. Use o monitor, e ele volta ao seu próprio computador.
+> A sessão remota dura até você se sentar na frente do monitor de novo. Use o monitor, e ele volta para o seu computador.
 
 > [!SEE] jsc:mainframes, jsc:remote_access, jsc:monitors

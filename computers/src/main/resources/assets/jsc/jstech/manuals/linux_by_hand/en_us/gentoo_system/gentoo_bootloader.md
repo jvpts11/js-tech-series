@@ -4,11 +4,11 @@ order: 325
 ---
 # GRUB on Gentoo
 
-The bootloader starts the kernel you built, and it shows the menu of the systems on the disk. On Gentoo the bootloader is GRUB ([](jsc:arch_bootloader)). GRUB is a package like any other, so you compile it from source too.
+The bootloader starts the kernel you built, and it shows the menu of the systems on the disk. On Gentoo the bootloader is GRUB ([](jsc:arch_bootloader)). GRUB is a package like any other, so you compile it from source too. Its source came from the CD, so you need no network.
 
 The firmware decides where GRUB goes. UEFI (Unified Extensible Firmware Interface) reads it from the EFI system partition. BIOS (basic input/output system) finds it on the disk itself.
 
-1. Type emerge --ask sys-boot/grub and press [[Enter]]. Answer the question with Enter.
+1. Inside the new system, type emerge --ask sys-boot/grub and press [[Enter]]. Answer the question with Enter.
 2. Type the install command for your firmware, from {{table}}, and press [[Enter]].
 3. Type grub-mkconfig -o /boot/grub/grub.cfg and press [[Enter]].
 
@@ -23,7 +23,9 @@ Table: The install command for each firmware
 
 The --efi-directory=/efi part must name the place where the EFI system partition is mounted in the new system. The mount step put it at /mnt/gentoo/efi, which is /efi inside the new system.
 
-The menu that grub-mkconfig writes has one entry, named Gentoo. The entry starts the kernel you built, and it gives the kernel your root partition by its UUID.
+The install worked when it ends with "Installation finished. No error reported.", and the list when it ends with done.
+
+The file that grub-mkconfig writes has one entry, named Gentoo Linux. The entry starts the kernel you built, and it gives the kernel your root partition by its UUID. When the computer starts, GRUB also lists the other systems on your disks ([](jsc:two_systems)).
 
 ```drawing jsc:boot_loader 97 GRUB on Gentoo, at the next start.
 {"system":"jsc:gentoo"}

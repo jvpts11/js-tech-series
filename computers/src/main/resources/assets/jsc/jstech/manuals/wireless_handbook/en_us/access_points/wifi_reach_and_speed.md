@@ -4,7 +4,7 @@ order: 503
 ---
 # How far, and how fast
 
-An access point reaches a ball of blocks round it: 24 blocks for the Legacy's, 32 for the Transition's, 48 for the Standard's and 64 for the Advanced's. Anywhere in that reach the link carries at full speed; the signal only tells you where you stand, from 100 percent beside the access point to 0 percent at the edge of its reach.
+An access point reaches a ball of blocks round it: 24 blocks for the Legacy's, 32 for the Transition's, 48 for the Standard's, 64 for the Advanced's and 80 for the Exa's. Walls do not shorten it. Anywhere in that reach the link carries at full speed; the signal only tells you where you stand, from 100 percent beside the access point to 0 percent at the edge of its reach.
 
 > [!DEFINE] Signal
 > How strong an access point is where a device stands, from 100 percent beside it to 0 percent at the edge of its reach.

@@ -4,27 +4,27 @@ order: 355
 ---
 # Os sistemas da Quince
 
-A Quince faz os seus próprios computadores e os seus próprios sistemas para eles. Cada sistema roda nos processadores para os quais foi feito, e em nenhum outro: você não consegue instalar um sistema para o PowerPC num processador Integra. Os computadores da Quince estão descritos em [](jsc:quince_computers).
+A Quince faz os próprios computadores e os próprios sistemas para eles. Cada sistema roda só nos processadores para os quais foi feito: um sistema para PowerPC, por exemplo, não instala num processador Integra. Os computadores dela estão em [](jsc:quince_computers).
 
 > [!DEFINE] Quince System
-> O primeiro sistema da Quince, para o Russet 128K e o seu processador 68k.
+> O primeiro sistema da Quince, para o Russet 128K e o processador 68k dele.
 
 > [!DEFINE] Quince OS 9
-> O último sistema clássico, para o PowerPC do PowerQ G3 e do G4.
+> O último dos sistemas clássicos, para o PowerPC dos PowerQ G3 e G4.
 
 > [!DEFINE] Quince OS X
-> O sistema que veio depois, para o PowerPC e para os processadores Integra.
+> O sistema que veio depois, para PowerPC e para processadores Integra.
 
 > [!DEFINE] Quince OS X Server
-> O Quince OS X para servidores, com o Server Admin para cuidar dos seus serviços.
+> O Quince OS X para servidores, com o Server Admin para cuidar dos serviços.
 
 > [!DEFINE] quinceOS
-> O sistema da Quince para o Q1, o Q2 e o Q3, os chips da própria Quince.
+> O sistema para o Q1, o Q2 e o Q3, os chips da própria Quince.
 
 > [!DEFINE] quinceOS 30
-> O sistema mais novo da Quince, da era Exa, para os chips da própria Quince.
+> O sistema mais novo da Quince, da era Exa, para os chips dela.
 
-A {{table}} mostra os sistemas.
+Pegue o mais novo que a era e o processador da sua máquina aceitarem ({{table}}). Todos abrem direto na área de trabalho.
 
 Table: Os sistemas
 
@@ -37,12 +37,12 @@ Table: Os sistemas
 | quinceOS | Advanced | ARM64 | 16.384 MB | 4.096 MB |
 | quinceOS 30 | Exa | ARM64 | 24.576 MB | 8.192 MB |
 
-O Quince System e o Quince OS 9 são os sistemas clássicos. Rodam no kernel quince_classic, que deixa um programa rodar até ele ceder a vez ao próximo, e não têm linha de comando nenhuma: tudo se faz com o mouse. O Quince OS X, o seu Server e o quinceOS rodam no kernel wallace, um UNIX por baixo, com um Terminal e o shell zsh. Esse UNIX é a razão de o capítulo da Quince estar neste manual.
+O Quince System e o Quince OS 9 são os sistemas clássicos. O kernel deles, o quince_classic, deixa um programa rodar até ele passar a vez para o próximo, e não existe linha de comando: tudo é feito com o mouse. Já o Quince OS X, o Server dele e o quinceOS rodam no kernel wallace, que é um UNIX por baixo, com Terminal e o shell zsh. É por causa desse UNIX que a Quince tem um capítulo neste manual.
 
 > [!DEFINE] Sistema clássico
 > O Quince System ou o Quince OS 9: sem linha de comando, e com a memória dada em blocos fixos.
 
-O Quince OS X traz o Champollion, que roda um programa feito para o PowerPC num processador x86-64 à metade da velocidade. O Quince OS X Server e o quinceOS trazem o Champollion 2, que roda programas x86-64 nos chips da Quince a quatro quintos da velocidade ([](jsc:processors)).
+O Quince OS X traz o Champollion, que roda num processador x86-64 um programa feito para PowerPC, na metade da velocidade. O Quince OS X Server e o quinceOS trazem o Champollion 2, que roda programas x86-64 nos chips da Quince a quatro quintos da velocidade ([](jsc:processors)).
 
 Table: Como cada um formata o disco
 
@@ -50,12 +50,15 @@ Table: Como cada um formata o disco
 | --- | --- |
 | Quince System | HFS |
 | Quince OS 9 | HFS+ |
-| Quince OS X e o seu Server | HFS+ (Journaled) |
+| Quince OS X e o Server dele | HFS+ (Journaled) |
 | quinceOS | APFS |
 
 ## Se algo der errado
 
 > [!PROBLEM] O instalador não oferece o sistema.
-> O processador do computador não é um dos que o sistema foi feito para usar. Instale-o num computador da Quince com o processador certo.
+> O processador do computador não é um dos que ele roda. Instale num Quince com o processador certo.
+
+> [!PROBLEM] Um programa não roda, mesmo sendo feito para Quince.
+> Ele foi feito para o outro tipo de processador, e este sistema não traz tradutor para ele. Procure uma cópia mais nova do programa, ou use um sistema mais novo.
 
 > [!SEE] jsc:the_systems, jsc:quince_installing, jsc:quince_desktop

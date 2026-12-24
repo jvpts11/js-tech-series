@@ -7,12 +7,13 @@ icon: jsc:cluster_management_computer
 
 A bulk install writes one system or one program to every node of a cluster at once, or to the nodes you pick, instead of one machine at a time. You start it from the Cluster Manager ([](jsc:cluster_manager)) or with the cluster command ([](jsc:cluster_command)).
 
-The disc comes from a drive linked to the Cluster Management Computer. Cable the drive to the computer with a peripheral cable ([](jsc:peripheral_cables)), and put the disc in the drive ([](jsc:drives)).
+The disc is the ordinary install disc of that system or program, a single one for all the nodes. It comes from a drive linked to the Cluster Management Computer. Cable the drive to the computer with a peripheral cable ([](jsc:peripheral_cables)), and put the disc in the drive ([](jsc:drives)). With a Mirror on the network you need no disc at all: the Images tab installs from it ([](jsc:server_groups)).
 
 1. Install a Cluster Interface Card in the Cluster Management Computer.
 2. Cable a drive to the computer, and put the disc in it.
-3. Open the Cluster Manager, and press SYSTEM ALL or PROGRAM ALL. Or type cluster install, then the cluster's name, then system or program.
-4. Watch the install in the window, or type cluster status.
+3. Switch the nodes on, with ALL ON: a node that is off is skipped.
+4. Open the Cluster Manager, select the cluster, and press SYSTEM ALL or PROGRAM ALL. Or type cluster install, then the cluster's name, then system or program.
+5. Watch the install in the window, or type cluster status. It worked when the last line starts with done and names no skipped nodes.
 
 ## The cards and their reach
 
@@ -26,6 +27,8 @@ Table: Cluster Interface Cards
 | Management NIC | Legacy | Datacenters and supercomputers | 2 |
 | Fabric Host Adapter | Standard | Datacenters, supercomputers and AI clusters | 4 |
 | Fabric DPU | Advanced | Datacenters, supercomputers and AI clusters | 8 |
+
+There is no newer card for the Exa: the Fabric DPU is the one its computer uses too.
 
 > [!DEFINE] Lane
 > One node being written during a bulk install. The card decides how many lanes run at once.
@@ -45,7 +48,7 @@ Table: Messages when you start
 | this card does not reach that cluster | Use a card that reaches it, from the table above. |
 | no system disc in a linked reader | Put a system disc in a drive linked to the computer. |
 | no program disc in a linked reader | Put a program disc in a drive linked to the computer. |
-| that system installs by hand from its own shell | Install that system by hand on each node. A bulk install cannot write it. |
+| that system installs by hand from its own shell | Install that system, such as Arch Linux or Gentoo, by hand on each node. A bulk install cannot write it. |
 | that disc carries nothing to install | Use a program disc that carries a program. |
 | no nodes in that cluster | Put machines in the cluster's racks first. |
 
@@ -59,6 +62,7 @@ Table: Skip reasons
 | --- | --- |
 | bay off | The node is switched off. Switch it on with POWER ON. |
 | already installed | The node already runs that system, or already has that program. |
+| the system is built for another processor | The node's processor cannot run that system. Use a disc made for its processor. |
 | unknown program | The install does not know the program on the disc. |
 | no system | The node has no system, or no console for the program. Install a system with SYSTEM first. |
 | does not meet the program's requirements | The node lacks the clock speed, video memory or free system disk space that the program needs. |
@@ -92,5 +96,8 @@ Cancel stops the job after the nodes being written. The nodes still in the queue
 
 > [!PROBLEM] The install is gone after the world loads again.
 > Start the install again. A job does not survive a reload.
+
+> [!PROBLEM] The install stopped halfway on its own.
+> The Cluster Management Computer went off or lost its card, and the job broke off with it. Bring it back, and start the install again: the nodes already written are skipped.
 
 > [!SEE] jsc:cluster_manager, jsc:cluster_command, jsc:cluster_management_computers, jsc:server_racks

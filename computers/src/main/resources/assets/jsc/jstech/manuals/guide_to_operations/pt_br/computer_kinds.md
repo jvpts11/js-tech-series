@@ -5,4 +5,4 @@ tab: "#FF39D6C4"
 ---
 # Os computadores
 
-Todo tipo de computador, do Computador Pessoal ao Mainframe, os racks de servidores e os clusters que os unem.
+Todos os tipos de computador, do Computador Pessoal ao Mainframe, mais os racks de servidores e os clusters que fazem vários deles trabalharem juntos.

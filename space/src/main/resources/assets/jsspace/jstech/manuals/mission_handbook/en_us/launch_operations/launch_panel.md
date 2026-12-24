@@ -12,7 +12,19 @@ The LCC-1 console by the pad, where a launch is counted down and given its go. I
 
 ## What it is for
 
-Launching. The count runs from T-60: the tower arms swing back from T-42, turning on their hinges till they are clear of the rocket at T-10, the LAUNCH button's cover lifts at T-10, the engines light at T-6 and the hold-down arms let the rocket go at T-0. A scrub swings the arms back to the rocket. From ignition at T-6 only SCRUB calls the launch off: the engines go out and the count starts again from T-60, once the deluge is full again; HOLD COUNT, RECYCLE T-10 and the other controls do nothing then. The count runs on the rocket's [flight computer](jsspace:flight_computer) too, and whoever presses LAUNCH owns the rocket in flight, for their team to use.
+Launching. The count runs from T-60, sixty seconds before the rocket is let go, and {{table}} says what happens on the way.
+
+Table: The count
+
+| Time | What happens |
+| --- | --- |
+| T-60 | COUNT RUNNING pressed, the count starts |
+| T-42 | The tower arms swing back, turning on their hinges till they are clear of the rocket at T-10 |
+| T-10 | The LAUNCH button's cover lifts |
+| T-6 | With LAUNCH pressed, the engines light and the deluge pours. Without it, the count holds |
+| T-0 | The hold-down arms let the rocket go |
+
+A scrub swings the arms back to the rocket. From ignition at T-6 only SCRUB calls the launch off: the engines go out and the count starts again from T-60, once the deluge is full again; HOLD COUNT, RECYCLE T-10 and the other controls do nothing then. The count runs on the rocket's [flight computer](jsspace:flight_computer) too, and whoever presses LAUNCH owns the rocket in flight, for their team to use.
 
 The count is the [launcher](jsspace:launcher)'s, one for its pad, not the panel's. The panel and the launch page of the rocket's flight computer both show it and work it: what is done on one shows on the other, and either holds it. A pad needs no panel; a crew can count down from the capsule alone.
 
@@ -22,7 +34,7 @@ From the creative menu, J's Space tab.
 
 ## How to use it
 
-Use the panel to open its console; work its controls with the mouse.
+Before the count, plan the flight on the [flight computer](jsspace:flight_computer): where the spent stages go is fixed at lift-off. Then use the panel to open its console, and work its controls with the mouse.
 
 - [ ] VEHICLE ... GO
 - [ ] PROPELLANT ... GO, LOX and CH4 at 99%
@@ -62,7 +74,12 @@ title: Leaving a world 4/4
 [ ] Space: the rocket passes into space
 ```
 
+Keep your distance at ignition: a pad with neither flame trench nor deluge blows apart. To name the pad, click its plate on the console and type; [[Enter]] keeps the name.
+
 ## What can go wrong
+
+> [!PROBLEM] The panel reads NO VEHICLE.
+> No rocket stands on a launcher within its reach, or the rocket has no plan: only one brought out of its hangar by [the crawler](jsspace:crawler) has. Move the panel nearer, or bring the rocket out.
 
 > [!PROBLEM] COUNT RUNNING does nothing.
 > MASTER or IGNITION is not armed, or the vehicle, the propellant, the weather, the clamps or the deluge is no-go. The deluge is no-go while the pad's service port holds less than a whole deluge on AUTO: fill it, or turn DELUGE off and trust the flame trench. From ignition on it shows go, its water poured over the pad. A pad with no service port shows its deluge as NONE, which holds nothing. CREW and RANGE never hold the count: seeing the crew seated and the pad clear is the player's own job.

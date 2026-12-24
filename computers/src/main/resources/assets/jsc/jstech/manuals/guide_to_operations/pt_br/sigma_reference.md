@@ -5,4 +5,4 @@ tab: "#FF39D6C4"
 ---
 # A referência do Sigma
 
-Cada tipo e cada chamada da biblioteca que os seus programas alcançam, com o custo de cada um, e o caminho para o Livro do Sigma.
+Todos os tipos e todas as chamadas da biblioteca que os seus programas podem usar, quanto cada um custa, e por onde entrar no Livro do Sigma.

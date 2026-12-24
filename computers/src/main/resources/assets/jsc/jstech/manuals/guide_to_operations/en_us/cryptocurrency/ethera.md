@@ -5,7 +5,7 @@ icon: jsc:gpu_vertex_gtx_1060
 ---
 # Ethera and its Merge
 
-Ethera (ETA) is the world's second chain. At first you mine it, as you mine Teracoin, but only on graphics cards: its proof of work reads a large table, the DAG, at random for every hash, so a card mines it only while its video memory holds the whole DAG. Processors are of no use to it, and ASICs cannot mine it at all. Then, at a block the server sets, comes the Merge: from it on nothing is mined, and the blocks are made by validators, who stake 32 ETA each ([](jsc:staking)).
+Ethera (ETA) is the world's second cryptocurrency, on a chain of its own, and the same Crypto Wallet keeps it ([](jsc:teracoin)). You send it to other players, and stake it to earn more. At first you mine it, as you mine Teracoin, but only on graphics cards: its proof of work reads a large table, the DAG, at random for every hash, so a card mines it only while its video memory holds the whole DAG. Processors are of no use to it, and ASICs cannot mine it at all. Then, at a block the server sets, comes the Merge: from it on nothing is mined, and the blocks are made by validators, who stake 32 ETA each ([](jsc:staking)).
 
 > [!DEFINE] DAG
 > The table Ethera's proof of work reads. It grows by 8 MB every DAG epoch, a run of 60 blocks, so a card that holds it today stops mining some day.
@@ -15,7 +15,7 @@ Ethera (ETA) is the world's second chain. At first you mine it, as you mine Tera
 
 ## Mining Ethera
 
-Ethera is mined with the same Blockwright miner as Teracoin ([](jsc:mining)), told the coin with --coin. Each coin keeps its own address, so set an Ethera one once:
+Ethera is mined with the same Blockwright miner as Teracoin ([](jsc:mining)), told the coin with --coin. You need a computer with that miner installed and a graphics card of 2 GB of video memory or more. Each coin keeps its own address, so set an Ethera one once:
 
 1. Open the Crypto Wallet and press ETA at the top right: the wallet makes its Ethera address the first time, an address that starts with eta1q.
 2. Copy it from the Receive tab.
@@ -52,3 +52,5 @@ The server's operator sets Ethera in the [ethera] section of jscomputers-server.
 
 > [!PROBLEM] The miner says there is nothing left to mine.
 > Ethera has merged. Stake it instead ([](jsc:staking)), and mine Teracoin with the same cards.
+
+> [!SEE] jsc:teracoin, jsc:mining, jsc:staking

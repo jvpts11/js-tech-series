@@ -17,7 +17,7 @@ A cold desert world under a thin air of carbon dioxide, its sky butterscotch and
 
 ## What it is for
 
-A crew finds Mars' own ground there, and nowhere else:
+The farthest world this release reaches, and the first other planet. A crew finds Mars' own ground there, and nowhere else:
 
 - Martian Regolith, the iron-oxide dust that covers most of Mars.
 - Hematite Regolith, the ground of the oxide plains, with hematite's grey spherules in it.
@@ -35,17 +35,19 @@ Ores lie in veins in those rocks: hematite in the red regolith of the oxide plai
 
 ## How to get it
 
-A crew reaches Mars by rocket. Count the launch down at [the launch panel](jsspace:launch_panel) and the rocket climbs from its pad to orbit. Mars goes round the Sun on an orbit of its own, so the transfer costs least in its window: the Flight Computer's XFER page shows how long until the next window opens, and what the burn costs now and in the window. The usual cruise takes {{jsspace:mars_trip}}. Spending more than the least shortens it, and a gravity assist spends less and takes longer. If everyone aboard sleeps, the cruise passes in their sleep. Solar storms, micrometeoroids and failures may come on the way. Arriving, a rocket with a heat shield can brake in Mars' air and save its capture burn; one without burns its engines.
+A crew reaches Mars by rocket, or flies there in a [starship](jsspace:flying_a_ship) in under a minute of pulse jump. By rocket, count the launch down at [the launch panel](jsspace:launch_panel) and the rocket climbs from its pad to orbit. Mars goes round the Sun on an orbit of its own, so the transfer costs least in its window: the [Flight Computer's](jsspace:flight_computer) XFER page shows how long until the next window opens, and what the burn costs now and in the window. The usual cruise takes {{jsspace:mars_trip}}. Spending more than the least shortens it, and a gravity assist spends less and takes longer. If everyone aboard sleeps, the cruise passes in their sleep. Solar storms, micrometeoroids and failures may come on the way. Arriving, a rocket with a heat shield can brake in Mars' air and save its capture burn; one without burns its engines.
 
 From Mars' orbit, mark a spot on the LAND page and the rocket [comes down](jsspace:coming_down) somewhere in the landing ellipse round it. Mars has air, thin as it is, so the rocket needs a Heat Shield to come through it. The air is too thin to set it down, too: it needs legs, Landing Legs or a Lunar Lander Descent Stage, and propellant for {{jsspace:mars_landing_delta_v}}, the last burn down once the air has slowed it.
-
-Every team knows where Mars is from the start. A server may also ask that a team knows what kills there before its crew lands: its atmosphere, temperature, radiation, gravity and relief.
 
 The blocks of this page are found on Mars and mined there, each dropping itself: the regoliths, Basalt Sand, Silica Soil and Fan Dust with a shovel, the basalts, the mudstones, the silicas, Layered Sulfate and Water Ice with a pickaxe, Dry Ice with anything, and loose stones and Digitate Silica at a touch. They are also in the creative menu, J's Space tab.
 
 To leave, set a transfer on the Flight Computer: when its time comes, the rocket lights its lowest stage left and climbs from the ground, with no pad.
 
 ## How to use it
+
+### Staying alive
+
+Wear the Lunar Suit whole outside, and build a base as on [the Moon](jsspace:the_moon): a room of whole blocks, an Atmosphere Detector, and oxygen let in by a Gas Vent. Mars' thin air holds no more than the Moon's vacuum does, so glass and doors burst here too.
 
 ### Figures
 
@@ -122,7 +124,7 @@ Mars' zones lie where they lie on the real planet, and inside each its biomes co
 > The sky's radiation reaches the open ground, and Mars' thin air stops almost none of it. Every solid block overhead stops most of it, so live under a roof of rock or regolith; the Radiation Vest, fitted to the suit, stops part of it too.
 
 > [!PROBLEM] The landing is held in orbit.
-> The server asks that your team knows what kills on Mars first, and it does not yet: its atmosphere, temperature, radiation, gravity and relief. Or the rocket has no heat shield, or no legs or too little propellant, and the server holds such landings rather than let them burn up or crash.
+> The rocket has no heat shield, or no legs or too little propellant, and the server holds such landings rather than let them burn up or crash. Or the server lets crews land only where their team knows what kills, which nothing teaches yet in this release: [coming down](jsspace:coming_down) says which setting to turn off.
 
 > [!PROBLEM] The rocket burns as it enters the air.
 > It has no heat shield. It loses blocks from its top, and its parachutes with them. Fit a Heat Shield before coming down.

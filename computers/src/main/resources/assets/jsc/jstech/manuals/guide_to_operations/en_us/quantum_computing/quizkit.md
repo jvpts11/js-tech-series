@@ -5,7 +5,7 @@ icon: jsc:qpu_peregrine
 ---
 # Quizkit, and the wallets it opens
 
-Quizkit is IMB's toolkit for quantum computers, a tool for the prompt that every Exa system installs from the Mirrors. It shows your network's quantum computers, what they are on, and it runs the one program people buy the big ones for: Shor's algorithm, which finds the key of a wallet.
+Quizkit is IMB's toolkit for quantum computers, a tool for the prompt. It shows your network's quantum computers, what they are on, and it runs the one program people buy the big ones for: Shor's algorithm, which finds the key of a wallet. Every system installs it from the Mirrors by its name, quizkit, on an Exa computer ([](jsc:programs)). To look at your quantum computer you need nothing more; to open a wallet you need one of the two biggest processors ([](jsc:quantum_computer)).
 
 Table: Quizkit at the prompt
 
@@ -26,7 +26,7 @@ id: jsc:command/linux/quizkit
 
 From a public key, no processor finds the private one, in any time that matters. A quantum computer of enough logical qubits does. For a Teracoin or an Ethera wallet that takes 2,330 of them and 2.5 billion gates, so an IMB Blue Jay falls just short and an IMB Peregrine or an IMB Albatross does it.
 
-Type `quizkit shor` and the address. The network logs a **CRACK**, and the processor is on it for ten minutes on a Peregrine and three on an Albatross; the planners' searches go ahead of it, and it goes on after them. Keep the computer you typed on switched on: when the key is found, Quizkit saves it there as a wallet's file, and the Crypto Wallet opens it as any other ([](jsc:teracoin)).
+Type `quizkit shor` and the address. The network logs a **CRACK**, and the processor is on it for ten minutes on a Peregrine and three minutes on an Albatross; the planners' searches go ahead of it, and it goes on after them. Keep the computer you typed on switched on: when the key is found, Quizkit saves it there as a wallet's file, and the Crypto Wallet opens it as any other ([](jsc:teracoin)).
 
 It cannot start from nothing. A wallet that never spent has no public key on the chain, and a wallet that signs with ML-DSA has one that is of no use.
 
@@ -43,6 +43,9 @@ It cannot start from nothing. A wallet that never spent has no public key on the
 
 > [!PROBLEM] Quizkit says it takes 2,330 logical qubits.
 > No quantum computer of your network has a processor that big. Hang an IMB Peregrine or an IMB Albatross in its chandelier.
+
+> [!PROBLEM] Quizkit says the wallet never spent anything.
+> Its public key is not on the chain, so there is nothing to start from. It will be once the wallet spends for the first time.
 
 > [!PROBLEM] The search is gone from the jobs, and no wallet's file came.
 > The computer that asked was switched off, or the search was called off in the log. Ask again.

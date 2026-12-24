@@ -7,39 +7,48 @@ icon: minecraft:clock
 
 ## O que é
 
-Uma era é uma geração de hardware de computação, da Vintage, como as máquinas do começo dos anos 1990, à Advanced, como as máquinas de hoje. Todo computador e toda peça pertence a uma.
+Uma era é uma geração de computadores, desde a Vintage, com máquinas como as dos anos 80 e 90, até a Exa, com máquinas como as dos próximos anos. Todo computador e toda peça do J's Computers é de uma era, e a dica do item diz qual, na cor dela.
 
 ## Para que serve
 
-As eras são como os computadores crescem: uma era mais nova é mais rápida em tudo, com mais núcleos em clocks mais altos, mais memória e discos mais rápidos, e roda sistemas e programas mais novos.
+É pelas eras que os computadores evoluem: quanto mais nova, mais rápido é tudo, com mais núcleos, clocks mais altos, mais memória e discos mais rápidos, e ela ainda roda sistemas e programas mais novos.
 
 > [!DEFINE] Tamanho da palavra
-> Quantos bits um processador trabalha de uma vez: 16 na Vintage, 32 na Legacy, 64 da Transition em diante. Nos discos de uma rede, decide quanto espaço um item ocupa.
+> Com quantos bits um processador trabalha de uma vez: 16 na Vintage, 32 na Legacy e 64 da Transition em diante. Nos discos de uma rede, é isso que decide quanto espaço cada item ocupa.
 
-Table: As eras que têm hardware hoje
+Table: As eras
 
 | Propriedade | Valor |
 | --- | --- |
-| Vintage | Começo dos anos 1990, 16 bits, disquetes |
-| Legacy | Por volta de 2000, 32 bits, CDs |
-| Transition | Fim dos anos 2000, 64 bits, DVDs |
-| Standard | Os anos 2010, 64 bits, pen drives e DVDs |
-| Advanced | Hoje, 64 bits, pen drives e Blu-ray |
+| Vintage | Anos 80 e 90, 16 bits, disquetes |
+| Legacy | 2000 a 2004, 32 bits, CDs |
+| Transition | 2005 a 2010, 64 bits, DVDs |
+| Standard | 2011 a 2016, 64 bits, pen drives e DVDs |
+| Advanced | 2017 a 2026, 64 bits, pen drives e Blu-ray |
+| Exa | De 2027 em diante, 64 bits, pen drives e Blu-ray |
+
+Era não é a mesma coisa que tier. A era diz o quanto um computador é novo, e o tier industrial diz até onde a sua indústria chegou, sem que um precise esperar o outro ([](jstech:industrial_tiers)).
 
 ## Como conseguir
 
-Cada era tem a sua aba criativa no J's Computers, de J's Computers - Vintage a J's Computers - Advanced, com as mesmas prateleiras em cada uma.
+Você começa na Vintage. A Bancada de Eletrônica de cada era faz os computadores e as peças dela, e também a bancada da era seguinte ([a página dela](jsc:electronics_workbench)): é montando ela que você entra numa era nova. Você também encontra computadores e peças, da Vintage até a Advanced, em construções abandonadas ([a página delas](jsc:abandoned_buildings)).
+
+No criativo, cada era tem a sua aba no J's Computers, de J's Computers - Vintage até J's Computers - Exa, todas com as mesmas prateleiras.
 
 ## Como usar
 
-1. Escolha uma era e monte tudo dela: um computador de uma era só aceita placa-mãe da sua era, e a placa só aceita peças da sua era.
-2. Instale um sistema dessa era ou de uma mais antiga: um sistema precisa de hardware da sua era ou mais novo.
-3. Suba de era quando quiser mais velocidade; as máquinas antigas continuam funcionando ao lado das novas.
+1. Escolha uma era e pegue o computador e a placa-mãe dela: um computador só aceita placa-mãe da era dele.
+2. Pegue também processadores e memória dessa era, porque a placa não aceita outros. Já discos e fontes servem em computador de qualquer era, e uma placa de expansão vai onde o slot dela couber.
+3. Instale um sistema dessa era ou de uma mais antiga: um sistema precisa de hardware da era dele ou mais novo ([a página](jsc:installing)).
+4. Suba de era quando quiser mais velocidade. As máquinas antigas continuam funcionando junto com as novas, na mesma rede.
 
 ## O que pode dar errado
 
 > [!PROBLEM] Uma peça nem entra no computador.
-> Ela é de outra era que a placa-mãe. Use uma peça da era da placa.
+> Ela é de uma era diferente da placa-mãe. Use uma peça da era da placa.
 
 > [!PROBLEM] O instalador recusa o sistema.
 > O sistema é de uma era mais nova que o computador. Use um sistema mais antigo, ou hardware mais novo.
+
+> [!PROBLEM] Um cabo novo não se liga num antigo.
+> Cabos de duas eras nunca se ligam direto. Junte os dois num roteador da era mais nova ([a página dele](jsc:routers)).

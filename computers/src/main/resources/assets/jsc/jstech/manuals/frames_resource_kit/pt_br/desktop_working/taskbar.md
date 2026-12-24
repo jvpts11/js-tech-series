@@ -3,104 +3,108 @@ section: desktop_working
 order: 210
 icon: jsc:monitor
 ---
-# A barra de tarefas e o seu menu
+# A barra de tarefas e o menu dela
 
-A barra de tarefas é a barra ao longo da parte inferior da tela. Ela tem o botão Iniciar, um botão para cada programa aberto e a área de status à direita. Toda edição do Frames tem uma barra de tarefas com 24 pixels de altura, mas cada uma tem uma aparência diferente.
+A barra de tarefas fica no pé da tela. Nela estão o botão Iniciar, um botão para cada programa aberto e, na direita, a área de status. É por ela que você acha uma janela que sumiu e volta para ela. Todas as edições do Frames têm a sua, mas cada uma com uma cara, como mostra a {{table}}.
 
 Table: A barra de tarefas de cada edição
 
-| Edição | Aparência da barra |
+| Edição | Como ela é |
 | --- | --- |
-| Frames 95 | Uma barra cinza com bordas em relevo. Iniciar fica no canto esquerdo, cada programa aberto tem um botão com nome, e a área de status fica afundada à direita. |
-| Frames XP | Uma barra com degradê azul, com a pílula verde Iniciar e uma faixa de inicialização rápida ao lado. |
-| Frames 7 | Uma superbarra de ícones sem títulos. Cada programa é um botão de vidro com só o seu ícone. Um programa com várias janelas mostra a borda de um segundo painel atrás do seu. |
-| Frames 10 | Uma barra escura: Iniciar, a caixa de pesquisa, o botão Exibição de Tarefas, um quadrado para cada programa, depois a área de status e o botão Central de Ações. |
-| Frames 11 | Uma faixa escura e chapada. Iniciar e os ícones dos programas ficam juntos, centralizados. Cada ícone tem uma pequena marca que mostra o que o seu programa está fazendo. A barra não mostra títulos de janelas. |
+| Frames 95 | Cinza, com bordas em relevo. O Iniciar fica no canto esquerdo, cada programa aberto tem um botão com o nome, e a área de status é afundada, na direita. |
+| Frames XP | Azul em degradê, com o Iniciar verde e uma faixa de início rápido ao lado dele. |
+| Frames 7 | Só ícones, sem nome. Cada programa é um botão de vidro com o ícone dele. Se ele tiver várias janelas, aparece a beirada de um segundo vidro atrás. |
+| Frames 10 | Escura: Iniciar, a caixa de pesquisa, o botão da Visão de Tarefas, um quadrado para cada programa e, no fim, a área de status e o botão da Central de Ações. |
+| Frames 11 | Uma faixa escura e lisa. O Iniciar e os ícones dos programas ficam juntos, no meio, e cada ícone tem uma marquinha que diz como o programa está. Não aparece nome de janela. |
+| Frames 12 | A barra do Frames 11, com a caixa do [Autopilot](jsc:frames_12) ao lado do Iniciar, quando o processador dá conta dele. |
 
 ## Clicando no botão de um programa
 
-O que acontece depende do estado das janelas do programa ({{table}}).
+O que acontece depende de como estão as janelas dele ({{table}}).
 
-Table: Um clique no botão de um programa
+Table: O que faz um clique no botão de um programa
 
 | Você clica em | O que acontece |
 | --- | --- |
-| Um programa que não está aberto | Ele inicia. |
-| A janela única dele, em primeiro plano | A janela minimiza e desce para a barra de tarefas. |
-| A janela única dele, minimizada | A janela volta. |
-| A janela única dele, atrás de outras | A janela vai para o primeiro plano. |
-| Várias janelas | Um pop-up lista as janelas daquele programa, para você escolher uma. |
+| Um programa fechado | Ele abre. |
+| Um com uma janela só, que está na frente | A janela minimiza e desce para a barra. |
+| Um com uma janela só, minimizada | A janela volta. |
+| Um com uma janela só, atrás de outras | A janela vem para a frente. |
+| Um com várias janelas | Uma lista mostra as janelas dele, para você escolher uma. |
 
 ## O menu de um programa aberto
 
-Clique no botão de um programa com o botão direito para abrir o menu dele. Os itens que você vê dependem das janelas dele.
+Clique no botão do programa com o botão direito e o menu dele abre. Os itens mudam conforme as janelas.
 
-A {{table}} mostra o menu de um programa aberto.
+A {{table}} mostra o que pode aparecer.
 
 Table: O menu de um programa aberto
 
 | Item | Quando aparece |
 | --- | --- |
-| Restaurar todas | O programa tem várias janelas. |
-| Restaurar | A janela única dele está minimizada. |
-| Trazer para frente | A janela única dele não está minimizada. |
-| Minimizar todas | O programa tem várias janelas. |
-| Minimizar | O programa tem uma janela. |
-| Minimizar as outras | O programa está aberto. |
-| Maximizar | O programa tem uma janela. |
+| Restaurar tudo | O programa tem várias janelas. |
+| Restaurar | A única janela dele está minimizada. |
+| Trazer para frente | A única janela dele não está minimizada. |
+| Minimizar tudo | O programa tem várias janelas. |
+| Minimizar | O programa tem uma janela só. |
+| Minimizar outras | O programa está aberto. |
+| Maximizar | O programa tem uma janela só. |
 | Fechar todas as janelas | O programa tem várias janelas. |
-| Fechar | O programa tem uma janela. |
-| Fixar na barra de tarefas, ou Desafixar da barra de tarefas | Todas as edições do Frames. Mantém o botão do programa na barra, mesmo quando o programa está fechado. |
+| Fechar | O programa tem uma janela só. |
+| Fixar na barra de tarefas, ou Desafixar da barra de tarefas | Do Frames XP em diante. O botão do programa continua na barra mesmo com ele fechado. |
 
-Um programa fechado tem um menu mais curto: Abrir, e Desafixar da barra de tarefas se ele estiver fixado.
+Um programa fixado e fechado tem um menu menor: Abrir e Desafixar da barra de tarefas.
 
-## O menu da barra vazia
+## O menu da parte vazia
 
-Clique com o botão direito na parte vazia da barra para abrir o menu dela. Uma linha separa Mostrar a Área de Trabalho de Gerenciador de Tarefas.
+Clique com o botão direito numa parte vazia da barra para abrir o menu dela. Uma linha separa Mostrar a Área de Trabalho do Gerenciador de Tarefas.
 
-A {{table}} mostra o menu da barra vazia.
+A {{table}} mostra os itens.
 
-Table: O menu da barra vazia
+Table: O menu da parte vazia da barra
 
-| Linha | O que faz |
+| Item | O que faz |
 | --- | --- |
-| Janelas em Cascata | Organiza as janelas em cascata. |
+| Janelas em Cascata | Arruma as janelas em cascata, uma atrás da outra. |
 | Mostrar a Área de Trabalho | Minimiza todas as janelas. |
 | Gerenciador de Tarefas | Abre o Gerenciador de Tarefas. |
 
 ## A área de status
 
-À direita da barra, a área de status mostra a rede, o som, a memória e o relógio, e em algumas edições o dia. A memória é a memória de acesso aleatório (RAM).
+No canto direito da barra, a área de status mostra a rede, o som, a memória e o relógio e, em algumas edições, também o dia. A memória ali é a memória RAM. A {{table}} explica como ler.
 
 Table: A área de status
 
-| Mostra | O que lê |
+| Mostra | Como ler |
 | --- | --- |
 | A rede | "Rede conectada" ou "Sem rede". |
-| A memória | "RAM" e a quantidade em uso. |
-| O relógio | A hora: em 24 horas por padrão, ou em 12 horas se você escolher isso em Personalizar. |
-| O dia | No Frames 7 e no Frames 10: o dia atual do jogo, abaixo da hora, marcado como "Day". |
+| A memória | "RAM e swap", com quanto está em uso e o total, em megabytes (MB). |
+| O relógio | A hora, em 24 horas, ou em 12 se você mudar em Personalizar. |
+| O som | Um alto-falante, riscado quando o som está mudo. |
+| O dia | No Frames 7 e no Frames 10: o dia atual do mundo, embaixo da hora, escrito "Dia". |
+
+Clique no alto-falante para abrir o controle de volume, ou gire a roda do mouse em cima dele para aumentar e diminuir o som. Se o computador tem uma placa wireless, um clique no ícone da rede mostra as redes Wi-Fi ao alcance ([](jsc:wireless)). Um programa também pode pôr um ícone dele ali.
 
 ## O Gerenciador de Tarefas
 
-O [Gerenciador de Tarefas](jsc:task_manager) lista os programas em execução. Ele também mostra o processador, a memória, a rede e os discos, e finaliza um programa que deixa de responder. Suas páginas são Aplicativos, Processos, Desempenho, Rede, Serviços e Armazenamento.
+O [Gerenciador de Tarefas](jsc:task_manager) mostra os programas que estão rodando, e também o processador, a memória, a rede e os discos. É por ele que você encerra um programa que parou de responder. Abra pelo menu da parte vazia da barra ou, do Frames XP em diante, com [[Ctrl]]+[[Shift]]+[[Esc]].
 
-O Frames 95 dá ao seu Gerenciador de Tarefas a forma de um botão de fechar. O Frames XP e o Frames 7 usam abas, e o Frames 10 e o Frames 11 usam uma forma moderna com gráficos.
+No Frames 95 ele é uma caixa pequena, a Fechar Programa. No Frames XP e no 7 ele tem abas, e do Frames 10 em diante tem o visual moderno, com gráficos.
 
-> [!WARNING] Finalizar um programa pode causar a perda de trabalho não salvo.
+> [!WARNING] Encerrar um programa pode fazer você perder o que não foi salvo.
 
 ## Se algo der errado
 
-> [!PROBLEM] Uma janela desapareceu da tela.
-> Ela está minimizada. Clique no botão dela na barra de tarefas para trazê-la de volta.
+> [!PROBLEM] Uma janela sumiu da tela.
+> Ela está minimizada. Clique no botão dela na barra de tarefas e ela volta.
 
-> [!PROBLEM] Um programa tem várias janelas e você não consegue saber qual delas quer.
-> Clique no botão do programa e depois escolha a janela no pop-up.
+> [!PROBLEM] Um programa tem várias janelas, e você não sabe qual é a que quer.
+> Clique no botão do programa e escolha a janela na lista.
 
-> [!DEFINE] Exibição de Tarefas
-> Uma visão do Frames 10 que escurece a área de trabalho e mostra cada janela aberta como um cartão.
+> [!DEFINE] Visão de Tarefas
+> No Frames 10, a tela que escurece a área de trabalho e mostra cada janela aberta como um cartão.
 
 > [!DEFINE] Central de Ações
-> O painel escuro do Frames 10 que lista as notificações e reúne as ações rápidas.
+> O painel escuro do Frames 10 com a lista de avisos e as ações rápidas.
 
 > [!SEE] jsc:task_manager, jsc:personalize, jsc:frames_windows

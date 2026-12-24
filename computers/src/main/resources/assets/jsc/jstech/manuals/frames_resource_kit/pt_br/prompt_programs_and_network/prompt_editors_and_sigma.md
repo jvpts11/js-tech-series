@@ -4,20 +4,22 @@ order: 247
 ---
 # Editores e Sigma no prompt
 
-Alguns programas funcionam dentro da janela do Prompt de Comando em vez de abrir a própria. Dois editores tomam a janela enquanto você altera um arquivo, e as ferramentas do Sigma compilam e executam seus programas ali. Instale cada um antes ([](jsc:software_verbs)).
+Alguns programas funcionam dentro do Prompt de Comando, em vez de abrir uma janela. Dois editores, o vim e o emacs, tomam o prompt enquanto você muda um arquivo, e as ferramentas do Sigma compilam e rodam os programas que você escreve. Nenhum deles vem com o MC-DOS ou com o Frames, então instale antes os que você quiser ([](jsc:software_verbs)): pelo disco, com install, ou pelo Mirror, com pckmgr install.
+
+Num Frames, para uma anotação rápida você nem precisa deles: o notepad abre o Editor numa janela ([](jsc:programs_by_name)).
 
 ## vim e emacs
 
-Digite vim ou emacs, um espaço e o nome de um arquivo. O editor ocupa a janela inteira e a devolve quando você sai. O arquivo não precisa existir: ele é criado quando você salva pela primeira vez.
+Digite vim ou emacs, um espaço e o nome de um arquivo. O editor toma o prompt inteiro, e devolve quando você sai. O arquivo não precisa existir: ele é criado na primeira vez que você salva.
 
-Table: Salvar e sair
+Table: Como salvar e sair
 
 | Editor | Para salvar | Para sair |
 | --- | --- | --- |
-| `vim` | Pressione Esc, depois digite :w e pressione Enter. | Pressione Esc, depois digite :q e pressione Enter. :wq salva e sai de uma vez. |
-| `emacs` | Pressione Ctrl+X, depois Ctrl+S. | Pressione Ctrl+X, depois Ctrl+C. |
+| `vim` | Aperte Esc, digite :w e aperte Enter. | Aperte Esc, digite :q e aperte Enter. O :wq salva e sai de uma vez. |
+| `emacs` | Aperte Ctrl+X, e depois Ctrl+S. | Aperte Ctrl+X, e depois Ctrl+C. |
 
-O vim começa no modo normal, em que uma letra é um comando. Pressione i para digitar no arquivo, e Esc para parar de digitar. A Referência de Mesa do Linux lista todas as teclas dos dois editores ([](jsc:vim)).
+O vim começa no modo normal, em que cada letra é um comando. Aperte i para escrever no arquivo, e Esc para parar de escrever. Todas as teclas dos dois editores estão no Guia de Referência do Linux ([](jsc:vim), [](jsc:emacs)).
 
 ```command
 id: jsc:command/mc_dos/vim
@@ -29,26 +31,28 @@ id: jsc:command/mc_dos/emacs
 
 ## Sigma
 
-Sigma e Sigma# são as linguagens de programação destes computadores. O Livro do Sigma as ensina ([](jsc:sigma_two_languages)). As ferramentas delas são verbos do prompt, depois que você instala os pacotes.
+Sigma e Sigma# são as linguagens de programação destes computadores, e quem ensina as duas é O Livro do Sigma ([](jsc:sigma_two_languages)). Um compilador transforma o arquivo que você escreve numa listagem, e é ela que o computador roda.
 
-A {{table}} mostra os verbos do Sigma.
+A {{table}} mostra os comandos do Sigma.
 
-Table: Os verbos do Sigma
+Table: Os comandos do Sigma
 
-| Verbo | Vem com o pacote | O que faz |
+| Comando | Vem no pacote | O que faz |
 | --- | --- | --- |
-| `scc` | `scc` | Compila um arquivo do Sigma, que termina em .sg, em uma listagem que termina em .asm. |
-| `sgsc` | `sgsc` | Compila um arquivo do Sigma#, que termina em .sgs, em uma listagem. |
-| `sigma` | `sigma` | Executa uma listagem com sigma run, compila uma para vários conjuntos de instruções com sigma build, interrompe uma com sigma stop e lista o que está rodando com sigma ps. |
-| `sgpack` | `sigma` | Inicia um pacote, o compila, e o coloca no Mirror ou o retira de lá. |
-| `sgdb` | `sgsc` | Depura uma listagem compilada com sgsc --debug, uma linha de cada vez. |
+| `scc` | `scc` | Compila um arquivo de Sigma, que termina em .sg, numa listagem que termina em .asm. |
+| `sgsc` | `sgsc` | Compila um arquivo de Sigma#, que termina em .sgs, numa listagem. |
+| `sigma` | `sigma` | Roda um programa com sigma run, monta um para vários conjuntos de instruções com sigma build, para um com sigma stop, e lista o que está rodando com sigma ps. |
+| `sgpack` | `sigma` | Começa um pacote, monta ele, e coloca ele no Mirror ou tira de lá. |
+| `sgdb` | `sgsc` | Depura uma listagem feita com sgsc --debug, uma linha de cada vez. |
 
-Nas edições do Frames, pckmgr install busca esses pacotes no Mirror. O MC-DOS os instala somente a partir da mídia deles. O compilador e o runtime do Sigma# precisam de um computador Legacy ou posterior, e no Frames precisam de Frames XP ou posterior, então o Frames 95 comporta só o compilador do Sigma ([](jsc:sigma_installing)).
+O compilador de Sigma# e o runtime precisam de um computador da Legacy em diante, e no Frames, do Frames XP em diante. Então o MC-DOS de um computador Vintage e o Frames 95 só aceitam o compilador de Sigma ([](jsc:sigma_installing)).
 
-1. Instale os pacotes de que precisa, como sgsc e sigma.
-2. Escreva seu programa em um arquivo que termina em .sgs, como HELLO.SGS.
-3. Digite sgsc HELLO.SGS para compilá-lo. O compilador grava a listagem ao lado.
-4. Digite sigma run e o nome da listagem para executá-la.
+1. Instale o compilador da sua linguagem, como o sgsc.
+2. Escreva o programa num arquivo que termina em .sgs, como hello.sgs.
+3. Digite sgsc hello.sgs para compilar. O compilador grava a listagem hello.asm do lado, ou diz o que está errado e em qual linha.
+4. Digite hello para rodar ele pelo nome.
+
+Para isso você não precisa do runtime. Mesmo assim, vale a pena ter o pacote sigma: com ele, o sigma run dá mais memória para um programa, e o sigma ps mostra o que está rodando ([](jsc:sigma_run)).
 
 ```command
 id: jsc:command/mc_dos/scc
@@ -72,10 +76,16 @@ id: jsc:command/mc_dos/sgdb
 
 ## Se algo der errado
 
-> [!PROBLEM] O prompt diz que não conhece vim, emacs ou um verbo do Sigma.
-> Instale o programa ou o pacote que o traz, depois digite de novo.
+> [!PROBLEM] O prompt diz que não conhece o vim, o emacs ou um comando do Sigma.
+> Instale o programa ou o pacote que traz ele, e digite de novo.
 
-> [!PROBLEM] pckmgr diz que não foi possível resolver mirror://.
-> Coloque o computador em uma rede com um Mirror ([](jsc:mirror)).
+> [!PROBLEM] No vim, as teclas fazem coisas estranhas em vez de escrever.
+> Ele está no modo normal. Aperte i para escrever. Para sair sem salvar, aperte Esc, digite :q! e aperte Enter.
 
-> [!SEE] jsc:software_verbs, jsc:sigma_installing, jsc:sigma_compile
+> [!PROBLEM] O compilador diz quantos erros encontrou e que nada foi gravado.
+> O arquivo tem erros. Conserte as linhas que ele mostra e compile de novo ([](jsc:sigma_compile)).
+
+> [!PROBLEM] O pckmgr diz que não foi possível resolver mirror://.
+> Coloque o computador numa rede com um Mirror ([](jsc:mirror)).
+
+> [!SEE] jsc:software_verbs, jsc:editors_overview, jsc:sigma_installing, jsc:sigma_compile

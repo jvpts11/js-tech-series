@@ -5,7 +5,9 @@ icon: jsc:cluster_management_computer
 ---
 # The Cluster Manager
 
-The Cluster Manager is the window that lets you run many machines as one. It is a desktop program for a Cluster Management Computer ([](jsc:cluster_management_computers)). It needs a Cluster Interface Card in that computer ([](jsc:expansion_cards)).
+The Cluster Manager is the window that lets you run many machines as one: from one desk you see every server and every supercomputer node, switch them on and off, and install systems and programs on all of them at once. It is a desktop program for a Cluster Management Computer, and installs on no other ([](jsc:cluster_management_computers)). It needs a Cluster Interface Card in that computer ([](jsc:expansion_cards)).
+
+It does not come with a system. Find its DVD in the abandoned buildings of the Standard era ([](jsc:abandoned_buildings)), buy it from a Programmer ([](jsc:computer_villagers)), or install it from the Mirror of the network, where it is called clustermgr ([](jsc:programs)).
 
 Each machine in a cluster is a node. Which clusters you reach depends on the card's reach.
 
@@ -18,7 +20,7 @@ Each machine in a cluster is a node. Which clusters you reach depends on the car
 > [!DEFINE] Reach
 > What a Cluster Interface Card can drive: the datacenter servers, supercomputers and artificial intelligence (AI) clusters, depending on the card.
 
-The window runs on Frames, Linux, FreeBSD and UNIX System V. Without a card, it says "A Cluster Interface Card is required."
+The window runs on Frames XP and later, and on the desktops of Linux, the BSDs, UNIX and Quince OS X. A computer with no desktop has the [cluster command](jsc:cluster_command) for the same work. Without a card, the window says "A Cluster Interface Card is required."
 
 {{table}} shows the parts of the window:
 
@@ -26,7 +28,7 @@ Table: The parts of the window
 
 | Part | What it does |
 | --- | --- |
-| Top tabs | Inventory, Jobs, Images, Monitoring, Alerts and, with J's Industrial installed, Research ([](jsc:server_groups)). |
+| Top tabs | Inventory, Jobs, Images, Monitoring, Alerts and, once the network has a research group, Research ([](jsc:server_groups)). |
 | Inventory | Its GROUPS down the left: every machine, the supercomputers, the datacenter sections, the standalone servers, the AI clusters and the groups you make. A cluster shows its own tabs on the right; a group of servers shows its servers and the form that adds one. |
 | Supercomputer tabs | NODES, CLUSTER MAP and QUEUE. |
 | Datacenter tabs | SERVERS, INVENTORY and DIAGNOSTICS. |
@@ -47,7 +49,7 @@ Each node row has its own buttons. SYSTEM and PROGRAM install on that node alone
 
 ## Datacenter sections
 
-A datacenter section is the set of servers behind one face of a Server Router ([](jsc:server_router)). The BALANCE button cycles the router's load-balance mode, from ROUND-ROBIN to LEAST-LOADED, then MANUAL, and back again. The modes are explained in ([](jsc:load_balancing)).
+A datacenter section is the set of servers behind one face of a Server Router ([](jsc:server_router)). The BALANCE button cycles the router's load-balance mode, from ROUND-ROBIN to LEAST-LOADED, then MANUAL, and back again. The modes have a page of their own ([](jsc:load_balancing)).
 
 Open INVENTORY to see what the section holds. The hint in the inventory says that you click an item to move it out, and drop a stack on the window to deposit it.
 
@@ -57,7 +59,20 @@ Press RENAME and type a name. An empty name goes back to the default. Supercompu
 
 ## Node states
 
-Each node row shows its state in capitals. NO SYSTEM means the node has no system installed. BAY OFF means the node is switched off. INSTALLING means a system or a program is being written to it now.
+Each node row shows its state in capitals:
+
+Table: The states of a node
+
+| State | What it means |
+| --- | --- |
+| ONLINE | The node runs, and works for its cluster. |
+| BAY OFF | The node is switched off. Press POWER ON. |
+| NO SYSTEM | The node has no system installed. Install one with SYSTEM. |
+| INSTALLING | A system or a program is being written to it now. |
+| INCOMPLETE | Its parts do not make a working computer. Open it and look at its assembly screen. |
+| NO PHI | A supercomputer node with no Phi: it adds no crafts, and still works jobs ([](jsc:supercomputers)). |
+| PHI LOW | Its Phi is rated for fewer slots than its place, so it adds no crafts. |
+| INERT | A supercomputer node past the sixth: it adds no crafts, and still works jobs. |
 
 ## Diagnostics
 
@@ -87,10 +102,13 @@ Every alert also goes into the network's event log as it is raised. A latency ov
 > Install a Cluster Interface Card in the computer ([](jsc:expansion_cards)).
 
 > [!PROBLEM] The list shows no supercomputer and no section.
-> The card may be too old to reach them. The table in ([](jsc:cluster_installs)) shows what each card reaches.
+> The card may be too old to reach them: the next pages show what each card reaches ([](jsc:cluster_installs)). Or the racks stand behind no Server Router, so they form no section ([](jsc:datacenters)).
 
 > [!PROBLEM] The window says "that row is not a node this card reaches".
 > The card does not reach that machine. Use a newer card for it.
+
+> [!PROBLEM] The program will not install.
+> It goes only on a Cluster Management Computer, and on Frames it needs XP or later. On any other system of that computer, use the cluster command ([](jsc:cluster_command)).
 
 > [!PROBLEM] The window says "select a cluster first".
 > Select a cluster in the window, then press the button again.

@@ -4,7 +4,7 @@ order: 521
 ---
 # Frames: netsh wlan
 
-From Frames 7 on, netsh's wlan context lists the Wi-Fi and joins one. It joins only a Wi-Fi the computer keeps a profile of: join a new one once from the network icon of the tray, typing its key, and netsh joins it from then on. On Frames XP, netsh does not know wlan, and you use the tray.
+You can join the Wi-Fi from the Command Prompt too. From Frames 7 on, netsh's wlan context lists the Wi-Fi and joins one. It joins only a Wi-Fi the computer keeps a profile of: join a new one once from the network icon of the tray, typing its key, and netsh joins it from then on. On Frames XP, netsh does not know wlan, and you use the tray.
 
 Table: The wlan verbs
 

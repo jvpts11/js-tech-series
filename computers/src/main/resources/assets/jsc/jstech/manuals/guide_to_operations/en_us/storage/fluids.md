@@ -10,9 +10,9 @@ The network keeps fluids the way it keeps items: as data, counted in millibucket
 > [!DEFINE] Millibucket (mB)
 > One thousandth of a bucket. Fluids and chemicals are counted in these, and each one takes one thousandth of an item's room.
 
-An External Storage Bus can face a tank of any mod. The network then uses the tank's fluid as storage, as it does with items.
+An External Storage Bus can face a tank of any mod. The network then uses the tank's fluid as storage, as it does with items ([](jsc:external_storage_bus)). An Import Bus and an Export Bus move fluid between a tank and the network on their own ([](jsc:buses)). For any other fluid, the network needs disks with room, the same disks that hold your items ([](jsc:storage_servers)).
 
-Fluid also comes in and goes out in containers. You can use a bucket or a tank for it, and each behaves its own way.
+You can also move fluid by hand, in containers. You can use a bucket or a tank for it, and each behaves its own way.
 
 {{table}} shows the containers and the network.
 
@@ -23,7 +23,7 @@ Table: Containers and the network
 | Bucket | Gives up its whole 1,000 mB, or nothing. The empty bucket comes back. |
 | Tank item | Gives up as much as fits, up to what the item allows at once. The emptied tank comes back. |
 
-Taking fluid out works the other way. A bucket is filled only with a full bucket's worth. Any fluid the network could not take goes back into the container.
+Taking fluid out works the other way: a bucket is filled only when the network holds a whole bucket's worth. Fluid the network has no room for stays in the container.
 
 You do both by hand in the Network program ([](jsc:network_interactor)):
 
@@ -49,7 +49,7 @@ Chemicals take room in millibuckets, like a fluid. They need Mekanism: install i
 ## If something goes wrong
 
 > [!PROBLEM] The fluid does not go in.
-> The network's storage has no room left. Add disks or servers ([](jsc:storage_trouble)).
+> The network's storage has no room left, or less room than a whole bucket. Add disks or servers ([](jsc:storage_trouble)).
 
 > [!PROBLEM] No chemical shows in the network's storage.
 > Install Mekanism. The network reads chemicals only through it.

@@ -2,39 +2,45 @@
 section: linux_differences
 order: 294
 ---
-# O que um Linux aqui não tem, e por quê
+# O que falta no Linux daqui, e por quê
 
-Muitos comandos que você pode conhecer de outros sistemas Linux não estão no shell daqui. A tabela lista os mais comuns e o que fazer em vez deles. O shell ainda tem reboot, que reinicia o computador.
+Se você já usa Linux, vai sentir falta de alguns comandos no shell daqui. A maioria não teria o que fazer: ainda não existem contas de usuário, e os arquivos não têm permissões. A tabela mostra os mais comuns, e o que usar no lugar.
 
-Nada neste mundo faz login com senha ainda, então um passo que definisse uma senha não definiria nada. Todo comando roda como o usuário player, e não há outro usuário para trocar.
+Nada neste mundo pede senha para entrar ainda, então definir uma não serviria para nada. Todo comando roda como o usuário player, e não tem outro para trocar.
 
-A {{table}} mostra os comandos que você pode esperar.
+A {{table}} mostra os comandos que você talvez procure.
 
-Table: Comandos que você pode esperar
+Table: Comandos que você talvez procure
 
 | Comando | O que fazer aqui |
 | --- | --- |
-| `sudo` | Não é necessário: instale com apt install ou dnf install como player. |
-| `su, passwd, useradd, usermod, adduser` | Não há outros usuários. Todo comando roda como player. |
-| `chmod, chown` | O shell não mantém permissões de arquivo a alterar. |
-| `systemctl` | Não há comando service. Um serviço começa quando o seu programa é instalado. |
-| `journalctl` | Não está no shell. |
-| `ip, ifconfig` | Não está no shell. O capítulo do shell ([](jsc:shell)) lista os comandos que existem. |
-| `shutdown` | Não está no shell. Use reboot para reiniciar o computador. |
+| `su, useradd, usermod, adduser` | Não existem outros usuários. Todo comando roda como player. |
+| `chmod, chown` | Os arquivos não têm permissões para mudar. |
+| `journalctl` | Para um serviço seu, digite systemctl status e o nome dele: as últimas linhas que ele escreveu aparecem embaixo. |
+| `systemctl`, no Gentoo | Os serviços do Gentoo são do OpenRC: use rc-service, rc-update e rc-status ([](jsc:root_and_services)). |
+| `ifconfig` | Digite ip ([](jsc:internet_commands)). |
+| `shutdown, poweroff` | Use o botão de energia do computador. Para reiniciar, digite reboot. |
+| `nano` | Instale o vim ou o emacs, ou use o editor da área de trabalho ([](jsc:editors_overview)). |
+| `git` | Quem faz esse trabalho aqui é o Knot ([](jsc:knot_and_knothub)). |
+| `docker, kubectl` | harborer e helmsman ([](jsc:containers_and_helmsman)). |
 
-Os comandos de pacote não precisam de sudo. apt install e dnf install rodam diretamente para player ([](jsc:apt), [](jsc:dnf)).
+Outros comandos existem, só que fazem menos do que você espera:
 
-Quando um comando falta, o shell diz "comando não encontrado" com a palavra que você digitou, e acrescenta uma linha discreta: "digite 'help' para listar os comandos".
+- O sudo roda o comando que vem depois dele e não muda mais nada, porque o player já pode tudo. Então uma linha copiada de outro lugar, com sudo na frente, funciona do jeito que está ([](jsc:root_services_and_compressor)).
+- O passwd não define senha de usuário. Ele define a senha de administrador que um servidor pede ao Gerenciador de Cluster, e só funciona num servidor ([](jsc:ai_and_supercomputers_at_the_prompt)).
+- O systemctl lista, inicia e para os serviços do sistema ([](jsc:root_services_and_compressor)). Como um serviço já começa sozinho quando você instala, quase nunca você vai precisar dele.
+
+Quando um comando não existe, o shell diz "comando não encontrado" com a palavra que você digitou, e embaixo, mais apagado: "digite 'help' para listar os comandos".
 
 ## Se algo der errado
 
-> [!PROBLEM] comando não encontrado: sudo
-> Não é necessário aqui. Instale com apt install ou dnf install.
-
-> [!PROBLEM] comando não encontrado: systemctl
-> Não há comando service. Um serviço roda a partir do momento em que é instalado.
-
 > [!PROBLEM] comando não encontrado: chmod
-> Não há permissões de arquivo a alterar neste mundo.
+> Neste mundo os arquivos não têm permissões para mudar.
+
+> [!PROBLEM] comando não encontrado: vim
+> Esse comando é de um programa que não está instalado. Instale com o seu gerenciador de pacotes ([](jsc:apt), [](jsc:dnf)).
+
+> [!PROBLEM] comando não encontrado, para um comando que outra página mostra.
+> Ele é de outro sistema: cada família tem as palavras dela. Digite help, ou apropos e uma palavra sobre o que você quer fazer ([](jsc:whatis_and_apropos)).
 
 > [!SEE] jsc:apt, jsc:dnf

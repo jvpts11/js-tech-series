@@ -4,9 +4,9 @@ order: 236
 ---
 # Working with files and folders
 
-Most of the prompt's work with files is this: you list them, move between folders, copy, rename and delete them. Each verb takes its words in the order the table shows, and each one has a page of its own below.
+Most of the prompt's work with files is this: you list them, move between folders, copy, rename and delete them. Each verb takes its words in the order the table shows, and each one has a page of its own below. How to name a file in another folder or on another drive is in [](jsc:paths_and_drives).
 
-These verbs need a machine with a file system. MC-NET has none, so they are not on its prompt.
+These verbs need a machine with a file system. They work on MC-DOS and on every Frames. MC-NET has no folders, and verbs of its own for its files.
 
 > [!DEFINE] Extension
 > The letters after the last dot in a file name. They tell the system what kind of file it is.
@@ -24,16 +24,28 @@ Table: The file verbs
 | `cd (chdir)` | Takes an optional folder. Shows the folder you are in, or changes to the folder you name. |
 | `type` | A file name. Prints the lines of the file. |
 | `write (save)` | A file name, then the text. Creates the file, or overwrites it, with the text. |
-| `del (erase)` | A file name. Deletes one file from the system disk. |
+| `del (erase)` | A file name. Deletes one file. |
 | `copy` | A source, then a destination. Copies a file, or a folder tree within one drive. |
 | `move` | A source, then a folder. Moves a file or a folder tree into that folder. |
 | `ren (rename)` | A file name, then the new name. Renames the file in place; it does not move it. |
 | `mkdir (md)` | A folder name. Creates the folder. |
-| `rmdir (rd)` | A folder name. Removes the folder, if it is empty. |
-| `tree` | No words. Draws the folders under the one you are in. |
+| `rmdir (rd)` | A folder name. Removes the folder, if it is empty; with /s, with all that is in it. |
+| `tree` | No words. Draws the folders inside the one you are in. |
 | `run` | An .iql file name. Runs the file as IQL statements, the network's query language. |
 
-dir lists the folder you name, or the folder you are in. Each row shows when the item was last written, its size and its name. A folder shows <DIR> in place of a size, and a read-only file has [RO] after its name. The last line counts the files and the folders and gives the total size in mB, the unit the listing prints. An empty folder says File Not Found.
+A first turn with them, from the top of the disk:
+
+1. Type mkdir WORK, then cd WORK. The prompt now reads C:\\WORK>.
+2. Type write NOTES.TXT buy more disks. It answers "wrote NOTES.TXT".
+3. Type dir, and the file is on the list. Type type NOTES.TXT to read it.
+4. Type copy NOTES.TXT C:\\ to put a copy at the top of the disk.
+5. Type del NOTES.TXT, then cd .. and rmdir WORK to clear up.
+
+A name with a space in it goes in double quotes, in every one of them.
+
+## Listing
+
+dir lists the folder you name, or the folder you are in. Each row shows when the item was last written, its size and its name. A folder shows <DIR> in place of a size, and a read-only file has [RO] after its name. The last line counts the files and the folders and gives the total size in mB, a thousandth of the room one item takes. An empty folder says File Not Found. With a star, dir lists only what matches: dir \*.txt.
 
 ```command
 id: jsc:command/mc_dos/dir
@@ -45,25 +57,35 @@ cd with no words prints the folder you are in. cd with a folder changes to it. A
 id: jsc:command/mc_dos/cd
 ```
 
-type prints each line of a file. An empty file prints the dim line "(empty file)". A .dat file is refused, because it is the view of a disk's items.
+tree draws the folders inside the one you are in, one level down. With none, it says "No subfolders exist".
+
+```command
+id: jsc:command/mc_dos/tree
+```
+
+## Reading and writing
+
+type prints each line of a file. An empty file prints the dim line "(empty file)". A .dat file is refused, because it is the view of a disk's items. For a long file, more stops at each screen ([](jsc:dos_text_tools)).
 
 ```command
 id: jsc:command/mc_dos/type
 ```
 
-write takes the file name, then everything after it as the text. The extension decides the kind of file. You can write files with the extensions iql, txt, cfg, csv and cmd. You cannot write log and craft files by hand. On success write prints "wrote" and the file name.
+write takes the file name, then everything after it as the text, on one line. The extension decides the kind of file, and one the system does not know is kept as text. The kinds that programs make themselves, such as log, craft and dat, cannot be written by hand. On success write prints "wrote" and the file name. For a longer text use an editor ([](jsc:prompt_editors_and_sigma)).
 
 ```command
 id: jsc:command/mc_dos/write
 ```
 
-del deletes one file and prints "deleted" and its name. A .dat file cannot be deleted.
+## Deleting, copying and moving
+
+del deletes one file and prints "deleted" and its name. There is no recycle bin at the prompt. A .dat file cannot be deleted. The system's own files can: C:\\Frames and C:\\DOS hold what the computer starts from, so leave them alone.
 
 ```command
 id: jsc:command/mc_dos/del
 ```
 
-copy copies one file, or a whole folder tree within one drive. Between drives it copies files only, and on success it prints "1 file(s) copied." A file on another machine can be copied, but not moved.
+copy copies one file, or a whole folder tree within one drive. When the destination is a folder, the copy goes into it and keeps its name. Between drives it copies files only, and on success it prints "1 file(s) copied." It never writes over a file that is there already. A file another computer shares can be copied by its network name, but not moved ([](jsc:shared_folders)).
 
 ```command
 id: jsc:command/mc_dos/copy
@@ -75,31 +97,29 @@ move takes the same words as copy. It moves a file or a folder tree into another
 id: jsc:command/mc_dos/move
 ```
 
-ren changes a name in place. The new name is everything after the old name. ren does not move the file, so use move for that.
+ren changes a name in place, and says nothing when it worked. ren does not move the file, so use move for that.
 
 ```command
 id: jsc:command/mc_dos/ren
 ```
 
-mkdir creates a folder. Some drives are flat and hold no folders at all, and mkdir refuses them.
+## Folders
+
+mkdir creates a folder, and says nothing when it worked. Some drives are flat and hold no folders at all, and mkdir refuses them.
 
 ```command
 id: jsc:command/mc_dos/mkdir
 ```
 
-rmdir removes a folder, but only an empty one. A folder with files in it is refused.
+rmdir removes a folder, but only an empty one. rmdir /s removes it with every file and folder in it, and asks nothing first, so look inside with dir before you type it.
 
 ```command
 id: jsc:command/mc_dos/rmdir
 ```
 
-tree draws the folders under the one you are in. With none, it says "No subfolders exist".
+## Running an IQL file
 
-```command
-id: jsc:command/mc_dos/tree
-```
-
-run runs an .iql file, as if you had typed its statements with iql ([](jsc:network_verbs)). Only .iql files run. A result prints in green on success and in red on failure.
+run runs an .iql file, as if you had typed its statements with iql ([](jsc:network_verbs)). Only .iql files run. A result prints in green on success and in red on failure. That is on MC-DOS: in the window of a Frames desktop, run opens programs instead ([](jsc:programs_by_name)), so open the file in the IQL Server Management Studio there ([](jsc:studio_overview)).
 
 ```command
 id: jsc:command/mc_dos/run
@@ -107,7 +127,7 @@ id: jsc:command/mc_dos/run
 
 ## Archives and revisions
 
-67ark packs files into one archive and takes them out again, with the letters of 7-Zip: 67ark a packs, 67ark x takes out and 67ark l lists ([](jsc:archiver)). Knot keeps the revisions of a file on a KnotHub: knot push sends a file with a message, knot pull writes it back and knot log lists its revisions ([](jsc:knot_and_knothub)). Each is a program you install first.
+67ark packs files into one archive and takes them out again, with the letters of 7-Zip: 67ark a packs, 67ark x takes out and 67ark l lists ([](jsc:archiver)). Knot keeps the revisions of a file on a KnotHub: knot push sends a file with a message, knot pull writes it back and knot log lists its revisions ([](jsc:knot_and_knothub)). Each is a program you install first ([](jsc:software_verbs)).
 
 ```command
 id: jsc:command/mc_dos/67ark
@@ -122,22 +142,25 @@ id: jsc:command/mc_dos/knot
 > [!PROBLEM] NAME: .dat files are read-only (use the Network Interactor to access items)
 > A .dat file is the view of the disk's items. To move items, use interac ([](jsc:network_verbs)).
 
-> [!PROBLEM] NAME: .log is read-only
-> You cannot change log files by hand. For the network's log, see [](jsc:cancelling_and_the_log).
+> [!PROBLEM] NAME: .log files cannot be edited
+> Programs write this kind of file, not you. For the network's log, see [](jsc:cancelling_and_the_log).
 
 > [!PROBLEM] NAME: .craft files cannot be edited
-> Crafts are asked for on the network, not written by hand ([](jsc:asking_for_a_craft)).
+> A pattern is written in the Pattern Studio, not by hand ([](jsc:pattern_studio)).
 
 > [!PROBLEM] NAME: not enough free space on the disk
 > Delete a file you no longer need, or use a larger disk.
+
+> [!PROBLEM] The directory is not empty.
+> Delete the files in the folder first, or type rmdir /s to remove it with all of them.
 
 > [!PROBLEM] Directories are not supported on this drive.
 > This drive is flat and holds no folders. Put the folder on another drive.
 
 > [!PROBLEM] NAME: a file of that name is already there
-> Choose another name, or delete the old file first.
+> Choose another name, or delete the old file first. Within one drive, copy says "The system cannot find the file specified." for the same reason.
 
 > [!PROBLEM] NAME: the destination is read-only
 > Copy or move the file into a folder that you can write to.
 
-> [!SEE] jsc:paths_and_drives, jsc:storage
+> [!SEE] jsc:paths_and_drives, jsc:dos_text_tools, jsc:storage

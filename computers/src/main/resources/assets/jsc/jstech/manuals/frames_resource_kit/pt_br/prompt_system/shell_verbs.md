@@ -4,35 +4,35 @@ order: 240
 ---
 # Os comandos do próprio prompt
 
-Alguns comandos pertencem ao próprio prompt. help lista os comandos e explica cada um, cls limpa a janela, echo imprime as palavras que você der a ele, e set dá a um nome um valor. A maioria existe em todos os sistemas, e a tabela mostra onde cada um roda.
+Alguns comandos são do próprio prompt. O help lista os comandos e explica cada um, o cls limpa a janela, o echo escreve as palavras que você der para ele, e o set guarda um valor com um nome. Quase todos existem em qualquer sistema, e a tabela mostra onde cada um roda.
 
 Table: Onde rodam os comandos do próprio prompt
 
 | Comando | Sistemas |
 | --- | --- |
-| `help` | MC-DOS, MC-NET, as edições Frames e os sistemas Linux e UNIX. Não o FreeBSD. |
-| `cls` | MC-DOS e as edições Frames. |
-| `version` | MC-DOS e as edições Frames. |
+| `help (?, commands)` | Todos os sistemas, menos os BSD. |
+| `cls` | O MC-DOS e as edições do Frames. |
+| `version (ver)` | O MC-DOS e as edições do Frames. |
 | `echo` | Todos os sistemas. |
 | `whoami` | Todos os sistemas. |
-| `exit` | Todos os sistemas. |
+| `exit (logout)` | Todos os sistemas. |
 | `set` | Todos os sistemas. |
 
 ## help
 
-help sem palavras lista os comandos que esta máquina pode executar, uma linha para cada um, com um resumo de cada. No final está escrito "'help <comando>' para detalhes". A lista mostra apenas os comandos que esta máquina tem, e não todos os comandos da família.
+Sozinho, o help lista os comandos que esta máquina pode rodar, um por linha, com um resumo de cada. No fim ele diz "'help <comando>' para detalhes". Na lista só entram os comandos que esta máquina tem, e não todos os da família dela ([](jsc:finding_a_command)).
 
-help <comando> imprime a página de um comando. No MC-DOS e no MC-NET, help ocupa a tela inteira, com os manuais da série ao lado dos comandos. Nas edições Frames, help imprime. help dir abre a página de dir. A página termina com uma linha "also" que lista os outros nomes do comando.
+O help <comando> mostra a página de um comando, como help dir. Nas edições do Frames ela é escrita ali mesmo, e a última linha traz os outros nomes do comando. No MC-DOS e no MC-NET, o help toma a tela inteira, com os manuais da série ao lado dos comandos ([](jsc:dos_help)).
 
-Table: Teclas na ajuda em tela cheia
+Table: As teclas da ajuda em tela cheia
 
 | Tecla | O que faz |
 | --- | --- |
 | `Tab` | Escolhe um botão ou um link. |
-| `Enter` | Segue o botão ou link escolhido. |
-| `Alt+C` | Mostra o conteúdo. |
+| `Enter` | Segue o botão ou o link escolhido. |
+| `Alt+C` | Mostra o sumário. |
 | `Alt+N` | Vai para o próximo tópico. |
-| `Alt+B` | Vai para o tópico anterior. |
+| `Alt+B` | Volta para o tópico anterior. |
 | `Alt+I` | Mostra o índice. |
 | `Alt+S` | Procura uma palavra. |
 | `F3` | Procura a mesma palavra de novo. |
@@ -44,19 +44,19 @@ id: jsc:command/mc_dos/help
 
 ## cls, version e echo
 
-cls limpa a janela, e o histórico de rolagem vai junto.
+O cls limpa a janela, e o histórico de rolagem vai junto.
 
 ```command
 id: jsc:command/mc_dos/cls
 ```
 
-version imprime a linha "J's Computers Shell v1.0" na cor de destaque.
+O version mostra a linha "J's Computers Shell v1.0" na cor de destaque.
 
 ```command
 id: jsc:command/mc_dos/version
 ```
 
-echo imprime as palavras que você der a ele. No MC-DOS e nas edições Frames, o texto é impresso como você digitou.
+O echo escreve as palavras que você der para ele, do jeito que você digitou. Com uma seta, vira um jeito rápido de criar um arquivo: echo comprar mais discos > NOTES.TXT ([](jsc:dos_text_tools)).
 
 ```command
 id: jsc:command/mc_dos/echo
@@ -64,31 +64,33 @@ id: jsc:command/mc_dos/echo
 
 ## whoami e exit
 
-whoami imprime o nome deste computador, o tipo dele e o nó dele, uma linha para cada. Um computador sem nome mostra (unnamed).
+O whoami mostra o nome deste computador, o tipo e o nó dele, um por linha. Um computador sem nome mostra (sem nome). No meio de várias sessões remotas, é assim que você descobre onde está.
 
 ```command
 id: jsc:command/mc_dos/whoami
 ```
 
-exit fecha uma sessão remota que você abriu com ssh ([](jsc:network_verbs)). No prompt deste computador, exit só diz que não está conectado. Para sair da janela, pressione [[Esc]].
+O exit fecha uma sessão remota aberta com o ssh ([](jsc:network_verbs)) e também um Megashell iniciado nesta janela. No prompt do próprio computador, ele só diz que não está conectado. Para sair da janela, feche ela como qualquer outra.
 
 ```command
 id: jsc:command/mc_dos/exit
 ```
 
-## set e variáveis
+## set e as variáveis
 
 > [!DEFINE] Variável
-> Um nome que a máquina guarda com um valor. Você dá a ele um valor com set e o lê de volta entre sinais de porcentagem.
+> Um nome que a máquina guarda com um valor. Você dá o valor com o set, e usa ele de volta entre sinais de porcentagem.
 
-set sem palavras lista todos os nomes que esta máquina conhece. set NAME=value dá a um nome um valor. set NAME= sem nada depois do sinal de igual esquece o nome. Os nomes usam letras, dígitos e sublinhados, e não começam com dígito.
+Sozinho, o set lista os nomes que você definiu nesta máquina. O set NOME=valor dá um valor a um nome. E o set NOME= sem nada depois do sinal de igual esquece o nome. Os nomes têm letras, dígitos e sublinhados, e não começam com dígito.
 
-Um valor definido aqui pertence à máquina. Ele continua definido no monitor, em uma sessão aberta a partir de outra máquina, e depois de uma reinicialização.
+Ele serve para não digitar um caminho comprido toda hora:
 
-1. Digite set BASE=C:\\\\work para dar a BASE um valor.
-2. Digite set para listar os nomes, e BASE estará na lista.
-3. Digite dir %BASE% para ler o valor de volta, que o prompt substitui antes de dir ser executado.
-4. Digite set BASE= para esquecer o nome de novo.
+1. Digite set BASE=C:\\WORK para dar um valor a BASE.
+2. Digite set para ver os nomes, e BASE está na lista.
+3. Digite dir %BASE%. O prompt coloca o valor no lugar antes de o dir rodar, então ele lista C:\\WORK.
+4. Digite set BASE= para esquecer o nome.
+
+Um valor definido aqui é da máquina. Ele continua valendo no monitor, numa sessão aberta de outra máquina e depois de reiniciar. Alguns nomes já vêm com valor, como %COMPUTERNAME% ([](jsc:paths_and_drives)).
 
 ```command
 id: jsc:command/mc_dos/set
@@ -96,19 +98,19 @@ id: jsc:command/mc_dos/set
 
 ## Se algo der errado
 
-> [!PROBLEM] help não ocupa a tela inteira.
-> A ajuda em tela cheia existe somente no MC-DOS e no MC-NET. Nas edições Frames, help imprime a lista ([](jsc:help_on_a_computer)).
+> [!PROBLEM] O help não toma a tela inteira.
+> A ajuda em tela cheia só existe no MC-DOS e no MC-NET. Nas edições do Frames, o help escreve a lista ([](jsc:help_on_a_computer)).
 
-> [!PROBLEM] help <command> diz que não existe esse comando.
-> O comando não está nesta máquina. Digite help para ver a lista, ou listcmd se o servidor permitir ([](jsc:finding_a_command)).
+> [!PROBLEM] O help diz "comando inexistente: NOME".
+> Esse comando não existe nesta máquina. Digite help para ver a lista, ou listcmd, se o servidor deixar ([](jsc:finding_a_command)).
 
-> [!PROBLEM] set diz que um nome não é permitido.
-> Comece o nome com uma letra, e use somente letras, dígitos e sublinhados.
+> [!PROBLEM] O set reclama do nome.
+> Comece com uma letra, e use só letras, dígitos e sublinhados.
 
-> [!PROBLEM] set diz uso: set NAME=value
-> Coloque um sinal de igual entre o nome e o valor: set NAME=value.
+> [!PROBLEM] O set diz "uso: set NOME=valor".
+> Falta o sinal de igual entre o nome e o valor: set NOME=valor.
 
-> [!PROBLEM] exit diz que não está conectado.
-> exit só fecha uma sessão ssh. Para sair desta janela, pressione [[Esc]].
+> [!PROBLEM] O exit diz "não conectado - feche a janela para sair deste terminal".
+> O exit só fecha uma sessão de ssh. Para sair do monitor, aperte [[Esc]].
 
-> [!SEE] jsc:help_on_a_computer, jsc:network_verbs
+> [!SEE] jsc:finding_a_command, jsc:help_on_a_computer, jsc:network_verbs

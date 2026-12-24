@@ -2,21 +2,31 @@
 section: spk_cold_parts
 order: 710
 ---
-# O frio, e o preço dele
+# O frio, e quanto ele custa
 
-Antes de ENERGIA fazer qualquer coisa, dê à máquina as quatro coisas dela. Falte uma, e o console diz qual.
+Antes de o botão ENERGIA fazer qualquer coisa, a máquina quer quatro coisas. As entradas dela ficam todas atrás. Se faltar uma, o console avisa qual.
 
-1. **Energia**, na Entrada de Energia. Um Starling consome 57 kW enquanto resfria e 36 kW para continuar frio.
-2. **Água Fria**, na Entrada de Líquido, um millibucket por segundo para cada quilowatt. Toda essa energia vira calor, e a água é o que o leva para fora da sua base.
+1. **Energia**, na Entrada de Energia. Um Starling puxa 57 kW enquanto gela e 36 kW para continuar gelado. Se você achava que o ar-condicionado pesava na conta, sente-se.
+2. **Água Fria**, na Entrada de Líquido: um millibucket por segundo para cada quilowatt. Toda aquela energia vira calor, e é a água que leva ele para fora da sua base.
 3. **Uma saída para a Água Quente**, na Saída de Líquido. É a que todo mundo esquece.
-4. **Hélio**, 60 mB, na Entrada de Gás. Você paga uma vez só: ele dá voltas no refrigerador e nunca sai. Uma Unidade de Separação de Ar faz um millibucket a cada dez segundos, então são dez minutos de paciência e pronto.
+4. **Hélio**, 60 mB, na Entrada de Gás. Esse você paga uma vez só, porque ele fica dando voltas no refrigerador e nunca sai de lá. Uma Unidade de Separação de Ar faz um millibucket a cada dez segundos, então são dez minutos de paciência, e nada de encher balão com ele ([](jsc:chemistry_machines)).
 
-Depois aperte ENERGIA, e vá fazer outra coisa. Cinco minutos até 10 mK, mais um para calibrar o processador, e a palavra no topo vira ONLINE.
+E tem uma quinta coisa, que é a que faz ele servir para algo: o cabo da sua rede, na Porta de Dados. Sem isso, o que você tem é uma luminária muito gelada.
 
-## O que o esquenta
+Aí é só apertar ENERGIA e ir fazer outra coisa. São cinco minutos até os 10 mK, mais um para calibrar o processador, e a palavra lá no topo vira ONLINE.
 
-Tudo. Um segundo sem energia, sem água fria ou com a saída da água quente cheia, e ele começa a esquentar, na metade da velocidade em que resfria. Pior: o processador tem de ser calibrado de novo, o minuto inteiro, mesmo que tenha perdido só um fio. Uma máquina que pisca nunca trabalha.
+## O que esquenta ele
 
-Então dê a ele uma linha própria, com baterias. Dê à água dele um Dry Cooler, ou dois: um leva embora 100 kW, e um Albatross trabalhando faz 320.
+Tudo. Um segundo sem energia, sem água fria ou com a saída da água quente entupida, e ele já começa a esquentar, na metade da velocidade com que gelou. E o pior: o processador tem que ser calibrado de novo, o minuto inteiro, mesmo que ele tenha esquentado só um tiquinho. Uma máquina que fica piscando nunca trabalha.
 
-O que foi pedido a ele espera até ele estar frio de novo. Os planejadores esperam 20 segundos e depois se viram sem ele. Eles estão acostumados a se virar sem ele.
+Então dê a ele uma linha só dele, com baterias. E, para a água, um Dry Cooler, ou dois: cada um leva embora 100 kW, e um Albatross trabalhando solta 320 kW ([](jsc:liquid_cooling)).
+
+O que foi pedido fica esperando ele gelar de novo. Os planejadores da rede esperam 20 segundos, e depois se viram sem ele. Já estão acostumados.
+
+> [!PROBLEM] O console diz SEM ÁGUA, e tem água.
+> Tem, mas ela está quente e não tem para onde ir. Esvazie a Saída de Líquido.
+
+> [!PROBLEM] Ele nunca chega a ONLINE.
+> Alguma coisa falha por um instante de vez em quando, e a cada vez o minuto recomeça. Olhe primeiro a sua energia.
+
+> [!SEE] jsc:quantum_computer, jsc:liquid_cooling

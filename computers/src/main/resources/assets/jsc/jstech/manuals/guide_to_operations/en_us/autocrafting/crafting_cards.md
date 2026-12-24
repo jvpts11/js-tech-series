@@ -6,11 +6,11 @@ covers_family: jsc:crafting_cards
 ---
 # Crafting Cards
 
-The Crafting Card is the part that lets a Crafting Computer craft. You put it in an expansion slot of the computer. Without a card the computer does not craft at all ([](jsc:crafting_computers)).
+The Crafting Card is the part that lets a Crafting Computer craft. It goes in an expansion slot, as a graphics card does, and without one the computer does not craft at all ([](jsc:crafting_computers)).
 
-To put a card in, right-click the Crafting Computer to open its assembly screen, and place the card in an expansion slot ([](jsc:assembly_screen)). Each card draws power from the computer's power supply, as the table of the expansion cards shows ([](jsc:expansion_cards)).
+To put a card in, right-click the Crafting Computer, which opens its assembly screen, and place the card in a free expansion slot ([](jsc:assembly_screen)). Keep an eye on the power supply: each card draws some of it, and the table of the expansion cards shows how much ([](jsc:expansion_cards)).
 
-A card sets how much its computer can do. It drives a number of Crafting Interfaces, and it keeps a number of bench recipes in its own memory. The recipes stay on the card, so they go with it to another computer.
+The card decides how large your automation can grow. Two things depend on it: how many Crafting Interfaces the computer drives ([](jsc:crafting_interfaces)), and how many crafting table recipes it keeps, which the game calls bench recipes. Those recipes are written on the card itself, so a card you move to another computer takes them along. The recipes of your machines are not on the card: they stay in the Crafting Interfaces.
 
 > [!DEFINE] ROM
 > The memory of a Crafting Card where its bench recipes are kept. It is part of the card, so the recipes move with it.
@@ -25,16 +25,18 @@ Table: What one card gives, by era
 | Standard | 6 | 6 |
 | Advanced | 8 | 8 |
 
-The two numbers are separate limits. Today they match in every era, but they measure different things: the interfaces a card drives, and the recipes it keeps.
+The two numbers are the same in every era, but they are two separate limits: a card whose ROM is full still drives all its interfaces.
 
-A computer with several cards adds them up: the interfaces it drives and the recipes it keeps are the totals over all its cards. A computer that is off drives no interfaces.
+If one card is not enough, put in another. The cards of a computer add up, both the interfaces and the recipes. A computer that is switched off drives no interface.
 
-A card also sets the speed. Each card adds its throughput, and the craft speed of the computer is its processor (CPU) capacity times the sum of those throughputs.
+## Speed and threads
 
-Each card also adds its threads. The threads of a computer are the sum of the threads of its cards: the number of stages it runs in parallel for one craft.
+A card also decides how fast the computer crafts. Its throughput is a share of the capacity of the processor (CPU), so a faster processor makes the same card faster, and the shares of several cards add up. The assembly screen shows the result on the line "Crafts", in items a tick.
 
-> [!DEFINE] stage
-> One step of a pipeline: a bench pattern or a machine pattern.
+The threads of a card are how many stages of one craft the computer works at the same time, and they add up too.
+
+> [!DEFINE] Stage
+> One step of a craft: a bench pattern or a machine pattern, run as many times as the craft needs it.
 
 Table: The Crafting Cards
 
@@ -47,17 +49,53 @@ Table: The Crafting Cards
 | Forge Logic Crafting Card PCI-e 3.0 | Standard | 0.15x CPU | 6 |
 | Forge Logic Crafting Card T4 | Advanced | 0.20x CPU | 8 |
 
-A card goes into a slot of its own bus. The PCI card also goes into an AGP or a PCI-e board, as the boards of its years had PCI slots beside the graphics slot: the Legacy boards are AGP or PCI-e.
+A card goes in a slot of its own bus: ISA in ISA, PCI Express in any PCI Express slot, and an older slot does not slow it. The PCI card also goes in an AGP or a PCI Express board, because the Legacy boards are of those two kinds. The Exa has no Crafting Card of its own, so an Exa Crafting Computer takes the Advanced one.
 
 Hover over a card to read its tooltip. Each line of the tooltip tells you one thing.
 
 {{table}} shows the tooltip of a card.
 
 ```table
-{"caption": "The tooltip of a card", "heads": ["Line of the tooltip", "What it tells you"], "rows": [[{"words": "Crafting accelerator (FPGA)"}, {"words": "The kind of card: a crafting accelerator, built on a field-programmable gate array (FPGA)."}], [{"words": "Threads  -  N threads"}, {"words": "How many stages the card runs at once."}], [{"words": "Throughput  -  Nx CPU"}, {"words": "The card's speed as a multiple of the computer's processor (CPU) capacity."}], [{"words": "Drives N Crafting Interfaces"}, {"words": "How many interfaces the card drives."}], [{"words": "ROM  -  N of M bench recipes"}, {"words": "How many bench recipes the card keeps, out of how many it can keep."}], [{"words": "Recipe lines, then \"and N more\""}, {"words": "The names of up to 8 bench recipes, then how many are left out."}]]}
+{"caption": "The tooltip of a card", "heads": ["Line of the tooltip", "What it tells you"], "rows": [[{"words": "Crafting accelerator (FPGA)"}, {"words": "The kind of card: a crafting accelerator, built on a field-programmable gate array (FPGA)."}], [{"words": "Threads  -  N threads"}, {"words": "How many stages the card runs at once."}], [{"words": "Throughput  -  Nx CPU"}, {"words": "The card's speed as a multiple of the computer's processor (CPU) capacity."}], [{"words": "Drives N Crafting Interfaces"}, {"words": "How many interfaces the card drives."}], [{"words": "ROM  -  N of M bench recipes"}, {"words": "How many bench recipes the card keeps, out of how many it can keep."}], [{"words": "Recipe lines, then \"and N more\""}, {"words": "The names of up to 8 bench recipes, then how many are left out."}], [{"words": "The last line, as in T3  -  110 W  -  PCI-e 3.0"}, {"words": "The card's tier, what it draws from the power supply, and the slot it takes."}]]}
 ```
 
-You load a bench recipe with the Load button of the Pattern Studio or in the Crafting Manager ([](jsc:crafting_manager)). It goes into the first card with room, counting from the first slot, and a card that already keeps the same recipe is not loaded twice.
+## Putting recipes on a card
+
+You load a bench recipe with the Load button of the Pattern Studio, or in the Crafting Manager ([](jsc:pattern_studio), [](jsc:crafting_manager)). It goes into the first card with room, counting from the first slot, unless you choose the card in the Crafting Manager. A recipe the computer already keeps is not loaded twice.
+
+## How to make it
+
+The bench of each era assembles its own cards, and those of the eras before it ([](jsc:electronics_workbench)). Here is the recipe of each card, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:crafting_card_isa
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:crafting_card_pci
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:crafting_card_t2
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:crafting_card_t3
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:crafting_card_pcie3
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:crafting_card_t4
+```
 
 ## If something goes wrong
 
@@ -68,7 +106,7 @@ You load a bench recipe with the Load button of the Pattern Studio or in the Cra
 > The card that kept it went to another computer with the recipe. Take the card back, or load the recipe again.
 
 > [!PROBLEM] The screen says "Only a Crafting Computer loads recipes".
-> Load the recipe into a Crafting Computer.
+> You pressed Load in the Pattern Studio of another kind of computer. Save the pattern or burn it onto a medium, and load it at the Crafting Computer.
 
 > [!PROBLEM] The screen says "A Crafting Card is required".
 > Put a card in the Crafting Computer first.

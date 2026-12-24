@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # UNIX System V
 
-O UNIX da primeira era: instalá-lo, adicionar os seus pacotes a partir da mídia, e trabalhar nele.
+O UNIX da primeira era: como instalar, como colocar pacotes a partir da mídia, e como trabalhar nele.

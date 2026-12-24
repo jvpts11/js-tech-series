@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # As áreas de trabalho
 
-Instalar uma área de trabalho, e o que há em cada uma: KDE Plasma, GNOME, Cinnamon e CDE.
+Como colocar uma área de trabalho num sistema que abre no prompt, e o que cada uma tem: KDE Plasma, GNOME, Cinnamon e CDE.

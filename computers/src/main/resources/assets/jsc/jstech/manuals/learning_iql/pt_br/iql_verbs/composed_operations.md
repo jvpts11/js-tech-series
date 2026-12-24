@@ -4,46 +4,65 @@ order: 379
 ---
 # Operações compostas
 
+Às vezes um trabalho só fica pronto com vários pedidos: segurar o carvão, craftar as tochas, mandar tudo embora. Uma Operação composta pede isso de uma vez, numa linha. Assim você acompanha uma Operação só, e ninguém pega os seus itens entre um passo e outro.
+
 > [!DEFINE] Operação composta
-> Uma Operação feita de passos: um id, uma linha no log, um status e um cancelamento. O que um passo traz ou fabrica fica retido para o seguinte.
+> Uma Operação feita de passos, com um id, uma linha no log, um estado e um cancelamento só. O que um passo traz ou crafta fica reservado para o próximo.
 
-Você escreve LOCK, FETCH e CRAFT antes do verbo que age, nessa ordem. LOCK retém o que o passo usa, tudo ou nada. FETCH traz o que falta das redes federadas. CRAFT fabrica o que ainda falta.
+Você coloca LOCK, FETCH e CRAFT na frente do verbo principal, sempre nessa ordem. O LOCK segura o que o passo vai usar, tudo ou nada ([](jsc:lock_unlock)). O FETCH busca nas redes federadas o que está faltando ([](jsc:send_receive)). E o CRAFT faz o que ainda faltar depois disso.
 
-A {{table}} mostra o que cada uma faz.
+A {{table}} mostra alguns exemplos.
 
 Table: Operações compostas
 
-| Comando | O que faz |
+| Instrução | O que ela faz |
 | --- | --- |
-| `FETCH CRAFT 64 torch` | traz os ingredientes que faltam e depois fabrica |
-| `LOCK FETCH CRAFT 64 torch FROM NETWORK 'Base B'` | retém tudo, traz o resto da Base B e depois fabrica |
-| `CRAFT SEND 64 torch TO NETWORK 'Base B'` | fabrica o que falta e depois envia as 64 |
-| `LOCK SEND 1000 iron_ingot TO NETWORK 'Base B'` | a quantidade inteira vai, ou nada vai |
+| `FETCH CRAFT 64 torch` | busca os ingredientes que faltam e depois crafta |
+| `LOCK FETCH CRAFT 64 torch FROM NETWORK 'Base B'` | segura tudo, busca o resto na Base B e depois crafta |
+| `CRAFT SEND 64 torch TO NETWORK 'Base B'` | crafta o que falta e depois manda as 64 |
+| `LOCK SEND 1000 iron_ingot TO NETWORK 'Base B'` | vai a quantidade inteira, ou não vai nada |
 
-Itens diferentes se encadeiam com THEN, e continua sendo uma Operação, com no máximo oito passos.
+O verbo principal pode ser CRAFT, SELECT, MOVE, SEND ou DELETE. A resposta diz "Operação composta <id> iniciada" e quantos passos ela tem.
+
+## Passos com THEN
+
+Para itens diferentes, ligue os passos com THEN. Continua sendo uma Operação só, com no máximo oito passos. Um passo também pode ser um LOCK ou um RECEIVE sozinho.
 
 ```iql chain.iql
 LOCK 128 coal THEN CRAFT 64 torch THEN SEND 64 torch TO NETWORK 'Base B'
 ```
 
-Com LOCK na frente, tudo o que esses passos vão usar fica retido antes do primeiro passo, para que nada comece pela metade. Quando não dá para reter, a Operação espera, ou falha na hora com NOWAIT.
+Com LOCK na frente, tudo o que esses passos vão gastar fica reservado antes do primeiro começar, então nada para no meio. Se não der para reservar, a Operação espera, ou falha na hora se você escreveu NOWAIT ([](jsc:held_items)).
 
-Quando um passo falha, a Operação composta termina FAILED nesse passo, e o nomeia. O que os passos anteriores fizeram continua feito, e tudo o que ela retinha é solto. Um passo que termina parcial passa adiante menos, e a Operação composta termina COMPLETED_PARTIAL. Suas SubOperações nomeiam cada passo e até onde ele chegou.
+Quando um passo falha, a Operação composta para ali, termina como FAILED e diz qual foi o passo. O que os passos de antes fizeram continua feito, e o que estava reservado é solto. Se um passo termina pela metade, ele passa menos coisa para o próximo, e a Operação composta termina como COMPLETED_PARTIAL. As SubOperações mostram cada passo e até onde ele chegou.
 
-## Perguntar antes de fabricar
+## Perguntando antes de craftar
 
-CHECK CRAFT é uma pergunta, não uma Operação. Ela diz o que um craft usaria: o que há em estoque, o que falta e qual rede federada tem o resto.
+CHECK CRAFT é uma pergunta, e não uma Operação. Ele diz o que um craft gastaria: o que está em estoque, o que falta, e qual rede federada tem o resto.
 
 ```iql check.iql
 CHECK CRAFT 64 torch
 ```
 
+A {{table}} mostra as respostas dele.
+
+Table: As respostas do CHECK CRAFT
+
+| Resposta | O que significa |
+| --- | --- |
+| `<n> <item> pode ser craftado agora: usa <itens>` | Está tudo em estoque. |
+| `<n> <item> usa <itens>, e falta <itens>` | Falta alguma coisa. O nome entre parênteses é o da rede que tem, com a quantidade. |
+| `nada nesta rede crafta <item>` | Nenhum padrão da sua rede faz esse item. |
+
 ## Se algo der errado
 
-> [!PROBLEM] o passo <n> de <m>, <passo>, não foi feito
-> A linha do próprio passo no log diz por quê. Os passos anteriores continuam feitos.
+> [!PROBLEM] o passo <n> de <m>, <passo>, não foi feito: a linha dele diz por quê
+> Abra a linha desse passo no log. O que os passos de antes fizeram continua feito.
 
-> [!PROBLEM] LOCK, FETCH e CRAFT estão na ordem errada.
-> Escreva-os antes do verbo nessa ordem: LOCK, depois FETCH, depois CRAFT.
+> [!PROBLEM] os verbos da frente vão LOCK, FETCH, CRAFT, cada um uma vez, e CRAFT não vai na frente de um CRAFT
+> Coloque os verbos nesta ordem, antes do verbo principal: LOCK, depois FETCH, depois CRAFT.
+
+> [!PROBLEM] uma Operação composta aceita no máximo 8 passos
+> Divida em duas instruções, ou coloque os passos num procedimento ([](jsc:databases_procedures)).
 
 > [!SEE] jsc:held_items, jsc:send_receive, jsc:iql_craft

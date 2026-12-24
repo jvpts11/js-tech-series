@@ -8,13 +8,25 @@ covers: [jsspace:launch_panel]
 
 ## O que é
 
-O console LCC-1 junto à base, onde um lançamento é contado e recebe o seu GO. Ele encontra a plataforma na sua base a até 24 blocos ao redor, 8 abaixo e 16 acima, e lê o foguete dela. O seu quadro mostra o GO ou NO-GO de cada sistema: veículo, propelente, braços da torre, dilúvio, tempo, tripulação, alcance e garras.
+É o console LCC-1, que fica do lado da base e de onde você faz a contagem regressiva e lança o foguete. Ele encontra sozinho a plataforma móvel que estiver a até 24 blocos em volta, 8 abaixo ou 16 acima, e lê tudo do foguete que está nela. O quadro mostra GO ou NO-GO para cada coisa: veículo, propelente, braços da torre, dilúvio, tempo, tripulação, alcance e garras.
 
 ## Para que serve
 
-Lançar. A contagem corre a partir de T-60: os braços da torre recuam a partir de T-42, girando nas dobradiças até ficarem livres do foguete em T-10, a tampa do botão LANÇAR sobe em T-10, os motores acendem em T-6 e as garras soltam o foguete em T-0. Um cancelamento traz os braços de volta ao foguete. A partir da ignição em T-6 só CANCELAR suspende o lançamento: os motores apagam e a contagem recomeça de T-60, quando o dilúvio estiver cheio de novo; SEGURAR CONTAGEM, VOLTAR T-10 e os outros comandos não fazem nada então. A contagem corre também no [computador de voo](jsspace:flight_computer) do foguete, e quem aperta LANÇAR fica dono do foguete em voo, para a sua equipe usar.
+Para lançar. A contagem começa em T-60, ou seja, sessenta segundos antes de o foguete ser solto, e a {{table}} mostra o que acontece no caminho.
 
-A contagem é da [plataforma móvel](jsspace:launcher), uma só para a sua base, não do painel. O painel e a página de lançamento do computador de voo do foguete mostram-na e mexem nela: o que se faz num aparece no outro, e qualquer um a põe em espera. A base não precisa de painel; a tripulação pode fazer a contagem sozinha, de dentro da cápsula.
+Table: A contagem
+
+| Tempo | O que acontece |
+| --- | --- |
+| T-60 | Você aperta CONTAGEM RODANDO, e ela começa |
+| T-42 | Os braços da torre começam a recuar, e em T-10 já estão longe do foguete |
+| T-10 | A tampa do botão LANÇAR sobe |
+| T-6 | Se LANÇAR foi apertado, os motores acendem e o dilúvio cai. Se não foi, a contagem espera |
+| T-0 | Os braços de fixação soltam o foguete |
+
+Se você cancelar, os braços voltam para o foguete. E depois da ignição, em T-6, só CANCELAR funciona: os motores apagam, e a contagem recomeça de T-60 quando o dilúvio estiver cheio de novo. SEGURAR CONTAGEM, VOLTAR T-10 e o resto não respondem mais nessa hora. A contagem também aparece no [computador de voo](jsspace:flight_computer), e quem aperta LANÇAR vira o dono do foguete no voo, com a equipe dele podendo usar.
+
+Na verdade, a contagem é da [plataforma móvel](jsspace:launcher), e não do painel. Por isso, o painel e a página de lançamento do computador de voo mostram a mesma coisa, e o que você faz num aparece no outro. Dá até para ficar sem painel nenhum, e a tripulação fazer tudo de dentro da cápsula.
 
 ## Como conseguir
 
@@ -22,62 +34,67 @@ No menu criativo, aba J's Space.
 
 ## Como usar
 
-Use o painel para abrir o console; mexa nos controles com o mouse.
+Antes de contar, planeje o voo no [computador de voo](jsspace:flight_computer), porque o destino dos estágios é decidido na decolagem. Depois clique no painel para abrir o console e mexa nos controles com o mouse, nesta ordem:
 
 - [ ] VEÍCULO ... GO
-- [ ] PROPELENTE ... GO, LOX e CH4 a 99%
+- [ ] PROPELENTE ... GO, LOX e CH4 em 99%
 - [ ] TEMPO ... GO
 - [ ] DILÚVIO ... AUTO
 - [ ] GARRAS ... AUTO
 - [ ] Chave MESTRE ... ARMAR
 - [ ] Tampa da IGNIÇÃO ... levantar
 - [ ] IGNIÇÃO ... ARMAR
-- [ ] CONTAGEM CORRENDO ... apertar
-- [ ] LANÇAR ... apertar de T-10 até antes de T-6
+- [ ] CONTAGEM RODANDO ... apertar
+- [ ] LANÇAR ... apertar entre T-10 e T-6
 
 ```card
-title: Deixar um mundo 1/4
-[ ] Translado: plataforma na base
-[ ] Abastecimento: LOX e CH4 a 99%
-[ ] Painel: tudo GO
+title: Sair de um mundo 1/4
+[ ] Saída: plataforma na base
+[ ] Abastecer: LOX e CH4 em 99%
+[ ] Painel: tudo em GO
 ```
 
 ```card
-title: Deixar um mundo 2/4
+title: Sair de um mundo 2/4
 [ ] Armar: MESTRE, tampa, IGNIÇÃO
-[ ] T-60: CONTAGEM CORRENDO
-[ ] T-42: BRAÇOS RECUAM
+[ ] T-60: CONTAGEM RODANDO
+[ ] T-42: os braços recuam
 ```
 
 ```card
-title: Deixar um mundo 3/4
-[ ] T-10: a tampa sobe, apertar LANÇAR
+title: Sair de um mundo 3/4
+[ ] T-10: a tampa sobe, aperte LANÇAR
 [ ] T-6: motores acesos, dilúvio
-[ ] T-0: SOLTURA, começa a subida
+[ ] T-0: solto, começa a subida
 ```
 
 ```card
-title: Deixar um mundo 4/4
-[ ] Separação: estágios gastos soltos
-[ ] Espaço: o foguete entra no espaço
+title: Sair de um mundo 4/4
+[ ] Estágios: os gastos se soltam
+[ ] Espaço: o foguete sai do mundo
 ```
+
+Na hora da ignição, fique longe: uma base sem vala de chamas e sem dilúvio explode. E se quiser dar um nome à base, clique na placa dela no console e escreva. [[Enter]] guarda o nome.
 
 ## O que pode dar errado
 
-> [!PROBLEM] CONTAGEM CORRENDO não faz nada.
-> MESTRE ou IGNIÇÃO não estão armados, ou o veículo, o propelente, o tempo, as garras ou o dilúvio estão NO-GO. O dilúvio fica NO-GO enquanto a porta de serviço da base tiver menos do que um dilúvio inteiro em AUTO: encha-a, ou desligue o DILÚVIO e confie na vala das chamas. Da ignição em diante ele mostra GO, a sua água despejada sobre a base. Uma base sem porta de serviço mostra o dilúvio como NENHUM, que não suspende nada. TRIPULAÇÃO e ALCANCE nunca suspendem a contagem: ver a tripulação sentada e a base livre é trabalho do próprio jogador.
+> [!PROBLEM] O painel mostra SEM VEÍCULO.
+> Ou não tem foguete numa plataforma ao alcance dele, ou o foguete está sem plano, que ele só recebe quando sai do hangar no [transportador](jsspace:crawler). Chegue o painel mais perto, ou traga o foguete para fora.
 
-> [!PROBLEM] A contagem fica em ESPERA em T-6.
-> LANÇAR não foi apertado até a ignição. Aperte-o: a contagem segue enquanto tudo estiver GO.
+> [!PROBLEM] CONTAGEM RODANDO não faz nada.
+> Ou MESTRE ou IGNIÇÃO não estão armados, ou alguma destas coisas está em NO-GO: veículo, propelente, tempo, garras ou dilúvio. O dilúvio em AUTO fica em NO-GO enquanto a porta de serviço não tiver água e energia para um inteiro, então complete, ou desligue o DILÚVIO e confie na vala de chamas. Depois da ignição ele mostra GO, porque a água já caiu. Se a base não tem porta de serviço, aparece NENHUM, e isso não atrapalha. Já TRIPULAÇÃO e ALCANCE nunca seguram a contagem: ver se todo mundo sentou e se a base está livre é com você.
 
-> [!PROBLEM] A contagem fica em ESPERA sozinha.
-> Um sistema ficou NO-GO, uma tempestade de raios chegou sobre a base, ou a chave MESTRE foi para SEGURO. Aperte CONTAGEM CORRENDO quando tudo estiver GO de novo. VOLTAR T-10 leva uma espera abaixo de T-10 de volta a T-10; CANCELAR recomeça de T-60 e põe a chave MESTRE em SEGURO.
+> [!PROBLEM] A contagem parou em T-6.
+> Você não apertou LANÇAR a tempo. Aperte agora, e ela continua, se tudo ainda estiver em GO.
 
-> [!PROBLEM] O lançamento é cancelado em T-6, com os motores apagados.
-> O foguete pesa mais neste mundo do que o primeiro estágio empurra, e o servidor mantém desligados os motores de um foguete assim, para nada ser gasto. Use um motor maior, ou deixe o foguete mais leve. Onde o servidor deixa os motores acenderem, um foguete pesado demais fica na base queimando o propelente.
+> [!PROBLEM] A contagem parou sozinha.
+> Alguma coisa foi para NO-GO, chegou uma tempestade de raios ou alguém pôs MESTRE em SEGURO. Quando tudo voltar para GO, aperte CONTAGEM RODANDO. VOLTAR T-10 leva uma espera abaixo de T-10 de volta para T-10, e CANCELAR recomeça de T-60, com MESTRE em SEGURO.
+
+> [!PROBLEM] O lançamento foi cancelado em T-6, e os motores nem acenderam.
+> O foguete pesa mais neste mundo do que o primeiro estágio consegue empurrar, e este servidor não deixa acender os motores nesse caso, para você não gastar nada. Use um motor maior ou deixe o foguete mais leve. Nos servidores que deixam, ele fica parado na base, queimando o propelente à toa.
 
 > [!PROBLEM] ABORTAR acende em T-0.
 > O foguete não pôde ser solto, e o lançamento foi cancelado.
 
-> [!PROBLEM] O foguete apagou na base, ou caiu de volta nela.
-> Ele fica lá do jeito que está, um foguete já solto, e o painel mostra que ele voltou à base. Conserte-o, encha-o pela porta de serviço da base e aperte VOLTAR T-10: a contagem recomeça de T-60, e em T-0 o mesmo foguete parte de novo.
+> [!PROBLEM] O foguete apagou na base, ou subiu e caiu nela.
+> Ele fica lá do jeito que está, e o painel mostra que ele voltou. Conserte, encha de novo pela porta de serviço e aperte VOLTAR T-10: a contagem recomeça de T-60, e em T-0 o mesmo foguete parte outra vez.

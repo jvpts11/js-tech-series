@@ -15,7 +15,7 @@ Table: The Sigma achievements
 
 | Achievement | What it asks | How it is earned |
 | --- | --- | --- |
-| Sigma (root) | Install the Σ# Compiler. | The sgsc package is installed. |
+| Sigma (root) | Install the Σ# Compiler. | The sgsc package is installed ([](jsc:sigma_installing)). |
 | Erm, What the Sigma? (task) | Run a Sigma program. | A program starts at a terminal. |
 | Expected ';' but Found '}' (secret) | Fail to compile a program. | A compile fails with errors, so the compiler produces nothing. |
 | Back in My Day (goal) | Compile a Σ program on MC-DOS. | A Sigma program, not Sigma#, compiles on MC-DOS. |
@@ -30,7 +30,7 @@ Table: The Sigma achievements
 | Five Nines (challenge) | Keep a program running for seven days without stopping. | A program runs without stopping for 168,000 ticks. |
 | Rubber Duck Debugging (task) | Stop a program at a breakpoint. | Virtual Studio's debugger stops your program at a breakpoint. |
 
-Five Nines counts ticks, not seconds: 24,000 ticks make one in-game day, so seven days make 168,000 ticks. A tick is the game's basic unit of time, one twentieth of a second ([](jsc:units_and_ticks)).
+Five Nines counts ticks, not seconds: 24,000 ticks make one in-game day, so seven days make 168,000 ticks, 2 hours and 20 minutes by the clock. A tick is the game's basic unit of time, one twentieth of a second ([](jsc:units_and_ticks)).
 
 Works on My Machine needs the game to remember where you ran a program: it keeps up to 64 program names for each player.
 

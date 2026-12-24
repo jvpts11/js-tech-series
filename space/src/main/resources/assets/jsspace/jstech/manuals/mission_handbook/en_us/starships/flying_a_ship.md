@@ -11,7 +11,7 @@ How a small ship flies once it has left its dock. It goes where its nose points,
 
 ## What it is for
 
-Taking off straight up, crossing the land, climbing to space with no loading screen, docking, and landing on a pad or a runway.
+Taking off straight up, crossing the land, climbing to space with no loading screen, docking, and landing on a pad, a runway or open ground, in the Overworld, on the Moon and on Mars.
 
 ## How to get it
 
@@ -19,22 +19,30 @@ Start a ship built whole in a [shipyard](jsspace:shipyard): it is yours to fly.
 
 ## How to use it
 
-1. Use the Pilot Seat to sit at the helm. The HUD lights on the canopy, and over the screen in the view from behind ([[F5]]).
+1. Go aboard by the Airlock Door ([ship fittings](jsspace:ship_fittings)) and use the Pilot Seat to sit at the helm. The HUD lights on the canopy, and over the screen in the view from behind ([[F5]]).
 2. Forward ([[W]]) opens the throttle, which stays where you leave it; back ([[S]]) closes it. [[A]] and [[D]] turn. Jump ([[Space]]) pitches the nose up, [[C]] down.
 3. Below 10 metres a second the air engines' nozzles turn down and the ship hovers, nose level: jump and [[C]] take it straight up and down. On wheels it comes down at 5 metres a second at most. On feet, landing and taking off fly themselves: hovering within 30 metres of the land, hold [[C]] and the ship sets itself down in about four seconds; standing, hold jump and it lifts straight up 12 metres in three seconds, then hands the helm back hovering. The helm does nothing meanwhile.
-4. Faster, the wings hold it up. Hold [[Left Control]] to boost it across an empty stretch, well clear of the land or in space, for as long as you like; while it boosts, its nose turns slowly (`TURN SLOW`).
+4. Faster, the wings hold it up. Hold [[Left Control]] to boost it across an empty stretch, 24 blocks or more over the land or in space, for as long as you like; while it boosts, its nose turns slowly (`TURN SLOW`).
 5. Climb on: seven hundred blocks over the world's build limit, the ship crosses into its system's space.
 6. In space, away from the worlds, hold [[B]] for a second and a half: the pulse drive spools and the ship jumps at 3,000 metres a second, level along its nose, barely turning. Hold back ([[S]]) to drop out; it drops out by itself over a world's low orbit, ready to go down. Docked to another ship it does not jump: undock first.
 7. [[J]] changes the autopilot: LAND, ORBIT, DOCK, then off. Holding any key of the helm takes the helm back.
 8. Get up with sneak ([[Left Shift]]): the throttle closes, and the ship settles and stays parked.
 
+### From one world to another
+
+1. Climb out of the world, by hand or with ORBIT, which leaves the ship level in the low orbit.
+2. Turn the nose to the world you want, a bright point or a sphere in the sky, and pulse jump. The Moon is seconds away, Mars tens of seconds.
+3. Over the world, use the Flight Console and press DEST: it lists the places you may come down onto there, the dock the ship last left, the landing pads you may use, your bed and where you last lifted off, each with how far it is. Choose one by its left key, or CLEAR to come down under the ship.
+4. Point the nose down and fly into the world. The ship comes out high over the place chosen, and the choice is spent.
+
 {{table}} shows the HUD.
 
 Table: The HUD
 
-| Where | What it shows |
+| Position | What it shows |
 | --- | --- |
 | Top | The heading |
+| Top right | The way home: `LIFT-OFF`, how far you last took off from and its bearing, `BRG`; in orbit, `BELOW` and the place of the map under the ship |
 | Middle | The pitch ladder, and the flight path marker in place of the crosshair |
 | Left | Speed, `SPD M/S`, and the boost's bar, how far into the boost's speed the ship is, amber with `TURN SLOW` under it while it boosts |
 | Right | Altitude, `ALT`, and climb, `VS` |
@@ -79,11 +87,17 @@ title: Landing by hand 2/2
 > [!PROBLEM] [[J]] skips LAND.
 > No free pad you may use is within 512 blocks, and no runway is clear.
 
+> [!PROBLEM] [[J]] skips DOCK.
+> DOCK works only in space, for a ship with a Docking Module, and with another ship that has one within 200 blocks and lets you aboard.
+
 > [!PROBLEM] [[Left Control]] does nothing.
 > The ship is too near the land, or its reactor has no deuterium left.
+
+> [!PROBLEM] [[B]] shows PULSE OFF.
+> The words with it say why: the ship is near a world its nose points back to, near the Sun or another ship, docked, or out of deuterium. In a world's air it never jumps. Turn the nose away from the world and hold [[B]] again.
 
 > [!CAUTION]
 > The air engines breathe air. Where it is too thin, they cannot hold the ship up: its thrusters, which need none, hold what they can, and past them it sinks.
 
 > [!WARNING]
-> Come down slowly. Faster than 5 blocks a second, the blocks the ship meets the land with are holed, one more for every 5 blocks a second past that, and faster than 30 its crew are hurt too. Mend the holes in a dock.
+> Come down slowly. Faster than 5 blocks a second, the blocks the ship meets the land with are holed, one more for every 5 blocks a second past that, and faster than 30 its crew are hurt too. Put the right blocks back to mend the holes, aboard or in a dock.

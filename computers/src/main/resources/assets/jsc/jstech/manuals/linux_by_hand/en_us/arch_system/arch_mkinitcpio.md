@@ -5,6 +5,8 @@ icon: jsc:cd_rom
 ---
 # Rebuilding the boot images (mkinitcpio)
 
+You can leave this step out: pacstrap has already built the boot images, and the reboot does not ask for them again. This page is for when you want to build them yourself, and to know what they are.
+
 Before the real system starts, the kernel needs a small temporary system that loads the drivers for the disks. That system is the initramfs. Arch builds two of them, called boot images: a normal one, and a fallback for when the normal one does not start.
 
 > [!DEFINE] initramfs
@@ -25,7 +27,7 @@ Each image is built in steps called hooks. There are twelve: base, udev, autodet
 > [!DEFINE] hook
 > One step of building a boot image.
 
-The fallback image skips the step autodetect. Pacstrap has already built both images in its last steps, so this command is for when you want them built again. On a slow processor it takes longer.
+The fallback image skips the step autodetect, the one that keeps only what this machine needs, so it carries everything. It worked when the last line says "Initcpio image generation successful", once for each image. On a slow processor it takes longer.
 
 ## If something goes wrong
 

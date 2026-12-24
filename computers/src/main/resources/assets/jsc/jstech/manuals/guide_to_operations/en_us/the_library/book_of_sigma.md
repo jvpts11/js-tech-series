@@ -10,11 +10,11 @@ The Book of Sigma is the classic language book: a definition, then a program tha
 
 Its chapters are Getting started, The language, The library (every class and every member), Programs running, Errors, Sharing and Examples.
 
-No system's help opens this book first. You reach it from [The library](jsc:library), or you take it from the creative tab.
+No system's help opens this book first: you find it among the other books ([](jsc:library)). Start with [Two languages](jsc:sigma_two_languages).
 
 ## If something goes wrong
 
 > [!PROBLEM] You do not have this book.
-> Take it from the creative tab J's Computers, among the programs, beside the Guide.
+> Print it from a computer's help at the Large Scale Printer ([](jsc:large_scale_printer)), or take it from the creative tab J's Computers, among the programs, beside the Guide.
 
 > [!SEE] jsc:sigma_two_languages, jsc:library

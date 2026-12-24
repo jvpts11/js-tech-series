@@ -4,8 +4,8 @@ order: 612
 ---
 # O Knot numa federação
 
-Uma rede que não tem KnotHub próprio usa um numa rede com que está federada. A porta da rede do KnotHub decide, como decide para itens: para ler o repositório, a porta precisa deixar a sua rede ver; para mandar para ele, a porta precisa deixar a sua rede mandar.
+Uma rede que não tem um KnotHub próprio usa o de uma rede federada com ela. Quem decide é a porta da rede do KnotHub, do mesmo jeito que decide para os itens: para ler o repositório, ela precisa deixar a sua rede ver, e para dar push nele, precisa deixar a sua rede enviar.
 
-Assim você pode manter um só KnotHub para uma federação inteira, na rede que tem os servidores para ele, e deixar cada vizinha ler ou mandar como a sua porta permite ([](jsc:knot_and_knothub)).
+Assim dá para manter um KnotHub só para a federação inteira, na rede que tem os servidores para isso, e cada vizinha lê ou dá push conforme a porta dela permitir ([](jsc:knot_and_knothub)).
 
 > [!SEE] jsc:knot_and_knothub, jsc:fed_rights_table

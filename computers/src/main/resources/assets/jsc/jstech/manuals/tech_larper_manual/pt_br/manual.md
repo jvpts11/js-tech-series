@@ -7,6 +7,6 @@ priority: 40
 ---
 # O Manual do Tech Larper
 
-Tudo de que um minerador precisa, na ordem em que precisa: uma carteira e o seu endereço, o minerador no prompt de um computador, um Mining Computer montado placa por placa, os ASICs e um pool que lhe paga uma parte de cada bloco que acha. As figuras são os próprios blocos: arraste uma para girá-la e vê-la de todos os lados.
+Tudo de que um minerador precisa, na ordem em que ele precisa: uma carteira com o endereço dela, o minerador no prompt, um Computador de Mineração montado placa por placa, os ASICs e um pool que paga a sua parte de cada bloco. As figuras são os próprios blocos do jogo, então arraste uma para girar e ver de todos os lados.
 
-A lupa na borda de cima acha qualquer coisa pelo nome, e os blocos na borda da página da direita abrem cada um um capítulo.
+A lupa na borda de cima acha qualquer coisa pelo nome, e cada bloquinho na borda da página da direita abre um capítulo. O quarto escuro, a cadeira gamer e a certeza de que agora vai são por sua conta.

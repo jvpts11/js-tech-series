@@ -3,103 +3,106 @@ section: midsoft_installs
 order: 199
 icon: jsc:dvd_rom
 ---
-# Instalação do Frames 7, 10 e 11
+# Instalando o Frames 7, 10, 11 e 12
 
-O Frames 7 vem em um DVD, que você lê em uma Unidade de DVD. O Frames 10 e o Frames 11 vêm em um pen drive USB, que você conecta em uma Estação de Dock ligada ao computador ([](jsc:dock_station)).
+Do Frames 7 em diante, o Setup é uma janela que você usa com o mouse: ele pergunta onde o sistema vai ficar e como o computador vai se chamar, e copia os arquivos. As perguntas são as mesmas em todas as edições, só mudam a aparência e as palavras.
 
-Cada um dos três tem sua própria janela de instalação, no visual da sua era. Eles pedem as mesmas coisas, um disco, um nome e uma cópia, mas em outra ordem e com outras palavras.
+O Frames 7 vem em DVD, que vai numa Unidade de DVD. Já o Frames 10, o 11 e o 12 vêm em pen drive, que vai na porta USB de uma Dock Station ligada ao computador, ou numa porta USB da frente do gabinete, se ele for da Transition em diante ([](jsc:drives), [](jsc:dock_station), [](jsc:case_front)).
+
+## Abrindo o Setup
+
+1. Coloque o DVD na unidade, ou espete o pen drive.
+2. Ligue o computador e aperte [[F12]] durante o autoteste. Vai abrir o Menu de Inicialização ([](jsc:boot_menu)).
+3. Escolha o instalador da sua edição, como "instalador do Frames 10".
+4. Siga as páginas, que estão nas tabelas abaixo. O [[Enter]] faz o mesmo que o botão Avançar.
+5. Quando a página disser "O Setup terminou.", tire a mídia e clique em Reiniciar.
+
+Um computador sem sistema nenhum vai sozinho para o firmware, e é de lá que você abre o instalador ([](jsc:setup_utility)). O [[F3]] sai do Setup enquanto a cópia não começou. Já o [[Esc]] só fecha o monitor: o Setup fica onde estava, e a cópia continua sem você.
 
 ## Frames 7
 
-No Frames 7, o Setup é uma janela de vidro com o título "Instalar o Frames". A sua página de boas-vindas tem um botão grande "Instalar agora".
-
-1. Coloque o DVD do Frames 7 em uma Unidade de DVD conectada ao computador.
-2. Ligue o computador e escolha "Frames 7 installer" no firmware.
-3. Siga as páginas da {{table}}, na ordem em que ela as apresenta.
+O Setup do Frames 7 é uma janela de vidro com o título "Instalar o Frames". Ele só pergunta o nome depois da cópia, e mostra no pé da tela as duas fases da instalação: "Coletando informações" e "Instalando o Frames".
 
 Table: As páginas do Frames 7
 
 | Página | O que mostra |
 | --- | --- |
-| Boas-vindas | Um botão grande "Instalar agora". |
+| Boas-vindas | Um botão grande, "Instalar agora", e o disco que o Setup achou para o sistema. |
 | Disco | "Onde você quer instalar o Frames?" |
-| Cópia | "Instalando o Frames...", com as etapas Copiando arquivos do Frames, Expandindo arquivos do Frames, Instalando recursos, Instalando atualizações e Concluindo a instalação. |
+| Cópia | "Instalando o Frames...", com os passos Copiando arquivos do Frames, Expandindo arquivos do Frames, Instalando recursos, Instalando atualizações e Concluindo a instalação. |
 | Nome | "Escolha um nome para o computador para distingui-lo na rede." |
-| Concluído | "O Setup terminou." |
+| Fim | "O Setup terminou." |
 
 ## Frames 10
 
-O Frames 10 tem visual próprio, com o título "Frames Setup". Sua página de nome ocupa a tela inteira.
+A janela do Frames 10 é branca e tem o título "Setup do Frames". Depois que os arquivos são copiados, a página do nome toma a tela inteira, em azul.
 
 Table: As páginas do Frames 10
 
 | Página | O que mostra |
 | --- | --- |
-| Boas-vindas | Um botão grande "Instalar agora". |
+| Boas-vindas | Um botão grande, "Instalar agora", e o disco que o Setup achou para o sistema. |
 | Disco | "Onde você quer instalar o Frames?" |
-| Cópia | "Instalando o Frames", com as etapas Copiando arquivos do Frames, Preparando arquivos para a instalação, Instalando recursos, Instalando atualizações e Finalizando. |
-| Nome | "Dê um nome ao seu PC": o nome pelo qual o computador é conhecido na rede. |
-| Concluído | "O Setup terminou." |
+| Cópia | "Instalando Frames", com os passos Copiando arquivos do Frames, Preparando arquivos para instalação, Instalando recursos, Instalando atualizações e Concluindo. |
+| Nome | "Dê um nome ao seu PC": é o nome que o computador usa na rede. |
+| Fim | "O Setup terminou." |
 
-## Frames 11
+## Frames 11 e 12
 
-O Frames 11 usa cartões, em uma janela com o título "Frames 11 Setup". Cada cartão tem seus próprios botões: Próximo e Voltar, e Apagar disco na página de disco. O cartão de boas-vindas não pergunta nada: tem um único botão, Instalar agora.
+O Frames 11 usa cartões claros, numa janela com o título "Setup do Frames 11", e cada cartão tem os botões Avançar e Voltar. O Frames 12 usa os mesmos cartões, com o nome dele. Aqui o nome vem antes da cópia, então depois que ela começa você não precisa responder mais nada.
 
-A {{table}} mostra as páginas do Frames 11.
-
-Table: As páginas do Frames 11
+Table: As páginas do Frames 11 e do 12
 
 | Página | O que mostra |
 | --- | --- |
-| Boas-vindas | Um botão grande "Instalar agora", que não pergunta nada. |
+| Boas-vindas | "Instalar o Frames 11", e o disco que o Setup achou para o sistema. O Avançar segue. |
 | Disco | "Onde você quer instalar o Frames 11?" |
 | Nome | "Nomeie este PC". |
-| Cópia | "Instalando o Frames 11", com as etapas Copiando arquivos, Criando as pastas do sistema, Adicionando os programas integrados e Configurando a entrada de inicialização. |
-| Concluído | "O Setup terminou." O botão deste cartão é Reiniciar. |
+| Cópia | "Instalando Frames 11", com os passos Copiando arquivos, Criando as pastas do sistema, Adicionando os programas embutidos e Configurando a entrada de boot. |
+| Fim | "O Setup terminou." O botão deste cartão é Reiniciar. |
 
-```drawing jsc:installer 97 O Frames 11 instalando, os seus passos marcados conforme terminam.
+```drawing jsc:installer 97 O Frames 11 instalando, com os passos marcados conforme terminam.
 {"system":"jsc:frames_11","page":"copy","at":50}
 ```
 
 ## A página do disco
 
-Na página do disco das três edições, o Setup lista os discos e as partições de cada um numa tabela com as colunas Disco, Tamanho, Livre e Contém. Embaixo da lista ficam os links Atualizar, Excluir, Formatar, Novo e Estender, e embaixo deles uma linha que diz o que o Avançar fará com a linha que você escolheu.
+Num disco novo só existe uma linha, "Disco 0, espaço não alocado". Deixe ela escolhida e clique em Avançar: o Setup cria as partições de que precisa e instala ali. Na maioria dos computadores é só isso.
 
-A {{table}} mostra os links embaixo da lista de partições.
+Já num disco que tem alguma coisa, é nesta página que você diz exatamente onde o sistema vai ficar. Ela lista os discos e as partições de cada um ([](jsc:partitions)) numa tabela com as colunas Disco, Tamanho, Livre e Contém. Uma linha embaixo da tabela diz o que o Avançar vai fazer com a linha escolhida, e vale a pena ler antes de clicar.
+
+Entre a tabela e essa linha ficam cinco links, a {{table}}. Cada um também tem uma tecla.
 
 Table: Os links embaixo da lista de partições
 
-| Link | Quando funciona |
-| --- | --- |
-| Atualizar | Sempre. Ele lê os discos de novo. |
-| Excluir | Numa partição. Ele pergunta antes, porque todo arquivo dela se perde. |
-| Formatar | Numa partição. Ele pergunta antes, pelo mesmo motivo. |
-| Novo | No espaço livre, enquanto o disco aceita mais uma partição. Ele abre uma caixa de tamanho. |
-| Estender | Numa partição com espaço livre depois dela, quando o sistema de arquivos dela pode crescer. |
+| Link | Tecla | Quando funciona |
+| --- | --- | --- |
+| Atualizar | `R` | Sempre. Ele lê os discos de novo. |
+| Excluir | `D` | Numa partição. Ele pergunta antes, porque todo arquivo e item dela se perde. |
+| Formatar | `F` | Numa partição. Ele pergunta antes, pelo mesmo motivo. |
+| Novo | `N` | Num espaço livre, enquanto o disco aceita mais uma partição. Ele abre uma caixa de tamanho. |
+| Estender | `X` | Numa partição com espaço livre logo depois, quando o sistema de arquivos dela consegue crescer. |
 
-O Novo abre uma linha com uma caixa de tamanho, a unidade MB e os botões Aplicar e Cancelar. Digite quanto do espaço livre a nova partição ocupa. O resto fica não alocado, para outra partição mais tarde. Enquanto a caixa de tamanho está aberta, só o Atualizar e esse Novo ficam acesos.
+O Novo abre uma linha com a caixa de tamanho, a unidade MB e os botões Aplicar e Cancelar. Digite quanto do espaço livre a nova partição vai usar. O resto fica não alocado, para outra partição mais tarde. Enquanto essa caixa está aberta, só o Atualizar e o próprio Novo ficam acesos, e o Avançar espera você aplicar ou cancelar.
 
-```drawing jsc:installer 97 A página de disco do Frames 10, com os links sob a lista.
+Uma partição pequena, que Contém "As entradas de inicialização", é por onde a UEFI inicia o computador. O Setup cria essa partição quando o disco não tem uma. Não mexa nela: todos os sistemas do disco iniciam por ali.
+
+```drawing jsc:installer 97 A página do disco do Frames 10, com os links embaixo da lista.
 {"system":"jsc:frames_10","page":"disk"}
 ```
-
-## O pen drive USB
-
-O pen drive USB guarda o sistema do Frames 10 e do 11. Ele não entra no computador: entra na porta USB de uma Estação de Dock, e a Estação de Dock precisa estar conectada ao computador. A dica do pen drive diz "Conecte em um Dock Station conectado", e uma dica manda executar o programa de instalação ou instalar a partir de Este Computador.
-
-1. Conecte o pen drive na porta USB de uma Estação de Dock conectada ao computador.
-2. Ligue o computador e escolha "Frames 10 installer" ou "Frames 11 installer" no firmware.
-3. Siga as páginas da sua edição, como mostram a {{table:-4}}, a {{table:-3}} e a {{table:-2}}.
 
 ## Se algo der errado
 
 > [!PROBLEM] O firmware não oferece o instalador e diz: "Nenhuma mídia de instalação está em uma unidade conectada a esta máquina."
-> O pen drive não está em uma Estação de Dock, ou a Estação de Dock não está conectada ao computador. Conecte o pen drive e conecte a Estação de Dock ([](jsc:peripheral_cables)).
+> A Unidade de DVD ou a Dock Station não está ligada ao computador, ou a mídia não está nela. Coloque a mídia e ligue a unidade ([](jsc:peripheral_cables)).
 
-> [!PROBLEM] A página de disco diz: "Sem espaço aqui. Apague este disco, ou escolha outro."
-> Escolha outro disco com espaço, ou apague este disco como descrito na seção do Frames 95 ([](jsc:frames_setup_95_xp)).
+> [!PROBLEM] A página do disco diz: "Não há espaço para o Frames 10 aqui."
+> Escolha uma partição ou um espaço livre maior. Se o disco está cheio de partições que você não usa, tire elas com o link Excluir e escolha o espaço livre que sobrar.
+
+> [!PROBLEM] A página do disco diz que o Frames não pode ser instalado nesta partição como ela está: formate-a primeiro.
+> A partição tem outro sistema, ou usa um sistema de arquivos em que o Frames não roda. Escolha outra linha se quiser guardar o que está ali, ou clique em Formatar para perder tudo e instalar nela.
 
 > [!PROBLEM] A cópia para e diz: "A mídia foi retirada antes que o sistema fosse gravado."
-> Coloque o pen drive de volta na Estação de Dock, inicie a instalação de novo e deixe o pen drive conectado até a cópia terminar.
+> Coloque a mídia de volta, comece o Setup de novo e só tire ela quando a cópia terminar.
 
-> [!SEE] jsc:frames_setup_95_xp, jsc:dock_station, jsc:drives
+> [!SEE] jsc:frames_setup_95_xp, jsc:two_systems, jsc:dock_station, jsc:drives

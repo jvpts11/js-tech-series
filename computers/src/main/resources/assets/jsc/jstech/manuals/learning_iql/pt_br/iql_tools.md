@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # As ferramentas
 
-Os programas para escrever e acompanhar consultas: ISMS, o Profiler, Nextgre Planner Studio e o Prophet Reactive Console.
+Os programas para escrever e acompanhar consultas: o Management Studio e o Profiler dele, o Nextgre Planner Studio, o Prophet Reactive Console e o Prophet IQL Developer.

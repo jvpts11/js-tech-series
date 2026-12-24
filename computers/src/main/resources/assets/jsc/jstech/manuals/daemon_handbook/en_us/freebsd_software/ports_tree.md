@@ -4,7 +4,7 @@ order: 337
 ---
 # The ports tree: portsnap
 
-FreeBSD also builds programs from source, on your own computer. The recipes for them sit in the ports tree, a folder on the system disk. You fetch the tree with portsnap, and the Mirror serves it as one copy.
+FreeBSD also builds programs from source, on your own computer. It takes longer than a package, and what comes out takes 10% less memory and disk ([](jsc:ports_build)). The recipes for them sit in the ports tree, a folder on the system disk. You fetch the tree with portsnap, and the network's Mirror serves it as one copy.
 
 > [!DEFINE] Ports tree
 > The folder of recipes, one per program, that builds programs on this computer.
@@ -35,22 +35,27 @@ id: jsc:command/freebsd/portsnap
 1. The first time, type portsnap fetch extract.
 2. Afterwards, type portsnap fetch update.
 
-The words combine in the order you type them. While it runs, portsnap prints its progress, and its last line gives the number of ports and the disk they take.
+The words combine in the order you type them. While it runs, portsnap prints its progress, and its last line gives the number of ports and the disk they take. It worked when ls /usr/ports lists the categories.
 
 > [!WARNING] portsnap extract replaces the whole ports tree, and the build folders inside it go too.
+
+A port's folder has the name you would type after pkg install. The table says which category some of them are in; a program with none of its own is in misc, or in net if it is a service.
 
 Table: Where some programs sit in the tree
 
 | Program | Category |
 | --- | --- |
 | screenfetch | `sysutils` |
-| emacs | `editors` |
-| minesweeper, solitaire, snake | `games` |
+| vim, emacs, virtualcode | `editors` |
+| mines, solitaire, snake, kubiki | `games` |
 | scc, sgsc, sigma | `lang` |
 | knot, knothub | `devel` |
-| kde_plasma | `x11` |
-| gnome, cinnamon | `x11` |
-| cde | `x11` |
+| paint, exposure | `graphics` |
+| soundfoundry, sfserver | `audio` |
+| ark | `archivers` |
+| opensouk | `www` |
+| quizkit | `science` |
+| kde-plasma, gnome, cinnamon, cde | `x11` |
 
 ## Messages of portsnap
 

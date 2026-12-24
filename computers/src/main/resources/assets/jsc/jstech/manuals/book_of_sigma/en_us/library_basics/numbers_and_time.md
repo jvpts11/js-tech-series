@@ -4,7 +4,28 @@ order: 441
 ---
 # Math, Convert, Random and Time
 
-Programs compute with numbers, and the library gives you the common sums and conversions in Math and Convert. Random gives you numbers you cannot predict, and Time tells the program what the world's clock says. Calls to these cost nothing.
+Programs compute with numbers, and the library gives you the common sums in Math and the conversions between text and numbers in Convert. Random draws numbers by chance, and Time tells the program what the world's clock says. Calls to these cost nothing.
+
+In Sigma#, all four are in System.Utils. In Sigma, they come with use standard;, with fewer members.
+
+```sgs Dice.sgs
+using System.IO.*;
+using System.Utils.*;
+
+namespace Games;
+
+class Dice
+{
+    static void Main()
+    {
+        Random.Seed(Time.Tick);
+        int roll = Random.Next(6) + 1;
+        Console.PrintLine("You rolled " + roll);
+    }
+}
+```
+
+This program rolls a die: a number from 1 to 6, and another one each time you run it.
 
 ## Math
 
@@ -24,6 +45,8 @@ Table: Math members
 
 Sigma offers Abs, Min, Max, Floor, Sqrt and Pow. The other members here are Sigma# only.
 
+Abs, Min, Max and Clamp give an int when you hand them ints, and a double when you hand them doubles. The others always give a double, even Floor, Ceil and Round. To put one of those in an int, write a cast: int whole = (int) Math.Round(2.6); gives 3.
+
 ## Convert
 
 Table: Convert members
@@ -38,8 +61,10 @@ Table: Convert members
 | `Convert.ToBool(text)` | True or false, from the text. |
 | `Convert.ToString(value)` | The text of a value. |
 | `Convert.ToString(number, base)` | The number as text in a base from 2 to 36. Version 2. |
-| `Convert.TryInt(text, out value)` | True and the number when the text is a number, false otherwise. Sigma# only. |
+| `Convert.TryInt(text, out value)` | True and the number when the text is a number. False and 0 otherwise. Sigma# only. |
 | `Convert.TryLong, Convert.TryDouble, Convert.TryBool` | The same as TryInt, for the other kinds. Sigma# only. |
+
+Spaces around the number are ignored. Anything else is not: "1,000" and "12 items" are no numbers, and "2.5" is one for ToDouble and none for ToInt.
 
 A base is how many different digits a number is written with. Base 10 is the ordinary way, and base 16 is hexadecimal. Base 10 keeps the minus sign. Every other base writes the 32 bits of the number, so -1 in base 16 is ffffffff.
 
@@ -55,7 +80,7 @@ Table: Random members
 | `Random.NextDouble()` | A decimal number from 0 up to 1, not including 1. Sigma# only. |
 | `Random.Seed(number)` | Starts the sequence again from that number. |
 
-Random is in Sigma# from version 1, and in Sigma from version 2. Each program has its own sequence, and seeding it with the same number gives the same sequence again.
+Random is in Sigma# from version 1, and in Sigma from version 2. The numbers of a program are one sequence, its own, and every program starts it at the same place. So a program that never calls Seed draws the same numbers each time it runs. Give Seed a number that changes, as Time.Tick does, once at the start. Give it the same number to get the same sequence again, which helps when you look for a mistake.
 
 ## Time
 
@@ -63,25 +88,33 @@ Table: Time members
 
 | Member | What it does |
 | --- | --- |
-| `Time.Tick` | The world's tick count, as a long whole number. |
+| `Time.Tick` | How many ticks the world has run, as a long whole number. |
 | `Time.DayTime` | The time of day in ticks, from 0 up to 23,999. Sigma# only. |
 | `Time.Day` | The day number of the world's clock. |
 | `Time.Ticks(seconds)` | The number of ticks in that many seconds. Sigma# only. |
 
-A tick is one step of the world's clock, and the game runs 20 ticks each second. Time.Ticks is the one place the library turns seconds into ticks. The credits a program gets each tick are explained in [](jsc:credits_per_tick).
+A tick is one step of the world's clock, and the game runs 20 ticks each second. Time.Tick only ever counts up, so use it to measure how long something takes. DayTime and Day follow the sun: 0 is six in the morning, 6,000 is noon and 18,000 is midnight, and they jump ahead when players sleep.
+
+Thread.Sleep and the other waits take ticks, so Thread.Sleep(Time.Ticks(5)) waits 5 seconds. For hours, weeks and seasons, version 3 has Calendar ([](jsc:calendar_library)). The credits a program gets each tick are explained in [](jsc:credits_per_tick).
 
 > [!DEFINE] Bound
 > The number a whole-number draw stays below. Random.Next(6) gives 0 to 5.
 
 ## If something goes wrong
 
-> [!PROBLEM] The program stops and says that the text is not a number.
+> [!PROBLEM] The program stops and says that 'abc' is not a number.
 > Give a fallback as the second value of Convert.ToInt, or check the text first with Convert.TryInt.
 
 > [!PROBLEM] The program stops and says there is no base in that number.
 > Use a base from 2 to 36, such as 10 or 16.
 
+> [!PROBLEM] Random draws the same numbers every time the program runs.
+> Call Random.Seed(Time.Tick) once, when the program starts.
+
 > [!PROBLEM] Random.Next always gives 0.
-> Give a bound of 1 or more. A bound of 6 gives numbers from 0 to 5.
+> Give a bound of 2 or more. A bound of 6 gives numbers from 0 to 5.
+
+> [!PROBLEM] The compiler says it cannot convert 'double' to 'int'.
+> Floor, Round, Sqrt and Pow give a double. Write (int) before the call, or keep the result in a double.
 
 > [!SEE] jsc:sigma_types_variables, jsc:sigma_runtime_stops

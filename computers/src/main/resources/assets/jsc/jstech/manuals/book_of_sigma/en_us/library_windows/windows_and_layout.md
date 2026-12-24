@@ -4,7 +4,9 @@ order: 470
 ---
 # Windows, rows and columns
 
-A window is a box on the desktop, with a title and one widget inside it. A program makes a Window, puts a widget in it, and shows it. The taskbar lists the open windows. The screens that show them are explained in [](jsc:monitors) and [](jsc:desktops).
+A window is a box on the desktop, with a title and one widget inside it. A program makes a Window, puts a widget in it, and shows it. The computer's own system draws it, so the same program looks like a Frames program on Frames and like a Linux one on Linux. The taskbar lists the open windows. The screens that show them are explained in [](jsc:monitors) and [](jsc:desktops).
+
+Windows and widgets are in System.UI: write using System.UI.\*; at the top of the file. They are Sigma# only.
 
 > [!DEFINE] Widget
 > One part of a window, such as a button, a label or a list.
@@ -12,24 +14,66 @@ A window is a box on the desktop, with a title and one widget inside it. A progr
 > [!DEFINE] Weight
 > A row's or column's rule for sharing spare room among its widgets.
 
+This program opens a window with a line of text and a button, and counts the clicks:
+
+```sgs Counter.sgs
+using System.*;
+using System.UI.*;
+
+namespace Counting;
+
+class Counter : IScript {
+    Window window;
+    Label said;
+    int clicks = 0;
+
+    public void OnInit() {
+        said = new Label("Not pressed yet");
+        Button press = new Button("Press me");
+        press.OnClick += Pressed;
+        Row row = new Row();
+        row.Add(said, 1);
+        row.Add(press);
+        window = new Window("Counter", 240, 100);
+        window.Content = row;
+        window.Show();
+    }
+
+    void Pressed() {
+        clicks = clicks + 1;
+        said.Text = "Pressed " + clicks + " times";
+    }
+
+    public void OnTick() { }
+
+    public void OnDestroy() {
+        window.Close();
+    }
+}
+```
+
+It is a script, a class that implements IScript, because a window needs its program running to answer a click ([](jsc:sigma_entry_points)). A program with a Main ends when its Main returns, and its windows go with it. A script goes on until the player closes its last window, or until you stop it.
+
 {{table}} shows the members of Window.
 
 Table: Window members
 
 | Member | What it does |
 | --- | --- |
-| `Window.new(title, width, height)` | Makes a window with that title and size. Sigma# only. |
+| `Window.new(title, width, height)` | Makes a window with that title and size, written new Window("Counter", 240, 100). |
 | `Window.Title` | The title on the window. |
 | `Window.Content` | The widget the window holds. |
-| `Window.Open` | Yes while the window is shown. |
+| `Window.Open` | True while the window is shown. |
 | `Window.Show()` | Shows the window on the desktop and in the taskbar. |
 | `Window.Close()` | Closes the window. |
 | `Window.Add(widget, x, y, width, height)` | Places a widget at an exact place in the window. |
 | `Window.OnClose` | The event that runs when the window closes. |
 
+An event runs a method of yours when something happens. You add the method with +=, as press.OnClick += Pressed; does ([](jsc:sigma_delegates_events)).
+
 ## Rows and columns
 
-A row puts its widgets side by side, and a column stacks them. A row shares its width among its widgets, and a column shares its height.
+A window holds one widget, so to show more than one you put them in a row or a column, and give that to the window. A row puts its widgets side by side, and a column stacks them. A row or a column can hold others, which is how you lay out a whole window.
 
 {{table}} shows the members of Row and Column.
 
@@ -46,11 +90,15 @@ Table: Row and Column members
 | `Column.Spacing` | The same as Row.Spacing, for a column. |
 | `Column.Clear()` | Removes the widgets from the column. |
 
-MessageBox.Show(title, text) opens a window the machine makes for a title and one line of text. Sigma# only.
+In the program above the text has a weight of 1 and the button has none, so the button keeps its own size and the text takes the rest of the row.
+
+MessageBox.Show(title, text) opens a window the machine makes for a title and one line of text.
 
 ## Widgets in general
 
-Every widget has Widget.Visible and Widget.Enabled, which are yes or no, and Widget.Width and Widget.Height, which are whole numbers. A width or height of 0 takes what the widget needs. Any other value stays between 8 and the most the window allows.
+Every widget has Widget.Visible and Widget.Enabled, which are true or false, and Widget.Width and Widget.Height, which are whole numbers. A width or height of 0 takes what the widget needs. Any other value stays between 8 and the most the window allows.
+
+{{table}} shows how much a program can open and hold:
 
 Table: Limits of windows and widgets
 
@@ -62,7 +110,17 @@ Table: Limits of windows and widgets
 | Window width | 60 to 640, 240 by default |
 | Window height | 60 to 360, 160 by default |
 
+## On a computer with no desktop
+
+A computer that starts in its terminal alone, such as one with MC-DOS, draws a program's windows there in letters: the window in a double frame, its menu bar along the top. You press [[Tab]] to go from widget to widget, the arrows to move inside one, [[Enter]] or [[Space]] to press it, [[F10]] for the menu bar and [[Esc]] to close what is open. Pictures, charts, items and canvases cannot be drawn in letters, so a program that makes one there stops and says so.
+
 ## If something goes wrong
+
+> [!PROBLEM] The window flashes and is gone, or never seems to open.
+> The program has a Main, and it ended. Write it as a script, as the program above.
+
+> [!PROBLEM] The program stops and says this computer has no desktop to open a window on.
+> The program runs on a server in a rack, or the computer has no system yet. Run it on a computer with a desktop.
 
 > [!PROBLEM] The program stops and says a program may have 8 windows open at once.
 > Close a window you no longer need with Window.Close(), before you show another.
@@ -83,7 +141,7 @@ Table: Limits of windows and widgets
 > Close the open dialog first, then open the next one.
 
 > [!PROBLEM] The program stops and says a value is not a program's to write.
-> Write only the values the program may write, such as the ones it made.
+> Some values only tell you something, such as Window.Open, a list's Count and a menu's Picked. Read them, and change the widget with its other members.
 
 > [!PROBLEM] The program stops and says "a <kind> component does not take that value".
 > Check the kind of widget. Each kind takes only its own values.

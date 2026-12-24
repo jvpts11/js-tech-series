@@ -6,7 +6,9 @@ covers_family: jsc:case_front
 ---
 # The front of the case
 
-The front of a Personal Computer, a Crafting Computer or a Cluster Management Computer has parts you can click. It has a power button, bays for drives and, from the Transition on, USB ports. Click one of those parts and it does its job. Click anywhere else on the case and the assembly screen opens, or, with a sneak-click, the side panel comes off or goes back on.
+The front of a Personal Computer, a Crafting Computer or a Cluster Management Computer has parts you can click. It has a power button, bays for drives and, from the Transition on, USB ports. Through the bays and the ports you give the computer its discs, its USB sticks and even a disk, without opening the case.
+
+Click one of those parts and it does its job. Click anywhere else on the case and the assembly screen opens, or, with a sneak-click, the side panel comes off or goes back on.
 
 ```scene
 {"balloons": [{"detail": "Click it to switch the computer on or off.", "number": 1, "part": {"box": [12, 9, 15, 14, 12, 16], "x": 15, "y": 0, "z": 15}, "text": "Power button"}, {"detail": "The first is lit while the computer runs. The second blinks while it works its disk.", "number": 2, "part": {"box": [9, 10, 15, 12, 12, 16], "x": 15, "y": 0, "z": 15}, "text": "Power and disk lamps"}, {"detail": "Its eject button opens and closes the tray.", "number": 3, "part": {"box": [3, 13, 14, 13, 15, 16], "x": 15, "y": 0, "z": 15}, "text": "The Internal DVD Drive"}, {"detail": "Click with a disc in your hand to lay it on the open tray. Sneak-click to take it out.", "number": 4, "part": {"box": [4, 12, 14, 12, 13, 16], "x": 15, "y": 0, "z": 15}, "text": "The tray and its disc"}, {"detail": "Sneak-click the port to pull the stick out.", "number": 5, "part": {"box": [1, 11, 15, 5, 13, 16], "x": 15, "y": 0, "z": 15}, "text": "A USB flash drive"}, {"detail": "Click it with a USB flash drive in your hand to plug the stick in.", "number": 6, "part": {"box": [1, 9, 15, 5, 10, 16], "x": 15, "y": 0, "z": 15}, "text": "A free USB port"}], "blocks": [{"data": "{Hardware:{Size:15,Items:[{Slot:0,id:\"jsc:motherboard_atx_standard_lga1150\",count:1},{Slot:1,id:\"jsc:cpu_integra_centro_c5_4690k\",count:1},{Slot:2,id:\"jsc:ram_ddr3_8192\",count:1},{Slot:3,id:\"jsc:ram_ddr3_8192\",count:1},{Slot:6,id:\"jsc:gpu_vertex_gtx_970\",count:1},{Slot:10,id:\"jsc:psu_650g\",count:1},{Slot:11,id:\"jsc:disk_hdd_4t\",count:1},{Slot:12,id:\"jsc:disk_nvme_500g\",count:1},{Slot:13,id:\"jsc:internal_dvd_drive\",count:1}]},Front:{Size:4,Items:[{Slot:0,id:\"jsc:dvd_rom\",count:1},{Slot:2,id:\"jsc:usb_flash_drive\",count:1}]},Bay0TrayOpen:1b,Lamps:3}", "state": "jsc:personal_computer[facing=south]", "x": 15, "y": 0, "z": 15}], "caption": "The front of a Standard Personal Computer: the power button and its two lamps, a DVD drive with its tray out, and a USB stick in a port. Drag it to look at the case from the side.", "height": 130, "view": {"pitch": 15.0, "yaw": -20.0, "zoom": 1.4}}
@@ -30,9 +32,11 @@ Table: The front of each era's case
 > [!DEFINE] Bay
 > A slot on the front of the case for a 5.25-inch drive.
 
+A Workstation Computer has bays of its own: two on the Vintage's, too ([](jsc:workstation_computers)). A case with no bay is not cut off from discs: an external drive reads them, joined to the computer by cable ([](jsc:drives)).
+
 ## What goes in a bay
 
-Four parts go in a bay, one to a bay, and any of them goes in any bay the case has. You put one in on the assembly screen.
+A bay is empty until you put a part in it. Four parts go in a bay, one to a bay, and any of them goes in any bay the case has, whatever its era. You put one in on the assembly screen ([](jsc:assembly_screen)), and you make them at the Electronics Workbench of their era ([](jsc:electronics_workbench)).
 
 Table: The parts of a bay
 
@@ -43,7 +47,13 @@ Table: The parts of a bay
 | Internal DVD Drive | Transition | DVDs and CDs |
 | Internal Blu-ray Drive | Advanced | Blu-ray discs, DVDs and CDs |
 
-An internal drive works like the drive of its kind outside the case ([the drives](jsc:drives)). The eject button on its front opens or closes the tray. With the tray open, click with a disc in your hand to lay it on the tray. Sneak-click the open tray to take the disc out again.
+An internal drive works like the drive of its kind outside the case ([the drives](jsc:drives)). To read a disc:
+
+1. Press the eject button on the front of the drive, and its tray comes out.
+2. Click with the disc in your hand to lay it on the tray.
+3. Press the eject button again, or push the tray with an empty hand, and it slides back in. The computer reads the disc once the tray is in.
+
+To take the disc out again, open the tray and sneak-click it.
 
 A drive reads only the discs of its kind. A CD drive reads CDs, a DVD drive reads DVDs and CDs, and a Blu-ray drive reads all three.
 
@@ -52,7 +62,7 @@ A drive reads only the discs of its kind. A CD drive reads CDs, a DVD drive read
 
 ## The Hot-Swap Drive Bay
 
-The Hot-Swap Drive Bay takes a disk from the front. Click with a disk in your hand to slide it in, and click with an empty hand to take it out. It works with the computer on or off. It takes a disk of the computer's own era, or of an older one.
+The Hot-Swap Drive Bay takes a disk from the front. Click with a disk in your hand to slide it in, and click with an empty hand to take it out. It works with the computer on or off. It takes a disk of the computer's own era, or of an older one ([](jsc:disks)).
 
 > [!DEFINE] Hot-swap
 > A part you can pull out and push back in while the computer is on.
@@ -61,7 +71,7 @@ The disk in the bay is one of the computer's own. It gets a drive letter, a syst
 
 ## USB ports
 
-Click a port while you hold a USB flash drive to plug it in. Sneak-click a port to pull its stick out. A stick works as a drive of its own, and a system can be installed from it ([Installing a system](jsc:installing)).
+Click a port while you hold a USB flash drive, a Vaultis Pocket, to plug it in. Sneak-click a port to pull its stick out. A stick works as a drive of its own, and a system can be installed from it ([Installing a system](jsc:installing)). A port also takes a Vaultis Coldkey, which keeps the keys of a Teracoin wallet ([](jsc:teracoin)).
 
 ## If something goes wrong
 
@@ -73,6 +83,9 @@ Click a port while you hold a USB flash drive to plug it in. Sneak-click a port 
 
 > [!PROBLEM] The tray will not come out, and the game says "The drive is reading - wait for it to finish."
 > The drive is reading a disc. Wait for it to finish.
+
+> [!PROBLEM] The disc is in the drive, but the computer does not find it.
+> The tray is still out. Push it in.
 
 > [!PROBLEM] The drive already holds a disc.
 > Press the eject button to open the tray, then sneak-click the open tray to take the disc out.

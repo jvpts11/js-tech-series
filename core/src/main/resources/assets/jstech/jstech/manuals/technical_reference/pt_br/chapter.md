@@ -5,4 +5,4 @@ tab: "#FFB8BCC2"
 ---
 # A Série
 
-O que todo mod da série divide: as eras em que os computadores vêm, os tiers em que as máquinas vêm, e a rede que liga todos eles.
+Três ideias que aparecem em todos os mods da série: as eras dos computadores, os tiers da indústria e a rede que liga tudo. Leia estas páginas primeiro, que o resto do fichário fica mais fácil.

@@ -4,65 +4,70 @@ order: 405
 ---
 # Duas linguagens, uma família
 
-Sigma e Sigma# são as duas linguagens de programação dos computadores daqui. Elas formam uma só família: compartilham uma biblioteca e um runtime, e as suas listagens rodam nas mesmas máquinas. Mas são escritas de dois jeitos. O Sigma é escrito em funções: funções no topo do arquivo, structs, ponteiros e texto guardado em arrays de caracteres. O Sigma# é escrito em classes: classes, objetos, um tipo próprio para texto e a biblioteca inteira.
+Sigma e Sigma# são as duas linguagens de programação dos computadores daqui. Você escreve um programa em uma delas quando quer que o computador faça algo que nenhum programa pronto faz: vigiar a rede, contar o que tem guardado nela, ou mandar craftar mais quando um item estiver acabando.
+
+As duas são da mesma família: dividem uma biblioteca e um runtime, e o que sai delas roda nas mesmas máquinas. O que muda é o jeito de escrever. O Sigma é feito de funções: elas ficam direto no arquivo, junto com structs e ponteiros, e o texto mora em arrays de caracteres. Já o Sigma# é feito de classes e objetos, tem um tipo próprio para texto e usa a biblioteca inteira.
 
 > [!DEFINE] Sigma
-> A menor das duas linguagens de programação, escrita em funções e structs. Seus arquivos-fonte terminam em .sg, e seu compilador é scc.
+> A menor das duas linguagens de programação, feita de funções e structs. O arquivo-fonte termina em .sg, e o compilador é o scc.
 
 > [!DEFINE] Sigma#
-> A linguagem de programação completa, escrita em classes e objetos. Seus arquivos-fonte terminam em .sgs, e seu compilador é sgsc.
+> A linguagem de programação completa, feita de classes e objetos. O arquivo-fonte termina em .sgs, e o compilador é o sgsc.
 
 Table: As duas linguagens
 
-| Linguagem | Compilador | Terminação do arquivo-fonte |
+| Linguagem | Compilador | Final do arquivo-fonte |
 | --- | --- | --- |
 | Sigma | `scc` | `.sg` |
 | Sigma# | `sgsc` | `.sgs` |
 
-Cada compilador compila a sua própria linguagem e nada mais: o scc recusa um arquivo .sgs, o sgsc recusa um arquivo .sg, e cada um diz qual compilador compila o arquivo. O Sigma mantém função, struct, array, ponteiro, laço e chamada. O Sigma# acrescenta as classes e o que vem com elas, como threads, coleções, interfaces e genéricos. A página [](jsc:sigma_c_programs) mostra do que é feito um programa em Sigma.
+Na tela você vai ver os nomes escritos como Σ e Σ#. Essa letra é um sigma maiúsculo, e a linguagem é a mesma.
 
-Qual delas escolher? Primeiro, o seu computador decide. Um computador Vintage só comporta o compilador Sigma, então o Sigma é a sua única linguagem. Um computador Legacy ou superior comporta toda a cadeia de ferramentas, e aí o Sigma# lhe dá a biblioteca completa.
+Cada compilador só compila a própria linguagem: o scc recusa um arquivo .sgs, o sgsc recusa um .sg, e cada um avisa qual é o compilador certo. O Sigma tem o básico: função, struct, array, ponteiro, loop e chamada. O Sigma# traz as classes e tudo que vem com elas, como threads, coleções, interfaces e genéricos. Para ver do que é feito um programa em Sigma, leia [](jsc:sigma_c_programs).
 
-Um compilador transforma um arquivo-fonte em uma listagem: o texto em assembly que um computador executa, em um arquivo que termina em .asm. Cada listagem é feita para um conjunto de instruções.
+E qual das duas escolher? Quem decide primeiro é o seu computador. Em um Vintage só cabe o compilador do Sigma, então nele não tem escolha. De um Legacy em diante cabe tudo, e aí vale ir de Sigma#, que dá acesso à biblioteca completa. Programas com janela própria, sites e apps de celular também são só no Sigma#.
+
+Um compilador transforma o arquivo-fonte em uma listagem: um texto em assembly, em um arquivo que termina em .asm, e é isso que o computador roda de verdade. Toda listagem é feita para um conjunto de instruções.
 
 > [!DEFINE] compilador
-> Um programa que transforma o texto de um arquivo-fonte em uma listagem. Quando o arquivo-fonte tem um erro, ele mostra os erros e não grava nada.
+> Um programa que transforma o arquivo-fonte em uma listagem. Se o arquivo tiver algum erro, ele mostra os erros e não grava nada.
 
 > [!DEFINE] listagem
-> O texto em assembly que um compilador grava, em um arquivo que termina em .asm.
+> O texto em assembly que o compilador grava, em um arquivo que termina em .asm.
 
 > [!DEFINE] arquivo-fonte
-> Um arquivo de texto que contém um programa em Sigma ou Sigma#, escrito antes de ser compilado.
+> Um arquivo de texto com um programa em Sigma ou Sigma#, do jeito que você escreveu, antes de compilar.
 
 > [!DEFINE] projeto
-> Uma pasta que guarda os arquivos-fonte de um programa e as configurações da sua compilação.
+> Uma pasta que guarda os arquivos-fonte de um programa e as configurações usadas para compilar ele.
 
-O runtime executa as listagens. Ele é um pacote próprio, e, depois de instalado, dá ao computador o comando sigma ([](jsc:sigma_installing)).
+O runtime é um pacote separado. Com ele instalado, o computador ganha o comando sigma, que roda uma listagem, dá mais memória para ela, mostra o que está rodando e para o que você quiser ([](jsc:sigma_installing)). Só que ele não é obrigatório: sem o runtime, o computador ainda roda uma listagem pelo nome dela. É assim que um Vintage faz, porque o runtime não cabe nele ([](jsc:sigma_run)).
 
 > [!DEFINE] runtime
-> O programa que executa listagens em um computador, e que dá ao computador o comando sigma.
+> O pacote que dá ao computador o comando sigma, usado para rodar listagens, ver as que estão rodando e parar elas.
 
-Cada computador executa um conjunto de instruções (ISA): as operações básicas que o seu processador conhece. Uma listagem é feita para um conjunto, e um computador só a executa se o seu processador conhecer esse conjunto. Este mod tem três: IA-16, x86 e x86-64.
+Todo computador entende um conjunto de instruções (ISA), que são as operações básicas que o processador dele conhece. Uma listagem é feita para um conjunto, e só roda em um processador que conheça esse conjunto. A maioria dos computadores é da linha x86, que tem quatro: IA-16, x86, x86-64 e x86-64 APX. Os da Quince e alguns outros têm linhas próprias, e todas elas estão na página dos processadores ([](jsc:processors)).
 
 > [!DEFINE] Conjunto de instruções (ISA)
-> As operações básicas que um processador conhece. Uma listagem é feita para um conjunto, e um computador só a executa se o seu processador conhecer esse conjunto.
+> As operações básicas que um processador conhece. Uma listagem é feita para um conjunto, e só roda em um processador que conheça esse conjunto.
 
-A {{table}} mostra os três conjuntos de instruções.
+A {{table}} mostra os conjuntos de instruções da linha x86.
 
-Table: Os três conjuntos de instruções
+Table: Os conjuntos de instruções da linha x86
 
-| Nome | Largura | Executa listagens compiladas para |
+| Nome | Largura | Roda listagens feitas para |
 | --- | --- | --- |
-| `IA-16` | 16 bits | Somente IA-16 |
+| `IA-16` | 16 bits | Só IA-16 |
 | `x86` | 32 bits | x86 e IA-16 |
 | `x86-64` | 64 bits | x86-64, x86 e IA-16 |
+| `x86-64 APX` | 64 bits | x86-64 APX, x86-64, x86 e IA-16 |
 
-Um programa feito para o conjunto de instruções mais antigo continua funcionando em todos os mais novos. Por isso as listagens IA-16 rodam em qualquer lugar, e as listagens x86-64 rodam só em máquinas x86-64.
+Repare que um programa feito para o conjunto mais antigo continua funcionando em todos os mais novos da mesma linha. Por isso uma listagem IA-16 roda em qualquer computador da linha x86, enquanto uma x86-64 só roda nos de 64 bits.
 
-Todo computador também tem uma era, a sua geração de hardware: Vintage, Legacy, Transition, Standard, Advanced, Exa ou Singularity. A era define qual conjunto de instruções o computador tem e quais softwares ele pode instalar. As eras são explicadas em [](jsc:eras).
+Todo computador também tem uma era, que é a geração do hardware dele: Vintage, Legacy, Transition, Standard, Advanced, Exa ou Singularity. É a era que define o conjunto de instruções do computador e quais programas dá para instalar nele. Veja os detalhes em [](jsc:eras).
 
 > [!DEFINE] era
-> A geração de hardware de um computador. A era define o seu conjunto de instruções e quais softwares ele pode instalar.
+> A geração de hardware de um computador. É ela que define o conjunto de instruções e quais programas dá para instalar.
 
 Table: O conjunto de instruções de cada era
 
@@ -70,13 +75,14 @@ Table: O conjunto de instruções de cada era
 | --- | --- |
 | Vintage | `IA-16` |
 | Legacy | `x86` |
-| Transition, Standard, Advanced, Exa e Singularity | `x86-64` |
+| Transition, Standard e Advanced | `x86-64` |
+| Exa e Singularity | `x86-64 APX` |
 
-Quando você não escolhe um conjunto de instruções, a compilação usa o mais antigo em que a linguagem roda: IA-16 para o Sigma, e x86 para o Sigma#. Assim, um programa Sigma# compilado por padrão roda de um computador Legacy para cima, e nunca em um Vintage.
+Se você não escolher um conjunto de instruções, o programa é compilado para o mais antigo em que a linguagem roda: IA-16 no Sigma, x86 no Sigma#. Na prática, um programa em Sigma# compilado assim roda de um Legacy para cima, e nunca em um Vintage.
 
-O Sigma tem uma biblioteca menor que a do Sigma#, trazida com `use standard;`. Quase toda ela são funções de nomes curtos, como printf, strcpy e calloc, e o resto são os tipos da própria biblioteca, como Console e File. O capítulo [](jsc:sigma_library) lista o que cada uma faz.
+A biblioteca do Sigma é menor que a do Sigma#, e quem traz ela para o programa é a linha `use standard;`. Quase tudo ali são funções de nome curto, como printf, strcpy e calloc; o resto são tipos, como Console e File. O capítulo [](jsc:sigma_library) mostra o que cada coisa faz.
 
-Table: As mesmas coisas nas duas linguagens
+Table: A mesma coisa nas duas linguagens
 
 | Em Sigma | Em Sigma# |
 | --- | --- |
@@ -89,18 +95,20 @@ Table: As mesmas coisas nas duas linguagens
 | `typedef int (*counter)(int n);` | `delegate int Counter(int n);` |
 | `return -1;` e `last_error()` | `throw new Exception("why");` |
 
+Quer começar? Primeiro instale o compilador da linguagem que você escolheu ([](jsc:sigma_installing)), e depois escreva o seu primeiro programa ([](jsc:sigma_first_program)).
+
 ## Se algo der errado
 
 > [!PROBLEM] O scc diz "isto é o Σ antigo, escrito com classes: renomeie o arquivo para .sgs e compile-o com o sgsc, como Σ#".
-> O arquivo foi escrito no Sigma de antes, com namespaces e classes. Isso agora é Sigma#: renomeie o arquivo para terminar em .sgs e compile-o com o sgsc.
+> O arquivo foi escrito no Sigma de antigamente, com namespaces e classes. Hoje isso é Sigma#: troque o final do nome dele para .sgs e compile com o sgsc.
 
-> [!PROBLEM] O compilador diz que um arquivo é da outra linguagem, e diz qual compilador o compila.
-> Compile cada arquivo com o seu compilador: um arquivo .sg com o scc, e um arquivo .sgs com o sgsc.
+> [!PROBLEM] O compilador diz que o arquivo é da outra linguagem, e fala qual compilador usar.
+> Cada arquivo vai no seu compilador: .sg no scc, .sgs no sgsc.
 
-> [!PROBLEM] A compilação para com a mensagem "IA-16 roda apenas Σ; escreva em Σ, em um projeto Σ".
-> Escreva o programa em Sigma, em um projeto Sigma. Ou defina o alvo da plataforma como x86 ou x86-64.
+> [!PROBLEM] A compilação para com "IA-16 só executa Σ; escreva-o em Σ, em um projeto Σ".
+> Escreva o programa em Sigma, em um projeto Sigma. Ou então mude a Plataforma de destino do projeto para x86 ou x86-64.
 
-> [!PROBLEM] Uma listagem é recusada: "compilado para x86; esta máquina é IA-16".
-> O computador é um Vintage, que executa apenas listagens IA-16. Compile com scc, que compila para IA-16, ou execute a listagem em um computador Legacy ou superior.
+> [!PROBLEM] Uma listagem é recusada com "compilado para x86; esta máquina é IA-16".
+> O computador é um Vintage, e ele só roda listagens IA-16. Escreva o programa em Sigma e compile com o scc, que já compila para IA-16, ou rode a listagem em um computador Legacy ou mais novo.
 
 > [!SEE] jsc:sigma_language

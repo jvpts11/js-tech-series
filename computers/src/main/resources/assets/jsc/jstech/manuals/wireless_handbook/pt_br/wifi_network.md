@@ -3,6 +3,6 @@ kind: chapter
 order: 2
 own_books_only: true
 ---
-# A Wi-Fi da rede
+# O Wi-Fi da rede
 
-O seu nome e a sua senha, definidos no Network Manager, e o que mudá-los faz.
+O nome e a senha dele, que você define no Gerenciador de Rede, e o que acontece quando você muda os dois.

@@ -8,29 +8,31 @@ covers: [jsspace:mission_handbook]
 
 ## O que é
 
-O Manual de Missão: o livro do próprio J's Space, datilografado e preso em argolas como os documentos de voo de uma tripulação, com uma aba na borda para cada seção.
+O Manual de Missão é o livro do J's Space. Ele é datilografado e preso em argolas, como os documentos que uma tripulação leva no voo, e tem uma aba na borda para cada seção.
 
 ## Para que serve
 
-Consultar como lançar um foguete, pilotá-lo, viver num traje e se orientar na Lua e em Marte, sem sair do jogo. As suas páginas também estão na Referência Técnica, no capítulo J's Space.
+Para você descobrir como montar um foguete, lançar, pilotar, sobreviver dentro de um traje e não se perder na Lua nem em Marte, tudo sem sair do jogo. As mesmas páginas também estão na Referência Técnica, no capítulo J's Space.
 
 ## Como conseguir
 
-No menu criativo, aba J's Space. Nesta versão o J's Space ainda não tem receitas: os seus blocos e itens, este manual entre eles, saem dessa aba, por isso ele se joga no criativo.
+No menu criativo, aba J's Space. Nesta versão o mod ainda não tem receita nenhuma: todos os blocos e itens, este manual inclusive, saem dessa aba, então por enquanto ele se joga no criativo.
 
 ## Como usar
 
-1. Use o manual para abri-lo na capa; clique para abrir.
-2. Clique numa aba na borda para abrir a seção dela; cada aba traz o código da sua seção.
-3. Leia o número de uma página como o código da seção, o lugar da seção e o lugar da página nela: LO 2-3 é a terceira página da seção 2, Operações de Lançamento.
-4. Siga uma lista de verificação de cima para baixo, um passo por linha: o item à esquerda, o que fazer com ele à direita.
-5. Respeite um cuidado, que protege uma peça, e um aviso, que protege você.
-6. Segure a tecla do manual sobre um item do J's Space para abrir a página dele.
+1. Use o manual para abrir, e clique na capa para ir ao sumário.
+2. Clique numa aba da borda para ir à seção dela; cada aba mostra o código da sua seção.
+3. O número de uma página traz o código da seção, a posição da seção no livro e a página dentro dela: LO 2-3 é a terceira página da seção 2, Operações de Lançamento.
+4. As listas de verificação se leem de cima para baixo, um passo por linha: à esquerda a coisa, à direita o que fazer com ela.
+5. Preste atenção nos dois tipos de alerta: o cuidado evita que uma peça estrague, e o aviso evita que você se machuque.
+6. Segure [[M]], a tecla do manual, com o mouse em cima de um item do J's Space para abrir a página dele.
+
+Para o seu primeiro voo, bastam quatro páginas: [o hangar](jsspace:hangar), onde o foguete é montado, [a base de lançamento](jsspace:launch_pad), [o painel de lançamento](jsspace:launch_panel) e [o computador de voo](jsspace:flight_computer).
 
 ## O que pode dar errado
 
 > [!PROBLEM] Uma seção não tem aba.
-> Ela ainda não tem nenhuma página: a aba aparece assim que a seção tiver uma.
+> É porque ela ainda não tem nenhuma página. A aba aparece assim que houver uma.
 
 > [!PROBLEM] Um item do J's Space não tem receita.
-> Nenhum tem ainda nesta versão: pegue-o no menu criativo, aba J's Space.
+> Nenhum tem ainda, nesta versão. Pegue o item no menu criativo, aba J's Space.

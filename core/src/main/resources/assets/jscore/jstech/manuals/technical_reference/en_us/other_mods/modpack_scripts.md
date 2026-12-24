@@ -11,7 +11,7 @@ The calls, the events and the recipe functions that J's Core hands the scripts o
 
 ## What it is for
 
-Teaching a team knowledge, reading its milestones and steps, reacting to what happens in the world, and adding or changing the recipes of the series' machines, from a script rather than from a data pack. This page is for the person who makes the modpack.
+Teaching a team knowledge, reading its milestones and steps ([what they are](jscore:teams_and_quests)), reacting to what happens in the world, and adding or changing the recipes of the series' machines, from a script rather than from a data pack. This page is for the person who makes the modpack.
 
 ## How to get it
 
@@ -19,10 +19,11 @@ Install KubeJS, CraftTweaker or both. The Core is made before KubeJS, so its bin
 
 ## How to use it
 
-1. In KubeJS, call the Core as `JsCore`, from any script. Listen to its events as `JsCoreEvents`, in server scripts.
-2. In CraftTweaker, import `mods.jscore.Core` for the same calls as `JsCore`, and `mods.jscore.Processing` for recipes. The events are the types of `mods.jscore.event`.
-3. To add a recipe to a processing machine of any mod, use the machine kind's id: a function under that id in KubeJS, or the kind's id as the first argument of `Processing.addRecipe` in CraftTweaker.
-4. What a recipe can hold beyond these calls (matter of other states, byproducts, the temperature and pressure it runs between) is written as the recipe's file is, with `event.custom` in KubeJS or `addJsonRecipe` in CraftTweaker. CraftTweaker takes recipes away with `remove` and `removeByName` on the same recipe type.
+1. Put your script where its mod reads it: a KubeJS recipe or event in `kubejs/server_scripts`, a CraftTweaker script in `scripts`, both in the game's folder. After a change, run `/reload`, and look for the recipe in your recipe viewer.
+2. In KubeJS, call the Core as `JsCore`, from any script. Listen to its events as `JsCoreEvents`, in server scripts.
+3. In CraftTweaker, import `mods.jscore.Core` for the same calls as `JsCore`, and `mods.jscore.Processing` for recipes. The events are the types of `mods.jscore.event`.
+4. To add a recipe to a processing machine of any mod, use the machine kind's id: a function under that id in KubeJS, or the kind's id as the first argument of `Processing.addRecipe` in CraftTweaker.
+5. What a recipe can hold beyond these calls (matter of other states, byproducts, the temperature and pressure it runs between) is written as the recipe's file is, with `event.custom` in KubeJS or `addJsonRecipe` in CraftTweaker. CraftTweaker takes recipes away with `remove` and `removeByName` on the same recipe type.
 
 A recipe in KubeJS, as the Core's own example writes it:
 

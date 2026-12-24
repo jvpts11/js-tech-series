@@ -4,9 +4,9 @@ order: 418
 ---
 # Herança: virtual, override e abstract
 
-A herança permite que uma classe se construa sobre outra. Uma classe que herda de uma classe base tem todos os membros da classe base, e pode acrescentar novos ou substituir alguns. Você escreve a classe base depois de dois-pontos, como em class Car : Vehicle. Uma classe tem no máximo uma classe base.
+Com a herança, uma classe é construída em cima de outra. A classe que herda ganha todos os membros da classe base, e ainda pode acrescentar novos ou substituir alguns. Você escreve a classe base depois de dois-pontos, como em class Car : Vehicle. Cada classe só pode ter uma.
 
-Um método que uma classe derivada pode substituir precisa ser marcado como virtual na classe base. A classe derivada o substitui com override, e mantém os mesmos parâmetros. Sem override, um método com o mesmo nome e os mesmos parâmetros de um método acima dele é recusado, assim um método nunca fica oculto por acidente.
+Para um método poder ser substituído, ele precisa estar marcado como virtual na classe base. A classe derivada escreve a versão dela com override, com os mesmos parâmetros. Se você esquecer o override e repetir o nome e os parâmetros de um método de cima, o compilador recusa, e assim nenhum método some por acidente.
 
 ```sgs Garage.sgs
 namespace Garage;
@@ -22,20 +22,34 @@ class Car : Vehicle
 }
 ```
 
-Table: Palavras da herança
+Qual versão roda depende do que o objeto é de verdade, e não do tipo da variável que guarda ele. Depois de Vehicle mine = new Car();, mine.Name() dá "car". É para isso que a herança serve: o programa pode ter uma lista de veículos e perguntar o nome de cada um, sem saber de que tipo ele é.
+
+Table: As palavras da herança
 
 | Palavra | O que ela diz |
 | --- | --- |
-| `virtual` | Uma classe construída sobre esta pode substituir o método. |
+| `virtual` | Uma classe construída em cima desta pode substituir o método. |
 | `override` | O método substitui o da classe base. |
-| `abstract` | O método não tem corpo aqui, e cada classe construída sobre esta escreve um. |
+| `abstract` | O método não tem corpo aqui, e cada classe construída em cima desta escreve o seu. |
 
-Um método abstrato não tem corpo. Ele diz que cada classe que deriva desta deve escrever um. Um método marcado como abstract exige uma classe abstract, e uma classe abstract não pode ser criada com new. As classes, e portanto a herança, são do Sigma#: o Sigma não tem nenhuma, e guarda os seus dados em structs ([](jsc:sigma_c_programs)).
+Um método abstract não tem corpo: ele obriga cada classe derivada a escrever um. Ele precisa estar em uma classe abstract, e uma classe assim não pode ser criada com new. Classe e herança são coisas do Sigma#. O Sigma não tem nenhuma das duas, e guarda os dados em structs ([](jsc:sigma_c_programs)).
 
-Para chamar a versão de um método que você substituiu, escreva base.Name(args). Isso chama a versão da classe base. Uma struct não pode ter classe base, e um método estático não pode ser virtual, override ou abstract.
+Se o método novo precisar do trabalho do antigo, ele chama o antigo com base, como em base.Describe(). Isso roda o método da própria classe base, e nunca o novo de novo. Lembre também que uma struct não pode ter classe base, e que um método estático não pode ser virtual, override nem abstract.
+
+## Descobrindo o que um objeto é de verdade
+
+Uma variável do tipo Vehicle pode guardar um Car. Há três formas de perguntar isso, ou de tratar o objeto pelo que ele é:
+
+Table: Os testes e os casts de tipo
+
+| Forma | O que ela dá |
+| --- | --- |
+| `mine is Car` | true, se o objeto for um Car ou de uma classe construída em cima de Car. |
+| `mine as Car` | O objeto como um Car, ou null, se ele não for um. |
+| `(Car) mine` | O objeto como um Car. Se ele não for um, o programa para. |
 
 > [!DEFINE] Herança
-> Uma forma de uma classe herdar os membros de outra classe, e depois acrescentar a eles ou substituir alguns deles.
+> O jeito de uma classe receber os membros de outra, e depois acrescentar outros ou substituir alguns.
 
 > [!DEFINE] Virtual
 > Marca um método que uma classe derivada pode substituir.
@@ -44,26 +58,29 @@ Para chamar a versão de um método que você substituiu, escreva base.Name(args
 > Marca um método que substitui um método virtual da classe base.
 
 > [!DEFINE] Abstrato
-> Marca um método sem corpo, ou uma classe que não pode ser criada com new, o que exige uma classe derivada para completá-lo.
+> Marca um método sem corpo, ou uma classe que não pode ser criada com new e que precisa de uma classe derivada para ficar completa.
 
 ## Se algo der errado
 
-> [!PROBLEM] O compilador diz que atrás dos dois-pontos só pode vir uma classe ou uma interface.
-> Indique uma classe como classe base. As interfaces depois dos dois-pontos existem apenas no Sigma#.
+> [!PROBLEM] O compilador diz que só uma classe ou uma interface pode ficar depois dos dois-pontos.
+> Coloque uma classe como base, e só uma. Depois dela, ou no lugar dela, podem vir interfaces.
 
-> [!PROBLEM] O compilador diz que 'Name' já existe em 'Vehicle', então escreva com override para substituí-lo.
-> Acrescente override antes do método.
+> [!PROBLEM] O compilador diz que 'Name' já existe em 'Vehicle', então escreva-o com override para substituí-lo.
+> Coloque override na frente do método.
 
 > [!PROBLEM] O compilador diz que 'Name' em 'Vehicle' não é virtual, então nada pode substituí-lo.
-> Acrescente virtual ao método da classe base.
+> Coloque virtual no método da classe base, ou dê outro nome ao método da classe derivada.
 
-> [!PROBLEM] O compilador diz que 'Name' está escrito com override, mas nada acima dele o tem.
-> Remova override, ou verifique se o nome e os parâmetros coincidem com os do método acima.
+> [!PROBLEM] O compilador diz que 'Name' é escrito com override mas nada acima o tem.
+> Tire o override, ou confira se o nome e os parâmetros são iguais aos do método de cima.
 
-> [!PROBLEM] O compilador diz que 'Draw' não tem corpo, então 'Shape' precisa ser declarada abstract.
-> No Sigma#, declare a classe como abstract, ou dê um corpo ao método.
+> [!PROBLEM] O compilador diz que 'Draw' não tem corpo, então 'Shape' precisa ser declarado abstract.
+> Declare a classe como abstract, ou dê um corpo ao método.
 
-> [!PROBLEM] O compilador diz que 'Shape' é abstract, então não pode ser criada com new.
-> Crie um objeto de uma classe que derive dela, e dê a essa classe os corpos de que ela precisa.
+> [!PROBLEM] O compilador diz que 'Shape' é abstract, então não pode ser criado com new.
+> Crie um objeto de uma classe derivada dela, com os corpos que faltam escritos lá.
+
+> [!PROBLEM] O programa para com uma mensagem como "isto não é um Car".
+> Um cast tratou o objeto como uma classe que ele não é. Teste antes com is, ou use as e compare o resultado com null.
 
 > [!SEE] jsc:sigma_entry_points, jsc:sigma_classes

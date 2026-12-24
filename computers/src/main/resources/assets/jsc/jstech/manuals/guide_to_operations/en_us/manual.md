@@ -13,4 +13,6 @@ This binder is the operator's guide to J's Computers: what a computer is here, h
 
 New to it? Start at the beginning, with Welcome to J's Computers. The entries explain the ideas first and the parts after, and a number in brackets leads to another entry.
 
-The magnifier on the top edge finds anything by name, and the items on the plate under a title lead to their own pages. Hold the manual key over an item to open its page.
+The magnifier on the top edge finds anything you type, the ribbon beside it keeps your bookmarks, and the items on the plate under a title lead to their own pages. Hold the manual key over an item to open its page.
+
+When something will not work, go to the end of its entry: that is where each problem stands, with its fix.

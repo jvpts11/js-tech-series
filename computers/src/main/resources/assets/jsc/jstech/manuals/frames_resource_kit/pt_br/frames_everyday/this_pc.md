@@ -4,66 +4,56 @@ order: 219
 ---
 # Este Computador
 
-O Este Computador é a janela que mostra a própria máquina: o seu nome, os seus discos, as unidades vinculadas a ela, o hardware instalado nela e os programas instalados nela. Abra-a quando quiser saber o que o computador guarda. No Frames 7, a mesma janela se chama Computador.
+Este Computador mostra as unidades do seu computador: os discos que estão nele, os leitores e as Estações de Encaixe ligados a ele, e o que tem em cada um. É por ele que você vê quanto um disco já encheu, olha dentro de uma unidade, ou instala alguma coisa de um disco. O ícone fica na área de trabalho em todas as edições, só que se chama Meu computador no Frames 95 e no XP, e Computador no Frames 7.
 
-## No Frames
+Em qualquer Frames ele abre a janela de arquivos naquele lugar ([](jsc:file_explorer)), então tudo o que você faz com arquivos também funciona ali. Cada unidade mostra o nome, a letra e quanto tem livre. Um leitor vazio continua com a letra dele, e pede um disco quando você tenta abrir.
 
-No Frames, o Este Computador da área de trabalho abre o Explorador de Arquivos no local Este Computador ([](jsc:file_explorer)), que lista os seus discos e unidades. Os fatos da máquina não estão ali. Estão em Configurações, em Sistema: o nome do computador, a placa, o processador, a memória, os gráficos, a fonte de alimentação e os periféricos vinculados, depois a edição do sistema e se a montagem funciona. No Frames XP e no Frames 95, os mesmos fatos estão nas Propriedades do sistema ([](jsc:system_properties)).
+## Instalando a partir de um disco
 
-Para renomear a máquina no Frames, digite o novo nome no campo Nome do computador de Configurações > Sistema e pressione [[Enter]]. O campo aceita no máximo 24 caracteres. Para renomear um disco, clique com o botão direito na unidade dele no Este Computador e escolha Renomear. No Frames 10 a aba Computador da faixa de opções também tem um botão Renomear.
+1. Colocar o disco, o disquete ou o pendrive numa unidade ligada ao computador ([](jsc:drives)).
+2. Abrir Este Computador e dar dois cliques nessa unidade.
+3. Dar dois cliques em SETUP.EXE e seguir as páginas da instalação.
+4. Procurar o programa no menu Iniciar: se ele está lá, deu certo.
 
-O resto desta página descreve o Este Computador nos outros desktops.
+Os arquivos de um disco de instalação não podem ser copiados, mudados nem excluídos. Para tirar o disco, clique na unidade com o botão direito e escolha Ejetar.
 
-## O cartão no topo
+## Nomes
 
-O topo da janela é um cartão da máquina. Ele mostra o nome da máquina, o tipo, a era, o sistema e se ela está em uma rede. Uma máquina sem sistema diz "Nenhum sistema instalado".
+Um computador tem dois nomes: o que as pessoas leem, nas listas e no mapa da rede, e o que a própria rede usa para achar ele. Para mudar os dois, abra as Configurações, depois Sistema, e aperte "Renomear este PC" ([](jsc:frames_settings)). Se quiser mudar só o primeiro, basta digitar na caixa Nome do computador dessa página, onde cabem até 24 letras.
 
-## Renomeando a máquina
+Um disco ou uma mídia também tem nome. Clique na unidade com o botão direito em Este Computador, escolha Renomear, digite o nome e aperte [[Enter]]. Cabem até 32 letras, e um nome em branco não vale. No Frames 10, o botão Renomear da aba Computador, na faixa de opções, faz a mesma coisa.
 
-Você pode dar à máquina um nome próprio. O nome pode ter no máximo 32 caracteres, e a máquina remove os espaços das duas pontas antes de guardar o nome.
+## Onde ficam os dados da máquina
 
-1. Pressione Renomear no cartão.
-2. Digite o novo nome no campo.
-3. Pressione [[Enter]] para salvar o nome.
+Este Computador não diz do que a máquina é feita. A {{table}} mostra onde ver isso.
 
-Um disco ou uma mídia também tem nome. Selecione a linha dele e pressione Renomear: o nome é cortado em 32 caracteres, e um nome em branco é ignorado.
+Table: Onde ver os dados da máquina
 
-## Dispositivos e unidades
-
-Abaixo do cartão, Dispositivos e unidades lista cada disco com uma barra que mostra o quanto ele está cheio, e o sistema que ele guarda. Cada unidade vinculada informa o que há nela. Para um instalador, a linha diz o que ele instalaria.
-
-A {{table}} mostra os botões em uma linha.
-
-Table: Botões em uma linha
-
-| Botão | O que faz |
+| Você quer saber | Abra |
 | --- | --- |
-| `Open` | Abre o disco ou a mídia na janela Arquivos ([](jsc:file_explorer)). |
-| `Install` | Inicia uma instalação a partir de uma mídia de instalação ([](jsc:installing)). |
-| `Eject` | Retira a mídia da unidade ([](jsc:drives)). |
-
-Instalar aparece só em um instalador. Ejetar aparece só em uma unidade que tenha uma mídia.
-
-Mais abaixo, a janela lista o hardware instalado na máquina. Programas instalados vem em seguida, como uma grade dos programas da máquina.
+| A placa-mãe, o processador, a memória, os gráficos, a fonte e os periféricos | As Configurações, na página Sistema. No Frames 95 e no XP, também as Propriedades do sistema ([](jsc:system_properties)) |
+| O que está ligado em cada porta | O Gerenciador de Dispositivos ([](jsc:device_manager)) |
+| O quanto ela está ocupada | O Monitor do Sistema ([](jsc:system_monitor)) ou o Gerenciador de Tarefas ([](jsc:task_manager)) |
+| Quais programas estão instalados | As Configurações, na página Programas |
 
 > [!DEFINE] Dispositivo
-> Uma peça de hardware ligada à máquina, como uma unidade ou um monitor.
+> Um aparelho ligado à máquina, como uma unidade ou um monitor.
 
 > [!DEFINE] Volume
-> O nome que um disco ou uma mídia carrega. O Este Computador e a árvore de Arquivos o mostram.
+> Um disco, ou uma parte dele, que o Frames mostra como uma unidade, com letra e nome próprios.
 
 ## Se algo der errado
 
-> [!PROBLEM] A janela diz "Nenhum disco instalado e nenhuma unidade vinculada".
-> Instale um disco no computador, ou vincule uma unidade a ele ([](jsc:drives)).
+> [!PROBLEM] Uma unidade que você ligou não aparece na lista.
+> O cabo dela não chega até o computador, ou o aparelho está desativado. Confira o cabo ([](jsc:peripheral_cables)), e depois o Gerenciador de Dispositivos ([](jsc:device_manager)).
 
-> [!PROBLEM] A janela diz "Nenhum sistema instalado".
-> Instale um sistema primeiro ([](jsc:installing)).
+> [!PROBLEM] Um disco do computador não aparece na lista.
+> Ele não tem partição, ou tem uma num sistema de arquivos que o Frames não lê, como as do Linux. Veja como ele está no Gerenciamento de Disco ([](jsc:disk_tools_of_each_system)).
 
-> [!PROBLEM] O nome não muda depois que você pressiona Enter.
-> O campo ficou em branco depois que os espaços foram removidos, e um nome em branco é ignorado. Digite um nome.
+> [!PROBLEM] A janela diz "Insira um disco em" uma unidade, ou "O dispositivo não está pronto." no Frames 95.
+> A unidade está vazia. Coloque um disco ou um disquete nela. No Frames 95, depois aperte Repetir.
 
-> [!PROBLEM] Você não consegue digitar mais de 32 caracteres.
-> O campo para em 32 caracteres. Use um nome mais curto.
+> [!PROBLEM] O nome de um disco não muda depois que você aperta [[Enter]].
+> O campo ficou em branco, ou só com espaços. Digite um nome.
 
-> [!SEE] jsc:drives, jsc:installing
+> [!SEE] jsc:drives, jsc:installing, jsc:programs

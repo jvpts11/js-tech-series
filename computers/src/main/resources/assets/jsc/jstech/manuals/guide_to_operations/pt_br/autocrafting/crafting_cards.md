@@ -4,20 +4,20 @@ order: 141
 icon: jsc:crafting_card_pcie3
 covers_family: jsc:crafting_cards
 ---
-# Placas de Fabricação
+# Placas de Crafting
 
-A Placa de Fabricação é a peça que permite a um Computador de Fabricação fabricar. Você a coloca em um slot de expansão do computador. Sem placa, o computador não fabrica nada ([](jsc:crafting_computers)).
+A Placa de Crafting é a peça que faz um Computador de Crafting craftar. Ela vai em um slot de expansão, do mesmo jeito que uma placa de vídeo, e sem ela o computador não faz craft nenhum ([](jsc:crafting_computers)).
 
-Para colocar uma placa, clique com o botão direito no Computador de Fabricação para abrir a tela de montagem dele, e ponha a placa em um slot de expansão ([](jsc:assembly_screen)). Cada placa puxa energia da fonte de alimentação do computador, como mostra a tabela das placas de expansão ([](jsc:expansion_cards)).
+Para instalar, clique com o botão direito no Computador de Crafting, o que abre a tela de montagem ([](jsc:assembly_screen)), e coloque a placa em um slot de expansão livre. Só fique de olho na fonte de alimentação: cada placa consome um pouco de energia dela, e a tabela das placas de expansão mostra quanto ([](jsc:expansion_cards)).
 
-Uma placa define o quanto o computador pode fazer. Ela comanda certo número de Interfaces de Fabricação e guarda certo número de receitas de bancada na própria memória. As receitas ficam na placa, então vão com ela para outro computador.
+É a placa que decide o tamanho da sua automação. Dela dependem duas coisas: quantas Interfaces de Crafting o computador consegue comandar ([](jsc:crafting_interfaces)) e quantas receitas de crafting table cabem na memória. Essas receitas ficam gravadas na própria placa, então, se você passar a placa para outro computador, elas vão junto. Já as receitas das suas máquinas não ficam na placa, elas ficam nas Interfaces de Crafting.
 
 > [!DEFINE] ROM
-> A memória de uma Placa de Fabricação, onde ficam guardadas as receitas de bancada dela. Ela faz parte da placa, então as receitas vão junto com ela.
+> A memória da Placa de Crafting, onde ficam as receitas de crafting table. Ela faz parte da placa, por isso as receitas vão junto quando a placa muda de computador.
 
-Table: O que cada placa dá, por era
+Table: O que cada placa oferece, por era
 
-| Era | Interfaces que ela comanda | Receitas que a ROM guarda |
+| Era | Interfaces que ela comanda | Receitas que cabem na ROM |
 | --- | --- | --- |
 | Vintage | 2 | 2 |
 | Legacy | 4 | 4 |
@@ -25,55 +25,93 @@ Table: O que cada placa dá, por era
 | Standard | 6 | 6 |
 | Advanced | 8 | 8 |
 
-Os dois números são limites separados. Hoje eles são iguais em todas as eras, mas medem coisas diferentes: as interfaces que a placa comanda, e as receitas que ela guarda.
+Os dois números são iguais em toda era, mas são dois limites separados: uma placa com a ROM cheia continua comandando todas as interfaces dela.
 
-Um computador com várias placas soma os valores: as interfaces que ele comanda e as receitas que ele guarda são os totais de todas as suas placas. Um computador desligado não comanda interface alguma.
+Se uma placa for pouco, coloque outra. As placas de um mesmo computador se somam, tanto nas interfaces quanto nas receitas. Só lembre que um computador desligado não comanda interface nenhuma.
 
-A placa também define a velocidade. Cada placa soma a sua vazão, e a velocidade de fabricação do computador é a capacidade do processador (CPU) multiplicada pela soma dessas vazões.
+## Velocidade e threads
 
-Cada placa também soma as suas threads. As threads de um computador são a soma das threads das suas placas: o número de etapas que ele roda em paralelo para uma fabricação.
+A placa também decide a velocidade do craft. A vazão dela é uma fração da capacidade do processador (CPU), então um processador mais rápido deixa a mesma placa mais rápida, e as vazões de várias placas se somam. A tela de montagem já mostra a conta pronta na linha "Crafta", em itens por tick.
 
-> [!DEFINE] etapa
-> Uma etapa de um pipeline: um padrão de bancada ou um padrão de máquina.
+As threads dizem quantos estágios de um mesmo craft o computador toca ao mesmo tempo, e também se somam de placa em placa.
 
-Table: As Placas de Fabricação
+> [!DEFINE] Estágio
+> Uma parte de um craft: um padrão de crafting table ou um padrão de máquina, repetido quantas vezes o craft precisar.
+
+Table: As Placas de Crafting
 
 | Placa | Era | Vazão | Threads |
 | --- | --- | --- | --- |
-| Placa de Fabricação Forge Logic ISA | Vintage | 0,02x CPU | 1 |
-| Placa de Fabricação Forge Logic PCI | Legacy | 0,03x CPU | 2 |
-| Placa de Fabricação Forge Logic | Transition | 0,05x CPU | 2 |
-| Placa de Fabricação Forge Logic T3 | Transition | 0,10x CPU | 4 |
-| Placa de Fabricação Forge Logic PCI-e 3.0 | Standard | 0,15x CPU | 6 |
-| Placa de Fabricação Forge Logic T4 | Advanced | 0,20x CPU | 8 |
+| Placa de Crafting Forge Logic ISA | Vintage | 0,02x CPU | 1 |
+| Placa de Crafting Forge Logic PCI | Legacy | 0,03x CPU | 2 |
+| Placa de Crafting Forge Logic | Transition | 0,05x CPU | 2 |
+| Placa de Crafting Forge Logic T3 | Transition | 0,10x CPU | 4 |
+| Placa de Crafting Forge Logic PCI-e 3.0 | Standard | 0,15x CPU | 6 |
+| Placa de Crafting Forge Logic T4 | Advanced | 0,20x CPU | 8 |
 
-Uma placa vai num slot do seu próprio barramento. A placa PCI também vai numa placa-mãe AGP ou PCI-e, como as placas-mãe da sua época tinham slots PCI ao lado do slot de vídeo: as placas-mãe Legacy são AGP ou PCI-e.
+Cada placa encaixa no slot do barramento dela: ISA em ISA, PCI Express em qualquer slot PCI Express, e um slot mais antigo não deixa a placa mais lenta. A placa PCI também entra em placas-mãe AGP ou PCI Express, porque as placas-mãe da Legacy são desses dois tipos. Já a Exa não tem uma Placa de Crafting própria, então o Computador de Crafting Exa usa a da Advanced.
 
-Passe o mouse sobre uma placa para ler a sua dica. Cada linha da dica informa uma coisa.
+Para conferir tudo isso no jogo, passe o mouse por cima da placa e leia a dica dela, linha por linha.
 
-A {{table}} mostra a dica de uma placa.
+A {{table}} explica a dica de uma placa.
 
 ```table
-{"caption": "A dica de uma placa", "heads": ["Linha da dica", "O que ela informa"], "rows": [[{"words": "Acelerador de fabricação (FPGA)"}, {"words": "O tipo de placa: um acelerador de fabricação, construído sobre um arranjo de portas programáveis em campo (FPGA)."}], [{"words": "Threads  -  N threads"}, {"words": "Quantas etapas a placa roda ao mesmo tempo."}], [{"words": "Vazão  -  Nx CPU"}, {"words": "A velocidade da placa como múltiplo da capacidade do processador (CPU) do computador."}], [{"words": "Comanda N Interfaces de Fabricação"}, {"words": "Quantas interfaces a placa comanda."}], [{"words": "ROM  -  N de M receitas de bancada"}, {"words": "Quantas receitas de bancada a placa guarda, de quantas ela pode guardar."}], [{"words": "Linhas de receita, depois \"e mais N\""}, {"words": "Os nomes de até 8 receitas de bancada, depois quantas ficaram de fora."}]]}
+{"caption": "A dica de uma placa", "heads": ["Linha da dica", "O que ela diz"], "rows": [[{"words": "Acelerador de crafting (FPGA)"}, {"words": "O tipo da placa: um acelerador de crafting, feito em cima de um FPGA, um chip que se programa depois de pronto."}], [{"words": "Threads  -  N threads"}, {"words": "Quantos estágios a placa toca ao mesmo tempo."}], [{"words": "Vazão  -  Nx CPU"}, {"words": "A velocidade da placa, como fração da capacidade do processador (CPU) do computador."}], [{"words": "Comanda N Interfaces de Crafting"}, {"words": "Quantas interfaces a placa comanda."}], [{"words": "ROM  -  N de M receitas de crafting table"}, {"words": "Quantas receitas de crafting table já estão na placa, e quantas cabem nela."}], [{"words": "Linhas de receita, depois \"e mais N\""}, {"words": "Os nomes de até 8 receitas de crafting table, e quantas ficaram de fora da lista."}], [{"words": "A última linha, como em T3  -  110 W  -  PCI-e 3.0"}, {"words": "O tier da placa, quanto ela puxa da fonte de alimentação e o slot em que ela entra."}]]}
 ```
 
-Você carrega uma receita de bancada com o botão Carregar do Pattern Studio ou no Gerenciador de Fabricação ([](jsc:crafting_manager)). Ela vai para a primeira placa com espaço, contando a partir do primeiro slot, e uma placa que já guarda a mesma receita não a recebe duas vezes.
+## Colocando receitas na placa
+
+Para colocar uma receita de crafting table na placa, use o botão Carregar do Estúdio de Patterns ou o Gerenciador de Crafting ([](jsc:pattern_studio), [](jsc:crafting_manager)). Ela vai para a primeira placa com espaço, a partir do primeiro slot, a não ser que você escolha a placa no Gerenciador de Crafting. E o computador não carrega duas vezes uma receita que ele já tem.
+
+## Como fazer
+
+A bancada de cada era monta as placas dela e as das eras anteriores ([](jsc:electronics_workbench)). Aqui está a receita de cada placa, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:crafting_card_isa
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:crafting_card_pci
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:crafting_card_t2
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:crafting_card_t3
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:crafting_card_pcie3
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:crafting_card_t4
+```
 
 ## Se algo der errado
 
-> [!PROBLEM] O Computador de Fabricação não fabrica nada.
-> Ele não tem uma Placa de Fabricação, ou ele está desligado. Coloque uma placa nele e ligue-o.
+> [!PROBLEM] O Computador de Crafting não crafta nada.
+> Ou ele está sem Placa de Crafting, ou está desligado. Coloque uma placa nele e ligue o computador.
 
-> [!PROBLEM] Uma receita de bancada não está mais no computador.
-> A placa que a guardava foi para outro computador junto com a receita. Pegue a placa de volta, ou carregue a receita de novo.
+> [!PROBLEM] Uma receita de crafting table sumiu do computador.
+> Ela foi embora com a placa em que estava gravada. Traga a placa de volta, ou carregue a receita de novo.
 
-> [!PROBLEM] A tela diz "Somente um Computador de Fabricação carrega receitas".
-> Carregue a receita em um Computador de Fabricação.
+> [!PROBLEM] A tela diz "Somente um Computador de Crafting carrega receitas".
+> Você apertou Carregar no Estúdio de Patterns de outro tipo de computador. Salve o padrão ou grave em uma mídia, e carregue no Computador de Crafting.
 
-> [!PROBLEM] A tela diz "É necessária uma Placa de Fabricação".
-> Coloque uma placa no Computador de Fabricação primeiro.
+> [!PROBLEM] A tela diz "É necessária uma Placa de Crafting".
+> Coloque uma placa no Computador de Crafting primeiro.
 
 > [!PROBLEM] A tela diz "Não carregado: uma placa já o guarda, ou a ROM de todas as placas está cheia".
-> Uma placa já guarda a receita, então nada é necessário. Se todas as ROMs estiverem cheias, adicione uma placa, ou remova uma receita no Gerenciador de Fabricação.
+> Se alguma placa já tem a receita, não precisa fazer nada. Se todas as ROMs estão cheias, coloque mais uma placa, ou remova uma receita no Gerenciador de Crafting.
 
 > [!SEE] jsc:crafting_computers, jsc:crafting_manager, jsc:crafting_interfaces

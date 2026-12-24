@@ -29,9 +29,11 @@ Table: Operator precedence
 | Unary, before a value | `! - + ~ ++ -- and casts` |
 | Member, call, index and after a value | `. () [] ++ --` |
 
-The arithmetic operators are + for adding, - for subtracting, \* for multiplying, / for dividing and % for the remainder. When both sides of / are whole numbers, the result is a whole number: the fraction is cut off, so 7 / 2 is 3, and 7 % 2 is 1. Dividing by zero, or taking a remainder with zero, stops the program with a message.
+Notice that the bitwise operators bind looser than ==. To test a bit, put it in brackets: (flags & 4) != 0.
 
-The + operator joins text. When one side is text, the result is text, so "y = " + y puts the number after the words. The comparison operators < <= > >= work on numbers only. To put two texts in order, use string.Compare, as the text page explains.
+The arithmetic operators are + for adding, - for subtracting, \* for multiplying, / for dividing and % for the remainder. When both sides of / are whole numbers, the result is a whole number: the fraction is cut off, so 7 / 2 is 3, and 7 % 2 is 1. Write 7 / 2.0 to get 3.5. Dividing by zero, or taking a remainder with zero, stops the program with a message.
+
+In Sigma#, the + operator joins text. When one side is text, the result is text, so "y = " + y puts the number after the words. It works from left to right: 1 + 2 + "a" gives 3a, and "a" + 1 + 2 gives a12. The comparison operators < <= > >= work on numbers only. To put two texts in order, use string.Compare, as the [text page](jsc:sigma_strings_chars) explains.
 
 {{table}} shows what == compares:
 
@@ -41,7 +43,7 @@ Table: What == compares
 | --- | --- |
 | Numbers | Their values. |
 | bool | Whether both are true, or both are false. |
-| Text | The characters, one after another. |
+| Text | The characters, one after another. In Sigma, whose text is an address, use strcmp instead. |
 | Struct and record | Each field, one after another. |
 | Class object | Whether both names point to the same object, not what it holds. |
 
@@ -51,11 +53,15 @@ Table: Logical and bitwise operators
 
 | Operators | Work on |
 | --- | --- |
-| `&& \|\| !` | bool values only. |
+| `&& \|\| !` | bool values only. In Sigma, numbers and pointers too. |
 | `& \| ^` | bool values, or whole numbers. |
 | `<< >>` | Whole numbers only. |
 | `~` | Whole numbers only. |
 | `++ --` | Numbers only, before or after the name. |
+
+&& and || stop as soon as the answer is known. In text != null && text.Length > 0, the second half is not looked at when text is null, so nothing goes wrong.
+
+The conditional operator picks one of two values: count > 0 ? "some" : "none" gives "some" when the test is true, and "none" when it is not.
 
 The ++ operator adds one, and -- takes one away. A line can hold only the operator, such as count++ on its own. Inside a bigger expression, the form after the name gives the old value, and the form before the name gives the new one.
 
@@ -71,7 +77,7 @@ int shifted = 1 << 4;     // 16
 printf("y = %d\n", y);
 ```
 
-In Sigma#, + also joins text: "y = " + y gives the text y = 7.
+These lines go inside a function, such as main. The operators on pointers, \*, & and ->, are on a page of their own ([](jsc:sigma_pointers)).
 
 > [!DEFINE] Expression
 > A piece of code that gives back a value, such as 2 + 3 or a name.
@@ -88,7 +94,10 @@ In Sigma#, + also joins text: "y = " + y gives the text y = 7.
 > Compare texts with string.Compare, which gives a number to put in order.
 
 > [!PROBLEM] The compiler says "a condition is a bool, not 'int'".
-> An if, a while or a for needs a true or false test. Write if (count > 0) instead of if (count).
+> In Sigma#, an if, a while or a for needs a true or false test. Write if (count > 0) instead of if (count). Sigma takes both.
+
+> [!PROBLEM] The compiler says '&' cannot be applied to 'int' and 'bool'.
+> The == beside it was worked out first. Put the & in brackets, as in (flags & 4) == 4.
 
 > [!PROBLEM] The compiler says "only a call, an assignment, an increment, a decrement or a new object can be used as a statement".
 > Store the value in a variable, or pass it to a method, so the line does something.

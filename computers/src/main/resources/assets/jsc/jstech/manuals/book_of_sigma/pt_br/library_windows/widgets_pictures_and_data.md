@@ -2,19 +2,19 @@
 section: library_windows
 order: 473
 ---
-# Área de desenho, imagens, gráficos, logs, itens e componentes
+# Desenhos, imagens, gráficos, logs, itens e componentes
 
-Alguns widgets mostram imagens, números e registros. Uma Canvas é uma área onde você desenha, uma Image mostra uma imagem do disco, e um Chart traça números. Cada argumento de cor é um número inteiro.
+Alguns widgets servem para mostrar imagens, números e registros. O Canvas é uma área em que você desenha, o Image mostra uma imagem do disco, o Chart faz um gráfico com números, e o LogView lista linhas conforme elas chegam. Outros mostram coisas do próprio jogo: itens e as Operations da rede.
 
 > [!DEFINE] Traço
-> Um comando de desenho em uma área de desenho.
+> Um comando de desenho em um Canvas.
 
 > [!DEFINE] Componente
-> Uma parte que um mod adiciona a uma janela, com um nome de tipo. Ela guarda valores, não manipuladores.
+> Uma parte que um mod acrescenta a uma janela, com o nome de um tipo. Ele guarda valores, e não funções.
 
 A {{table}} mostra as imagens, os gráficos e os logs.
 
-Table: Imagens, gráficos e logs
+Table: As imagens, os gráficos e os logs
 
 | Widget | Cria | Membros |
 | --- | --- | --- |
@@ -23,35 +23,104 @@ Table: Imagens, gráficos e logs
 | `Chart` | `Chart.new(), Chart.new(least, most)` | `Chart.Text, Chart.Least, Chart.Most, Chart.Add(number), Chart.Clear, Chart.Count` |
 | `LogView` | `LogView.new()` | `LogView.Add(text), LogView.Clear, LogView.Count` |
 
-Um gráfico guarda 120 pontos, e quando está cheio o ponto mais antigo sai. Uma visão de log guarda 256 linhas, e a linha mais antiga sai primeiro. Image, Chart, LogView e os widgets abaixo são da versão 2.
+O Image mostra uma imagem .pix, como as que o Paint salva, do disco da própria máquina. O Chart traça uma linha pelos números que você coloca, com o mais novo à direita, entre Least e Most, que são 0 e 100 se você não mudar. Ele guarda 120 pontos, e quando enche o mais antigo sai. O LogView mostra as linhas uma embaixo da outra, com a mais nova no fim, e destaca as que começam com WARN ou ERROR. Ele guarda 256 linhas, e a mais antiga sai primeiro. Image, Chart, LogView e os widgets mais abaixo são da versão 2.
+
+## Desenhando em um Canvas
+
+O que você desenha continua no Canvas até você limpar, então desenhe uma vez, e de novo só quando alguma coisa mudar. Os lugares são contados em pixels a partir do canto de cima, à esquerda, e a {{table}} mostra as chamadas que desenham.
+
+Table: As chamadas que desenham
+
+| Chamada | O que desenha |
+| --- | --- |
+| `Canvas.Clear(colour)` | Tira todos os traços, e pinta o Canvas inteiro com a cor. |
+| `Canvas.FillRect(x, y, width, height, colour)` | Um retângulo cheio. |
+| `Canvas.DrawLine(x, y, toX, toY, colour)` | Uma linha de um lugar até outro. |
+| `Canvas.DrawText(text, x, y, colour)` | Um texto que começa naquele lugar. |
+| `Canvas.SetPixel(x, y, colour)` | Um pixel. |
+
+Uma cor é um número de 0 a 15:
+
+Table: As cores de um Canvas
+
+| Número | Cor | Número | Cor |
+| --- | --- | --- | --- |
+| `0` | Branco | `8` | Cinza-claro |
+| `1` | Laranja | `9` | Ciano |
+| `2` | Magenta | `10` | Roxo |
+| `3` | Azul-claro | `11` | Azul |
+| `4` | Amarelo | `12` | Marrom |
+| `5` | Verde-limão | `13` | Verde |
+| `6` | Rosa | `14` | Vermelho |
+| `7` | Cinza-escuro | `15` | Preto |
+
+Quando o jogador clica no Canvas, o Canvas.OnClick roda, e o Canvas.ClickX e o Canvas.ClickY dizem onde foi. Este programa põe um quadradinho vermelho em cada clique:
+
+```sgs Dots.sgs
+using System.*;
+using System.UI.*;
+
+namespace Drawing;
+
+class Dots : IScript {
+    Canvas paper = new Canvas(200, 120);
+
+    public void OnInit() {
+        paper.Clear(0);
+        paper.DrawText("Click me", 4, 4, 15);
+        paper.OnClick += Dot;
+        Window window = new Window("Dots", 220, 150);
+        window.Content = paper;
+        window.Show();
+    }
+
+    void Dot() {
+        paper.FillRect(paper.ClickX - 2, paper.ClickY - 2, 5, 5, 14);
+    }
+
+    public void OnTick() { }
+    public void OnDestroy() { }
+}
+```
+
+## Itens, Operations e componentes
 
 A {{table}} mostra os itens e os componentes.
 
-Table: Itens e componentes
+Table: Os itens e os componentes
 
 | Widget | Cria | Membros |
 | --- | --- | --- |
-| `ItemSlot` | `ItemSlot.new(), ItemSlot.new(item, amount)` | `ItemSlot.Item, ItemSlot.Amount, ItemSlot.OnClick` |
+| `ItemSlot` | `ItemSlot.new(), ItemSlot.new(item), ItemSlot.new(item, amount)` | `ItemSlot.Item, ItemSlot.Amount, ItemSlot.OnClick` |
 | `ItemPicker` | `ItemPicker.new()` | `ItemPicker.Add(item), ItemPicker.Clear, ItemPicker.Count, ItemPicker.Selected, ItemPicker.Picked, ItemPicker.OnSelect` |
 | `OperationView` | `OperationView.new()` | `OperationView.Show(OperationInfo), OperationView.Text, OperationView.State, OperationView.Done, OperationView.Total, OperationView.Computer` |
 | `GenericComponent` | `GenericComponent.new(kind)` | `GenericComponent.Kind, GenericComponent.Data, GenericComponent.OnAction` |
 
-Um ItemSlot mostra um item do jeito que o jogo o mostra. Um ItemPicker mostra uma grade de itens, com uma linha de busca acima. Um OperationView mostra uma Operação como ela está, com o texto, o estado, as quantidades feitas e totais, e o computador.
+O ItemSlot mostra um item como o próprio jogo mostra, pelo id dele, como minecraft:iron_ingot. O ItemPicker mostra uma grade com os itens que você colocar, com uma linha de busca em cima, e o ItemPicker.Picked é o id do que o jogador escolheu. O OperationView mostra como está uma Operation: o texto, o estado, quanto já foi, o total e o computador. Entregue para ele o que o Operations.Get devolve ([](jsc:operations_library)), e entregue de novo quando quiser atualizar.
 
-Um GenericComponent é um tipo que um mod adiciona. O Data dele é uma cópia do valor que você passa, e OnAction entrega um ComponentAction, com o ComponentAction.Name e o ComponentAction.Value. O valor de um componente pesa no máximo 32 quilobytes (KB), aninha no máximo 16 níveis de profundidade, e tem no máximo 4.096 partes.
+O GenericComponent é um tipo que um mod acrescenta, e você cria ele pelo id, como em new GenericComponent("somemod:dial"). É o mod que desenha, e que diz que valor ele aceita. O Data é uma cópia do valor que você entrega, e o OnAction traz um ComponentAction, com o ComponentAction.Name e o ComponentAction.Value. O valor de um componente pesa no máximo 32 kilobytes (KB), tem no máximo 16 níveis de profundidade e no máximo 4.096 partes. Em um jogo sem esse mod, aparece no lugar dele um aviso com o nome do tipo.
 
 ## Se algo der errado
 
-> [!PROBLEM] A área de desenho para de aceitar traços.
-> Uma área de desenho guarda no máximo 4.096 traços. Limpe-a, e desenhe menos traços.
+> [!PROBLEM] O programa para e diz que um canvas contém no máximo 4096 traços.
+> Tudo o que você desenhou desde o último Clear ainda está lá. Limpe o Canvas antes de desenhar a imagem inteira de novo.
+
+> [!PROBLEM] O programa para e diz que não existe Canvas, ou outro destes widgets, numa tela de letras.
+> O computador não tem área de trabalho, e desenha as janelas com texto. Rode o programa em um que tenha ([](jsc:windows_and_layout)).
+
+> [!PROBLEM] Um Image não mostra nada.
+> Confira o caminho: a imagem precisa ser um arquivo .pix na máquina em que o programa roda.
 
 > [!PROBLEM] O programa para e diz que um componente guarda valores, não manipuladores.
-> Dê um valor ao componente, e escute as ações dele com OnAction.
+> Entregue um valor para o componente, e receba as ações dele pelo OnAction.
 
 > [!PROBLEM] O programa para e diz que o valor do componente pesa demais.
-> Mantenha o valor abaixo de 32 quilobytes (KB), ou divida-o em vários componentes.
+> Fique abaixo de 32 kilobytes (KB), ou divida o valor em vários componentes.
 
 > [!PROBLEM] O programa para e diz que um valor que contém a si mesmo não pode ser entregue a um componente.
-> Construa um valor que não contenha a si mesmo.
+> Monte um valor que não tenha ele mesmo dentro.
+
+> [!PROBLEM] O programa para e diz que este servidor mantém desligados os componentes que alcançam fora do jogo.
+> Esse tipo mostra alguma coisa de fora do jogo, como um endereço da web. Quem cuida do servidor liga eles em outside_components, dentro de [programs], no jscomputers-server.toml, e cada jogador liga também nas configurações do próprio jogo.
 
 > [!SEE] jsc:monitors, jsc:operations_catalogue

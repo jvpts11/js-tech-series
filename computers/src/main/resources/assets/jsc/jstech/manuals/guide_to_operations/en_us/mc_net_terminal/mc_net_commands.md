@@ -5,7 +5,11 @@ icon: jsc:monitor
 ---
 # The network commands
 
-When you need a command, find its name in this list. These are the words the MC-NET prompt knows. They come in four groups: the network and its data, the files and the text, the machine itself, and its software. Each command has its own page below, made from the command, with its options, its examples and the systems it runs on.
+A command is a word you type at the prompt, which MC-NET keeps under the Console heading ([](jsc:interactor_screen)). Type the word, what it works on, and press [[Enter]]: ping and a computer's name, for example. MC-NET has its own words for things, so a file is listed with listfiles and not with dir.
+
+When you need a command, find its name in this list. The commands come in four groups: the network and its data, the files and the text, the machine itself, and its software. Each has its own page below, with its options, its examples and the systems it runs on. At the prompt itself, help lists them all, and [[Tab]] finishes a word you began.
+
+A program you install may bring a command of its own, which is on the page of that program: miner on the page about mining ([](jsc:mining)), for example, or datacomp on the next page ([](jsc:mc_net_compressor)).
 
 ## The network and its data
 
@@ -250,5 +254,10 @@ id: jsc:command/mc_net/sgdb
 ```command
 id: jsc:command/mc_net/msgsvc
 ```
+
+## If something goes wrong
+
+> [!PROBLEM] The prompt does not know the command.
+> It is another system's word, or it needs a network or a program that this computer does not have. Look for its work in the list above, or type help to see what this computer offers.
 
 > [!SEE] jsc:interactor_screen, jsc:remote_control

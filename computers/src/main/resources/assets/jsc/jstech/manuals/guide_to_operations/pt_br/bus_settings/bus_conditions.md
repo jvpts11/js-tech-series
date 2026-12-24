@@ -4,9 +4,9 @@ order: 128
 ---
 # Condições
 
-Uma condição é uma regra que um barramento verifica antes de se mover. Um barramento Standard ou superior pode ter até 4 condições, e todas elas precisam valer para que o barramento se mova. Um barramento cuja condição não vale espera, e a aba ACTIVITY informa isso.
+Uma condição é uma regra que o barramento confere antes de trabalhar. Com ela, um Barramento de Exportação só abastece a fornalha à noite, por exemplo, ou um de Importação para de trazer pedregulho quando a rede já tem bastante. Os barramentos do Standard em diante aceitam até 4 condições, e só trabalham quando todas elas estão valendo. Enquanto alguma não vale, o barramento espera, e a aba ATIVIDADE dele avisa.
 
-O barramento verifica as condições a cada 20 ticks, ou seja, 1 segundo, e guarda o resultado até a próxima verificação. Você também pode escrever condições em IQL ([](jsc:iql)) com WHEN.
+Ele confere as condições uma vez por segundo, ou seja, a cada 20 ticks, e até a próxima conferida vale a última resposta. Também dá para escrever uma condição em IQL ([](jsc:iql)), com a palavra WHEN.
 
 A {{table}} mostra os três tipos de condição.
 
@@ -14,52 +14,61 @@ Table: Os três tipos de condição
 
 | Tipo | O que a janela diz | Vale quando |
 | --- | --- | --- |
-| `STOCK` | só enquanto a rede tiver menos de 64 minecraft:iron_ore | A rede tem menos do que esse número. |
-| `HOURS` | só entre 18:00 e 06:00 | O relógio do jogo está entre as duas horas. |
-| `AFTER` | depois que o barramento Coal in terminar | O barramento nomeado não se move há 40 ticks. |
+| `ESTOQUE` | só enquanto a rede tiver menos de 64 Minério de Ferro | A rede tem menos do que esse número. |
+| `HORAS` | só entre 18:00 e 06:00 | O relógio do jogo está entre as duas horas. |
+| `DEPOIS` | depois que o barramento Coal in terminar | O barramento com esse nome está há 40 ticks sem levar nada. |
 
-## STOCK
+## ESTOQUE
 
-STOCK conta o que a rede inteira guarda. A condição se mantém enquanto esse total estiver abaixo do número que você definir. O número começa em 64 itens e muda de 1 em 1 item; com Shift pressionado, muda de 64 em 64 itens.
+Esta condição olha quanto de um item a rede inteira tem guardado, e vale enquanto o total estiver abaixo do número que você escolher. O número começa em 64 itens e muda de 1 em 1. Com Shift pressionado, muda de 16 em 16.
 
 > [!DEFINE] Estoque
-> Quantas unidades de um item a rede inteira possui, e não a quantidade em um único baú.
+> Quanto de um item existe na rede inteira, e não só em um baú.
 
-Escreva uma tag depois de um sinal #, como #c:ores, e STOCK conta todo item possuído que tenha a tag. Na janela, clique no campo de item com um item na mão para escrever o ID desse item nele.
+No lugar de um item, você pode colocar uma tag depois do sinal #, como #c:ores. Aí ela soma tudo o que a rede tem com essa tag. E não precisa saber o id de cor: pegue o item com o mouse no seu inventário e clique com ele no campo, que o id se escreve sozinho.
 
-## HOURS
+## HORAS
 
-HOURS vale entre duas horas do dia. Você define FROM e TO, e quando TO vem antes de FROM, a janela passa da meia-noite. O padrão é de 18:00 a 06:00, a noite.
+Esta condição vale entre duas horas do dia, a do campo DE e a do campo ATÉ. Se a hora de ATÉ vier antes da de DE, o horário passa da meia-noite. Ela já vem de 18:00 a 06:00, que é a noite.
 
-As horas seguem o relógio do jogo, e não o relógio real. 06:00 é o início de cada dia do jogo. Se FROM e TO forem a mesma hora, a condição vale o dia inteiro.
+Quem conta é o relógio do jogo, e não o de verdade. Cada dia do jogo começa às 06:00. Se você colocar a mesma hora nos dois campos, a condição vale o dia todo.
 
-Um barramento tem apenas uma janela de horário. Adicionar uma segunda é recusado, e a barra de ação mostra "Um barramento tem uma só janela de horário. Remova-a antes de pôr outra." Pelo IQL, uma nova janela de horário substitui a antiga.
+Cada barramento aceita um horário só. Se você tentar colocar o segundo, aparece acima da hotbar "Um barramento tem uma só janela de horário. Remova-a antes de pôr outra." Já pelo IQL, o horário novo entra no lugar do antigo.
 
-## AFTER
+## DEPOIS
 
-AFTER espera por outro barramento na mesma rede. Ela vale depois que o barramento nomeado não se move há 40 ticks, ou 2 segundos. Terminado aqui significa não se mover por esse tempo, e não que o trabalho esteja concluído.
+Com esta condição, um barramento espera outro da mesma rede terminar. Ela vale quando o outro está há 40 ticks, ou 2 segundos, sem levar nada. Repare que "terminar" aqui é só isso, ficar parado esse tempo. Não quer dizer que ele já levou tudo o que tinha para levar.
 
-Se nenhum barramento tiver esse nome, nada segura este barramento, então a condição vale. Digite o nome na janela, com até 32 caracteres. O nome não diferencia maiúsculas de minúsculas.
+Se não houver nenhum barramento com esse nome, não há quem esperar, então a condição vale. O nome tem até 32 caracteres, e tanto faz escrever com letra maiúscula ou minúscula.
 
-## Adicionar e remover
+## Colocando e tirando uma condição
 
-1. Abra a janela do barramento e vá para CONFIGURAR.
-2. Clique em + condição e escolha STOCK, HOURS ou AFTER.
-3. Preencha o editor, usando os botões - e + para os números.
-4. Para remover uma condição, clique na extremidade direita da linha dela.
+1. Abra a janela do barramento e vá para a aba CONFIGURAR.
+2. Clique em + condição e escolha ESTOQUE, HORAS ou DEPOIS.
+3. Preencha os campos, usando os botões - e + para os números.
+4. Clique em ADICIONAR. A condição vira uma linha, escrita como uma frase.
+5. Para tirar uma condição, clique no x que fica no fim da linha dela.
+
+Não dá para mudar uma condição que já está lá: tire ela e coloque de novo.
 
 ## Se algo der errado
 
-> [!PROBLEM] O barramento espera e não se move.
-> Abra a aba Activity dele. Uma linha que diz "uma condição o segura" significa que uma condição não está cumprida, então o Barramento espera. Leia a frase de cada condição em CONFIGURE ([](jsc:bus_activity)).
+> [!PROBLEM] O barramento espera e não leva nada.
+> Abra a aba ATIVIDADE dele. Uma linha que diz "uma condição o segura" quer dizer que alguma condição não está valendo. Leia a frase de cada uma na aba CONFIGURAR ([](jsc:bus_activity)).
 
-> [!PROBLEM] A janela recusa uma condição STOCK.
-> Uma contagem abaixo de 1, um ID de item desconhecido ou uma tag inválida é recusado. A janela não mostra nada quando recusa.
+> [!PROBLEM] A janela não aceita uma condição ESTOQUE, e acima da hotbar aparece que não há item nem tag com esse nome.
+> O id do item ou a tag está escrito errado. Clique no campo com o item no mouse, e o id certo aparece.
 
-> [!PROBLEM] O barramento não aceita uma quinta condição.
-> Um barramento tem até 4 condições. Remova uma primeiro e depois adicione a nova.
+> [!PROBLEM] Acima da hotbar aparece "Digite o nome do barramento a esperar".
+> A condição DEPOIS precisa do nome do outro barramento. Dê um nome a ele na janela dele, e digite esse nome aqui.
 
-> [!PROBLEM] A condição HOURS vale o dia inteiro.
-> FROM e TO são a mesma hora. Defina duas horas diferentes.
+> [!PROBLEM] A janela não tem CONDIÇÕES.
+> O barramento é da Vintage, da Legacy ou da Transition, que não têm condições. Use um do Standard em diante.
+
+> [!PROBLEM] O barramento não aceita a quinta condição.
+> O máximo é 4. Tire uma antes de colocar a nova.
+
+> [!PROBLEM] A condição HORAS vale o dia inteiro.
+> DE e ATÉ estão com a mesma hora. Escolha duas horas diferentes.
 
 > [!SEE] jsc:bus_activity

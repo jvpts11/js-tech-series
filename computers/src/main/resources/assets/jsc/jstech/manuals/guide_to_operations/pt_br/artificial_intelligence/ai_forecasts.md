@@ -5,10 +5,24 @@ icon: jsc:ai_rack
 ---
 # Previsões e o Plan Coach
 
-Um modelo de previsão, uma RNN, uma LSTM, um Transformer ou um SSM treinado num dataset de estoque, prevê como o estoque do item vai estar alguns dias à frente; uma RNN vê uma semana à frente, os outros um mês.
+Um modelo de previsão é uma RNN, uma LSTM, um Transformer ou um SSM treinado com um dataset de estoque. Ele prevê como o estoque de um item vai estar daqui a alguns dias: a RNN enxerga uma semana à frente, e os outros, um mês. Com um desses, a sua rede crafta um item antes de ele acabar.
 
-O job Previsão do Automation Manager fabrica a quantidade de um item antes que um modelo de previsão carregado preveja que o estoque cai abaixo dela, de um a três dias à frente; em IQL, CRAFT n item WHEN forecast(item, days) < n. Sem um modelo de previsão carregado que conheça o item, o job espera até você carregar um.
+Para ter um, tire uma amostra do estoque do item com SAMPLE STOCK OF, que não gasta item nenhum, treine com esse arquivo um modelo de uma dessas arquiteturas, e carregue ele numa máquina da rede ([](jsc:ai_statements)). O estoque é lido no registro do Mainframe, então, quanto mais tempo a sua rede tiver o item, mais o modelo tem para aprender.
 
-O serviço Cache Preditivo, nos Services do Frames, aceita um modelo de previsão nas suas Propriedades: Modelo de previsão. Com um carregado na máquina do cache, ele prepara a próxima meia hora de leituras como previstas, e as leituras chegam 20% mais cedo em vez de 15%.
+O job Previsão, do Gerenciador de Automação ([](jsc:automation_manager)), crafta uma quantidade de um item antes que o estoque dele caia abaixo dela, se um modelo de previsão carregado disser que isso vai acontecer nos próximos um a três dias. Em IQL, é CRAFT n item WHEN forecast(item, days) < n. Se nenhum modelo carregado conhecer o item, o job espera até você carregar um.
 
-Um modelo treinado nos planos cronometrados de um banco de dados e carregado na rede é o Plan Coach do NextgreIQL: o planejador calcula cada passo pelos tempos que a rede mediu, errando o que a precisão do modelo deixa; o Nextgre Planner Studio marca esses passos como aprendidos e lista o coach entre as suas estatísticas.
+O serviço Cache Preditivo ([](jsc:network_services)) aceita um modelo de previsão nas Propriedades dele, nos Serviços do Frames, em Modelo de previsão. Com um modelo carregado na mesma máquina do cache, ele deixa pronta a próxima meia hora de leituras previstas, e as leituras ficam 20% mais rápidas em vez de 15%.
+
+## O Plan Coach
+
+Um modelo treinado com os planos que um banco de dados cronometrou, tirados com SAMPLE PLANS OF, vira o Plan Coach do NextgreIQL assim que é carregado na rede. Com ele, o planejador calcula cada passo pelos tempos que a rede mediu de verdade, com a margem de erro que a precisão do modelo deixar. O Nextgre Planner Studio marca esses passos como aprendidos e mostra o coach junto com as estatísticas dele ([](jsc:nextgre_planner_studio)).
+
+## Se algo der errado
+
+> [!PROBLEM] O SAMPLE STOCK OF de um item é recusado.
+> A sua rede nunca teve esse item, então não existe estoque para ler. Guarde um pouco dele por alguns dias antes.
+
+> [!PROBLEM] O job Previsão fica esperando.
+> Nenhum modelo carregado conhece o estoque desse item. Treine um com ele, e carregue.
+
+> [!SEE] jsc:ai_datasets, jsc:ai_statements, jsc:automation_manager

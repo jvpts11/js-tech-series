@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Antes de começar
 
-O que significa instalar à mão, o que você precisa ter antes, e como a mídia de instalação ajuda ao longo do caminho.
+O que é instalar à mão, o que você precisa ter antes, e como o próprio CD ajuda você no caminho.

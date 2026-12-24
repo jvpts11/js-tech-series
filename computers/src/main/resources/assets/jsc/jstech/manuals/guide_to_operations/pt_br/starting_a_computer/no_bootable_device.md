@@ -3,11 +3,11 @@ section: starting_a_computer
 order: 9
 icon: jsc:floppy_disk
 ---
-# Quando nada inicializa
+# Quando nada inicia
 
-Às vezes o firmware não encontra nada que possa iniciar. Então ele diz isso na tela e espera por você. As palavras dependem da era da placa-mãe.
+Às vezes o firmware não acha nada para iniciar: nenhum disco com sistema e nenhuma mídia com instalador. Aí ele avisa na tela e fica esperando você. Todo computador novo faz isso até ganhar um sistema, então não quer dizer que alguma coisa quebrou.
 
-A {{table}} mostra o que a tela diz.
+As palavras mudam conforme a era da placa-mãe. A {{table}} mostra o que aparece.
 
 Table: O que a tela diz
 
@@ -15,38 +15,42 @@ Table: O que a tela diz
 | --- | --- |
 | Vintage | "Disco sem sistema ou erro de disco", depois "Substitua e pressione qualquer tecla quando estiver pronto". |
 | Legacy e Transition | "FALHA NA INICIALIZAÇÃO DO DISCO, INSIRA O DISCO DE SISTEMA E PRESSIONE ENTER". |
-| Standard e Advanced | "Nenhum dispositivo inicializável encontrado", depois "Pressione qualquer tecla para entrar na Configuração". |
+| Standard, Advanced e Exa | "Nenhum dispositivo inicializável encontrado", depois "Pressione qualquer tecla para entrar na Configuração". |
 
-Quando um disco tem um sistema ao qual falta um arquivo de que ele precisa para iniciar (o gerenciador de inicialização, o kernel ou outro dos arquivos sem os quais o sistema de verdade não iniciava), a própria queixa desse sistema substitui o texto do firmware e diz o nome do arquivo. A tela então acrescenta "Insira uma mídia de instalação e instale por cima para reparar."
+A tela mostra todos os discos e unidades que o computador conhece. Quando não cabem todos, a última linha diz quantos faltaram. Se a lista está vazia, aparece "Nenhum disco e nenhuma unidade estão conectados a este computador."
 
-Todos os arquivos de um sistema podem ser apagados, depois do aviso que o sistema dá. Um de que o sistema não precisa para iniciar leva embora o que ele fazia: sem o shell não há área de trabalho, sem o driver de rede não há rede, sem o driver de vídeo só há a tela básica, sem os arquivos de som não há som, sem o driver de uma unidade não há a unidade, e sem os arquivos de um programa o programa não abre. Instalar o sistema ou o programa de novo põe os arquivos de volta.
+## O que fazer
 
-A tela lista cada disco e unidade que ela conhece. Quando há mais do que ela consegue mostrar, a última linha diz quantos a mais há. Uma lista vazia diz "Nenhum disco e nenhuma unidade estão conectados a este computador."
-
-A dica diz "Insira a mídia de instalação e pressione Enter, ou DEL para a Configuração". Pressione qualquer outra tecla, e a tela diz Entrando na Configuração e abre a Configuração ([](jsc:setup_utility)).
-
-1. Coloque uma mídia de instalação numa unidade conectada ao computador.
-2. Pressione Enter nesta tela para iniciar a partir dela, ou pressione DEL para ir à Configuração.
+1. Coloque uma mídia de instalação numa unidade ligada ao computador ({{table}}). Ele percebe sozinho em mais ou menos um segundo e abre o Setup.
+2. Escolha a mídia lá e aperte [[Enter]] para iniciar o instalador ([](jsc:setup_utility)).
 3. Siga o instalador ([](jsc:installing)).
 
-Table: Qual unidade lê qual mídia
+Qualquer tecla nesta tela também abre o Setup, com ou sem mídia.
 
-| Mídia | Unidade que a lê |
+Table: Qual unidade lê cada mídia
+
+| Mídia | Unidade que lê ela |
 | --- | --- |
 | Disquete | Unidade de Disquete. |
-| CD-ROM | Unidade de CD, Unidade de DVD ou Unidade de Blu-ray. |
-| DVD-ROM | Unidade de DVD ou Unidade de Blu-ray. |
-| Pen Drive | Estação de Dock, ou a porta USB na frente do gabinete a partir da Transition. |
+| CD-ROM | Unidade de CD, de DVD ou de Blu-ray. |
+| DVD-ROM | Unidade de DVD ou de Blu-ray. |
+| Pen drive | Dock Station, ou a porta USB da frente do gabinete, da Transition em diante. |
+
+## Quando o sistema está quebrado
+
+Também pode acontecer de o disco ter um sistema, mas faltar nele um arquivo sem o qual ele não inicia: o carregador, o kernel ou outro dos que o sistema de verdade também precisa. Nesse caso quem reclama é o próprio sistema, com o nome do arquivo, e a tela acrescenta "Insira uma mídia de instalação e instale por cima para reparar."
+
+E como um arquivo desses some? É que o sistema deixa você apagar os arquivos dele, depois de um aviso. Quando o arquivo não é necessário para iniciar, some só o que ele fazia: sem o shell não há área de trabalho, sem o driver de rede não há rede, sem o driver de vídeo sobra só a tela básica, sem os arquivos de som não há som, sem o driver de uma unidade ela não aparece, e sem os arquivos de um programa ele não abre. Instalar de novo o sistema ou o programa traz os arquivos de volta, e o Rescue Stick também ([](jsc:rescue_stick)).
 
 ## Se algo der errado
 
 > [!PROBLEM] A tela diz que nenhum dispositivo inicializável foi encontrado.
-> Ainda não há nenhum disco com sistema, e nenhuma mídia de instalação está numa unidade. Coloque uma ([](jsc:installing)).
+> Nenhum disco tem sistema ainda, e não há mídia de instalação em nenhuma unidade. Coloque uma ([](jsc:installing)).
 
-> [!PROBLEM] Uma mídia está numa unidade, mas a tela não a lista.
-> A mídia está no tipo errado de unidade, ou a unidade não está conectada ao computador. Veja a {{table:-1}} ([](jsc:drives)).
+> [!PROBLEM] Há uma mídia na unidade, mas ela não aparece na tela.
+> Ou a mídia está na unidade errada, ou a unidade não está ligada ao computador. Veja a {{table:-1}} ([](jsc:drives)).
 
 > [!PROBLEM] A tela diz "Nenhum disco e nenhuma unidade estão conectados a este computador."
-> Conecte uma unidade, ou um disco, ao computador ([](jsc:drives)).
+> Ligue uma unidade ao computador, ou coloque um disco nele ([](jsc:drives)).
 
 > [!SEE] jsc:installing, jsc:drives, jsc:boot_menu

@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # The Prophet Database: keeping a level
 
-The Prophet Database is the engine that keeps a level for you. Instead of asking for a craft each time, you write KEEP steel_ingot >= 10000 once. The engine then works out what it must make to keep that many steel ingots on the network.
+The Prophet Database is the engine that keeps a level for you. Instead of asking for a craft each time, you write KEEP steel_ingot >= 10000 once. The engine then works out what it must make to keep that many steel ingots on the network, and asks for it.
 
 > [!DEFINE] State
 > A level the engine is told to keep, written as one KEEP statement.
@@ -16,11 +16,13 @@ The Prophet Database is the engine that keeps a level for you. Instead of asking
 > [!DEFINE] Watch
 > A statement that waits for a condition, then runs one action when the condition comes true.
 
-{{table}} shows the versions of the Prophet Database by age. It is the heaviest engine on a Mainframe's memory, and it runs in every age.
+You install it on the Mainframe from its floppy ([](jsc:engine_services)), and it runs in every era. It is the heaviest engine on a Mainframe's memory, with 96 MB, four times what the Midsoft IQL Server holds. To keep a level, the network must also be able to craft the item ([](jsc:how_autocrafting_works)).
 
-Table: Prophet Database versions by age
+{{table}} shows the version for each era.
 
-| Age of the Mainframe | Prophet Database version |
+Table: Prophet Database versions by era
+
+| Era of the Mainframe | Prophet Database version |
 | --- | --- |
 | Vintage | 7 |
 | Legacy | 9i |
@@ -29,7 +31,7 @@ Table: Prophet Database versions by age
 | Advanced | 23ai |
 | Exa | 26ai |
 
-Its tools are the Prophet Reactive Console ([](jsc:prophet_console)) and Prophet IQL Developer ([](jsc:prophet_developer)). Its other features, each from the version it came in, are in [](jsc:prophet_features).
+Its tools are the Prophet Reactive Console ([](jsc:prophet_console)) and Prophet IQL Developer ([](jsc:prophet_developer)). It also keeps views and procedures. Its other features, each from the version it came in, are in [](jsc:prophet_features).
 
 ## The statements
 
@@ -39,17 +41,21 @@ Table: The statements of the Prophet Database for states
 | --- | --- |
 | `KEEP item >= n` | Keeps at least n of the item. |
 | `KEEP item BETWEEN a AND b` | Keeps the item within a band, from a to b. |
-| `WATCH` | Runs an action once when a condition comes true. |
+| `WATCH` | Runs an action once when a condition comes true ([](jsc:prophet_watch)). |
 | `FORGET item` | Stops keeping the item. |
 | `FORGET WATCH n` | Removes the watch with that number. |
 | `SHOW STATES` | Lists the kept states and the watches in a table. |
 
 Any other statement goes to the core language unchanged.
 
+Type these in the prompt of the Prophet Reactive Console, on a desktop computer of the network. At an ordinary prompt, iql knows only SHOW STATES of them. A Sigma program can send them all ([](jsc:iql_library)), so a network with no desktop can still have its levels kept.
+
 ## Keeping a level
 
-1. Type KEEP, the item, >= and a number.
-2. Read the answer, which names the item and its level.
+1. Open the Prophet Reactive Console.
+2. Type KEEP, the item, >= and a number, and press Check to have it read without changing anything.
+3. Press Apply. The answer names the item and its level.
+4. Look at the States tab. Within a second or so the state is Holding or Working.
 
 ```iql keep_steel.iql
 KEEP steel_ingot >= 10000
@@ -84,9 +90,9 @@ KEEP BETWEEN makes the engine craft when the level falls below its band. The upp
 
 Each time it looks, the engine counts what the network holds and what is already on its way. Work on its way is an Operation that has started and not yet finished.
 
-When the level is below its band, the engine asks the network to craft what is missing. It asks for at most one batch per craft, and the batch size is a setting. The request goes through the network's crafting door, under the name Prophet Database ([](jsc:how_autocrafting_works)).
+When the level is below its band, the engine asks the network to craft what is missing. It asks for at most one batch per craft, and the batch size is a setting. The request goes through the network's crafting door, under the name Prophet Database.
 
-If nothing on the network can make the item, the state shows Cannot hold. The engine tries again every 600 ticks, which is 30 seconds.
+If nothing on the network can make the item, or the craft fails, the state shows Cannot hold. The engine tries again after 30 seconds, and waits twice as long each time it fails again, up to 8 minutes.
 
 ## The settings
 
@@ -98,13 +104,16 @@ Table: The settings of the Prophet Database
 | --- | --- | --- |
 | How often it looks | Every 1, 2, 5 or 10 seconds | 1 second |
 | Largest batch per craft | 64, 256, 1,024 or 4,096 items | 1,024 items |
-| Reacting | On or off | On |
+| Reacting | On or paused | On |
 
-A value that is not on the list falls back to its default. The engine reacts only while it runs, so a stopped or replaced engine stops reacting.
+The engine reacts only while it runs, so a stopped or replaced engine stops reacting.
 
 The states and the watches are saved with the Mainframe. The engine keeps 48 level samples for each state's graph, the 32 latest reactions, and up to 4 Operations for each state in the console.
 
 ## If something goes wrong
+
+> [!PROBLEM] The answer is "syntax: unknown verb: KEEP".
+> You typed it after iql at a prompt, or the network runs another engine. Type it in the Prophet Reactive Console, on a network that runs the Prophet Database.
 
 > [!PROBLEM] The answer is "syntax: KEEP item >= n, or KEEP item BETWEEN a AND b".
 > Write KEEP with >= and a number, or with BETWEEN and its two numbers.
@@ -116,7 +125,7 @@ The states and the watches are saved with the Mainframe. The engine keeps 48 lev
 > Write KEEP again with the full id of the one you mean.
 
 > [!PROBLEM] A state shows Cannot hold.
-> Nothing on the network can make the item. Look at the state in SHOW STATES, and check that the network can make it.
+> Read what the engine did last in its row. Teach the network a recipe for the item, or give the craft the materials it lacks, then wait for the next try.
 
 > [!PROBLEM] A state shows Over.
 > Nothing is wrong. The engine does not remove items to bring a level down.

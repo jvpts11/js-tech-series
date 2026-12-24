@@ -5,21 +5,23 @@ order: 379
 # Procedimentos e EXEC
 
 > [!DEFINE] procedimento
-> Uma lista de instruções salvas sob um nome. O EXEC roda as instruções em ordem.
+> Uma lista de instruções salva com um nome. O EXEC roda todas elas, em ordem.
 
-Um procedimento é uma lista de instruções salvas sob um nome. Quando você o executa com EXEC, as instruções rodam uma após a outra, então um só nome faz várias coisas por você.
+Um procedimento é uma lista de instruções salva com um nome só. Quando você roda ele com EXEC, as instruções vão uma depois da outra, então uma linha faz várias coisas de uma vez: buscar tudo o que uma construção precisa, por exemplo, ou ajustar uma fileira de barramentos.
 
 ```iql restock.iql
 CREATE PROCEDURE restock AS { SELECT 64 iron_ingot; SELECT 64 gold_ingot }
 ```
 
-1. Digite CREATE PROCEDURE, um nome, AS e as instruções entre chaves, com um ponto e vírgula depois de cada instrução, exceto a última.
-2. Pressione [[Enter]] para salvar o procedimento.
-3. Digite EXEC e o nome para executá-lo, como EXEC restock.
+1. Digite CREATE PROCEDURE, um nome, AS e as instruções entre chaves, com ponto e vírgula depois de cada uma, menos da última. No prompt, coloque iql na frente, e tudo tem que caber em uma linha.
+2. Aperte [[Enter]] para salvar. A resposta é "procedure restock criado".
+3. Para rodar, digite EXEC e o nome, como EXEC restock.
 
-Um procedimento também pode conter uma única instrução, sem chaves. PROC significa o mesmo que PROCEDURE, e CALL significa o mesmo que EXEC.
+Um procedimento também pode ter uma instrução só, e aí não precisa das chaves. PROC quer dizer o mesmo que PROCEDURE, e CALL, o mesmo que EXEC. Se o procedimento for comprido, use o estúdio, em que uma instrução pode ocupar várias linhas ([](jsc:studio_queries)).
 
-As instruções rodam em ordem. Se uma falhar, o procedimento para ali, e as instruções antes dela já rodaram. Procedimentos precisam do mesmo motor das visões ([](jsc:iql_views)).
+As instruções rodam em ordem. Se uma falhar, o procedimento para ali, e as que vieram antes já rodaram. Repare que cada instrução só dá início ao trabalho dela: num SELECT seguido de um CRAFT, o CRAFT não espera os itens chegarem. Para esperar, coloque um WAIT entre as duas. E para dar valores diferentes a cada vez que rodar, use parâmetros ([](jsc:databases_procedures)).
+
+Os procedimentos precisam dos mesmos motores que as views, então o NextgreIQL também não aceita ([](jsc:iql_views)). O QUERY procedures lista os que existem, e DROP PROCEDURE com um nome apaga.
 
 A {{table}} mostra as respostas para procedimentos.
 
@@ -27,37 +29,39 @@ Table: As respostas para procedimentos
 
 | Resposta | O que significa |
 | --- | --- |
-| `procedure <name> ran <n> statements` | Todas as instruções rodaram, e a resposta as conta. |
-| `procedure <name> stopped at statement <n>: <error>` | A instrução com aquele número falhou. A mensagem depois dele diz o motivo. |
-| `no procedure named <name>` | Nenhum procedimento tem esse nome. |
-| `procedure <name> dropped` | O procedimento foi apagado. |
+| `procedure <nome> criado` | O procedimento foi salvo. |
+| `o procedimento <nome> executou <n> comandos` | Todas as instruções rodaram, e a resposta diz quantas. |
+| `o procedimento <nome> executou <n> instruções e espera <n> segundos antes do resto` | Ele chegou em um WAIT, e o resto roda quando der a hora. |
+| `o procedimento <nome> parou no comando <n>: <erro>` | A instrução com esse número falhou, e o motivo vem depois. |
+| `nenhum procedimento chamado <nome>` | Nenhum procedimento tem esse nome. |
+| `procedure <nome> removido` | O procedimento foi apagado. |
 
-Um procedimento pode executar outro procedimento ou uma visão, até 32 níveis de profundidade. Um pedido pode rodar no máximo 4.096 instruções. Passando de qualquer um desses limites, a rede para e mostra a mensagem.
+Um procedimento pode rodar outro procedimento ou uma view, até 32 níveis um dentro do outro. E um pedido roda no máximo 4.096 instruções. Se passar de um desses limites, a rede para e avisa.
 
 ## Se algo der errado
 
 > [!PROBLEM] CREATE PROCEDURE precisa de um nome e de um corpo AS
-> Digite um nome depois de PROCEDURE, depois AS e as instruções.
+> Escreva um nome depois de PROCEDURE, e então AS e as instruções.
 
-> [!PROBLEM] o procedimento <name> parou na instrução <n>: <error>
-> Corrija a instrução que falhou e execute o EXEC de novo.
+> [!PROBLEM] o procedimento <nome> parou no comando <n>: <erro>
+> Corrija a instrução que falhou e rode o EXEC de novo. O número conta a partir da primeira instrução dentro das chaves.
 
-> [!PROBLEM] recursão do IQL profunda demais (um procedimento ou visão referenciando a si mesmo?)
-> Um procedimento roda a si mesmo, diretamente ou por meio de outro. Remova o laço.
+> [!PROBLEM] A resposta termina com "o procedimento aceita 0 valores, não mais".
+> Você digitou alguma coisa depois do nome, e o procedimento não tem parâmetros. Rode um procedimento por EXEC, e só dê valores para os que têm parâmetros ([](jsc:databases_procedures)).
+
+> [!PROBLEM] recursão do IQL funda demais (um procedimento ou uma view que cita a si mesma?)
+> Um procedimento está rodando a si mesmo, direto ou por meio de outro. Desfaça essa volta.
 
 > [!PROBLEM] o IQL parou depois de 4096 instruções num só pedido (procedimentos rodando outros vezes demais?)
-> Dê aos procedimentos menos instruções para executar, ou divida o trabalho em vários pedidos.
+> Diminua a quantidade de instruções dos procedimentos, ou divida o trabalho em vários pedidos.
 
 > [!PROBLEM] EXEC precisa de um nome de procedimento
-> Digite o nome depois de EXEC.
+> Faltou o nome depois de EXEC.
 
-> [!PROBLEM] EXEC aceita um único nome de procedimento
-> Execute um procedimento de cada vez, com um EXEC para cada nome.
-
-> [!PROBLEM] nenhum procedimento chamado <name>
-> Confira o nome, ou crie o procedimento primeiro.
+> [!PROBLEM] nenhum procedimento chamado <nome>
+> Confira o nome, ou crie o procedimento antes.
 
 > [!PROBLEM] DROP PROCEDURE precisa de um nome
-> Digite o nome depois de DROP PROCEDURE.
+> Faltou o nome depois de DROP PROCEDURE.
 
 > [!SEE] jsc:iql_views, jsc:iql_jobs, jsc:midsoft_iql_server

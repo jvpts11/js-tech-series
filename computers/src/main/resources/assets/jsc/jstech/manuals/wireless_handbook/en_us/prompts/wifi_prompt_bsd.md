@@ -4,7 +4,7 @@ order: 520
 ---
 # FreeBSD and OpenBSD: ifconfig
 
-On both BSDs the card is wlan0, and you work it with ifconfig. ifconfig wlan0 up list scan switches its radio on and lists the Wi-Fi it hears, and ifconfig wlan0 ssid and a name joins an open one.
+FreeBSD and OpenBSD join the Wi-Fi from the prompt with no desktop at all. On both the card is wlan0, and you work it with ifconfig. ifconfig wlan0 up list scan switches its radio on and lists the Wi-Fi it hears, and ifconfig wlan0 ssid and a name joins an open one.
 
 On FreeBSD, a Wi-Fi with a password is joined through wpa_supplicant, which the netif service starts:
 

@@ -63,3 +63,13 @@ id: jsc:command/freebsd/ppp
 ```command
 id: jsc:command/freebsd/pppctl
 ```
+
+## If something goes wrong
+
+> [!PROBLEM] ping gets no answer from a computer you know is on.
+> The two computers are not on the same network, or a firewall on the way drops it. Ask the DNS for the name with nslookup, then look at the rules with pfctl -sr ([](jsc:firewalls)).
+
+> [!PROBLEM] The commands say this computer is on no network.
+> No cable and no Wi-Fi joins it to a Mainframe's network. Join it to one first ([](jsc:first_network), [](jsc:freebsd_wifi)).
+
+> [!SEE] jsc:internet_tools, jsc:internet_commands

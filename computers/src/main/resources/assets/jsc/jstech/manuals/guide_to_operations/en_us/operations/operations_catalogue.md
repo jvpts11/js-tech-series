@@ -17,7 +17,7 @@ Here is every Operation the network knows, and what it does. Most of their names
 > The word that starts an IQL instruction, such as SELECT or QUERY.
 
 > [!DEFINE] personal-use card
-> A workshop card in the computer that asks for an UPDATE. The card does the work for that computer.
+> A card in the computer that asks for an UPDATE, which does the work of a furnace, an enchanting table or an anvil for that computer.
 
 {{table}} shows every Operation.
 
@@ -45,12 +45,17 @@ Table: Every Operation
 | `RESTORE` | Puts a backup back. | `RESTORE BACKUP 'nightly'` |
 | `EXPORT` | Writes a table or a log to a file. | `EXPORT LOG OPERATIONS TO 'ops.txt'` |
 | `COMPOSED` | One Operation made of steps, such as a lock, a craft and a send. | `LOCK FETCH CRAFT 64 torch` |
+| `SAMPLE` | Takes items, or the network's own data, into a dataset that teaches a model. | `SAMPLE 512 iron_ingot INTO 'iron.ds'` |
+| `TRAIN` | Teaches a model a dataset, on an AI Server or a computer. | `TRAIN 'smith' ON 'iron.ds'` |
+| `INFER` | Generates items with a loaded model. | `INFER 64 iron_ingot` |
+| `LOAD` | Puts a model into a machine's video memory, ready to serve. | `LOAD 'smith' ON ai-1` |
+| `RUN` | Gives work to a machine that another mod added to the network. | `RUN mymod:accel_run` |
 | `OPTIMIZE` | A quantum computer chooses the best of many: a craft's recipes, its servers, or the order the queue runs in. | The Mainframe asks for it by itself |
 | `CRACK` | A quantum computer finds the key of a wallet. | `quizkit shor trc1q...` |
 | `FETCH` | Brings items in from a federated network, for an order that is short of them. | None: the network starts it. |
 | `STORE` | Keeps items on a federated network that the network has no room for. | None: the network starts it. |
 
-Each name in the first column is an IQL verb ([](jsc:query_and_select)), except BACKUP, COMPOSED, CRACK, FETCH, OPTIMIZE and STORE. BACKUP comes from the Backup Service, a composed Operation is written as its steps, and the network starts FETCH and STORE itself for orders and overflow ([](jsc:wan_gateways)). OPTIMIZE and CRACK are the work of a quantum computer ([](jsc:quantum_work)). QUERY, COUNT and CHECK CRAFT only read the network, so they are not Operations. The Learning IQL book explains each verb in its own entry: UPDATE in [](jsc:update_cards), LOCK in [](jsc:lock_unlock), SEND and RECEIVE in [](jsc:send_receive), the composed ones in [](jsc:composed_operations), MIGRATE and the other upkeep in [](jsc:upkeep_requests), and pausing and retrying in [](jsc:operation_life).
+Each name in the first column is an IQL verb ([](jsc:query_and_select)), except BACKUP, COMPOSED, CRACK, FETCH, OPTIMIZE and STORE. BACKUP comes from the Backup Service, a composed Operation is written as its steps, and the network starts FETCH and STORE itself for orders and overflow ([](jsc:wan_gateways)). OPTIMIZE and CRACK are the work of a quantum computer ([](jsc:quantum_work)), and SAMPLE, TRAIN, INFER and LOAD are the work of artificial intelligence ([](jsc:ai_statements)). QUERY, COUNT and CHECK CRAFT only read the network, so they are not Operations. The Learning IQL book explains each verb in its own entry: UPDATE in [](jsc:update_cards), LOCK in [](jsc:lock_unlock), SEND and RECEIVE in [](jsc:send_receive), the composed ones in [](jsc:composed_operations), MIGRATE and the other upkeep in [](jsc:upkeep_requests), RUN in [](jsc:iql_run), and pausing and retrying in [](jsc:operation_life).
 
 The Network program sends most of them for you when you click, so you do not have to type them. In IQL you can say exactly what you want ([](jsc:iql)).
 
@@ -66,7 +71,7 @@ Table: The cards of UPDATE
 | Enchanting Card | `ENCHANT` |
 | Anvil Card | `REPAIR, COMBINE, NAME` |
 
-Whoever asked pays the card's experience price, except for smelting. A name with no prefix, such as iron_ingot, means the Minecraft item of that name.
+The work of a card costs energy, which the computer with the card draws, unless the server chose another price in its settings ([](jsc:workshop)). A name with no prefix, such as iron_ingot, means the Minecraft item of that name.
 
 > [!WARNING] DROP destroys items for good, and nothing brings them back.
 
@@ -76,9 +81,12 @@ Whoever asked pays the card's experience price, except for smelting. A name with
 > The network does not hold that item. Store it first ([](jsc:storage_servers)), or check its name.
 
 > [!PROBLEM] The result says the card could not do it: nothing to change, too expensive or too few levels.
-> Check the item. A card needs something to change, and the player who asked needs enough levels for the work.
+> Check the item. A card needs something to change, and an enchantment asks that you have the level it needs, as at an enchanting table.
 
-> [!PROBLEM] The result says whoever asked for it was not here to pay.
-> The player who asked has to be there to pay the experience. Ask again with them present.
+> [!PROBLEM] The result says "whoever asked for it was not here".
+> The card works for the player who asked, as an anvil or an enchanting table does, so that player has to be in the game. Ask again when they are.
+
+> [!PROBLEM] A name is refused as unknown.
+> A verb of IQL is written wrong, or the item is from another mod and needs its full name, such as mymod:steel_ingot ([](jsc:iql_errors)).
 
 > [!SEE] jsc:operation_states, jsc:iql

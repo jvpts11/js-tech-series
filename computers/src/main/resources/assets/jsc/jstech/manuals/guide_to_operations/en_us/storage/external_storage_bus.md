@@ -6,7 +6,7 @@ shows: [jsc:external_storage_bus]
 ---
 # The External Storage Bus
 
-An External Storage Bus lets the network use a chest, a tank or a machine as storage, with no disk in it. You put the bus on a data cable beside the inventory, and the network counts what the inventory holds as its own storage.
+An External Storage Bus lets the network use a chest, a tank or a machine as storage, with no disk in it. You put the bus on a data cable beside the inventory, and the network counts what the inventory holds as its own storage. It is the quick way to bring the chests you already have onto the network ([](jsc:first_network)): nothing moves, and you go on opening them by hand.
 
 > [!DEFINE] Inventory
 > Any chest, tank or machine that holds items or fluid, and that a bus can face.
@@ -16,6 +16,10 @@ Its tooltip reads "Right-click a data cable beside an inventory; the network use
 1. Run a data cable of your network to the chest, tank or machine.
 2. Hold the bus and right-click the cable on the face that touches the inventory ([](jsc:buses)).
 3. Right-click the bus to open its window, and set its access and its filter there ([](jsc:bus_window)).
+
+You know it worked when the items of the inventory show in the Network program, among the network's own ([](jsc:network_interactor)).
+
+The bus sees only what the inventory gives out through the face it touches. A chest gives out everything through any face, but a machine may keep some of its slots to other faces. Two buses on the same inventory count it once.
 
 Its storage is much slower than the network's own disks. The speed below shows by how much.
 
@@ -52,7 +56,7 @@ To change the access, click the setting you want on the ACCESS row of the bus wi
 
 The filter decides which items the bus lets through. With no item listed, the bus lets everything through. With items listed, only those pass, or with "ALL BUT THESE" everything except them. You list the items as on the other buses ([](jsc:bus_filters_and_tags)).
 
-The bus window shows what the inventory holds under "HOLDS", as slots and how many are used, with the note "shown to the network as its storage".
+The bus window shows what the inventory holds on its HOLDS row, as slots and how many of them are used. A Vintage bus has nothing to set, and its window says so: "The network sees and uses all of it. 10x slower than its own storage."
 
 ## Speed
 
@@ -112,7 +116,7 @@ making: jsc:exa_external_storage_bus
 > The inventory has no free room. Take items out of it.
 
 > [!PROBLEM] The network never puts items into the bus.
-> The bus is READ ONLY. Set it to READ AND WRITE.
+> The bus is READ ONLY, or its filter does not list the items. Set it to READ AND WRITE, or change the filter. With room on the network's own disks, a bus of priority 0 also waits its turn: the faster disks fill first ([](jsc:storage_priority)).
 
 > [!PROBLEM] The network never takes items from the bus, and never sees them.
 > The bus is WRITE ONLY. Set it to READ AND WRITE or READ ONLY.

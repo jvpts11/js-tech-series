@@ -4,36 +4,51 @@ order: 42
 icon: jsc:mask_blank
 covers: [jsc:mask_blank]
 ---
-# Gravar uma máscara
+# Gravando uma máscara
 
-Uma Estação de Litografia expõe um wafer por uma máscara, e uma máscara nunca se gasta: você grava uma máscara e ela serve a todo wafer do seu chip. Toda máscara é gravada numa Máscara Virgem, uma placa de máscara da Polidora Óptica com uma pepita de cromo depositada nela na Câmara de Deposição.
+A máscara é o desenho de um chip, feito de cromo numa placa de quartzo, e é através dela que a Estação de Litografia expõe os wafers. Ela nunca se gasta: você grava uma vez só e ela serve para todos os wafers daquele chip. Toda máscara começa como uma Máscara Virgem, que é uma placa de máscara, da Polidora Óptica, com uma pepita de cromo que a Câmara de Deposição coloca em cima.
 
-A estação Vintage grava as suas máscaras sozinha, sem computador, porque não há era antes da Vintage: ponha uma Máscara Virgem no seu slot de máscara, abra a sua aba Máscaras, escolha o chip e aperte Gravar. Ela grava a máscara por fotorredução a partir dos desenhos que guarda, no tempo de um passo. Ela também grava uma máscara a partir de uma máscara virgem e do Layout do chip postos nela, gastando o Layout; um Layout é o desenho do chip, impresso num Filme Virgem pela impressora de um computador.
+## Uma máscara Vintage, na própria estação
 
-Da Legacy em diante, você grava a máscara pelo computador ligado à estação, com o Midsoft Lithography.
+Como não existe era antes da Vintage, a estação dela grava as máscaras sozinha, sem computador nenhum:
+
+1. Coloque uma Máscara Virgem no slot de máscara.
+2. Abra a aba Máscaras, que é a sexta.
+3. Escolha o tipo com as setas, e o chip na lista.
+4. Aperte Gravar. A estação grava a máscara por fotorredução, a partir dos desenhos que ela já tem, em 20 segundos, e a máscara fica no lugar da virgem.
+
+Tem outro jeito: colocar na estação uma Máscara Virgem e o Layout do chip, que se gasta. O Layout é o desenho do chip impresso num Filme Virgem pela impressora de um computador ([](jsc:film_printing)). Esse jeito é uma receita como qualquer outra, então o autocrafting da rede consegue fazer para você.
+
+## Uma máscara das outras eras, pelo computador
+
+Da Legacy em diante, quem grava a máscara é o computador ligado na estação, com o Midsoft Lithography.
 
 > [!DEFINE] Midsoft Lithography
-> O programa de um computador ligado a uma Estação de Litografia da Legacy em diante: mostra a estação e grava as suas máscaras. No MC-DOS e no MC-NET ocupa a tela inteira; num desktop é uma janela.
+> O programa do computador ligado numa Estação de Litografia da Legacy em diante. Ele mostra a estação e grava as máscaras dela. Num prompt, como o do MC-DOS ou o do MC-NET, ele ocupa a tela inteira; numa área de trabalho, é uma janela.
 
-1. Instale o Midsoft Lithography no computador ligado à estação, pelo seu disco de instalação.
-2. Ponha uma Máscara Virgem na estação.
-3. Abra o programa: digite litho no prompt do MC-DOS ou do MC-NET, ou abra Litografia no desktop.
-4. Escolha o tipo de chip e depois a máscara: com as setas e [[Tab]] na tela de texto, com as abas e a lista na janela.
+Ele é um programa da era Vintage, então vem em disquete. Procure nas construções abandonadas dessa era, principalmente nos escritórios da Midsoft, ou compre de um Programador ([](jsc:abandoned_buildings), [](jsc:computer_villagers)). Ele roda em qualquer sistema e ocupa 2 MB de disco.
+
+1. Instale o Midsoft Lithography no computador ligado na estação ([](jsc:programs)).
+2. Coloque uma Máscara Virgem no slot de máscara da estação.
+3. Abra o programa: digite litho no prompt, ou abra Litografia na área de trabalho.
+4. Escolha o tipo de chip e depois a máscara: na tela de texto, com as setas e [[Tab]]; na janela, com as abas e a lista. Se tiver mais de uma máquina ligada, a tecla [[S]] na tela de texto, ou o menu Estação na janela, passa para a próxima.
 5. Aperte [[W]] na tela de texto, ou Gravar Máscara na janela.
 
-A estação grava a máscara no tempo de uma exposição, 20 segundos, e na metade dele num computador duas eras mais novo do que o que a estação pede. O computador reserva a memória da estação enquanto grava, como enquanto expõe. A máscara fica então onde estava a máscara virgem, e a estação expõe por ela.
+A estação leva o tempo de uma exposição para gravar a máscara, 20 segundos, e metade disso se o computador for duas eras mais novo do que o que ela pede. Enquanto grava, o computador reserva a mesma memória que reservaria para expor. No fim, a máscara fica no lugar da virgem, e a estação já pode expor através dela.
 
-Uma estação não grava máscara enquanto expõe um wafer: troque a máscara quando o wafer sair. Ela grava as máscaras das eras que atende para as quais o seu computador faz chips, já que os chips de cada era são feitos pelos computadores da era anterior. A estação ArF grava as máscaras da Transition num computador Legacy, e as da Standard também num computador Transition ou posterior.
+A estação não grava máscara enquanto está expondo um wafer, então troque a máscara quando o wafer sair. E ela só grava as máscaras das eras dela que o seu computador consegue fazer, porque os chips de uma era são feitos com computadores da era anterior. A estação ArF, por exemplo, grava as máscaras da Transition com um computador Legacy, e só oferece também as da Standard com um computador Transition ou mais novo.
 
 ```table
-{"caption": "As listas do programa", "heads": ["Lista", "As suas máscaras"], "rows": [[{"words": "Processadores"}, {"words": "uma máscara de processador para cada microarquitetura da era"}], [{"words": "Gráficos"}, {"words": "uma máscara de gráficos para cada microarquitetura da era"}], [{"words": "Memória"}, {"words": "o chip de memória e o chip controlador da era"}], [{"words": "Portáteis"}, {"words": "as famílias de portáteis da era"}], [{"words": "Hashing"}, {"words": "o chip de hashing da Blockwright, na Standard e na Advanced"}], [{"words": "Luz"}, {"words": "a máscara dos diodos laser, da Legacy à Standard, e a dos LEDs, na Standard"}]]}
+{"caption": "As listas do programa", "heads": ["Lista", "As máscaras dela"], "rows": [[{"words": "Processadores"}, {"words": "uma máscara de processador para cada microarquitetura da era, e na Exa o chip de qubits do computador quântico"}], [{"words": "Gráficos"}, {"words": "uma máscara gráfica para cada microarquitetura da era"}], [{"words": "Memória"}, {"words": "o chip de memória e o chip controlador da era"}], [{"words": "Portáteis"}, {"words": "as famílias de portáteis da era, da Legacy à Advanced"}], [{"words": "Hashing"}, {"words": "o chip de hashing da Blockwright, da Standard à Exa"}], [{"words": "Luz"}, {"words": "a máscara dos diodos laser, da Legacy à Standard, e a dos LEDs, na Standard"}]]}
 ```
+
+A janela tem mais uma aba, a Modelos: nela, uma estação Exa grava um modelo de IA treinado nas máscaras de um chip Tallas ([](jsc:tallas_hx1)).
 
 ```command
 id: jsc:command/mc_net/litho
 ```
 
-Um Mask Blank é feito de uma placa de máscara e uma pepita de cromo na Câmara de Deposição, e a placa de máscara na Polidora Óptica:
+A Máscara Virgem é feita na Câmara de Deposição com uma placa de máscara e uma pepita de cromo, e a placa de máscara sai da Polidora Óptica:
 
 ```recipes
 type: jsc:deposition_chamber
@@ -48,18 +63,18 @@ making: jsc:mask_plate
 ## Se algo der errado
 
 > [!PROBLEM] O programa diz que nenhuma Estação de Litografia está ligada a este computador.
-> Passe um cabo periférico da Porta Periférica de uma estação Legacy ou posterior até este computador. Uma estação Vintage não precisa de computador: grava as suas máscaras pela sua própria aba Máscaras.
+> Passe um cabo periférico da Porta Periférica de uma estação Legacy ou mais nova até o computador. A estação Vintage não aparece aqui porque não precisa dele: ela grava as máscaras na própria aba Máscaras.
 
-> [!PROBLEM] O LCD da aba Máscaras diz Recusado.
-> A estação não tem Máscara Virgem, está expondo um wafer ou já está gravando uma máscara: pare o mouse sobre Gravar para ler qual.
+> [!PROBLEM] A telinha da aba Máscaras diz Recusado.
+> A estação está sem Máscara Virgem, está expondo um wafer ou já está gravando uma máscara. Deixe o mouse em cima de Gravar para ler qual é o caso.
 
-> [!PROBLEM] Ele diz para pôr uma Máscara Virgem na estação.
-> A estação não tem máscara virgem onde gravar. Ponha uma Máscara Virgem nela e grave a máscara de novo.
+> [!PROBLEM] Ele manda pôr uma Máscara Virgem na estação.
+> A estação não tem onde gravar. Coloque uma Máscara Virgem nela e grave de novo.
 
 > [!PROBLEM] Ele diz que a estação está expondo.
-> A estação está expondo um wafer pela máscara que tem. Espere o wafer sair, tire a máscara, ponha uma máscara virgem e grave a máscara nova.
+> A estação está usando a máscara que tem para expor um wafer. Espere o wafer sair, tire a máscara, coloque uma virgem e grave a nova.
 
 > [!PROBLEM] A máscara que eu quero não está na lista.
-> A estação grava só as máscaras das suas eras para as quais este computador faz chips. Na estação ArF, um computador Transition ou posterior lista também as máscaras da Standard.
+> A estação só grava as máscaras das eras dela, e só as que este computador consegue fazer. Na estação ArF, as da Standard aparecem com um computador Transition ou mais novo.
 
 > [!SEE] jsc:lithography_stations, jsc:chip_factory_machines

@@ -13,20 +13,29 @@ Table: The firmware of each era
 
 | Era | Firmware on the screen |
 | --- | --- |
-| Vintage | Text BIOS, plain text on the screen. |
-| Legacy and Transition | Blue BIOS. |
-| Standard and Advanced | UEFI. |
+| Vintage | A text BIOS: a menu in capitals on the tube. |
+| Legacy | A blue BIOS: yellow words on blue, a red bar on the chosen line. |
+| Transition | A grey BIOS with tabs along the top. |
+| Standard | A UEFI with pictures: an EZ Mode with the whole machine on one panel. |
+| Advanced | A gamers' UEFI, black and red, with dials. |
+| Exa | A UEFI in titanium and cyan that asks what to start. |
 
-A board can also come with no firmware on it: its tooltip says so. A computer built on it powers up and turns its fans, and nothing more: no self-test, no picture, and the monitor says the motherboard has no firmware. A Preinstaller writes the firmware of the board's era onto the board, or onto the computer it is in ([](jsc:computer_making_machines)).
+A board can also come with no firmware on it, and its tooltip says so: every board assembled at a bench does, while the boards you find in abandoned buildings, buy from a villager or take from the creative tabs have theirs. A computer built on a blank board powers up and turns its fans, and nothing more: no self-test, no picture, and the monitor says the motherboard has no firmware. A Preinstaller writes the firmware of the board's era onto the board, or onto the computer it is in ([](jsc:computer_making_machines)).
 
-The boot order is the list of disks in the order the firmware tries them. You change the order on the Boot Order page of the Setup ([](jsc:setup_utility)).
+You meet the firmware in three places: the self-test each time the computer starts ([](jsc:turning_on)), the Boot Menu, where you pick what to start this once ([](jsc:boot_menu)), and the Setup, where its settings are ([](jsc:setup_utility)).
 
-```drawing jsc:firmware 97 A Vintage board's text BIOS, on its Boot page.
-{"look":"cli_bios"}
+The boot order is the list of disks in the order the firmware tries them. You change the order in the Setup, by putting a disk first ([](jsc:setup_utility)).
+
+```drawing jsc:firmware 97 A Vintage board's text BIOS, on its menu.
+{"look":"vintage"}
 ```
 
-```drawing jsc:firmware 97 A Standard board's UEFI, on its Boot Manager.
-{"look":"uefi"}
+```drawing jsc:firmware 97 A Standard board's UEFI, in its EZ Mode.
+{"look":"standard"}
+```
+
+```drawing jsc:firmware 97 An Exa board's UEFI, asking what to start.
+{"look":"exa"}
 ```
 
 > [!DEFINE] Boot order
@@ -36,15 +45,18 @@ The Boot Menu ([](jsc:boot_menu)) is the same choice for one start only. A disk 
 
 A disk with two systems on it can show a menu before it starts. See [Two systems on one computer](jsc:two_systems).
 
-The Setup also has a Hardware page, which lists what the firmware found in the machine. On a server with a storage controller, it has a Storage page for the array of its drives ([](jsc:raid_arrays)).
+The Setup also lists what the firmware found in the machine and says how warm it is. On a server with a storage controller, it sets the array of its drives ([](jsc:raid_arrays)). On a computer you built yourself, it sets how fast the processor runs ([](jsc:overclocking)).
 
 > [!DEFINE] BIOS
 > Basic Input/Output System: the older kind of firmware. The Vintage, Legacy and Transition boards have a BIOS.
 
 > [!DEFINE] UEFI
-> Unified Extensible Firmware Interface: the newer kind of firmware. The Standard and Advanced boards have a UEFI.
+> Unified Extensible Firmware Interface: the newer kind of firmware. The Standard, Advanced and Exa boards have a UEFI.
 
 ## If something goes wrong
+
+> [!PROBLEM] The fans turn, and the monitor says the motherboard has no firmware.
+> The board is blank. Take the computer, or the board alone, to a Preinstaller ([](jsc:computer_making_machines)).
 
 > [!PROBLEM] The screen reports that nothing can start, in words that depend on the era.
 > No disk has a system yet, and no install medium is in a drive. Put one in, and start from it ([](jsc:installing)). The exact words depend on the era ([](jsc:no_bootable_device)).
@@ -53,4 +65,4 @@ The Setup also has a Hardware page, which lists what the firmware found in the m
 > The disk is not connected to the computer, or the medium is in the wrong kind of drive. A floppy goes in a Floppy Drive and a CD in a CD Drive ([](jsc:drives)).
 
 > [!PROBLEM] The computer starts from the wrong disk.
-> Change the boot order on the Boot Order page of the Setup, or pick the disk in the Boot Menu ([](jsc:setup_utility)).
+> Put the right disk first in the Setup, or pick it in the Boot Menu ([](jsc:setup_utility)).

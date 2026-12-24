@@ -27,4 +27,6 @@ Table: The bomb's numbers
 {"system":"jsc:quince_os_x","cause":"memory"}
 ```
 
+To keep it from coming back, look at the number. For 25, quit a program before you open the next, or add memory ([](jsc:quince_memory)). For 02, put the part back, and switch the computer off before you take one out.
+
 > [!SEE] jsc:quince_memory

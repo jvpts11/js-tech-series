@@ -9,8 +9,10 @@ icon: jsc:gui/guide/cover_mark
 ---
 # Guia de Operações
 
-Este fichário é o guia do operador do J's Computers: o que é um computador aqui, como montar um, e tudo o que a rede faz por você.
+Este fichário é o guia de quem usa o J's Computers: o que é um computador aqui, como montar o seu e tudo o que a rede faz por você.
 
-Primeira vez aqui? Comece pelo início, com Bem-vindo ao J's Computers. As entradas explicam primeiro as ideias e depois as peças, e um número entre colchetes leva a outra entrada.
+É a sua primeira vez? Comece pelo começo, em Bem-vindo ao J's Computers. Cada página explica primeiro a ideia e só depois as peças, e os números entre parênteses levam a outras páginas.
 
-A lupa na borda superior encontra qualquer coisa pelo nome, e os itens na placa sob um título levam às suas próprias páginas. Segure a tecla do manual sobre um item para abrir a sua página.
+A lupa no alto acha qualquer coisa que você digitar, a fita ao lado dela guarda os seus marcadores, e os itens embaixo do título levam cada um à página dele. Para abrir a página de um item, segure a tecla do manual em cima dele.
+
+Se alguma coisa não funcionar, vá até o fim da página dela: é lá que ficam os problemas, cada um com a solução.

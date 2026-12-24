@@ -5,9 +5,16 @@ icon: jsc:standard_redstone_interface
 ---
 # Redstone in programs
 
-A program can read a redstone signal, or make one, through a Redstone Interface ([](jsc:redstone_interfaces)). You place the interface, cable it to your computer, and let a program read it or set it.
+A program can read a redstone signal, or make one, through a Redstone Interface ([](jsc:redstone_interfaces)). That is how a computer opens a door, starts another mod's machine, or notices that a lever was pulled.
 
-Name the interface in its window first. A program finds the interface by that name. The name takes up to 32 characters, and it must be unique on its computer, whatever the capitals. An empty name answers to "Redstone Interface".
+1. Craft a Redstone Interface, and place it with its lens toward the door, the lamp or the lever.
+2. Join its back to your computer with a peripheral cable ([](jsc:peripheral_cables)).
+3. Click it, and name it in its window, such as Gate.
+4. At the prompt of that computer, type iql SET REDSTONE 'Gate' OUT 15 and press [[Enter]].
+
+It worked when the prompt answers "Redstone Interface Gate emits 15" and the lamp or the door in front of the lens reacts.
+
+The name matters, because a program knows the interface by it alone. It takes up to 32 characters, and it must be unique on its computer, whatever the capitals. An interface with no name answers to "Redstone Interface".
 
 If you name a second interface with a name the first one has, the window refuses it with "Another interface already has this name".
 
@@ -23,7 +30,7 @@ Table: SET REDSTONE statements
 | --- | --- |
 | `SET REDSTONE 'Gate' IN` | Makes the interface named Gate read. |
 | `SET REDSTONE 'Gate' OUT 15` | Makes the interface named Gate emit a strength of 15. |
-| `SET REDSTONE 'Main Gate' IN` | The same, for a name with a space. Quotes go round the name. |
+| `SET REDSTONE 'Main Gate' IN` | The same as the first, for a name with a space, which needs the quotes. |
 
 The strength runs from 0 to 15. A statement typed at a prompt marks the setting as made by IQL, and the window then shows "Set by IQL".
 
@@ -52,7 +59,11 @@ Each call marks the setting with the name of the program that made it, so the wi
 
 A program reaches only the interfaces on its own computer. An interface on another computer is not found, even when both are on the same network.
 
-A SET REDSTONE statement in a job runs each time the job fires, so a job can open a door on a timer ([](jsc:automation_engine)).
+A SET REDSTONE statement in a job runs each time the job fires, so a job can open a door at an hour of the day ([](jsc:automation_engine)). A job runs on the Mainframe, so join the interface to the Mainframe, and not to your own computer.
+
+```iql gate_at_night.iql
+CREATE JOB gate_at_night AS SET REDSTONE 'Gate' OUT 15 WHEN clock = '18:00'
+```
 
 ## If something goes wrong
 
@@ -76,5 +87,8 @@ A SET REDSTONE statement in a job runs each time the job fires, so a job can ope
 
 > [!PROBLEM] The window refuses a name with "Another interface already has this name".
 > Give this interface another name.
+
+> [!PROBLEM] The statement works at the prompt, and not in a job.
+> The job looks for the interface on the Mainframe. Join the interface to the Mainframe with its peripheral cable.
 
 > [!SEE] jsc:redstone_interfaces, jsc:set_redstone, jsc:redstone_library, jsc:peripheral_cables

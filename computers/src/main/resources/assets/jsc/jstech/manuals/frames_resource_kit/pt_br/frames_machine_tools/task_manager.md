@@ -4,75 +4,88 @@ order: 223
 ---
 # O Gerenciador de Tarefas
 
-O Gerenciador de Tarefas mostra o que a máquina está executando e quanto cada coisa usa: as janelas abertas, os processos, o processador (CPU), a memória e os discos. Você o usa para finalizar um programa que não fecha.
+O Gerenciador de Tarefas mostra tudo o que está rodando na máquina e quanto cada coisa gasta: as janelas abertas, os processos, o processador (CPU), a memória e os discos. É por ele que você encerra um programa que não quer fechar, e descobre o que está deixando a máquina lenta.
 
-```drawing jsc:desktop 97 O Gerenciador de Tarefas no Frames 10, na sua página Processos.
+```drawing jsc:desktop 97 O Gerenciador de Tarefas no Frames 10, na página Processos.
 {"system":"jsc:frames_10","windows":[{"program":"jsc:task_manager","x":6,"y":6,"w":340,"h":210,"example":"machine"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
 ```
 
-Abra-o pela barra de tarefas ([](jsc:taskbar)): clique com o botão direito na barra de tarefas e escolha Gerenciador de Tarefas. No Frames XP, 7, 10 e 11 você também pode pressionar [[Ctrl]]+[[Shift]]+[[Esc]], seja qual for o programa com o foco. O Frames 95 não tem essa tecla. O Gerenciador de Tarefas não fica na área de trabalho nem no Menu Iniciar.
+Ele se abre pela barra de tarefas ([](jsc:taskbar)): clique nela com o botão direito e escolha Gerenciador de Tarefas. Do Frames XP em diante, [[Ctrl]]+[[Shift]]+[[Esc]] também abre, não importa em que programa você esteja. O Frames 95 não tem essa tecla. Ele não aparece na área de trabalho nem no menu Iniciar.
 
-A bandeja na ponta direita da barra de tarefas mostra quanta memória os programas guardam. Deixe o cursor sobre a bandeja, e a dica dela diz se a rede está conectada e quanta memória está em uso do total, como RAM, em megabytes.
-
-## Sua aparência em cada edição
+## Como ele é em cada edição
 
 Table: O Gerenciador de Tarefas em cada edição
 
-| Edição | Aparência | Páginas |
+| Edição | Como é | Páginas |
 | --- | --- | --- |
-| Frames 95 | Uma caixa Fechar Programa, com dois avisos | Nenhuma: a caixa não tem páginas |
+| Frames 95 | Uma caixa chamada Fechar Programa, com dois avisos | Nenhuma: a caixa não tem páginas |
 | Frames XP e Frames 7 | Uma janela com barra de menus e barra de status | Aplicativos, Processos, Desempenho, Rede e Energia |
-| Frames 10 e Frames 11 | Uma janela com gráficos | Processos, Desempenho, Memória, Serviços, Armazenamento, Rede, o processador gráfico (GPU) e Energia |
+| Frames 10, Frames 11 e Frames 12 | Uma janela com as páginas do lado e gráficos | Processos, Desempenho, Detalhes, Inicializar, Usuários, Memória, Serviços, Armazenamento, Rede, o processador gráfico (GPU) e Energia |
 
-## Finalizando um programa ou um processo
+## Encerrando um programa ou um processo
 
-1. Clique em uma linha que seja uma janela ou um processo.
-2. Pressione Finalizar Tarefa. Na lista de processos, o botão diz Finalizar Processo.
+1. Clicar na linha do programa ou do processo.
+2. Apertar Finalizar Tarefa. Na lista de processos do Frames XP e do 7, o botão se chama Finalizar Processo.
+3. Olhar a lista: a linha sumiu.
 
-Finalizar Tarefa fica indisponível quando a linha selecionada não é uma janela nem um processo. Finalizar uma janela fecha esse programa. Finalizar um processo interrompe o script ou o serviço que ele indica.
+Encerrar uma janela fecha o programa, e o que não foi salvo nele se perde. Encerrar um processo para o script ou o serviço daquele nome. Enquanto nenhuma linha dessas está escolhida, Finalizar Tarefa fica cinza.
+
+Os processos do próprio sistema também estão na lista, e sem alguns deles o sistema não funciona. Por isso o Frames pergunta antes: "Deseja encerrar o processo do sistema", e o nome dele. Aperte Cancelar. Se você marcar "Abandonar os dados não salvos e desligar." e apertar Desligar, o computador desliga na hora.
+
+No Frames XP e no 7, o botão Alternar Para, na página Aplicativos, traz para a frente a janela escolhida, e o Nova Tarefa abre um programa.
 
 ## A lista de processos
 
-Table: Colunas da lista de processos
+A {{table}} mostra o que cada edição conta de um processo.
 
-| Coluna | O que mostra |
+Table: As colunas da lista de processos
+
+| Página | Colunas |
 | --- | --- |
-| Nome da Imagem ou Nome do Processo | O nome do programa ou do processo. |
-| Uso de Memória ou Memória | Quanta memória a linha usa. |
-| CPU | Quanto do processador a linha usou mais ou menos no último segundo. Um programa conta as instruções que executou. A linha do sistema conta o trabalho que a própria máquina faz: crafts, Operations e mover itens para dentro e para fora da rede. |
-| Tipo | Que tipo de linha ela é: sistema, área de trabalho, serviço, programa, script ou gráficos. |
+| Processos, no Frames XP e no 7 | Nome da Imagem, Nome de usuário, CPU e Uso de Mem. Marque "Mostrar processos de todos os usuários" para ver também os do sistema. |
+| Processos, do Frames 10 em diante | Nome, Status, CPU, Memória, Disco, Rede, GPU e Uso de energia. As linhas vêm em três grupos: Aplicativos, Processos em segundo plano e Processos do Frames. |
+| Detalhes, do Frames 10 em diante | Nome, PID, Status, Nome de usuário, CPU, Memória e Descrição. |
 
-O número de Uso da CPU é o quanto a máquina inteira trabalhou mais ou menos no último segundo, então um craft ou uma transferência que trabalha em rajadas curtas aparece mesmo assim.
+O PID é o número do processo, que alguns comandos pedem. Se um processo deixa uma dessas colunas sempre alta, é ele que está atrasando os outros ([](jsc:process_lists)).
 
-## Desempenho e rede
+O botão direito num processo abre um menu. Finalizar árvore de processos encerra ele e tudo o que ele abriu. Definir prioridade dá a ele uma parte maior ou menor do processador, de Tempo real até Baixa.
 
-A página Desempenho mostra Uso da CPU e Uso de Memória em números e em históricos. A parte de gráficos mostra a memória de vídeo, com suas partes dedicada e compartilhada. Um computador sem gráficos diz "Este computador não tem gráficos."
+## Desempenho
 
-A parte da memória se lê de um jeito em cada aparência. No Frames XP e no Frames 7 a página Desempenho mostra o gráfico Uso do AP, que é a memória e o arquivo de paginação juntos, com Em uso, Arquivo de paginação e Limite embaixo, e a barra de status mostra a Carga de confirmação como o que foi prometido do limite. No Frames 10 e no Frames 11 a página Desempenho mostra o Uso de Memória, com Em uso, MB Livres e o clock do processador embaixo.
+A página Desempenho mostra o Uso da CPU e o Uso de Memória, em números e em histórico. O Uso da CPU é quanto a máquina inteira trabalhou mais ou menos no último segundo, então até um craft ou uma transferência bem rápidos aparecem.
 
-A página Memória do Frames 10 e do Frames 11 vai além. Ela desenha a memória em uso e a memória confirmada, que é o que foi prometido aos programas, memória e arquivo de paginação juntos. Sob os gráficos ela lista Em uso, Disponível, Confirmada diante do seu limite, e o Arquivo de paginação com o tamanho e quanto dele está em uso, ou nenhum. Depois vem uma lista com o título No arquivo de paginação: cada programa que tem parte de si no arquivo de paginação.
+No Frames XP e no 7, a página traz também o gráfico Uso do Arq. Pag., que é a memória e o arquivo de paginação juntos ([](jsc:swap)), com Em uso, Arquivo de paginação e Limite embaixo. A barra de status mostra a Carga de confirmação, que é o que já foi prometido aos programas, e o limite.
 
-A página Rede diz se a máquina está Conectada ou Não conectada, e mostra a atividade do link no último minuto.
+Do Frames 10 em diante, a página Memória conta mais. Ela desenha a memória em uso e a confirmada, e lista Em uso, Disponível, Confirmada perto do limite dela, e o Arquivo de paginação, com o tamanho e quanto dele está em uso, ou nenhum. Embaixo vem a lista No arquivo de paginação: cada programa que tem uma parte ali, e a que velocidade essa parte roda.
+
+A página GPU, do Frames 10 em diante, mostra a carga da placa de vídeo, os quatro motores dela (3D, Cópia, Decodificação de Vídeo e Computação), a memória de vídeo e quem está usando. Num computador sem gráficos aparece "Este computador não tem gráficos."
+
+## Rede e energia
+
+A página Rede diz se a máquina está Conectada ou não, e mostra o movimento do cabo no último minuto.
+
+A página Energia mostra quanto as peças consomem perto do que a fonte aguenta, quanto vem da linha, em watts e em FE por tick, a temperatura do processador, e a energia que a máquina tirou da linha hoje. Cada um tem o histórico da última hora, do último dia ou dos últimos 7 dias do jogo. No Frames XP e no 7, clique na barra de status para trocar o período. Do Frames 10 em diante, os botões da página trocam.
 
 > [!DEFINE] Processo
-> Um script ou serviço em execução na máquina.
+> Uma coisa que a máquina está rodando: um programa, um script, um serviço ou uma parte do sistema.
 
-O Gerenciador de Tarefas não mostra as Operações de uma rede. Você as acompanha no Gerenciador de Rede ([](jsc:network_manager)). Os oito estados em que uma Operação pode estar ficam em uma página própria ([](jsc:operation_states)).
-
-A página Energia mostra o que as peças da máquina consomem diante da potência nominal da sua fonte, o que ela tira da linha em watts e em FE por tick, e a temperatura do seu processador, cada um com o seu histórico na última hora, no último dia ou nos últimos 7 dias do jogo, e a energia que ela tirou da linha hoje. No Frames XP e no Frames 7, clique na barra de status para passar ao período seguinte; no Frames 10 e no Frames 11, escolha-o com os botões da página.
+As Operações da rede não aparecem aqui. Quem mostra elas é o Gerenciador de Rede ([](jsc:network_manager)), e os oito estados em que uma Operação pode estar têm uma página só deles ([](jsc:operation_states)).
 
 ## Se algo der errado
 
-> [!PROBLEM] Finalizar Tarefa está indisponível.
-> Clique em uma linha que seja uma janela ou um processo antes de pressioná-la.
+> [!PROBLEM] Finalizar Tarefa está cinza.
+> Antes de apertar, clique na linha de uma janela ou de um processo.
 
 > [!PROBLEM] A caixa Fechar Programa diz "Finalizar um programa pode causar a perda de trabalho não salvo."
-> Salve primeiro o seu trabalho nesse programa e depois finalize-o.
+> Salve primeiro o seu trabalho naquele programa, e só depois encerre ele.
 
 > [!PROBLEM] A caixa Fechar Programa diz "Finalizar o sistema reinicia a máquina."
-> Escolha Cancelar, a menos que você queira que a máquina reinicie.
+> Escolha Cancelar, a não ser que você queira mesmo reiniciar.
 
-> [!PROBLEM] Você procura aqui uma tarefa de rede e não a encontra.
-> Abra o Gerenciador de Rede ([](jsc:network_manager)).
+> [!PROBLEM] Você encerrou um processo e o computador desligou.
+> O sistema não funciona sem aquele processo. Ligue o computador de novo e não mexa nos Processos do Frames.
 
-> [!SEE] jsc:taskbar, jsc:network_manager
+> [!PROBLEM] Você procurou aqui uma tarefa da rede e não achou.
+> Ela está no Gerenciador de Rede ([](jsc:network_manager)).
+
+> [!SEE] jsc:taskbar, jsc:network_manager, jsc:process_lists

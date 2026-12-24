@@ -5,4 +5,4 @@ tab: "#FFB8BCC2"
 ---
 # The Series
 
-What every mod of the series shares: the eras computers come in, the tiers machines come in, and the network that joins them all.
+Three ideas that run through every mod of the series: the eras computers come in, the tiers industry climbs, and the network that joins it all. Read them first, and the rest of this binder is easier to follow.

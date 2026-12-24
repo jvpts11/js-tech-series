@@ -3,58 +3,58 @@ section: storage
 order: 122
 icon: minecraft:water_bucket
 ---
-# Fluidos e substâncias químicas
+# Fluidos e produtos químicos
 
-A rede guarda fluidos da mesma forma que guarda itens: como dados, contados em milibaldes (mB). Um balde contém 1.000 milibaldes, então um balde cheio ocupa exatamente o mesmo espaço que um item ([](jsc:items_as_data)).
+A rede não guarda só itens, ela guarda fluidos também, e do mesmo jeito: como dados. A diferença é que eles são contados em milibaldes (mB). Um balde tem 1.000 milibaldes, então um balde cheio ocupa exatamente o mesmo espaço que um item ([](jsc:items_as_data)).
 
 > [!DEFINE] Milibalde (mB)
-> Um milésimo de balde. Fluidos e substâncias químicas são contados nessa unidade, e cada um ocupa um milésimo do espaço de um item.
+> A milésima parte de um balde. É nisso que fluidos e produtos químicos são contados, e cada um ocupa a milésima parte do espaço de um item.
 
-Um Barramento de Armazenamento Externo pode ficar voltado para um tanque de qualquer mod. A rede então usa o fluido do tanque como armazenamento, como faz com itens.
+Se você já tem um tanque, de qualquer mod, um Barramento de Armazenamento Externo encostado nele faz a rede usar o fluido de lá como armazenamento, igual a um baú de itens ([](jsc:external_storage_bus)). Um Barramento de Importação e um de Exportação levam fluido de um tanque para a rede e da rede para um tanque, sozinhos ([](jsc:buses)). Para o resto, a rede precisa de discos com espaço, que são os mesmos em que os itens ficam ([](jsc:storage_servers)).
 
-Fluido também entra e sai em recipientes. Você pode usar um balde ou um tanque para isso, e cada um se comporta de um jeito próprio.
+Também dá para colocar e tirar fluido na mão, com um balde ou com um tanque em forma de item, e cada um se comporta de um jeito.
 
-A {{table}} mostra os recipientes e a rede.
+A {{table}} mostra como a rede trata cada recipiente.
 
-Table: Recipientes e a rede
+Table: Os recipientes e a rede
 
 | Recipiente | O que acontece |
 | --- | --- |
-| Balde | Entrega seus 1.000 mB inteiros, ou nada. O balde vazio volta. |
-| Item de tanque | Entrega o máximo que couber, até o limite que o item permite de uma vez. O tanque esvaziado volta. |
+| Balde | Entrega os 1.000 mB de uma vez, ou nada. Você recebe o balde vazio de volta. |
+| Tanque em forma de item | Entrega o que couber, até o limite que o próprio item permite de cada vez. Você recebe o tanque de volta. |
 
-Tirar fluido funciona ao contrário. Um balde só é preenchido com o equivalente a um balde cheio. Qualquer fluido que a rede não conseguiu pegar volta para o recipiente.
+Para tirar é parecido: um balde só é enchido se a rede tiver um balde inteiro daquele fluido. E o fluido que não couber na rede continua no recipiente.
 
-Você faz as duas coisas à mão no programa Rede ([](jsc:network_interactor)):
+As duas coisas são feitas no programa Rede ([](jsc:network_interactor)):
 
-1. Para pôr fluido, pegue o balde ou o tanque cheio no seu cursor e clique com ele na grade de itens. O fluido entra, e o recipiente esvaziado volta para você.
-2. Para tirar fluido, pegue um balde ou um tanque vazio no seu cursor e clique com o botão direito na entrada do fluido na grade.
+1. Para guardar, pegue o balde ou o tanque cheio com o cursor e clique com ele na grade de itens. O fluido entra, e o recipiente vazio volta para você.
+2. Para tirar, pegue um balde ou um tanque vazio com o cursor e clique com o botão direito no fluido, na grade.
 
-Um shift-clique num balde do seu inventário guarda o próprio balde, como um item com o fluido dentro, e não o fluido.
+Só tome cuidado com o shift-clique: se você der um num balde do seu inventário, a rede guarda o balde inteiro, como um item com o fluido dentro, e não o fluido.
 
 ## Gases
 
-Os gases do J's Core, o cloro de uma Célula Eletrolítica ou o nitrogênio de uma Unidade de Separação de Ar, são guardados do mesmo jeito, em millibaldes. Um Cilindro de Gás leva um deles na mão ([](jscore:gas_cylinder)). Ponha um cheio na rede e o gás entra. Um cheio também nomeia o seu gás onde você escolhe uma coisa, no filtro de um barramento ou numa célula do Pattern Studio, como um balde nomeia o seu fluido.
+Os gases do J's Core, como o cloro de uma Célula Eletrolítica ou o nitrogênio de uma Unidade de Separação de Ar, são guardados do mesmo jeito, em milibaldes. Para carregar um deles na mão existe o Cilindro de Gás ([](jscore:gas_cylinder)): coloque um cheio na rede e o gás entra. O cilindro cheio também serve para dizer qual gás você quer, no filtro de um barramento ou numa célula do Estúdio de Patterns, assim como um balde serve para dizer qual fluido.
 
-## Substâncias químicas
+## Produtos químicos
 
-> [!DEFINE] Substância química
-> Uma substância que um mod como o Mekanism guarda em seus próprios tanques.
+> [!DEFINE] Produto químico
+> Uma substância que um mod como o Mekanism guarda em tanques próprios.
 
 > [!DEFINE] Ponte
-> A peça deste mod que ensina a rede a ler os tanques de um mod de química.
+> A parte deste mod que ensina a rede a ler os tanques de um mod de química.
 
-Substâncias químicas ocupam espaço em millibaldes, como um fluido. Elas precisam do Mekanism: instale-o, e uma ponte química permite que a rede leia os seus tanques de substâncias químicas ([](jsc:mekanism)).
+Os produtos químicos também ocupam espaço em milibaldes, como um fluido. Para isso você precisa do Mekanism instalado: com ele, a rede passa a ler os tanques químicos dele ([](jsc:mekanism)).
 
 ## Se algo der errado
 
 > [!PROBLEM] O fluido não entra.
-> O armazenamento da rede não tem mais espaço. Adicione discos ou servidores ([](jsc:storage_trouble)).
+> A rede está sem espaço, ou com menos espaço do que um balde inteiro. Coloque mais discos ou servidores ([](jsc:storage_trouble)).
 
-> [!PROBLEM] Nenhuma substância química aparece no armazenamento da rede.
-> Instale o Mekanism. A rede lê substâncias químicas apenas por meio dele.
+> [!PROBLEM] Nenhum produto químico aparece no armazenamento da rede.
+> Instale o Mekanism. É só por ele que a rede lê produtos químicos.
 
-> [!PROBLEM] Um balde de água entrou no armazenamento como balde, e não como água.
-> Você o mandou do inventário com shift-clique, que guarda pilhas inteiras como itens. Tire-o de volta, segure-o no cursor e clique com ele na grade.
+> [!PROBLEM] Um balde de água foi guardado como balde, e não como água.
+> Foi por causa do shift-clique, que guarda a pilha inteira como item. Tire o balde de volta, pegue ele com o cursor e clique na grade.
 
 > [!SEE] jsc:items_as_data, jsc:external_storage_bus, jsc:mekanism

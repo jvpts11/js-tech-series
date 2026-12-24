@@ -2,35 +2,61 @@
 section: library_network
 order: 452
 ---
-# Supercomputers: a lista TOP500 e o tempo
+# Supercomputers: a lista TOP500 e o clima
 
-O seu programa lê a lista TOP500 do servidor, os supercomputadores que correram o LINPACK ordenados pela velocidade ([](jsc:top500)), e o tempo de hoje como a previsão da sua rede o vê ([](jsc:weather_forecasts)).
+O Supercomputers conta ao seu programa duas coisas que os supercomputadores do servidor calculam: a lista TOP500, que ordena pela velocidade os que rodaram o LINPACK ([](jsc:top500)), e o clima de hoje, segundo a previsão da sua rede ([](jsc:weather_forecasts)). Você não precisa ter um supercomputador para ler nenhuma das duas.
 
-Table: Membros de Supercomputers
+Ele fica em System.Network, e só existe no Sigma#.
+
+```sgs Morning.sgs
+using System.*;
+using System.IO.*;
+using System.Network.*;
+
+namespace Garage;
+
+class Morning
+{
+    static void Main()
+    {
+        Console.PrintLine("Today: " + Supercomputers.WeatherToday());
+        foreach (Top500Entry entry in Supercomputers.Top500())
+        {
+            Console.PrintLine(entry.Rank + ". " + entry.System + ", " + entry.Owner + ": " + entry.Rmax);
+        }
+    }
+}
+```
+
+Table: Os membros do Supercomputers
 
 | Membro | O que faz |
 | --- | --- |
-| `Supercomputers.Top500` | A lista, o primeiro lugar primeiro, como uma lista de Top500Entry. Lê-la custa por cada linha. |
-| `Supercomputers.WeatherToday` | O tempo de hoje em palavras, como a previsão mais recente da rede o diz; limpo quando não há nenhuma. |
+| `Supercomputers.Top500()` | A lista, do primeiro lugar em diante, em uma lista de Top500Entry. Custa 50 instruções, e mais uma por linha. |
+| `Supercomputers.WeatherToday()` | O clima de hoje em palavras, em inglês, segundo a última previsão da rede; céu limpo se não há nenhuma. Custa 10 instruções. |
 
-## O que um Top500Entry guarda
+Quanto melhor a previsão da sua rede, mais o WeatherToday sabe. Se ela não tiver uma previsão própria, ele diz só o que este computador consegue prever sozinho.
 
-Table: Campos de Top500Entry
+## O que há em um Top500Entry
 
-| Campo | O que guarda |
+Table: Os campos de um Top500Entry
+
+| Campo | O que há nele |
 | --- | --- |
-| `Top500Entry.Rank` | O lugar na lista, a partir de 1. |
+| `Top500Entry.Rank` | O lugar dele na lista, a partir do 1. |
 | `Top500Entry.System` | O nome do supercomputador. |
-| `Top500Entry.Owner` | O jogador dono da máquina. |
-| `Top500Entry.Network` | A rede em que está. |
-| `Top500Entry.Nodes` | Quantos nós correram o LINPACK. |
-| `Top500Entry.Era` | A era dos seus nós. |
-| `Top500Entry.Rmax` | A velocidade que o LINPACK mediu, em petaflops, como 1.25 PF. |
-| `Top500Entry.Power` | O que consumiu enquanto corria, em quilowatts, como 48 kW. |
+| `Top500Entry.Owner` | O jogador que é dono da máquina. |
+| `Top500Entry.Network` | A rede em que ele está. |
+| `Top500Entry.Nodes` | Quantos nós rodaram o LINPACK. |
+| `Top500Entry.Era` | A era dos nós dele. |
+| `Top500Entry.Rmax` | A velocidade que o LINPACK mediu, em petaflops, no texto 1.25 PF. |
+| `Top500Entry.Power` | Quanto ele gastou enquanto rodava, em quilowatts, no texto 48 kW. |
+
+Rmax e Power são textos, feitos para mostrar na tela. Para ordenar uma lista sua, use o Rank.
 
 ## Se algo der errado
 
-> [!PROBLEM] Supercomputers.Top500 está vazia.
-> Nenhum supercomputador do servidor correu o LINPACK ainda. Envie um com sbatch hpl.
+> [!PROBLEM] O Supercomputers.Top500() devolve uma lista vazia.
+> Nenhum supercomputador do servidor rodou o LINPACK ainda. Mande um rodar com sbatch hpl ([](jsc:top500)).
 
 > [!SEE] jsc:top500, jsc:weather_forecasts

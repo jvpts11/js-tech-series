@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Gentoo
 
-De um disco montado a um Gentoo que inicializa: o stage, as configurações, o kernel e o gerenciador de inicialização, e depois compilar programas a partir do código deles.
+De um disco montado até um Gentoo que inicia sozinho: o stage 3, as configurações, o kernel e o bootloader, e depois como compilar programas do código-fonte.

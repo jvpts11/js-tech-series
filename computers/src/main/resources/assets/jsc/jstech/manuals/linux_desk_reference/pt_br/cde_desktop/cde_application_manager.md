@@ -5,29 +5,29 @@ icon: jsc:monitor
 ---
 # O Gerenciador de Aplicativos
 
-O Gerenciador de Aplicativos é a lista de programas da CDE. Ele agrupa os programas em pastas, para que você encontre um programa pelo seu grupo. Abra-o pelo controle Aplicativos no Front Panel, ou pela primeira linha do subpainel Aplicativos.
+O Gerenciador de Aplicativos é a lista de programas do CDE. Os programas ficam em pastas, os grupos, e é pelo grupo que você acha o que quer. Ele abre pelo controle Aplicativos do Front Panel, e é a primeira linha do subpainel.
 
 A {{table}} mostra os grupos.
 
 Table: Os grupos
 
-| Grupo | O que contém |
+| Grupo | O que tem nele |
 | --- | --- |
 | Desktop_Apps | Arquivos, Editor, Prompt de Comando, Calculadora e Configurações |
-| Desktop_Tools | Todo programa que não consta em nenhum outro grupo, como um escrito por outra pessoa. |
-| Rede | Rede, Gerenciador de Rede, ISMS, NextGre Studio, Prophet Console, Gerenciador de Gateway, Controle Remoto, Gerenciador de Cluster, Gerenciador de Fabricação, Análise de Armazenamento, Planejador de Fabricação, Gerenciador de Automação e Pattern Studio |
-| Jogos | Campo Minado |
+| Desktop_Tools | Todo programa que não está em outro grupo, como um que outra pessoa escreveu. |
+| Network | Rede, Gerenciador de Rede, IQL Server Management Studio, Nextgre Planner Studio, Prophet Reactive Console, Gerenciador de Gateway, Nouvell BorderLink, Controle Remoto, Gerenciador de Cluster, Gerenciador de Crafting, Análise de Armazenamento, Planejador de Crafting, Gerenciador de Automação e Estúdio de Patterns |
+| Games | Campo Minado |
 
-Um grupo só é desenhado quando tem um programa. A sua linha de status diz quantos programas ele tem, como "Jogos, 1 programa". Um duplo clique em um grupo o abre na sua própria janela, e um duplo clique em um programa o inicia.
+Os nomes dos grupos ficam em inglês em qualquer idioma, porque são nomes de pasta. Um grupo só aparece quando tem algum programa, e a linha dele diz quantos são, como "Games, 1 programa". Dê um duplo clique num grupo para abrir ele numa janela, e num programa para rodar.
 
-A janela lê a área de trabalho cada vez que se desenha, então um programa que você instala enquanto a janela está aberta aparece na hora, sem atualizar.
+A janela se atualiza sozinha: se você instala um programa com ela aberta, ele aparece na hora.
 
 ## Se algo der errado
 
-> [!PROBLEM] Um grupo que você espera não é desenhado.
-> Um grupo sem nenhum programa não é desenhado. Instale um programa para ele.
+> [!PROBLEM] Um grupo que você esperava não aparece.
+> Grupo sem programa não é mostrado. Instale um programa dele.
 
-> [!PROBLEM] Um programa não está no grupo que você espera.
-> Um programa que não está em nenhum outro grupo vai para o Desktop_Tools. Procure lá.
+> [!PROBLEM] Um programa não está no grupo que você esperava.
+> Os que não têm grupo próprio ficam em Desktop_Tools. Procure lá.
 
 > [!SEE] jsc:cde, jsc:cde_front_panel

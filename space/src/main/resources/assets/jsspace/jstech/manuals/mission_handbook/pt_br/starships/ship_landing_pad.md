@@ -8,15 +8,17 @@ covers: [jsspace:ship_pad, jsspace:ship_pad_plate, jsspace:ship_pad_truss, jsspa
 
 ## O que é
 
-Uma plataforma redonda e elevada onde uma nave estelar pousa numa base. O piso de Placas de Plataforma de Naves tem vinte e um blocos de diâmetro, três blocos acima do chão sobre uma treliça de blocos de Treliça de Plataforma de Naves, com uma escada de Degraus de Plataforma de Naves descendo por um lado e um Mastro de Luz de Plataforma de Naves de seis blocos de altura em cada um dos quatro cantos. O terminal, a Plataforma de Pouso de Naves, é um pedestal no piso, junto ao topo da escada.
+É o heliponto da sua base, só que para naves: uma plataforma redonda e elevada, que o piloto automático encontra sozinho. O piso, de Placas de Plataforma de Naves, tem vinte e um blocos de diâmetro e fica três blocos acima do chão, em cima de uma armação de Treliça de Plataforma de Naves. De um lado desce uma escada de Degraus de Plataforma de Naves, e em quatro cantos fica um Mastro de Luz de Plataforma de Naves, com seis blocos de altura. O terminal, que é o bloco chamado Plataforma de Pouso de Naves, fica no piso, perto do topo da escada.
 
-Formada, os blocos dela se fundem na plataforma desenhada inteira: o anel de toque, a faixa de perigo e a cruz amarela no piso, luzes cianas embutidas na borda, holofotes e lâmpadas vermelhas nos mastros, acesos no escuro.
+Quando está completa, ela aparece inteira com a forma final: o anel de toque, a faixa de perigo e a cruz amarela no piso, luzes ciano em volta da borda e, nos mastros, holofotes e lâmpadas vermelhas que acendem no escuro.
 
-Ela tem uma segunda construção, plana no chão: um octógono de Placas de Plataforma de Naves da mesma largura, dez blocos a partir do meio em cada lado e catorze na diagonal, com o terminal sobre as placas no mesmo lugar em que fica no piso elevado. Formada, é pintada e iluminada na borda do mesmo jeito.
+Também existe uma versão rente ao chão: um octógono das mesmas placas, com a mesma largura, dez blocos do meio até cada lado e catorze na diagonal. O terminal vai em cima das placas, no mesmo lugar em que ficaria na versão alta. A pintura e as luzes da borda são iguais.
 
 ## Para que serve
 
-Trazer uma nave para o chão numa base com o piloto automático POUSO. Uma plataforma que o piloto pode usar é encontrada a até 512 blocos, e a nave pousa no meio do piso, seja qual for a direção em que a plataforma foi construída.
+Para a nave voltar para casa sozinha, com o piloto automático em POUSO. Ele acha qualquer plataforma que você pode usar a até 512 blocos e pousa bem no meio, não importa para que lado ela foi construída. E lá da órbita ela também aparece na página DEST da nave, na lista de lugares onde descer.
+
+Não confunda com a [plataforma dos foguetes](jsspace:landing_platform): os estágios pousam naquela, não nesta.
 
 ## Como conseguir
 
@@ -26,23 +28,23 @@ No menu criativo, aba J's Space.
 
 ```multiblock
 id: jsspace:ship_pad
-caption: A Plataforma de Pouso de Naves, construída
+caption: A Plataforma de Pouso de Naves, pronta
 height: 120
 ```
 
-1. Construa a treliça com dois blocos de altura: uma coluna sob o meio e um anel de postes contraventados em volta. Para a construção plana, assente o octógono de placas no chão e siga do passo 3.
-2. Assente o piso sobre ela, a escada descendo da borda e os mastros na beirada. O Projetor de Estruturas do J's Core mostra cada bloco, e um Construtor de Multiblocos usado no projetor constrói a plataforma, com o terminal por último.
-3. Coloque o terminal no piso, junto ao topo da escada. Quem o coloca é o dono da plataforma.
-4. Para compartilhar a plataforma, o dono gira a chave na aba Proteção da tela do terminal: para a sua equipe ou para todos.
-5. A até 512 blocos, aperte [[J]] no comando de uma nave para POUSO ([pilotar uma nave](jsspace:flying_a_ship)). A nave voa alto, desacelera ao se aproximar e desce pairando sobre o meio.
+1. Monte a armação com dois blocos de altura: uma coluna no meio e um anel de postes reforçados em volta. Se for a versão rente ao chão, coloque o octógono de placas direto no terreno e pule para o passo 3.
+2. Coloque o piso em cima, a escada descendo da borda e os mastros nos cantos. O [Projetor de Estruturas](jscore:structure_projector) do J's Core mostra cada bloco, e um [Construtor de Multiblocos](jscore:multiblock_builder) usado nele monta tudo, com o terminal por último.
+3. Coloque o terminal no piso, perto do topo da escada. Quem coloca vira o dono da plataforma.
+4. Para dividir ela com os outros, o dono gira a chave na aba Proteção do terminal, e libera para a equipe ou para todo mundo.
+5. A até 512 blocos dali, aperte [[J]] no comando da nave até chegar em POUSO ([pilotar uma nave](jsspace:flying_a_ship)). Ela vem voando alto, freia quando chega perto e desce pairando em cima do meio.
 
 ## O que pode dar errado
 
 > [!PROBLEM] O POUSO não escolhe a plataforma.
-> Ela não está formada, está em outro mundo ou a mais de 512 blocos, você não pode usá-la, ou outra nave está em cima dela.
+> Ou ela não está formada, ou fica em outro mundo ou a mais de 512 blocos, ou você não tem permissão para usar, ou já tem uma nave em cima dela.
 
 > [!PROBLEM] A plataforma não se forma.
-> Falta um bloco ou há um bloco errado. O Projetor de Estruturas mostra qual.
+> Falta um bloco, ou tem um bloco errado. O Projetor de Estruturas mostra qual.
 
 > [!CAUTION]
-> Uma plataforma desmontada, ou com o terminal quebrado, não é mais encontrada pelo POUSO.
+> Se você desmontar a plataforma, ou quebrar o terminal, o POUSO não acha mais ela.

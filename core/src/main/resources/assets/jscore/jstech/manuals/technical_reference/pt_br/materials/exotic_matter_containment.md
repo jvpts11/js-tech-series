@@ -8,33 +8,38 @@ covers: [jscore:exotic_matter_containment]
 
 ## O que é
 
-Um recipiente pesado cujo campo guarda uma forma exótica de matéria: neutrônio, matéria estranha, matéria escura e as demais, todas menos a antimatéria.
+É um recipiente pesado que usa um campo para segurar uma forma exótica de matéria: neutrônio, matéria estranha, matéria escura e as outras. Só não serve para antimatéria.
 
 ![Contenção de Matéria Exótica](item:jscore:exotic_matter_containment)
 
 ## Para que serve
 
-Guardar a matéria exótica que os mods da série fazem ou coletam, que nada mais consegue guardar.
+Para guardar matéria exótica, que não cabe em tanque nem em cano de líquido ou de gás. O J's Core só guarda: a matéria, e a linha que leva ela, vêm de um mod que a produza ou colete.
 
-Table: O que guarda e gasta
+Table: O que ela guarda e gasta
 
 | Propriedade | Valor |
 | --- | --- |
 | Guarda | 1.000 mB de um material |
-| Gasta | 1 kW enquanto guarda algo |
-| Energia | J's Energy em baixa tensão, ou FE enquanto a J's Energy está desligada |
+| Gasta | 1 kW enquanto tem algo dentro |
+| Energia | J's Energy em baixa tensão, ou FE com a J's Energy desligada |
+
+1 kW são 50 FE por tick. Vazia, ela não gasta nada.
 
 ## Como conseguir
 
-Os mods que guardam matéria exótica nela, o J's Industrial e o J's Space, dão as receitas dela; no criativo, pegue-a na aba J's Tech.
+Ela não tem receita. Pegue na aba criativa J's Tech.
 
 ## Como usar
 
-1. Lance uma linha até ela e mantenha a energia chegando: ela a gasta enquanto guarda algo.
-2. Encha e esvazie por uma linha de matéria exótica, de qualquer lado.
-3. Quebrada, guarda o que tinha no item que solta; colocada de novo, volta a guardar.
+1. Leve um Cabo de Cobre Isolado até ela e não deixe faltar energia ([](jscore:insulated_copper_cable)). Ela gasta enquanto tem algo dentro, e sem a linha a reserva dela dura 100 segundos.
+2. Encha e esvazie por uma linha de matéria exótica, por qualquer lado. Antimatéria vai na Armadilha de Antimatéria ([](jscore:antimatter_trap)).
+3. Para mudar ela de lugar, quebre com uma picareta. O que estava dentro vai junto no item, e continua lá quando você coloca de novo.
 
 ## O que pode dar errado
 
-> [!PROBLEM] Não recebe nem entrega nada.
-> Está sem energia: lacrada, não deixa nada sair, e nada se perde. Traga a energia de volta.
+> [!PROBLEM] Ela não recebe nem entrega nada.
+> Está sem energia. Ela se lacra, então nada sai e nada se perde. É só a energia voltar.
+
+> [!PROBLEM] Ela não aceita um segundo material.
+> Só cabe um de cada vez. Esvazie ela antes, ou coloque outra contenção.

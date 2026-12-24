@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Os sistemas
 
-Seis sistemas, uma barra de menu.
+Seis sistemas, uma barra de menus.

@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # pf e doas
 
-O firewall que roda sempre, e como um comando roda como outro usuário.
+O firewall, que está sempre rodando, e como rodar um comando como outro usuário.

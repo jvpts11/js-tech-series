@@ -2,49 +2,67 @@
 section: library_systems
 order: 479
 ---
-# Um sistema feito de partes, em Sigma
+# Um sistema feito em partes, em Sigma
 
-Você também pode escrever um sistema como os primeiros sistemas eram escritos: em Sigma, parte por parte, cada parte com trabalho de verdade. A sua pasta guarda um .osproj que diz o que o sistema é, e uma pasta para cada parte. O projeto Sistema Operacional em Sigma do Virtual Studio começa com todas elas já fazendo o seu trabalho, então a sua primeira compilação já inicializa.
+Dá para escrever um sistema operacional como os primeiros foram escritos: em Sigma, parte por parte, com cada uma fazendo um trabalho de verdade. É o caminho comprido, porque um sistema escrito como uma classe só, em Sigma#, dá bem menos trabalho ([](jsc:system_os_library)). Escolha este se você quer ver por dentro como funcionam um kernel, um escalonador e um driver de teclado, em uma máquina que roda o que você escreveu.
+
+A pasta do sistema tem um arquivo .osproj, que diz o que ele é, e uma pasta para cada parte. Você não começa do zero: no Novo Projeto do Virtual Studio, escolha Sistema operacional em Sigma ([](jsc:virtual_studio)). Todas as partes já vêm prontas e funcionando, então a primeira compilação já dá boot.
 
 A {{table}} mostra as partes de um sistema.
 
 Table: As partes de um sistema
 
-| Parte | O que ela faz | Escrita em |
+| Parte | O que faz | Escrita em |
 | --- | --- | --- |
-| `boot` | O setor de boot: o primeiro código que a máquina roda, no máximo 512 bytes dele. Diz o que carrega. | Sigma |
-| `kernel` | Começa em kmain. Distribui a memória em páginas, escolhe uma tarefa no fim de cada fatia e responde às chamadas de sistema. | Sigma |
-| `drivers` | Controlam a tela, o teclado, o disco e a rede pelas portas da máquina. Um dispositivo sem driver não existe para o sistema. | Sigma |
-| `fs` | O sistema de arquivos próprio, ou nada, quando o .osproj fica com o fs_fat do mod. | Sigma |
-| `init` | A primeira tarefa: inicia o shell e entrega o teclado a ele. | Sigma |
-| `shell` | Lê uma linha e a responde. | Sigma ou Sigma# |
-| `libstd` | Aquilo com que os programas do sistema são compilados, para chamar o seu kernel. | Sigma |
+| `boot` | O setor de boot: o primeiro código que a máquina roda, com no máximo 512 bytes. Ele diz o que está carregando. | Sigma |
+| `kernel` | Começa no kmain. Distribui a memória em páginas, escolhe uma tarefa no fim de cada fatia e responde às chamadas de sistema. | Sigma |
+| `drivers` | Comandam a tela, o teclado, o disco e a rede pelas portas da máquina. Para o sistema, um dispositivo sem driver não existe. | Sigma |
+| `fs` | Um sistema de arquivos só seu. Fica vazia quando o .osproj usa o fs_fat, que é o do mod. | Sigma |
+| `init` | A primeira tarefa: abre o shell e entrega o teclado para ele. | Sigma |
+| `shell` | Lê uma linha e responde. | Sigma ou Sigma# |
+| `libstd` | A biblioteca com que os programas do sistema são compilados, para chamar o kernel. | Sigma |
 | `setup` | Diz como o sistema é instalado. | Sigma ou Sigma# |
+
+Só boot e kernel são obrigatórias. Já os drivers são reconhecidos pelo nome do arquivo: screen, vga ou graphics, sound, net, disk, cd, usb e printer.
+
+O .osproj é um arquivo de texto com uma chave e um valor por linha ({{table}}). Uma linha que começa com \# é ignorada, e uma chave que você não escreve fica com o valor da última coluna.
+
+Table: O que o .osproj diz
+
+| Chave | O que diz | Se você não escrever |
+| --- | --- | --- |
+| `name` | O nome do sistema. | A compilação para: todo sistema precisa de um nome. |
+| `version` | A versão dele. | `1.0` |
+| `author` | Quem escreveu. | O nome do computador em que ele é compilado |
+| `era` | A era de hardware mais antiga em que ele instala: Vintage, Legacy, Transition, Standard ou Advanced. | `Standard` |
+| `isa` | O conjunto de instruções para o qual ele é compilado: IA16, IA32, X86_64, M68K, PowerPC ou ARM64. | `X86_64` |
+| `memory` | A memória que ele reserva para si, em megabytes (MB). | `64` |
+| `fs` | fs_fat para usar o sistema de arquivos do mod, ou own para usar o da parte fs. | `fs_fat` |
 
 ## A biblioteca do kernel
 
-Uma parte traz a biblioteca do kernel com use kernel;. Ela dá os números em que um kernel fala: as interrupções IRQ_TIMER e IRQ_KEYBOARD, as portas PORT_KBD_DATA, PORT_SCREEN e PORT_TIMER, as chamadas de sistema de SYS_EXIT a SYS_YIELD, e os erros como ENOSYS. Ela dá a struct context, aquilo com que uma tarefa é trocada, e estas chamadas.
+Para trazer a biblioteca do kernel, uma parte escreve use kernel; no topo do arquivo. Nela estão os números que um kernel usa: as interrupções IRQ_TIMER e IRQ_KEYBOARD, as portas PORT_KBD_DATA, PORT_KBD_STATUS, PORT_SCREEN e PORT_TIMER, as chamadas de sistema, de SYS_EXIT a SYS_YIELD, e os erros, como ENOSYS. Tem também a struct context, que guarda o que é preciso para trocar de tarefa, e as chamadas abaixo.
 
 A {{table}} mostra as chamadas da biblioteca do kernel.
 
 Table: As chamadas da biblioteca do kernel
 
-| Chamada | O que ela faz |
+| Chamada | O que faz |
 | --- | --- |
-| `inb(port)`, `outb(port, value)` | Leem e escrevem as portas da máquina: 0x60 o próximo código do teclado, 0x64 se há um esperando, 0x40 os ticks do timer, e 0xE9 a tela, um caractere de cada vez. |
-| `irq_install(n, handler)` | Faz de handler a função que a interrupção n chama. |
-| `save_context(c)`, `load_context(c)` | Guardam em c a tarefa que rodou a fatia que acabou, e escolhem a tarefa em c para rodar a próxima. |
-| `tty_push(c)` | Digita um caractere no tty: mostrado na tela, e a linha entregue ao programa em primeiro plano quando ela termina. |
-| `task_count()`, `task_pid(i)` | Os programas que a máquina roda, que o escalonador recebe como tarefas. |
-| `spawn(path)`, `focus(pid)` | Iniciam um programa do sistema, e entregam o teclado a ele. |
-| `mem_kb()`, `disk_mb()`, `disk_label()`, `net_name()` | O que a máquina tem de memória, disco e rede. |
-| `sys(n, a, b, c)` | A chamada de sistema de um programa ao kernel, que o seu syscall responde. |
+| `inb(port)`, `outb(port, value)` | Leem e escrevem nas portas da máquina: em 0x60 está o próximo código do teclado, em 0x64 se tem algum esperando, em 0x40 os ticks do timer, e em 0xE9 a tela, um caractere por vez. |
+| `irq_install(n, handler)` | Faz a interrupção n chamar a função handler. |
+| `save_context(c)`, `load_context(c)` | A primeira guarda em c a tarefa que rodou na fatia que acabou. A segunda escolhe a tarefa em c para rodar na próxima. |
+| `tty_push(c)` | Digita um caractere no tty: ele aparece na tela e, no fim da linha, ela vai inteira para o programa que está na frente. |
+| `task_count()`, `task_pid(i)` | Os programas que a máquina está rodando, que o escalonador trata como tarefas. |
+| `spawn(path)`, `focus(pid)` | Abrem um programa do sistema e entregam o teclado para ele. |
+| `mem_kb()`, `disk_mb()`, `disk_label()`, `net_name()` | O que a máquina tem de memória, de disco e de rede. |
+| `sys(n, a, b, c)` | A chamada de sistema que um programa faz ao kernel, e que o syscall dele responde. |
 
-Estas chamadas são o hardware da máquina, a que uma parte escrita em Sigma# chega com `using Kernel.*;` ({{table}}).
+Estas chamadas são o hardware da máquina. Uma parte escrita em Sigma# chega nele com `using Kernel.*;` ({{table}}).
 
-Table: As chamadas da biblioteca do kernel no Sigma#
+Table: As chamadas da biblioteca do kernel em Sigma#
 
-| No Sigma | No Sigma# |
+| Em Sigma | Em Sigma# |
 | --- | --- |
 | `inb`, `outb` | `Hardware.In`, `Hardware.Out` |
 | `tty_push` | `Hardware.TtyPush` |
@@ -52,12 +70,14 @@ Table: As chamadas da biblioteca do kernel no Sigma#
 | `task_count`, `task_pid` | `Hardware.TaskCount`, `Hardware.TaskPid` |
 | `spawn`, `focus` | `Hardware.Spawn`, `Hardware.Focus` |
 | `sys` | `Hardware.Syscall` |
-| `boot_progress`, quanto o kernel já subiu, que a barra da página de inicialização mostra | `Hardware.BootProgress` |
-| `boot_done`, chamado sozinho assim que kmain retorna | `Hardware.BootDone` |
+| `boot_progress`, quanto falta para o kernel subir, que aparece na barra da tela de inicialização | `Hardware.BootProgress` |
+| `boot_done`, chamada sozinha quando o kmain retorna | `Hardware.BootDone` |
 
-## Como a máquina o roda
+## Como a máquina roda o sistema
 
-A máquina roda primeiro o setor de boot, e mostra o que ele imprime. Depois inicia o kernel como o seu processo 1, em kmain, e o sistema está no ar quando kmain retorna. No fim de cada fatia a máquina gera a interrupção do timer: o escalonador do kernel roda, e a tarefa que ele carrega com load_context roda em seguida. Cada tecla no monitor põe os seus códigos na porta 0x60, como o teclado de um PC os envia, e gera a interrupção do teclado. Cada sys que um programa chama é respondido pelo syscall do kernel, com os créditos do próprio kernel.
+Primeiro a máquina roda o setor de boot e mostra o que ele escreve. Depois ela começa o kernel, no kmain, como o processo 1, e o sistema está no ar quando o kmain retorna. No fim de cada fatia, a máquina dispara a interrupção do timer: o escalonador do kernel roda, e a tarefa que ele carregar com load_context é a próxima. Cada tecla apertada no monitor põe os códigos dela na porta 0x60, como o teclado de um PC faz, e dispara a interrupção do teclado. E cada sys que um programa chama é respondido pelo syscall do kernel, com os créditos do próprio kernel.
+
+Este é o miolo de um driver de teclado: ele lê o código, transforma em um caractere pelo mapa dele, e digita.
 
 ```sg kbd.sg
 use kernel;
@@ -79,26 +99,31 @@ void kbd_init(void) {
 
 ## Compilando
 
-O sigma build --os com a pasta do sistema o compila parte por parte, e diz cada parte em uma linha. Ele cobra do kernel o que uma máquina precisa antes de inicializar um: kmain, um gerenciador de memória chamado mm_init, um escalonador chamado schedule, handlers para as interrupções do timer e do teclado, e syscall. Uma chamada de sistema que a sua tabela deixa de fora é um aviso, já que um programa que a faz recebe ENOSYS. Depois a compilação grava boot.bin, kernel.img e as listagens do shell e do setup no obj da pasta, à parte dos códigos-fonte, e a imagem e os arquivos de instalação do sistema no out, como a compilação de qualquer sistema faz ([](jsc:system_os_library)). Instalado, o sistema tem o setor de boot e o kernel na própria raiz.
+Digite sigma build --os e a pasta do sistema, como em sigma build --os Lantern. O sistema é compilado parte por parte, com uma linha para cada uma. O kernel só passa se tiver o que a máquina precisa para dar boot nele: kmain, um gerenciador de memória chamado mm_init, um escalonador chamado schedule, funções para as interrupções do timer e do teclado, e syscall. Uma chamada de sistema que ficou fora da tabela dele é só um aviso, mas o programa que usar ela vai receber ENOSYS.
+
+No fim, boot.bin, kernel.img e as listagens do shell e do setup vão para a pasta obj, separadas do código-fonte, e a imagem do sistema e os arquivos de instalação vão para a pasta out, como em qualquer sistema. Se tiver uma mídia virgem em alguma unidade da máquina, o instalador também é gravado nela. Como instalar a partir daí está em [](jsc:system_os_library). Depois de instalado, o sistema tem o setor de boot e o kernel na raiz dele.
 
 > [!DEFINE] Interrupção
-> Uma chamada que a máquina faz ao kernel quando algo acontece, como uma fatia terminando ou uma tecla sendo pressionada.
+> Uma chamada que a máquina faz ao kernel quando alguma coisa acontece, como o fim de uma fatia ou uma tecla apertada.
 
 > [!DEFINE] Porta
-> Um número que o kernel lê ou escreve para alcançar um dispositivo da máquina.
+> Um número que o kernel lê ou escreve para falar com um dispositivo da máquina.
 
 ## Se algo der errado
 
-> [!PROBLEM] A compilação diz que o boot.bin ocupa mais bytes do que um setor de boot guarda.
-> Um setor de boot guarda 512 bytes de código. Mantenha a parte boot no que ela diz e no que ela carrega.
+> [!PROBLEM] A compilação diz que o boot.bin ocupa mais bytes do que cabem em um setor de boot.
+> Só cabem 512 bytes de código. Deixe na parte boot só o que ela mostra e o que ela carrega.
 
 > [!PROBLEM] A compilação diz que o kernel não tem kmain, mm_init, schedule ou syscall.
-> Escreva a função que ela indica: a máquina chama cada uma delas.
+> Escreva a função que ela pediu: a máquina chama todas elas.
+
+> [!PROBLEM] A compilação diz que um arquivo é Σ#, e que as partes do kernel são escritas em Σ.
+> Tem um arquivo .sgs em uma das partes que só aceitam Sigma. Só o shell e o setup podem ser em Sigma#.
 
 > [!PROBLEM] A compilação avisa que uma chamada de sistema não tem handler.
-> Acrescente a chamada à tabela em syscall.sg, como [SYS_RENAME] = sys_rename, e escreva o seu handler.
+> Acrescente a chamada na tabela do syscall.sg, como [SYS_RENAME] = sys_rename, e escreva a função que responde a ela.
 
-> [!PROBLEM] A tela não diz nada quando uma tecla é pressionada.
-> O driver do teclado não instala handler para IRQ_KEYBOARD, ou o seu mapa transforma o código em nada.
+> [!PROBLEM] Você aperta uma tecla e nada aparece na tela.
+> O driver do teclado não instalou uma função para IRQ_KEYBOARD, ou o mapa dele não tem um caractere para esse código.
 
 > [!SEE] jsc:system_os_library, jsc:sigma_c_programs

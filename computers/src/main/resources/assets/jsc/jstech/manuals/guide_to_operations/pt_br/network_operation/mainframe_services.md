@@ -5,48 +5,61 @@ icon: jsc:mainframe
 ---
 # Serviços no Mainframe
 
-O Mainframe carrega dois tipos de software para a rede dele: um motor que decide o trabalho da rede, e o Motor de Automação que executa os trabalhos salvos. Um Mainframe novo sai de fábrica com o Midsoft IQL Server instalado e em execução, na versão da sua era.
+O Mainframe roda dois tipos de software para a rede dele: o motor, que planeja o trabalho da rede, e o Motor de Automação, que roda as tarefas salvas. Todo Mainframe novo já vem com o Midsoft IQL Server instalado e funcionando, na versão da era dele, então para a primeira rede você não precisa instalar mais nada.
 
-Os serviços de um Mainframe estão ligados ou desligados. Eles só funcionam enquanto o Mainframe estiver energizado, e são removidos quando o seu disco é formatado.
+Um serviço está ligado ou desligado, e só funciona com o Mainframe ligado. Se você formatar o disco do Mainframe, todos os serviços vão embora junto.
 
-A {{table}} mostra os motores do Mainframe.
+## Os motores
+
+A {{table}} mostra os motores que existem.
 
 Table: Os motores do Mainframe
 
 | Motor | O que faz |
 | --- | --- |
-| Midsoft IQL Server | Planeja o trabalho da rede e responde em IQL. O ISMS é o seu estúdio. ([](jsc:engines)) |
-| NextgreIQL | Mostra como planeja o trabalho da rede, e deixa você participar do planejamento. |
-| Prophet YourIQL | O motor leve e popular: IQL simples, rápido e leve na memória. |
-| Prophet Database | Você diz a ele qual estado a rede deve manter, e ele descobre como chegar lá e continuar nele. |
+| Midsoft IQL Server | Planeja o trabalho da rede e responde em IQL. O estúdio dele é o ISMS. ([](jsc:engines)) |
+| NextgreIQL | Mostra como planejou o trabalho e deixa você dar palpite no planejamento. |
+| Prophet YourIQL | O motor popular e leve: IQL simples, rápido e com pouco uso de memória. |
+| Prophet Database | Você diz em que estado a rede deve ficar, e ele descobre como chegar lá e manter assim. |
 
-Apenas um motor planeja o trabalho da rede por vez. Um motor que você instala torna-se o ativo quando a rede não tem nenhum. Ativar um motor instalado faz dele o que planeja, e o trabalho que o motor anterior havia planejado continua, pois uma Operação pertence à rede assim que é criada.
+O NextgreIQL e o Prophet YourIQL precisam de um Mainframe da Legacy em diante. Se quiser saber quando vale a pena usar cada um, veja o livro Aprendendo IQL ([](jsc:iql_engines_overview)).
 
-Substituir um motor leva algum tempo, e a rede fica sem motor até a substituição terminar. A substituição passa por estes passos, em ordem:
+Só um motor planeja por vez. O primeiro que você instala em uma rede sem motor já fica ativo. Se houver mais de um, é o que você ativar que passa a planejar. O trabalho que o anterior já tinha planejado continua normalmente, porque uma Operação é da rede desde o momento em que é criada.
 
-1. Pare de aceitar novos planos.
-2. Pare o motor antigo.
-3. Inicie o novo motor.
-4. Descubra o armazenamento e as máquinas.
-5. Construa os índices.
-6. Publique as capacidades.
-7. Espere até a tela dizer Ready.
+Trocar de motor leva de 2 segundos a 2 minutos, e demora mais quanto mais tipos de item a rede guarda. Durante a troca, a rede fica sem motor. A janela da troca mostra o que a rede está fazendo, nesta ordem:
 
-O Motor de Automação guarda os trabalhos da rede e os dispara na hora certa. Você escreve e supervisiona esses trabalhos no Gerenciador de Automação ([](jsc:automation_engine)).
+1. Para de aceitar planos novos.
+2. Mantém as Operações em andamento nos planos delas.
+3. Para o motor antigo.
+4. Inicia o motor novo.
+5. Descobre o armazenamento e as máquinas.
+6. Constrói os índices.
+7. Publica as capacidades.
+8. Pronto: daqui em diante, quem planeja é o motor novo.
 
-## Instalando e operando os serviços
+## O Motor de Automação
 
-Todo serviço, menos o primeiro motor, é um que você mesmo instala no Mainframe. Instale um motor ou o Motor de Automação como você instala qualquer programa, a partir da mídia dele numa unidade ligada ao Mainframe ([](jsc:programs)).
+É ele que guarda as tarefas da rede e roda cada uma na hora certa. Quem escreve e acompanha essas tarefas é você, no Gerenciador de Automação ([](jsc:automation_engine)).
 
-Você opera os motores pela aba Serviços do Gerenciador de Rede ([](jsc:network_manager)). O cartão dela dá o nome do motor ativo e diz como ele está, Rodando, Parado ou Trocando, com os botões Configurar..., Parar, Iniciar... e Trocar... embaixo. Iniciar... e Trocar... abrem uma lista dos motores instalados no Mainframe: escolha um e confirme com Iniciar ou Trocar. Abaixo dos motores, OUTROS SERVIÇOS lista o Motor de Automação e o Mirror Server da rede, que pode estar em qualquer computador dela ([](jsc:mirror)), cada um rodando ou não instalado. Cada botão é explicado na sua própria página ([](jsc:engine_services)).
+## Instalando e usando
+
+Tirando o primeiro motor, você mesmo instala os serviços no Mainframe. Tanto um motor quanto o Motor de Automação se instalam como qualquer programa, pela mídia deles em uma unidade ligada ao Mainframe ([](jsc:programs)). Os discos aparecem em construções abandonadas, e o Programador também vende ([](jsc:computer_villagers)).
+
+Os motores você controla pela aba Serviços do Gerenciador de Rede ([](jsc:network_manager)). O cartão no alto diz qual motor está ativo e se ele está Rodando, Parado ou Trocando, com os botões Configurar..., Parar, Iniciar... e Trocar... embaixo. Iniciar... e Trocar... abrem a lista dos motores instalados: escolha um e confirme em Iniciar ou Trocar. Cada botão está explicado em detalhes na página dele ([](jsc:engine_services)).
+
+Mais embaixo, a aba lista os Subframes da rede e diz quem assume se este Mainframe cair ([](jsc:subframes)). Em OUTROS SERVIÇOS ficam o Motor de Automação e o Mirror Server da rede, que pode estar em qualquer computador dela ([](jsc:mirror)), cada um rodando ou não instalado.
+
+Um Mainframe sem área de trabalho, como um que roda o MC-NET, não tem o Gerenciador de Rede. Nele, você controla o Midsoft IQL Server no prompt, com o comando iqlengine: iqlengine status, iqlengine stop e iqlengine start.
 
 ## Se algo der errado
 
-> [!PROBLEM] A aba Serviços diz que nenhum Network Operations Engine está em execução.
-> Instale um motor, ou inicie o que já está instalado.
+> [!PROBLEM] A aba Serviços diz Nenhum motor da rede rodando.
+> Instale um motor, ou inicie o que já está instalado. Até lá, o armazenamento funciona, mas crafts e consultas são recusados.
 
-> [!PROBLEM] Uma substituição não inicia.
-> Outra substituição está em andamento, o motor não está instalado, o Mainframe está desligado, ou o motor já é o que está em execução.
+> [!PROBLEM] A troca de motor não começa.
+> Já existe outra troca em andamento, o motor não está instalado, o Mainframe está desligado, ou esse motor já é o ativo.
 
-> [!PROBLEM] A aba Serviços diz que nenhum motor está instalado neste Mainframe.
-> Coloque a mídia de instalação do motor numa unidade ligada ao Mainframe, e instale-o ali ([](jsc:engine_services)).
+> [!PROBLEM] A aba Serviços diz que não há nenhum motor instalado neste Mainframe.
+> Coloque a mídia de instalação do motor em uma unidade ligada ao Mainframe e instale ele ali ([](jsc:engine_services)). Isso acontece depois de formatar o disco, que leva todos os serviços embora.
+
+> [!SEE] jsc:network_manager, jsc:engines, jsc:automation_engine

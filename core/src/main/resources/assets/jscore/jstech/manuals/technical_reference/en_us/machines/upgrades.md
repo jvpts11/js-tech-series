@@ -8,7 +8,7 @@ covers: [jscore:brushed_motor, jscore:induction_motor, jscore:brushless_motor, j
 
 ## What it is
 
-Real parts put into a machine's upgrade slots: motors, a drive, extra lanes, recovery units, tooling, a muffler, buffers and a separator. They are never used up. Any machine of the series with upgrade slots takes them.
+Real parts you put into a machine's upgrade slots to change how it works: motors, a drive, extra lanes, recovery units, tooling, a muffler, buffers and a separator. They are never used up, and you can take them out again. Any machine of the series with upgrade slots takes them.
 
 {{table}} shows what each upgrade does.
 
@@ -37,9 +37,22 @@ Gains add up and savings multiply: four motors make a machine three times as fas
 
 Making a machine faster, thriftier, quieter or more productive. Slots are few, so a machine is fast or thrifty, hardly both: whoever wants both builds more machines.
 
+How many slots you get depends on the machine. {{table}} says how many each has.
+
+Table: The upgrade slots of a machine
+
+| Machine | Slots |
+| --- | --- |
+| Macerator, Compressor and Electric Furnace of J's Industrial | 2 |
+| J's Computers' machines of the Vintage, and those that serve every era | 2 |
+| J's Computers' machines of the Legacy and the Transition | 3 |
+| J's Computers' machines from the Standard on | 4 |
+
+Not sure where to start? A machine that cannot keep up wants a motor. One whose line has no energy to spare wants a Variable Frequency Drive.
+
 ## How to get it
 
-Craft each at the Crafting Table from iron, copper, gold and bronze ingots and the game's redstone, quartz, glass panes and diamond; the Advanced Parallel Line from two Parallel Lines.
+Craft each at the Crafting Table from iron, copper, gold and bronze ingots and the game's redstone, quartz, glass panes and diamond; the Advanced Parallel Line from two Parallel Lines. You make the bronze there too ([](jscore:shared_materials)). They show in the creative tab J's Tech when a mod whose machines take them is installed.
 
 ```recipes
 type: minecraft:crafting
@@ -105,7 +118,8 @@ making: jscore:byproduct_separator
 
 1. Open the machine and its Upgrades tab.
 2. Put the upgrades into its upgrade slots: the tooltip of each says what it does and how many fit in one machine.
-3. The tab shows what the machine's upgrades do together.
+3. Read on the tab what the machine's upgrades do together, and see that its line carries the energy it now draws ([](jscore:insulated_copper_cable)).
+4. To set many machines alike, a Configuration Card copies the settings, but not the upgrades: put those in each machine by hand.
 
 ## What can go wrong
 

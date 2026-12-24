@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Quando a reinicialização é recusada
 
-Cada motivo pelo qual um sistema novo pode se recusar a iniciar, e como resolvê-lo.
+Todos os motivos para um sistema novo não iniciar, e como resolver cada um.

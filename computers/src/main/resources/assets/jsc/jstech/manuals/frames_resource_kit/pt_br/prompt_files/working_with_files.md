@@ -4,102 +4,122 @@ order: 236
 ---
 # Trabalhando com arquivos e pastas
 
-A maior parte do trabalho do prompt com arquivos é isto: você lista, muda entre pastas, copia, renomeia e apaga. Cada verbo recebe as suas palavras na ordem que a tabela mostra, e cada um tem uma página própria abaixo.
+Quase tudo que se faz com arquivos no prompt é isto: listar, passear pelas pastas, copiar, renomear e apagar. Cada comando recebe as palavras na ordem que a tabela mostra, e cada um tem a página dele mais abaixo. Para falar de um arquivo de outra pasta ou de outra unidade, veja como em [](jsc:paths_and_drives).
 
-Estes verbos precisam de uma máquina com sistema de arquivos. O MC-NET não tem nenhum, então eles não estão no seu prompt.
+Estes comandos precisam de uma máquina com sistema de arquivos, e funcionam no MC-DOS e em todo Frames. O MC-NET não tem pastas, e os comandos de arquivo dele são outros.
 
 > [!DEFINE] Extensão
-> As letras depois do último ponto em um nome de arquivo. Elas dizem ao sistema que tipo de arquivo ele é.
+> As letras depois do último ponto do nome de um arquivo. É por elas que o sistema sabe de que tipo ele é.
 
 > [!DEFINE] Somente leitura
-> Um arquivo que você pode ler, mas não pode alterar nem apagar.
+> Um arquivo que você pode ler, mas não pode mudar nem apagar.
 
-A {{table}} mostra os verbos de arquivo.
+A {{table}} mostra os comandos de arquivo.
 
-Table: Os verbos de arquivo
+Table: Os comandos de arquivo
 
-| Verbo | Palavras depois dele, e o que faz |
+| Comando | As palavras depois dele, e o que ele faz |
 | --- | --- |
-| `dir` | Aceita uma pasta opcional. Lista os arquivos e pastas nela. |
-| `cd (chdir)` | Aceita uma pasta opcional. Mostra a pasta em que você está, ou muda para a pasta que você indicar. |
-| `type` | Um nome de arquivo. Imprime as linhas do arquivo. |
-| `write (save)` | Um nome de arquivo, depois o texto. Cria o arquivo, ou o sobrescreve, com o texto. |
-| `del (erase)` | Um nome de arquivo. Apaga um arquivo do disco do sistema. |
-| `copy` | Uma origem, depois um destino. Copia um arquivo, ou uma árvore de pastas dentro de uma unidade. |
-| `move` | Uma origem, depois uma pasta. Move um arquivo ou uma árvore de pastas para dentro dessa pasta. |
-| `ren (rename)` | Um nome de arquivo, depois o novo nome. Renomeia o arquivo no lugar; não o move. |
-| `mkdir (md)` | Um nome de pasta. Cria a pasta. |
-| `rmdir (rd)` | Um nome de pasta. Remove a pasta, se ela estiver vazia. |
-| `tree` | Sem palavras. Desenha as pastas abaixo da que você está. |
-| `run` | Um nome de arquivo .iql. Executa o arquivo como instruções IQL, a linguagem de consulta da rede. |
+| `dir` | Uma pasta, se quiser. Lista os arquivos e as pastas que estão nela. |
+| `cd (chdir)` | Uma pasta, se quiser. Mostra a pasta em que você está, ou vai para a que você indicar. |
+| `type` | O nome de um arquivo. Mostra as linhas dele. |
+| `write (save)` | O nome de um arquivo e depois o texto. Cria o arquivo com esse texto, ou grava por cima dele. |
+| `del (erase)` | O nome de um arquivo. Apaga um arquivo. |
+| `copy` | A origem e depois o destino. Copia um arquivo, ou uma pasta inteira dentro da mesma unidade. |
+| `move` | A origem e depois uma pasta. Move um arquivo ou uma pasta inteira para lá. |
+| `ren (rename)` | O nome de um arquivo e depois o nome novo. Troca o nome sem tirar o arquivo do lugar. |
+| `mkdir (md)` | O nome de uma pasta. Cria a pasta. |
+| `rmdir (rd)` | O nome de uma pasta. Remove a pasta, se estiver vazia; com /s, ela e tudo que tem dentro. |
+| `tree` | Nenhuma. Desenha as pastas que estão dentro da pasta atual. |
+| `run` | O nome de um arquivo .iql. Roda o arquivo como instruções IQL, a linguagem de consulta da rede. |
 
-dir lista a pasta que você indicar, ou a pasta em que você está. Cada linha mostra quando o item foi escrito pela última vez, o seu tamanho e o seu nome. Uma pasta mostra <DIR> no lugar do tamanho, e um arquivo somente leitura tem [RO] depois do nome. A última linha conta os arquivos e as pastas e mostra o tamanho total em mB, a unidade que a listagem imprime. Uma pasta vazia diz Arquivo Não Encontrado.
+Para pegar o jeito, comece no topo do disco e:
+
+1. Digite mkdir WORK, e depois cd WORK. O prompt agora mostra C:\\WORK>.
+2. Digite write NOTES.TXT comprar mais discos. Ele responde "gravado NOTES.TXT".
+3. Digite dir, e o arquivo está na lista. Digite type NOTES.TXT para ler ele.
+4. Digite copy NOTES.TXT C:\\ para colocar uma cópia no topo do disco.
+5. Digite del NOTES.TXT, depois cd .. e rmdir WORK para limpar tudo.
+
+Em todos eles, um nome com espaço vai entre aspas duplas.
+
+## Listando
+
+O dir lista a pasta que você indicar, ou a pasta em que você está. Cada linha mostra quando aquilo foi gravado pela última vez, o tamanho e o nome. Uma pasta tem <DIR> no lugar do tamanho, e um arquivo somente leitura tem [RO] depois do nome. A última linha conta os arquivos e as pastas e dá o tamanho total em mB, que é um milésimo do espaço de um item. Uma pasta vazia responde Arquivo Não Encontrado. Com um asterisco, o dir lista só o que combina: dir \*.txt.
 
 ```command
 id: jsc:command/mc_dos/dir
 ```
 
-cd sem palavras mostra a pasta em que você está. cd com uma pasta muda para ela. Só uma letra de unidade leva à raiz dessa unidade ([](jsc:paths_and_drives)).
+O cd sozinho mostra a pasta em que você está, e com uma pasta ele vai para ela. Só a letra de uma unidade leva para a raiz dela ([](jsc:paths_and_drives)).
 
 ```command
 id: jsc:command/mc_dos/cd
 ```
 
-type imprime cada linha de um arquivo. Um arquivo vazio imprime a linha esmaecida "(arquivo vazio)". Um arquivo .dat é recusado, porque é a visão dos itens de um disco.
-
-```command
-id: jsc:command/mc_dos/type
-```
-
-write recebe o nome do arquivo, depois tudo que vem depois dele como texto. A extensão decide o tipo do arquivo. Você pode escrever arquivos com as extensões iql, txt, cfg, csv e cmd. Você não pode escrever arquivos log e craft à mão. Em caso de sucesso, write imprime "gravado" e o nome do arquivo.
-
-```command
-id: jsc:command/mc_dos/write
-```
-
-del apaga um arquivo e imprime "apagado" e o seu nome. Um arquivo .dat não pode ser apagado.
-
-```command
-id: jsc:command/mc_dos/del
-```
-
-copy copia um arquivo, ou uma árvore de pastas inteira dentro de uma unidade. Entre unidades, copia apenas arquivos, e em caso de sucesso imprime "1 arquivo(s) copiado(s)." Um arquivo de outra máquina pode ser copiado, mas não movido.
-
-```command
-id: jsc:command/mc_dos/copy
-```
-
-move recebe as mesmas palavras que copy. Ele move um arquivo ou uma árvore de pastas para outra pasta, e entre unidades move apenas arquivos. Em caso de sucesso imprime "1 arquivo(s) movido(s)."
-
-```command
-id: jsc:command/mc_dos/move
-```
-
-ren muda um nome no lugar. O novo nome é tudo que vem depois do nome antigo. ren não move o arquivo, então use move para isso.
-
-```command
-id: jsc:command/mc_dos/ren
-```
-
-mkdir cria uma pasta. Algumas unidades são planas e não têm pasta nenhuma, e mkdir as recusa.
-
-```command
-id: jsc:command/mc_dos/mkdir
-```
-
-rmdir remove uma pasta, mas somente uma vazia. Uma pasta com arquivos dentro é recusada.
-
-```command
-id: jsc:command/mc_dos/rmdir
-```
-
-tree desenha as pastas abaixo da que você está. Sem nenhuma, ele mostra "Não existem subpastas".
+O tree desenha as pastas que estão dentro da atual, um nível abaixo. Se não tem nenhuma, ele diz "Não existem subpastas".
 
 ```command
 id: jsc:command/mc_dos/tree
 ```
 
-run executa um arquivo .iql, como se você tivesse digitado as suas instruções com iql ([](jsc:network_verbs)). Somente arquivos .iql são executados. Um resultado aparece em verde em caso de sucesso e em vermelho em caso de falha.
+## Lendo e escrevendo
+
+O type mostra um arquivo linha por linha. Se o arquivo está vazio, aparece "(arquivo vazio)". Um arquivo .dat ele recusa, porque aquilo é só um jeito de ver os itens de um disco. Para um arquivo comprido, o more para a cada tela ([](jsc:dos_text_tools)).
+
+```command
+id: jsc:command/mc_dos/type
+```
+
+O write recebe o nome do arquivo e grava como texto tudo que vem depois, numa linha só. Quem decide o tipo do arquivo é a extensão, e uma que o sistema não conhece fica como texto. Os tipos que os próprios programas gravam, como log, craft e dat, não podem ser escritos à mão. Quando dá certo, ele diz "gravado" e o nome do arquivo. Para um texto maior, use um editor ([](jsc:prompt_editors_and_sigma)).
+
+```command
+id: jsc:command/mc_dos/write
+```
+
+## Apagando, copiando e movendo
+
+O del apaga um arquivo e diz "excluído" e o nome dele. No prompt não existe lixeira. Um arquivo .dat não pode ser apagado. Já os arquivos do próprio sistema podem: em C:\\Frames e C:\\DOS está o que o computador usa para iniciar, então não mexa ali.
+
+```command
+id: jsc:command/mc_dos/del
+```
+
+O copy copia um arquivo, ou uma pasta inteira dentro da mesma unidade. Se o destino é uma pasta, a cópia vai para dentro dela com o mesmo nome. De uma unidade para outra ele só copia arquivos, e quando dá certo diz "1 arquivo(s) copiado(s)." Ele nunca grava por cima de um arquivo que já existe. Um arquivo que outro computador compartilha pode ser copiado pelo nome de rede dele, mas não movido ([](jsc:shared_folders)).
+
+```command
+id: jsc:command/mc_dos/copy
+```
+
+O move recebe as mesmas palavras do copy. Ele move um arquivo ou uma pasta inteira para outra pasta, e entre unidades também só move arquivos. Quando dá certo, diz "1 arquivo(s) movido(s)."
+
+```command
+id: jsc:command/mc_dos/move
+```
+
+O ren troca um nome, e não diz nada quando dá certo. Ele não tira o arquivo do lugar; para isso, use o move.
+
+```command
+id: jsc:command/mc_dos/ren
+```
+
+## Pastas
+
+O mkdir cria uma pasta, e também não diz nada quando dá certo. Algumas unidades são planas e não têm pastas, e nelas o mkdir se recusa.
+
+```command
+id: jsc:command/mc_dos/mkdir
+```
+
+O rmdir remove uma pasta, mas só se ela estiver vazia. Já o rmdir /s remove a pasta com todos os arquivos e pastas de dentro, e não pergunta nada, então olhe o que tem lá com o dir antes.
+
+```command
+id: jsc:command/mc_dos/rmdir
+```
+
+## Rodando um arquivo IQL
+
+O run roda um arquivo .iql, como se você tivesse digitado as instruções dele com o iql ([](jsc:network_verbs)). Só serve para arquivos .iql. O resultado aparece em verde quando dá certo e em vermelho quando não dá. Isso é no MC-DOS: na janela de um Frames, o run abre programas ([](jsc:programs_by_name)), então lá abra o arquivo no IQL Server Management Studio ([](jsc:studio_overview)).
 
 ```command
 id: jsc:command/mc_dos/run
@@ -107,7 +127,7 @@ id: jsc:command/mc_dos/run
 
 ## Pacotes e revisões
 
-O 67ark empacota arquivos num pacote só e os tira de novo, com as letras do 7-Zip: 67ark a empacota, 67ark x tira e 67ark l lista ([](jsc:archiver)). O Knot guarda as revisões de um arquivo num KnotHub: knot push envia um arquivo com uma mensagem, knot pull o grava de volta e knot log lista as revisões dele ([](jsc:knot_and_knothub)). Cada um é um programa que você instala primeiro.
+O 67ark junta arquivos num pacote só e depois tira eles de lá, com as mesmas letras do 7-Zip: 67ark a empacota, 67ark x tira e 67ark l lista ([](jsc:archiver)). O Knot guarda as revisões de um arquivo num KnotHub: knot push envia o arquivo com uma mensagem, knot pull traz ele de volta e knot log mostra as revisões ([](jsc:knot_and_knothub)). Os dois são programas que você instala antes ([](jsc:software_verbs)).
 
 ```command
 id: jsc:command/mc_dos/67ark
@@ -119,25 +139,28 @@ id: jsc:command/mc_dos/knot
 
 ## Se algo der errado
 
-> [!PROBLEM] NAME: arquivos .dat são somente leitura (use o Interator de Rede para acessar itens)
-> Um arquivo .dat é a visão dos itens do disco. Para mover itens, use interac ([](jsc:network_verbs)).
+> [!PROBLEM] NOME: arquivos .dat são somente leitura (use o Interator de Rede para acessar itens)
+> Um arquivo .dat é só um jeito de ver os itens do disco. Para mexer nos itens, use o interac ([](jsc:network_verbs)).
 
-> [!PROBLEM] NAME: .log é somente leitura
-> Você não pode alterar arquivos de log à mão. Para o log da rede, veja [](jsc:cancelling_and_the_log).
+> [!PROBLEM] NOME: arquivos .log não podem ser editados
+> Quem escreve esse tipo de arquivo são os programas. O log da rede tem uma página própria: [](jsc:cancelling_and_the_log).
 
-> [!PROBLEM] NAME: arquivos .craft não podem ser editados
-> As fabricações são pedidas na rede, não escritas à mão ([](jsc:asking_for_a_craft)).
+> [!PROBLEM] NOME: arquivos .craft não podem ser editados
+> Um padrão é feito no Estúdio de Patterns, e não à mão ([](jsc:pattern_studio)).
 
-> [!PROBLEM] NAME: não há espaço livre suficiente no disco
-> Apague um arquivo que você não precisa mais, ou use um disco maior.
+> [!PROBLEM] NOME: não há espaço livre suficiente no disco
+> Apague um arquivo que você não usa mais, ou use um disco maior.
+
+> [!PROBLEM] O diretório não está vazio.
+> Apague primeiro os arquivos da pasta, ou digite rmdir /s para remover ela com todos eles.
 
 > [!PROBLEM] Diretórios não são suportados nesta unidade.
-> Esta unidade é plana e não tem pastas. Coloque a pasta em outra unidade.
+> Essa unidade é plana e não tem pastas. Crie a pasta em outra.
 
-> [!PROBLEM] NAME: já existe um arquivo com esse nome
-> Escolha outro nome, ou apague o arquivo antigo antes.
+> [!PROBLEM] NOME: já existe um arquivo com esse nome
+> Escolha outro nome, ou apague o arquivo antigo antes. Dentro da mesma unidade, o copy diz "O sistema não pode encontrar o arquivo especificado." pelo mesmo motivo.
 
-> [!PROBLEM] NAME: o destino é somente leitura
-> Copie ou mova o arquivo para uma pasta onde você possa escrever.
+> [!PROBLEM] NOME: o destino é somente leitura
+> Copie ou mova o arquivo para uma pasta em que você possa gravar.
 
-> [!SEE] jsc:paths_and_drives, jsc:storage
+> [!SEE] jsc:paths_and_drives, jsc:dos_text_tools, jsc:storage

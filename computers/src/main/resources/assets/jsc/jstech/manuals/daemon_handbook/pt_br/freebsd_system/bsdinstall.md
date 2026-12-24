@@ -4,87 +4,88 @@ order: 333
 ---
 # Instalando o FreeBSD, página por página
 
-bsdinstall é o instalador próprio do FreeBSD. Ele faz as suas perguntas em páginas, sempre na mesma ordem, e depois copia o sistema para o disco que você escolher. Esta página percorre cada uma delas, para que você saiba o que ela pergunta antes de responder.
+O bsdinstall é o instalador do FreeBSD. Ele faz as perguntas em páginas, sempre na mesma ordem, e depois copia o sistema para o disco que você escolheu. Aqui você vê cada página antes de responder.
 
 > [!DEFINE] bsdinstall
-> O instalador próprio do FreeBSD, que faz as suas perguntas em páginas, em uma ordem fixa.
+> O instalador do FreeBSD, que faz as perguntas em páginas, sempre na mesma ordem.
 
-Você precisa de um computador com um disco e uma mídia de instalação: o CD do FreeBSD (disco compacto), colocado em uma Unidade de CD. Um Mirror na rede é opcional. Com um, o instalador também oferece áreas de trabalho e busca pacotes nele.
+Você precisa de um computador da era Legacy ou mais novo, com um disco que tenha 2.048 MB livres, e do CD do FreeBSD numa Unidade de CD ligada a ele. Aperte [[F12]] enquanto o computador liga e escolha o CD ([](jsc:boot_menu)). Ter um Mirror na rede é opcional, mas com ele o instalador também oferece áreas de trabalho e já deixa a árvore de ports pronta.
 
 > [!DEFINE] Coleção de Ports
-> A árvore de ports, a pasta de receitas que compila programas a partir do código-fonte.
+> A árvore de ports, a pasta de receitas que compila programas a partir do código.
 
-## As páginas em ordem
+## As páginas, em ordem
 
 Table: As páginas do bsdinstall
 
 | Página | O que você faz |
 | --- | --- |
-| Boas-vindas | Pressione Install para começar. |
-| Definir Hostname | Mantenha o nome que o campo mostra, ou digite outro. |
-| Seleção de Distribuição | Marque ports para instalar a Coleção de Ports. Ela vem marcada por padrão. |
-| Particionamento | Escolha o disco e como ele é usado. |
-| Seleção de Mirror | Escolha o Mirror de onde buscar, ou none para instalar só pelo CD. |
-| Extração de Arquivos | Espere enquanto o sistema é copiado. |
-| Configuração do Sistema | Marque os serviços para iniciar na inicialização. cron vem marcado por padrão, e sshd não. |
-| Área de trabalho | Só quando um Mirror responde: escolha uma área de trabalho, ou None. |
-| Concluído | Retire o CD e reinicie. |
+| Bem-vindo | Aperte Instalar para começar. |
+| Definir Hostname | Fique com o nome que já está no campo, ou digite outro. |
+| Seleção de Distribuição | Marque ports para instalar a Coleção de Ports. Ela já vem marcada. |
+| Particionamento | Escolha o disco e como ele vai ser usado. |
+| Configuração do ZFS | Só depois de Auto (ZFS): escolha como o pool usa os discos. |
+| Seleção de Mirror | Escolha o Mirror de onde baixar, ou nenhum, para instalar só pelo CD. |
+| Extração de Arquivos | Espere o sistema ser copiado. |
+| Configuração do Sistema | Marque os serviços que iniciam no boot. O cron já vem marcado, e o sshd não. |
+| Área de Trabalho | Só quando um Mirror responde: escolha uma, ou Nenhum. |
+| Concluído | Tire o CD e reinicie. |
 
-A página Boas-vindas tem o botão Install, e todas as outras páginas têm OK. O bsdinstall não tem botão Back: cada página oferece só Cancel e o próprio botão, então, para mudar uma resposta anterior, pressione Cancel e inicie o instalador de novo.
+CIMA e BAIXO andam pelas opções, [[Space]] marca uma caixa e [[Enter]] aperta o botão da página. Esse botão é Instalar na primeira, Selecionar na Configuração do ZFS, Reiniciar na última e OK em todas as outras. Não existe botão de voltar: para mudar uma resposta, aperte Cancelar e abra o instalador de novo. Nada é gravado antes da Extração de Arquivos.
 
-```drawing jsc:installer 97 A página Distribution Select, com os seus sets marcados.
+```drawing jsc:installer 97 A página Seleção de Distribuição, com os conjuntos marcados.
 {"system":"jsc:freebsd","page":"components","zoom":1.5,"zoom_x":50,"zoom_y":50}
 ```
 
 ## Escolhendo o disco
 
-A página Particionamento lista uma linha por disco. Os discos se chamam ada0, ada1 e assim por diante, na ordem das unidades. Cada linha oferece um modo de usar esse disco. Auto (UFS) coloca o UNIX File System (UFS) no disco inteiro.
+A página Particionamento lista os jeitos de instalar, cada um com o disco que vai usar, e embaixo todos os discos. Eles se chamam ada0, ada1 e assim por diante, na ordem das unidades. O Automático (UFS) coloca o sistema de arquivos do UNIX, o UFS, no disco inteiro.
 
-A {{table}} mostra as escolhas para cada disco.
+A {{table}} mostra os jeitos de instalar.
 
-Table: As escolhas para cada disco
+Table: Os jeitos de instalar
 
-| Escolha | Quando você a vê |
+| Opção | Quando aparece |
 | --- | --- |
-| Auto (UFS): usar o disco inteiro | O disco está vazio. |
-| Auto (UFS): usar o disco inteiro, apagando o que há nele | O disco tem um sistema ou arquivos. Os arquivos dele são apagados. |
-| Beside: dividir o disco com o sistema dele | O disco tem um sistema e espaço livre ao lado dele. |
-| Auto (ZFS): Guided Root-on-ZFS | Num computador Transition ou posterior, ao lado das escolhas UFS. |
+| Automático (UFS): usar todo o disco | O disco está vazio. |
+| Automático (UFS): usar todo o disco, apagando o que tem nele | O disco tem um sistema ou arquivos, e eles são apagados. |
+| Ao lado: compartilhar o disco com o sistema dele | O disco tem um sistema e ainda sobra espaço ao lado. |
+| Auto (ZFS): Root-on-ZFS guiado | Num computador Transition ou mais novo, junto com as opções de UFS. |
 
 > [!DEFINE] UFS
-> O sistema de arquivos do disco que o bsdinstall grava no disco inteiro.
+> O sistema de arquivos que o bsdinstall usa no disco.
 
-## Auto (ZFS) e a página ZFS Configuration
+## Auto (ZFS) e a página Configuração do ZFS
 
-O Auto (ZFS) põe o sistema num pool ZFS, chamado zroot, no lugar do UFS. Ele abre a página ZFS Configuration antes de gravar qualquer coisa. As primeiras linhas dela são Install, que segue com a instalação, e Pool Type/Disks, que escolhe como o pool usa os discos: stripe usa 1 disco, e mirror guarda os mesmos arquivos em 2 discos. Um mirror precisa de um segundo disco no computador. A página também mostra o nome do pool, o esquema de partições e o tamanho da swap.
+O Auto (ZFS) coloca o sistema num pool ZFS, chamado zroot, no lugar do UFS. O ZFS tira snapshots dos seus arquivos e consegue guardar tudo em dobro ([](jsc:snapshots), [](jsc:zfs_mirrors)). A página abre antes de qualquer gravação. As primeiras linhas são Instalar, que segue em frente, e Tipo de pool/discos, que diz como o pool usa os discos: stripe usa 1 disco, e mirror guarda os mesmos arquivos em 2 discos. A tecla [[T]] também troca. Para um mirror, você precisa de um segundo disco no computador, com pelo menos o tamanho do sistema. A página ainda mostra o nome do pool, o esquema de partição e o tamanho do swap.
 
 > [!DEFINE] Pool ZFS
-> Os discos em que o ZFS guarda o sistema, como um lugar só. Um pool mirror guarda cada arquivo duas vezes, em dois discos.
+> Os discos onde o ZFS guarda o sistema, tratados como um lugar só. Um pool em mirror guarda cada arquivo duas vezes, em dois discos.
 
-Antes de o instalador apagar um disco, ele pergunta "Apagar ada0?" e diz o que vai apagar. A caixa de diálogo diz "Isso não pode ser desfeito." Pressione Y para apagar, ou N para cancelar.
+Antes de apagar um disco, o instalador pergunta "Apagar ada0?" e diz o que vai embora. Ele também avisa que "Isso não pode ser desfeito." Aperte Y para apagar, ou N para cancelar.
 
-> [!WARNING] Apagar um disco remove todos os arquivos dele, e isso não pode ser desfeito.
+> [!WARNING] Apagar um disco leva embora todos os arquivos dele, e não tem como desfazer.
 
 ## Os serviços e o Mirror
 
-A página Seleção de Mirror pergunta de onde pkg e ports buscam. A linha mirror://, com o nome do Mirror, aparece só quando um responde ([](jsc:mirror)). Caso contrário, você instala pelo CD.
+A Seleção de Mirror pergunta de onde o pkg e o ports vão baixar. A linha "o Mirror da rede" só aparece quando um responde ([](jsc:mirror)). Se não, você instala pelo CD mesmo.
 
-Quando a cópia termina, as suas respostas viram configurações. Marcar cron liga o cron, e marcar sshd liga o remote. Ambas são configurações que você pode mudar depois ([](jsc:rc_services)). Com a caixa de ports marcada e um Mirror em uso, toda a árvore de ports é copiada para o disco agora. Sem um Mirror, o instalador deixa uma pasta /usr/ports vazia para o portsnap preencher.
+Quando a cópia termina, as suas respostas viram configurações. Marcar cron liga o cron, e marcar sshd liga o remote, e as duas você pode mudar depois ([](jsc:rc_services)). Com a caixa ports marcada e um Mirror em uso, a árvore de ports inteira já vai para o disco. Sem Mirror, o instalador deixa a pasta /usr/ports vazia, para o portsnap encher.
 
-No fim, o computador reinicia no sistema novo assim que você tirar o CD.
+No fim, tire o CD, e o computador reinicia no sistema novo.
 
 > [!DEFINE] Conjunto de distribuição
-> Um pacote compactado de arquivos do sistema, como base.txz ou kernel.txz.
+> Um pacote compactado com arquivos do sistema, como o base.txz ou o kernel.txz.
 
 ## Se algo der errado
 
-> [!PROBLEM] A página Área de trabalho não mostra nenhuma área de trabalho na lista.
-> Nenhum Mirror respondeu, ou a era deste computador é mais antiga que o mínimo da área de trabalho. Conecte-se a uma rede com um Mirror, ou use um computador mais novo.
+> [!PROBLEM] A página Área de Trabalho não apareceu, ou a lista dela está vazia.
+> Nenhum Mirror respondeu, você escolheu nenhum, ou ele não tem área de trabalho para o FreeBSD. Dá para colocar uma depois ([](jsc:install_a_desktop)).
 
-> [!PROBLEM] A página Seleção de Mirror não tem nenhuma linha mirror://.
-> Esta rede não tem Mirror. Inicie um Mirror Server num dos computadores dela ([](jsc:mirror)).
+> [!PROBLEM] A página Seleção de Mirror só oferece "nenhum".
+> Esta rede não tem um Mirror. Coloque um Mirror Server num dos computadores dela ([](jsc:mirror)).
 
-> [!PROBLEM] Você quer mudar uma resposta, e não há botão Back.
-> Pressione Cancel, depois inicie o instalador de novo.
+> [!PROBLEM] Você quer mudar uma resposta, e não tem botão de voltar.
+> Aperte Cancelar e abra o instalador de novo.
 
 > [!SEE] jsc:disks, jsc:installing, jsc:rc_services, jsc:mirror

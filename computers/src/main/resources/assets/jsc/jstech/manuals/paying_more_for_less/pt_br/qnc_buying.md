@@ -3,6 +3,6 @@ kind: chapter
 order: 0
 own_books_only: true
 ---
-# Comprando um
+# Comprando o seu
 
-Tudo o que você precisa para começar, vendido separadamente.
+Tudo de que você precisa para começar, vendido separadamente.

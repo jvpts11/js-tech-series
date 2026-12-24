@@ -2,34 +2,39 @@
 section: gentoo_system
 order: 324
 ---
-# O fstab feito à mão
+# O fstab escrito à mão
 
-A tabela de sistemas de arquivos, /etc/fstab, diz ao sistema quais partições montar na inicialização ([](jsc:arch_fstab)). A base começa com apenas um cabeçalho, então você mesmo escreve a linha raiz.
+A tabela de sistemas de arquivos, /etc/fstab, diz ao sistema quais partições montar quando ele inicia ([](jsc:arch_fstab)). A da base só tem o cabeçalho, então a linha da raiz é você quem escreve.
 
-A linha raiz identifica a partição raiz pelo seu identificador universalmente único (UUID). O UUID pertence a uma só partição, e permanece o mesmo quando os discos são reordenados ([](jsc:filesystems_and_mkfs)).
+Nessa linha, a raiz entra pelo UUID (universally unique identifier), que é só dela e continua igual se os discos mudarem de ordem ([](jsc:filesystems_and_mkfs)). Ele é comprido demais para copiar no olho. Por isso o truque é mandar o blkid, a ferramenta que lista os identificadores, escrever tudo no arquivo, e depois limpar a linha no editor. Faça isso dentro do sistema novo.
 
 ```steps
-{"steps": ["Digite blkid >> /etc/fstab e pressione [[Enter]].", "Digite nano /etc/fstab e pressione [[Enter]].", "Encontre a linha da partição raiz, e reduza-a a UUID=<uuid dela>  /  ext4  noatime  0 1.", "Salve o arquivo e feche o nano."]}
+{"steps": ["Digite blkid >> /etc/fstab e aperte [[Enter]].", "Digite nano /etc/fstab e aperte [[Enter]].", "Ache a linha da partição raiz, e deixe ela assim: UUID=<uuid dela>  /  ext4  noatime  0 1.", "Salve o arquivo e feche o nano."]}
 ```
 
-A {{table}} mostra os campos da linha raiz.
+A linha que o blkid escreve começa com o nome da partição, como /dev/sda2:, depois traz o UUID entre aspas, e depois outros campos. Apague o nome do começo e tudo o que vem depois do UUID, e escreva o resto da linha no lugar, com espaço entre um campo e outro. A linha que começa com /dev/sda1: é a da partição de sistema EFI, e pode ser apagada com [[Ctrl]]+[[K]].
 
-Table: Os campos da linha raiz
+A {{table}} explica cada campo da linha da raiz.
 
-| Campo | Valor | O que significa |
+Table: Os campos da linha da raiz
+
+| Campo | Valor | O que quer dizer |
 | --- | --- | --- |
-| Sistema de arquivos | `UUID=<its uuid>` | A partição raiz, pelo seu identificador. |
+| Sistema de arquivos | `UUID=<uuid dela>` | A partição raiz, pelo identificador. |
 | Ponto de montagem | `/` | A pasta raiz do sistema. |
-| Tipo | `ext4` | O sistema de arquivos com que a partição é formatada. |
-| Opções | `noatime` | Não registra quando cada arquivo foi lido pela última vez. |
-| Dump | `0` | Não incluído no backup da ferramenta dump. |
-| Pass | `1` | Verificado primeiro na inicialização. |
+| Tipo | `ext4` | O sistema de arquivos que está na partição. |
+| Opções | `noatime` | Não anotar quando cada arquivo foi lido. |
+| Dump | `0` | A ferramenta dump não faz backup dela. |
+| Pass | `1` | É a primeira a ser verificada quando o sistema inicia. |
 
-Ao reiniciar, a máquina procura uma linha cujo ponto de montagem seja /. Ela precisa dessa linha para encontrar a raiz, então o reinício verifica a linha antes de começar.
+Na hora do reboot, a máquina procura uma linha com ponto de montagem /, e que não comece com #. É por ela que o sistema acha a raiz, então sem ela o reboot nem começa. Antes de seguir, digite cat /etc/fstab e leia o arquivo mais uma vez.
 
 ## Se algo der errado
 
-> [!PROBLEM] O reinício diz "nenhum sistema de arquivos raiz em /etc/fstab".
-> Nenhuma linha do arquivo monta /. Escreva a linha do root como mostrado acima, e depois reinicie de novo ([](jsc:gentoo_reboot)).
+> [!PROBLEM] O reboot diz "nenhum sistema de arquivos raiz em /etc/fstab".
+> Nenhuma linha do arquivo monta a /. Escreva a linha da raiz como mostrado acima, e tente o reboot de novo ([](jsc:gentoo_reboot)).
+
+> [!PROBLEM] O reboot também diz "/etc/fstab diz:", e mostra a sua linha.
+> Isso é o que ele leu no arquivo. A / tem que estar sozinha no segundo campo, e quase sempre o que falta é um espaço antes ou depois dela.
 
 > [!SEE] jsc:arch_fstab, jsc:gentoo_reboot

@@ -4,7 +4,7 @@ order: 246
 ---
 # Looking after the network from the prompt
 
-A few verbs work on the network itself, so the prompt offers them only on the computer that keeps that part of the network. Type one anywhere else, and the prompt says it does not know the command.
+A few verbs work on the network itself: its engine, its list of items, its Mirror, its clusters and its gateways. The prompt offers each one only on the computer that keeps that part of the network. Type one anywhere else, and the prompt says it does not know the command. You need not walk there: ssh takes you to that computer's prompt ([](jsc:network_verbs)).
 
 {{table}} shows where each verb is offered.
 
@@ -12,22 +12,23 @@ Table: Where each verb is offered
 
 | Verb | Offered on |
 | --- | --- |
-| `iqlengine` | The network's Mainframe |
-| `services` | The network's Mainframe |
+| `iqlengine` | The network's Mainframe, with the Midsoft IQL Server installed |
+| `services` | The network's Mainframe, with the Midsoft IQL Server installed |
 | `analyze` | The network's Mainframe |
 | `reindex` | The network's Mainframe |
 | `vacuum` | The network's Mainframe |
-| `mirror` | The network's Mainframe |
+| `mirror` | A computer with the Mirror Server installed, on Frames but not on MC-DOS |
 | `cluster` | A Cluster Management Computer |
 | `gateway` | A computer with ports, for its Network Gateways |
 | `borderlink` | A WAN Gateway Computer with Nouvell BorderLink |
-| `msgsvc` | A server running the Messenger Service |
+| `msgsvc` | A server with the Messenger Service |
+| `quizkit` | A computer with Quizkit installed |
 
 The Mainframe's verbs are there only while it is on a network. A Mainframe running MC-DOS or Frames offers them at its Command Prompt.
 
 ## The engine and the services
 
-iqlengine starts and stops the Midsoft IQL Server, the engine that plans the network's work ([](jsc:midsoft_iql_server)). Type iqlengine start, iqlengine stop or iqlengine status. At a Mainframe's own prompt, iqlengine role subframe or iqlengine role orchestrator gives its engine that role ([](jsc:subframes)). services lists the network's services, each with its state. The prompt offers both only while the Midsoft IQL Server is installed on the Mainframe.
+iqlengine starts and stops the Midsoft IQL Server, the engine that plans the network's work ([](jsc:midsoft_iql_server)). Type iqlengine start, iqlengine stop or iqlengine status. At a Mainframe's own prompt, iqlengine role subframe or iqlengine role orchestrator gives its engine that role ([](jsc:subframes)). services lists the network's services, each with its state.
 
 ```command
 id: jsc:command/mc_dos/iqlengine
@@ -39,7 +40,7 @@ id: jsc:command/mc_dos/services
 
 ## The storage index
 
-The Mainframe keeps the storage index: its list of which disks hold which items, so the network finds an item without reading every disk. Three verbs look after it.
+The Mainframe keeps the storage index: its list of which disks hold which items, so the network finds an item without reading every disk. It keeps itself right as items come and go. Three verbs look after it when something went on behind its back, such as a disk pulled out.
 
 > [!DEFINE] Storage index
 > The Mainframe's list of which disks of the network hold which items.
@@ -53,9 +54,9 @@ Table: Looking after the index
 
 | Verb | What it does | What it says |
 | --- | --- | --- |
-| `analyze` | Checks the index against the disks. | `ANALYZE complete - 12 types reconciled` |
-| `reindex` | Reads every disk again and builds the index anew. The new index takes over a tick or two later. | `REINDEX started - rebuilding the catalog from disks` |
-| `vacuum` | Clears the ghost entries. | `VACUUM freed 3 ghost entries` |
+| `analyze` | Checks the index against the disks. | ANALYZE complete - 12 types reconciled |
+| `reindex` | Reads every disk again and builds the index anew. The new index takes over a tick or two later. | REINDEX started - rebuilding the catalog from disks |
+| `vacuum` | Clears the ghost entries. | VACUUM freed 3 ghost entries |
 
 When you pull a drive out of a running bay that has no Integrity Monitor, the index stops trusting that bay until you type reindex ([](jsc:network_services)). Learning IQL explains the same three jobs as statements ([](jsc:maintenance_analyze_vacuum_reindex)).
 
@@ -109,7 +110,7 @@ id: jsc:command/mc_dos/msgsvc
 
 ## Quantum computers
 
-On a computer of the Exa, once Quizkit is installed from the Mirrors, `quizkit backends` lists your network's quantum computers, `quizkit jobs` says what they are on, and `quizkit shor` and a wallet's address searches for its key ([](jsc:quizkit)).
+On a computer of the Exa, once Quizkit is installed from the Mirror, quizkit backends lists your network's quantum computers, quizkit jobs says what they are on, and quizkit shor and a wallet's address searches for its key ([](jsc:quizkit)).
 
 ```command
 id: jsc:command/frames/quizkit
@@ -118,7 +119,7 @@ id: jsc:command/frames/quizkit
 ## If something goes wrong
 
 > [!PROBLEM] The prompt says it does not know the command.
-> Type it at the prompt of the computer the table names for it.
+> Type it at the prompt of the computer the table names for it. For iqlengine, services, mirror, borderlink, msgsvc and quizkit, install the program first.
 
 > [!PROBLEM] iqlengine says the Midsoft IQL Server is already running.
 > It is serving already. Type iqlengine status to check it.
@@ -128,5 +129,8 @@ id: jsc:command/frames/quizkit
 
 > [!PROBLEM] mirror says the Mirror Server is not serving.
 > Join the computer to a network, or start the service again if it was stopped.
+
+> [!PROBLEM] borderlink says: "no port 5: the ports are 1 to 4"
+> A gateway has four ports. Type borderlink alone to see them.
 
 > [!SEE] jsc:mainframes, jsc:engine_services, jsc:mirror

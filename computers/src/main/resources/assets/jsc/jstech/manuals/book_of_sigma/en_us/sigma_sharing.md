@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Sharing
 
-Packing a program for others, and keeping its versions with Knot.
+Packing a program so that any player of the network installs it by name, and keeping the history of its source with Knot, alone or with others.

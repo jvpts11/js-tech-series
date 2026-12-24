@@ -4,51 +4,54 @@ order: 225
 ---
 # Ajuda e Suporte, e Obter Ajuda
 
-A Ajuda é a janela que lê os manuais da série e as próprias páginas de manual da máquina. Abra-a quando quiser saber o que um comando faz ou como uma peça funciona. Toda área de trabalho traz a Ajuda, com um nome que depende da edição.
+A Ajuda é a janela em que você lê os manuais da série e a página de cada comando da máquina. Abra ela quando quiser saber o que um comando faz ou como uma peça funciona. Este kit também está lá, então não precisa andar com os livros. Toda área de trabalho vem com ela, no menu Iniciar, só que o nome muda conforme a edição.
 
-O conteúdo reúne os manuais da série, com a Referência Técnica primeiro, como livros de capítulos, seções e verbetes. Os comandos da máquina também estão lá: a página de cada comando é a que a máquina mostra para ele em um terminal.
+No conteúdo ficam os manuais da série, e o primeiro é o do seu sistema, que é este kit. Cada um é um livro, com capítulos, seções e páginas. Os comandos da máquina formam mais um livro, em que a página de cada comando é a mesma que a máquina escreve no terminal.
 
-Table: Ajuda em cada edição
+A {{table}} mostra como a janela é em cada edição.
 
-| Edição | Título da janela | Layout |
+Table: A Ajuda em cada edição
+
+| Edição | Título da janela | Como é |
 | --- | --- | --- |
-| Frames 95 | Tópicos da Ajuda: Ajuda do Frames | Abas de Conteúdo, Índice e Localizar |
+| Frames 95 | Tópicos da Ajuda: Ajuda do Frames | Abas de Conteúdo, Índice e Localizar. Um tópico abre numa janela chamada Ajuda do Frames |
 | Frames XP | Central de Ajuda e Suporte | Um painel de Referência Técnica, com Pesquisar, Início, Índice, Favoritos e Histórico |
 | Frames 7 | Ajuda e Suporte do Frames | Pesquisar na Ajuda e Navegar na Ajuda |
-| Frames 10 e Frames 11 | Obter Ajuda | Uma caixa de pesquisa que diz "Pesquisar nos manuais e nos comandos" |
+| Frames 10, 11 e 12 | Obter Ajuda | Uma caixa de pesquisa que diz "Pesquisar nos manuais e nos comandos" |
 
 ## Pesquisando
 
-1. Digite a palavra que você quer. O campo de pesquisa abre enquanto você digita.
-2. Pressione [[Enter]] para fazer a pesquisa.
-3. Leia a linha de resultado: ela dá o número de resultados e a palavra que você pesquisou.
+1. Digitar a palavra que você quer. O campo de pesquisa abre sozinho. No Frames 95, abrir antes a aba Localizar.
+2. Apertar [[Enter]] para pesquisar.
+3. Ler a linha do resultado, que diz quantos resultados apareceram para aquela palavra.
 
-Os links de uma página levam a outra página, e Voltar retorna à página anterior.
+Clique num resultado para ler. Os links de uma página levam para outra, e o Voltar traz você de volta.
 
 ## Teclas
 
-Table: Teclas na Ajuda
+Table: As teclas da Ajuda
 
 | Tecla | O que faz |
 | --- | --- |
-| `Alt+Left` | Volta à página anterior. |
-| `Alt+Right` | Avança de novo. |
+| `Alt+Esquerda` | Volta para a página anterior. |
+| `Alt+Direita` | Avança de novo. |
 | `Backspace` | Volta, ou apaga uma letra enquanto você digita uma pesquisa. |
-| `Page Up, Page Down` | Rola a página. |
-| `Enter` | Executa a busca. No Frames 95 ele exibe o Tópico selecionado. |
-| `Esc` | Para de digitar a pesquisa. |
+| `Page Up, Page Down` | Rolam a página. |
+| `Enter` | Faz a pesquisa. No Frames 95, mostra o tópico escolhido. |
+| `Ctrl+P` | Imprime a página numa impressora ligada ao computador. |
+| `Esc` | Sai do campo de pesquisa. Apertado de novo, sai do monitor. |
 
 > [!DEFINE] Tópico
-> Uma página de ajuda. No Frames 95 cada tópico abre na própria janela.
+> Uma página da ajuda. No Frames 95, cada tópico abre na própria janela.
 
-A ajuda é lida nesta máquina, então a página de um comando mostra só os comandos que a máquina tem.
+A ajuda é a desta máquina, então só aparecem os comandos que ela tem.
 
 ## Se algo der errado
 
-> [!PROBLEM] A linha de resultado diz "Nada nos manuais ou nos comandos corresponde a", seguido da sua palavra.
+> [!PROBLEM] A linha do resultado diz "Nada nos manuais ou nos comandos responde a", e a sua palavra.
 > Tente uma palavra mais curta, ou o nome do comando.
 
-> [!PROBLEM] Um comando que você esperava está faltando nos resultados.
-> Procure o comando em uma máquina que o tenha.
+> [!PROBLEM] Um comando que você esperava não aparece nos resultados.
+> O programa que traz ele não está instalado aqui, ou o comando é de outro sistema. Instale o programa, ou procure numa máquina que tenha o comando.
 
-> [!SEE] jsc:help_on_a_computer
+> [!SEE] jsc:help_on_a_computer, jsc:finding_a_command, jsc:dos_help

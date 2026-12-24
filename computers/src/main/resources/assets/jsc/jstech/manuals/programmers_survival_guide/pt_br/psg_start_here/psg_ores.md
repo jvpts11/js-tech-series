@@ -5,32 +5,32 @@ icon: minecraft:raw_iron
 ---
 # Onde ficam os minérios
 
-Os metais da cadeia vêm dos seus próprios minérios, que ficam espalhados pela rocha do Overworld, como os minérios do próprio jogo: nós de uns nove blocos de um minério, cada tipo entre as suas próprias alturas. Os metais da primeira era ficam perto da superfície e são comuns; os das eras seguintes ficam mais fundo e são mais raros; os últimos, só na ardósia profunda. Ferro, cobre e ouro são os minérios do próprio jogo.
+Cada metal da cadeia tem o seu próprio minério, e eles ficam espalhados pela rocha do Overworld, igual aos minérios do Minecraft: em aglomerados de uns nove blocos, cada tipo na sua faixa de altura. Os metais da primeira era ficam perto da superfície e são comuns. Os das eras seguintes ficam mais fundo e são mais raros, e os últimos só aparecem na ardosiabissal. Ferro, cobre e ouro são os do próprio jogo, que você já conhece.
 
-A {{table}} mostra onde fica cada minério.
+A {{table}} mostra onde fica cada um.
 
 Table: Onde fica cada minério
 
-| Minério | Altura | Rocha | Quanto |
+| Minério | Altura | Rocha | Quantidade |
 | --- | --- | --- | --- |
-| Estanho | y -16 a 80 | pedra, ardósia profunda | uns cinquenta blocos por chunk |
-| Chumbo, zinco, níquel, alumínio, tântalo, cromo, manganês, mercúrio | y 0 a 80 | pedra, ardósia profunda | uns trinta e cinco de cada por chunk |
-| Fluorita | y -32 a 80 | pedra, ardósia profunda, granito, andesito, tufo | uns trinta e cinco por chunk |
-| Cobalto, prata, lítio | y -16 a 40 | pedra, ardósia profunda | uns vinte de cada por chunk |
-| Zircônio, tungstênio, molibdênio, rutênio | y -64 a 0 | só ardósia profunda | uns nove de cada por chunk |
+| Estanho | y -16 a 80 | pedra, ardosiabissal | uns cinquenta blocos por chunk |
+| Chumbo, zinco, níquel, alumínio, tântalo, cromo, manganês, mercúrio | y 0 a 80 | pedra, ardosiabissal | uns trinta e cinco de cada por chunk |
+| Fluorita | y -32 a 80 | pedra, ardosiabissal, granito, andesito, tufo | uns trinta e cinco por chunk |
+| Cobalto, prata, lítio | y -16 a 40 | pedra, ardosiabissal | uns vinte de cada por chunk |
+| Zircônio, tungstênio, molibdênio, rutênio | y -64 a 0 | só ardosiabissal | uns nove de cada por chunk |
 
-A Vintage pede as três primeiras linhas, a prata da quarta para o filme pelo qual as suas placas são gravadas, e o tungstênio para a lâmpada da sua Estação de Litografia: cave fundo uma vez por ele.
+Para a era Vintage, você precisa das três primeiras linhas, da prata, que vai no filme usado para gravar as placas, e do tungstênio, que vai na lâmpada da Estação de Litografia: por esse, vale uma descida só até o fundo do mundo. Comece pelo zinco e pelo manganês, porque a sua primeira máquina é feita deles ([](jsc:psg_bench)).
 
-## Como diferenciá-los
+## Como saber qual é qual
 
-Todo minério mostra o símbolo e o nome do seu elemento na dica, e a tecla do manual abre a sua página. Minerado, um minério dá o seu minério bruto. Uma fornalha derrete os minérios brutos de estanho, chumbo, zinco, níquel, manganês, cobalto e prata em lingotes, o bastante para as suas primeiras máquinas; o Britador dá o dobro de cada um, e os demais precisam das máquinas da cadeia ([](jsc:psg_bench)).
+Todo minério mostra o símbolo e o nome do elemento quando você passa o mouse nele, e a tecla do manual, [[M]] se você não mudou, abre a página dele. Quebrado, ele dá o minério bruto. A fornalha comum já transforma em lingote os minérios brutos de estanho, chumbo, zinco, níquel, manganês, cobalto e prata, e isso basta para as suas primeiras máquinas. Depois, o Britador faz cada minério render o dobro, e os outros metais só saem nas máquinas da cadeia ([](jsc:psg_bench)).
 
 ## Se algo der errado
 
 > [!PROBLEM] Não acho nenhum minério da série.
-> Cave nas alturas deles, que a {{table:-1}} dá: a maioria fica na pedra, os mais fundos só na ardósia profunda. Um terreno por onde você passou antes de o seu servidor pôr os minérios da série espalhados pode não ter nenhum: siga para um terreno ainda não visitado.
+> Cave na altura deles, que está na {{table:-1}}: a maioria fica na pedra, e os mais fundos só na ardosiabissal. Um terreno que você explorou antes de colocar o mod no mundo não tem nenhum, então siga para onde você ainda não foi.
 
-> [!PROBLEM] O meu servidor põe os minérios em veios.
-> Então eles ficam em veios grandes e distantes, com um pouco solto entre eles. A página de veios do Technical Reference diz como achá-los ([](jscore:veins)).
+> [!PROBLEM] No meu servidor os minérios ficam em veios.
+> Então eles formam veios grandes e distantes um do outro, com um pouquinho solto no meio do caminho. A página de veios da Referência Técnica ensina a achar eles ([](jscore:veins)).
 
 > [!SEE] jscore:veins, jsc:ore_and_metal_machines

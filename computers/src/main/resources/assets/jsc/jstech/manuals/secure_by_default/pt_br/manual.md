@@ -7,8 +7,8 @@ priority: 50
 ---
 # Seguro por Padrão
 
-Este livro é do OpenBSD, do CD na sua mão ao seu depurador: como o instalador faz as suas perguntas, o que ele escreve ao iniciar, como você liga o que ele roda, acrescenta os seus pacotes e o atualiza, e o que o pf e o doas protegem. As telas que aparecem nele são desenhadas como o seu computador as mostra.
+Este livro é do OpenBSD, do CD na sua mão até o depurador dele. Aqui você vê as perguntas do instalador, o que ele escreve na tela enquanto liga, como ligar o que você quer que ele rode, como acrescentar pacotes e patches, e o que o pf e o doas protegem. As telas aparecem desenhadas do jeito que o seu computador mostra.
 
-Os seus últimos capítulos são o shell, as áreas de trabalho, os editores e onde procurar ajuda, os mesmos dos outros livros destes sistemas.
+Os últimos capítulos são o shell, as áreas de trabalho, os editores e onde procurar ajuda, iguais aos dos outros livros desses sistemas.
 
-A lupa na borda superior encontra qualquer coisa pelo nome, e os blocos na borda da página direita abrem cada capítulo.
+A lupa na borda de cima acha qualquer coisa pelo nome, e cada bloco na borda da página da direita abre um capítulo.

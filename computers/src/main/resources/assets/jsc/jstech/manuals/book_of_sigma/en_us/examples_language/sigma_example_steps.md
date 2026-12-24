@@ -4,7 +4,7 @@ order: 510
 ---
 # Steps
 
-A step changes a variable by one, or by an amount you give. An increment adds one, a decrement takes one, and a compound assignment does an operation on the variable and stores the result.
+A step changes a variable by one, or by an amount you give. An increment adds one, a decrement takes one, and a compound assignment does an operation on the variable and stores the result. You write them all day long in a program: to count, to add up, to walk through a list.
 
 You write ++ or -- before or after a name. Before the name, you get the new value. After the name, you get the old value. The example shows both for each kind of place you can change.
 
@@ -121,6 +121,14 @@ class StepsCorpus {
 }
 ```
 
+It needs nothing but the computer. Run it, and it prints these lines:
+
+```session
+{"lines": [{"prompt": "player@pc:~$ ", "text": "sigma run Steps.asm", "typed": true}, {"text": "0220"}, {"text": "11.0-1.0"}, {"text": "02"}, {"text": "0221"}, {"text": "011"}, {"text": "21"}, {"text": "3"}, {"text": "13"}, {"text": "2"}, {"text": "0"}, {"text": "ab0"}, {"text": "857"}], "look": "jsc:guide/terminal/bash", "title": "Ubuntu"}
+```
+
+Read the first line one figure at a time: before got the value 0, from before the step, after got the value 2, down got the value 2, and up got the value 0. The last line holds the numbers 8, 5 and 7, which three assignments gave back.
+
 ## What the lines do
 
 Table: Lines of the program
@@ -136,7 +144,7 @@ Table: Lines of the program
 | `numbers[0]++;` | Changes an element of an array. |
 | `list[0]++;` | Changes an element of a list. |
 | `map["a"]++;` | Changes the value stored under the key a in a map. |
-| `kept++; kept--;` | Change a variable that the lambda keeps from the lines around it. |
+| `kept++; kept--;` | Change a variable that the lambda keeps from the lines around it. The change is seen outside it too. |
 | `combined += 2; ... combined >>= 1;` | Each compound assignment does its operation on combined and stores the result. |
 | `text += combined;` | Adds the number to the end of the text. |
 | `int answered = counter.Value += 1;` | An assignment gives back the value it stored, so answered gets the new value. |
@@ -161,6 +169,9 @@ Table: Lines of the program
 > A variable around a lambda that the lambda keeps and can change.
 
 ## If something goes wrong
+
+> [!PROBLEM] A count is off by one, because the old value was used where the new one was wanted.
+> Write ++ before the name, or put the step on a line of its own and use the name after it.
 
 > [!PROBLEM] A value of one type is stored in a variable of another, and the compiler says "cannot convert" with code S3003.
 > Give the variable a value of its own type, such as a whole number for an int.

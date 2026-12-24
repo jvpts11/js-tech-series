@@ -3,56 +3,89 @@ section: network_operation
 order: 106
 icon: jsc:server
 ---
-# Serviços de uma baia de servidores
+# Serviços em um servidor
 
-Um servidor em um rack recebe a sua função dos serviços instalados nele. O hardware decide quanto um servidor consegue guardar; os serviços decidem qual trabalho ele faz. Você escolhe os serviços que cada servidor roda.
+O que um servidor de rack faz pela rede depende dos serviços instalados nele. O hardware decide quanto ele consegue guardar, e os serviços decidem a função dele. É você que escolhe quais cada servidor roda, e um servidor sem nenhum continua guardando os itens da rede nos discos.
 
-Um serviço só responde enquanto a sua máquina está em funcionamento. Desligue o servidor, e os seus serviços param junto. Cada servidor mantém a sua própria lista de serviços ([](jsc:server_racks)).
+Um serviço só responde com a máquina dele ligada: desligou o servidor, os serviços param junto. E cada servidor tem a sua própria lista ([](jsc:server_racks)).
 
-Um serviço só se instala em um servidor montado em um rack, nunca em um Computador Pessoal ou no Mainframe. Para dar um a um servidor, sente-se nesse servidor: chegue à tela dele por um monitor ligado ao rack, cujo KVM Switch escolhe o servidor quando o rack tem vários ([](jsc:kvm_switch)), ou assuma o controle dele com o Controle Remoto a partir de uma área de trabalho da rede ([](jsc:remote_control)). Depois instale o serviço ali como você instala qualquer programa ([](jsc:programs)), e ele roda dali em diante, sempre que o servidor estiver em funcionamento.
+A {{table}} mostra os serviços que existem.
 
-Table: Os serviços de uma baia de servidores
+Table: Os serviços de um servidor
 
 | Serviço | O que faz | Era |
 | --- | --- | --- |
-| Cache Preditivo | Mantém os itens mais procurados da baia preparados na memória, reduzindo a latência de leitura em 15%, ou 20% com um modelo de previsão carregado. | Standard |
-| Balanceador de Carga | Distribui as escritas pelos discos da baia, em vez de enchê-los um após o outro. | Legacy |
-| Monitor de Integridade | Relê a baia depois de uma troca a quente, para que o índice da rede não duvide dela. | Standard |
-| Serviço de Mensagens | Mantém as conversas da rede. | Standard |
-| KnotHub | Guarda a fonte em que esta rede ainda trabalha, revisão por revisão. | Standard |
-| Soundfoundry Server | Transmite o catálogo de músicas para todos os Soundfoundry da rede. | Standard |
-| Compressor de Dados | Aperta os itens da baia: os seus discos guardam um quinto a mais, e cada leitura espera dois ticks a mais. | Standard |
-| Serviço de Backup | Faz o backup da rede numa Biblioteca de Fitas ou no disco de outro servidor, e a devolve. | Legacy |
+| Balanceador de Carga | Espalha o que é gravado pelos discos do servidor, em vez de encher um depois do outro. | Legacy |
+| Serviço de Backup | Faz o backup da rede em uma Biblioteca de Fitas ou no disco de outro servidor, e devolve o que se perdeu ([](jsc:backups)). | Legacy |
+| Pool de Mineração | Minera Teracoin com os mineradores da rede juntos, e divide cada bloco conforme o trabalho de cada um ([](jsc:mining_pools)). | Transition |
+| Pool de Staking | Junta o Ethera de quem tem menos de 32 ETA em validadores, e divide as recompensas ([](jsc:staking)). | Transition |
+| Cache Preditivo | Deixa na memória os itens mais procurados do servidor e reduz a latência de leitura em 15%, ou em 20% com um modelo de previsão carregado. | Standard |
+| Monitor de Integridade | Lê tudo de novo depois que um disco é trocado com o servidor ligado, para o índice da rede não ficar na dúvida. | Standard |
+| Compressor de Dados | Aperta os itens: cabe um quinto a mais nos discos, mas cada leitura demora dois ticks a mais. | Standard |
+| Serviço de Mensagens | Guarda as conversas da rede ([](jsc:messenger)). | Standard |
+| KnotHub | Guarda o código em que a rede está trabalhando, revisão por revisão ([](jsc:knot_and_knothub)). | Standard |
+| Soundfoundry Server | Transmite o catálogo de músicas para todos os Soundfoundry da rede ([](jsc:soundfoundry)). | Standard |
+| OpenSouk | Um site de compra e venda, com itens e arquivos por Teracoin ([](jsc:opensouk)). | Standard |
 
-O Cache Preditivo reduz a latência de leitura da sua baia em 15%, ou em 20% com um modelo de previsão escolhido nas suas Propriedades carregado na sua máquina ([](jsc:ai_forecasts)), e uma leitura nunca leva menos de um tick. Uma placa de cache de leitura no mesmo servidor soma o seu próprio corte a esse.
+Outros serviços rodam em um servidor como rodariam em qualquer computador com o sistema deles. É o caso do Mirror Server ([](jsc:mirror)), dos sites ([](jsc:websites)) e dos contêineres ([](jsc:containers_and_helmsman)).
+
+## Instalando um serviço
+
+Os serviços da tabela só podem ser instalados em um servidor montado em um rack, nunca em um Computador Pessoal ou no Mainframe. E, como qualquer computador, o servidor precisa ter um sistema antes ([](jsc:installing)). Depois, você deve:
+
+1. Chegar na tela do servidor. Pode ser por um monitor ligado ao rack, usando o KVM Switch para escolher o servidor quando houver vários ([](jsc:kvm_switch)), ou pelo Controle Remoto, de qualquer computador da rede com área de trabalho ([](jsc:remote_control)).
+2. Instalar o serviço ali como qualquer outro programa ([](jsc:programs)): pelo disco, em uma unidade ligada ao rack, ou pelo nome, se a rede tiver um Mirror.
+3. Deixar o servidor ligado. Daí em diante, o serviço roda sempre que o servidor estiver funcionando.
+
+Table: Quem faz cada serviço, e o nome dele no prompt
+
+| Serviço | Quem faz | Nome |
+| --- | --- | --- |
+| Balanceador de Carga | JSC Technologies | `loadbal` |
+| Serviço de Backup | Vaultis | `backupsvc` |
+| Pool de Mineração | Blockwright | `miningpool` |
+| Pool de Staking | Blockwright | `stakingpool` |
+| Cache Preditivo | Vaultis | `predcache` |
+| Monitor de Integridade | Vaultis | `integrity` |
+| Compressor de Dados | Vaultis | `datacomp` |
+| Serviço de Mensagens | Midsoft | `msgsvc` |
+| KnotHub | Daylight Foundation | `knothub` |
+| Soundfoundry Server | Voidsoft | `sfserver` |
+| OpenSouk | nenhum | `opensouk` |
+
+## Os serviços do armazenamento
+
+Quatro deles mudam o jeito como o servidor guarda os seus itens.
+
+O Cache Preditivo reduz a latência de leitura do servidor em 15%. Com um modelo de previsão escolhido nas Propriedades dele e carregado na máquina, passa a 20% ([](jsc:ai_forecasts)). Uma leitura nunca leva menos de um tick, e se o servidor tiver também uma placa de cache de leitura, os dois cortes se somam.
 
 > [!DEFINE] Cache Preditivo
-> Um serviço de uma baia de servidores que mantém os itens mais procurados da baia prontos na memória, para que você os leia 15% mais rápido.
+> O serviço que deixa prontos na memória os itens mais procurados de um servidor, para você ler 15% mais rápido.
 
-O Monitor de Integridade importa quando você tira um disco de uma baia em funcionamento. Sem ele, o índice deixa de confiar nessa baia até alguém reconstruí-lo com o comando reindex. Com ele, a baia é relida depois da troca, e o índice não fica na dúvida.
+O Monitor de Integridade faz diferença quando você tira um disco com o servidor ligado. Sem ele, o índice da rede deixa de confiar no que aquele servidor tem, até alguém reconstruir o índice com o comando reindex. Com ele, tudo é lido de novo depois da troca, e o índice não fica na dúvida.
 
 > [!DEFINE] Monitor de Integridade
-> Um serviço de uma baia de servidores que relê a baia depois que você troca um disco, para que o índice da rede continue confiando nela.
+> O serviço que lê de novo os discos de um servidor depois que você troca um, para o índice da rede continuar confiando nele.
 
-O Balanceador de Carga muda para onde os seus novos itens vão dentro da sua baia. Sem ele, o servidor enche os discos um após o outro. Com ele, cada escrita vai primeiro para o disco mais vazio, para que nenhum disco fique cheio enquanto os outros estão vazios.
+O Balanceador de Carga decide em que disco os itens novos vão parar. Normalmente, o servidor enche um disco e só depois passa para o próximo. Com o serviço, cada gravação vai para o disco mais vazio, então nenhum fica lotado enquanto os outros estão sem nada.
 
 > [!DEFINE] Balanceador de Carga
-> Um serviço de uma baia de servidores que envia cada escrita para o disco mais vazio da baia, em vez de encher os discos um após o outro.
+> O serviço que manda cada gravação para o disco mais vazio do servidor, em vez de encher um disco de cada vez.
 
-O Compressor de Dados aperta os itens da sua baia, para que os seus discos guardem um quinto a mais. O preço é tempo: cada leitura da baia espera dois ticks a mais. Num disco rígido isso é uma parte pequena da espera e vale a pena; no NVMe, cujas leituras são rápidas, triplica a espera. As etiquetas dos discos não mudam: o espaço vem do que cada item ocupa neles, por isso um disco comprimido tirado da sua baia pode aparecer mais que cheio.
+O Compressor de Dados aperta os itens, e com isso cabe um quinto a mais nos discos. O preço é a demora: cada leitura espera dois ticks a mais. Em um disco rígido, que já é lento, isso quase não aparece e vale a pena. Em um NVMe, que é rápido, a espera triplica. A etiqueta dos discos continua a mesma, porque o espaço vem do tamanho de cada item, então não estranhe se um disco comprimido, fora do servidor, aparecer com mais do que cabe nele.
 
 > [!DEFINE] Compressor de Dados
-> Um serviço de uma baia de servidor que cabe um quinto a mais de itens nos seus discos, ao custo de dois ticks a mais em cada leitura.
-
-O Serviço de Backup faz o backup da rede e a devolve. Ele tem a sua própria página ([](jsc:backups)).
+> O serviço que faz caber um quinto a mais de itens nos discos de um servidor, em troca de dois ticks a mais em cada leitura.
 
 ## Se algo der errado
 
 > [!PROBLEM] Um serviço não responde.
-> O servidor dele está desligado. Ligue o servidor.
+> O servidor dele está desligado. Ligue.
 
-> [!PROBLEM] O índice diz que uma baia não está confirmada depois de uma troca a quente.
-> A baia não tem um Monitor de Integridade. Instale-o nessa baia, ou reconstrua o índice manualmente com o comando reindex.
+> [!PROBLEM] O índice diz que um servidor não está confirmado depois que você trocou um disco com ele ligado.
+> Esse servidor não tem o Monitor de Integridade. Instale nele, ou reconstrua o índice com o comando reindex.
 
-> [!PROBLEM] A instalação diz que um serviço só instala em um servidor em um rack.
-> Você está instalando-o em um computador que não é um servidor de rack. Assuma o controle de um servidor do rack com o Controle Remoto, ou chegue a ele pelo monitor do rack, e instale-o ali.
+> [!PROBLEM] A instalação diz que o serviço só instala em um servidor em um rack.
+> Você está em outro tipo de computador. Assuma um servidor do rack pelo Controle Remoto, ou chegue nele pelo monitor do rack, e instale ali.
+
+> [!SEE] jsc:server_racks, jsc:mainframe_services, jsc:programs

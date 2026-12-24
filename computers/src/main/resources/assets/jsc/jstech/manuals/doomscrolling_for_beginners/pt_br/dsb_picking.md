@@ -3,6 +3,6 @@ kind: chapter
 order: 1
 own_books_only: true
 ---
-# Escolhendo um
+# Escolhendo o seu
 
-Qual portátil levar, e como mantê-lo vivo.
+Qual portátil levar no bolso, e como não deixar ele morrer.

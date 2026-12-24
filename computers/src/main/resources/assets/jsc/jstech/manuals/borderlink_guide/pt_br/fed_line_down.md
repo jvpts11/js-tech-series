@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Quando a linha cai
 
-O que acontece com o que estava atravessando, e com um outro lado que não está carregado.
+O que acontece com o que estava no meio do caminho, e com uma outra ponta que não está carregada.

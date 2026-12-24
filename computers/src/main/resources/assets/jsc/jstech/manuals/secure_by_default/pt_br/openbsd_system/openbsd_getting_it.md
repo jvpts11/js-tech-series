@@ -4,27 +4,29 @@ order: 401
 ---
 # A máquina, o CD e os sets
 
-O OpenBSD roda num Personal Computer, num servidor ou num Mainframe da era Legacy ou mais nova. A máquina precisa de um disco com 1.024 MB livres, de pelo menos 12 MB de memória, e de um CD Drive ligado a ela para o instalador.
+O OpenBSD roda num Computador Pessoal, num servidor ou num Mainframe da era Legacy ou mais novo. A máquina precisa de um disco com 1.024 MB livres, de pelo menos 12 MB de memória e de uma Unidade de CD ligada a ela, para o instalador.
 
 ## De onde vem o CD
 
-O OpenBSD vem num CD, como os sistemas da Legacy. Um aldeão programador vende os sistemas de cada era, os da Legacy a partir do segundo nível das suas trocas ([](jsc:computer_villagers)), e os prédios abandonados da Legacy os guardam nos seus baús ([](jsc:abandoned_buildings)).
+O OpenBSD vem num CD, como todo sistema da era Legacy. Quem vende é o Programador, um aldeão, que tem os sistemas de cada era, os da Legacy a partir do segundo nível dele ([](jsc:computer_villagers)). Só que cada Programador oferece um sistema sorteado entre os da era, então talvez você precise procurar em mais de uma vila. Nas construções abandonadas da era Legacy nem adianta procurar: o sistema que elas guardam é o Frames XP. Em compensação, um CD só instala quantos computadores você quiser.
+
+Talvez você nem precise do CD: numa rede em que o Mirror tenha a imagem de boot do sistema, o computador abre o instalador pela própria rede ([](jsc:network_boot)).
 
 ## Os sets
 
-O sistema vem em cinco sets: arquivos que o instalador copia para o disco. O CD traz todos; o instalador também pode buscá-los no Mirror da rede onde o computador está.
+O sistema vem dividido em cinco sets, que são os arquivos que o instalador copia para o disco. O CD traz todos, mas o instalador também sabe buscar no Mirror da rede em que o computador está.
 
 Table: Os sets
 
-| Set | O que guarda | Deixado de fora |
+| Set | O que tem nele | Se ficar de fora |
 | --- | --- | --- |
-| `bsd` | O kernel. | Sempre instalado. |
-| `bsd.rd` | O kernel que conserta um sistema. | Poupa o seu espaço. |
-| `base75.tgz` | O sistema base. | Sempre instalado. |
-| `comp75.tgz` | O compilador e as suas ferramentas. | Poupa o seu espaço, e o make vai junto. |
-| `man75.tgz` | As páginas do manual. | Poupa o seu espaço, e o man e o apropos vão junto. |
+| `bsd` | O kernel. | É sempre instalado. |
+| `bsd.rd` | O kernel que conserta um sistema. | Economiza o espaço dele. |
+| `base75.tgz` | O sistema base. | É sempre instalado. |
+| `comp75.tgz` | O compilador e as ferramentas dele. | Economiza o espaço dele, e você fica sem o make. |
+| `man75.tgz` | As páginas do manual. | Economiza o espaço dele, e você fica sem o man e o apropos. |
 
 > [!DEFINE] Set
-> Um dos arquivos de que uma instalação do OpenBSD é feita: o kernel, o sistema base, o compilador, o manual. Você escolhe quais o instalador copia.
+> Um dos arquivos que formam uma instalação do OpenBSD: o kernel, o sistema base, o compilador, o manual. É você que escolhe quais o instalador copia.
 
 > [!SEE] jsc:installing, jsc:mirror, jsc:openbsd_installer

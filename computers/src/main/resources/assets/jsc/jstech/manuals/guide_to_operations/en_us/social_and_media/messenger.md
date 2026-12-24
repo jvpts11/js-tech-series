@@ -5,7 +5,7 @@ icon: jsc:personal_computer
 ---
 # Messenger
 
-Messenger lets the people on a network talk to each other. Two programs make it work. On the desktop, the program is called Midsoft Messenger, and it is the window you talk in. The Messenger Service keeps the conversations, and it runs on a server in a rack.
+Messenger lets the people on a network talk to each other, in one room for everybody or two by two. Two programs make it work, both by Midsoft and of the Standard era. On the desktop, the program is called Midsoft Messenger, and it is the window you talk in. The Messenger Service keeps the conversations, and it runs on a server in a rack.
 
 > [!DEFINE] Midsoft Messenger
 > The desktop window of Messenger, where you read and type your messages.
@@ -13,7 +13,13 @@ Messenger lets the people on a network talk to each other. Two programs make it 
 > [!DEFINE] Messenger Service
 > The service on a rack server that keeps a network's conversations for every Midsoft Messenger on it.
 
-The Messenger Service installs only on a server in a rack of the network ([](jsc:server_racks)). A Personal Computer or a Mainframe cannot host it.
+## Setting it up
+
+1. Install the Messenger Service on a server in a rack of the network, and leave the server on ([](jsc:server_racks)). A Personal Computer or a Mainframe cannot host it.
+2. Install Midsoft Messenger on each computer that talks. On Frames it needs XP or newer. ChromoOS has it already.
+3. Open it. When it reaches the service, the people of the network are in the list on the left.
+
+The service comes on a USB stick and the program on a DVD. Find them in the abandoned buildings of the Standard era, a Midsoft office above all ([](jsc:abandoned_buildings)), or buy them from a Programmer ([](jsc:computer_villagers)). From a Mirror that holds them, install `msgsvc` on the server and `messenger` on the computers ([](jsc:programs)). Each takes 48 megabytes (MB) of disk space.
 
 ## The window
 
@@ -21,7 +27,7 @@ Table: Parts of Messenger
 
 | Part | What it does |
 | --- | --- |
-| Roster | The people on the network, under On the network; Everybody is the one room they all read, and it shows the network's own name and how many people are on it. |
+| Roster | The people on the network, under On the network; Everybody is the one room they all read, and it shows the network's own name and how many people are on it. Click a name to talk to that person alone. The mark beside it is green while they are there. |
 | Conversation | What has been said, on the right, each line under the name of its sender. |
 | Compose line | Where you type a message. |
 | Send | Sends the message. |
@@ -35,7 +41,7 @@ A smartphone or a tablet of the Standard era or later can install the Messenger 
 
 ## Limits and cost
 
-The service keeps the last 500 messages. When there are more, the oldest fall off the end. Its history lives on the server, not on either computer, so a conversation is there when you sit at any computer of the network. It goes with the server if the server is taken away.
+The service keeps the last 500 messages. When there are more, the oldest are dropped. Its history lives on the server, not on either computer, so a conversation is there when you sit at any computer of the network. It goes with the server if the server is taken away.
 
 The service costs 8 MB of memory before anyone connects, and 2 MB more for each person who is connected. Each message takes its own text and a little overhead. The bar at the foot of the roster shows what the service weighs.
 
@@ -48,6 +54,12 @@ The server's prompt does the same with msgsvc: msgsvc list numbers the conversat
 ## If something goes wrong
 
 > [!PROBLEM] The window says No Messenger Service on this network.
-> Install the Messenger Service on a server in a rack of this network, and let it run.
+> Install the Messenger Service on a server in a rack of this network, and let it run. If it is installed, check that the server is on.
+
+> [!PROBLEM] The Messenger Service does not install.
+> It installs only on a server in a rack. A computer on a desk refuses it.
+
+> [!PROBLEM] A friend is not in the list.
+> The list shows who has Messenger open now, on this same network, and those you have already talked to alone. Ask them to open it.
 
 > [!SEE] jsc:server_racks, jsc:server_router, jsc:mainframes

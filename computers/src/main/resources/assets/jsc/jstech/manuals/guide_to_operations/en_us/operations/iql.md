@@ -27,9 +27,11 @@ A statement starts with a verb. An action needs a quantity and an item, and it m
 2. Type iql, a space, and the statement, such as iql SELECT 64 Cobblestone.
 3. Press [[Enter]].
 
+It worked when the answer says that your SELECT is queued, to local storage. That is this computer's own storage: the Network program shows what is in it and hands it to you ([](jsc:network_interactor)). Try a question next, such as iql QUERY items WHERE qty > 100. A question changes nothing, so it is a safe way to learn.
+
 The words operation, op and sql do the same as iql. Outside the network, the command refuses to run, and it says that the computer is not on a network.
 
-The IQL Server Management Studio is the full console: you query the network, trace its work, look after its index and locks, and run its jobs from one place. It needs the Midsoft IQL Server, version 2000 or newer ([](jsc:studio_overview)).
+The IQL Server Management Studio is the full console: you query the network, trace its work, look after its index and locks, and run its jobs from one place. It needs the Midsoft IQL Server, version 2000 or newer ([](jsc:studio_overview)). All the places where you can type IQL are in the book Learning IQL ([](jsc:where_to_type_iql)).
 
 A script is statements separated by semicolons. Two dashes start a comment that runs to the end of the line. A script can also have parameters, written like <name, type, default>, and the Studio asks you for their values when you run it.
 
@@ -53,8 +55,14 @@ The book Learning IQL explains every verb, clause and error, each in its own ent
 > [!PROBLEM] The result says nothing to select.
 > The network holds none of that item. Check its name, or store some first ([](jsc:storage_servers)).
 
-> [!PROBLEM] A view, a procedure or a job is refused, and the result says the network's engine keeps none of them.
-> Use an engine that keeps them ([](jsc:engines)). A job also needs the Automation Engine ([](jsc:automation_engine)).
+> [!PROBLEM] The result says "the network's engine keeps no views or procedures".
+> Use an engine that keeps them, such as the Midsoft IQL Server ([](jsc:engines)).
+
+> [!PROBLEM] A job is refused, and the result says that jobs are kept by the Automation Engine.
+> Install the Automation Engine on the Mainframe ([](jsc:automation_engine)).
+
+> [!PROBLEM] The result says "Network Operations Service unavailable".
+> No engine is running on the Mainframe. Start one, or install one ([](jsc:engines)).
 
 > [!PROBLEM] The result says the IF did not hold, so the action was not run.
 > Check the condition. The IF reads how much of the item the network holds.

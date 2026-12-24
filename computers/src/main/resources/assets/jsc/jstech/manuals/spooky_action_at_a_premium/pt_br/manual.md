@@ -7,6 +7,6 @@ priority: 50
 ---
 # Ação Fantasmagórica a Preço de Ouro
 
-Este livro de mesa é para quem comprou um computador quântico e agora gostaria de saber para quê: a máquina na caixa de vidro, como ela chega ao frio e o que a esquenta, as buscas que uma rede manda para ela, o Quizkit no prompt, e o que uma grande o bastante faz com uma carteira.
+Este é um livro de mesa de centro, para quem comprou um computador quântico e agora queria saber para que ele serve. Ele fala da máquina na caixa de vidro, de como ela gela e do que esquenta ela, das buscas que a rede manda para lá, do Quizkit no prompt, e do que um computador desses, se for grande, faz com a carteira dos outros.
 
-A lupa na borda de cima acha qualquer coisa pelo nome, e as abas ao longo da borda da página direita abrem um capítulo cada uma.
+A lupa na borda de cima acha qualquer coisa pelo nome, e cada aba na borda da página da direita abre um capítulo.

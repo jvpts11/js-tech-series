@@ -5,17 +5,21 @@ icon: jsc:guide_to_operations
 ---
 # The help command
 
-help is the command that tells you what the other commands do. Type help on its own, and it lists the commands this computer has. Type help and a command's name, and it prints that command's page: its form, what it does and its options.
+help is the command that tells you what the other commands do. Type help on its own, and it lists the commands this computer has, each with what it is for. Type help and a command's name, and it prints that command's page: its form, what it does and its options.
 
-On MC-DOS and MC-NET, help takes the whole screen, and you move through the page with the keys below. On Frames, Linux and UNIX System V it prints the page as text. The Help windows of the desktop are a different thing ([](jsc:help_on_a_computer)).
+Every system has it but FreeBSD, OpenBSD and NetBSD, which have apropos and man instead ([](jsc:man_pages)). On MC-DOS and MC-NET, help takes the whole screen, with the manuals of the series beside the commands, and you move through it with the keys below. On the others it prints the page as text. The Help windows of the desktop are a different thing ([](jsc:help_on_a_computer)).
 
 ## Using help
 
 1. Type help and press [[Enter]] to list the commands this computer has.
-2. Type help, a space and a name, such as help ls on Linux, to read that command's page.
+2. Type help, a space and a name, such as help ls on Linux or help dir on MC-DOS, to read that command's page.
 3. On MC-DOS or MC-NET, press [[Esc]] when you are done, to return to the prompt.
 
-On MC-DOS and MC-NET, the top line of the full screen reads, for example, "MC-DOS Help: dir". The keys are the ones below.
+The list is long on a computer with many programs. On a Unix system, pipe it into grep to keep what you want: help | grep network ([](jsc:pipes_and_variables)).
+
+## The full screen of MC-DOS and MC-NET
+
+The top line of the full screen names what you read, as in "MC-DOS Help: dir". The mouse works too: click a link, a button or a menu.
 
 Table: Keys of the full-screen help
 
@@ -34,9 +38,9 @@ Table: Keys of the full-screen help
 | `Escape` | Closes an open menu or search, or leaves the help when none is open. |
 | `Alt+F4` | Leaves the help. |
 
-To search, press [[Alt]]+[[S]], then press [[Enter]] on the first item of the Search menu, the one named Find with three dots after it. The screen asks "Find what:". Type the word and press [[Enter]].
+To search, press [[Alt]]+[[S]], then press [[Enter]] on the first item of the Search menu, "Find...". The screen asks "Find what:". Type the word and press [[Enter]]. It opens the command of that name, or the next entry of the manual you are reading that holds the word.
 
-The second item, "Repeat Last Find", searches again. When the word is not in the text, the screen says "Match not found."
+The second item, "Repeat Last Find", goes on to the next one. When there is none, the screen says "Match not found."
 
 ```command
 id: jsc:command/linux/help
@@ -53,13 +57,13 @@ id: jsc:command/linux/help
 > [!PROBLEM] The reply is "no such command:" and the name you typed.
 > The name is not a command of this computer. Type help on its own to list the commands it has.
 
-> [!PROBLEM] The reply is "help: not found. Try: apropos <word>, or man intro".
-> FreeBSD has no help command. Type apropos and a word, or man intro for the introduction.
+> [!PROBLEM] The shell does not find help.
+> FreeBSD, OpenBSD and NetBSD have no help command. Type apropos and a word, or man intro for the introduction.
 
 > [!PROBLEM] The full screen does not close.
 > Press Escape once for each open menu or search, then once more to leave the help.
 
-> [!PROBLEM] The reply is "Match not found."
-> Check the spelling of the word, or try a shorter word.
+> [!PROBLEM] The screen says "Match not found."
+> Check the spelling of the word, or try a shorter one. It looks in the manual you are reading: open another from the contents, with Alt+C, and search there.
 
 > [!SEE] jsc:man_pages, jsc:help_on_a_computer

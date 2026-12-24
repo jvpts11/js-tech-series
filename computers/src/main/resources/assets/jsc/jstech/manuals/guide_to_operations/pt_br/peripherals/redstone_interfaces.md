@@ -7,21 +7,21 @@ covers_family: jsc:redstone_interfaces
 ---
 # Interfaces de Redstone
 
-Uma Interface de Redstone é um bloco pequeno que permite a um programa ler o sinal de redstone em uma de suas faces, ou emitir um sinal por essa face. Redstone é a fiação do Minecraft. Um computador alcança a interface por um cabo periférico, da mesma forma que alcança seus outros dispositivos ([](jsc:peripheral_cables)).
+A Interface de Redstone é o bloco que liga os programas do computador à redstone do Minecraft: por ela, um programa lê o sinal que chega numa face do bloco, ou emite um sinal por essa face. Com uma dessas, um programa consegue abrir uma porta, ligar uma máquina ou perceber que alguém puxou uma alavanca. O computador alcança ela por um cabo periférico, como qualquer aparelho ([](jsc:peripheral_cables)), e os programas que usam ela são escritos em IQL ou em Sigma ([](jsc:redstone_programs)).
 
 ```scene
-{"balloons": [{"detail": "Ela lê ou emite o sinal de redstone na face para a qual está voltada.", "number": 1, "part": {"box": [5, 1, 15, 11, 7, 16], "x": 12, "y": 0, "z": 11}, "text": "A lente"}, {"number": 2, "part": {"x": 12, "y": 0, "z": 11}, "text": "A Redstone Interface"}, {"detail": "Ela acende enquanto a interface emite um sinal.", "number": 3, "part": {"x": 12, "y": 0, "z": 12}, "text": "Uma lâmpada de redstone"}, {"detail": "Ele se conecta à parte de trás da interface.", "number": 4, "part": {"x": 12, "y": 0, "z": 10}, "text": "O Cabo Periférico"}, {"number": 5, "part": {"x": 14, "y": 0, "z": 10}, "text": "O computador"}], "blocks": [{"state": "jsc:personal_computer[facing=south]", "x": 14, "y": 0, "z": 10}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,8240,0,0,0,0,0]}", "state": "jscore:cable", "x": 13, "y": 0, "z": 10}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,2088,0,0,0,0,0]}", "state": "jscore:cable", "x": 12, "y": 0, "z": 10}, {"data": "{Emits:1b,Strength:15,LinkedOwner:3848290738176L}", "state": "jsc:standard_redstone_interface[facing=south]", "x": 12, "y": 0, "z": 11}, {"state": "minecraft:redstone_lamp[lit=true]", "x": 12, "y": 0, "z": 12}], "caption": "Uma Redstone Interface, com sua lente voltada para uma lâmpada de redstone que ela acende, cabeada ao seu computador. Arraste a cena para ver a parte de trás.", "height": 110}
+{"balloons": [{"detail": "Lê ou emite o sinal de redstone na direção para onde aponta.", "number": 1, "part": {"box": [5, 1, 15, 11, 7, 16], "x": 12, "y": 0, "z": 11}, "text": "A lente"}, {"number": 2, "part": {"x": 12, "y": 0, "z": 11}, "text": "A Interface de Redstone"}, {"detail": "Acende enquanto a interface emite um sinal.", "number": 3, "part": {"x": 12, "y": 0, "z": 12}, "text": "Uma lâmpada de redstone"}, {"detail": "Encaixa na parte de trás da interface.", "number": 4, "part": {"x": 12, "y": 0, "z": 10}, "text": "O Cabo Periférico"}, {"number": 5, "part": {"x": 14, "y": 0, "z": 10}, "text": "O computador"}], "blocks": [{"state": "jsc:personal_computer[facing=south]", "x": 14, "y": 0, "z": 10}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,8240,0,0,0,0,0]}", "state": "jscore:cable", "x": 13, "y": 0, "z": 10}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,2088,0,0,0,0,0]}", "state": "jscore:cable", "x": 12, "y": 0, "z": 10}, {"data": "{Emits:1b,Strength:15,LinkedOwner:3848290738176L}", "state": "jsc:standard_redstone_interface[facing=south]", "x": 12, "y": 0, "z": 11}, {"state": "minecraft:redstone_lamp[lit=true]", "x": 12, "y": 0, "z": 12}], "caption": "Uma Interface de Redstone com a lente virada para uma lâmpada de redstone, que ela acende, e ligada por cabo ao computador. Arraste a cena para ver a parte de trás.", "height": 110}
 ```
 
 > [!DEFINE] Lente
-> A face do bloco que lê ou emite um sinal. É a face para a qual você olha ao colocar o bloco.
+> A face do bloco que lê ou emite o sinal. Ela aponta para onde você está olhando quando coloca o bloco, para longe de você.
 
-Coloque-a da mesma forma que um observador. Sua lente aponta para aquilo que você olha. A parte de trás, onde o cabo se conecta, pode ficar virada para qualquer lado. Só a lente lê ou emite.
+Coloque ela como se fosse um observador: a lente aponta para onde você está olhando, e a parte de trás, em que o cabo encaixa, fica virada para você. Só a lente lê e emite, as outras faces não fazem nada. Se na frente dela estiver um sensor ou uma máquina da série, a lente também lê o valor que ele informa, como um comparador faria, mesmo que ele não emita redstone nenhuma.
 
-A interface tem dois modos. Sua potência vai de 0 a 15 em qualquer um dos modos.
+A interface tem dois modos, e nos dois a força do sinal vai de 0 a 15.
 
-> [!DEFINE] Intensidade do sinal
-> A potência de um sinal de redstone, de 0 a 15.
+> [!DEFINE] Força do sinal
+> O quanto um sinal de redstone é forte, de 0 a 15.
 
 A {{table}} mostra os dois modos.
 
@@ -29,33 +29,33 @@ Table: Os dois modos
 
 | Modo | O que faz | O que a janela mostra |
 | --- | --- | --- |
-| IN | Lê o sinal que chega à sua lente. | Lê, com a potência |
-| OUT | Emite um sinal pela sua lente. | Emite, com a potência |
+| IN | Lê o sinal que chega na lente. | Lê, com a força |
+| OUT | Emite um sinal pela lente. | Emite, com a força |
 
-Um programa define o modo e a potência. A janela mostra qual programa os definiu por último.
+Quem costuma escolher o modo e a força é um programa, e a janela diz qual foi o último que mexeu nisso.
 
-Você também pode defini-los à mão. Clique na interface para abrir a janela dela, e então clique em IN ou OUT. Enquanto a interface está ligada a um computador e emite, clique numa casa da linha FORÇA para definir a potência que ela emite. Uma definição feita por você apaga a marca do programa que os definiu por último. Emitindo, a interface alimenta com força o bloco à frente da sua lente, como uma alavanca alimenta o bloco em que está.
+Mas você também pode mexer na mão. Clique na interface para abrir a janela e escolha IN ou OUT. Se ela estiver ligada a um computador e emitindo, clique num dos quadradinhos da linha FORÇA para escolher a força do sinal. Quando é você que muda, o nome do último programa some dali. Emitindo, ela energiza com força total o bloco na frente da lente, como uma alavanca faz com o bloco em que está presa.
 
-Dê um nome à interface na sua janela, com até 32 caracteres. Os programas encontram uma interface por esse nome, e duas interfaces de um mesmo computador não podem ter o mesmo nome.
+Dê um nome a ela na janela, de até 32 caracteres. O nome vale assim que você fecha a janela. É por ele que os programas encontram a interface, sem diferenciar maiúsculas de minúsculas, então duas interfaces do mesmo computador não podem ter nomes iguais. Enquanto você não escolher um, ela atende por "Redstone Interface".
 
-A interface não tem energia própria. Sem um computador na outra ponta do seu cabo, sua janela diz "Sem energia", e ela não lê nem emite nada. Ela mantém o seu modo e a sua potência até que um computador seja ligado a ela novamente.
+A interface não tem energia própria: quem alimenta ela é o computador, pelo cabo. Se não tiver um computador do outro lado, ou se ele tiver desativado ela ([](jsc:disable_device)), a janela diz "Sem energia", e ela não lê nem emite nada, mas guarda o modo e a força para quando for ligada de novo. Já um computador desligado continua alimentando a interface, então o sinal fica do jeito que o programa deixou.
 
 ## A janela
 
-Table: Parte da janela
+Table: As partes da janela
 
 | Parte | O que mostra |
 | --- | --- |
-| NOME | O nome da interface. Os programas a encontram por este nome. |
-| COMPUTADOR | O computador ao qual a interface está ligada, ou "Nenhum". |
-| SINAL | Se a interface lê ou emite, com a potência. |
-| FORÇA | A potência do sinal, de 0 a 15, e a linha de casas em que você clica para defini-la enquanto a interface emite. |
-| MODO | IN ou OUT, dois botões em que você clica. Ao lado deles, "Definido por" e o nome do programa que definiu por último o modo e a potência. |
-| SOFTWARE | A instrução IQL e a chamada Sigma que definem a interface como ela está agora, como um programa as escreveria. |
+| NOME | O nome da interface, pelo qual os programas encontram ela. |
+| COMPUTADOR | O computador em que ela está ligada, ou "Nenhum". |
+| SINAL | Se ela está lendo ou emitindo, e com que força. |
+| FORÇA | A força do sinal, de 0 a 15, com os quadradinhos em que você clica para mudar enquanto ela emite. |
+| MODO | IN ou OUT, dois botões. Ao lado deles, "Definido por" e o nome do último programa que mudou o modo e a força. |
+| SOFTWARE | O comando IQL e a chamada em Sigma que deixariam a interface do jeito que ela está agora, prontos para você copiar num programa. |
 
 ## Como fazer
 
-A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+A bancada de cada era monta a interface dela ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
 
 ```recipes
 type: jsc:vintage_electronics
@@ -90,12 +90,12 @@ making: jsc:exa_redstone_interface
 ## Se algo der errado
 
 > [!PROBLEM] Ela não lê nem emite nada.
-> Sua janela diz "Sem energia". Conecte a interface a um computador com um cabo periférico ([](jsc:peripheral_cables)).
+> A janela diz "Sem energia". Ligue a interface a um computador com um cabo periférico ([](jsc:peripheral_cables)), ou ative ela de novo, se o computador tiver desativado.
 
 > [!PROBLEM] O nome é recusado: "Outra interface já tem este nome".
-> Escolha outro nome para esta interface, na janela dela.
+> Escolha outro nome para esta, na janela dela.
 
-> [!PROBLEM] Um programa não consegue encontrar a interface.
-> Confira o nome na janela dela. Os programas encontram uma interface apenas pelo nome.
+> [!PROBLEM] Um programa não encontra a interface.
+> Confira o nome na janela. É só pelo nome que os programas encontram uma interface.
 
 > [!SEE] jsc:redstone_programs, jsc:redstone_library

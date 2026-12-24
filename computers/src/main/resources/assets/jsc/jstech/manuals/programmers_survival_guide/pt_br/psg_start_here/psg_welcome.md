@@ -3,23 +3,26 @@ section: psg_start_here
 order: 1
 icon: minecraft:iron_pickaxe
 ---
-# Comece aqui
+# Comece por aqui
 
-O J's Computers é sobre computadores: você os monta com as suas peças, instala os seus sistemas e os junta numa rede que guarda, fabrica e toca a sua base. No survival você faz cada peça sozinho, pela cadeia do próprio mod, do minério ao chip. É um caminho longo, e este guia o percorre com você.
+O J's Computers é um mod de computadores: você monta eles peça por peça, instala os sistemas e liga tudo numa rede que guarda, crafta e comanda a sua base. No survival, cada uma dessas peças é feita por você, na cadeia de produção do próprio mod, do minério até o chip. É um caminho comprido, e este guia vai junto com você.
+
+> [!DEFINE] A cadeia
+> As máquinas que transformam minério em metal, chip, placa e, no fim, em computador. Cada uma alimenta a próxima.
 
 ## O caminho, em ordem
 
-1. Leve energia até onde você vai trabalhar ([](jsc:psg_power)).
-2. Ache os minérios: estanho, chumbo, zinco, níquel e os demais, nas suas alturas ([](jsc:psg_ores)).
-3. Faça a sua bancada, a Bancada de Eletrônica Vintage, e a sua primeira máquina, o Britador ([](jsc:psg_bench)).
-4. Transforme os minérios em metais, e nos líquidos e gases que a cadeia pede ([](jsc:psg_metals)).
-5. Cresça silício e faça os seus primeiros chips ([](jsc:psg_silicon)).
-6. Molde os corpos de plástico das peças ([](jsc:psg_moulds)).
-7. Faça as peças do seu primeiro computador, monte-o e instale o seu sistema ([](jsc:psg_parts), [](jsc:psg_assemble)).
+1. Levar energia até o lugar em que você vai trabalhar ([](jsc:psg_power)).
+2. Achar os minérios: estanho, chumbo, zinco, níquel e companhia, cada um na sua altura ([](jsc:psg_ores)).
+3. Fazer a sua bancada, a Bancada de Eletrônica Vintage, e a sua primeira máquina, o Britador ([](jsc:psg_bench)).
+4. Transformar os minérios em metais, e nos líquidos e gases que a cadeia pede ([](jsc:psg_metals)).
+5. Cultivar silício e fazer os seus primeiros chips ([](jsc:psg_silicon)).
+6. Moldar as partes de plástico das peças ([](jsc:psg_moulds)).
+7. Fazer as peças do seu primeiro computador, montar tudo e instalar o sistema dele ([](jsc:psg_parts), [](jsc:psg_assemble)).
 
-Você não precisa percorrer tudo antes de ter um computador: algumas coisas se acham no mundo ou se compram de aldeões ([](jsc:psg_shortcuts)).
+Você não precisa fazer o caminho inteiro para ter um computador: algumas coisas dá para achar pelo mundo ou comprar de aldeões ([](jsc:psg_shortcuts)). E vale a pena achar um logo no começo, nem que seja só para ver onde esse trabalho todo vai dar.
 
 > [!DEFINE] Era
-> A geração do hardware de um computador. Todo mundo começa na Vintage, os computadores de por volta de 1990; a bancada e as máquinas de cada era fazem as da era seguinte. Este guia é sobre a Vintage.
+> A geração do hardware de um computador. Você começa na Vintage, a dos computadores de mais ou menos 1990, e a bancada e as máquinas de cada era fazem as da era seguinte. Este guia é sobre a Vintage.
 
 > [!SEE] jsc:psg_power, jsc:psg_ores, jsc:psg_shortcuts

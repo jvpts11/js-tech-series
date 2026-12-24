@@ -5,7 +5,7 @@ icon: jsc:vintage_personal_computer
 ---
 # The parts
 
-Every part is made at your Vintage bench, from what the chain gives you. The simplest computer that runs:
+Every part is made at your Vintage bench, from what the chain gives you. {{table}} is the shopping list of the simplest computer that runs.
 
 Table: A first computer
 
@@ -40,5 +40,7 @@ making: jsc:cpu_integra_486sx
 
 > [!DEFINE] Populated board
 > An etched board with its chips, oscillator, capacitors and inductors soldered on: the heart of a motherboard.
+
+Parts of other makes and models fit the same case. What must match is the processor's socket and the memory's kind with the board, and the supply's watts with what the parts draw: the pages of the processors and the motherboards say which goes with which.
 
 > [!SEE] jsc:psg_assemble, jsc:motherboards, jsc:processors

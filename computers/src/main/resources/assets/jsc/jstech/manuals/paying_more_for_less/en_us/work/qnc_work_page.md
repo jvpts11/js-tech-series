@@ -4,8 +4,20 @@ order: 640
 ---
 # The working Quinces
 
-The Russet Power G4 and the two Russet Pros are Workstation Computers, each in its own case, and the Russet Pros and the Studio come as Crafting Computers too, each on its own crafting logic board with four Crafting Card slots.
+Some Quinces work for a living. {{table}} lists them; you make each at the bench of its era, and each takes only its own logic board.
 
-The qServe is a 1U rack server, one for each era from the Legacy to the Advanced, on its own qServe logic board, in the rack with any other server. The Quince Mainframe, from the Transition, is a Mainframe in every way but its cabinet; it takes only its era's Quince Mainframe logic board and runs Quince OS X Server, whose Server Admin runs the Mirror, the IQL Engine and the Automation Engine. The Quince WAN Gateway Computer is the WAN Gateway in brushed aluminium, on the Quince Mainframe's board of its era.
+Table: The Quinces that work
 
-The Quince Displays, from the Legacy's tube in clear graphite plastic to the flat panels after it, join into a big screen only with their own kind. Of course they do, as you knew.
+| Machine | Eras | What it is |
+| --- | --- | --- |
+| Russet Power G4, Russet Pro | Legacy, Transition, Standard | Workstation Computers, each in its own case ([](jsc:workstation_computers)). |
+| Russet Pro and Russet Studio Crafting Computers | Transition, Standard, Advanced | Crafting Computers with four slots for Crafting Cards ([](jsc:crafting_computers)). |
+| qServe | Legacy to Advanced | A server one rack unit tall, in the rack with any other ([](jsc:server_racks)). |
+| Quince Mainframe | Transition to Advanced | A Mainframe in every way but its cabinet ([](jsc:mainframes)). |
+| Quince WAN Gateway Computer | Transition to Advanced | The gateway in brushed aluminium, on the Quince Mainframe's board of its era ([](jsc:wan_gateways)). |
+
+The Quince Mainframe runs Quince OS X Server, whose Server Admin shows the services the Mainframe runs, the IQL Engine and the Automation Engine, and stops or starts each with a button.
+
+The Quince Displays, from the Legacy's tube in clear graphite plastic to the flat panels after it, are monitors as any other, but they join into a big screen only with their own kind. Of course they do, as you knew.
+
+> [!SEE] jsc:quince_computers, jsc:monitors

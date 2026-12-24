@@ -6,16 +6,26 @@ covers: [jsc:laminator_hot_platen, jsc:laminator_press_crown, jsc:board_etcher_e
 ---
 # Placas, peças, vidro e telas
 
-O que fica em volta dos chips é feito aqui: você obtém as placas em que eles se assentam, as peças ao lado deles, o vidro e as telas.
+Chip sozinho não faz nada: ele precisa de uma placa embaixo e de um monte de peças em volta. É isso que você faz aqui, junto com o vidro e as telas. São sete máquinas dividindo o trabalho.
 
-A Injetora molda plástico num molde de aço: a sua Unidade de Fechamento fecha o molde, a sua Unidade de Injeção injeta o plástico derretido, e a peça sai na esteira. O plástico e o molde entram pela direita, as peças saem pela esquerda, e o computador na Porta Periférica atrás da torre corta os seus moldes de um Bloco de Molde Virgem.
+## Como uma placa é feita
 
-A Prensa de Laminados prensa papel ou fibra de vidro com resina, revestidos de folha de cobre, e o Gravador de Placas grava o laminado revestido nas trilhas de uma placa com o seu cloreto férrico, através da fotoferramenta da sua era, um filme que a impressora de um computador imprime, que o trabalho empresta ao gravador e nunca gasta. O Forno Cerâmico queima encapsulamentos de alumina, capacitores cerâmicos e ferrites, com a porta fechada enquanto queima. A Bobinadeira enrola fio em bobinas, motores e cabeças magnéticas.
+1. A Prensa de Laminados prensa papel com resina fenólica, ou fibra de vidro com resina epóxi, e cobre tudo com folha de cobre. O primeiro é o laminado FR-2, da Vintage, e o segundo é o FR-4, de todas as eras depois dela.
+2. O Gravador de Placas grava as trilhas no laminado com 250 mB de cloreto férrico, usando a fotoferramenta da era, que é um filme com o desenho das trilhas. Ela fica emprestada para a máquina e nunca se gasta. A da Vintage você faz na bancada, com um Filme Virgem, e as outras saem da impressora de um computador ([](jsc:film_printing)).
+3. Na Bancada de Eletrônica, os chips controladores, um oscilador, capacitores e indutores transformam a placa gravada numa placa montada, que é a base das peças de um computador ([](jsc:electronics_workbench)).
 
-A Polidora Óptica pole quartzo em placas de máscara, vidro e fluoreto de cálcio em lentes e policarbonato em discos virgens, e estira fibra de vidro e fibra óptica na sua torre. A Linha de Telas faz as telas: tubos com o seu fósforo, telas planas com óxido de índio e estanho, e painéis de LED, recebendo cristal líquido e mercúrio pelas suas duas entradas de líquido.
+A placa da Vintage e a da Legacy levam 1 laminado, a da Transition leva 2, a da Standard leva 3, e a da Advanced e a da Exa levam 4.
+
+## O que as outras máquinas fazem
+
+- O Forno Cerâmico faz os encapsulamentos de cerâmica dos chips, os capacitores cerâmicos e de tântalo e os ferrites. A porta fica fechada enquanto ele queima.
+- A Bobinadeira enrola fio e faz bobinas, indutores, transformadores, motores e cabeças magnéticas.
+- A Polidora Óptica transforma quartzo em placas de máscara, vidro e fluoreto de cálcio em lentes, e policarbonato em discos virgens. A torre dela ainda puxa fibra de vidro e fibra óptica.
+- A Linha de Telas faz as telas: as de tubo, com fósforo, as planas, com óxido de índio e estanho, e os painéis de LED. Ela recebe cristal líquido e mercúrio, cada um numa entrada, e também faz as lâmpadas que iluminam as primeiras telas planas.
+- A Injetora molda plástico dentro de um molde de aço: a Unidade de Fechamento fecha o molde, a Unidade de Injeção empurra o plástico derretido para dentro, e a peça cai na esteira. Antes ela precisa do molde ([](jsc:mould_cutting)), e do plástico, uma chapa fina de PVC ou de policarbonato, que vem do Reator Químico ([](jsc:chemistry_machines)).
 
 ```table
-{"caption": "O tamanho de cada máquina, a sua etapa e o seu consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Prensa de Laminados"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1500, "unit": "W"}], [{"words": "Gravador de Placas"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1500, "unit": "W"}], [{"words": "Forno Cerâmico"}, {"words": "2 × 2 × 2"}, {"amount": 20, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Bobinadeira"}, {"words": "3 × 2 × 1"}, {"amount": 4, "unit": "s"}, {"amount": 500, "unit": "W"}], [{"words": "Polidora Óptica"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}], [{"words": "Linha de Telas"}, {"words": "3 × 3 × 2"}, {"amount": 30, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Injetora"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 2000, "unit": "W"}]]}
+{"caption": "O tamanho de cada máquina, o tempo da etapa e o consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Prensa de Laminados"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1500, "unit": "W"}], [{"words": "Gravador de Placas"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1500, "unit": "W"}], [{"words": "Forno Cerâmico"}, {"words": "2 × 2 × 2"}, {"amount": 20, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Bobinadeira"}, {"words": "3 × 2 × 1"}, {"amount": 4, "unit": "s"}, {"amount": 500, "unit": "W"}], [{"words": "Polidora Óptica"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}], [{"words": "Linha de Telas"}, {"words": "3 × 3 × 2"}, {"amount": 30, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Injetora"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 2000, "unit": "W"}]]}
 ```
 
 ```multiblock
@@ -91,8 +101,16 @@ type: jsc:display_line
 
 ## Gabaritos, corpos, estruturas, molduras e capas
 
-A Injetora faz mais do que peças de plástico. Toda placa-mãe é montada no gabarito do seu formato, "Gabarito de Placa (ATX)": um para AT, Baby-AT, ATX, EATX, EEB, MTX e MNG, e um para cada placa lógica Quince. Um gabarito é uma ferramenta de aço cortada num Bloco de Molde Virgem na injetora, listada na lista Gabaritos do programa de Litografia, e nunca se gasta: um trabalho o empresta à montagem e o pega de volta ([](jsc:mould_cutting)).
+A Injetora não faz só peças de plástico. Toda placa-mãe é montada em cima do gabarito do formato dela, como o "Suporte de Placa (ATX)". Existe um para cada formato, AT, Baby-AT, ATX, EATX, EEB, MTX e MNG, um só para as placas EATX de dois soquetes, e um para cada placa da Quince, da Sun, da Prophet e da Pakard. O gabarito é uma ferramenta de aço, cortada na Injetora a partir de um Bloco de Molde Virgem, e aparece na lista Gabaritos do programa de Litografia. Ele nunca se gasta: é só emprestado enquanto a placa está sendo montada ([](jsc:mould_cutting)).
 
-Do mesmo jeito, cada soquete, slot e conector tem o seu próprio corpo de plástico, cada ventilador a sua própria estrutura, todo gabinete, monitor, mainframe e rack a sua própria moldura, e todo cabo a sua própria capa, que a injetora extruda pela matriz de extrusão do próprio cabo, cortada num Bloco de Molde Virgem como um molde. Cada um é moldado do plástico que a peça levava antes, no seu próprio molde, então corte o molde primeiro.
+Com o plástico é parecido. Cada soquete, slot e conector tem o corpo dele, a ventoinha de cada era tem a estrutura dela, cada gabinete, monitor, mainframe e rack tem a moldura dele, e cada cabo tem a capa dele, que sai por uma matriz de extrusão, também cortada num Bloco de Molde Virgem. Como cada peça usa o próprio molde, corte o molde primeiro.
+
+## Se algo der errado
+
+> [!PROBLEM] O Gravador de Placas tem laminado e não faz nada.
+> Ele precisa da fotoferramenta da era daquela placa no segundo slot, do cloreto férrico no tanque, e da quantidade certa de laminados para a era.
+
+> [!PROBLEM] A Injetora tem plástico e não faz nada.
+> Não tem molde no slot de molde, ou o molde é de uma peça que leva o outro plástico. O visualizador de receitas mostra o plástico de cada peça.
 
 > [!SEE] jsc:building_chain_machines, jsc:electronics_assembly_lines

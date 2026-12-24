@@ -4,7 +4,15 @@ order: 275
 ---
 # Vim
 
-Vim works in modes. A mode decides what a key does: in one mode a letter is typed into the file, and in another the same letter is a command that moves the caret or deletes text.
+Vim is a text editor for the prompt that you work without lifting your hands from the letters. It runs on MC-DOS, Frames and every Unix system, once you install it ([](jsc:editors_overview)), so its keys are worth learning once.
+
+Vim works in modes. A mode decides what a key does: in one mode a letter is typed into the file, and in another the same letter is a command that moves the caret or deletes text. Almost every surprise a newcomer meets in Vim is a letter pressed in the wrong mode, and [[Esc]] is always the way back.
+
+1. Type vim hello.txt and press [[Enter]] to open the file.
+2. Press i. The bottom row says -- INSERT --, and what you type now goes into the file.
+3. Press [[Esc]] to stop typing text.
+4. Type :w and press [[Enter]] to save. The bottom row says "hello.txt" written.
+5. Type :q and press [[Enter]] to leave.
 
 The Vim here is a modern copy of the editor. It is not all of Vim. It has what you need to write and change a program: moving, typing, deleting, copying a line, undoing and a few colon commands. It has no search and no split windows.
 
@@ -15,7 +23,7 @@ The bottom row shows the name of the file in quotes, with [+] after it when the 
 
 ## The three modes
 
-You start in normal mode. Press [[Esc]] to return to normal mode from insert mode or from command mode.
+You start in normal mode. Press [[Esc]] to return to normal mode from insert mode or from command mode. {{table}} shows what the keys do in each.
 
 Table: The modes
 
@@ -26,6 +34,8 @@ Table: The modes
 | Command | What you type after the colon runs when you press [[Enter]]. |
 
 ## Keys in normal mode
+
+In this mode you move about and change what is there. {{table}} shows every key; the first four rows and dd are enough to begin with.
 
 Table: Keys in normal mode
 
@@ -40,7 +50,7 @@ Table: Keys in normal mode
 | `h j k l` | Moves left, down, up and right. |
 | `w` | Moves to the start of the next word, on the next line when this line has no more words. |
 | `b` | Moves to the start of the previous word. |
-| `e` | Moves to the end of the word the caret is on, or of the next one. |
+| `e` | Moves to the end of the word the caret is on, or of the next one on the line. |
 | `0` | Moves to the start of the line. |
 | `^` | Moves to the first character that is not a space. |
 | `$` | Moves to the end of the line. |
@@ -69,6 +79,8 @@ The keys d, y and g wait for a second key. Only dd, dw, yy and gg do anything. A
 
 ## Keys in insert mode
 
+In this mode the keyboard writes, as in any editor. The arrows, Home, End, PageUp and PageDown move the caret here too.
+
 Table: Keys in insert mode
 
 | Key | What it does |
@@ -82,7 +94,7 @@ Table: Keys in insert mode
 
 ## Colon commands
 
-Type a colon command after the colon, then press [[Enter]]. Nothing happens until you press it.
+In normal mode, type a colon, the command, then press [[Enter]]. Nothing happens until you press it. {{table}} shows the commands there are.
 
 Table: Colon commands
 
@@ -99,6 +111,8 @@ Table: Colon commands
 | `: Enter` | With nothing after the colon, does nothing. |
 
 ## Messages on the bottom row
+
+The bottom row answers what you do. {{table}} shows what it can say.
 
 Table: Messages
 
@@ -121,11 +135,14 @@ id: jsc:command/linux/vim
 
 ## If something goes wrong
 
+> [!PROBLEM] The letters you type do strange things instead of appearing.
+> You are in normal mode, where each letter is a command. Press u until the text is as it was, then i to type.
+
 > [!PROBLEM] The bottom row says E37: no write since last change (add ! to override).
 > The text has changes that are not saved. Type :w to save, then :q. Or type :q! to leave without saving.
 
 > [!PROBLEM] The bottom row says E492: not an editor command, followed by what you typed.
-> The colon command is not in {{table:-2}}. Check its spelling.
+> The colon command is not one of the table of colon commands. Check its spelling.
 
 > [!PROBLEM] The bottom row says Too long to save.
 > The text is more than 32,767 characters, so the file keeps its old content. Make the text shorter, or split it into more than one file.

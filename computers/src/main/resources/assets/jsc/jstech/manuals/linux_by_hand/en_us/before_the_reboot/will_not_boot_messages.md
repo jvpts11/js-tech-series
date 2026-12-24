@@ -16,12 +16,13 @@ Table: The lines the reboot command prints
 | --- | --- | --- |
 | `reboot: you are inside the new system. exit first.` | You are still inside the new system, entered with chroot. | Type exit to leave the new system, then run reboot. |
 | `The new system will not boot:` | Items of the checklist are still missing, one for each line under it. | Do the step that each line names ([](jsc:reboot_checklist)), then run reboot again. |
-| `Rebooting into the new system ...` | Nothing is missing. The installation is written to the disk, and the machine restarts. | Nothing: the machine restarts. |
-| `The installation could not be written to the disk (no space or no disk).` | No disk has room for the system, or there is no disk to write to. | Free space on the disk, or put a disk in the computer, then run reboot again. |
+| `/etc/fstab reads:` | On Gentoo only: the lines the check found in your table, none of which mounts the root. | Correct the root's line, with / alone as its second field ([](jsc:fstab_by_hand)). |
+| `The installation could not be written to the disk (no space or no disk).` | The disk that holds the root has no room for the system, or it is no longer in the computer. | Free 2,048 MB on it for Arch Linux, or 4,096 MB for Gentoo, or put the disk back, then run reboot again. |
+| `Installation complete. Rebooting into the new system ...` | Nothing is missing. The installation is written to the disk, and the machine restarts. | Nothing: the machine restarts. |
 
 ## The reboot does not check the mounts
 
-The reboot command does not check whether the new system's disk is still mounted. Only the checklist and the disk write decide. The Gentoo and Arch guides still tell you to unmount first with umount -R, so do that before you run reboot, as the guide says.
+The reboot command does not check whether the new system's disk is still mounted. Only the checklist and the disk write decide. The Gentoo and Arch guides still tell you to unmount first with umount -R, as you would on a real machine, so do that before you run reboot, as the guide says.
 
 A chroot error about a root folder that does not exist comes from the chroot command. It is not a refusal of the reboot.
 
@@ -34,4 +35,4 @@ A chroot error about a root folder that does not exist comes from the chroot com
 > Free space on the disk, or put a disk in the computer. Then run reboot again.
 
 > [!PROBLEM] The same list shows again after you did its steps.
-> Run that step again, read what it prints, then type reboot again.
+> Run that step again, wait until its prompt comes back, and read what it prints. A tool stopped halfway counts as not done. Then type reboot again.

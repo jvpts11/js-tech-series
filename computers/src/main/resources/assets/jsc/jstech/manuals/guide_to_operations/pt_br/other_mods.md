@@ -5,4 +5,4 @@ tab: "#FF39D6C4"
 ---
 # Outros mods
 
-Como o J's Computers funciona com outros mods: ComputerCraft pelo Gateway, visualizadores de receitas, Mekanism e Jade.
+Como o J's Computers se dá com os outros mods: o ComputerCraft pelo Gateway, os visualizadores de receitas, o Mekanism e o Jade.

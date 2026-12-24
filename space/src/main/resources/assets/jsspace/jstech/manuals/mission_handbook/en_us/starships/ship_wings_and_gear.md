@@ -18,9 +18,11 @@ Two more blocks of the kit go on the hull: the Nose Sensor at the cockpit's nose
 
 ## What it is for
 
-Wings hold the ship up as it flies: more the faster it goes, as the square of its speed, and less in thinner air. Too slow for its wings and its air engines, it sinks. The gear sets it on the land. Wheels roll on as down a runway, and land on one ([the runway beacon](jsspace:runway_beacon)); feet stand where it comes down, on rough ground.
+Wings hold the ship up as it flies: more the faster it goes, as the square of its speed, and less in thinner air. Too slow for its wings and its air engines, it sinks. The gear sets it on the land. Wheels roll on as down a runway, and land on one ([the runway beacon](jsspace:runway_beacon)); feet stand where it comes down, on rough ground, and land and take off by themselves.
 
-The gear is down on the land, while hovering and within ten blocks of the ground, and goes up once the ship flies clear. It folds flat into the floor in about two seconds, the struts first and the bay doors shutting after, and comes down the same way back. The wheels turn as it rolls.
+The gear is down on the land and within ten blocks of the ground, and goes up once the ship flies higher. It folds flat into the floor in about two seconds, the struts first and the bay doors shutting after, and comes down the same way back. The wheels turn as it rolls.
+
+Each wing also hides a stair, folded flat under it. Where a Side Door Hold opens beside the wing on the land, the stair swings down from the wing's trailing edge, and you walk out over the wing and down.
 
 ## How to get it
 
@@ -32,6 +34,16 @@ From the creative menu, J's Space tab.
 2. Choose Wheels to roll on runways and pads, Legs for rough ground. The flight check asks for gear.
 3. Read GEAR UP or GEAR DOWN at the bottom of the HUD, amber when down.
 4. On wheels, close the throttle once down to roll to a stop.
+
+Table: What the wings hold up
+
+| Wings | At 20 metres a second, in the Overworld's air |
+| --- | --- |
+| Blended Delta | 400 kN |
+| Swept Wings | 360 kN |
+| Stub Wings | 260 kN |
+
+A small ship of 40 tonnes weighs about 390 kN in the Overworld.
 
 ## What can go wrong
 

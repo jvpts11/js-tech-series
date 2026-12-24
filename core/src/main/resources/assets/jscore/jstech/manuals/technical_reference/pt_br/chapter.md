@@ -5,4 +5,4 @@ tab: "#FF7A8AA8"
 ---
 # J's Core
 
-A biblioteca em que todo mod da série se apoia. O jogador mexe em pouco dela: os materiais que os mods dividem, a energia com que funcionam, o bloco em que passam os seus cabos, e este manual.
+O mod que todos os outros da série usam. Nele fica o que eles têm em comum: materiais, energia, cabos, canos, ferramentas, melhorias de máquina, fogo, radiação e este manual.

@@ -3,79 +3,82 @@ section: desktop_settings
 order: 214
 icon: jsc:monitor
 ---
-# Personalização: temas, papéis de parede e cores
+# Personalizando: temas, papéis de parede e cores
 
-Personalizar é a página onde você muda a aparência da área de trabalho. Você escolhe um papel de parede e o formato do relógio. Nas edições mais completas, você também escolhe uma cor de destaque e um tema. O Frames 10 e o Frames 11 acrescentam um visual claro ou escuro, e o Frames 11 permite alinhar a barra de tarefas.
+Personalizar é a página das [Configurações](jsc:frames_settings) onde você muda a cara da área de trabalho. Nela você escolhe o papel de parede e o formato do relógio e, nas edições mais novas, também uma cor de destaque e um tema. O Frames 10, o 11 e o 12 têm ainda a aparência clara e a escura, e no 11 e no 12 dá para mudar a barra de tarefas de lugar. Para trocar o papel de parede, você deve:
 
-O item [Efeitos](jsc:effects) fica no topo desta página. Ele leva aos efeitos da sua edição.
+1. Abrir as Configurações, na página Personalizar. No Frames 7, abrir o Painel de Controle e depois Aparência e Personalização.
+2. Clicar num papel de parede da grade. Ele troca na hora.
+3. Rolar a página para baixo para ver a cor de destaque, o tema, o relógio e o resto.
 
-A {{table}} mostra o que Personalizar oferece, por edição.
+O botão direito numa parte vazia da área de trabalho também leva até lá: o menu que ele abre tem Personalizar.
 
-Table: O que Personalizar oferece, por edição
+A {{table}} mostra o que cada edição oferece nessa página.
 
-| Edição | As linhas desta página |
+Table: O que Personalizar tem em cada edição
+
+| Edição | O que aparece na página |
 | --- | --- |
 | Frames 95 | O papel de parede e o relógio. |
 | Frames XP | O papel de parede, a cor de destaque, os temas e o relógio. |
 | Frames 7 | O papel de parede, a cor de destaque, os temas e o relógio. |
-| Frames 10 | O papel de parede, a cor de destaque, os temas, o visual claro ou escuro e o relógio. |
-| Frames 11 | O papel de parede, a cor de destaque, os temas, o visual claro ou escuro, o alinhamento da barra de tarefas e o relógio. |
+| Frames 10 | O papel de parede, a cor de destaque, os temas, a aparência clara ou escura e o relógio. |
+| Frames 11 e 12 | O papel de parede, a cor de destaque, os temas, a aparência clara ou escura, o lado da barra de tarefas e o relógio. |
+
+No Frames 10, no 11 e no 12, o botão da [página de efeitos](jsc:effects) fica no alto desta página.
 
 ## Papéis de parede
 
-A grade mostra primeiro o papel de parede próprio da área de trabalho e, em seguida, todos os papéis de parede que você pode escolher. Cada edição começa com o seu.
+O primeiro da grade é o papel de parede da própria edição, e depois vêm todos os outros que você pode escolher. Cada edição já começa com o seu.
 
 Table: Os papéis de parede das edições do Frames
 
-| Papel de parede | O que mostra |
+| Papel de parede | O que ele mostra |
 | --- | --- |
-| Frames 95 | Um fundo verde-azulado clássico. |
-| Frames XP | Uma colina verde sob um céu azul. |
-| Frames 7 | Um azul noturno, cortado por faixas de luz caindo. |
-| Frames 10 | Um quarto escuro, com uma janela de quatro vidraças acesa. |
-| Frames 11 | O brilho azul, com uma imagem escura para o visual escuro. |
-| Outras áreas de trabalho | Os fundos do KDE, GNOME, Cinnamon e FreeBSD. |
+| Frames 95 | O fundo liso clássico, verde-azulado. |
+| Frames XP | Um morro verde embaixo de um céu azul. |
+| Frames 7 | Um azul de noite, com faixas de luz caindo. |
+| Frames 10 | Um quarto escuro, com uma janela de quatro vidros iluminada. |
+| Frames 11 | A flor azul, com uma versão escura para a aparência escura. |
+| Outras áreas de trabalho | O fundo do Frames 12 e os dos outros sistemas, entre eles KDE, GNOME, Cinnamon, FreeBSD, Quince e ChromoOS. |
 
-O fundo do Common Desktop Environment (CDE) não pode ser escolhido no Frames.
+Só o fundo do Common Desktop Environment (CDE) não pode ser usado num Frames.
 
 ## Cores de destaque e temas
 
-A cor de destaque é a cor de realce da sua área de trabalho. Você escolhe uma entre seis cores de destaque: azul, verde, laranja, violeta, rosa ou âmbar. Um tema define para você a cor de destaque e o papel de parede. O Frames tem três temas:
+A cor de destaque é a que aparece nas seleções e nos botões. São seis: azul, verde, laranja, violeta, rosa e âmbar. Já o tema muda a cor de destaque e o papel de parede de uma vez. O Frames tem três temas, cada um num botão com o nome dele em inglês:
 
 Table: Os temas
 
-| Tema | O que define |
+| Tema | O que ele muda |
 | --- | --- |
-| system | Nenhuma mudança na cor de destaque; a área de trabalho mantém o seu próprio papel de parede. |
-| ocean | A cor de destaque verde, e o papel de parede do Frames XP, a colina verde. |
-| slate | A cor de destaque violeta, e o papel de parede do Frames 11, a flor azul. |
+| system | Nada: a cor fica como está, e a área de trabalho volta para o papel de parede dela. |
+| ocean | A cor verde e o papel de parede do Frames XP, o morro verde. |
+| slate | A cor violeta e o papel de parede do Frames 11, a flor azul. |
 
-O tema escolhido aparece como botão destacado.
+O botão do tema em uso aparece destacado.
 
-## Claro e escuro
+## Clara ou escura
 
-O Frames 10 e o Frames 11 têm um visual Claro e um visual Escuro. As outras edições não têm essa linha: o Frames 7 e o Frames XP não têm visual escuro.
+O Frames 10, o 11 e o 12 têm a linha Aparência, com Claro e Escuro. Em Escuro, todas as janelas ficam escuras, e o menu Iniciar também. As outras edições não têm essa linha: nem o Frames 7 nem o Frames XP têm aparência escura.
 
-## Alinhamento da barra de tarefas, no Frames 11
+## O lado da barra de tarefas, no Frames 11 e no 12
 
-O Frames 11 oferece Centro e Esquerda para a barra de tarefas. Centro reúne o botão Iniciar e os ícones dos programas no meio, e é o padrão. Esquerda os move para a borda esquerda.
+No Frames 11 e no 12 a barra de tarefas pode ficar em Centralizar ou em Esquerda. Centralizar é como ela vem, com o botão Iniciar e os ícones dos programas juntos no meio. Esquerda encosta tudo no canto esquerdo.
 
 ## O relógio
 
-O relógio mostra o horário em formato de 24 horas por padrão. Escolha 12 horas para mudar isso em qualquer edição.
-
-1. Abra Configurações e abra a página Personalizar.
-2. Clique em um papel de parede na grade.
+O relógio começa em 24 horas. Escolha 12 horas para trocar, em qualquer edição.
 
 ## Se algo der errado
 
 > [!PROBLEM] O papel de parede que você quer não está na grade.
-> Só os papéis de parede que o jogo oferece aparecem ali.
+> Lá só aparecem os que o jogo oferece, e os que outro mod acrescenta.
 
-> [!PROBLEM] O Frames 95 não tem linha de cor de destaque nem de tema.
-> O visual clássico do Frames 95 não tem linhas de cor de destaque nem de temas. Mude o papel de parede e o relógio.
+> [!PROBLEM] O Frames 95 não tem cor de destaque nem tema.
+> O visual clássico dele não tem mesmo. Dá para trocar o papel de parede e o relógio.
 
-> [!PROBLEM] O Frames 7 ou o Frames XP não tem visual claro ou escuro.
-> Use Frames 10 ou Frames 11 para um visual claro ou escuro.
+> [!PROBLEM] O Frames 7 ou o Frames XP não tem aparência clara ou escura.
+> Isso só existe do Frames 10 em diante.
 
 > [!SEE] jsc:frames_settings, jsc:effects, jsc:editions_compared

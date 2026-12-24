@@ -8,11 +8,11 @@ covers: [jsspace:runway_beacon]
 
 ## What it is
 
-A yellow post with a green lens to the ship coming in and a white lamp on top, set at the start of a flat stretch. It faces the way you looked as you put it down, and its runway runs that way from it.
+A yellow post that turns a flat stretch of ground into a runway: a green lens faces the ship coming in, and a white lamp stands on top. Set at the start of the stretch, it faces the way you looked as you put it down, and its runway runs that way from it.
 
 ## What it is for
 
-Landing a ship on wheels on a runway. LAND takes the runway when it is the nearest place to set down within 512 blocks and its stretch is clear. Any ship on wheels may use it.
+Landing a ship on wheels where there is no [pad](jsspace:ship_landing_pad). LAND takes the runway when it is the nearest place to set down within 512 blocks and its stretch is clear. Any ship on wheels may use it.
 
 ## How to get it
 
@@ -29,7 +29,9 @@ From the creative menu, J's Space tab.
 1. Stand at the start of the stretch, facing along it, and put the beacon down.
 2. At the helm of a ship on wheels within 512 blocks, press [[J]] for LAND ([flying a ship](jsspace:flying_a_ship)).
 3. LAND flies to a gate a hundred metres short of the touchdown, then down a six-degree glide lined up on the runway's middle.
-4. It flares low over the runway, touches down past the beacon and rolls on, throttle shut, till it stops. Then it lets go.
+4. It flares low over the runway, touches down twenty metres past the beacon and rolls on, throttle shut, till it stops. Then it lets go.
+
+Leave the air clear on the side the ship comes from too: LAND does not go round a hill or a tower.
 
 ## What can go wrong
 

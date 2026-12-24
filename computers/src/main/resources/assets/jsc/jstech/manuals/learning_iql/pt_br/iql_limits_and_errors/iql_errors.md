@@ -2,155 +2,282 @@
 section: iql_limits_and_errors
 order: 392
 ---
-# Mensagens de erro e suas correções
+# Mensagens de erro e como resolver
 
-Uma recusa é uma mensagem de erro que interrompe uma instrução antes de ela rodar. Você a lê do início: as primeiras palavras dizem o que deu errado, e as palavras entre colchetes angulares mostram onde entra o seu próprio texto. Encontre a mensagem abaixo e leia a correção ao lado dela.
+Uma recusa é uma mensagem de erro que para a instrução antes de ela rodar. Então, quando você lê uma, nada foi mexido ainda. Leia do começo: as primeiras palavras dizem o que deu errado, e o que está entre < e > é onde entra o seu próprio texto. A maioria começa com "sintaxe:", que quer dizer que o motor não entendeu a instrução, e o motivo vem logo depois.
+
+1. Leia o que vem depois de "sintaxe:", ou a linha inteira, se não tiver essa palavra.
+2. Procure nas tabelas abaixo. Elas seguem a ordem de uma instrução: a forma, as partes que faltam, o que a rede responde, e depois as instruções de cada tipo.
+3. Leia como resolver, corrija aquela parte e digite a instrução de novo.
+
+No estúdio, uma recusa também sublinha a palavra em que o motor parou de entender ([](jsc:studio_queries)).
 
 ## A forma de uma instrução
 
+Estas recusas falam do jeito como a instrução está escrita.
+
 Table: Recusas da forma
 
-| A mensagem | O que significa, e a correção |
+| A mensagem | O que significa, e como resolver |
 | --- | --- |
-| `empty statement` | A linha não tem nada. Digite uma instrução. |
-| `unknown verb: <word>` | A primeira palavra não é um verbo. Confira a grafia dela com os verbos deste livro. |
-| `unexpected token: <text>` | Uma palavra ou sinal aparece onde a instrução não o aceita. Remova-o ou use um verbo que o aceite. |
-| `percentage quantities are not supported yet: <quantity>` | Digite um número inteiro, ou ALL. |
-| `LIMIT takes a row count, not a percentage: <quantity>` | Digite um número inteiro de linhas depois de LIMIT. |
-| `unknown priority level: <word> (expected LOW, MEDIUM_LOW, MEDIUM, MEDIUM_HIGH or HIGH)` | Digite um dos cinco níveis. |
-| `DELETE exports out of the network and needs a TO destination` | Acrescente TO e o nome de um barramento. |
-| `MOVE is internal and needs both FROM and TO` | Acrescente FROM e TO. |
-| `<VERB> has no TO destination` | Remova o TO. SELECT, INSERT, DROP e UPDATE não aceitam nenhum. |
-| `<VERB> is not valid on a read` | Um QUERY recusa FROM, TO, IF e PRIORITY. Coloque o servidor no WHERE, no lugar delas. |
-| `UPDATE needs SET and what the card is to do, after the item` | Acrescente SET e, depois, a palavra de ação. |
-| `unknown action: <word> (expected SMELT, ENCHANT, REPAIR, COMBINE or NAME)` | Use uma das cinco palavras de ação. |
-| `an offer is 1, 2 or 3, not <n>` | Digite 1, 2 ou 3. |
-| `a name is at most 50 characters long` | Encurte o novo nome da bigorna para 50 caracteres ou menos. |
-| `a condition nests at most 64 NOTs and brackets deep` | Remova alguns NOT ou parênteses. |
-| `a condition compares at most 256 things` | Encurte a condição. |
-| `<ACTION> takes no WITH` | Só REPAIR e COMBINE aceitam WITH, então remova-o. |
-| `COMBINE needs WITH and the item it adds` | Acrescente WITH e o segundo item. |
-| `unknown operator: <text>` | Use um dos operadores do WHERE ([](jsc:query_and_select)). |
-| `unknown duration unit '<unit>' in: <text>` | Use t, s, m ou h como unidade, ou nenhuma para segundos. |
+| `instrução vazia` | A linha está vazia. Digite uma instrução. |
+| `verbo desconhecido: <palavra>` | A primeira palavra não é um verbo. Compare com os verbos deste livro. |
+| `token inesperado: <texto>` | Tem uma palavra ou um sinal em um lugar em que a instrução não aceita. Tire, ou use um verbo que aceite. |
+| `<PALAVRA> foi dito duas vezes` | Alguma parte aparece duas vezes, como dois WHERE. Junte as condições com AND, ou tire uma. |
+| `quantidades em porcentagem ainda não são suportadas: <quantidade>` | Use um número inteiro, ou ALL. |
+| `LIMIT usa uma contagem de linhas, não uma porcentagem: <quantidade>` | Depois de LIMIT vai um número inteiro de linhas. |
+| `nível de prioridade desconhecido: <palavra> (esperado LOW, MEDIUM_LOW, MEDIUM, MEDIUM_HIGH ou HIGH)` | Use um dos cinco níveis. |
+| `DELETE exporta para fora da rede e precisa de um destino TO` | Coloque TO e o nome de um barramento. |
+| `MOVE é interno e precisa de FROM e TO` | Coloque o FROM e o TO. |
+| `<VERBO> não tem destino TO` | Tire o TO. SELECT, INSERT, DROP e UPDATE não usam. |
+| `Só o INSERT aceita FROM INVENTORY: o que você carrega vai para a rede` | Use INSERT para guardar o que você está carregando. |
+| `Só o MOVE aceita TO INVENTORY: o que este computador tem vem para você` | Traga os itens para o computador com SELECT, e depois use MOVE com TO INVENTORY. |
+| `MOVE ... TO INVENTORY tira deste computador, sem FROM: um SELECT traz as coisas para cá antes` | Tire o FROM, e traga os itens com um SELECT antes. |
+| `<PALAVRA> não é válido em uma leitura` | Um QUERY não aceita FROM, TO, IF nem PRIORITY. Coloque o servidor no WHERE, ou escreva a consulta por inteiro, como QUERY * FROM items. |
+| `UPDATE precisa de SET e do que a placa deve fazer, depois do item` | Coloque SET e a palavra da ação. |
+| `ação desconhecida: <palavra> (esperado SMELT, ENCHANT, REPAIR, COMBINE ou NAME)` | Use uma dessas cinco ações. |
+| `uma oferta é 1, 2 ou 3, não <n>` | Use 1, 2 ou 3. |
+| `um nome tem no máximo 50 caracteres` | O nome novo, da bigorna, tem que ter 50 caracteres ou menos. |
+| `<AÇÃO> não aceita WITH` | Só REPAIR e COMBINE usam WITH, então tire. |
+| `COMBINE precisa de WITH e do item que acrescenta` | Coloque WITH e o segundo item. |
+| `uma condição aninha no máximo 64 NOTs e parênteses` | Tire alguns NOT ou parênteses. |
+| `uma condição compara no máximo 256 coisas` | Diminua a condição. |
+| `operador desconhecido: <texto>` | Use um dos operadores do WHERE ([](jsc:query_and_select)). |
 
-Uma instrução à qual falta uma parte é recusada com uma destas mensagens:
+Se faltar uma parte, a instrução é recusada com uma destas mensagens. Quando tem outra coisa no lugar, a mensagem termina com "encontrou:" e o que você digitou.
 
-Table: Partes faltando: esperado
+Table: Partes que faltam: esperava
 
-| A mensagem | O que significa, e a correção |
+| A mensagem | O que significa, e como resolver |
 | --- | --- |
-| `expected a verb` | Digite um verbo no início, como QUERY. |
-| `expected an item` | Digite o id do item depois do verbo. |
-| `expected an object to query` | Digite o objeto depois de QUERY, como items. |
-| `expected a quantity, got: -5` | Uma quantidade é um número inteiro igual ou maior que 1. Para um item inteiro, digite ALL. |
-| `expected a location after FROM` | Digite o nome do servidor ou do barramento como uma palavra só. |
-| `expected a location after TO` | Digite o nome do barramento como uma palavra só. |
-| `expected BY` | Digite BY depois de ORDER. |
-| `expected a sort field after ORDER BY` | Digite um nome de campo depois de ORDER BY. |
-| `expected a level after PRIORITY (LOW, MEDIUM_LOW, MEDIUM, MEDIUM_HIGH, HIGH)` | Digite um dos cinco níveis depois de PRIORITY. |
-| `expected a row count after LIMIT` | Digite um número inteiro depois de LIMIT. |
-| `expected a field name` | Digite um nome de campo, como qty. |
-| `expected a comparison operator` | Digite um operador, como = ou >. |
-| `expected a value` | Digite um valor depois do operador. |
-| `expected an action after SET (SMELT, ENCHANT, REPAIR, COMBINE, NAME)` | Digite uma palavra de ação depois de SET. |
-| `expected an offer after OFFER (1, 2 or 3)` | Digite 1, 2 ou 3. |
-| `expected a name in quotes after NAME` | Coloque o novo nome entre aspas. |
-| `expected the pattern's name` | Digite o nome do padrão. |
-| `expected one of the pattern's inputs` | Digite uma das entradas do padrão. |
-| `expected the router's name` | Digite o nome do roteador. |
-| `expected a list of items` | Digite pelo menos um item ou tag. |
-| `expected a count` | Digite um número inteiro. |
+| `esperava um verbo` | Comece com um verbo, como QUERY. |
+| `esperava um item` | Depois do verbo vai o id do item, ou o nome dele entre aspas. |
+| `esperava um objeto para consultar` | Depois de QUERY vai a tabela, como items. |
+| `esperava uma quantidade, encontrou: -5` | Uma quantidade é um número inteiro, de 1 para cima. Para tudo de um item, use ALL. |
+| `esperava um local depois de FROM` | Escreva o nome do servidor ou do barramento, entre aspas se tiver espaços. |
+| `esperava um local depois de TO` | Escreva o nome do barramento ou do servidor, entre aspas se tiver espaços. |
+| `esperava BY` | Depois de ORDER vai BY. |
+| `esperava um campo de ordenação depois de ORDER BY` | Depois de ORDER BY vai o nome de um campo. |
+| `esperava um nível depois de PRIORITY (LOW, MEDIUM_LOW, MEDIUM, MEDIUM_HIGH, HIGH)` | Depois de PRIORITY vai um dos cinco níveis. |
+| `esperava uma contagem de linhas depois de LIMIT` | Depois de LIMIT vai um número inteiro, de 1 para cima. |
+| `esperava um nome de campo` | Escreva o nome de um campo, como qty. |
+| `esperava um operador de comparação` | Escreva um operador, como = ou >. |
+| `esperava um valor` | Depois do operador vai um valor. |
+| `esperava uma ação depois de SET (SMELT, ENCHANT, REPAIR, COMBINE, NAME)` | Depois de SET vai uma ação. |
+| `esperava uma oferta depois de OFFER (1, 2 ou 3)` | Use 1, 2 ou 3. |
+| `esperava um nome entre aspas depois de NAME` | Coloque o nome novo entre aspas. |
+| `esperava o nome de um padrão entre aspas depois de PATTERN` | Coloque o nome do padrão entre aspas. |
+| `esperava o nome de uma tarefa de backup` | Depois de BACKUP vai o nome da tarefa. |
+| `esperava o id de uma operação, como o QUERY operations o mostra, ou *` | Depois de CANCEL, PAUSE, RESUME ou RETRY vai o id. |
+| `esperava o nome de uma rede` | Depois de NETWORK vai o nome da outra rede, entre aspas. |
+| `esperava o nome de uma trava` | Depois de AS ou de USING LOCK vai o nome da trava. |
+| `esperava um tempo, como 30s, 10m ou 2h` | Escreva uma duração. |
+| `esperava o nome do padrão` | Escreva o nome do padrão. |
+| `esperava uma das entradas do padrão` | Escreva um dos ingredientes do padrão. |
+| `esperava o nome do roteador` | Escreva o nome do roteador. |
+| `esperava uma lista de itens` | Escreva pelo menos um item ou uma tag. |
+| `esperava um número` | Escreva um número inteiro. |
 
-## As respostas da rede
+## O que a rede responde
+
+Aqui a instrução está bem escrita, e quem recusa é a própria rede, porque falta alguma coisa que a instrução cita ou de que ela precisa.
 
 Table: Recusas da rede
 
-| A mensagem | O que significa, e a correção |
+| A mensagem | O que significa, e como resolver |
 | --- | --- |
-| `Network Operations Service unavailable` | Nenhum motor de que a instrução precisa roda no Mainframe. Inicie um ([](jsc:iql_engines_overview)). |
-| `the network has no running Mainframe` | Um Mainframe precisa estar na rede ([](jsc:mainframes)). |
-| `syntax: <reason>` | O motor não conseguiu ler a instrução. O motivo depois dela diz o que está errado. |
-| `unknown item: <name>` | O nome não é um item, ou o WHERE não manteve nenhuma linha para ele. Confira a grafia e o WHERE. |
-| `no server named '<server>'` | O servidor não existe. Confira o nome dele. |
-| `no server or bus named '<name>'` | Nem um servidor nem um barramento tem esse nome. |
-| `no bus named '<bus>'` | Nenhum barramento tem esse nome na rede. |
-| `the bus '<bus>' touches no inventory` | O barramento não tem baú nem máquina ao lado. |
-| `the network holds no <item>` | Nenhuma cópia do item está na rede. |
-| `no pattern crafts <item>` | Nenhuma receita da rede fabrica o item. |
-| `this computer has no <card name>` | Coloque esse cartão neste Computador Pessoal. |
-| `only a Personal Computer's own cards change items for the network` | Execute a instrução num Computador Pessoal. |
-| `somebody has to ask for it: the card works it for them, as they would at the block` | Execute a instrução a partir do terminal de um jogador. |
-| `the <item> does not smelt` | Escolha um item que possa ser fundido. |
-| `the <item> takes no enchantment` | Escolha um item que aceite um encantamento. |
-| `the <item> is not worn` | REPAIR precisa de uma cópia danificada. |
-| `the network holds nothing that mends the <item>` | Coloque um material na rede, ou dê o nome de um depois de WITH. |
-| `maintenance runs on the Mainframe only` | Digite o comando no próprio Mainframe. |
-| `the network's engine keeps no views, procedures or jobs` | Use o [Midsoft IQL Server](jsc:midsoft_iql_server). |
-| `jobs are kept by the Automation Engine; install it on the Mainframe first` | Instale o Motor de Automação no Mainframe. |
-| `the destination server is unavailable` | O destino não pode aceitar itens agora. |
-| `could not start the MOVE` | A rede não iniciou a movimentação. |
-| `could not start the UPDATE` | A rede não iniciou a alteração. |
-| `nothing to lock: the network holds no free <item>` | Espere o estoque livre e, então, bloqueie-o. |
-| `<item> is already locked` | A retenção já está em vigor. |
-| `<item> is not locked` | Não havia retenção para liberar. |
+| `Network Operations Service indisponível` | Não tem nenhum motor rodando no Mainframe. Inicie um ([](jsc:engine_services)). |
+| `a rede não tem um Mainframe em execução` | A rede precisa de um Mainframe ligado ([](jsc:mainframes)). |
+| `Nenhuma tabela se chama <nome>` | A palavra depois de QUERY não é uma tabela nem uma view. Use uma das tabelas ([](jsc:query_and_select)). |
+| `Mais de uma tabela se chama <nome>: escreva o id dela, um de <ids>` | Dois outros mods têm uma tabela com esse nome. Escreva um dos ids da mensagem. |
+| `item desconhecido: <nome>` | Esse nome não é um item, ou o WHERE não deixou nenhuma linha dele. Confira os dois. Um ponto e vírgula no fim da linha do prompt também é lido como parte do nome: tire ele. |
+| `vários itens usam o nome <nome>: escreva o id do que você quer, um destes: <ids>` | Escreva um dos ids da mensagem. |
+| `nada para selecionar` | A rede não tem nada, ou o WHERE não deixou nenhum item. |
+| `nenhum servidor chamado '<servidor>'` | Esse servidor não existe. Confira o nome. |
+| `nenhum servidor ou barramento chamado '<nome>'` | Nenhum servidor nem barramento tem esse nome. |
+| `nenhum barramento chamado '<barramento>'` | Nenhum barramento da rede tem esse nome. |
+| `o barramento '<barramento>' não toca em nenhum inventário` | O barramento não está encostado em nenhum baú ou máquina. |
+| `só o jogador que digita num prompt tem um inventário de onde tirar ou para onde dar; um script ou um job não tem` | Digite a instrução em um prompt, e não no estúdio, em um arquivo ou em um job. |
+| `este computador não contém <item>` | Um INSERT ou um MOVE TO INVENTORY tira do armazenamento deste computador, que não tem esse item. |
+| `a rede não guarda nenhum <item>` | A rede não tem nenhum desse item. |
+| `nenhum padrão crafta <item>` | Nenhuma receita da rede faz esse item. |
+| `este computador não tem <nome da placa>` | Coloque essa placa neste Computador Pessoal. |
+| `só as placas do próprio Computador Pessoal mudam itens para a rede` | Rode a instrução em um Computador Pessoal. |
+| `alguém precisa pedir: a placa faz o trabalho para essa pessoa, como ela faria no bloco` | Rode a instrução no terminal de um jogador. |
+| `o <item> não funde` | Escolha um item que dê para fundir. |
+| `o <item> não aceita encantamento` | Escolha um item que aceite encantamento. |
+| `o <item> não está gasto` | O REPAIR precisa de um item danificado. |
+| `a rede não guarda nada que conserte o <item>` | Coloque o material na rede, ou diga um depois de WITH. |
+| `a manutenção só é executada no Mainframe` | Digite o comando no próprio Mainframe. |
+| `o motor da rede não guarda views nem procedimentos` | Use um motor que guarde, como o [Midsoft IQL Server](jsc:midsoft_iql_server). |
+| `os jobs ficam com o Motor de Automação; instale-o primeiro no Mainframe` | Instale o Motor de Automação no Mainframe. |
+| `o servidor de destino está indisponível` | O destino não pode receber itens agora. |
+| `não foi possível iniciar o SELECT` | A rede não começou o trabalho. Tente de novo, e olhe o histórico dela se continuar ([](jsc:cancelling_and_the_log)). O MOVE e o UPDATE dizem o mesmo, cada um com o seu nome. |
+| `nada para travar: a rede não tem <item> livre` | Espere ter algum livre, e então coloque a trava. |
+| `<item> já está travado` | A trava já existe. |
+| `<item> não está travado` | Não tinha nenhuma trava para tirar. |
+| `nenhuma trava chamada <nome> retém algo nesta rede` | O nome depois de USING LOCK está errado, ou essa trava já acabou. O QUERY locks lista todas. |
+| `nenhuma operação em andamento combina; o QUERY operations as lista` | O CANCEL não achou nada para parar. A Operação pode já ter terminado. |
 
-## Configurações de barramentos, interfaces e redstone
+## Travas, outras redes e Operações compostas
 
-Table: Recusas das configurações
+A {{table}} mostra o que algumas partes dizem quando estão em um verbo que não aceita elas ([](jsc:clauses_priority_if_with), [](jsc:send_receive), [](jsc:composed_operations)).
 
-| A mensagem | O que significa, e a correção |
+Table: Recusas de partes e de passos
+
+| A mensagem | O que significa, e como resolver |
 | --- | --- |
-| `SET BUS needs the bus's name, in quotes when it has spaces` | Digite o nome do barramento depois de BUS. |
-| `SET BUS needs a setting: ON, OFF, MODE, FILTER, MATCH, KEEP, MAX, PRIORITY, WHEN, AFTER BUS or ACCESS` | Acrescente uma palavra de configuração depois do nome. |
-| `a bus has no setting <word>` | Use uma configuração da tabela de SET BUS. |
-| `not an hour of the day: <text>` | Digite uma hora de 0 a 23. |
-| `SET INTERFACE needs the interface's name, in quotes when it has spaces` | Digite o nome da interface depois de INTERFACE. |
-| `SET ROUTER needs the router's name, in quotes when it has spaces` | Digite o nome do roteador depois de ROUTER. |
-| `SET INTERFACE needs a setting: EXCLUSIVE, MAX JOBS or ROUTE` | Acrescente uma dessas três configurações depois do nome. |
-| `an interface has no setting <word>` | Use EXCLUSIVE, MAX JOBS ou ROUTE. |
-| `RENAME needs TO and the new name` | Escreva TO e o novo nome depois do nome antigo. |
-| `SET REDSTONE needs the interface's name, in quotes when it has spaces` | Digite o nome da interface depois de REDSTONE. |
-| `SET REDSTONE needs IN, or OUT and a strength from 0 to 15` | Acrescente IN, ou OUT seguido de um número. |
-| `not a redstone strength, which runs from 0 to 15: <text>` | Digite um número inteiro de 0 a 15. |
+| `<PALAVRA> só se diz de um LOCK` | AS, FOR e IN MEMORY são do LOCK. Tire a palavra. |
+| `<PALAVRA> só se diz de um pedido que pega itens` | WAIT, NOWAIT e SKIP LOCKED precisam de um verbo que pegue itens. CRAFT e RECEIVE não aceitam SKIP LOCKED. |
+| `USING LOCK só se diz de um pedido que pega itens` | A mesma coisa, para o USING LOCK. |
+| `ON uma máquina e FOR NETWORK só se dizem de um LOCK IN MEMORY` | Coloque IN MEMORY, ou tire os dois. |
+| `<VERBO> não alcança rede além da sua` | Só SEND, RECEIVE, CRAFT ... ON, QUERY ... ON e COUNT ... ON citam outra rede. |
+| `SEND precisa dizer para onde: TO NETWORK 'nome', ou TO AE2, RS ou CREATE` | Coloque TO e a rede. |
+| `RECEIVE precisa dizer de onde: FROM NETWORK 'nome', FROM ANY NETWORK, ou FROM AE2, RS ou CREATE` | Coloque FROM e a rede. |
+| `a rede de outro mod só aceita SEND, RECEIVE e QUERY` | Leve os itens com SEND ou RECEIVE. |
+| `ADDRESS só se diz de um SEND TO CREATE, cujos pacotes levam um endereço na saída` | Tire o ADDRESS. |
+| `uma rede além desta é lida pelos itens dela: QUERY items ON ...` | De outra rede, só dá para ler os itens. |
+| `uma Operação composta aceita no máximo 8 passos` | Divida em duas. |
+| `os verbos da frente vão LOCK, FETCH, CRAFT, cada um uma vez, e CRAFT não vai na frente de um CRAFT` | Coloque os verbos nessa ordem. |
+| `<VERBO> não é um passo: ...` | A mensagem lista os verbos que um passo pode ser. |
+| `<palavra> não é um tipo de disco: hdd, ssd ou nvme` | Depois de TIER vai um dos três. |
+
+## Ajustes de barramentos, interfaces e redstone
+
+Cada uma destas instruções tem a página dela: [SET BUS](jsc:set_bus), [SET INTERFACE](jsc:set_interface) e [SET REDSTONE](jsc:set_redstone).
+
+Table: Recusas dos ajustes
+
+| A mensagem | O que significa, e como resolver |
+| --- | --- |
+| `SET BUS precisa do nome do barramento, entre aspas quando tem espaços` | Depois de BUS vai o nome do barramento. |
+| `SET BUS precisa de um ajuste: ON, OFF, MODE, FILTER, MATCH, KEEP, MAX, PRIORITY, WHEN, AFTER BUS ou ACCESS` | Depois do nome vai uma dessas palavras. |
+| `um barramento não tem o ajuste <palavra>` | Use um ajuste da tabela do SET BUS. |
+| `o barramento <nome> não pode ser ajustado assim: a era ou o tipo dele não tem esse ajuste` | Use um barramento de uma era mais nova, ou ajuste de outro jeito. |
+| `não é uma hora do dia: <texto>` | Use uma hora cheia, de 0 a 23. |
+| `SET INTERFACE precisa do nome da interface, entre aspas quando tem espaços` | Depois de INTERFACE vai o nome da interface. |
+| `SET ROUTER precisa do nome do roteador, entre aspas quando tem espaços` | Depois de ROUTER vai o nome do roteador. |
+| `SET INTERFACE precisa de um ajuste: EXCLUSIVE, MAX JOBS ou ROUTE` | Depois do nome vai um desses três. |
+| `uma interface não tem o ajuste <palavra>` | Use EXCLUSIVE, MAX JOBS ou ROUTE. |
+| `RENAME precisa de TO e do novo nome` | Escreva TO e o nome novo depois do antigo. |
+| `SET REDSTONE precisa do nome da interface, entre aspas quando tem espaços` | Depois de REDSTONE vai o nome da interface. |
+| `SET REDSTONE precisa de IN, ou de OUT e uma força de 0 a 15` | Coloque IN, ou OUT e um número. |
+| `não é uma força de redstone, que vai de 0 a 15: <texto>` | Use um número inteiro de 0 a 15. |
 
 ## Instruções salvas, durações e arquivos
 
+Uma view, um procedimento ou um job podem ser recusados na hora de salvar ou na hora de rodar. Já um arquivo é recusado quando o run lê ele.
+
 Table: Mensagens de instruções salvas, durações e arquivos
 
-| A mensagem | O que significa, e a correção |
+| A mensagem | O que significa, e como resolver |
 | --- | --- |
-| `CREATE <TYPE> needs a name and an AS body` | Digite um nome, depois AS e o corpo, nessa ordem. TYPE é VIEW, PROCEDURE ou JOB. |
-| `expected AS after the <TYPE> name` | Digite AS depois do nome. |
-| `CREATE <TYPE> needs a body after AS` | Digite o corpo depois de AS. |
-| `CREATE JOB needs a trigger: EVERY <duration> or WHEN <condition>` | Acrescente EVERY e uma duração, ou WHEN e uma condição. |
-| `CREATE JOB needs a body before its trigger` | Coloque a instrução antes de EVERY ou WHEN. |
-| `CREATE JOB trigger needs a value` | Digite a duração ou a condição depois da palavra de gatilho. |
-| `DROP <TYPE> needs a name` | Digite o nome depois do tipo. |
-| `EXEC needs a procedure name` | Digite o nome depois de EXEC. |
-| `EXEC takes a single procedure name` | Execute um procedimento por EXEC. |
-| `empty duration` | Digite uma duração depois de EVERY, como 30s. |
-| `not a duration: <text>` | Digite um número inteiro, com t, s, m ou h depois dele. Um decimal como 1.5s é recusado. |
-| `duration must be >= 0: <text>` | Digite uma duração igual ou maior que 0. |
-| `no view named <name>` | Nenhuma visão tem esse nome. |
-| `no procedure named <name>` | Nenhum procedimento tem esse nome. |
-| `no job named <name>` | Nenhuma tarefa tem esse nome. |
-| `procedure <name> stopped at statement <n>: <error>` | Corrija a instrução que falhou e execute o EXEC de novo. |
-| `IQL recursion too deep (a procedure or view referencing itself?)` | Uma instrução salva executa a si mesma. Remova o laço. |
-| `IQL stopped after 4096 statements for one request (procedures running others too many times?)` | Dê aos procedimentos menos instruções para executar. |
-| `the IF did not hold, so the <VERB> was not run` | Não é uma falha: o IF deu falso. Confira o valor do campo que ele compara. |
-| `<file>: syntax error in '<statement>': <reason>` | Uma linha do arquivo não é uma instrução. Nada roda até que a linha seja corrigida. |
-| `<file>: only .iql files can be run (got .<ext>)` | Só roda um arquivo que termina em .iql. Renomeie o arquivo. |
-| `<file>: nothing to run` | O arquivo não tem nenhuma instrução. |
-| `<file>: QUERY/COUNT are not supported by 'run', use 'operation' instead` | Um arquivo não pode executar uma leitura. Digite a leitura no prompt. |
+| `CREATE espera VIEW, PROCEDURE ou JOB` | Depois de CREATE vai uma dessas palavras. O comando run diz isso de CREATE TABLE e CREATE DATABASE, que ele não aceita. |
+| `CREATE <TIPO> precisa de um nome e de um corpo AS` | Escreva o nome, depois AS e a instrução, nessa ordem. O tipo é VIEW, PROCEDURE ou JOB. |
+| `esperava AS depois do nome de <TIPO>` | Depois do nome vai AS. |
+| `CREATE <TIPO> precisa de um corpo depois de AS` | Depois de AS vai a instrução. |
+| `um nome tem no máximo 64 caracteres` | Use um nome mais curto. |
+| `CREATE JOB precisa de um gatilho: EVERY <duração> ou WHEN <condição>` | Coloque EVERY e uma duração, ou WHEN e uma condição. |
+| `CREATE JOB precisa de um corpo antes do seu gatilho` | A instrução vai antes de EVERY ou WHEN. |
+| `o gatilho do CREATE JOB precisa de um valor` | Depois da palavra do gatilho vai a duração ou a condição. |
+| `DROP <TIPO> precisa de um nome` | Depois do tipo vai o nome. |
+| `EXEC precisa de um nome de procedimento` | Depois de EXEC vai o nome. |
+| `não é possível ler o parâmetro <texto>: escreva @nome e o seu tipo, como @min INT` | Cada parâmetro leva uma arroba, um nome e um tipo. |
+| `o parâmetro <nome> foi declarado duas vezes` | Dê um nome diferente a cada parâmetro. |
+| `o procedimento precisa de um valor para <nome>` | Dê o valor depois de EXEC. |
+| `o procedimento não tem o parâmetro <nome>` | Confira o nome depois da arroba. |
+| `o procedimento aceita <n> valores, não mais` | Dê menos valores. |
+| `<texto> não é um valor do tipo <TIPO> para <nome>` | Dê um valor que sirva para o tipo, como um número inteiro para INT. |
+| `WAIT precisa de quanto tempo, como WAIT 30 (segundos), WAIT 100t (ticks) ou WAIT 5m` | Depois de WAIT vai o tempo. |
+| `WAIT pausa um procedimento, um gatilho ou um job: aqui não tem nada para pausar` | Coloque o WAIT dentro de um procedimento. |
+| `já há procedimentos demais esperando neste Mainframe` | São 256 procedimentos esperando ali. Deixe alguns terminarem antes. |
+| `duração vazia` | Escreva uma duração, como 30s. |
+| `não é uma duração: <texto>` | Use um número inteiro, com t, s, m ou h depois. Um decimal, como 1.5s, é recusado. |
+| `unidade de duração desconhecida '<unidade>' em: <texto>` | As unidades são t, s, m e h. Sem nenhuma, conta em segundos. |
+| `a duração precisa ser >= 0: <texto>` | A duração não pode ser negativa. |
+| `nenhum view chamado <nome>` | Nenhuma view tem esse nome. |
+| `nenhum procedimento chamado <nome>` | Nenhum procedimento tem esse nome. |
+| `nenhum job chamado <nome>` | Nenhum job tem esse nome. |
+| `o procedimento <nome> parou no comando <n>: <erro>` | Corrija a instrução que falhou e rode o EXEC de novo. |
+| `recursão do IQL funda demais (um procedimento ou uma view que cita a si mesma?)` | Uma instrução salva está rodando a si mesma. Desfaça essa volta. |
+| `o IQL parou depois de 4096 instruções num só pedido (procedimentos rodando outros vezes demais?)` | Diminua a quantidade de instruções dos procedimentos. |
+| `o IF não se cumpriu, então o <VERBO> não foi executado` | Isso não é uma falha: a condição do IF era falsa. Confira o valor do campo que ela compara. |
+| `<arquivo>: erro de sintaxe em '<instrução>': <motivo>` | Uma instrução do arquivo está escrita errado. Nada roda até você corrigir. |
+| `<arquivo>: só é possível executar arquivos .iql (recebido .<ext>)` | Só roda arquivo que termina em .iql. Mude o nome dele. |
+| `<arquivo>: nada para executar` | O arquivo não tem nenhuma instrução. |
 
-Um arquivo roda uma instrução por linha. Linhas em branco e linhas que começam com -- são ignoradas. Um ponto e vírgula não divide uma linha num arquivo, então coloque uma instrução em cada linha. O arquivo para na primeira instrução que falha, e as instruções acima dela já foram executadas. O arquivo inteiro é lido primeiro, então um erro de sintaxe em qualquer linha significa que nada roda.
+O comando run lê um arquivo como o ISMS lê: o ponto e vírgula termina uma instrução, e se o arquivo não tiver nenhum, cada linha é uma. Linhas vazias, e o que vem depois de dois traços, são puladas. O arquivo para na primeira instrução que falhar, e as de cima já rodaram. Mas ele é lido inteiro antes: um erro de sintaxe em qualquer lugar faz com que nada rode.
+
+## Consultas escritas por inteiro
+
+Uma consulta com FROM, como QUERY item, price FROM prices, tem regras próprias ([](jsc:databases_tables)). A {{table}} mostra o que elas recusam.
+
+Table: Recusas de uma consulta por inteiro
+
+| A mensagem | O que significa, e como resolver |
+| --- | --- |
+| `esperava <o quê>, encontrou <texto>` | A consulta para de fazer sentido nesse texto. Olhe logo antes dele: falta uma vírgula ou uma palavra, ou ficou um parêntese aberto. |
+| `um texto entre aspas ficou aberto` | Feche as aspas. |
+| `não há tabela <nome>` | O banco que você está usando não tem essa tabela. Uma view não pode ir depois de FROM. |
+| `não há coluna <nome>` | Confira o nome da coluna. Um texto precisa de aspas, senão é lido como coluna. |
+| `a coluna <nome> está em mais de uma tabela: nomeie-a com a sua tabela, como t.<nome>` | Coloque antes da coluna o nome da tabela, ou a letra que você deu a ela. |
+| `não há função <nome>` | Use uma das funções de um QUERY. |
+| `<FUNÇÃO> soma um grupo: vai nas colunas ou no HAVING, não no WHERE` | Passe essa condição do WHERE para o HAVING. |
+| `TOP é do Midsoft IQL Server; este motor limita com LIMIT` | Escreva LIMIT e o número no fim. |
+| `FETCH FIRST é do Prophet Database; este motor limita com LIMIT` | Escreva LIMIT e o número no fim. |
+| `uma subconsulta usada como valor deu mais de uma linha` | Coloque LIMIT 1 na subconsulta, ou use IN. |
+| `uma divisão por zero` | Alguma linha tem zero no número por que você divide. Tire ela com WHERE. |
+| `a consulta lê mais de <n> linhas: restrinja-a com WHERE` | As tabelas que você juntou formam linhas demais. Filtre antes, ou junte por uma coluna que diferencie as linhas. |
+| `a consulta compara demais, parou depois de <n> passos: restrinja com WHERE, ou junte menos linhas` | A mesma coisa, contada em comparações. |
+| `as subconsultas não vão mais fundo do que 16` | Coloque menos consultas uma dentro da outra. |
+
+Os outros tamanhos que uma consulta não pode passar estão em [Limites](jsc:iql_limits).
+
+## Bancos de dados, tabelas e linhas
+
+As recusas sobre bancos de dados vêm com um número, do jeito que o motor que está rodando numera: Msg 208 no Midsoft IQL Server, ERRO 1146 no Prophet YourIQL, ORA-00942 no Prophet Database, e só ERRO no NextgreIQL. A {{table}} mostra os três números nessa ordem.
+
+Table: Recusas de bancos de dados
+
+| A mensagem | Números | O que significa, e como resolver |
+| --- | --- | --- |
+| `O banco de dados '<nome>' não existe. Verifique se o nome foi escrito corretamente.` | 911, 1049, 1918 | Confira o nome. O QUERY tables mostra os bancos e as tabelas deles. |
+| `O banco de dados '<nome>' já existe. Escolha outro nome de banco de dados.` | 1801, 1007, 1543 | Use outro nome. |
+| `<servidor> não é um servidor desta rede em execução.` | 5009, 1105, 1119 | Confira o nome, e ligue o servidor. |
+| `<servidor> é o último servidor em que o master escreve: não pode ser dado a um banco de dados.` | 5014, 1105, 1119 | Coloque mais um servidor na rede antes. |
+| `O banco de dados '<nome>' não conseguiu escrever os seus arquivos em <servidores>: veja se cada servidor está ligado e tem espaço.` | nenhum | Faça o que ela diz, e digite a instrução de novo. |
+| `O banco de dados '<nome>' não pode ser aberto: o seu arquivo em <servidor> está ausente, e fica Recovery Pending até ele voltar.` | 945, 1812, 1157 | Ligue esse servidor, ou coloque ele de volta. |
+| `Não é possível descartar o banco de dados 'master' porque é um banco de dados de sistema.` | 3708, 1044, 1031 | O master fica, e as tabelas do sistema dele também. |
+| `<nome> guarda <n> itens em <n> tabelas. ...` | 3730, 3730, 2449 | Tire os itens do jeito que a mensagem mostra, ou coloque WITH ITEMS para destruir tudo. |
+| `Nome de objeto inválido '<tabela>'.` | 208, 1146, 942 | Confira o nome, e o banco que você está usando. |
+| `Já existe um objeto chamado '<nome>' no banco de dados.` | 2714, 1050, 955 | Use outro nome, ou apague o antigo com DROP. |
+| `<tabela> é uma tabela de sistema: só muda pelo mundo.` | 4405, 1288, 1031 | Ninguém escreve nela. Crie uma tabela sua. |
+| `<tabela> guarda itens: as suas linhas só mudam por INSERT, MOVE, SELECT e DROP de itens.` | 4406, 1471, 1732 | Use os verbos de itens ([](jsc:databases_items)). |
+| `Nome de coluna inválido '<coluna>'.` | 207, 1054, 904 | Confira o nome da coluna. |
+| `<coluna> faz parte da chave primária e não pode ser removida.` | 5074, 1829, 12992 | Deixe a coluna, ou crie a tabela de novo. |
+| `O nome da coluna ou o número de valores fornecidos não corresponde às <n> colunas da tabela.` | 213, 1136, 947 | Dê um valor para cada coluna, ou diga quais está preenchendo. |
+| `A conversão falhou para um valor dado à coluna <coluna>.` | 245, 1366, 1722 | Dê um valor do tipo da coluna. |
+| `Não é possível inserir o valor NULL na coluna '<coluna>'; a coluna não admite nulos.` | 515, 1048, 1400 | Dê um valor para essa coluna. |
+| `Violação da restrição PRIMARY KEY (<valor>). Não é possível inserir uma chave duplicada.` | 2627, 1062, 1 | Já tem uma linha com essa chave. Use UPDATE nela. |
+| `Violação da restrição UNIQUE KEY (<valor>). Não é possível inserir uma chave duplicada.` | 2627, 1062, 1 | Outra linha já tem esse valor. Use outro. |
+| `SELECT tira itens da rede; para ler linhas, use QUERY.` | 4100, 1064, 900 | Troque SELECT por QUERY. |
+| `A solicitação não tem um BEGIN TRANSACTION correspondente.` | 3902, 1399, 1086 | Digite BEGIN TRANSACTION antes. |
+| `Já há uma transação aberta: faça COMMIT ou ROLLBACK dela primeiro.` | 3903, 1400, 1453 | Termine a que está aberta. |
+| `<VERBO> move itens de verdade e não pode ser desfeito: nenhum verbo de itens dentro de uma transação.` | 3910, 1568, 1453 | Digite COMMIT ou ROLLBACK, e só então peça os itens. |
+| `A instrução <INSTRUÇÃO> não é permitida dentro de uma transação: faça COMMIT ou ROLLBACK dela primeiro.` | 226, 1568, 1453 | A mesma coisa, para essa instrução. |
+| `Não é possível descartar o gatilho '<nome>' porque ele não existe.` | 3701, 1360, 4080 | Confira o nome do gatilho. |
+| `A instrução foi desfeita, porque <motivo>` | 3609, 1442, 4088 | Um gatilho da tabela falhou. Corrija ele, ou apague. |
+
+## Instruções que mostram o próprio formato
+
+Algumas instruções têm um formato só delas, e a recusa já mostra como ele é: digite de novo do jeito que a mensagem ensina. São elas o RUN, para Operações de outros mods ([](jsc:iql_run)), o UPDATE power, para as baias de um rack, o SET ROTATION, o SET UPLINK, o ORDER e o UPDATE de create_trains, create_schedule e create_kinetics, para o mod Create ([](jsc:create)), e SAMPLE, TRAIN, INFER, LOAD e UNLOAD, para inteligência artificial ([](jsc:ai_statements)).
 
 ## Se algo der errado
 
-> [!PROBLEM] um nome tem no máximo 50 caracteres
-> Encurte o nome. Só o novo nome de uma bigorna tem este limite.
+> [!PROBLEM] A mensagem que apareceu não está nestas tabelas.
+> Olhe só a parte antes das primeiras aspas ou dos dois-pontos, porque o resto é o seu próprio texto. Se ela vier de uma Operação que terminou, e não do prompt, veja como um craft ou outra Operação pode falhar ([](jsc:when_a_craft_goes_wrong), [](jsc:operation_states)).
 
-> [!PROBLEM] item desconhecido: <name>
-> Confira a grafia e, depois, confira se o WHERE mantém a linha que você quer.
+> [!PROBLEM] item desconhecido: <nome>
+> Confira como o nome está escrito, e depois se o WHERE deixa passar a linha que você quer.
 
 > [!SEE] jsc:iql_limits, jsc:query_and_select, jsc:iql_engines_overview

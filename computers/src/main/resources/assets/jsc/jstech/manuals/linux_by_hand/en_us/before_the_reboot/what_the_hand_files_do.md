@@ -18,7 +18,10 @@ Table: What the installation copies to the disk
 | The packages you asked for | Yes. |
 | `/etc/fstab` | Yes: the table of what to mount. |
 | `/etc/portage/make.conf` | Yes: the build options (Gentoo). |
-| The kernel file you installed (/boot/vmlinuz-6.11.5-gentoo-x86_64 on Gentoo, /boot/vmlinuz-linux on Arch) | No: it is not copied. |
-| `/boot/grub/grub.cfg` | No: the bootloader's list is not copied. |
+| `/boot/grub/grub.cfg` | Yes: the bootloader's list. |
+| The kernel file you installed (/boot/vmlinuz-6.11.5-gentoo-x86_64 on Gentoo, /boot/vmlinuz-linux on Arch) | No: the installed system has its own, below. |
+| Any other file you wrote | No: write it again once the system runs. |
 
-Then the installation writes its own boot files onto the disk: a folder named boot, and the kernel file boot/vmlinuz inside it. It writes them whatever you typed, so the machine can start even though the kernel file you installed is not copied.
+Then the installation lays down the system's own files, the same whatever you typed. Its kernel stands there as /boot/vmlinuz, and the small system it starts with as /boot/initrd.img.
+
+You can read the copied files on the system you installed. Type cat /etc/fstab, or cat /boot/grub/grub.cfg, and you find what you wrote by hand. Take care not to delete those two: the system needs both to start ([](jsc:after_reboot_checks)).

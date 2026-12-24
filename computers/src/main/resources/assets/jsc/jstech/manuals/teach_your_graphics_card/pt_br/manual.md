@@ -7,6 +7,6 @@ priority: 50
 ---
 # Ensine Sua Placa de Vídeo a Alucinar
 
-Este livro de capa brilhante é para quem põe inteligência artificial para trabalhar numa rede: os AI Servers e os racks onde ficam, o Neural Manager, o que um modelo aprende e o que ele faz, as instruções que amostram, treinam e geram, e para que serve um modelo treinado além de diamantes.
+Este livro de capa brilhante é para quem vai colocar inteligência artificial para trabalhar na rede: os AI Servers e os racks em que eles moram, o Neural Manager, o que um modelo aprende e o que ele inventa, os comandos que amostram, treinam e geram, e para que serve um modelo treinado, além de fazer diamante.
 
-A lupa na borda de cima encontra qualquer coisa pelo nome, e as abas na borda da página direita abrem cada uma um capítulo.
+A lupa na borda de cima acha qualquer coisa pelo nome, e cada aba na borda da página da direita abre um capítulo.

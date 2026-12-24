@@ -8,33 +8,42 @@ covers: [jscore:space_persistor]
 
 ## O que é
 
-Um carregador de chunks: mantém uma área ao redor dele carregada e trabalhando enquanto ninguém está perto, para que uma pedreira distante, uma estação ou uma nave deixada em órbita continue.
+É um carregador de chunks: ele mantém uma área em volta dele carregada e funcionando mesmo sem ninguém por perto. Assim aquela mina distante, a estação ou a nave que você deixou em órbita continua trabalhando.
 
 ![Persistor Espacial](item:jscore:space_persistor)
 
 ## Para que serve
 
-Manter máquinas trabalhando longe de você, até onde quiser alcançar, dentro do número de chunks que pode manter e do orçamento do servidor.
+Para manter as máquinas ligadas longe de você, esteja você do outro lado do mundo, em outra dimensão ou nem jogando, desde que o servidor esteja no ar.
 
 > [!DEFINE] Chunk
-> Uma coluna do mundo com 16 blocos de largura. O jogo carrega os chunks perto dos jogadores e solta o resto; uma máquina em um chunk solto para.
+> Uma coluna do mundo com 16 blocos de largura. O jogo carrega os chunks perto dos jogadores e descarrega o resto, e uma máquina num chunk descarregado para.
 
 ## Como conseguir
 
-No criativo, pegue-o na aba J's Tech; os mods que precisam dele dão a ele as suas receitas.
+Ele não tem receita. Pegue na aba criativa J's Tech.
 
 ## Como usar
 
-1. Coloque-o: ele é seu, e mantém um quadrado de três por três chunks ao redor dele.
-2. Use-o para abrir a tela dele. O mapa mostra a terra ao redor, os chunks que ele mantém contornados, os de outro dono hachurados; afaste com o menos.
-3. Escolha uma forma nas teclas (um quadrado, um círculo, uma linha ou só o que você clicar) e gire os tambores do raio para alcançar mais longe.
-4. Clique em um chunk do mapa para adicioná-lo ou removê-lo.
-5. Quando o servidor o faz gastar energia, alimente-o; a aba de Proteção dele leva um fusível e uma bateria, como a de toda máquina.
+1. Coloque o Persistor perto das máquinas que devem continuar trabalhando. Ele é seu, e já começa com um quadrado de três por três chunks em volta dele.
+2. Leve energia até ele com um Cabo de Cobre Isolado ([](jscore:insulated_copper_cable)). Cada chunk custa 200 W, ou 10 FE por tick, então os nove do começo custam 1,8 kW. O servidor pode mudar esse valor, ou não cobrar nada.
+3. Use o Persistor para abrir a tela, e veja se a lâmpada MANTENDO está acesa. O mapa mostra a região, com os chunks dele contornados e os de outros donos riscados. O botão de menos mostra mais longe.
+4. Escolha a forma da área nas teclas (quadrado, círculo, linha ou só o que você clicar) e gire os tambores do raio para ir mais longe.
+5. Clique num chunk do mapa para colocar ou tirar ele da área. Clique na plaquinha para dar um nome ao Persistor.
+6. A aba Proteção leva um fusível e uma bateria, como em toda máquina. A bateria segura as pontas quando a linha cai.
+
+> [!CAUTION]
+> O gerador que alimenta o Persistor precisa estar num chunk mantido por ele. Se o chunk do gerador descarregar, a energia acaba, e o Persistor solta tudo.
+
+Não existe limite de chunks, a não ser que o servidor tenha definido um número para cada dono e um total para todos. Na tela, SEUS e TOTAL mostram os dois.
 
 ## O que pode dar errado
 
-> [!PROBLEM] A lâmpada CHEIO está acesa.
-> Você já mantém todos os chunks que pode, ou o servidor já mantém todos os que o orçamento dele permite. Tire chunks daqui ou de outro lugar.
-
 > [!PROBLEM] A lâmpada MANTENDO está apagada.
-> Ele está desligado, sem energia ou sem nada para manter: alimente-o, ligue-o ou confira a área dele.
+> Ele está desligado, sem energia ou sem nada para manter. Leve energia, ligue ou confira a área dele. Uma área maior gasta mais, e a linha pode não aguentar.
+
+> [!PROBLEM] A lâmpada CHEIO está acesa.
+> O servidor tem limite de chunks, e você chegou no seu, ou todo mundo junto chegou no total. Tire chunks daqui ou de outro lugar.
+
+> [!PROBLEM] As máquinas param quando você sai do servidor.
+> O servidor pode soltar os chunks de quem está fora. Fale com o operador.

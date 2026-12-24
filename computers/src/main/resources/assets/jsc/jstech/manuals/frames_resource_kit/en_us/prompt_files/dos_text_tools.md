@@ -4,14 +4,14 @@ order: 239
 ---
 # Text: find, sort, more and the pipe
 
-The DOS family has three verbs for text. find prints the lines that hold some text, sort puts lines in order, and more shows a file one screen at a time.
+The DOS family has three verbs for text, on MC-DOS and on every Frames. find prints the lines that hold some text, sort puts lines in order, and more shows a file one screen at a time. They come into their own behind another command: a long listing becomes the two lines you wanted.
 
-find and sort take their text from a file that you name, or from a pipe. more reads only the file that you name.
+find and sort take their text from a file that you name, or from a pipe.
 
 > [!DEFINE] Pipe
 > A line of two or more commands joined by a bar symbol, so that the output of the first command becomes the input of the next.
 
-The pipe sends the output of one command to the next command as its input. Each bar needs a command on each side of it. A stage hands at most 4,096 lines to the next one.
+For example, tasklist | find /I "editor" prints only the tasks with editor in their row, and dir | sort lists the folder by its rows in order. Each bar needs a command on each side of it. A stage hands at most 4,096 lines to the next one.
 
 > [!DEFINE] Redirection
 > Sending the output of a command to a file, or reading its input from a file, with an arrow symbol.
@@ -25,7 +25,9 @@ Table: Symbols that join and redirect
 | `>>` | Adds the output to the end of a file. |
 | `<` | Reads the input from a file. |
 
-The DOS text tools take a file name or a pipe. The Unix systems have tools of the same names that work separately, with their own rules ([](jsc:text_tools)).
+So dir > LIST.TXT keeps the listing in the file LIST.TXT, and nothing shows on the screen.
+
+A command that takes the whole screen, such as an editor, cannot go in a pipe. The Unix systems have tools of the same kind, with their own names and rules ([](jsc:text_tools)).
 
 ## find
 
@@ -37,7 +39,7 @@ id: jsc:command/mc_dos/find
 
 ## sort
 
-sort puts the lines in order, comparing them as text. /R reverses the order. It reads a pipe or the file that you name.
+sort puts the lines in order, comparing them as text and taking capitals and small letters as the same. /R reverses the order. It reads a pipe or the file that you name.
 
 ```command
 id: jsc:command/mc_dos/sort
@@ -59,9 +61,11 @@ Table: Keys in more
 | `b` | Goes back one screen. |
 | `Page Up` | Goes back one screen. |
 | Up and Down arrows | Move one line. |
-| `/` | Looks for the text you type. |
+| `/` | Looks for the text you type, once you press Enter. |
 | `n` | Finds the next match of the search. |
-| `q` | Gives the terminal back. |
+| `q` | Gives the prompt back. |
+
+more waits only over a file that you name. At the end of a pipe it prints everything at once, so to page a long listing, write it to a file first and open that file with more.
 
 ```command
 id: jsc:command/mc_dos/more
@@ -70,15 +74,15 @@ id: jsc:command/mc_dos/more
 ## If something goes wrong
 
 > [!PROBLEM] find prints nothing.
-> find is case-sensitive unless you add /I. Check the capital letters too, and keep the text in double quotes.
+> No line holds that text. find is case-sensitive unless you add /I, so check the capital letters too, and keep the text in double quotes.
 
 > [!PROBLEM] sort does not put the numbers in order as numbers.
 > sort compares lines as text, so a line "10" comes before a line "9". The DOS sort has no numeric option.
 
-> [!PROBLEM] The line says syntax error near unexpected token, and names the bar.
-> A pipe needs a command on each side of the bar.
+> [!PROBLEM] The line says syntax error near unexpected token, and names a symbol or newline.
+> A piece of the line is missing: a command on one side of the bar, or the file name after an arrow, such as > RESULT.TXT.
 
-> [!PROBLEM] An arrow has no file name after it, and the line stops with a syntax error.
-> Type the file name after the arrow, such as > RESULT.TXT.
+> [!PROBLEM] The line says that a command takes the whole terminal, so it cannot be piped or redirected.
+> That command draws on the whole screen. Run it on a line of its own.
 
-> [!SEE] jsc:pipes_and_variables, jsc:text_tools
+> [!SEE] jsc:working_with_files, jsc:pipes_and_variables, jsc:text_tools

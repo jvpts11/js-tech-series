@@ -4,22 +4,26 @@ order: 740
 ---
 # As carteiras
 
-Uma carteira prova que é sua assinando. A assinatura pode ser conferida por qualquer um, e conferir precisa da chave pública da carteira, então na primeira vez que você gasta a cadeia a mostra ao mundo inteiro. Por trinta anos isso não teve problema: ninguém conseguia voltar da chave pública para a privada. Em 1994, um homem chamado Shor descobriu como um computador quântico faria isso. Só faltava o computador quântico.
+Uma carteira guarda os seus Teracoins, a moeda que os mineradores ganham ([](jsc:teracoin)), e prova que é sua assinando. Qualquer um pode conferir a assinatura, só que para isso precisa da chave pública da carteira. Então, na primeira vez que você gasta, a cadeia de blocos mostra essa chave para o mundo inteiro. Por trinta anos ninguém ligou, porque ninguém conseguia voltar da chave pública para a privada. Em 1994, um sujeito chamado Shor descobriu como um computador quântico faria isso. Só faltava o computador quântico.
 
-São precisos 2.330 qubits lógicos. Um IMB Blue Jay tem 2.000, que é o que a IMB entende por piada. Um Peregrine tem 4.000.
+São 2.330 qubits lógicos. Um IMB Blue Jay tem 2.000, que é o tipo de piada que a IMB acha engraçada. Um Peregrine tem 4.000.
 
-`quizkit shor` e um endereço, dez minutos num Peregrine, três num Albatross, e a chave é um arquivo no seu computador. Quem tem o arquivo gasta as moedas. A cadeia não distingue você do dono, porque, para a cadeia, você é o dono.
+Digite `quizkit shor` e um endereço, espere dez minutos com um Peregrine ou três com um Albatross, e a chave vira um arquivo no seu computador, desde que ele continue ligado. Quem tem o arquivo gasta as moedas. A cadeia não sabe a diferença entre você e o dono porque, para ela, o dono é você.
+
+Uma carteira que nunca gastou nada não dá por onde começar, então está a salvo. A que assina com ML-DSA também.
 
 ## A sua
 
-Só faça com os outros depois de ter feito isto.
+Só faça com os outros depois de fazer isto aqui.
 
-1. Abra a aba Carteiras da Carteira Cripto e leia a coluna Chave. Uma carteira que diz Exposta é um cofre com a porta desenhada nele.
-2. Num computador da era Exa, faça uma carteira nova e deixe marcada a caixa do ML-DSA. O endereço dela começa com trc1z.
-3. Mande para ela tudo o que você tem. É um envio só, e é de graça.
-4. Dê o endereço dela a quem paga você: os seus mineradores, o seu pool, a sua loja.
+1. Abra a aba Carteiras da Carteira Cripto e olhe a coluna Chave. Uma carteira Exposta é um cofre com a senha num post-it.
+2. Num computador da era Exa, crie uma carteira nova e deixe marcada a caixa do ML-DSA. O endereço dela começa com trc1z.
+3. Mande tudo que você tem para ela. É um envio só, e é de graça.
+4. Passe o endereço novo para todo mundo que paga você: os seus mineradores, o seu pool, a sua loja.
 
-O ML-DSA se apoia em outro tipo de matemática, em que um computador quântico não é melhor do que você. Ninguém o quebrou. Ninguém tinha quebrado o anterior também, por trinta anos.
+O ML-DSA se apoia em outro tipo de matemática, em que um computador quântico é tão bom quanto você. Ninguém quebrou ele até hoje. O outro também passou trinta anos sem ninguém quebrar.
 
 > [!WARNING]
-> Num servidor com outros jogadores, tomar uma carteira é roubo, e a cadeia guarda cada movimento para sempre, com o seu endereço novo nele. Alguns servidores desligam essas buscas.
+> Num servidor com outros jogadores, pegar a carteira de alguém é roubo, e a cadeia de blocos guarda cada movimento para sempre, com o seu endereço novo do lado. A outra cadeia é por conta dos administradores. Alguns servidores desligam essas buscas.
+
+> [!SEE] jsc:quizkit, jsc:teracoin

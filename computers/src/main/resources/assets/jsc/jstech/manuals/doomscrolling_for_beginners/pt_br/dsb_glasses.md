@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Os óculos
 
-Para quando segurar o telefone dá trabalho demais.
+Para quando segurar o celular dá trabalho demais.

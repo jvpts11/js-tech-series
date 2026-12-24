@@ -5,39 +5,44 @@ icon: jsc:mainframe
 ---
 # O que é uma Operação
 
-Em muitos mods de armazenamento, o armazenamento funciona como um serviço que está sempre lá. Você coloca um disco em uma unidade, e ela entrega o que estiver nele. Isso funciona, mas faz o sistema inteiro parecer um grande baú onde você põe e tira coisas.
+Em muitos mods de armazenamento, guardar itens é um serviço que está sempre ali: você coloca um disco numa unidade, e pronto, ele entrega o que tiver dentro. Funciona, mas no fim das contas é um baú gigante, em que você põe coisas e tira coisas.
 
-J's Computers não funciona assim. Aqui a rede não se limita a servir você: os computadores dela trabalham para concluir cada coisa, e cada pedaço desse trabalho é uma Operação.
+No J's Computers é diferente. Aqui a rede trabalha para você: os computadores dela têm que executar cada pedido, e cada pedido desses é uma Operação.
 
 > [!DEFINE] Operação
-> Uma ação que a rede executa, enfileirada e depois rodada ao longo dos ticks do jogo.
+> Uma tarefa que a rede executa. Ela entra em uma fila e depois é feita aos poucos, ao longo dos ticks do jogo.
 
-Então, o que é uma Operação? É uma ação que a rede está executando. Seus nomes vêm do SQL (Structured Query Language), a linguagem que os bancos de dados falam. Quando você tira itens do armazenamento, não os busca em um disco com as próprias mãos. Você envia à rede um SELECT, e a rede o executa.
+Os nomes delas vêm do SQL (Structured Query Language), a linguagem dos bancos de dados. Por exemplo: quando você tira itens da rede, não é você que vai buscar eles no disco. Você manda um SELECT para a rede, e ela se vira para cumprir.
 
-O pedido entra em uma fila. O Mainframe o pega, encontra onde estão os itens e os move até você tão rápido quanto o hardware dele permite. É por isso que o hardware do Mainframe importa tanto ([](jsc:mainframes)).
+O pedido entra em uma fila. O Mainframe pega ele de lá, descobre onde estão os itens e leva até você, tão rápido quanto o hardware dele conseguir. É por isso que o hardware do Mainframe importa tanto ([](jsc:mainframes)).
 
 > [!DEFINE] fila
-> Uma faixa no Mainframe que move os itens de uma Operação de cada vez. Mais filas significam mais Operações ao mesmo tempo.
+> Uma pista do Mainframe por onde passa uma Operação de cada vez. Com mais filas, mais Operações andam ao mesmo tempo.
 
-A maioria das Operações passa pelas mesmas etapas. Uma Operação espera numa fila, roda ao longo dos ticks do jogo (20 ticks fazem um segundo) e depois termina em um dos oito estados ([](jsc:operation_states)).
+Dá para ver uma agora mesmo. Em um computador da sua rede, abra o programa Rede, peça alguns itens e olhe a aba Operations dele: o seu SELECT está lá, primeiro rodando, e logo depois concluído ([](jsc:network_interactor)).
 
-Uma Operação cronometrada não termina na hora. Um SELECT primeiro leva um momento para encontrar os itens e, depois, os transmite ao longo dos ticks. Por padrão, esse momento é de 10 ticks em um disco rígido, 3 em uma unidade de estado sólido e 1 em uma unidade non-volatile memory express (NVMe).
+Quase toda Operação segue o mesmo caminho. Ela espera em uma fila, trabalha durante alguns ticks (20 ticks fazem um segundo) e termina em um dos oito estados ([](jsc:operation_states)).
+
+Então ela não fica pronta na hora. Um SELECT, por exemplo, primeiro leva um instante para achar os itens, e só depois vai entregando, tick a tick. Esse instante depende do disco: se ninguém mexeu na configuração, são 10 ticks em um disco rígido, 3 em um SSD e 1 em um NVMe.
 
 > [!DEFINE] índice
-> A lista própria da rede do que cada um de seus servidores guarda, mantida atualizada para que a rede saiba onde está cada item.
+> A lista que a rede mantém do que cada servidor guarda. É por ela que a rede sabe onde está cada item.
 
-Algumas Operações se concluem de imediato, na hora: a manutenção dos índices (ANALYZE, REINDEX e VACUUM), LOCK, UNLOCK e DROP.
+Algumas terminam na hora mesmo: LOCK, UNLOCK e DROP, e também o ANALYZE e o VACUUM, que cuidam do índice. Já o REINDEX refaz o índice inteiro enquanto a rede continua trabalhando, e só termina quando o novo entra no lugar.
 
-Duas Operações nunca são digitadas: FETCH e STORE, que a rede inicia sozinha para trazer itens de uma rede federada para um pedido, ou para guardar nela o seu excedente ([](jsc:wan_gateways)).
+E você não precisa digitar nada disso. O programa Rede manda as Operações quando você clica, os barramentos mandam as deles sozinhos ([](jsc:buses)), e a própria rede começa algumas, como FETCH e STORE, que trazem itens de uma rede federada ou guardam nela o que não coube na sua ([](jsc:wan_gateways)). Quando você quiser dizer exatamente o que deve acontecer, aí sim, digite em IQL ([](jsc:iql)).
 
-As Operações precisam de um Mainframe. Todo computador da rede é ligado por cabo de dados a um Mainframe, que executa o trabalho e mantém a lista do que está rodando ([](jsc:what_a_network_is)).
+Para existir Operação, tem que existir um Mainframe. Todos os computadores da rede se ligam a ele por cabo de dados, e é ele que faz o trabalho andar e guarda a lista do que está acontecendo ([](jsc:what_a_network_is)).
 
 ## Se algo der errado
 
 > [!PROBLEM] A resposta diz "a rede não tem um Mainframe em execução".
-> O Mainframe está desligado, ou não está nesta rede. Ligue-o, ou junte-o à rede ([](jsc:first_network)).
+> O Mainframe está desligado, ou não está nesta rede. Ligue ele, ou conecte ele à rede ([](jsc:first_network)).
 
-> [!PROBLEM] O Mainframe não tem um sistema operacional instalado, então recusa novas Operações.
-> Instale um sistema operacional nele ([](jsc:installing)).
+> [!PROBLEM] O Mainframe está ligado, e nenhuma Operação começa.
+> Ele está sem sistema operacional, e sem um ele recusa todas as Operações. Instale um nele ([](jsc:installing)).
+
+> [!PROBLEM] Uma Operação fez menos do que você pediu, ou não fez nada.
+> Veja o estado e o motivo dela no log ([](jsc:operation_states)).
 
 > [!SEE] jsc:operations_catalogue, jsc:iql

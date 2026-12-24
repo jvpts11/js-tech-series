@@ -4,21 +4,21 @@ order: 291
 ---
 # apt, verbo por verbo
 
-O apt é o gerenciador de pacotes do Ubuntu e do Debian. Você digita apt, um verbo como install, depois o nome daquilo com que ele trabalha, e ele busca no Mirror. No Fedora essa palavra não é um comando: use dnf ([](jsc:dnf)).
+O apt é o gerenciador de pacotes do Ubuntu, do Debian, do Linux Mint e do ChromoOS: é com ele que você instala, remove e atualiza programas pelo nome. Digite apt, um verbo, como install, e o nome do programa, e ele busca no Mirror da rede ([](jsc:mirror_and_packages)). No Fedora esse comando não existe, e quem faz o trabalho é o dnf ([](jsc:dnf)).
 
-Palavras que começam com hífen são ignoradas, então apt install -y vim instala o vim.
+Ele ignora palavras que começam com hífen, então apt install -y vim instala o vim normalmente.
 
 Table: Os verbos do apt
 
 | Comando | O que faz |
 | --- | --- |
-| `apt install <package>` | Procura o pacote no Mirror e o instala. |
-| `apt remove <package>` | Remove um pacote instalado. purge e erase fazem o mesmo. |
-| `apt search [term]` | Lista os pacotes do Mirror cujo nome ou texto corresponde ao termo. Os instalados são marcados. |
-| `apt list` | Lista os pacotes instalados, com seus nomes e descrições. |
+| `apt install <pacote>` | Procura o pacote no Mirror e instala. |
+| `apt remove <pacote>` | Remove um pacote instalado. purge e erase fazem o mesmo. |
+| `apt search [termo]` | Lista os pacotes do Mirror que têm o termo no nome ou na descrição. Os que você já tem aparecem marcados. |
+| `apt list` | Lista os pacotes instalados, com o nome e a descrição. |
 | `apt update` | Lê as listas de pacotes do Mirror. Não instala nada. |
-| `apt upgrade` | Atualiza os pacotes instalados para as versões do Mirror; full-upgrade e dist-upgrade fazem o mesmo. |
-| `apt list --upgradable` | Lista os pacotes instalados de que o Mirror tem uma versão mais nova, cada um com a versão que você tem. Não instala nada. |
+| `apt upgrade` | Atualiza os pacotes instalados para as versões do Mirror. full-upgrade e dist-upgrade fazem o mesmo. |
+| `apt list --upgradable` | Lista os pacotes que têm versão nova no Mirror, com a versão que você tem. Não instala nada. |
 
 ```command
 id: jsc:command/linux/apt
@@ -26,49 +26,51 @@ id: jsc:command/linux/apt
 
 ## Instalando um programa
 
-1. Digite apt search e uma palavra do nome do programa, depois pressione ENTER.
-2. Encontre o nome do comando na primeira coluna da lista.
-3. Digite apt install e o nome do comando, depois pressione ENTER.
-4. Aguarde até a barra de progresso da instalação encher.
+1. Digite apt search e uma palavra do nome do programa, e aperte ENTER.
+2. Ache o nome do comando na primeira coluna da lista.
+3. Digite apt install e esse nome, e aperte ENTER.
+4. Espere a barra de progresso encher.
 
-Uma instalação imprime estas linhas, nesta ordem, antes da sua barra de progresso ({{table}}).
+Pronto: digite o nome do programa no prompt, ou abra ele pelo menu se você tem uma área de trabalho.
 
-Table: O que o apt imprime em uma instalação
+Antes da barra, a instalação escreve estas linhas, nesta ordem ({{table}}).
+
+Table: O que o apt escreve numa instalação
 
 | Linha | O que significa |
 | --- | --- |
-| `Reading package lists... Done` | As listas de pacotes são lidas. |
-| `Building dependency tree... Done` | Os pacotes de que o programa precisa são calculados. |
-| `The following NEW packages will be installed:` | O nome do programa aparece na linha seguinte. |
-| `Need to get <MB> MB of archives.` | O tamanho do download. |
-| `Get:1 <mirror address> stable/main <package> <version> [<MB> MB]` | O download do Mirror. |
+| `Lendo listas de pacotes... Pronto` | Ele leu as listas de pacotes. |
+| `Construindo árvore de dependências... Pronto` | Ele viu quais outros pacotes o programa precisa. |
+| `Os NOVOS pacotes a seguir serão instalados:` | O nome do programa vem na linha seguinte. |
+| `É preciso baixar <MB> MB de arquivos.` | O tamanho do download. |
+| `Get:1 <endereço do Mirror> stable/main <pacote> <versão> [<MB> MB]` | O download a partir do Mirror. |
 
-Uma remoção imprime as mesmas duas primeiras linhas. Depois imprime "Os pacotes a seguir serão REMOVIDOS:" e "Depois desta operação, <MB> de espaço em disco será liberado."
+Para remover, ele escreve as mesmas duas primeiras linhas, e depois "Os pacotes a seguir serão REMOVIDOS:" e "Depois desta operação, <MB> MB de espaço em disco será liberado."
 
 ## Se algo der errado
 
 > [!PROBLEM] comando não encontrado: apt
-> Este é o Fedora, que usa dnf. Digite dnf no lugar ([](jsc:dnf)).
+> Esse sistema usa outro gerenciador. No Fedora é o dnf ([](jsc:dnf)), no Arch e no CachyOS o pacman, no Gentoo o emerge e no NixOS o nix-env.
 
 > [!PROBLEM] E: não foi possível resolver mirror:// - conecte este computador a uma rede com um Mirror
-> O computador não está em uma rede com um Mirror. Conecte-o, como explica [](jsc:mirror_and_packages).
+> O computador não está numa rede com um Mirror ligado. Veja como resolver em [](jsc:mirror_and_packages).
 
-> [!PROBLEM] E: não foi possível localizar o pacote <name>
-> O nome está errado, ou o programa não é oferecido para Linux. Encontre o nome certo com apt search.
+> [!PROBLEM] E: não foi possível localizar o pacote <nome>
+> O nome está errado, ou o Mirror ainda não tem esse programa. Procure com apt search. Se não aparecer, leve para o Mirror o disco em que ele vem.
 
-> [!PROBLEM] E: <name>: requisitos não atendidos (hardware ou espaço livre em disco)
-> A janela informa quanto de disco está faltando. Libere espaço em disco, ou use um disco maior.
+> [!PROBLEM] E: <nome>: requisitos não atendidos (hardware ou espaço livre em disco)
+> Falta espaço no disco, ou uma peça que o programa pede. Libere espaço, ou use um disco maior.
 
-> [!PROBLEM] E: cinnamon precisa de hardware Standard ou superior
-> O computador é uma máquina Legacy. Use um computador Standard, ou instale KDE Plasma ou GNOME.
+> [!PROBLEM] E: cinnamon precisa de hardware Standard ou posterior
+> O computador é mais antigo que o programa. Use um computador Standard, ou instale o KDE Plasma ou o GNOME.
 
-> [!PROBLEM] <name> já está na versão mais recente
-> Nada a fazer. Para atualizar todos os pacotes instalados, use apt upgrade.
+> [!PROBLEM] <nome> já é a versão mais recente
+> Você não precisa fazer nada. Para atualizar tudo que está instalado, use apt upgrade.
 
-> [!PROBLEM] Este computador ainda está configurando <name>.
-> Um computador executa uma instalação por vez. Aguarde a primeira terminar.
+> [!PROBLEM] Este computador ainda está configurando <nome>.
+> Ele faz uma instalação por vez. Espere a primeira terminar.
 
-> [!PROBLEM] <name> não está instalado.
-> Uma remoção não encontrou nada para remover. Confira a lista de instalados com apt list.
+> [!PROBLEM] <nome> não está instalado.
+> Não tem nada com esse nome para remover. Veja o que está instalado com apt list.
 
 > [!SEE] jsc:dnf, jsc:mirror_and_packages, jsc:what_is_missing

@@ -7,9 +7,21 @@ icon: jsc:monitor
 
 Three programs of the desktop work with numbers and pictures: a Calculator for expressions, Paint for pictures, and Exceed for a sheet of cells that can ask the network what it holds.
 
+The Calculator comes with every desktop. The other two you install ([](jsc:programs)). Look for their discs in the abandoned buildings of their era ([](jsc:abandoned_buildings)), buy them from a Programmer ([](jsc:computer_villagers)), or install them by name when your network's Mirror holds them.
+
+Table: Where the three come from
+
+| Program | Made by | Comes on | Its name | Needs |
+| --- | --- | --- | --- | --- |
+| Calculator | The maker of your system | The desktop itself | `calc` | Nothing more |
+| Paint | Bellwether Labs | A CD of the Legacy era | `paint` | 48 megabytes (MB) of disk space |
+| Exceed | Midsoft | A DVD of the Standard era | `exceed` | 64 MB of disk space; on Frames, XP or newer |
+
 ## The Calculator
 
 The Calculator works out the expression you type, with brackets, powers, roots, logarithms and the trigonometric functions. Type with the keys or the keyboard, and press = or [[Enter]] to get the answer. The expression holds at most 256 characters.
+
+An operator typed after an answer goes on from it, and a number starts a new expression.
 
 Table: Calculator keys
 
@@ -17,13 +29,13 @@ Table: Calculator keys
 | --- | --- |
 | `DEG` | Switches sin, cos and tan between degrees and radians. |
 | `C` | Clears the expression. |
-| `<-` | Deletes one character. |
+| `<-` | Deletes one character. Backspace does the same. |
 | `=` | Works out the answer. Enter does the same. |
 | `sin, cos, tan` | The trigonometric functions. |
 | `^` | Raises a number to a power. |
 | `sqrt` | The square root. |
 | `ln` | The natural logarithm. |
-| `log` | The logarithm. |
+| `log` | The logarithm to base 10. |
 | `!` | The factorial of the number before it. |
 | `pi, e` | The constants pi and e. |
 
@@ -34,21 +46,28 @@ Table: Calculator keys
 
 ## Paint
 
-Paint draws a picture on a canvas of up to 128 by 128 pixels, on one layer, in a palette of 256 colours. A saved picture is a .pix file of about a kilobyte.
+Paint draws a picture on one layer, in a palette of 256 colours. A new picture is 64 by 48 pixels; one you open can be up to 128 by 128 pixels. A saved picture is a .pix file of about a kilobyte.
+
+The tools stand in a column at the side, each a button with its letter, and the colours in a strip along the foot. Turn the mouse wheel to see the rest of the colours.
 
 Table: Paint tools
 
-| Tool | What it does |
-| --- | --- |
-| Pencil | Draws with the chosen colour. |
-| Eraser | Erases part of the picture. |
-| Fill | Fills an area with the chosen colour. |
-| Dropper | Takes a colour from the picture. |
-| Line, Rectangle, Ellipse | Draws a shape of that kind. |
+| Tool | Letter | What it does |
+| --- | --- | --- |
+| Pencil | P | Draws with the chosen colour. |
+| Eraser | E | Erases part of the picture. |
+| Fill | F | Fills an area with the chosen colour. |
+| Dropper | D | Takes a colour from the picture. |
+| Line, Rectangle, Ellipse | L, R, O | Draws a shape of that kind. |
 
-The buttons along the top are New, Open, Save, Undo, the zoom, Wallpaper and Print. Undo goes back through up to 24 steps. Wallpaper makes the picture the desktop background. Print sends the picture to a printer, one picture to a page ([](jsc:printers)).
+The right mouse button erases with whichever tool draws. The buttons along the top are New, Open, Save, Undo, the zoom, Print and Wallpaper. Undo goes back through up to 24 steps. Wallpaper makes the picture the desktop background, once you have saved it. Print sends the picture to a printer, one picture to a page ([](jsc:printers)).
+
+Paint opens three kinds of file: its own .pix, a .map a scanner read ([](jsc:scanners)), and a .png, the photo a phone took. It saves all of them as a .pix.
 
 ## If something goes wrong
+
+> [!PROBLEM] Paint says "Save it first" when you press Wallpaper.
+> The background is read from a file, so the picture needs one. Press Save, give it a name, then press Wallpaper again.
 
 > [!PROBLEM] Paint says "Picture too large to save".
 > Make the picture smaller, then save it again.
@@ -57,7 +76,7 @@ The buttons along the top are New, Open, Save, Undo, the zoom, Wallpaper and Pri
 > Open a smaller picture.
 
 > [!PROBLEM] Paint refuses a file and says it is not a picture.
-> Open a file that ends in .pix, or a .map a scanner read, which Paint saves as a .pix ([](jsc:scanners)).
+> Open a file that ends in .pix, .map or .png.
 
 ## Exceed
 
@@ -72,7 +91,13 @@ Exceed is a sheet of cells, as a spreadsheet is. It has 26 columns, from A to Z,
 > [!DEFINE] Live cell
 > A cell whose number comes from the network, and so shows in its own colour.
 
-A formula uses the four arithmetic signs, brackets, the power sign, the names of other cells, and the functions below. A live cell is one that uses QTY, FREE or SERVERS. Exceed asks the network again after a wait of 3 seconds, so typing does not send a request for every key.
+Click a cell and type: what you type goes in the bar over the sheet. [[Enter]] takes it and goes down a cell, [[Tab]] goes to the right. For example, this keeps an eye on your iron:
+
+1. Click A1 and type `Iron`.
+2. Click B1, type `=QTY("iron_ingot")` and press [[Enter]].
+3. B1 shows how many iron ingots the network holds, and goes on showing it as you store and take them.
+
+A formula uses the four arithmetic signs, brackets, the power sign, the names of other cells, and the functions below. A live cell is one that uses QTY, FREE or SERVERS. Exceed asks the network again every 3 seconds while the sheet has a live cell, and Refresh asks at once.
 
 {{table}} shows the functions of Exceed:
 
@@ -80,13 +105,13 @@ Table: Exceed functions
 
 | Function | What it gives |
 | --- | --- |
-| `SUM` | The total of a range of cells. |
+| `SUM` | The total of a range of cells, as in =SUM(A1:A9). |
 | `MIN` | The smallest value of a range. |
 | `MAX` | The largest value of a range. |
 | `AVG` | The average of a range. |
 | `COUNT` | How many values a range holds. |
-| `QTY("item_id")` | How many of an item the network holds, given by the item's id in quotes. |
-| `FREE()` | How much room the network has left. |
+| `QTY("item_id")` | How many of an item the network holds, given by the item's id in quotes. An id with no mod's name before it is one of Minecraft's own. |
+| `FREE()` | How many more items the servers of the network have room for. |
 | `SERVERS()` | How many servers are on the network. |
 
 A cell that cannot be worked out shows one of these errors:
@@ -99,7 +124,7 @@ Table: Errors in a cell
 | `#LOOP` | The cell refers to itself, directly or through other cells. |
 | `#NONE` | The cell asks the network for something the machine has not reported yet. |
 
-The buttons of Exceed are Open, Save, Save As and Refresh.
+The buttons of Exceed are Open, Save, Save As, Print and Refresh. [[Ctrl]] and [[S]] saves, and [[Ctrl]] and [[P]] prints the cells in use as a table.
 
 ## If something goes wrong
 
@@ -116,6 +141,9 @@ The buttons of Exceed are Open, Save, Save As and Refresh.
 > Remove the reference that leads back to the cell.
 
 > [!PROBLEM] A cell shows #NONE.
-> Check the item's id, or wait for the network to report.
+> The computer is on no network, or its answer has not come yet. Wait a few seconds, then check its network cable ([](jsc:first_network)).
+
+> [!PROBLEM] A cell with QTY shows "0", and you know the network holds the item.
+> The id is wrong, and an id nobody knows counts as none held. Check how it is spelt, and write the mod's name before an item of a mod, as in `jsc:cd_rom`.
 
 > [!SEE] jsc:programs, jsc:help_on_a_computer

@@ -4,11 +4,13 @@ order: 433
 ---
 # Tuplas
 
-Uma tupla guarda alguns valores juntos sem um tipo próprio. Você escreve o tipo dela como os tipos dos seus lugares entre parênteses, (int count, string name), e a própria tupla como os seus valores entre parênteses, (3, "iron"). Uma tupla tem de dois a oito lugares.
+Uma tupla junta alguns valores sem precisar de um tipo só para eles. É o jeito curto de um método devolver duas coisas de uma vez, como um nome e uma quantidade. As tuplas são do Sigma#, da versão 3 em diante. No Sigma, escreva uma struct.
 
-Você lê um lugar pelo nome dele, ou por Item1, Item2 e assim por diante. Uma tupla é copiada como um struct é: guardar uma ou entregá-la entrega uma cópia, e ninguém a descarta.
+O tipo de uma tupla se escreve com os tipos dos lugares entre parênteses, como (int count, string name). A tupla em si se escreve com os valores entre parênteses, como (3, "iron"). Ela tem de dois a oito lugares, e os nomes deles são opcionais, como em (int, string).
 
-Uma tupla pode ser desmontada em variáveis. var (n, s) = Find(); declara duas variáveis novas, e (a, b) = (b, a); troca duas que já existem: todo valor é lido antes de qualquer lugar ser escrito.
+Você lê um lugar pelo nome dele, ou por Item1, Item2 e assim por diante. Uma tupla é copiada como uma struct: guardar ou passar adiante entrega uma cópia, e ninguém precisa descartar ela. Duas tuplas são iguais com == quando todos os lugares são iguais.
+
+Dá também para desmontar uma tupla em variáveis. var (n, s) = Find(); cria duas variáveis novas, e (a, b) = (b, a); troca os valores de duas que já existem, porque todos os valores são lidos antes de qualquer um ser escrito.
 
 ```sgs Stock.sgs
 using System.*;
@@ -33,17 +35,19 @@ class Stock
 }
 ```
 
-Este programa imprime "iron: 64", e depois "2".
+Este programa escreve "iron: 64", e depois "2".
+
+Quando os mesmos valores passam por vários métodos, o melhor é dar um tipo para eles, uma struct ou um record ([](jsc:sigma_interfaces_records)). Aí os campos têm o mesmo nome em todo lugar.
 
 > [!DEFINE] Tupla
-> Alguns valores guardados juntos, cada um num lugar próprio, sem um tipo escrito para eles.
+> Alguns valores juntos, cada um no lugar dele, sem um tipo escrito só para eles.
 
 ## Se algo der errado
 
 > [!PROBLEM] O compilador diz que uma tupla tem de dois a oito lugares.
-> Mantenha entre dois e oito valores, ou escreva um struct para mais.
+> Fique entre dois e oito valores, ou escreva uma struct se precisar de mais.
 
 > [!PROBLEM] O compilador diz que um valor não pode ser desmontado em tantos lugares.
-> Escreva tantos lugares quantos a tupla tem.
+> Escreva a mesma quantidade de lugares que a tupla tem.
 
 > [!SEE] jsc:sigma_classes

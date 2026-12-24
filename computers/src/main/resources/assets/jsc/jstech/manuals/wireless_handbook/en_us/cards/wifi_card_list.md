@@ -5,7 +5,7 @@ icon: jsc:wifi_card_standard
 ---
 # The cards, and who takes one
 
-Each era has its Wi-Fi card: PCI on the Legacy, PCI Express later. The Legacy's has one antenna, the Transition's and the Standard's three, and the Advanced's two, with Bluetooth on the same card; the antennas stand out of the computer's back. A card draws nothing of its own.
+A Wi-Fi card puts a computer on the network with no cable, through an access point in reach. Each era from the Legacy on has its own, made at its bench ([](jsc:electronics_workbench)): PCI on the Legacy, PCI Express later. The Legacy's has one antenna, the Transition's and the Standard's three, and the Advanced's two, with Bluetooth on the same card; the antennas stand out of the computer's back. A card draws nothing of its own.
 
 {{table}} shows who takes a card.
 
@@ -16,6 +16,7 @@ Table: Who takes a card
 | Personal Computer | A card in a free slot. |
 | Crafting Computer | A card in a free slot. |
 | Cluster Management Computer | A card in a free slot. |
+| Notebook, from the Legacy on | It comes with Wi-Fi of its own ([](jsc:notebooks)). |
 | Quince's all-in-ones, from the qRusset G3 on | On the logic board, with no slot for a card. |
 | Mainframe, servers and racks | None: they stay on the backbone, by cable. |
 

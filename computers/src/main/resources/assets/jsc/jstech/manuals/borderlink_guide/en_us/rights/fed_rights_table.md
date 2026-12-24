@@ -19,7 +19,10 @@ Table: The rights of a port
 | Fill its orders | `fill` | Fill its orders from this network's stock, for what they lack. |
 | Craft for its orders | `craftfor` | Have things crafted here for its orders, for what no network holds. |
 | Store its overflow | `store` | Keep its overflow here, what it has no room for. |
+| Call our servers | `call` | Reach this network's servers from its programs: their websites, their remote desktops, the Cluster Manager's groups. |
 
 Port on switches the whole port: a port off carries nothing.
+
+Rights go one way. To let two networks take from each other, turn take on at both gateways. Give away what you would not mind losing: a network that may take may take everything, and a friend's network has other friends on it.
 
 > [!SEE] jsc:fed_relay, jsc:fed_orders_across

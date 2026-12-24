@@ -3,61 +3,66 @@ section: desktop_working
 order: 211
 icon: jsc:monitor
 ---
-# Janelas: mover, redimensionar, minimizar, maximizar, encaixar e Exibição de Tarefas
+# Janelas: mover, redimensionar, minimizar, maximizar, encaixar e a Visão de Tarefas
 
-Uma janela é a caixa que contém um programa aberto. Sua barra de título fica no topo, com o nome do programa e três botões. O canto inferior direito é a alça de redimensionamento.
+Cada programa aberto fica dentro de uma janela. A faixa de cima é a barra de título, com o nome do programa e três botões, e o canto de baixo, na direita, é a alça de redimensionar. Você pode ter várias janelas abertas de uma vez, quantas a memória do computador aguentar ([](jsc:frames_memory)).
 
 Table: Os botões de uma janela
 
 | Botão | O que faz |
 | --- | --- |
-| Botão minimizar | A janela desce até o seu botão na barra de tarefas. Clique nesse botão para trazer a janela de volta. |
-| Botão maximizar ou restaurar | Uma janela maximizada ocupa a área útil. O mesmo botão devolve a janela ao tamanho anterior. |
-| Botão fechar | A janela fecha. O programa pode perguntar antes. |
+| Minimizar | A janela desce para o botão dela na barra de tarefas. Clique nesse botão para ela voltar. |
+| Maximizar ou restaurar | A janela maximizada ocupa a área útil inteira. O mesmo botão devolve o tamanho de antes. |
+| Fechar | A janela fecha. Às vezes o programa pergunta antes. |
 
-## Mover e redimensionar
+## Movendo e mudando o tamanho
 
-1. Arraste a barra de título para mover a janela.
-2. Arraste a alça de redimensionamento para mudar o tamanho da janela.
+1. Arrastar a barra de título para mover a janela.
+2. Arrastar a alça de redimensionar para mudar o tamanho dela.
 
-A janela fica na tela: sua barra de título não pode ser arrastada para fora da área de trabalho. Um programa define o menor tamanho que suas janelas podem ter, então a janela para de encolher nesse tamanho.
+A janela não sai da tela: não dá para arrastar a barra de título para fora da área de trabalho. E cada programa tem um tamanho mínimo, então a janela para de encolher quando chega nele.
 
-## Encaixar, no Frames 11
+As janelas são do computador, não suas. Se você sair do monitor e voltar, ou se outro jogador sentar ali, elas estão onde ficaram. Já desligar o computador fecha todas.
 
-No Frames 11, você pode encaixar uma janela soltando-a em uma borda da tela. Solte com o ponteiro do mouse na borda superior da área útil, e a janela se maximiza. Solte na borda esquerda, e ela ocupa a metade esquerda da área útil. Solte na borda direita, e ela ocupa a metade direita.
+## Encaixar, no Frames 11 e no 12
 
-As janelas não encaixam no Frames 95, no Frames XP, no Frames 7 nem no Frames 10.
+No Frames 11 e no Frames 12, dá para encaixar uma janela soltando ela numa beirada da tela. Solte com o mouse na beirada de cima da área útil e ela maximiza. Solte na beirada esquerda e ela ocupa a metade esquerda. Na direita, a metade direita. Assim duas janelas ficam lado a lado, sem sobrar espaço.
 
-## Exibição de Tarefas, no Frames 10
+No Frames 95, no XP, no 7 e no 10 as janelas não encaixam.
 
-No Frames 10, o botão Exibição de Tarefas na barra de tarefas mostra todas as janelas abertas de uma vez. A área de trabalho escurece, e cada janela vira um cartão: o ícone do programa e o seu título, sobre uma imagem ativa da janela.
+## A Visão de Tarefas, no Frames 10
 
-Um clique em um cartão traz essa janela para a frente. Um clique em qualquer outro lugar, ou no botão Exibição de Tarefas de novo, fecha a visão.
+No Frames 10, o botão da Visão de Tarefas, na barra de tarefas, mostra todas as janelas abertas de uma vez. A área de trabalho escurece e cada janela vira um cartão, com o ícone e o título do programa em cima de uma imagem ao vivo dela.
 
-## Mostrar a área de trabalho
+Um clique num cartão traz aquela janela para a frente. Um clique em qualquer outro lugar, ou de novo no botão, fecha a visão.
 
-O Frames 7 tem um canto estreito no extremo direito da barra de tarefas. Clique nele para mostrar a área de trabalho. Todas as edições têm a mesma linha no menu da barra de tarefas, Mostrar a Área de Trabalho, e as duas minimizam todas as janelas.
+## Mostrando a área de trabalho
 
-Janelas em Cascata, no mesmo menu, organiza as janelas em cascata.
+O Frames 7 tem uma faixinha na ponta direita da barra de tarefas, que mostra a área de trabalho quando você clica. Todas as edições têm Mostrar a Área de Trabalho no menu da parte vazia da barra, que faz a mesma coisa: minimiza todas as janelas.
+
+No mesmo menu, Janelas em Cascata arruma as janelas uma atrás da outra.
 
 ## Se algo der errado
 
-> [!PROBLEM] Uma janela não encaixa na borda superior da tela.
-> O encaixe funciona só no Frames 11. Nas outras edições, use o botão maximizar.
+> [!PROBLEM] A janela não encaixa na beirada de cima da tela.
+> Encaixar só existe no Frames 11 e no 12. Nas outras edições, use o botão de maximizar.
 
-> [!PROBLEM] Você procura o botão Exibição de Tarefas, e ele não está na barra de tarefas.
-> Só o Frames 10 tem o botão Exibição de Tarefas. O Frames 95, o Frames XP, o Frames 7 e o Frames 11 não têm nenhum.
+> [!PROBLEM] O botão da Visão de Tarefas não está na barra.
+> Das edições do Frames, só o 10 tem esse botão. Nas outras, a própria barra de tarefas mostra o que está aberto.
+
+> [!PROBLEM] Você abriu mais um programa, e o computador caiu.
+> Não havia mais memória para ele. Feche os programas que você não está usando antes de abrir outro, ou coloque mais memória ([](jsc:frames_memory)).
 
 > [!DEFINE] barra de título
-> A faixa no topo de uma janela, com o nome dela e seus três botões.
+> A faixa no alto de uma janela, com o nome dela e os três botões.
 
-> [!DEFINE] alça de redimensionamento
-> A pequena alça no canto inferior direito de uma janela, que você arrasta para mudar o tamanho.
+> [!DEFINE] alça de redimensionar
+> O cantinho de baixo da janela, na direita, que você arrasta para mudar o tamanho dela.
 
 > [!DEFINE] encaixar
-> Soltar uma janela numa borda da tela para que ela ocupe metade ou toda a área útil.
+> Soltar uma janela numa beirada da tela para ela ocupar metade da área útil, ou toda ela.
 
 > [!DEFINE] área útil
-> A área de trabalho menos a barra de tarefas: a parte da tela que uma janela maximizada ocupa.
+> A área de trabalho sem a barra de tarefas: a parte da tela que uma janela maximizada ocupa.
 
 > [!SEE] jsc:taskbar, jsc:frames_11

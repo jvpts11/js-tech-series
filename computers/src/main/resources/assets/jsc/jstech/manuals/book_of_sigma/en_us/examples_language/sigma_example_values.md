@@ -4,7 +4,7 @@ order: 509
 ---
 # Values
 
-A struct is a value. When you store one, or hand it to a method, you get a copy of it. This example shows that with a struct called Vec, and it puts the struct into a field, a static field, an array and a list.
+A struct is a value. When you store one, or hand it to a method, you get a copy of it, and changing the copy leaves the first one alone. This example shows that with a struct called Vec, and it puts the struct into a field, a static field, an array and a list.
 
 A class is a reference type: two names can point at one object, and both see every change made to it. The class Held in this example holds a struct in a field, and its static field is shared by the whole program.
 
@@ -46,6 +46,7 @@ class ValuesCorpus {
         Vec[] spots = new Vec[3];
         spots[0] = one;
         spots[1] = copy;
+        spots[2] = new Vec();
         Console.PrintLine("" + spots[0].X + spots[1].X);
 
         List<Vec> many = new List<Vec>();
@@ -94,6 +95,14 @@ class ValuesCorpus {
 }
 ```
 
+It needs nothing but the computer. Run it, and it prints these lines:
+
+```session
+{"lines": [{"prompt": "player@pc:~$ ", "text": "sigma run Values.asm", "typed": true}, {"text": "19"}, {"text": "121"}, {"text": "12"}, {"text": "19"}, {"text": "2"}, {"text": "14"}, {"text": "12"}, {"text": "ab"}, {"text": "x"}], "look": "jsc:guide/terminal/bash", "title": "Ubuntu"}
+```
+
+The first line is the whole lesson: X of the first struct still has the value 1, and X of its copy has the value 9.
+
 ## What the lines do
 
 Table: Lines of the program
@@ -102,12 +111,15 @@ Table: Lines of the program
 | --- | --- |
 | `struct Vec` | Declares Vec, a struct with two fields, X and Y, both of type int. |
 | `class Held` | Declares a class with a struct field called Spot and a static field called Origin. |
-| `Vec copy = one; copy.X = 9;` | Stores a copy of one in copy. Changing the copy leaves one as it was. |
+| `Vec copy = one; copy.X = 9;` | Stores a copy of the struct one in copy. Changing the copy leaves one as it was. |
 | `Kept = one; held.Spot = one; Held.Origin = one;` | Each store makes its own copy, so the three places hold separate values. |
-| `Same(one)` | Hands one to a method, which gives back a copy of it. |
+| `Same(one)` | Hands the struct one to a method, which gives back a copy of it. |
 | `spots[0] = one;` | Stores a copy in an element of the array. |
+| `spots[2] = new Vec();` | Puts a new empty struct in the last element, as one element is given a value. |
 | `many.Add(one);` | Adds a copy to the list. |
-| `foreach (...)` | Loops over the array and the list, and reads each struct in turn. |
+| `foreach (Vec spot in spots)` | Goes over the array, one struct at a time. The next one does the same with the list. |
+| `foreach (int number in numbers)` | Adds up the numbers of an array. The ones never set are 0, so the sum is 12. |
+| `joined = joined + word;` | Joins the texts of an array into one. |
 
 > [!DEFINE] Value type
 > A type whose values are copied when they are stored or handed over, such as a struct.
@@ -121,9 +133,15 @@ Table: Lines of the program
 > [!DEFINE] Array
 > A row of values of one type with a fixed length, made with new and the length, such as new Vec[3].
 
-A field you did not give a value starts as an empty struct, so a struct field is never nothing. An array of structs works the same way: new Vec[3] makes three empty ones.
+A variable or a field you did not give a value starts as an empty struct, its numbers at 0, so a struct in a field is never nothing. An array is the same: new Vec[3] makes 3 places, each with an empty struct of its own. The places of an array of numbers start at the number 0.
 
 ## If something goes wrong
+
+> [!PROBLEM] You change a struct, and the one you took it from stays as it was.
+> A struct is copied each time you hand it over, so you changed the copy. Write the copy back in its place, as in spots[0] = copy;, or use a class, which is never copied.
+
+> [!PROBLEM] You change a struct you took out of a list, and the list still has the old one.
+> What you took out is a copy. Put the changed one back, as in many[0] = copy;.
 
 > [!PROBLEM] A struct declares a base class, and the compiler refuses it with code S3041.
 > A struct can implement interfaces, but it cannot have a base class. Remove the base class from the struct.

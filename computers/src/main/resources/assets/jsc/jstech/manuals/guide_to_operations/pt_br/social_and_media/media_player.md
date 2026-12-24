@@ -5,53 +5,64 @@ icon: jsc:cd_rom
 ---
 # Reprodutor de Mídia
 
-Todo desktop vem com um Reprodutor de Mídia, que você não instala: ele toca as músicas do computador, os seus vídeos e as suas sequências de imagens. Cada desktop o chama pelo seu próprio nome.
+Toda área de trabalho já vem com um Reprodutor de Mídia, então você não precisa instalar nada para ouvir uma música, ver um vídeo ou passar uma sequência de imagens que esteja no computador. Só que cada área de trabalho chama ele por um nome.
 
 > [!DEFINE] Reprodutor de Mídia
-> O reprodutor que vem com todo desktop, para as músicas do computador, os seus vídeos e as suas sequências de imagens.
+> O programa que vem com toda área de trabalho para tocar as músicas, os vídeos e as sequências de imagens do computador.
 
 > [!DEFINE] Sequência de imagens
-> Uma pasta de imagens mostradas uma depois da outra na ordem dos seus nomes: os filmes dos computadores.
+> Uma pasta de imagens mostradas uma depois da outra, na ordem dos nomes. É como se faz um filme nestes computadores.
 
-Table: O seu nome em cada desktop
+Table: O nome dele em cada área de trabalho
 
-| Desktop | Nome |
+| Área de trabalho | Nome |
 | --- | --- |
-| Frames 95 e Frames 11 | Reprodutor de Mídia |
+| Frames 95, 11 e 12 | Reprodutor de Mídia |
 | Frames XP, 7 e 10 | Frames Media Player |
 | KDE Plasma | Dragon Player |
 | GNOME | Vídeos |
 | Cinnamon | Celluloid |
 | CDE | Áudio |
-| Os sistemas da Quince | QuinceTime Player |
+| ChromoOS | Galeria |
+| Sistemas da Quince | QuinceTime Player |
+
+Ele fica no menu de programas, e não na área de trabalho. Para tocar alguma coisa, abra o reprodutor e escolha uma música, um vídeo ou uma sequência na lista dele, ou aperte Abrir... e escolha um arquivo.
 
 ## Músicas
 
-Ele toca as músicas da pasta Músicas do computador, Ogg Vorbis e Wave, pelo reprodutor do próprio computador, o mesmo pelo qual o Soundfoundry toca: o que um começa, o outro mostra. Ele toca só as músicas que estão no computador; o catálogo e as músicas da rede continuam sendo do Soundfoundry ([](jsc:soundfoundry)).
+Ele toca as músicas da pasta Músicas, em Ogg Vorbis ou Wave. Quem toca mesmo é o computador, e o Soundfoundry usa esse mesmo tocador, então o que você começa em um aparece no outro. Aqui só tocam as músicas que estão no próprio computador: o catálogo e as músicas da rede são com o Soundfoundry ([](jsc:soundfoundry)).
 
-Uma gravação precisa de uma placa de som. Num computador sem nenhuma, o reprodutor avisa e não toca nada, como o Soundfoundry ([](jsc:sound_cards)); as suas imagens continuam tocando.
+E de onde vêm as músicas? Você pode copiar de um disco ou de um pen drive, gravar de um disco de música, baixar no Soundfoundry, ou trazer as suas, do computador em que você joga, também pelo Soundfoundry.
+
+Para tocar uma gravação, o computador precisa de uma placa de som, ou de uma placa-mãe que já tenha som, como todas têm da era Transition em diante. Um computador Vintage ou Legacy sem a placa avisa e não toca nada, igual no Soundfoundry ([](jsc:sound_cards)), mas as imagens continuam passando. Você também precisa de um monitor ou de um alto-falante, que é por onde o som sai ([](jsc:speakers)).
 
 ## Vídeos
 
-Um vídeo filmado com um telefone e mandado ao computador espera na pasta Vídeos dele como um MP4 ([](jsc:portable_video)). Abra-o pelos Arquivos, ou escolha-o no reprodutor: ele toca com o seu som, e a faixa dele leva você a qualquer momento.
+Um vídeo filmado com um celular e mandado para o computador fica na pasta Vídeos, como um arquivo MP4 ([](jsc:portable_video)). Abra ele pelo programa Arquivos, ou escolha no reprodutor: ele toca com som, e a faixa embaixo leva você para qualquer momento.
 
 ## Sequências de imagens
 
-Desenhe as imagens de um filme no Paint, ou tire-as com uma câmera, e guarde-as numa pasta, com nomes que fiquem em ordem: frame01, frame02 e assim por diante. O reprodutor as mostra uma depois da outra, 12 por segundo no começo; a sua opção Imagens por segundo vai de 1 a 20. Cada pasta de imagens dentro da sua pasta Imagens é uma sequência que o reprodutor lista. O Áudio do CDE mostra a imagem onde desenha a onda de uma gravação.
+Desenhe os quadros do filme no Paint, ou tire fotos com uma câmera, e guarde tudo em uma pasta só, com nomes que fiquem em ordem: frame01, frame02 e assim por diante. O reprodutor mostra um depois do outro, 12 por segundo no começo, e a opção Imagens por segundo vai de 1 a 20. Cada pasta de imagens que estiver dentro da sua pasta Imagens aparece na lista como uma sequência. No CDE, o Áudio mostra a imagem no lugar em que desenha a onda de uma gravação.
 
-No Files, o menu de uma pasta tem Reproduzir, que toca as suas imagens e as suas músicas, e Adicionar à lista do reprodutor, que acrescenta as suas músicas à lista do computador sem tocá-las. Reproduzir numa pasta de músicas põe as músicas da pasta no lugar da lista e toca a pasta a partir da sua primeira música. Uma música ou uma imagem também abre no reprodutor pelo Abrir com.
+No programa Arquivos, o menu de uma pasta tem Reproduzir, que passa as imagens e toca as músicas dela, e Adicionar à lista do reprodutor, que põe as músicas no fim da lista sem tocar. Em uma pasta de músicas, Reproduzir troca a lista pelas músicas da pasta e começa da primeira. Uma música ou uma imagem também abre no reprodutor pelo Abrir com.
 
-O reprodutor abre o que recebe na janela que já tem aberta, então uma música ou uma pasta que você envia a ele pelo Arquivos aparece ali.
+Se o reprodutor já está aberto, tudo o que você manda para ele pelo Arquivos aparece nessa mesma janela.
 
 ## Se algo der errado
 
-> [!PROBLEM] O reprodutor diz que o computador não tem placa de som que toque uma música.
-> Instale uma placa de som no computador ([](jsc:sound_cards)).
+> [!PROBLEM] O reprodutor diz que o computador não tem placa de som que toque a música.
+> Coloque uma placa de som no computador ([](jsc:sound_cards)).
 
-> [!PROBLEM] Uma pasta de imagens toca na ordem errada.
-> As imagens tocam na ordem dos seus nomes. Dê nomes que fiquem em ordem: frame01 antes de frame10.
+> [!PROBLEM] O reprodutor diz que ainda não há nada para tocar.
+> As pastas Músicas e Imagens estão vazias. Coloque uma música em Músicas, ou uma pasta de imagens em Imagens.
+
+> [!PROBLEM] A música está tocando, mas você não ouve nada.
+> Você não está perto de um monitor nem de um alto-falante deste computador. Ligue um deles, e confira o volume do reprodutor e o do alto-falante ([](jsc:speakers)).
+
+> [!PROBLEM] As imagens de uma pasta passam na ordem errada.
+> Elas passam na ordem dos nomes. Use nomes que fiquem em ordem: frame01 antes de frame10.
 
 > [!PROBLEM] Uma sequência não está na lista do reprodutor.
-> Guarde a pasta dentro da sua pasta Imagens, ou toque-a pelo menu da pasta no Files.
+> A pasta dela precisa estar dentro da sua pasta Imagens. Se preferir, toque pelo menu da pasta no Arquivos.
 
 > [!SEE] jsc:soundfoundry, jsc:calculator_paint_exceed, jsc:sound_cards

@@ -2,45 +2,74 @@
 section: library_network
 order: 447
 ---
-# Mainframe: o que o orquestrador já fez
+# Mainframe: o trabalho que a rede já fez
 
-O Mainframe mantém a contagem do trabalho que a sua rede fez: quantos de cada tipo ele executou, quanto tempo cada um esperou e rodou, e quanto cada um moveu.
+O Mainframe conta tudo o que a rede dele faz: quantas Operações de cada tipo rodaram, quanto tempo elas esperaram e rodaram, e quanto moveram. Um programa que lê essas contas consegue avisar que a rede está ficando para trás antes de você perceber.
 
-Se você quer saber se um Mainframe roda na rede, pergunte a Mainframe.Online. Os outros membros precisam de uma rede, e são apenas do Sigma#.
+O tipo Mainframe fica em System.Network, e só existe no Sigma#. Para saber se há um Mainframe ligado na rede, use o Mainframe.Online, que responde em qualquer lugar. Já os outros membros param o programa em uma máquina que não está em nenhuma rede.
 
-Table: Membros do Mainframe
+```sgs Load.sgs
+using System.*;
+using System.IO.*;
+using System.Network.*;
+
+namespace Garage;
+
+class Load
+{
+    static void Main()
+    {
+        if (!Mainframe.Online)
+        {
+            Console.PrintLine("No Mainframe runs here");
+            return;
+        }
+        Console.PrintLine("At most " + Mainframe.PeakToday + " at once today");
+        foreach (WorkStat work in Mainframe.Work())
+        {
+            Console.PrintLine(work.Type + ": " + work.Count + ", waited " + work.AverageWait + " ticks");
+        }
+    }
+}
+```
+
+Table: Os membros do Mainframe
 
 | Membro | O que faz |
 | --- | --- |
-| `Mainframe.Online` | Sim, quando um Mainframe roda na rede. |
-| `Mainframe.PeakToday` | O maior número de Operações rodando ao mesmo tempo no último dia. Zero quando não há Mainframe. |
-| `Mainframe.Stats(kind)` | O trabalho de um tipo, como um WorkStat. |
-| `Mainframe.Work()` | O trabalho de todos os tipos que a rede fez, como uma lista de WorkStat. |
+| `Mainframe.Online` | Diz se há um Mainframe ligado na rede. |
+| `Mainframe.PeakToday` | O maior número de Operações que rodaram ao mesmo tempo desde o começo do dia do jogo. É zero se não há Mainframe, ou se nada rodou. |
+| `Mainframe.Stats(kind)` | O trabalho de um tipo na última hora, em um WorkStat. |
+| `Mainframe.Work()` | O trabalho de todos os tipos na última hora, em uma lista de WorkStat. |
 
-Um tipo de trabalho que a rede não fez aparece como zeros. Stats lê um tipo; Work lista os tipos que ela já fez.
+A hora aqui é uma hora do jogo: 1.000 ticks, que são 50 segundos para você. O tipo é o verbo da Operação, como "select", "insert" ou "craft", em maiúsculas ou minúsculas ([](jsc:operations_catalogue)). Um tipo que a rede não fez nessa hora vem todo zerado, e o Work só lista os que ela fez.
 
-## O que um WorkStat guarda
+Online e PeakToday custam 10 instruções, o Stats custa 50, e o Work custa 50 e mais uma por linha.
 
-Table: Campos de WorkStat
+## O que há em um WorkStat
 
-| Campo | O que guarda |
+Table: Os campos de um WorkStat
+
+| Campo | O que há nele |
 | --- | --- |
 | `WorkStat.Type` | O tipo de trabalho, em letras minúsculas. |
-| `WorkStat.Count` | Quantos desse tipo a rede fez. |
-| `WorkStat.AverageWait` | A espera média de cada um, como número inteiro. |
-| `WorkStat.AverageRun` | A duração média de execução de cada um, como número inteiro. |
-| `WorkStat.ShortfallPercent` | Um número inteiro de porcentagem. |
-| `WorkStat.Moved` | Quanto do item foi movido, como um número inteiro longo. |
+| `WorkStat.Count` | Quantas Operações desse tipo terminaram. |
+| `WorkStat.AverageWait` | Quantos ticks cada uma esperou antes de rodar, em média. |
+| `WorkStat.AverageRun` | Quantos ticks cada uma rodou, em média. |
+| `WorkStat.ShortfallPercent` | De cada cem, quantas moveram menos do que foi pedido. |
+| `WorkStat.Moved` | Quantos itens todas juntas moveram, em um número inteiro long. |
+
+Um AverageWait alto quer dizer que as Operações estão fazendo fila: o Mainframe precisa de mais filas, e quem dá isso são as placas de vídeo ([](jsc:states_and_queues)). Já um ShortfallPercent alto quer dizer que muitas vezes a rede não tem o que pedem para ela.
 
 ## Se algo der errado
 
 > [!PROBLEM] O programa para e diz que este computador não está em uma rede.
-> Verifique primeiro Network.Online.
+> Confira o Network.Online antes.
 
-> [!PROBLEM] Mainframe.PeakToday é 0.
-> Não há Mainframe na rede. Verifique Mainframe.Online.
+> [!PROBLEM] O Mainframe.PeakToday é 0.
+> Não há Mainframe ligado na rede, ou ele não fez nada desde o começo do dia. Confira o Mainframe.Online.
 
-> [!PROBLEM] Stats mostra zeros para um tipo de trabalho.
-> A rede ainda não fez esse tipo de trabalho. Use Mainframe.Work para ver os tipos que ela já fez.
+> [!PROBLEM] O Stats devolve tudo zerado para um tipo de trabalho.
+> A rede não fez nada desse tipo na última hora, ou o tipo está escrito errado. Use o Mainframe.Work para ver os que ela fez.
 
 > [!SEE] jsc:mainframes, jsc:operations_catalogue, jsc:states_and_queues

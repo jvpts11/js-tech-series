@@ -3,11 +3,15 @@ section: mc_net_terminal
 order: 113
 icon: jsc:monitor
 ---
-# Os comandos de rede
+# Os comandos do MC-NET
 
-Quando precisar de um comando, encontre o nome dele nesta lista. Estas são as palavras que o prompt do MC-NET conhece. Elas vêm em quatro grupos: a rede e os seus dados, os arquivos e o texto, a própria máquina, e o seu software. Cada comando tem a sua própria página abaixo, feita a partir do comando, com as suas opções, os seus exemplos e os sistemas em que ele roda.
+Um comando é uma palavra que você digita no prompt, que no MC-NET fica no título Console ([](jsc:interactor_screen)). Digite a palavra, depois aquilo em que ela deve trabalhar, e aperte [[Enter]]: ping e o nome de um computador, por exemplo. O MC-NET tem as palavras dele, então, para listar os arquivos, você digita listfiles, e não dir.
 
-## A rede e os seus dados
+Quando precisar de um comando, procure o nome dele nesta lista. São quatro grupos: a rede e o que ela guarda, os arquivos e o texto, a própria máquina, e os programas. Cada comando tem a página dele aqui embaixo, com as opções, os exemplos e os sistemas em que ele roda. No próprio prompt, help lista todos, e [[Tab]] completa a palavra que você começou.
+
+Um programa que você instala pode trazer um comando dele, e aí a explicação está na página do programa: o miner fica na página sobre mineração ([](jsc:mining)), por exemplo, e o datacomp na próxima página ([](jsc:mc_net_compressor)).
+
+## A rede e o que ela guarda
 
 ```command
 id: jsc:command/mc_net/net
@@ -177,7 +181,7 @@ id: jsc:command/mc_net/showcommands
 id: jsc:command/mc_net/listcmd
 ```
 
-## Seu software
+## Os programas
 
 ```command
 id: jsc:command/mc_net/vim
@@ -250,5 +254,10 @@ id: jsc:command/mc_net/sgdb
 ```command
 id: jsc:command/mc_net/msgsvc
 ```
+
+## Se algo der errado
+
+> [!PROBLEM] O prompt não conhece o comando.
+> Ele é de outro sistema, ou precisa de uma rede ou de um programa que este computador não tem. Procure na lista acima qual comando faz esse trabalho, ou digite help para ver o que este computador oferece.
 
 > [!SEE] jsc:interactor_screen, jsc:remote_control

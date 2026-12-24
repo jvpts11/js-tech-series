@@ -4,7 +4,7 @@ order: 417
 ---
 # Classes, structs and enums
 
-A class is a blueprint, and an object is a thing made from it. You declare a class with the word class, and you make an object of it with new. A program declares its types at the top of a namespace, and each type can hold fields, constructors and methods.
+A class is a blueprint, and an object is a thing made from it. It keeps together some data and the methods that work on it, such as a till and its sales. You declare a class with the word class, and you make an object of it with new. A program declares its types at the top of a namespace, and each type can hold fields, constructors and methods.
 
 {{table}} shows the kinds of type.
 
@@ -20,8 +20,6 @@ Table: The kinds of type
 | delegate | A named shape of method, which a value can hold. | A typedef of a function | Yes |
 
 This page shows them as Sigma# writes them. Sigma writes structs, enums and typedefs its own way, as [](jsc:sigma_c_programs) shows.
-
-A struct is a value type. Its values are copied when you store them or hand them over, so a change to the copy does not change the original. An enum is a list of named numbers. Each name is a value of the enum type, and you write Level.Mid to use one. The first name gets the number 0, and each name after it gets the next number, unless you write its number yourself.
 
 ```sgs Shop.sgs
 namespace Shop;
@@ -39,11 +37,36 @@ class Till
 }
 ```
 
-A constructor has the name of its class and gives nothing back. It runs when you make an object with new, and it sets the object up. Till till = new Till(100); makes a Till that starts with 100 cents. A class with no constructor gets an empty one. A constructor can hand over to another constructor of its own class with the keyword this, or to the base class with the keyword base.
+## Classes
 
-You reach a member with a dot. An object's member is written with the object's name, as till.Total(). A static member is written with the type's name, as Level.Mid for an enum value. The keyword this means the current object, and base means the base class. A field marked readonly can be written only where it is declared or in a constructor. The word const is kept for a later version of the language: for now, write a static readonly field.
+A constructor has the name of its class and gives nothing back. It runs when you make an object with new, and it sets the object up. Till till = new Till(100); makes a Till that starts with 100 cents. A class with no constructor gets an empty one. A constructor can hand over to another constructor of its own class with the keyword this, or to the base class with the keyword base, as in public Till() : this(0) { }.
 
-The words public, private, protected and internal say who may reach a member, as in C#. A public or an internal member is reached from anywhere in the program. A private one is reached only from inside its own type and the types nested in it, and a member written with no word of access is private. A protected one is reached from its own type and from the types that stand on it. Reaching a member from where its word does not let you is the error S3060.
+You reach a member with a dot. An object's member is written with the object's name, as till.Total(). A static member is written with the type's name, as Level.Mid for an enum value. The keyword this means the current object, and base means the base class.
+
+A name of a class's type holds nothing until you give it an object. Till till; alone makes no till, and using it stops the program.
+
+A field marked readonly can be written only where it is declared or in a constructor. From version 3, a value known when compiling can be a const instead ([](jsc:sigma_constants_goto)).
+
+An object takes memory until the program disposes of it or ends ([](jsc:sigma_dispose)).
+
+## Structs and enums
+
+A struct is a value type. Its values are copied when you store them or hand them over, so a change to the copy does not change the original. Use one for a few values that belong together, such as an amount of money or a place.
+
+An enum is a list of named numbers. Each name is a value of the enum type, and you write Level.Mid to use one. The first name gets the number 0, and each name after it gets the next number, unless you write its number yourself. An enum value does not go into an int, not even with a cast; joined to a text, it shows its number.
+
+## Who may reach a member
+
+The words public, private, protected and internal say who may reach a member, as in C#. Reaching a member from where its word does not let you is the error S3060.
+
+Table: The words of access
+
+| Word | Who reaches the member |
+| --- | --- |
+| `public`, `internal` | The whole program. |
+| `protected` | Its own type, and the types that stand on it. |
+| `private` | Its own type, and the types nested in it. |
+| no word | The same as private. |
 
 Sigma# has interfaces, records and delegates as well, which are explained in [Interfaces and records](jsc:sigma_interfaces_records) and [Properties, events, delegates and lambdas](jsc:sigma_delegates_events).
 
@@ -79,6 +102,9 @@ Sigma# has interfaces, records and delegates as well, which are explained in [In
 > [!PROBLEM] The compiler says 'Till' has no member called 'Count'.
 > Check the spelling, and check that the class declares that member.
 
+> [!PROBLEM] The compiler says 'sales' is private to 'Till', so it cannot be reached from here.
+> Write public in front of the member, or call a public method of the class, such as Total.
+
 > [!PROBLEM] The compiler says 'Add' belongs to an object, not to the type.
 > Call it on an object, such as till.Add(50).
 
@@ -90,5 +116,8 @@ Sigma# has interfaces, records and delegates as well, which are explained in [In
 
 > [!PROBLEM] The compiler says 'Add' is already declared here.
 > Rename one of the two methods, or give the second one different parameters.
+
+> [!PROBLEM] The program stops and says there is nothing here to reach into.
+> The name holds no object. Make one with new before you use it.
 
 > [!SEE] jsc:sigma_inheritance, jsc:sigma_interfaces_records

@@ -17,19 +17,24 @@ Table: Its name on each desktop
 
 | Desktop | Called |
 | --- | --- |
-| Frames 95 and Frames 11 | Media Player |
+| Frames 95, 11 and 12 | Media Player |
 | Frames XP, 7 and 10 | Frames Media Player |
 | KDE Plasma | Dragon Player |
 | GNOME | Videos |
 | Cinnamon | Celluloid |
 | CDE | Audio |
+| ChromoOS | Gallery |
 | Quince's systems | QuinceTime Player |
+
+Look for it in the menu of programs, not on the desktop. To play something, open the player and pick a song, a video or a sequence from its list, or press Open... and choose a file.
 
 ## Songs
 
 It plays the songs in the computer's Music folder, Ogg Vorbis and Wave, through the computer's own player, the one Soundfoundry plays through: what one starts, the other shows. It plays only the songs on the computer; the catalogue and the songs from the network stay Soundfoundry's ([](jsc:soundfoundry)).
 
-A recording needs a sound card. On a computer with none, the player says so and plays nothing, as Soundfoundry does ([](jsc:sound_cards)); its pictures still play.
+Where do the songs come from? Copy them from a disc or a stick, record them from a music disc, download them in Soundfoundry, or bring your own from the computer you play on, also in Soundfoundry.
+
+A recording needs a sound card, or a board with sound of its own, as every board has from the Transition on. On a Vintage or Legacy computer with no card, the player says so and plays nothing, as Soundfoundry does ([](jsc:sound_cards)); its pictures still play. You also need a monitor or a speaker for the sound to come out of ([](jsc:speakers)).
 
 ## Videos
 
@@ -47,6 +52,12 @@ The player opens what it is given in the window it already has open, so a song o
 
 > [!PROBLEM] The player says the computer has no sound card that can play a song.
 > Install a sound card in the computer ([](jsc:sound_cards)).
+
+> [!PROBLEM] The player says there is nothing to play yet.
+> The Music and Pictures folders are empty. Put a song in Music, or a folder of pictures in Pictures.
+
+> [!PROBLEM] A song plays, and you hear nothing.
+> No monitor and no speaker of this computer is near you. Link one, and look at the volume of the player and of the speaker ([](jsc:speakers)).
 
 > [!PROBLEM] A folder of pictures plays in the wrong order.
 > The pictures play in the order of their names. Name them so they sort: frame01 before frame10.

@@ -8,21 +8,32 @@ covers: [jscore:charred_log, jscore:charred_planks, jscore:ash]
 
 ## O que é
 
-O que o fogo deixa: troncos e tábuas carbonizados de preto, e uma camada de cinza onde pano, folhas e madeira fina queimaram.
+É o que sobra depois que o fogo passa: troncos e tábuas queimados até ficarem pretos, e uma camada fina de cinza onde havia madeira fina, pano, folhas, feno ou livros.
+
+![Tronco Carbonizado](item:jscore:charred_log)
+
+> [!NOTE]
+> Isso vem desligado no mundo, e aí o fogo não deixa nada, como no jogo normal. Quem liga é o dono do mundo, nas configurações do J's Core, na lista de Mods: "O que queimou fica queimado", em Fogo.
 
 ## Para que serve
 
-A madeira carbonizada não queima mais; serve para construir como madeira. A cinza mostra por onde um fogo passou.
+A madeira carbonizada não pega mais fogo, e você constrói com ela como com qualquer outra. Já a cinza mostra por onde o fogo passou.
 
 ## Como conseguir
 
-Formam-se sozinhas onde um fogo queima madeira e pano; quebre-as para guardá-las.
+Com a opção ligada, elas aparecem sozinhas onde o fogo consome alguma coisa: um tronco vira Tronco Carbonizado, tábuas viram Tábuas Carbonizadas, e escadas, lajes, portas, lã, tapetes, folhas e parecidos viram Cinza. Não têm receita, mas também estão na aba criativa J's Tech.
 
 ## Como usar
 
-1. Construa com madeira carbonizada como com qualquer madeira; cave a cinza com uma pá.
+1. Tire a madeira carbonizada com um machado e construa com ela.
+2. Tire a cinza com uma pá. Ela precisa de um bloco inteiro embaixo: se você tirar o bloco, a cinza some.
 
 ## O que pode dar errado
 
-> [!PROBLEM] A madeira queimada não deixa nada.
-> O servidor desligou os restos do fogo, nas configurações de balanço.
+> [!PROBLEM] A madeira queimou e não sobrou nada.
+> A opção está desligada, que é como o mundo vem. Num servidor, só um operador muda isso.
+
+> [!PROBLEM] Um tipo de bloco queima e não deixa nada.
+> Nenhum mod disse no que aquele bloco vira, então ele some como no jogo normal.
+
+> [!SEE] jscore:extinguishers

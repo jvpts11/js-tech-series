@@ -5,73 +5,77 @@ icon: jsc:monitor
 ---
 # Instalando uma área de trabalho
 
-No Linux e no FreeBSD você tem duas formas de obter uma área de trabalho. Você pode escolher uma durante a instalação do sistema, ou adicioná-la depois pelo terminal. As duas formas consultam o Mirror, a prateleira de pacotes da rede ([](jsc:mirror)).
+Um sistema que abre no prompt passa a ter janelas quando você coloca uma área de trabalho nele. No Linux e nos BSDs tem dois jeitos de fazer isso: escolher uma durante a instalação do sistema, ou acrescentar depois, pelo terminal. Nos dois casos ela vem do Mirror, o servidor de pacotes da rede ([](jsc:mirror)).
 
-Um Mirror responde quando um cabo de dados liga o seu computador a uma rede que tenha um. Um Mirror Server oferece só as áreas de trabalho que ele guarda ([](jsc:mirror_servers)). O Mirror deixa de responder quando o cabo é cortado.
+O Mirror responde quando o computador está numa rede que tem um, seja por cabo de dados ou por wi-fi. Ele só oferece as áreas de trabalho que tem guardadas, e o disco de um sistema leva todas as daquele sistema para lá ([](jsc:mirror_servers)). Qual escolher, e o que cada uma pede, está na página delas ([](jsc:desktops)).
 
-## Na hora da instalação
+## Durante a instalação do sistema
 
-O instalador do Ubuntu, Debian, Fedora e FreeBSD tem uma página Área de trabalho. Gentoo, Arch Linux, UNIX System V e MC-DOS não têm nenhuma. A página Área de trabalho só aparece quando um Mirror responde.
+Os instaladores do Ubuntu, do Debian, do Fedora, do FreeBSD, do NixOS e do CachyOS têm uma página para isso. Sem Mirror, o do FreeBSD pula ela, e os outros só oferecem o que o sistema já traz. Gentoo, Arch Linux e UNIX System V não têm essa página.
 
-1. Conecte o computador a uma rede com um Mirror.
-2. Inicie o instalador do Ubuntu, Debian, Fedora ou FreeBSD.
-3. Na página Área de trabalho, escolha uma área de trabalho ou apenas o terminal.
-4. Deixe o instalador terminar. A área de trabalho escolhida é instalada como uma etapa própria.
-5. Reinicie o computador, para que a área de trabalho inicie.
+1. Ligue o computador a uma rede com um Mirror.
+2. Abra o instalador do sistema.
+3. Na página da área de trabalho, escolha uma, ou só o terminal.
+4. Deixe o instalador terminar. A área de trabalho entra como uma etapa separada.
+5. Reinicie o computador para ela abrir.
 
 ## Depois da instalação
 
-Quando o sistema já estiver em execução, você adiciona uma área de trabalho pelo terminal dele. Use a forma de instalação do gerenciador de pacotes do sistema, e informe o nome da área de trabalho ([](jsc:software_commands)).
+Com o sistema já rodando, você coloca uma pelo terminal: digite o comando de instalar do gerenciador de pacotes, e o nome dela ([](jsc:software_commands)).
 
-A {{table}} mostra as formas de instalação.
+A {{table}} mostra como é em cada um.
 
-Table: As formas de instalação
+Table: Como instalar em cada gerenciador
 
-| Gerenciador de pacotes | Sistemas | Forma |
+| Gerenciador de pacotes | Sistemas | O que digitar |
 | --- | --- | --- |
-| apt | Debian, Ubuntu | `apt install <name>` |
-| dnf | Fedora | `dnf install <name>` |
-| pacman | Arch Linux | `pacman -S <name>` |
-| emerge | Gentoo | `emerge <name>` |
-| pkg | FreeBSD | `pkg install <name>` |
+| apt | Debian, Ubuntu, Linux Mint | `apt install <nome>` |
+| dnf | Fedora | `dnf install <nome>` |
+| pacman | Arch Linux, CachyOS | `pacman -S <nome>` |
+| emerge | Gentoo | `emerge <nome>` |
+| nix-env | NixOS | `nix-env -iA nixos.<nome>` |
+| pkg | FreeBSD | `pkg install <nome>` |
+| pkg_add | OpenBSD | `pkg_add <nome>` |
 
-O nome é o nome do comando da área de trabalho: kde-plasma, gnome, cinnamon ou cde. O id também funciona, como kde_plasma. Maiúsculas e minúsculas não fazem diferença.
+O nome é um destes: kde-plasma, gnome, cinnamon ou cde. O id também serve, como kde_plasma, e maiúscula ou minúscula tanto faz.
 
-O Gentoo compila uma área de trabalho a partir do código-fonte no terminal, e o terminal espera até a compilação terminar.
+Quando acabar, digite reboot, e ela abre junto com o computador. No OpenBSD ainda falta um passo ([](jsc:openbsd_desktop)).
 
-Quais áreas de trabalho o instalador oferece depende do sistema e da era do seu computador.
+O Gentoo compila a área de trabalho a partir do código, ali mesmo no terminal, e o prompt só volta quando ele termina.
 
-Em um computador Legacy, ele oferece KDE Plasma, GNOME e CDE, onde o sistema as executa. Um computador Standard também recebe o Cinnamon como opção. Um computador Vintage não recebe nenhuma.
+É a era do computador que define quais você pode usar: KDE Plasma, GNOME e CDE da Legacy em diante, e Cinnamon da Standard em diante. Num computador Vintage não entra nenhuma.
 
-O UNIX System V instala seus programas a partir da mídia de instalação, e não tem gerenciador de pacotes. Uma área de trabalho não é adicionada pelo Mirror no UNIX.
+O UNIX System V instala os programas a partir de mídias e não tem gerenciador de pacotes. A única área de trabalho dele, o CDE, vem num disco próprio ([](jsc:cde_on_system_v)).
+
+Deu certo quando o computador abre com janelas e um painel, em vez do prompt. Ele não sumiu: está no terminal da área de trabalho.
 
 ## Se algo der errado
 
-> [!PROBLEM] A página Área de trabalho não aparece.
-> Nenhum Mirror responde, ou o instalador não oferece área de trabalho. Conecte-se a uma rede com um Mirror, ou adicione uma área de trabalho depois da instalação.
+> [!PROBLEM] O instalador não oferece nenhuma área de trabalho.
+> Nenhum Mirror responde, ou ele não tem nenhuma para este sistema. Ligue o computador a uma rede com um Mirror, envie o disco do sistema para ele, ou coloque uma depois da instalação.
 
 > [!PROBLEM] não foi possível resolver mirror:// - conecte este computador a uma rede com um Mirror
-> Conecte o computador a uma rede com um Mirror, e tente de novo.
+> Ligue o computador a uma rede com um Mirror e tente de novo.
 
-> [!PROBLEM] O gerenciador de pacotes diz "unable to locate package" e o nome.
-> O nome não é um pacote oferecido a este sistema. Confira o nome: kde-plasma, gnome, cinnamon ou cde.
+> [!PROBLEM] O gerenciador de pacotes diz "não foi possível localizar o pacote" e o nome.
+> O nome está errado, ou o Mirror ainda não tem essa. Os nomes são kde-plasma, gnome, cinnamon e cde. Envie o disco do seu sistema para o Mirror, que as áreas de trabalho vão junto.
 
-> [!PROBLEM] cinnamon precisa de hardware Standard ou superior
-> O computador é mais antigo que a área de trabalho. Use um computador dessa era ou de uma mais recente.
+> [!PROBLEM] cinnamon precisa de hardware Standard ou posterior
+> O computador é mais antigo que ela. Use um dessa era ou mais novo.
 
 > [!PROBLEM] requisitos não atendidos (hardware ou espaço livre em disco)
-> O disco tem menos espaço livre do que a área de trabalho ocupa, ou o hardware é insuficiente. Libere espaço no disco e tente de novo.
+> Falta espaço no disco, ou o hardware não basta. Libere espaço e tente de novo.
 
-> [!PROBLEM] Este computador não consegue guardar programas instalados.
-> O computador não tem disco para guardar programas. Coloque um.
+> [!PROBLEM] este computador não pode armazenar programas instalados
+> Ele não tem disco para guardar programas. Coloque um.
 
-> [!PROBLEM] A mensagem "Este computador ainda está sendo configurado" e o nome de uma área de trabalho.
-> Uma instalação anterior ainda está em andamento. Espere até que ela termine.
+> [!PROBLEM] A mensagem "Este computador ainda está configurando" e o nome de uma área de trabalho.
+> Outra instalação ainda está rodando. Espere ela terminar.
 
 > [!PROBLEM] Instalação cancelada. Nada foi instalado.
-> A configuração parou, então a área de trabalho não foi adicionada. Instale de novo, como mostram os passos acima.
+> A instalação parou no meio, então nada mudou. Repita os passos acima.
 
-> [!PROBLEM] O gerenciador de pacotes diz "<name> já está na versão mais recente".
-> A área de trabalho já está instalada. Reinicie o computador, porque ela inicia na próxima inicialização.
+> [!PROBLEM] O gerenciador de pacotes diz "<nome> já é a versão mais recente".
+> Ela já está instalada. Reinicie o computador, porque ela só abre na próxima inicialização.
 
 > [!SEE] jsc:desktops, jsc:the_systems, jsc:installing, jsc:mirror

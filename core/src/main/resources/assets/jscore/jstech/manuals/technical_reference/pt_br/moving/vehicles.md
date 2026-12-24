@@ -8,29 +8,36 @@ covers: [jscore:vehicle, jscore:vehicle_part]
 
 ## O que é
 
-Todo veículo dos mods e data packs que você tem: cada um colocado a partir de um item Veículo que diz o seu tipo, e feito de peças, cada uma um item Peça de veículo enquanto está fora de um.
+É uma máquina em que você senta e dirige, por terra, água ou ar. Você coloca um veículo com um item Veículo, que leva o nome do modelo, e ele é feito de peças: motor, rodas, bateria e o resto. Fora do veículo, cada peça é um item Peça de veículo.
+
+> [!NOTE]
+> O J's Core traz as regras de dirigir, mas nenhum veículo. Quem traz os veículos são os mods e data packs que você coloca, então, sem nenhum deles, você não tem veículo nenhum.
 
 ## Para que serve
 
-Viajar e carregar: os assentos levam jogadores e robôs, e quem senta num assento de motorista o dirige.
+Para viajar e carregar coisas: os assentos levam jogadores e robôs, e quem senta no lugar do motorista dirige.
 
 ## Como conseguir
 
-Como diz o mod ou o data pack que traz o veículo. No criativo, a aba Ferramentas e utilidades tem todo tipo e toda peça.
+Do jeito que o mod ou o data pack do veículo explicar. No criativo, todos os modelos e todas as peças ficam na aba Ferramentas e utilidades.
 
 ## Como usar
 
-1. Use o item no chão para colocar o veículo ali, virado para onde você olha: ele é seu, e a chave dele é cortada para você quando o tipo tem chaves.
-2. Use o veículo para entrar; num assento de motorista, as teclas de andar o dirigem, enquanto ele queima o combustível ou puxa da bateria.
-3. Use uma peça no veículo perto do lugar vazio daquele tipo para encaixá-la; agache com uma chave inglesa para tirar uma, ou segure o material dela na outra mão para consertar uma gasta.
-4. Use um corante nele para pintá-lo, e a chave dele com a tecla de agachar segurada para trancá-lo ou destrancá-lo.
-5. Agache com a mão vazia perto do engate para engatar um reboque nele, ou para soltá-lo.
-6. Bata nele para desfazê-lo no item, que guarda as peças, o combustível e a carga, e o coloca de novo como estava.
+1. Use o item no chão para colocar o veículo ali, virado para onde você está olhando. Ele é seu, e, se o modelo tiver chave, você ganha uma na hora: guarde bem.
+2. Use o veículo para entrar. No lugar do motorista, você dirige com as teclas de andar, e ele vai gastando combustível ou bateria.
+3. Para instalar uma peça, use ela no veículo, perto do lugar vazio daquele tipo. Para tirar uma, agache e use uma chave inglesa perto dela.
+4. Para consertar uma peça gasta, segure na outra mão o material de que ela é feita e use uma chave inglesa nela. Cada unidade recupera um quarto da peça.
+5. Use um corante no veículo para pintar ele, e agache e use a chave dele para trancar ou destrancar.
+6. Agache e use a mão vazia perto do engate para prender um reboque, ou para soltar.
+7. Bata no veículo para transformar ele de volta em item. As peças, o combustível e a carga vão junto, e ele volta igualzinho quando você coloca de novo.
 
 ## O que pode dar errado
 
 > [!PROBLEM] Ele não anda.
-> O combustível ou a bateria acabou, ou falta uma peça de que ele precisa, ou ela está gasta.
+> Acabou o combustível ou a bateria, ou está faltando uma peça de que ele precisa, ou ela está gasta.
 
-> [!PROBLEM] Não dá para mudá-lo nem desfazê-lo.
-> Ele é de outra pessoa: só o dono e quem ele confia podem configurá-lo.
+> [!PROBLEM] Ele não deixa você entrar.
+> Está trancado, ou todos os assentos estão ocupados: o texto acima da hotbar diz qual dos dois é. Agache e use a chave dele para destrancar.
+
+> [!PROBLEM] Não dá para mudar nem quebrar ele.
+> Ele é de outra pessoa: só o dono, ou um operador, pode mexer.

@@ -5,15 +5,17 @@ icon: jsc:usb_flash_drive
 ---
 # The Rescue Stick
 
-The Rescue Stick is a USB stick with a small system of its own, which starts a computer whose system will not and mends what it can, without installing anything. You find it in abandoned computer shops, hacker dens, Midsoft offices and startups; no recipe makes it. It starts any computer of the Standard era or later.
+The Rescue Stick is a USB stick with a small system of its own, which starts a computer whose system will not and mends what it can, without installing anything. Try it before you install a broken system again: your programs, your files and the items on the disk stay where they are.
+
+You find it in abandoned computer shops, hacker's dens, Midsoft offices and startups of the Standard era or later ([](jsc:abandoned_buildings)); no recipe makes it. It starts any computer of the Standard era or later.
 
 > [!DEFINE] Rescue Stick
 > A bootable USB stick whose own small system checks, repairs and wipes a computer's disks without installing anything.
 
 ## Starting from it
 
-1. Plug the stick into the computer and switch it on.
-2. Choose the stick in the boot menu ([](jsc:boot_menu)).
+1. Plug the stick into a USB port on the front of the case, or into a Dock Station joined to the computer, and switch the computer on.
+2. Press [[F12]] during the self-test, and choose the stick in the Boot Menu ([](jsc:boot_menu)).
 3. Its menu counts down to its first choice. Up and down choose, and Enter starts.
 
 Table: The stick's menu
@@ -29,7 +31,7 @@ Table: The stick's menu
 
 ## The tools
 
-The rescue system lists the computer's disks under Found, each partition marked ok or needs checking, and whether its start-up is whole. Choose a tool, then a disk.
+The rescue system lists the computer's disks under Found, each partition marked ok or needs checking, and whether its start-up is whole. Choose a tool, then a disk. For a system that will not start, begin with Mend the start-up.
 
 Table: The rescue tools
 

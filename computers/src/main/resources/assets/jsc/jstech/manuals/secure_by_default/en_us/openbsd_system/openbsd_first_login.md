@@ -16,6 +16,8 @@ The prompt is the computer's name and a dollar sign, $, the prompt of an account
 2. Type apropos and a word, such as apropos disk, to find the commands that have to do with it.
 3. Type rcctl ls on to see what the system runs ([](jsc:openbsd_daemons)).
 
+[[Tab]] finishes the word you are typing: a command, a folder after cd, a daemon after rcctl enable, a package after pkg_add. When several names fit it goes round them, one more press at a time, and they stand under the line with the chosen one marked. [[Shift]]+[[Tab]] goes back and [[Esc]] puts back what you had typed ([](jsc:shell_prompt)).
+
 ## If something goes wrong
 
 > [!PROBLEM] The prompt says ksh: man: not found.

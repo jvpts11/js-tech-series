@@ -3,12 +3,29 @@ section: supercomputing
 order: 70
 icon: jsc:supercomputer_rack
 ---
-# Consultas grandes no supercomputador
+# Consultas gigantes no supercomputador
 
-Uma consulta IQL que varre um milhão de linhas ou mais corre como um trabalho no supercomputador da rede, repartida por até 32 nós: um plano massivamente paralelo, MPP. O seu prompt espera por ela e diz quanto tempo leva; numa rede sem supercomputador a máquina calcula-a sozinha, o que leva muito mais.
+Uma consulta em IQL que lê um milhão de linhas ou mais já é serviço para um supercomputador. Se a sua rede tem um, a consulta é dividida entre até 32 nós dele, que trabalham ao mesmo tempo, e a resposta que uma máquina sozinha levaria minutos para dar sai em segundos. O nome disso é plano massivamente paralelo, ou MPP. Você não precisa fazer nada: escreva a consulta como sempre ([](jsc:iql)).
 
-Uma consulta lê no máximo 100.000 linhas numa máquina que a calcula sozinha, e até um milhão onde um supercomputador da rede está pronto para assumi-la; assim uma única tabela grande chega ao plano paralelo tanto quanto várias tabelas juntas.
+Enquanto ela roda, o prompt espera e conta em qual supercomputador ela está, em quantos nós, qual é o número do trabalho e mais ou menos quanto vai demorar. Ela é um trabalho IQL na fila do Slurry, igual aos outros ([](jsc:slurry)).
 
-O EXPLAIN mostra o plano: em que máquina, por quantos nós, e quanto tempo aqui contra o Mainframe sozinho.
+Table: O que acontece com uma consulta gigante
+
+| A sua rede | O que acontece |
+| --- | --- |
+| Tem um supercomputador com algum nó pronto | A consulta roda nos nós dele, e se houver mais de um supercomputador, no que tiver mais nós livres. Ela pode ler até um milhão de linhas de tabelas combinadas. |
+| Não tem | A máquina em que ela roda faz tudo sozinha, e demora muito mais. Ela lê no máximo 100.000 linhas de tabelas combinadas. |
+
+Uma consulta menor responde na hora, em qualquer rede.
+
+Quer saber onde uma consulta rodaria, sem rodar ela? Coloque EXPLAIN na frente. O plano diz o supercomputador, os nós, e quanto tempo levaria ali e quanto levaria só no Mainframe.
+
+## Se algo der errado
+
+> [!PROBLEM] A consulta diz que está varrendo as linhas só nesta máquina.
+> Nenhum supercomputador da rede tem um nó pronto. Ligue os nós, cada um com um sistema ([](jsc:supercomputers)).
+
+> [!PROBLEM] O prompt demora mais do que disse.
+> Outros trabalhos estão com os nós, e a consulta está esperando a vez. Digite squeue para ver quais são, ou cancele algum ([](jsc:slurry)).
 
 > [!SEE] jsc:slurry

@@ -4,7 +4,11 @@ order: 184
 ---
 # System.Utils
 
-Cada tipo de System.Utils e cada uma das suas chamadas, como você as chama do Sigma#; o Sigma tem uma parte da biblioteca, como diz o Livro do Sigma. Custa é o que uma chamada acrescenta à instrução que a faz, e Desde é a versão da linguagem em que ela chegou.
+No System.Utils ficam as ferramentas pequenas que você usa em quase todo programa: Math, Convert, Random, Time, Calendar e Stopwatch. O Livro do Sigma ensina a usar ([](jsc:numbers_and_time), [](jsc:calendar_library)).
+
+Um arquivo de Sigma# que usa ele começa com `using System.Utils.*;`. O Sigma alcança só uma parte da biblioteca, com `use standard;` ([](jsc:library_overview)).
+
+Na tabela, Devolve é o que a chamada entrega para você. Custa é quanto ela pesa, em créditos, além da instrução que faz a chamada ([](jsc:call_costs)). E Desde é a versão da linguagem em que ela apareceu.
 
 ```table
 source: jsc:sigma_library_system_utils

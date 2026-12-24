@@ -5,7 +5,7 @@ icon: jscore:insulated_copper_cable
 ---
 # Energy first
 
-Your bench and every machine of the chain run on energy, and J's Computers makes none of its own. It comes from another mod's generators: Mekanism's, Create's, or any mod that makes FE, the energy most mods share.
+Your bench and every machine of the chain run on energy, and J's Computers makes none of its own. It comes from the generators of another mod: Mekanism's, or those of any mod that makes FE, the energy most mods share.
 
 ## How to bring it
 
@@ -27,6 +27,21 @@ making: jscore:lead_acid_battery_bank
 
 > [!DEFINE] FE
 > The energy most mods share. The series' blocks take it directly as a world comes; a server may turn on J's Energy, in watts and volts, and then J's Core's FE Converters stand between the two.
+
+## How much you need
+
+The series counts in watts, and 20 W are 1 FE a tick. {{table}} shows what to plan for.
+
+Table: What a bench and some machines draw while they work
+
+| Machine | Draw | In FE |
+| --- | --- | --- |
+| Vintage Electronics Workbench | 40 W | 2 FE a tick |
+| Crusher | 2,000 W | 100 FE a tick |
+| Induction Furnace | 4,000 W | 200 FE a tick |
+| Ion Implanter | 8,000 W | 400 FE a tick |
+
+A machine draws only while it works. No machine of the Vintage draws more than the Ion Implanter, so 400 FE a tick take you all the way if you run them one at a time, and 100 FE a tick are enough to begin.
 
 ## If something goes wrong
 

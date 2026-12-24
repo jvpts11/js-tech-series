@@ -4,35 +4,11 @@ order: 421
 ---
 # Namespaces e using
 
-Todo tipo de um programa pertence a um namespace, que é um nome que agrupa tipos. Um arquivo declara o seu namespace com uma linha antes dos seus tipos, como namespace Shop;. Todo tipo do arquivo então pertence a esse namespace, então dois programas podem ter cada um um tipo chamado Till sem conflito. Ao escrever um programa, as primeiras linhas dizem ao compilador de onde vêm os tipos que ele usa.
+Em um programa em Sigma#, todo tipo faz parte de um namespace, que é um nome que agrupa tipos. O arquivo declara o dele com uma linha antes dos tipos, como namespace Shop;, e daí em diante tudo que está no arquivo é desse namespace. Assim, dois programas podem ter cada um o seu Till sem dar confusão. São essas primeiras linhas que dizem ao compilador de onde vem cada tipo que você usa.
 
-A biblioteca também é agrupada em namespaces. Um programa que quer um tipo da biblioteca escreve uma linha using no topo do arquivo, antes da linha namespace. using System.IO.\*; traz tudo o que está em System.IO, e using System.IO.Console; traz somente um tipo.
+Um programa em Sigma não tem namespace nem using. Ele escreve use standard; e já alcança a biblioteca do Sigma ([](jsc:sigma_c_programs)).
 
-A {{table}} mostra os namespaces que você vai encontrar.
-
-Table: Namespaces que você vai encontrar
-
-| Namespace | Contém |
-| --- | --- |
-| `Standard` | A biblioteca do Sigma, que o Sigma# também tem: Console, File, Math, Script e mais. |
-| `System` | Action, Func e IScript. |
-| `System.IO` | Console e File. |
-| `System.Utils` | Math e Random. |
-| `System.Collections` | List e Map. |
-| `System.Machine` | Outras partes da biblioteca. O [capítulo da biblioteca](jsc:sigma_library) as descreve. |
-
-Uma linha using para um namespace inteiro é escrita com asterisco, como using System.IO.\*;. Uma linha que nomeia um só tipo não tem asterisco. Um programa escrito em Sigma não tem namespaces nem linhas using: ele escreve use standard; para acessar a biblioteca do Sigma ([](jsc:sigma_c_programs)).
-
-Um tipo que o próprio programa declara vence um tipo da biblioteca com o mesmo nome. Um nome completo, como System.IO.Console.PrintLine("hi"), funciona no Sigma# sem linha using, e o Sigma recusa nomes completos.
-
-Table: O início de um projeto novo
-
-| Projeto | Linhas de cabeçalho |
-| --- | --- |
-| Programa de console do Sigma# | `using System.IO.*; then namespace, then the class` |
-| Script do Sigma# | `using System.*; and using System.IO.*; then namespace, then the class` |
-| Programa de console do Sigma | `use standard; then int main(void)` |
-| Script do Sigma | `use standard; then on_init and on_tick` |
+A biblioteca também é dividida em namespaces. Para usar um tipo dela, coloque uma linha using no topo do arquivo, antes da linha namespace. A linha para um namespace inteiro termina com asterisco, e a linha para um tipo só, não: using System.IO.\*; traz tudo que há em System.IO, e using System.IO.Console; traz só o Console. O asterisco também alcança os namespaces que estão embaixo, então using System.\*; sozinho já traz o System inteiro.
 
 ```sgs Ping.sgs
 using System.IO.*;
@@ -45,18 +21,54 @@ class Ping
 }
 ```
 
+A {{table}} mostra os namespaces que você vai encontrar.
+
+Table: Os namespaces que você vai encontrar
+
+| Namespace | O que tem |
+| --- | --- |
+| `Standard` | A biblioteca do Sigma, que o Sigma# também alcança: Console, File, Math, Script e outros. |
+| `System` | Action, Func, IScript e as exceções. |
+| `System.IO` | Console, File, Path e Directory. |
+| `System.Utils` | Math, Convert, Random, Time, Calendar e Stopwatch. |
+| `System.Text` | StringBuilder, Regex, Json e outras ferramentas para texto. |
+| `System.Collections` | List, Map, Queue, Stack e Set. |
+| `System.Machine` | Computer, Redstone e o que a máquina sabe sobre ela mesma. |
+| `System.Network`, `System.Operations` | A rede, os outros computadores dela, os barramentos e as Operações. |
+| `System.Execution`, `System.Threading` | Program, Process e Thread. |
+| `System.UI`, `System.Sound` | Janelas e widgets; bipes, melodias e músicas. |
+| `External.Create` e os outros nomes `External` | O que outros mods acrescentam, cada um só com o mod dele instalado. |
+
+O [capítulo da biblioteca](jsc:sigma_library) explica todos. E não precisa decorar nada: quando falta trazer um tipo, o compilador diz qual linha colocar.
+
+Se o seu programa declarar um tipo com o mesmo nome de um da biblioteca, vale o seu. O nome completo, como System.IO.Console.PrintLine("hi"), funciona no Sigma# sem nenhuma linha using. Já o Sigma recusa nomes completos.
+
+Quando o seu próprio programa tem vários namespaces, um arquivo também traz outro seu com using, como em using Tools.\*;.
+
+Table: O começo de um projeto novo
+
+| Projeto | Primeiras linhas |
+| --- | --- |
+| Programa de console em Sigma# | `using System.IO.*; depois o namespace, depois a classe` |
+| Script em Sigma# | `using System.*; e using System.IO.*; depois o namespace, depois a classe` |
+| Programa de console em Sigma | `use standard; depois int main(void)` |
+| Script em Sigma | `use standard; depois on_init e on_tick` |
+
 ## Se algo der errado
 
-> [!PROBLEM] O compilador diz que 'Console' está em System.IO; acrescente 'using System.IO.\*;' ou 'using System.IO.Console;' no topo do arquivo.
-> Adicione essa linha using no topo do arquivo.
+> [!PROBLEM] O compilador diz que 'Console' está em System.IO; adicione 'using System.IO.\*;' ou 'using System.IO.Console;' no topo do arquivo.
+> Coloque uma dessas linhas using no topo do arquivo.
 
 > [!PROBLEM] O compilador diz que 'System.IO' nomeia um namespace.
-> Escreva 'using System.IO.\*;' para trazer tudo o que ela contém, ou nomeie um dos seus tipos.
+> Escreva 'using System.IO.\*;' para trazer tudo que há nele, ou o nome de um dos tipos.
+
+> [!PROBLEM] O compilador diz que todo tipo está em um namespace.
+> Coloque uma linha namespace antes do primeiro tipo, como namespace Shop;.
 
 > [!PROBLEM] O compilador diz que um using precisa vir antes do namespace e dos tipos.
-> Mova a linha using para acima da linha namespace.
+> Passe a linha using para cima da linha namespace.
 
-> [!PROBLEM] O compilador recusa using no Sigma.
-> Escreva use standard; no lugar, que traz tudo o que o Sigma tem.
+> [!PROBLEM] O compilador recusa using no Sigma, e chama o arquivo de Σ antigo.
+> Escreva use standard; no lugar, que traz tudo que o Sigma tem. Ou, se o arquivo foi escrito com classes, troque o final do nome para .sgs e compile com o sgsc.
 
 > [!SEE] jsc:sigma_entry_points, jsc:sigma_library

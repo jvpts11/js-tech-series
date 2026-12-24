@@ -5,67 +5,75 @@ icon: jsc:cd_rom
 ---
 # Sites prontos
 
-Um site pronto vem em mídia de instalação, como um programa. Você acha o disco ou o pendrive dele em construções abandonadas da sua era; nenhuma receita o faz. A dica dele diz Site, e manda rodar o Setup num servidor. Cada um é um site Blazar ([](jsc:blazar_sites)) cujas páginas você pode mudar depois.
+Um site pronto é um site inteiro em um disco: você roda a instalação dele em um servidor, e em um minuto os navegadores da rede já abrem. É o jeito mais rápido de ter alguma coisa para navegar ([](jsc:browsers)). Todos são sites Blazar, e você pode mudar as páginas deles depois ([](jsc:blazar_sites)).
+
+Os discos e pen drives estão nas construções abandonadas da era de cada um: escritórios de software, startups, estúdios de jogos, bibliotecas e esconderijos de hacker ([](jsc:abandoned_buildings)). Às vezes um Programador também vende um ([](jsc:computer_villagers)), mas não existe receita para eles. A dica do item mostra Site, e manda rodar o Setup em um servidor.
 
 Table: Os sites prontos
 
-| Site | O que é |
-| --- | --- |
-| Diário de Mineração | Um blog: posts, comentários e arquivos. |
-| Fórum dos Mineradores | Um fórum: fóruns, tópicos e membros. |
-| Página Pessoal do Steve | Uma página pessoal dos anos 1990: figuras animadas, um contador de visitas, um livro de visitas. |
-| Página Inicial do Espelho | O que os Mirror Servers da rede servem e quão cheios estão, lido ao vivo. |
-| Portal de Ores | Um portal: notícias, tempo, links e uma caixa de busca. |
-| Status da Fábrica | Um painel das máquinas e Operations da rede, lido ao vivo. |
-| Ores Supply | Uma loja com o estoque da rede, lido ao vivo. |
-| OresWiki | Uma wiki: páginas, o histórico delas e uma página de discussão. |
+| Site | Era | O que é |
+| --- | --- | --- |
+| Página Pessoal do Steve | Vintage | Uma página pessoal dos anos 1990: imagens animadas, contador de visitas e livro de visitas. |
+| Portal de Ores | Legacy | Um portal: notícias, o tempo, links e uma caixa de busca. |
+| Fórum dos Mineradores | Legacy | Um fórum, com tópicos e membros. |
+| Diário de Mineração | Transition | Um blog: posts, comentários e arquivos por mês. |
+| OresWiki | Transition | Uma wiki: páginas, o histórico delas e uma página de discussão. |
+| Ores Supply | Standard | Uma loja com o estoque da rede, lido ao vivo. |
+| Status da Fábrica | Standard | Um painel das máquinas e das Operações da rede, lido ao vivo. |
+| Página Inicial do Mirror | Standard | O que o Mirror Server do mesmo computador serve, lido ao vivo ([](jsc:mirror_servers)). |
+| TOP500 | Standard | Os supercomputadores do servidor de Minecraft, na ordem do LINPACK, lidos ao vivo ([](jsc:top500)). |
 
 > [!DEFINE] Diário de Mineração
 > O blog pronto, com posts, comentários e arquivos.
 
 > [!DEFINE] Fórum dos Mineradores
-> O fórum pronto, com fóruns, tópicos e membros.
+> O fórum pronto, com tópicos e membros.
 
 > [!DEFINE] Página Pessoal do Steve
-> A página pessoal pronta, com as figuras animadas, o contador de visitas e o livro de visitas.
+> A página pessoal pronta, com as imagens animadas, o contador e o livro de visitas.
 
-> [!DEFINE] Página Inicial do Espelho
-> A página pronta que mostra os Mirror Servers da rede, os repositórios deles e quão cheio cada um está.
+> [!DEFINE] Página Inicial do Mirror
+> A página pronta que mostra o que o Mirror Server do mesmo computador tem.
 
 > [!DEFINE] Portal de Ores
-> O portal pronto, com notícias, tempo, links e uma caixa de busca.
+> O portal pronto, com notícias, o tempo, links e uma caixa de busca.
 
 > [!DEFINE] Status da Fábrica
-> O painel pronto das máquinas e Operations da rede.
+> O painel pronto das máquinas e das Operações da rede.
 
 > [!DEFINE] Ores Supply
-> A loja pronta, que lista o estoque da rede.
+> A loja pronta, que mostra o estoque da rede.
 
 > [!DEFINE] OresWiki
 > A wiki pronta, com páginas, histórico e uma página de discussão.
 
-## Instalando um site
+## Como colocar um site no ar
 
-O Setup põe um site num servidor Linux ou Frames, que mantêm serviços. Instale o programa do site a partir da mídia dele no servidor, como qualquer programa ([](jsc:programs)), e abra-o lá:
+O Setup coloca o site em um computador com Linux ou Frames, que são os que têm serviços. Um servidor de rack é o melhor, porque fica sempre ligado, mas qualquer um serve, e ele não precisa ser da mesma era do site. Instale o programa do site nesse computador pela mídia, como qualquer outro ([](jsc:programs)), e abra ele ali mesmo:
 
-1. Confira o endereço. É o nome do servidor na rede, a menos que o DNS da rede dê ao site um nome próprio (Network Manager, Endereçamento, DNS).
+1. Confira o endereço. É o nome do servidor na rede, a não ser que o DNS da rede dê ao site um nome só dele ([](jsc:names_and_domains)).
 2. Defina a porta: 80 para http.
-3. Escolha a pasta em que os arquivos dele vão.
-4. Deixe Rodar como serviço marcado para o site iniciar com o servidor e voltar se cair. Desmarque, e ele roda até o servidor parar.
-5. Marque Colocar o conteúdo de exemplo para começar com as páginas de exemplo, ou desmarque para começar com páginas vazias para preencher. A loja e o painel leem a rede, então não têm exemplo.
-6. Aperte Instalar. O Setup grava os arquivos do site, compila-os e inicia o site na hora.
+3. Escolha a pasta em que os arquivos vão ficar.
+4. Deixe marcado Rodar como serviço, para o site iniciar junto com o servidor e voltar sozinho se cair. Se você desmarcar, ele só roda até o servidor desligar.
+5. Marque Colocar o conteúdo de exemplo para começar com as páginas de amostra, ou desmarque para começar com páginas vazias. Os quatro sites que leem as páginas ao vivo não têm amostra.
+6. Aperte Instalar. O Setup grava os arquivos, compila e já liga o site.
 
-A última página diz onde o site responde e o abre no navegador do servidor. Para mudar o site, edite os arquivos dele num editor de texto, ou abra a pasta dele como projeto Blazar no Virtual Studio.
+A última página diz em que endereço o site responde, e abre ele no navegador do servidor. Qualquer outro computador da rede abre pelo mesmo endereço. Para mudar o site, edite os arquivos em um editor de texto, ou abra a pasta no Virtual Studio como um projeto Blazar.
+
+Para os jogadores de outra rede verem o site, a rede deles precisa estar federada com a sua, e o seu gateway precisa encaminhar a porta para o servidor ([](jsc:ports_and_forwarding)).
 
 ## Se algo der errado
 
-> [!PROBLEM] O Setup diz que põe um site num servidor Linux ou Frames.
-> Este computador não roda nenhum dos dois. Instale o site num servidor com Linux ou Frames.
+> [!PROBLEM] O Setup diz que só põe um site em um servidor Linux ou Frames.
+> Este computador não roda nenhum dos dois. Instale o site em um que rode.
 
 > [!PROBLEM] O Setup parou.
-> A última página dele lista o que fez e o que falhou: uma pasta que não serve, um disco sem espaço, ou um site que não compilou.
+> A última página lista o que ele fez e o que deu errado: uma pasta que não serve, um disco sem espaço, ou um site que não compilou.
 
 > [!PROBLEM] O site para quando o servidor reinicia.
-> Ele foi instalado sem Rodar como serviço. Inicie-o de novo pelos serviços do servidor, ou instale de novo com a caixa marcada.
+> Ele foi instalado sem Rodar como serviço. Ligue ele de novo nos serviços do servidor, ou instale outra vez com a opção marcada.
+
+> [!PROBLEM] A Página Inicial do Mirror diz que ainda não tem nada.
+> Ela lê o Mirror Server do próprio computador. Instale a página no computador que roda o seu Mirror Server.
 
 > [!SEE] jsc:browsers, jsc:blazar_sites, jsc:services

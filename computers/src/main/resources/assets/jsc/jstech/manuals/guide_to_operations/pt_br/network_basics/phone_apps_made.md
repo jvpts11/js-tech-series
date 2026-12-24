@@ -5,38 +5,43 @@ icon: jsc:hightide_wave
 ---
 # Apps feitos por jogadores
 
-Você pode escrever um app para um portátil em Sigma#, rodá-lo no seu e publicá-lo para todos na rede.
+Dá para criar os seus próprios apps de portátil ([](jsc:portables)): você escreve em Sigma#, testa no seu aparelho e publica para todo mundo da rede. E, claro, também pode instalar os que os outros jogadores publicaram.
 
 > [!DEFINE] Pacote
-> O arquivo único de que um app é instalado: .apk no Droidix, .qpa no qOS e .cab no Frames Pocket.
+> O arquivo de onde um app é instalado: .apk no Droidix, .qpa no qOS e .cab no Frames Pocket.
 
-## Instalar um
+## Instalando um app
 
-A loja de um portátil lista em Feitos por jogadores os apps que os jogadores publicaram no Mirror da rede, os jogos à parte, os mais instalados primeiro. Tudo é grátis. Aperte um para ler o que ele faz e Instalar para tê-lo.
+Na loja do portátil, em Feitos por jogadores, ficam os apps que os jogadores publicaram no Mirror da rede. Os jogos ficam separados, e os mais instalados vêm primeiro. É tudo de graça: toque em um para ler o que ele faz, e em Instalar para ficar com ele.
 
-O Droidix também instala um .apk dos arquivos dele: ligue Apps desconhecidos nas Opções do desenvolvedor ([](jsc:portable_settings)), abra Arquivos e escolha um pacote do portátil ou de um computador da rede. O qOS só instala pela loja dele, ou pelo Virtual Studio.
+O Droidix também instala um .apk direto dos arquivos. Para isso, ligue Apps desconhecidos nas Opções do desenvolvedor ([](jsc:portable_settings)), abra o app Arquivos e escolha um pacote, do próprio portátil ou de um computador da rede. Já o qOS só instala pela loja dele ou pelo Virtual Studio.
 
-Na primeira vez que um app quer a câmera, a sua localização ou mandar notificações, ele pergunta e diz por quê. O que você respondeu pode ser mudado em Privacidade, nos ajustes. Um app roda enquanto está aberto, e três podem ficar abertos ao mesmo tempo; fechado, ele só faz alguma coisa de vez em quando.
+Quando um app precisa da câmera, da sua localização ou de mandar notificações, ele pergunta na primeira vez e explica o motivo. Se mudar de ideia, vá em Privacidade, nos Ajustes. Um app roda enquanto está aberto, e até três podem ficar abertos ao mesmo tempo. Depois de fechado, ele só faz alguma coisa de vez em quando.
 
-## Fazer um
+## Criando um app
 
-1. No Virtual Studio, crie um projeto novo pelo modelo App de Telefone. A primeira página dele é `MainPage.sgs`, e `app.manifest` guarda o nome do app, a versão, quem fez e o desenho do ícone.
-2. Escolha na barra de ferramentas para qual família construir: Droidix, qOS ou Frames Pocket.
-3. Aperte Iniciar com o emulador escolhido. O app roda no painel Emulador, no rosto de um portátil dessa família.
-4. Ligue as Opções do desenvolvedor no seu próprio portátil, escolha-o no lugar do emulador e aperte Iniciar: o pacote vai pelo Wi-Fi e abre nele.
-5. Compilar e depois Publicar o põe na loja do Mirror. A rede precisa de um Mirror ([](jsc:mirror)).
+Você escreve o app em um computador com o Virtual Studio, a oficina de Sigma# da Midsoft, que roda no Frames XP e nos mais novos ([](jsc:virtual_studio)). Nem precisa ter um portátil para testar, porque o Virtual Studio tem um emulador.
 
-Num prompt, `sigma build --app <pasta>` escreve o pacote na pasta `bin` do projeto; acrescente `--target qos` ou `--target frames_pocket` para outra família. As páginas, os botões e as chamadas que um app tem estão em [Apps de telefone](jsc:sigma_phone_apps), n'O Livro do Sigma.
+1. No Virtual Studio, criar um projeto novo com o modelo App de Telefone. A primeira página do app é o `MainPage.sgs`, e o `app.manifest` guarda o nome, a versão, quem fez e o desenho do ícone.
+2. Escolher na barra de ferramentas para qual família o app vai ser feito: Droidix, qOS ou Frames Pocket.
+3. Apertar Iniciar com o emulador escolhido. O app roda no painel Emulador, dentro do desenho de um portátil daquela família.
+4. Ligar as Opções do desenvolvedor no seu portátil, escolher ele no lugar do emulador e apertar Iniciar de novo: o pacote vai pelo Wi-Fi e abre no aparelho.
+5. Compilar e, no menu Compilar, escolher a opção de publicar no Mirror: o app já aparece na loja da família dele. Para isso, a rede precisa de um Mirror com um repositório de jogadores em que você possa publicar ([](jsc:mirror)).
+
+Se preferir o prompt, `sigma build --app <pasta>` gera o pacote na pasta `bin` do projeto, e `--target qos` ou `--target frames_pocket` no fim troca a família. A resposta já traz o comando que publica o pacote, `sgpack publish` com o arquivo dele. Tudo o que um app pode ter, com páginas, botões e chamadas, está em [Apps de telefone](jsc:sigma_phone_apps), n'O Livro do Sigma.
 
 ## Se algo der errado
 
 > [!PROBLEM] O Virtual Studio não lista o seu portátil.
-> Ele só lista portáteis que são seus, ligados, na mesma rede, com Do Virtual Studio ligado nas Opções do desenvolvedor.
+> Ele só lista portáteis que são seus, estão ligados, na mesma rede do computador e com Do Virtual Studio ligado nas Opções do desenvolvedor.
 
-> [!PROBLEM] A loja não lista nada feito por jogadores.
-> Ninguém publicou um app para esta família na rede, ou a rede não tem Mirror.
+> [!PROBLEM] A loja não tem nada feito por jogadores.
+> Ninguém publicou um app para essa família na rede ainda, ou a rede não tem Mirror.
+
+> [!PROBLEM] Um app não instala e diz que é feito para outro sistema.
+> Cada pacote serve para uma família só: .apk é do Droidix, .qpa é do qOS e .cab é do Frames Pocket. Peça para quem fez compilar uma versão para a sua.
 
 > [!PROBLEM] Um app parou.
-> Ele ficou sem memória, ou um erro não foi tratado. As últimas palavras dele estão na tela. Rode-o pelo Virtual Studio para ver o erro inteiro.
+> Ou a memória dele acabou, ou aconteceu um erro que ele não tratou. A última mensagem fica na tela. Rode ele pelo Virtual Studio para ver o erro completo.
 
 > [!SEE] jsc:portables, jsc:portable_settings, jsc:mirror

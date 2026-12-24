@@ -5,4 +5,4 @@ tab: "#FF7A8AA8"
 ---
 # J's Core
 
-The library every mod of the series stands on. A player handles little of it: the materials the mods share, the energy they run on, the block their cables are laid in, and this manual.
+The mod every other mod of the series stands on. It holds what they share: materials, energy, cables, pipes, tools, machine upgrades, fire, radiation, and this manual.

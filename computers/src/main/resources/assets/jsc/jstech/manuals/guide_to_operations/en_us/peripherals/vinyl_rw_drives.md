@@ -7,11 +7,13 @@ covers_family: jsc:vinyl_rw_drives
 ---
 # The Vinyl RW Drive
 
-The Vinyl RW Drive reads vinyl and cuts it. There is one in each era, and you join it to its computer by a peripheral cable like any device. Soundfoundry drives it: the VNL button on its Legacy and Transition looks, and its Vinyl page from the Standard on.
+The Vinyl RW Drive copies music discs: it records a disc into a file on the computer, and it cuts that recording onto a blank vinyl, which becomes the same music disc. There is one in each era, and you join it to its computer by a peripheral cable like any device ([](jsc:peripheral_cables)).
 
-To record, lay a music disc on its platter, the game's or another mod's, and press Record. The drive plays the song aloud in the room, and Soundfoundry records it, in the song's own time, into an audio file in Music/Vinyl. The recording is kept when the song ends; stopped before, it is lost.
+The drive has no window of its own. Soundfoundry, the music program, drives it from the computer ([](jsc:soundfoundry)): with the VNL button on its Legacy and Transition looks, and with its Vinyl page from the Standard on. Soundfoundry needs a computer of the Legacy or later, so a Vintage drive works on one of those, over that computer's cable. Install it as you install any program ([](jsc:programs)).
 
-To cut, lay a Blank Vinyl Record on the platter, pick a recording and press Cut. The drive cuts it, again in the song's time, and the cut is the original disc itself: music discs are rare, and they are the one thing a copy may make. Only a song that came from a disc goes onto a vinyl. Blank Vinyl Records are made at the Electronics Workbench, of 2 PVC sheets and 1 paper.
+To record, lay a music disc on its platter, the game's or another mod's, and press REC, or Record the disc on the Vinyl page. The drive plays the song aloud in the room, and Soundfoundry records it, in the song's own time, into an audio file in the Vinyl folder of the computer's Music folder. The recording is kept when the song ends; stopped before, it is lost.
+
+To cut, lay a Blank Vinyl Record on the platter, pick a recording and press CUT, or Cut onto the vinyl on the Vinyl page. The drive cuts it, again in the song's time, and the cut is the original disc itself: music discs are rare, and they are the one thing a copy may make. Only a song that came from a disc goes onto a vinyl. Blank Vinyl Records are made at the Electronics Workbench, of 2 PVC sheets and 1 paper.
 
 ```scene
 {"blocks": [{"state": "jsc:vinyl_rw_drive[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "A Vinyl RW Drive. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
@@ -20,7 +22,7 @@ To cut, lay a Blank Vinyl Record on the platter, pick a recording and press Cut.
 > [!DEFINE] Platter
 > The turntable of the drive, where the record lies while it plays or is cut.
 
-Its cable plugs into the middle of its back, or you stand the drive against the computer. The drive has no window of its own: you work it from Soundfoundry, on the computer at the other end of its cable. Click the drive with a music disc or a Blank Vinyl Record to lay it on the platter, and click with an empty hand to take the record off again. While the drive records or cuts, it keeps the record on the platter.
+Its cable plugs into the middle of its back, or you stand the drive against the computer. Click the drive with a music disc or a Blank Vinyl Record to lay it on the platter, and click with an empty hand to take the record off again. While the drive records or cuts, it keeps the record on the platter.
 
 ## How to make it
 

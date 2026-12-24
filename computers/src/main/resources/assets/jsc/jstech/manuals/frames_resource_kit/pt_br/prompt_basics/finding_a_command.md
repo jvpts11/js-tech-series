@@ -4,43 +4,59 @@ order: 235
 ---
 # Encontrando um comando
 
-Cada comando tem uma página própria, e a página é o mesmo texto que help e a opção /? imprimem. Você pode listar os comandos que a máquina tem, ou pedir a página de um comando que já conhece. Digite as primeiras letras de um nome e pressione [[Tab]] para completá-lo.
+Você não precisa decorar os comandos: o próprio prompt lista todos eles, e cada um tem uma página que explica como digitar. Digite help, e aparece tudo que esta máquina tem. Digite help e um nome, como help dir, e você lê a página daquele comando. E se só lembra como o nome começa, digite as primeiras letras e aperte [[Tab]] para completar.
 
-Cada comando tem um escopo. Um comando funciona apenas nos sistemas que ele nomeia, e só em uma máquina com as partes de que precisa, como um disco para os comandos de arquivo ou uma rede para o iql. Quando uma parte falta, o comando não aparece em help, e digitá-lo dá uma mensagem.
+Table: Jeitos de ver os comandos
+
+| Jeito | O que mostra |
+| --- | --- |
+| `help` | Os comandos desta máquina, um por linha, com para que cada um serve. O Frames escreve a lista ali mesmo; o MC-DOS e o MC-NET abrem a ajuda deles na tela inteira. |
+| `help NOME` | A página de um comando. |
+| `NOME /?` | A mesma página, escrita no prompt. |
+| `programs` | Os programas instalados nesta máquina ([](jsc:software_verbs)). |
+| `listcmd` | Todos os comandos e todos os programas desta máquina, numa lista só. |
+
+No MC-DOS, o help é um programa à parte, com sumário, índice e busca ([](jsc:dos_help)). O [[Esc]] sai dele.
+
+## Por que um comando não aparece
+
+Nem toda máquina tem todos os comandos. Cada um tem um escopo: os sistemas em que ele funciona e as partes que a máquina precisa ter, como um disco para os comandos de arquivo ou uma rede para o iql. Outros vêm com um programa, e só existem depois que esse programa é instalado. Quando falta alguma coisa, o comando não aparece no help, e se você digitar ele, o prompt responde como a qualquer palavra que não conhece.
 
 > [!DEFINE] Escopo
-> Os sistemas e as partes de uma máquina de que um comando precisa antes que a máquina o ofereça.
+> Os sistemas e as partes de uma máquina de que um comando precisa para existir nela.
 
-## Listando os comandos
+A resposta a uma palavra desconhecida muda conforme o sistema:
 
-Table: Formas de ver os comandos
+Table: O que o prompt responde a uma palavra que não conhece
 
-| Forma | O que mostra |
+| Sistema | O que ele diz |
 | --- | --- |
-| `help` | Os comandos que esta máquina tem, uma linha cada. MC-DOS e MC-NET os mostram em tela cheia; o Frames os imprime. |
-| `help NAME` | A página de um comando. |
-| `listcmd` | Todos os comandos e todos os programas desta máquina, em uma só lista. |
+| MC-DOS | "comando não encontrado: NOME", e depois "digite 'help' para listar os comandos" |
+| Frames 95 | "Comando ou nome de arquivo inválido" |
+| Frames XP em diante | "'NOME' não é reconhecido como um comando interno ou externo, um programa operável ou um arquivo em lotes." |
 
-listcmd lista tudo o que esta máquina pode executar: os comandos que ela oferece e todos os programas instalados nela, em uma só lista. A lista tem um cabeçalho COMMANDS, com uma linha por comando, e depois um cabeçalho PROGRAMS, com o nome e o id de cada programa. Ele fica desligado, a menos que as configurações do servidor o liguem.
+## O listcmd
+
+O listcmd lista tudo que esta máquina consegue rodar. A lista tem um título COMANDOS, com um comando por linha, e depois um título PROGRAMAS, com o nome e o id de cada programa. Ele vem desligado, e quem liga é o servidor, com a opção prompt.list_commands no arquivo jscomputers-server.toml.
 
 ```command
 id: jsc:command/mc_dos/listcmd
 ```
 
-No Linux e nos outros sistemas Unix, man abre a página de um comando Unix. Esses comandos são explicados nos livros Unix, em [encontrando ajuda](jsc:man_pages).
+No Linux e nos outros sistemas Unix, quem abre a página de um comando é o man. Esses comandos são explicados nos livros de Unix, em [como achar ajuda](jsc:man_pages).
 
 ## Se algo der errado
 
-> [!PROBLEM] listcmd exibe: comando não encontrado.
-> O servidor está com listcmd desligado. Digite help para listar os comandos.
+> [!PROBLEM] O prompt não conhece a palavra que você digitou.
+> Ela não é um comando desta máquina, e nenhum programa com esse nome está instalado. Confira se escreveu certo, ou digite help para ver a lista.
 
-> [!PROBLEM] Um comando está faltando em help.
-> Esta máquina não tem algo de que o comando precisa, como um disco, uma rede ou uma porta para periféricos. Ou o comando pertence a um pacote que você ainda não instalou.
+> [!PROBLEM] O prompt não conhece o listcmd.
+> O servidor está com o listcmd desligado. Use o help para ver os comandos.
 
-> [!PROBLEM] O shell exibe: comando não encontrado: NAME
-> A palavra não é um comando nesta máquina, e nenhum programa com esse nome está instalado. Confira a grafia, ou digite help para listar os comandos.
+> [!PROBLEM] Falta um comando no help.
+> Esta máquina não tem alguma coisa de que ele precisa, como um disco, uma rede ou uma porta para periféricos. Ou então ele vem com um programa que você ainda não instalou, ou com uma edição mais nova do Frames.
 
-> [!PROBLEM] A página diz que funciona depois que um pacote é instalado.
-> Instale esse pacote primeiro ([](jsc:software_verbs)). Depois disso, o comando estará na máquina.
+> [!PROBLEM] A página deste livro diz que o comando vem depois que um programa é instalado.
+> Instale esse programa primeiro ([](jsc:software_verbs)), e aí a máquina passa a ter o comando.
 
-> [!SEE] jsc:help_on_a_computer, jsc:the_systems
+> [!SEE] jsc:prompt_window, jsc:help_on_a_computer, jsc:the_systems

@@ -7,9 +7,24 @@ icon: jsc:monitor
 
 Some programs come with every desktop, under the names its system gives them. This page covers four of them: This PC, which shows the machine and its drives; Files, which holds your files; the Editor, which writes text; and Settings, which changes the way the desktop and the machine behave. The Network window has its own page ([](jsc:network_interactor)).
 
+You do not install them. If you cannot find one, look for the name your desktop gives it:
+
+Table: The four programs, by the name each desktop gives them
+
+| Desktop | This PC | Files | Editor | Settings |
+| --- | --- | --- | --- | --- |
+| Frames 95 and XP | My Computer | Files | Editor | Settings |
+| Frames 7 | Computer | Files | Editor | Control Panel |
+| Frames 10 and newer | This PC | File Explorer | Editor | Settings |
+| KDE Plasma | Info Center | Dolphin | Kate | System Settings |
+| GNOME | About | Files | Text Editor | Settings |
+| Cinnamon | System Info | Nemo | xed | System Settings |
+| CDE | none | File Manager | Text Editor | Style Manager |
+| Quince OS X and newer | About This Computer | Seeker | TextPad | System Preferences |
+
 ## This PC
 
-This PC is the page of the machine itself. A card shows the computer's name, its kind, its era, its system and its network. Below it are the devices and drives: each disk with a bar that shows how full it is, and each linked drive with what is in it. For an installer in a linked drive, This PC names the program it would install.
+On Frames, This PC is the file window open at the computer's drives ([](jsc:this_pc)). On the other desktops it is the page of the machine itself, under a name of its own. A card shows the computer's name, its kind, its era, its system and its network. Below it are the devices and drives: each disk with a bar that shows how full it is, and each linked drive with what is in it. For an installer in a linked drive, This PC names the program it would install, so this is where you install a program from its disc ([](jsc:programs)).
 
 {{table}} shows the parts of This PC.
 
@@ -22,7 +37,7 @@ Table: Parts of This PC
 | Hardware | The parts fitted to the computer. |
 | Programs | The programs installed, as a grid. |
 
-This PC is on Frames, Linux and FreeBSD. UNIX has [Workstation Info](jsc:cde_workstation_info) in its place.
+On KDE Plasma, GNOME and Cinnamon it is a plainer page, with only the system and the hardware; there you see the drives in Files. CDE has [Workstation Info](jsc:cde_workstation_info) in its place.
 
 ## Files
 
@@ -46,7 +61,7 @@ Double-click a folder to open it. Double-click an installer to run its setup, or
 
 ## The Editor
 
-The Editor edits plain text. It is not an integrated development environment (IDE). It has no syntax highlighting, no completion and no compiler, so it only edits the text.
+The Editor edits plain text. It is not an integrated development environment (IDE). It has no syntax highlighting, no completion and no compiler, so it only edits the text. To write programs, take one of the editors made for them ([](jsc:sigma_editors)).
 
 {{table}} shows the parts of the Editor.
 
@@ -57,16 +72,29 @@ Table: Parts of the Editor
 | Line numbers | Beside each line of the text. |
 | Find and replace | Finds text, and changes it. |
 | Go to line | Jumps to the line you name. |
-| Wrap | Breaks long lines to the width of the window. You can turn it off. |
 | Bar at the foot | The line and the column you are on. |
 
-You can have several files open at once. Open and Save As use the system's own file window. The Editor is the default for text files, so a .txt file opens there.
+You can have up to 8 files open at once. [[Ctrl]]+[[S]] saves the one in front. Open and Save As use the system's own file window. The Editor is the default for text files, so a .txt file opens there. A file holds at most 32,767 characters.
 
 ## Settings
 
 Settings is the control panel. A list on the left holds its pages, and the page you pick fills the pane on the right. A change takes effect as soon as you make it.
 
-The eight pages are Personalize, System, Network, Storage, Display, Programs, Sound and Users. The Programs page holds the line Uninstall a program.
+Table: The pages of Settings
+
+| Page | What you change or see there |
+| --- | --- |
+| Personalize | The wallpaper, the accent colour, the theme and the clock. |
+| System | The computer's name, its hardware, and the button that restarts it into its firmware. |
+| Network | The folders you share, and whether programs of other computers may run here. |
+| Address | The computer's address on the network. Frames has no such page: `ipconfig` shows the address there. |
+| Storage | The disks, and which one holds the system. |
+| Display | The brightness, the scale and the linked monitor. |
+| Programs | The programs installed: uninstall one, or update it. |
+| Sound | The volume, the speakers and the system sounds. |
+| Users | The accounts on this computer. There is nothing to set in it. |
+
+The Programs page holds the line Uninstall a program. To try the others, open a text file:
 
 1. Open Files from the desktop.
 2. Double-click the folder that holds the text file.
@@ -77,7 +105,13 @@ The eight pages are Personalize, System, Network, Storage, Display, Programs, So
 > [!PROBLEM] The Editor says a file is too large to open here.
 > Split the text into smaller files, and open each one.
 
+> [!PROBLEM] The Editor says it opens only 8 files at once.
+> Close one of the files at the top of its window first.
+
 > [!PROBLEM] An item in the right-click menu is greyed out.
 > The volume does not allow that change. Choose another action, or another volume.
+
+> [!PROBLEM] A disc is in the drive, and This PC does not show it.
+> The drive is not linked to this computer, or its tray is open. Check its cable and close the tray ([](jsc:drives)).
 
 > [!SEE] jsc:programs, jsc:archiver, jsc:help_on_a_computer

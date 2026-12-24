@@ -8,38 +8,56 @@ covers: [jscore:atmosphere_detector]
 
 ## O que é
 
-Um medidor do ar: lê o ar à sua volta, o de uma sala selada ou o do ar livre, e mostra do que ele é feito, a pressão e a sala em que está.
+É um medidor de ar. Ele lê o ar em volta dele, seja o de uma sala selada ou o de fora, e mostra do que esse ar é feito, a pressão e a sala em que ele está. Não gasta energia.
 
 ![Detector de Atmosfera](item:jscore:atmosphere_detector)
 
 ## Para que serve
 
-Saber se dá para respirar numa sala antes de tirar o capacete, e achar por onde uma sala perde o ar.
+Para saber se dá para respirar numa sala antes de tirar o capacete, e para achar por onde ela está perdendo ar. Você precisa dele onde o ar de fora não serve: na Lua, em Marte ou dentro de uma nave do J's Space. No Overworld ele só mostra ar comum.
 
 > [!DEFINE] Sala selada
-> Um espaço fechado de todos os lados por blocos que seguram o ar. Ele guarda o próprio ar: cheio de oxigênio, dá para respirar nele na Lua; um buraco deixa o ar sair.
+> Um espaço fechado por todos os lados com blocos que seguram o ar. Ela tem o próprio ar: cheia de oxigênio, dá para respirar nela até na Lua, mas um buraco deixa tudo escapar.
 
 > [!DEFINE] Quilopascal
-> A unidade de pressão no visor, kPa. O ar ao nível do mar pressiona com cerca de 101 kPa; respirar exige oxigênio a mais de 16 kPa dela.
+> A unidade de pressão do visor, kPa. No nível do mar o ar tem uns 101 kPa, e para respirar o oxigênio precisa ter mais de 16 kPa disso.
+
+Bloco inteiro, vidro e porta fechada seguram o ar. Já laje, escada, cerca e porta aberta deixam ele passar. E um espaço com mais de 16.384 blocos conta como ar livre, a não ser que o servidor tenha mudado esse limite.
+
+A {{table}} ajuda a entender o que ele mostra.
+
+Table: O que o ar faz com você
+
+| O ar | O que acontece |
+| --- | --- |
+| Oxigênio acima de 16 kPa | Dá para respirar |
+| Oxigênio abaixo de 16 kPa | Você sufoca |
+| Oxigênio acima de 50 kPa | Envenena você aos poucos |
+| Dióxido de carbono acima de 1% | Dor de cabeça |
+| Sem ar | Vácuo: você sufoca |
 
 ## Como conseguir
 
-No criativo, pegue-o na aba J's Tech; os mods que precisam dele dão as receitas.
+Ele não tem receita. Pegue na aba criativa J's Tech.
 
 ## Como usar
 
-1. Coloque-o na sala, ou na parede dela: um detector na parede lê a sala ao lado.
-2. Use-o para abrir a tela. O AR lista cada gás e a parte dele, a pressão, e se ela está caindo ou subindo.
-3. A SALA desenha a sala vista de cima, com os vazamentos marcados, o tamanho e quantos vazamentos tem; AR LIVRE quando nenhuma sala o contém.
-4. Aperte MOSTRAR NO MUNDO para ver a sala contornada à sua volta, com os vazamentos acesos, enquanto anda por ela; aperte de novo para parar.
+1. Coloque o detector dentro da sala, ou na parede dela: na parede, ele lê a sala que está ao lado.
+2. Use o detector para abrir a tela. O AR mostra cada gás e quanto tem dele, a pressão, e se ela está caindo ou subindo.
+3. A SALA desenha a sala vista de cima, com os vazamentos marcados, o tamanho dela e quantos vazamentos tem. Se nenhuma sala segura o ar ali, aparece AR LIVRE.
+4. Aperte MOSTRAR para ver o contorno da sala no mundo, com os vazamentos acesos, enquanto você anda por ela. Aperte de novo para parar.
+5. Feche todos os vazamentos e espere a pressão mostrar ESTÁVEL. Só aí tire o capacete.
 
 ## O que pode dar errado
 
 > [!PROBLEM] A lâmpada HIPÓXIA está acesa.
-> Há pouco oxigênio para respirar: encha a sala de oxigênio ou fique de capacete.
+> Tem pouco oxigênio para respirar. Encha a sala de oxigênio, ou fique de capacete.
 
 > [!PROBLEM] A lâmpada VAZANDO está acesa.
-> A sala perde ar em algum lugar: mostre-a no mundo e feche os vazamentos acesos, um bloco faltando, uma porta aberta ou uma vidraça.
+> A sala está perdendo ar em algum lugar. Mostre ela no mundo e feche os vazamentos acesos: pode ser um bloco faltando, uma porta aberta ou uma laje onde devia ter um bloco inteiro.
 
 > [!PROBLEM] A lâmpada VÁCUO está acesa.
-> Não há ar nenhum: a sala está aberta para o espaço, ou nunca foi enchida.
+> Não tem ar nenhum: a sala está aberta para o espaço, ou nunca foi enchida.
+
+> [!PROBLEM] Aparece AR LIVRE numa sala que você fechou.
+> Tem uma saída que você não viu, como uma laje no teto, ou a sala é maior do que o servidor permite.

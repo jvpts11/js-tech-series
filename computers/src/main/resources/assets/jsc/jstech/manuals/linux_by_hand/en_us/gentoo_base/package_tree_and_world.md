@@ -4,7 +4,7 @@ order: 322
 ---
 # The package tree, the profile and @world
 
-Portage installs programs from recipes. The package tree is the collection of those recipes, one for each program.
+Portage installs programs from recipes. The package tree is the collection of those recipes, one for each program. Without the tree Portage knows no program at all, so it is the first thing you give the new system.
 
 > [!DEFINE] ebuild
 > The build recipe of one program: where to fetch its source, and how to build it.
@@ -16,10 +16,14 @@ The tree comes from a dated snapshot of the repository. Portage checks the snaps
 3. Type eselect profile set, then the number you want, and press [[Enter]].
 4. Type emerge --ask --verbose --update --deep --newuse @world and press [[Enter]].
 
+Only the first step is needed for the system to boot. The reboot asks for the other two when the server wants every step ([](jsc:reboot_checklist)).
+
+emerge-webrsync ends with a notice that 14 news items need reading. It is only a notice, and you may go on: eselect news answers that no news is good news.
+
 > [!DEFINE] profile
 > A named set of default build choices. It says how programs are built, and it installs nothing.
 
-The profile sets the defaults that every build follows. Choose one from this table.
+The profile sets the defaults that every build follows. Choose one from this table. If you do not know which, take the first, the plain one.
 
 {{table}} shows the profiles.
 
@@ -35,12 +39,12 @@ Table: The profiles
 | 6 | `default/linux/vel64/23.0/no-multilib` |
 | 7 | `default/linux/vel64/23.0/hardened` |
 
-Choose a profile with eselect profile set, even when profile 1 suits you.
+Choose a profile with eselect profile set, even when profile 1 suits you, since the check looks for a choice of yours. The star in the list marks the one in force. The full name works in place of the number.
 
 > [!DEFINE] @world
 > The set of packages the system wants. Updating it brings each one up to date.
 
-The update command compiles every package of the world that a Mirror has newer than the CD. With no Mirror to ask, the base is as new as its tree, and Portage says Nothing to merge; quitting. Each package has USE flags, which are switches that turn its optional features on or off.
+The update command compiles every package of the world that a Mirror has newer than the CD. With no Mirror to ask, the base is as new as its tree, and Portage says "Nothing to merge; quitting.", which counts as done. Each package has USE flags, which are switches that turn its optional features on or off.
 
 > [!DEFINE] USE flag
 > A switch that turns an optional feature of a program on or off when it is built.
@@ -55,7 +59,7 @@ Table: The packages of the world
 | `app-shells/bash 5.2_p37` | bash-5.2.tar.gz, 10.7 MB; replaces 5.2_p26 | On: net, nls, readline. Off: afs, plugins. |
 | `app-editors/vim 9.1.0794` | vim-9.1.0794.tar.gz, 16.8 MB; replaces nothing | On: acl, crypt, nls. Off: X, lua, perl. |
 
-With --ask, Portage stops and asks: Would you like to merge these packages? [Yes/No]. An answer that starts with n quits, and the screen says Quitting. Any other answer carries on, Enter included.
+With --ask, Portage stops and asks: "Would you like to merge these packages? [Yes/No]". An answer that starts with n quits, and the screen says Quitting. Any other answer carries on, Enter included.
 
 Each package then goes through its phases. It downloads its archive from the Mirror, unpacks the source, prepares it, configures it, compiles it, installs it and merges it into the system.
 

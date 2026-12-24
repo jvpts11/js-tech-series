@@ -3,4 +3,4 @@ kind: section
 chapter: jsc:iql_language
 order: 92
 ---
-# Setting things
+# Settings with SET

@@ -8,7 +8,9 @@ covers_family: jsc:power_supplies
 
 Most parts draw power, and the power supply gives it. The processors, the memory, the graphics cards, the disks and the expansion cards each draw watts. The supply has to give at least their total.
 
-There are seventeen supplies, from 200 W to 33,000 W, each with its own efficiency.
+A supply makes no energy of its own. It takes it from a cable, and this mod has no generator: the energy comes from any mod that makes J's Energy or FE. Bring the cable to any face of the computer.
+
+There are seventeen supplies, from 200 W to 33,000 W, each with its own efficiency. Unlike a processor or a disk, a supply of any era goes in any computer. You make one at the Electronics Workbench of its era ([](jsc:electronics_workbench)).
 
 > [!DEFINE] Efficiency
 > The share of the power a supply takes from the line that reaches the parts: 300 W of parts on an 80% supply take 375 W from the line. The build check does not use it.
@@ -37,17 +39,43 @@ Table: The power supplies
 | MF ServerPSU 12000T (Redundant) | Exa | 12,000 W | 96% |
 | MF ServerPSU 33000T (Redundant) | Exa | 33,000 W | 97% |
 
-The build adds up the draw of the processors, the memory, the disks and the expansion cards. If the sum is more than the supply gives, the build fails with PSU insufficient ([When the build is refused](jsc:build_refusals)).
+## Choosing one
 
-Every computer's assembly screen has a DRAW readout: the draw against the supply's watts, amber near the rating and red past it, so you can see the sum while you choose. Its tooltip gives the watts the supply takes from the line.
+The build adds up the draw of the processors, the memory, the disks and the expansion cards. If the sum is more than the supply gives, the build is refused and the computer does not start ([When the build is refused](jsc:build_refusals)).
 
-A computer whose supply gives less than its parts draw does not start. It stays off, and a server says why.
+You need not add it up yourself. Every computer's assembly screen has a DRAW readout: the draw against the supply's watts, its gauge amber past four fifths of the rating and red past it, so you can see the sum while you choose. Its tooltip gives the watts the supply takes from the line, in FE a tick too.
 
-A running computer draws its energy from the grid through its supply: its parts' watts over the supply's efficiency, as J's Energy in the low voltage class or as FE, from any cable that brings energy. The cable may come to any face of the computer, and a UPS the computer stands against feeds it too ([](jsc:upses)). Without energy it does not start. When energy stops reaching it, it goes dark at once, and the network's event log says so. A server can turn the draw off.
+Leave room to spare: a supply that runs at half its rating or less lasts eight times as long, as the last part of this page explains.
 
-A supply wears out while it is on, and in the end fails. The nearer its rating it runs, the faster it wears: up to half its rating it lives eight times as long as at full load, up to four fifths three times. At full load a PowerBasic lasts 60 game days, a PowerGold 100, a PowerPlat 150, a ServerPSU 250, the Exa's PowerTitan 150 and its ServerPSU 300, and a rack running too hot halves that. The wear shows as a bar under the supply, as an item's durability does. From 80% worn the supply is degraded, and you are warned at every boot; at 100% it fails, and the computer goes dark until you put in a new one. The 3000P and the Exa's ServerPSUs have two units: one can fail, and the other carries the load.
+## The energy a computer takes
+
+A running computer draws its energy from the line through its supply: its parts' watts over the supply's efficiency, as J's Energy in the low voltage class or as FE, from any cable that brings energy. At rest its parts draw about a third of their watts, and all of them when the computer works its hardest, so size your generator by the DRAW readout, not by what a quiet computer takes. A UPS the computer stands against feeds it too ([](jsc:upses)).
+
+Without energy it does not start. When energy stops reaching it, it goes dark at once, and the network's event log says so. A server can turn the draw off, so that computers run free: draw_energy, under [power] in jscomputers-server.toml.
+
+## When the power goes
 
 A computer that loses its power instead of being switched off shuts down suddenly. A line that still brings something, but less than the computer draws, is unstable power: the system goes down on its red page first, and a supply that fails puts up its own. What the Mainframe's Operations were carrying is lost, and the log says what. The next time the system starts, it checks the disks it had in use: two seconds with a journal, up to a minute without one, and nothing on MC-DOS. Switch your computers off with their button and you lose nothing.
+
+A UPS keeps them running through a power cut, or shuts them down cleanly when its battery runs low ([](jsc:upses)).
+
+## A supply wears out
+
+A supply wears out while it is on, and in the end fails. The nearer its rating the parts come, the faster it wears: up to half its rating it lives eight times as long as at full load, up to four fifths three times. {{table}} shows how long each model lasts at full load, a fifth more or less.
+
+Table: How long a supply lasts at full load
+
+| Model | At full load | At half its rating or less |
+| --- | --- | --- |
+| MF PowerBasic | 60 game days | 480 game days |
+| MF PowerGold | 100 game days | 800 game days |
+| MF PowerPlat and PowerTitan | 150 game days | 1,200 game days |
+| MF ServerPSU, Advanced | 250 game days | 2,000 game days |
+| MF ServerPSU, Exa | 300 game days | 2,400 game days |
+
+Heat halves these lives: a computer slowed down by its heat, or in a rack that runs too hot, wears its supply twice as fast ([](jsc:cooling)).
+
+The wear shows as a bar under the supply, as an item's durability does, and it stays on the supply when you take it out. From 80% worn the supply is degraded, and you are warned at every boot; at 100% it fails, and the computer goes dark until you put in a new one. The 3000P and the Exa's ServerPSUs have two units: one can fail, and the other carries the load. A server can turn the wear off: psu_failures, under [hardware] in the same file.
 
 ## If something goes wrong
 
@@ -66,4 +94,4 @@ A computer that loses its power instead of being switched off shuts down suddenl
 > [!PROBLEM] The computer starts with a long check of its disk.
 > It went dark suddenly the last time. Let it finish: the check erases nothing.
 
-> [!SEE] jsc:build_refusals, jsc:disks, jsc:processors
+> [!SEE] jsc:upses, jsc:build_refusals, jsc:disks, jsc:processors

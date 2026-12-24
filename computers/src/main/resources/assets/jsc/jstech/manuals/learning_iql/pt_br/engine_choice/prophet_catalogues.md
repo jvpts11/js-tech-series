@@ -3,12 +3,14 @@ section: engine_choice
 order: 402
 icon: jsc:mainframe
 ---
-# O Prophet Database: catálogos plugáveis
+# Prophet Database: catálogos plugáveis
 
-A partir do 12c, um Mainframe que roda o Prophet Database guarda vários catálogos plugáveis, um por equipe, por exemplo. Cada um tem as suas próprias visões, procedimentos e estados, e a sua própria equipe, que só ela pode trabalhar nele.
+Um catálogo plugável separa o trabalho de um grupo do resto. Ele tem as próprias views, procedimentos e estados, e você pode dar ele para uma equipe, e aí só ela trabalha lá dentro. Crie um para cada equipe que divide a sua rede, ou para um conjunto de definições que você quer levar para outra rede num arquivo.
 
 > [!DEFINE] catálogo plugável
-> Uma parte do Prophet Database com visões, procedimentos e estados próprios, aberta, fechada, e levada para outra rede como um arquivo.
+> Uma parte do Prophet Database com views, procedimentos e estados só dela, que você abre, fecha e leva para outra rede num arquivo.
+
+Você precisa da versão 12c ou mais nova, ou seja, de um Mainframe da era Standard em diante. Digite as instruções na planilha do Prophet IQL Developer, com um ponto e vírgula depois de cada uma ([](jsc:prophet_developer)).
 
 ```iql catalogues.iql
 CREATE PLUGGABLE DATABASE team_red FOR TEAM 'Red';
@@ -18,29 +20,41 @@ KEEP torch >= 256;
 SHOW PDBS;
 ```
 
-1. Digite CREATE PLUGGABLE DATABASE e um nome, com FOR TEAM e o nome da equipe para guardá-lo para essa equipe.
-2. Abra-o com ALTER PLUGGABLE DATABASE, o nome e OPEN; OPEN READ ONLY deixa ler as coisas dele e nada ser declarado.
-3. Ponha a sua sessão nele com ALTER SESSION SET CONTAINER e o nome dele. Uma visão, um procedimento ou um estado que você fizer a partir daí é do catálogo.
-4. ALTER SESSION SET CONTAINER = CDB$ROOT leva a sua sessão de volta à raiz.
+1. Digite CREATE PLUGGABLE DATABASE e um nome. Se o catálogo for de uma equipe só, coloque também FOR TEAM e o nome dela. Um catálogo novo nasce fechado.
+2. Abra ele com ALTER PLUGGABLE DATABASE, o nome e OPEN. Com OPEN READ ONLY, dá para ler o que tem dentro, mas não para criar nada novo.
+3. Entre nele com ALTER SESSION SET CONTAINER e o nome. A partir daí, toda view, procedimento ou estado que você criar é do catálogo.
+4. Digite ALTER SESSION SET CONTAINER = CDB$ROOT para voltar à raiz, que é o motor fora de qualquer catálogo.
 
-SHOW PDBS lista cada catálogo com a sua equipe, como está aberto, e quantas visões, estados e procedimentos são dele.
+Para ver se deu certo, use SHOW PDBS. Ele lista cada catálogo com a equipe, o jeito como está aberto, e quantas views, estados e procedimentos são dele. Um catálogo fechado aparece como MONTADO. Cabem no máximo 16 catálogos num motor.
 
 ## Fechando, desplugando e plugando
 
-CLOSE guarda as visões e os procedimentos de um catálogo longe do Mainframe e deixa os estados dele dormirem; OPEN acorda tudo de novo. Um catálogo fechado pode ser desplugado: ALTER PLUGGABLE DATABASE team_red UNPLUG INTO 'team_red.pdb' o escreve nesse arquivo na pasta do motor no disco do Mainframe, e o solta daqui.
+CLOSE tira do Mainframe as views e os procedimentos do catálogo e coloca os estados dele para dormir. OPEN acorda tudo de novo.
 
-Copie o arquivo para outra rede da federação, e plugue-o lá com CREATE PLUGGABLE DATABASE team_red USING 'team_red.pdb'. Ele leva as suas definições, nunca os itens: os itens ficam na rede em que estavam.
+Para levar um catálogo para outra rede, feche ele primeiro e digite ALTER PLUGGABLE DATABASE team_red UNPLUG INTO 'team_red.pdb'. Isso grava o catálogo num arquivo, na pasta do motor no disco do Mainframe, e tira ele desta rede. A resposta diz qual é o arquivo e em que pasta ele ficou. Um catálogo grande demais para um arquivo só continua em outros, do lado, com nomes como team_red.pdb.2. Leve todos, ou ele não pluga do outro lado.
 
-DROP PLUGGABLE DATABASE descarta um catálogo fechado com o que é dele.
+Copie o arquivo para a pasta do motor no Mainframe da outra rede. Lá, digite CREATE PLUGGABLE DATABASE team_red USING 'team_red.pdb' e abra o catálogo. Ele leva as definições, mas nunca os itens, que ficam na rede em que estavam.
 
-## Direitos
+DROP PLUGGABLE DATABASE apaga um catálogo fechado, com tudo o que é dele.
 
-Um catálogo feito FOR TEAM 'Red' deixa só jogadores da equipe Red porem a sua sessão nele; qualquer outro recebe ORA-01031. Um job pode trabalhar em qualquer catálogo.
+Na página de catálogos do Prophet IQL Developer, os botões Abrir, Fechar, Plugar... e Desplugar... fazem isso por você.
 
-> [!PROBLEM] A resposta é "ORA-65025: O banco de dados plugável não está fechado".
-> Faça CLOSE do catálogo antes de desplugá-lo ou descartá-lo.
+## Quem pode entrar
 
-> [!PROBLEM] OPEN responde ORA-65122 e nomeia uma visão ou um procedimento.
-> Um dos objetos próprios do Mainframe tem o mesmo nome. Descarte-o ou mude o nome dele, e faça OPEN de novo.
+Num catálogo criado com FOR TEAM 'Red', só entram jogadores da equipe Red. Qualquer outro recebe a resposta ORA-01031. Vale a equipe em que o jogo, ou o seu mod de equipes, colocou o jogador. Um job pode trabalhar em qualquer catálogo.
+
+## Se algo der errado
+
+> [!PROBLEM] A resposta é "ORA-65025: O catálogo plugável TEAM_RED não está fechado."
+> Feche o catálogo antes de desplugar ou apagar.
+
+> [!PROBLEM] OPEN responde ORA-65122 e o nome de uma view ou de um procedimento.
+> O Mainframe já tem um objeto com esse nome. Apague esse objeto, ou salve com outro nome, e use OPEN de novo.
+
+> [!PROBLEM] Uma instrução recebe a resposta ORA-16000.
+> O catálogo está aberto só para leitura. Feche e abra de novo, sem READ ONLY.
+
+> [!PROBLEM] A resposta é "sintaxe: CREATE espera VIEW, PROCEDURE ou JOB".
+> Você digitou depois de iql num prompt, e o prompt não conhece as instruções próprias do Prophet Database. Digite no Prophet IQL Developer.
 
 > [!SEE] jsc:prophet_features, jsc:prophet_developer

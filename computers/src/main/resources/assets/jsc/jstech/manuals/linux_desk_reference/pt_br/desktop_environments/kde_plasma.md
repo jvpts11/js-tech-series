@@ -5,22 +5,22 @@ icon: jsc:monitor
 ---
 # KDE Plasma
 
-O KDE Plasma é a área de trabalho do projeto KDE. Ele roda no Linux e no FreeBSD, em hardware Legacy ou mais novo, e o seu pacote se chama kde-plasma. A casa dele é a KDE Guild, uma software house do mundo do mod.
+O KDE Plasma tem um painel embaixo e um menu iniciar na esquerda, então quem conhece os Frames se acha rapidinho nele. Ele roda no Linux e nos BSDs, em hardware Legacy ou mais novo, e o pacote se chama kde-plasma. Quem faz é o KDE Guild.
 
-O KDE muda de aparência conforme a era. Em hardware Legacy você vê o KDE 2. Em Transition você vê o KDE 4, com o seu menu Kickoff 4. A partir da era Standard você vê o KDE Plasma.
+A cara dele muda com a era: num computador Legacy você vê o KDE 2, num Transition o KDE 4, com o menu Kickoff 4, e da Standard em diante o KDE Plasma.
 
 > [!DEFINE] Kickoff
-> O menu iniciar do KDE: um lançador que você abre pelo painel, com uma lista de programas ao lado dos seus lugares.
+> O menu iniciar do KDE. Ele abre no painel, com a lista de programas ao lado dos locais.
 
-O painel fica ao longo da parte de baixo da tela. No KDE Plasma, o Kickoff é um lançador de dois painéis: uma coluna de lugares ao lado da lista de programas. Digite nele, e a busca procura em todos os programas. O KDE 4 mostra as abas Favoritos, Aplicativos, Computador, Recentes e Sair.
+No KDE Plasma, o Kickoff tem duas colunas: os locais de um lado e os programas do outro. Comece a digitar e ele procura em todos os programas. Embaixo dele, "Desligar" desliga ou reinicia o computador. Já no KDE 4 o menu tem as abas Favoritos, Aplicativos, Computador, Recentes e Sair.
 
-O KDE dá aos sete programas os seus próprios nomes, como mostra a tabela. Os demais mantêm os nomes que têm em todas as áreas de trabalho ([](jsc:desktop_program_names)).
+Alguns programas ganham nome próprio no KDE, e a tabela mostra quais. O resto se chama como em todo lugar ([](jsc:desktop_program_names)).
 
 ```drawing jsc:desktop 97 O KDE Plasma no Ubuntu.
 {"system":"jsc:ubuntu","desktop":"jsc:kde_plasma"}
 ```
 
-Table: Nomes próprios do KDE
+Table: Os nomes próprios do KDE
 
 | Programa | Nome no KDE Plasma |
 | --- | --- |
@@ -31,25 +31,29 @@ Table: Nomes próprios do KDE
 | Este Computador | Centro de Informações |
 | Configurações | Configurações do Sistema |
 | Ajuda | Central de Ajuda |
+| Reprodutor de Mídia | Dragon Player |
+| Discos | KDE Partition Manager |
 
-Para instalá-lo, use o formulário do seu sistema em [](jsc:install_a_desktop). No Debian e no Ubuntu, o comando é apt install kde-plasma. As linhas de inicialização o chamam de kde plasma, como em "Iniciando o gerenciador de exibição kde plasma".
+Ele também traz o KRDC, que mostra a tela de outro computador ([](jsc:remote_desktop)).
+
+Para instalar, use o comando do seu sistema, em [](jsc:install_a_desktop). No Debian e no Ubuntu é apt install kde-plasma. Nas linhas de boot ele aparece como kde plasma: "Starting kde plasma Display Manager...".
 
 > [!DEFINE] Gerenciador de exibição
-> A etapa de inicialização que inicia uma área de trabalho gráfica. As linhas de inicialização informam o nome da área de trabalho que ela inicia.
+> A etapa do boot que abre a área de trabalho. A linha dela diz o nome da que vai abrir.
 
-## O Dolphin, o gerenciador de arquivos
+## Dolphin, o gerenciador de arquivos
 
-O Dolphin leva como título a pasta em que você está, depois o próprio nome. A barra lateral é o painel Locais, em quatro grupos: Locais, com a sua pasta pessoal, as pastas dela e a Lixeira; Remoto, com a Rede e o Armazenamento; Recentes, com os arquivos recentes; e Dispositivos, com todas as unidades. Sob o nome de cada unidade uma barra fina mostra o quanto ela está cheia, e a barra de status termina numa barra de espaço livre do dispositivo em que a pasta está.
+O título do Dolphin é a pasta em que você está, seguida do nome dele. Na lateral fica o painel Locais, dividido em quatro partes: Locais, com a sua pasta pessoal, as pastas dela e o lixo; Remoto, com a Rede e o Armazenamento; Recentes, com os últimos arquivos; e Dispositivos, com cada unidade. Embaixo do nome de cada uma, uma barrinha mostra o quanto ela está cheia, e a barra de status termina com o espaço livre de onde a pasta está.
 
-A barra de ferramentas tem voltar e avançar, os modos de exibição, o caminho de pastas e Dividir, que abre uma segunda visão ao lado da primeira. Enquanto você escolhe um arquivo ou uma pasta, um painel de Informações ao lado da lista mostra os fatos dele, se a janela for larga o bastante.
+Na barra de ferramentas estão voltar e avançar, os modos de exibição, o caminho das pastas e Dividir, que abre uma segunda vista ao lado da primeira. Quando você seleciona um arquivo ou uma pasta, um painel Informações mostra os dados dele, se a janela for larga o bastante.
 
 
 ## Se algo der errado
 
-> [!PROBLEM] O gerenciador de pacotes diz "kde-plasma exige hardware Legacy ou posterior".
-> O computador é do tipo Vintage. Use um computador Legacy ou mais novo.
+> [!PROBLEM] O gerenciador de pacotes diz "kde-plasma precisa de hardware Legacy ou posterior".
+> O computador é Vintage. Use um Legacy ou mais novo.
 
 > [!PROBLEM] O gerenciador de pacotes diz "requisitos não atendidos (hardware ou espaço livre em disco)".
-> O Plasma ocupa 256 MB de disco. Libere algum espaço em disco e tente de novo.
+> O Plasma ocupa 256 MB de disco. Libere espaço e tente de novo.
 
 > [!SEE] jsc:install_a_desktop, jsc:desktop_program_names, jsc:eras

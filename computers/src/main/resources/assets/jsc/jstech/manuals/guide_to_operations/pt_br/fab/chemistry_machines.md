@@ -6,12 +6,16 @@ covers: [jsc:coke_oven_oven_chamber, jsc:coke_oven_oven_door, jsc:coke_oven_stan
 ---
 # Química e gases
 
-A química que a cadeia pede acontece nestas máquinas, e você as alimenta com os líquidos e os gases com que trabalham pelas suas entradas.
+Todo ácido, plástico, resina e gás que a cadeia usa sai de três máquinas: o Forno de Coque, o Reator Químico e a Unidade de Separação de Ar. Você leva até as entradas delas os líquidos e gases de que precisam, e os canos levam o que elas fazem para a próxima máquina ([](jscore:basic_pipes)).
 
-O Forno de Coque coze carvão em coque e alcatrão de hulha, e não precisa de energia. O Reator Químico é a química da cadeia: os ácidos, as resinas e os plásticos, a alumina do minério de alumínio, o fotorresiste, o quartzo cultivado, a água ultrapura e os dois passos que fazem o titânio entre eles ([](jsc:ore_and_metal_machines)), pelas suas duas entradas de líquido e as suas duas entradas de gás. Um passo que faz dois líquidos dá cada um por uma saída própria. A Unidade de Separação de Ar separa o ar em nitrogênio, oxigênio, argônio, criptônio e hélio, pelas suas saídas de gás. O criptônio e o hélio, um millibucket de cada por passo, saem pela mesma: um cano de gás só tira dela o que uma máquina ligada a ele pede.
+O Forno de Coque assa carvão e dá coque e alcatrão de hulha. Ele não gasta energia nenhuma, mas só aceita carvão mineral: carvão vegetal não serve.
+
+O Reator Químico faz a química da cadeia inteira, e quase tudo que sai dele vai para alguma máquina depois. Ele tem duas entradas de líquido e duas de gás, mas só uma saída de cada tipo. Então, quando uma etapa faz dois líquidos, os dois saem pela mesma Saída de Líquido, e cada cano só leva o que alguma coisa ligada nele aceita.
+
+A Unidade de Separação de Ar tira do ar nitrogênio, oxigênio, argônio, criptônio e hélio, cada um pela saída dele, que tem a fórmula do gás escrita. Ela só precisa de energia, mais nada. Cada etapa dá 780 mB de nitrogênio, 210 mB de oxigênio, 9 mB de argônio e só 1 mB de criptônio e 1 mB de hélio. Esses dois últimos saem pela mesma saída, e o cano de gás só leva o que uma máquina ligada nele pede. É nela também que você enche o Dewar de Nitrogênio, usado para resfriar um processador com overclock ([](jsc:overclocking)).
 
 ```table
-{"caption": "O tamanho de cada máquina, a sua etapa e o seu consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Forno de Coque"}, {"words": "3 × 3 × 3"}, {"amount": 30, "unit": "s"}, {"amount": 0, "unit": "W"}], [{"words": "Reator Químico"}, {"words": "3 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 2000, "unit": "W"}], [{"words": "Unidade de Separação de Ar"}, {"words": "3 × 3 × 4"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}]]}
+{"caption": "O tamanho de cada máquina, o tempo da etapa e o consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Forno de Coque"}, {"words": "3 × 3 × 3"}, {"amount": 30, "unit": "s"}, {"amount": 0, "unit": "W"}], [{"words": "Reator Químico"}, {"words": "3 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 2000, "unit": "W"}], [{"words": "Unidade de Separação de Ar"}, {"words": "3 × 3 × 4"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}]]}
 ```
 
 ```multiblock
@@ -40,5 +44,50 @@ id: jsc:chain/air_separation_unit
 caption: A Unidade de Separação de Ar, montada
 height: 180
 ```
+
+## O que o reator faz
+
+A {{table}} lista o que o Reator Químico faz, com o quê, e para onde vai. As quantidades você vê no visualizador de receitas.
+
+Table: O que o Reator Químico faz
+
+| Ele faz | Com | Isso vai em |
+| --- | --- | --- |
+| Sal, e boro 1 vez em cada 16 | água, 4.000 mB, em 60 segundos | soda cáustica; o boro dopa o silício |
+| Alumina | alumínio britado, soda cáustica | alumínio, cerâmica |
+| Cloreto de hidrogênio | hidrogênio, cloro | polissilício, PVC, cloreto férrico |
+| Cloreto férrico | pó de ferro, cloreto de hidrogênio | o Gravador de Placas |
+| Ácido sulfúrico | pó de enxofre, água, oxigênio | ácido fluorídrico, água ultrapura |
+| Ácido fluorídrico | pó de fluorita, ácido sulfúrico | o Gravador a Plasma, até a Legacy |
+| Fenol | alcatrão de hulha | as resinas, o policarbonato, o cristal líquido |
+| Metanol | coque, água | resina fenólica, fotorresiste |
+| Resina fenólica | fenol, metanol | as placas da Vintage, fotorresiste |
+| Resina epóxi | fenol, soda cáustica, cloro | as placas das outras eras, o encapsulamento dos chips |
+| Policarbonato | fenol, coque, cloro | discos virgens, peças moldadas |
+| Acetileno | carbeto de cálcio, água | PVC |
+| PVC | acetileno, cloreto de hidrogênio | peças moldadas, capas de cabo, filmes |
+| Fotorresiste | resina fenólica, metanol | as Estações de Litografia |
+| Água ultrapura | água, ácido sulfúrico | a Estação de Litografia ArF |
+| Quartzo cultivado | areia, soda cáustica, água, em 60 segundos | placas de máscara, osciladores |
+| Fósforo | farinha de osso, coque, areia | dopar o silício |
+| Sulfeto de zinco | pó de zinco, pó de enxofre | telas de tubo |
+| Cristal líquido | fenol, pó de fluorita | telas planas |
+| Pasta térmica | pó de prata, pó de zinco | coolers |
+| Hidróxido de lítio, eletrólito de bateria | lítio britado, ácidos, fósforo | baterias |
+| Tetracloreto de titânio, esponja de titânio | ilmenita britada, coque, cloro; magnésio, argônio | titânio ([](jsc:ore_and_metal_machines)) |
+| Óleo de Imersão, Fluido de Imersão Bifásico | acetileno e hidrogênio; ácido fluorídrico e metanol | o Tanque de Imersão ([](jsc:immersion_tank)) |
+
+A soda cáustica e o cloro não estão na tabela porque quem faz os dois, de uma vez só, é a Célula Eletrolítica, com sal e água ([](jsc:ore_and_metal_machines)).
+
+## Se algo der errado
+
+> [!PROBLEM] A Unidade de Separação de Ar para depois de um tempo.
+> O tanque de nitrogênio, o de oxigênio ou o de argônio encheu, e ela espera até ter espaço nos três. Leve cada um por cano até algo que use, ou até um Respiro de Gás, que solta o gás no ar ([](jscore:gas_vent)). Já o criptônio e o hélio nunca param a máquina.
+
+> [!PROBLEM] O Reator Químico tem os dois líquidos e não faz nada.
+> Um deles pode não ser o que a receita pede, ou está faltando um gás. Se você colocou um líquido por engano, tire com um balde vazio na mesma entrada.
+
+> [!PROBLEM] O Forno de Coque tem carvão, mas parou.
+> O tanque de alcatrão encheu: cada coque dá 250 mB dele. Leve o alcatrão por cano até um tanque, ou até o Reator Químico, que faz fenol com ele.
 
 > [!SEE] jsc:building_chain_machines, jsc:silicon_machines

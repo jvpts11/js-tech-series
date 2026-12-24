@@ -4,9 +4,9 @@ order: 436
 ---
 # Pointers and raw memory
 
-A pointer holds the address of a value in raw memory: bytes the program asked for, with no object around them. int\* is a pointer to an int. A pointer points at an int, a long, a byte, a struct that holds only values, or at nothing in particular with void\*. The type byte, a whole number from 0 to 255, comes with pointers.
+A pointer holds the address of a value in raw memory: bytes the program asked for, with no object around them. int\* is a pointer to an int. A pointer points at an int, a long, a byte, a char, a struct that holds only values, or at nothing in particular with void\*. The type byte, a whole number from 0 to 255, comes with pointers.
 
-In Sigma#, pointers are held only in unsafe code: a method written unsafe, or a block written unsafe { ... }. A Sigma file is unsafe throughout, as C was.
+In Sigma you meet pointers from the first day: every array and every text is one, and a function that changes a value takes its address. In Sigma# you rarely need them, as classes, lists and out do that work. There, pointers are held only in unsafe code: a method written unsafe, or a block written unsafe { ... }. A Sigma file is unsafe throughout, as C was.
 
 {{table}} shows what a pointer does:
 
@@ -24,6 +24,10 @@ Table: What a pointer does
 | `(byte*) p` | The same address, read as another pointer. |
 | `stackalloc int[n]` | In Sigma#, room for n values, freed when the method returns. Sigma writes int values[n]; instead. |
 | `sizeof(Cell)` | How many bytes a value of the type takes; sizeof(struct cell) in Sigma. |
+
+Here is the plainest use of one. After int x = 3; and int \*p = &x;, the line \*p = 5; changes x to 5, because p holds the address of x.
+
+## Taking memory and giving it back
 
 Raw memory is taken and given back with these calls, each with its name in Sigma# and in Sigma:
 
@@ -67,7 +71,7 @@ int main(void) {
 }
 ```
 
-This program prints "6". A struct with a pointer field is written in Sigma, which is unsafe throughout; in Sigma#, a pointer lives in the locals and parameters of unsafe code.
+This program prints "6". It makes three cells, each pointing at the one made before it, and then walks from one to the next until it meets NULL. A struct with a pointer field is written in Sigma, which is unsafe throughout; in Sigma#, a pointer lives in the locals and parameters of unsafe code.
 
 > [!DEFINE] Pointer
 > A value that holds the address of another value in raw memory.
@@ -80,7 +84,10 @@ This program prints "6". A struct with a pointer field is written in Sigma, whic
 > [!PROBLEM] The compiler says a pointer is held only in unsafe code.
 > Write unsafe on the method, or put the lines in an unsafe block.
 
+> [!PROBLEM] The compiler says 'double\*' is no pointer the language has.
+> A pointer goes to int, long, byte, char, void or a struct. Put the double in a struct, and point at that.
+
 > [!PROBLEM] The program stops with Segmentation fault, or throws an AccessViolationException.
 > A pointer read past the end of its block, or a block already freed. Check the index and the size you asked for, and free each block once, after its last use.
 
-> [!SEE] jsc:sigma_exceptions, jsc:sigma_dispose
+> [!SEE] jsc:sigma_exceptions, jsc:sigma_dispose, jsc:sigma_c_text_memory

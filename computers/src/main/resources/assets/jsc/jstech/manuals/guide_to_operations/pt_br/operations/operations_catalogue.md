@@ -5,80 +5,88 @@ icon: jsc:mainframe
 ---
 # O catálogo de Operações
 
-Aqui está cada Operação que a rede conhece, e o que ela faz. A maioria dos nomes vem dos comandos de bancos de dados, então, se você conhece um pouco de SQL, já conhece muitas delas.
+Aqui estão todas as Operações que a rede conhece, e o que cada uma faz. A maioria tem o nome de um comando de banco de dados, então, se você já viu um pouco de SQL, vai reconhecer várias.
 
 > [!DEFINE] IQL
-> Linguagem de Consulta de Itens: a linguagem própria da rede, na qual você digita o trabalho que quer fazer, como SELECT 64 iron_ingot.
+> Item Query Language, ou linguagem de consulta de itens: a linguagem da própria rede. É nela que você escreve o que quer que seja feito, como SELECT 64 iron_ingot.
 
 > [!DEFINE] instrução
-> Uma instrução do IQL: uma ação, uma pergunta ou um comando de manutenção.
+> Uma linha completa de IQL: uma ação, uma pergunta ou um comando de manutenção.
 
 > [!DEFINE] verbo
-> A palavra que inicia uma instrução do IQL, como SELECT ou QUERY.
+> A palavra que começa uma instrução de IQL, como SELECT ou QUERY.
 
-> [!DEFINE] cartão de uso pessoal
-> Uma placa de oficina no computador que pede um UPDATE. A placa faz o trabalho para esse computador.
+> [!DEFINE] placa de uso pessoal
+> Uma placa no computador que pede o UPDATE. Ela faz, para esse computador, o trabalho de uma fornalha, de uma mesa de encantamentos ou de uma bigorna.
 
-A {{table}} mostra todas as Operações.
+A {{table}} mostra todas elas.
 
 Table: Todas as Operações
 
 | Operação | O que faz | Um exemplo |
 | --- | --- | --- |
-| `SELECT` | Retira itens do armazenamento e os leva para o computador que pediu. | `SELECT 64 iron_ingot` |
-| `INSERT` | Coloca no armazenamento da rede os itens que o computador tem. | `INSERT 64 cobblestone` |
-| `MOVE` | Move itens entre dois servidores, ou entre um servidor e um barramento indicado. | `MOVE 64 cobblestone FROM <server> TO <server>` |
-| `DELETE` | Envia itens para fora da rede, pelo barramento indicado depois de TO. Não destrói nada. | `DELETE 64 cobblestone TO '<bus name>'` |
-| `DROP` | Destrói itens para sempre. | `DROP 64 cobblestone` |
-| `CRAFT` | Fabrica itens que a rede produz, em máquinas ou em etapas. | `CRAFT 64 torch` |
-| `UPDATE` | Altera um item que a rede guarda, com um cartão de uso pessoal. | `UPDATE 1 iron_pickaxe SET REPAIR` |
-| `ANALYZE` | Mantém o índice atualizado. Olha apenas os servidores que mudaram e descarta as entradas dos servidores que saíram. | `ANALYZE` |
-| `REINDEX` | Reconstrói o índice inteiro a partir de todos os discos. | `REINDEX` |
-| `VACUUM` | Remove as entradas do índice que não guardam nada ou que apontam para um servidor que não está mais na rede. | `VACUUM` |
-| `LOCK` | Reserva itens, para que outras Operações esperem por eles, com nome, tempo e cópia na memória, se você quiser. | `LOCK 64 iron_ingot AS 'rocket' FOR 30m` |
-| `UNLOCK` | Libera uma reserva, pelo nome ou pelo item. | `UNLOCK 'rocket'` |
-| `SEND` | Envia itens para uma rede federada, ou para a rede de outro mod. | `SEND 64 iron_ingot TO NETWORK 'Base B'` |
+| `SELECT` | Tira itens do armazenamento e leva para o computador que pediu. | `SELECT 64 iron_ingot` |
+| `INSERT` | Guarda no armazenamento da rede os itens que estão no computador. | `INSERT 64 cobblestone` |
+| `MOVE` | Leva itens de um servidor para outro, ou entre um servidor e um barramento com nome. | `MOVE 64 cobblestone FROM <server> TO <server>` |
+| `DELETE` | Manda itens para fora da rede, pelo barramento que você indicar depois do TO. Não destrói nada. | `DELETE 64 cobblestone TO '<bus name>'` |
+| `DROP` | Destrói itens de vez. | `DROP 64 cobblestone` |
+| `CRAFT` | Crafta itens que a rede sabe fazer, em máquinas ou em etapas. | `CRAFT 64 torch` |
+| `UPDATE` | Modifica um item guardado na rede, com uma placa de uso pessoal. | `UPDATE 1 iron_pickaxe SET REPAIR` |
+| `ANALYZE` | Mantém o índice em dia. Olha só os servidores que mudaram, e esquece os que saíram da rede. | `ANALYZE` |
+| `REINDEX` | Refaz o índice inteiro, lendo todos os discos. | `REINDEX` |
+| `VACUUM` | Tira do índice as linhas que não guardam nada, ou que apontam para um servidor que não está mais na rede. | `VACUUM` |
+| `LOCK` | Reserva itens, e quem precisar deles espera. Pode ter nome, prazo e uma cópia na memória. | `LOCK 64 iron_ingot AS 'rocket' FOR 30m` |
+| `UNLOCK` | Solta uma reserva, pelo nome dela ou pelo item. | `UNLOCK 'rocket'` |
+| `SEND` | Manda itens para uma rede federada, ou para a rede de outro mod. | `SEND 64 iron_ingot TO NETWORK 'Base B'` |
 | `RECEIVE` | Pede itens a uma rede federada, ou à rede de outro mod. | `RECEIVE 64 iron_ingot FROM NETWORK 'Base B'` |
-| `MIGRATE` | Move itens para os discos de um tier. | `MIGRATE HOT 50 TO TIER nvme` |
-| `SCRUB` | Lê todos os discos e conserta o que uma cópia ou paridade consegue consertar. | `SCRUB` |
-| `BACKUP` | Um backup que os jobs do Backup Service fizeram. | Nenhum: o Backup Service o inicia. |
-| `RESTORE` | Coloca um backup de volta. | `RESTORE BACKUP 'nightly'` |
-| `EXPORT` | Grava uma tabela ou um log num arquivo. | `EXPORT LOG OPERATIONS TO 'ops.txt'` |
-| `COMPOSED` | Uma Operação feita de passos, como uma trava, um craft e um envio. | `LOCK FETCH CRAFT 64 torch` |
-| `OPTIMIZE` | Um computador quântico escolhe a melhor entre muitas: as receitas de um craft, os servidores dele, ou a ordem em que a fila roda. | O Mainframe pede sozinho |
-| `CRACK` | Um computador quântico acha a chave de uma carteira. | `quizkit shor trc1q...` |
-| `FETCH` | Traz itens de uma rede federada, para um pedido que não os tem em quantidade suficiente. | Nenhum: a rede a inicia. |
-| `STORE` | Guarda numa rede federada itens para os quais a rede não tem espaço. | Nenhum: a rede a inicia. |
+| `MIGRATE` | Muda itens para os discos de um certo tipo. | `MIGRATE HOT 50 TO TIER nvme` |
+| `SCRUB` | Lê todos os discos e conserta o que uma cópia ou a paridade consegue consertar. | `SCRUB` |
+| `BACKUP` | Um backup feito pelas tarefas do Serviço de Backup. | Nenhum: quem começa é o Serviço de Backup. |
+| `RESTORE` | Traz um backup de volta. | `RESTORE BACKUP 'nightly'` |
+| `EXPORT` | Grava uma tabela ou um log em um arquivo. | `EXPORT LOG OPERATIONS TO 'ops.txt'` |
+| `COMPOSED` | Uma Operação só, feita de vários passos, como reservar, craftar e enviar. | `LOCK FETCH CRAFT 64 torch` |
+| `SAMPLE` | Leva itens, ou dados da própria rede, para um dataset que ensina um modelo. | `SAMPLE 512 iron_ingot INTO 'iron.ds'` |
+| `TRAIN` | Ensina um dataset a um modelo, num Servidor de IA ou num computador. | `TRAIN 'smith' ON 'iron.ds'` |
+| `INFER` | Gera itens com um modelo carregado. | `INFER 64 iron_ingot` |
+| `LOAD` | Coloca um modelo na memória de vídeo de uma máquina, pronto para trabalhar. | `LOAD 'smith' ON ai-1` |
+| `RUN` | Dá trabalho a uma máquina que outro mod colocou na rede. | `RUN mymod:accel_run` |
+| `OPTIMIZE` | Um computador quântico escolhe a melhor opção entre muitas: as receitas de um craft, os servidores dele, ou a ordem da fila. | O próprio Mainframe pede |
+| `CRACK` | Um computador quântico descobre a chave de uma carteira. | `quizkit shor trc1q...` |
+| `FETCH` | Traz itens de uma rede federada, para um pedido em que eles faltam. | Nenhum: quem começa é a rede. |
+| `STORE` | Guarda em uma rede federada os itens que não couberam na sua. | Nenhum: quem começa é a rede. |
 
-Cada nome da primeira coluna é um verbo do IQL ([](jsc:query_and_select)), exceto BACKUP, COMPOSED, CRACK, FETCH, OPTIMIZE e STORE. O BACKUP vem do Backup Service, uma Operação composta se escreve como seus passos, e a rede inicia FETCH e STORE sozinha para pedidos e excedentes ([](jsc:wan_gateways)). OPTIMIZE e CRACK são trabalho de um computador quântico ([](jsc:quantum_work)). QUERY, COUNT e CHECK CRAFT apenas leem a rede, por isso não são Operações. O livro Aprendendo IQL explica cada verbo em sua própria entrada: UPDATE em [](jsc:update_cards), LOCK em [](jsc:lock_unlock), SEND e RECEIVE em [](jsc:send_receive), as compostas em [](jsc:composed_operations), MIGRATE e o resto da manutenção em [](jsc:upkeep_requests), e pausar e repetir em [](jsc:operation_life).
+Os nomes da primeira coluna são verbos do IQL ([](jsc:query_and_select)), menos BACKUP, COMPOSED, CRACK, FETCH, OPTIMIZE e STORE. O BACKUP vem do Serviço de Backup, uma Operação composta é escrita pelos passos dela, e FETCH e STORE a própria rede começa, quando falta item num pedido ou quando sobra ([](jsc:wan_gateways)). OPTIMIZE e CRACK são coisa de computador quântico ([](jsc:quantum_work)), e SAMPLE, TRAIN, INFER e LOAD são de inteligência artificial ([](jsc:ai_statements)). Já QUERY, COUNT e CHECK CRAFT só leem a rede, então nem são Operações. O livro Aprendendo IQL tem uma página para cada verbo: UPDATE em [](jsc:update_cards), LOCK em [](jsc:lock_unlock), SEND e RECEIVE em [](jsc:send_receive), as compostas em [](jsc:composed_operations), MIGRATE e o resto da manutenção em [](jsc:upkeep_requests), RUN em [](jsc:iql_run), e como pausar e tentar de novo em [](jsc:operation_life).
 
-O programa Rede envia a maioria delas para você quando você clica, então você não precisa digitá-las. No IQL você pode dizer exatamente o que quer ([](jsc:iql)).
+Mas calma, não precisa decorar nada disso: o programa Rede manda a maioria por você quando você clica. O IQL é para quando você quiser dizer exatamente o que fazer ([](jsc:iql)).
 
-O UPDATE funciona em três etapas. O item é retirado da rede com um SELECT, a placa trabalha nele, e o resultado é devolvido com um INSERT. A placa é uma placa de oficina no computador que pediu ([](jsc:workshop)).
+O UPDATE funciona em três etapas. O item sai da rede com um SELECT, a placa trabalha nele, e o resultado volta para a rede com um INSERT. A placa fica no computador que fez o pedido ([](jsc:workshop)).
 
-A {{table}} mostra as placas do UPDATE.
+A {{table}} mostra o que cada placa faz.
 
 Table: As placas do UPDATE
 
-| Placa | Suas ações de UPDATE |
+| Placa | O que ela faz num UPDATE |
 | --- | --- |
 | Placa de Fornalha | `SMELT` |
 | Placa de Encantamento | `ENCHANT` |
 | Placa de Bigorna | `REPAIR, COMBINE, NAME` |
 
-Quem pediu paga o preço de experiência da placa, exceto na fundição. Um nome sem prefixo, como iron_ingot, significa o item do Minecraft com esse nome.
+O trabalho da placa gasta energia do computador em que ela está, a não ser que o servidor tenha escolhido outro preço nas configurações ([](jsc:workshop)). Um nome sem prefixo, como iron_ingot, é sempre o item do Minecraft com esse nome.
 
-> [!WARNING] DROP destrói itens para sempre, e nada os traz de volta.
+> [!WARNING] O DROP destrói os itens de vez, e não existe jeito de trazer eles de volta.
 
 ## Se algo der errado
 
-> [!PROBLEM] O resultado diz "a rede não estava guardando o", seguido de um item.
-> A rede não tem esse item. Armazene-o primeiro ([](jsc:storage_servers)) ou confira o nome.
+> [!PROBLEM] A resposta diz "a rede não estava guardando o", e depois o nome de um item.
+> A rede não tem esse item. Guarde ele primeiro ([](jsc:storage_servers)), ou confira o nome.
 
-> [!PROBLEM] O resultado diz que a placa não conseguiu fazer: nada para alterar, custo alto demais ou níveis insuficientes.
-> Confira o item. Uma placa precisa de algo para alterar, e o jogador que pediu precisa de níveis suficientes para o trabalho.
+> [!PROBLEM] A resposta diz que a placa não conseguiu: nada a mudar, caro demais ou níveis de menos.
+> Confira o item. A placa precisa ter o que mudar nele, e, como na mesa de encantamentos, um encantamento exige que você tenha o nível dele.
 
-> [!PROBLEM] O resultado diz que quem pediu não estava presente para pagar.
-> O jogador que pediu precisa estar presente para pagar a experiência. Peça de novo com ele presente.
+> [!PROBLEM] A resposta diz "quem pediu não estava aqui".
+> A placa trabalha para o jogador que pediu, como uma bigorna ou uma mesa de encantamentos faria, então ele precisa estar no jogo. Peça de novo quando ele estiver.
+
+> [!PROBLEM] Um nome é recusado como desconhecido.
+> O verbo está escrito errado, ou o item é de outro mod e precisa do nome completo, como mymod:steel_ingot ([](jsc:iql_errors)).
 
 > [!SEE] jsc:operation_states, jsc:iql

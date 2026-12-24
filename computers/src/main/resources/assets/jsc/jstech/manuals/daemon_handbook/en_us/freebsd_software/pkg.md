@@ -4,7 +4,9 @@ order: 336
 ---
 # pkg, verb by verb
 
-pkg is the package manager of FreeBSD. A package is a program built by someone else and fetched ready to install, so you do not build it yourself. The packages come from the network's Mirror, and you type pkg, a verb, and the name it works on.
+pkg is the package manager of FreeBSD: the command that installs, removes and updates programs by their names. A package is a program built by someone else and fetched ready to install, so you do not build it yourself. The packages come from the network's Mirror, and you type pkg, a verb, and the name it works on.
+
+Your network needs a Mirror, with FreeBSD's packages in it: put the FreeBSD CD in the drive of the Mirror's computer, and type mirror upload freebsd there ([](jsc:mirror)). FreeBSD can be that computer itself.
 
 > [!DEFINE] Community package
 > A package another player published to the Mirror.
@@ -38,6 +40,8 @@ id: jsc:command/freebsd/pkg
 2. Read the lines that name the packages and the download size.
 3. Wait while the package is set up. The setup runs as a job you can watch.
 
+It worked when the program's name starts it at the prompt, or it is in the menu of your desktop.
+
 ```listing
 {"lines": ["Updating Mirror repository catalogue...", "Mirror repository is up to date.", "The following 1 package(s) will be affected (of 0 checked):", "New packages to be INSTALLED:", "        <name>: <version>", "Number of packages to be installed: 1", "<n> MiB to be downloaded.", "[1/1] Fetching <name>-<version>.pkg from mirror://network"], "name": "pkg install"}
 ```
@@ -51,7 +55,7 @@ Table: Messages of pkg
 | Message | What it means |
 | --- | --- |
 | `pkg: could not resolve mirror://` | This computer is not on a network with a Mirror. |
-| `pkg: unable to locate package <name>` | The Mirror does not offer a package with that name. |
+| `pkg: unable to locate package <name>` | The name is wrong, or the Mirror does not hold that package yet. |
 | `pkg: unmet requirements (hardware or free disk space)` | The computer lacks the hardware or the free disk space the package needs. |
 | `pkg: <name> is not installed.` | You tried to delete a package that is not installed. |
 | `pkg: <name> comes with every system.` | The program is already there, so there is nothing to install. |
@@ -68,7 +72,7 @@ Table: Messages of pkg
 > Connect this computer to a network with a Mirror.
 
 > [!PROBLEM] pkg says it cannot locate the package by its name.
-> Type pkg search and a word to find the real name, then use that name.
+> Type pkg search and a word to find the real name, then use that name. If it is not listed, the Mirror does not hold it: take the disc it comes on to the Mirror.
 
 > [!PROBLEM] pkg says the requirements are unmet.
 > Free some disk space, or use a computer with better hardware.

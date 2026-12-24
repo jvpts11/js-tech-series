@@ -7,40 +7,102 @@ covers_family: jsc:mainframe_modules
 ---
 # Módulos do Mainframe
 
-Um Mainframe cresce para os lados. Cada lado do gabinete dele tem uma porta de módulo atrás de uma tampa, e um módulo é um gabinete à parte que se encaixa nessa porta: até quatro de cada lado, cada um encadeado no lado de fora do anterior.
+O Mainframe cresce para os lados. Quando não cabe mais disco, placa ou memória no gabinete, você encaixa um módulo do lado: um gabinete à parte, e tudo o que ele guarda passa a contar para o Mainframe ([](jsc:mainframes)). Cada lado do Mainframe tem uma porta de módulo atrás de uma tampa e aceita até quatro módulos, um encaixado no outro.
 
 > [!DEFINE] Porta de módulo
-> O conector no lado do gabinete de um Mainframe onde um módulo se liga. A tampa sai quando o primeiro módulo se encaixa nesse lado.
+> O conector na lateral do gabinete de um Mainframe, onde o módulo se encaixa. A tampa dela sai quando o primeiro módulo entra naquele lado.
 
-Um módulo só se encaixa num Mainframe do mesmo estilo: um módulo Vintage num Mainframe Vintage, um módulo Starflare num Starflare. Ponha-o junto ao lado do Mainframe, virado para o mesmo lado que ele, ou junto ao último módulo desse lado. Um módulo que não se encaixa em nada, ou que está num Mainframe de outro estilo, fica com as tampas fechadas e não faz nada.
-
-Tudo se faz no próprio módulo, no mundo. Nenhum tem janela: você põe e tira as peças com a mão, e o Mainframe usa o que os módulos guardam ({{table}}).
+A {{table}} mostra para que serve cada módulo.
 
 Table: Os oito módulos
 
-| Módulo | O que faz |
+| Módulo | O que ele faz |
 | --- | --- |
-| Módulo de E/S | Leitores ópticos, baias de troca a quente e portas USB usados como num PC, e a porta de periféricos de onde sai o cabo do console. O sistema do Mainframe lê os discos e os pen drives dele como unidades suas. |
-| Módulo de Console | Uma tela e um teclado para o Mainframe. Ligue-o a um Módulo de E/S ao lado com um cabo de console curto, de porta a porta; sente nele para usar o Mainframe. |
-| Módulo de Armazenamento | Seis baias de unidades: o Mainframe usa as unidades delas como suas. |
-| Módulo de Expansão de Placas | Sete slots de placas atrás do switch da placa-mãe: as placas contam com as do Mainframe, através do switch. |
-| Módulo de Energia | Um nobreak para o Mainframe: 2,7 MJ e 3 kW, ou 5,4 MJ e 6 kW a lítio no Advanced e no Exa. Recebe energia atrás dos blocos de trás. |
-| Módulo de Biblioteca de Fitas | Dez fitas da era dele para o Serviço de Backup, uma biblioteca numerada depois das dos racks da rede. |
-| Módulo de Refrigeração | O do Advanced e do Exa: uma unidade de distribuição de refrigerante. A água fria da instalação entra no teto do bloco da frente e sai quente no teto do bloco de trás, e o Mainframe dissipa esse tanto a mais de calor. |
-| Módulo de Expansão de Memória | Dezesseis módulos de memória da era dele: o índice de itens do Mainframe ganha mais memória. |
+| Módulo de E/S | Leitores ópticos, baias hot-swap e portas USB, usados como num PC, mais a porta de periféricos de onde sai o cabo do console. O sistema do Mainframe lê os discos e os pen drives dele como se fossem seus. |
+| Módulo de Console | Uma tela e um teclado para o Mainframe: sente na frente dele para usar o Mainframe. Precisa de um cabo de console até um Módulo de E/S do lado, e de uma saída de vídeo livre no Mainframe. |
+| Módulo de Armazenamento | Seis baias de disco: o Mainframe usa esses discos como se fossem dele. |
+| Módulo de Expansão de Placas | Sete slots de placa atrás do switch da placa-mãe: as placas contam junto com as do Mainframe, passando pelo switch. |
+| Módulo de Energia | Um nobreak para o Mainframe: 2,7 MJ e 3 kW, ou 5,4 MJ e 6 kW com lítio na Advanced e na Exa. A energia entra pela traseira dos blocos de trás. |
+| Módulo de Biblioteca de Fitas | Dez fitas da era dele para o Backup Service, como mais uma biblioteca, numerada depois das que ficam nos racks da rede. |
+| Módulo de Refrigeração | Só existe na Advanced e na Exa, e é uma unidade de distribuição de líquido. A água fria entra pelo teto do bloco da frente e sai quente pelo teto do bloco de trás, e com isso o Mainframe dissipa muito mais calor. Um balde de água enche ele. |
+| Módulo de Expansão de Memória | Dezesseis módulos de memória da era dele: sobra mais memória para o índice de itens do Mainframe. |
 
-> [!NOTE]
-> Um módulo é construído com o Gabinete de Módulo do seu estilo e o Conector de Módulo do Mainframe.
+## Como encaixar um
+
+Um módulo só encaixa num Mainframe do mesmo estilo: módulo Vintage em Mainframe Vintage, módulo Starflare em Starflare. Não existe módulo no estilo do Quince Mainframe, então esse não aceita nenhum. O módulo ocupa um bloco de largura, dois de altura e dois de profundidade.
+
+1. Fique de frente para o Mainframe e coloque o módulo encostado na lateral dele, virado para o mesmo lado. Se já houver módulos naquele lado, coloque encostado no último.
+2. Olhe as tampas: se elas saíram, o módulo encaixou, e o Mainframe já usa o que você colocar nele.
+3. Coloque as peças com a mão ({{table}}).
+
+Um módulo que não encaixou em nada, ou que está num Mainframe de outro estilo, fica com as tampas fechadas e não faz nada.
+
+Tudo é feito direto no módulo, no mundo. Só o Módulo de Refrigeração tem uma janela.
+
+Table: Como mexer nas peças de um módulo
+
+| Para | Faça isto |
+| --- | --- |
+| Colocar um disco, uma placa, uma memória ou uma fita | Use o módulo com a peça na mão. Ela vai para o primeiro lugar livre. |
+| Tirar a última peça | Agache e use o módulo com a mão vazia. |
+| Mexer nas placas de um Módulo de Expansão de Placas | Agache e use ele com a mão vazia para tirar a tampa, e de novo para colocar. Sem a tampa, a mão vazia tira a última placa. |
+| Ligar um Módulo de Console ao Módulo de E/S do lado | Use um cabo periférico nele. O cabo é gasto e vira o cabo curto do console. |
+
+> [!NOTE] Quando você quebra um módulo, ele volta como item, e as peças que estavam nele caem do lado.
+
+## Como resfriar um Mainframe com água
+
+O Módulo de Refrigeração passa o calor do Mainframe para a água: até 16 kW, com um milibalde por segundo para cada quilowatt que o Mainframe consome. O líquido é **água** comum, e quem coloca ela lá é um **balde**. As ligações ficam no teto e na traseira ({{table}}).
+
+Table: As ligações do Módulo de Refrigeração
+
+| Ligação | Onde fica |
+| --- | --- |
+| COLD: por onde entra a Água Fria, ou água comum | O teto do bloco da frente |
+| HOT: por onde sai a Água Quente | O teto do bloco de trás |
+| Energia, baixa tensão, até 500 W | A traseira do bloco de baixo, atrás |
+
+1. Encaixe o Módulo de Refrigeração num Mainframe Advanced ou Exa, e leve energia até a traseira dele.
+2. Monte um Dry Cooler por perto. Não precisa de CDU, porque o módulo já é uma.
+3. Passe um cano da porta HOT do módulo até a Entrada de Líquido do Dry Cooler, e outro da Saída de Líquido do Dry Cooler de volta até a porta COLD do módulo. As duas portas ficam lado a lado, então pinte os canos de cores diferentes onde eles se encostam.
+4. Use um balde de água em qualquer bloco do módulo. A linha que aparece em cima da hotbar diz quanto ele tem: no máximo 2.000 mB, que são dois baldes.
+
+Clique no módulo com a mão vazia para abrir a janela dele, com as duas águas, a energia e se ele está trabalhando. Ele trabalha enquanto o Mainframe roda, e fica parado quando ele está desligado. As portas, os canos e o Dry Cooler são iguais aos de um rack, e [](jsc:liquid_cooling) explica tudo isso com calma.
+
+## Como fazer
+
+Cada módulo é feito na bancada da era do Mainframe dele ([](jsc:electronics_workbench)), em volta do Gabinete de Módulo do estilo dele, e todo Gabinete de Módulo leva um Conector de Módulo do Mainframe. Aqui estão o conector, o gabinete da Standard e um módulo feito com ele.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:mainframe_module_connector
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:standard_module_cabinet
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:standard_storage_module
+```
 
 ## Se algo der errado
 
-> [!PROBLEM] O módulo não faz nada e as tampas ficam fechadas.
-> Ele não está encaixado em nada. Confira que está encostado ao lado do Mainframe, ou ao último módulo desse lado, virado para o mesmo lado, e que o Mainframe é do mesmo estilo.
+> [!PROBLEM] O módulo não faz nada, e as tampas continuam fechadas.
+> Ele não encaixou em nada. Veja se ele está encostado na lateral do Mainframe, ou no último módulo daquele lado, virado para o mesmo lado, e se o Mainframe é do mesmo estilo.
 
 > [!PROBLEM] Um lado não aceita mais módulos.
-> Quatro módulos é o máximo de um lado. Use o outro lado.
+> O máximo são quatro módulos de cada lado. Use o outro lado.
+
+> [!PROBLEM] Aparece "Essa peça não serve neste Mainframe."
+> O módulo aceita o que o Mainframe dele aceita: a memória que serve na placa-mãe, e discos e placas da era dele ou de uma mais antiga.
 
 > [!PROBLEM] O Módulo de Console não mostra imagem.
-> Falta o cabo de console, ou o Mainframe não tem uma saída de vídeo livre para ele ([](jsc:mainframes)).
+> Ou falta o cabo do console, ou o Mainframe não tem uma saída de vídeo livre para ele. Use um cabo periférico no módulo e coloque uma placa de vídeo no Mainframe ([](jsc:mainframes)).
+
+> [!PROBLEM] O Módulo de Refrigeração não faz nada.
+> Ele fica parado enquanto o Mainframe está desligado. Se o Mainframe está ligado, ou falta água, ou a Água Quente não tem para onde ir: use um balde de água nele e confira o cano da porta HOT até o Dry Cooler.
 
 > [!SEE] jsc:mainframes, jsc:liquid_cooling

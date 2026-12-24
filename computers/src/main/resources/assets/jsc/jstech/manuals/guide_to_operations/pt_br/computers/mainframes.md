@@ -7,84 +7,107 @@ covers_family: jsc:mainframes
 ---
 # Mainframes
 
-Toda rede tem exatamente um Mainframe, e ele é a sala de controle da rede. Só o Mainframe roda o Gerenciador de Rede. Dois Mainframes em uma mesma rede são um conflito, então dê a cada rede a sua própria.
+O Mainframe é o computador que comanda uma rede. É ele que decide o que a rede faz e em que ordem: todo item que você guarda, pega ou manda craftar passa por ele. Sem um Mainframe, os seus computadores e racks são só máquinas ligadas por um cabo.
+
+Cada rede tem exatamente um Mainframe, e só ele roda o Gerenciador de Rede ([](jsc:network_manager)). Dois Mainframes na mesma rede entram em conflito, então dê um para cada rede.
 
 > [!DEFINE] Mainframe
-> O computador único de uma rede que roda o Gerenciador de Rede e orquestra o trabalho da rede.
+> O único computador da rede que roda o Gerenciador de Rede e coordena o trabalho dela.
 
-Um Mainframe é grande: três blocos de largura, dois de altura e dois de profundidade. Coloque um bloco de Mainframe no meio do térreo, na fileira da frente. Se todo o espaço de 3 por 2 por 2 estiver livre, o gabinete se forma. Se não, o item fica na sua mão, e partículas delineiam os espaços bloqueados para você ver o que está no caminho.
+Há um Mainframe para cada era: o Mainframe (Standard), o Vintage, o Legacy, o Transition, o Advanced e o Mainframe IMB Exa. Alguns fabricantes têm os deles além desses ({{table:+3}}).
 
-O Mainframe aceita uma placa-mãe MTX da sua própria era. Há um Mainframe para cada era: o Mainframe (Standard), e os Mainframes Vintage, Legacy, Transition e Advanced.
+## Como colocar e conectar
 
-Um Mainframe só executa a rede com um sistema em um dos seus discos, como o MC-NET ([](jsc:mc_net)). Instale-o como em qualquer computador ([](jsc:installing)); até lá, o Mainframe segura toda Operação que recebe. Da era Standard em diante, o backbone é de fibra, e o Mainframe só aceita fibra enquanto uma Placa de Rede Óptica está em um dos seus slots de placa ([](jsc:expansion_cards)).
+O Mainframe é grande: três blocos de largura, dois de altura e dois de profundidade. Coloque o bloco dele no chão, bem no meio da fileira da frente. Se os 3 por 2 por 2 blocos estiverem livres, o gabinete se forma. Se não estiverem, o item continua na sua mão, e umas partículas marcam os lugares ocupados para você ver o que está atrapalhando.
 
-Todo bloco do gabinete aceita o que o Mainframe precisa, em qualquer face. Leve energia a ele com qualquer cabo que traga energia, e a fonte de alimentação dele a recebe ([](jsc:power_supplies)). Ligue o monitor dele com um Cabo Periférico, ou encoste o monitor bem no gabinete ([](jsc:monitors)). O cabo backbone da era dele, ou de uma era mais antiga, o liga aos roteadores e aos racks ([](jsc:first_network)). Ele não aceita cabo de acesso: leve os cabos de acesso dos seus computadores até um roteador, e o backbone do roteador até o Mainframe.
+Tudo o que o Mainframe precisa pode entrar por qualquer face de qualquer bloco do gabinete. Para colocar ele para funcionar, você deve:
 
-A {{table}} mostra o que um Mainframe guarda.
+1. Clicar no gabinete para abrir a tela de montagem e colocar as peças: uma placa-mãe MTX da era dele, uma fonte, pelo menos um processador com o cooler, memória, um disco e uma placa de vídeo.
+2. Levar energia até ele, com qualquer cabo que traga energia ([](jsc:power_supplies)).
+3. Ligar o monitor dele com um Cabo Periférico, ou encostar o monitor no gabinete ([](jsc:monitors)).
+4. Apertar o botão de energia e instalar um sistema num dos discos dele, como o MC-NET, do mesmo jeito que em qualquer computador ([](jsc:installing), [](jsc:mc_net)). Até lá, ele não aceita nenhuma Operação: recusa cada uma e diz por quê.
+5. Ligar ele aos roteadores e aos racks com o cabo backbone da era dele, ou de uma era mais antiga ([](jsc:first_network)). O cabo de acesso ele não aceita: leve os cabos de acesso dos seus computadores até um roteador, e o backbone do roteador até o Mainframe.
+
+Da Standard em diante o backbone é de fibra, e o Mainframe só aceita fibra com uma Placa de Rede Óptica num dos slots de placa ([](jsc:expansion_cards)).
+
+O Mainframe novo já vem com um engine, o Midsoft IQL Server, que é quem planeja o trabalho da rede ([](jsc:mainframe_services)). Está tudo certo quando a tela de montagem mostra ONLINE e VINCULADO, e o programa Rede do seu computador mostra o que a rede guarda ([](jsc:network_interactor)).
+
+## As peças
+
+A {{table}} mostra o que cabe num Mainframe.
 
 ```table
-{"caption": "O que um Mainframe guarda", "rows": [[{"words": "Placa-mãe"}, {"literal": "1 MTX"}], [{"words": "Processadores"}, {"literal": "up to 4"}], [{"words": "Memória"}, {"literal": "up to 8"}], [{"words": "Placas de vídeo"}, {"literal": "up to 6"}], [{"words": "Discos"}, {"literal": "up to 4"}], [{"words": "Fonte de alimentação"}, {"literal": "1"}], [{"words": "Slots de armazenamento"}, {"literal": "up to 27"}]]}
+{"caption": "O que cabe num Mainframe", "rows": [[{"words": "Placa-mãe"}, {"literal": "1 MTX"}], [{"words": "Processadores, cada um com o seu cooler"}, {"words": "até 4"}], [{"words": "Memória"}, {"words": "até 8"}], [{"words": "Placas de expansão, contando as de vídeo"}, {"words": "até 6"}], [{"words": "Discos"}, {"words": "até 4"}], [{"words": "Fonte de alimentação"}, {"literal": "1"}], [{"words": "Slots de armazenamento"}, {"words": "até 27"}]]}
 ```
 
-O seu hardware define a velocidade da rede. Os seus processadores somam a sua capacidade, e os Subframes que trabalham para ele somam a isso ([](jsc:subframes)). A sua memória define um buffer de RAM, contado em itens: um módulo de memória Vintage dá de 1 a 16 itens, e um módulo Advanced dá de 2.048 a 32.768. O Mainframe trabalha no menor valor entre a sua capacidade e o seu buffer de RAM, então um buffer pequeno limita processadores rápidos.
+Os discos dele guardam o sistema e os programas dele. Já o que a rede armazena fica nos discos dos servidores ([](jsc:storage_servers)). Quando faltar lugar no gabinete para disco, placa ou memória, encaixe módulos nas laterais ([](jsc:mainframe_modules)).
+
+É o hardware do Mainframe que define a velocidade da rede. A capacidade dele é a soma da dos processadores, e os Subframes que trabalham para ele somam mais um tanto ([](jsc:subframes)). Já a memória define o buffer de RAM, contado em itens: um módulo Vintage dá de 1 a 16 itens, um Advanced, de 2.048 a 32.768, e o maior da Exa, 524.288. O Mainframe trabalha pelo menor dos dois, a capacidade ou o buffer, então pouca memória segura processadores rápidos.
 
 > [!DEFINE] Subframe
-> Um computador que empresta sua capacidade e suas filas ao Mainframe da sua rede.
+> Um computador que empresta a capacidade e as filas dele para o Mainframe da rede.
 
 > [!DEFINE] Capacidade
-> Os itens por tick que os processadores do Mainframe conseguem tratar, somados.
+> Quantos itens por tick os processadores do Mainframe dão conta de tratar, somados.
 
-Os processadores rodam uma fila, e cada placa de vídeo roda mais uma. As filas não dividem capacidade. Uma placa fraca pode segurar a sua fila para baixo, e a tela de montagem então diz "A fila de uma placa corre no máximo à velocidade da CPU, e não mais rápido que a placa".
+Os processadores rodam uma fila, e cada placa de vídeo roda mais uma, sem uma tirar capacidade da outra. Só que uma placa fraca deixa a fila dela lenta, e nesse caso a tela de montagem avisa: "A fila de uma placa roda no máximo na velocidade da CPU, e não mais rápido que a placa".
 
-A tela de montagem mostra estas partes do Mainframe:
+## A tela de montagem e o botão
+
+Um clique no gabinete abre a tela de montagem ([](jsc:assembly_screen)). A {{table}} diz o que ela mostra do Mainframe.
 
 Table: A tela de montagem
 
-| Peça | O que mostra |
+| Parte | O que mostra |
 | --- | --- |
-| CAPACITY (it/t) | Os itens por tick que os processadores conseguem tratar, somados. |
-| QUEUES | As filas dos seus processadores e placas de vídeo. |
-| RAM BUFFER (it) | Os itens que a memória consegue armazenar em buffer, somados entre os módulos. |
-| AUTO START | Liga o Mainframe sozinho quando a sua montagem está de pé. |
-| FAILOVER | Alterna o Mainframe entre proprietário e reserva. |
-| PWR, DISK e NET | Três luzes: energia, disco e rede. |
-| STANDBY | Este Mainframe espera como reserva. |
-| CONFLICT | Dois proprietários compartilham um segmento da rede. |
+| CAPACIDADE (it/t) | Quantos itens por tick os processadores dão conta, somados. |
+| FILAS | As filas dos processadores e das placas de vídeo. |
+| BUFFER DE RAM (it) | Quantos itens a memória segura, somando todos os módulos. |
+| INÍCIO AUTO | Liga o Mainframe sozinho quando a montagem está completa. |
+| FAILOVER | Troca o Mainframe entre dono e reserva. |
+| PWR, DISCO e REDE | Três luzes: energia, disco e rede. |
+| EM ESPERA | Este Mainframe está esperando como reserva. |
+| CONFLITO | Há dois donos no mesmo segmento da rede. |
 
-O seu botão de energia fica na soleira, a borda na parte de baixo da frente, no meio. Um clique nele liga ou desliga o Mainframe, não importa o que você esteja segurando. Um clique em qualquer outro ponto do gabinete abre a sua tela de montagem. Agache e clique no gabinete para abrir ou fechar o painel de serviço. Os seus processadores, memória e placas são vistos só por essa abertura.
+O botão de energia fica embaixo, no meio da frente, na soleira do gabinete. Um clique nele liga ou desliga o Mainframe, não importa o que você tem na mão, e um clique em qualquer outro lugar abre a tela de montagem. Agachado e de mão vazia, o clique abre ou fecha o painel de serviço, e é só por essa abertura que dá para ver os processadores, a memória e as placas.
 
 ```scene
-{"balloons": [{"detail": "A capacidade deles se soma à velocidade da rede.", "number": 1, "part": {"box": [4, 6, 5, 16, 8, 11], "x": 15, "y": 1, "z": 16}, "text": "Processadores"}, {"detail": "O tamanho dela define o buffer de RAM.", "number": 2, "part": {"box": [4, 1, 5, 15, 5, 11], "x": 15, "y": 1, "z": 16}, "text": "Memória"}, {"detail": "Cada placa executa mais uma fila.", "number": 3, "part": {"box": [4, 11, 5, 12, 16, 11], "x": 15, "y": 0, "z": 16}, "text": "Placas de vídeo"}, {"number": 4, "part": {"box": [4, 6, 5, 11, 11, 11], "x": 15, "y": 0, "z": 16}, "text": "Fonte de alimentação"}, {"number": 5, "part": {"box": [0, 7, 4, 12, 14, 11], "x": 17, "y": 0, "z": 16}, "text": "Discos"}, {"detail": "Clique nele para ligar ou desligar o Mainframe.", "number": 6, "part": {"box": [7, 3, 14, 9, 6, 16], "x": 16, "y": 0, "z": 16}, "text": "Botão de energia"}, {"detail": "Elas mostram que ele está em execução, que está em uma rede e quando tem uma falha.", "number": 7, "part": {"box": [0, 9, 14, 11, 11, 16], "x": 17, "y": 1, "z": 16}, "text": "Luzes de status"}], "blocks": [{"data": "{VisualHardware:3695079,VisualSystems:0,VisualFlags:15}", "state": "jsc:mainframe[facing=south,optical=false]", "x": 16, "y": 0, "z": 16}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 15, "y": 0, "z": 16}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 17, "y": 0, "z": 16}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 15, "y": 0, "z": 15}, {"state": "jsc:mainframe_part[facing=south,core=true,era=3,optical=false]", "x": 16, "y": 0, "z": 15}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 17, "y": 0, "z": 15}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 15, "y": 1, "z": 16}, {"state": "jsc:mainframe_part[facing=south,core=true,era=3,optical=false]", "x": 16, "y": 1, "z": 16}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 17, "y": 1, "z": 16}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 15, "y": 1, "z": 15}, {"state": "jsc:mainframe_part[facing=south,core=true,era=3,optical=false]", "x": 16, "y": 1, "z": 15}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 17, "y": 1, "z": 15}], "caption": "Um Mainframe Standard, em execução, com o painel de serviço removido para que suas peças apareçam. Arraste para girá-lo.", "height": 130}
+{"balloons": [{"detail": "A capacidade deles, somada, é a velocidade da rede.", "number": 1, "part": {"box": [4, 6, 5, 16, 8, 11], "x": 15, "y": 1, "z": 16}, "text": "Processadores"}, {"detail": "O tamanho dela define o buffer de RAM.", "number": 2, "part": {"box": [4, 1, 5, 15, 5, 11], "x": 15, "y": 1, "z": 16}, "text": "Memória"}, {"detail": "Cada placa roda mais uma fila.", "number": 3, "part": {"box": [4, 11, 5, 12, 16, 11], "x": 15, "y": 0, "z": 16}, "text": "Placas de vídeo"}, {"number": 4, "part": {"box": [4, 6, 5, 11, 11, 11], "x": 15, "y": 0, "z": 16}, "text": "Fonte de alimentação"}, {"number": 5, "part": {"box": [0, 7, 4, 12, 14, 11], "x": 17, "y": 0, "z": 16}, "text": "Discos"}, {"detail": "Clique nele para ligar ou desligar o Mainframe.", "number": 6, "part": {"box": [7, 3, 14, 9, 6, 16], "x": 16, "y": 0, "z": 16}, "text": "Botão de energia"}, {"detail": "Mostram que ele está rodando, que está numa rede e quando tem algum defeito.", "number": 7, "part": {"box": [0, 9, 14, 11, 11, 16], "x": 17, "y": 1, "z": 16}, "text": "Luzes de estado"}], "blocks": [{"data": "{VisualHardware:3695079,VisualSystems:0,VisualFlags:15}", "state": "jsc:mainframe[facing=south,optical=false]", "x": 16, "y": 0, "z": 16}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 15, "y": 0, "z": 16}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 17, "y": 0, "z": 16}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 15, "y": 0, "z": 15}, {"state": "jsc:mainframe_part[facing=south,core=true,era=3,optical=false]", "x": 16, "y": 0, "z": 15}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 17, "y": 0, "z": 15}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 15, "y": 1, "z": 16}, {"state": "jsc:mainframe_part[facing=south,core=true,era=3,optical=false]", "x": 16, "y": 1, "z": 16}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 17, "y": 1, "z": 16}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 15, "y": 1, "z": 15}, {"state": "jsc:mainframe_part[facing=south,core=true,era=3,optical=false]", "x": 16, "y": 1, "z": 15}, {"state": "jsc:mainframe_part[facing=south,core=false,era=3,optical=false]", "x": 17, "y": 1, "z": 15}], "caption": "Um Mainframe Standard rodando, sem o painel de serviço, para as peças aparecerem. Arraste para girar.", "height": 130}
 ```
 
-O INÍCIO AUTO mantém o Mainframe pronto. Com ele ligado e uma montagem válida, o Mainframe inicia na hora, como um início a frio que roda o seu autoteste. Se uma mudança quebra a montagem, o Mainframe desliga. Quando a montagem volta a estar de pé, ele liga sozinho.
+O INÍCIO AUTO deixa o Mainframe sempre pronto. Com ele ligado e a montagem completa, o Mainframe liga na hora, passando pelo autoteste. Se uma mudança estragar a montagem, ele desliga, e quando ela volta a ficar completa ele liga de novo sozinho.
 
-Com a opção [FAILOVER](jsc:failover) desligada, o Mainframe é um proprietário: ele assume o segmento de rede em que está, ou estabelece uma rede própria. Com o FAILOVER ligado, ele é uma reserva: quando um proprietário está na sua rede, ele se conecta a essa rede e não a executa.
+## Dono e reserva
 
-> [!DEFINE] Proprietário
-> O Mainframe que roda a sua rede, com FAILOVER desligado.
+Com a chave [FAILOVER](jsc:failover) desligada, o Mainframe é dono: ele assume o segmento de rede em que está, ou cria uma rede própria. Com ela ligada, ele é reserva: se já existe um dono na rede, ele entra nela sem comandar nada.
+
+> [!DEFINE] Dono
+> O Mainframe que comanda a rede dele, com o FAILOVER desligado.
 
 > [!DEFINE] Reserva
-> Um Mainframe que espera em uma rede que um proprietário executa, pronto para assumi-la.
+> Um Mainframe que fica esperando numa rede comandada por outro, pronto para assumir.
 
-Uma reserva assume uma rede que não tem proprietário. Depois de 3 segundos, ou seja 60 ticks, uma reserva passa a rodar a rede. A contagem regressiva é salva com o mundo, então recarregar não a reinicia. Se dois proprietários ficam em um mesmo segmento de uma rede, a rede entra em conflito, e a tela mostra CONFLICT.
+Quando a rede fica sem dono, a reserva espera 3 segundos, que são 60 ticks, e assume. A contagem é salva junto com o mundo, então recarregar não faz ela começar de novo. Se dois donos ficam no mesmo segmento, a rede entra em conflito, e a tela mostra CONFLITO.
 
-Se você quebrar um Mainframe, ele deixa cair o Mainframe da sua própria era, e os itens do seu inventário se espalham. Se ele era o último Mainframe da sua rede, a rede termina; o armazenamento e os arquivos dos servidores ficam, e um Mainframe novo cria uma rede nova que os encontra ([](jsc:network_identity)).
+Quando você quebra um Mainframe, ele volta como item, e as peças que estavam nele caem no chão. Se ele era o último Mainframe da rede, a rede acaba. Mas o armazenamento e os arquivos dos servidores continuam lá, e um Mainframe novo cria outra rede, que acha tudo de volta ([](jsc:network_identity)).
 
 ## Os Mainframes dos fabricantes
 
-Quatro Mainframes são de um fabricante. Cada um funciona como qualquer Mainframe, mas tem o seu próprio gabinete, a sua própria tela de montagem e a sua própria moldura.
+Alguns Mainframes são de um fabricante. Eles funcionam como qualquer outro, só que com gabinete, tela de montagem e moldura próprios. A {{table}} mostra quais são.
 
 Table: Os Mainframes dos fabricantes
 
-| Mainframe | Era | Placas que aceita |
+| Mainframe | Era | Placas que ele aceita |
 | --- | --- | --- |
 | Sun Starflare | Vintage | a Sun Starflare System Board |
 | Pakard Hyperdome | Legacy | as Pakard sx1000 e sx2000 Cell Boards |
 | Pakard Hyperdome 2 | Transition | as Pakard Hyperdome 2, Hyperdome 2 i4 e Hyperdome 2 i6 Cell Boards |
-| IMB Exa Mainframe | Exa | as placas-mãe MTX do Exa |
+| Quince Mainframe | Transition, Standard e Advanced, um em cada | a Placa Lógica Quince dele ([](jsc:quince_computers)) |
+| Mainframe IMB Exa | Exa | as placas-mãe MTX da Exa |
 
-O Starflare e os dois Hyperdomes são hardware fechado. Cada um aceita só as placas da sua própria linha, e nenhum outro Mainframe aceita essas placas. Um Hyperdome também aceita as placas mais novas da sua linha: o Hyperdome do Legacy aceita a cell sx2000 do Transition, e o Hyperdome 2 aceita a cell i4 do Standard e a cell i6 do Advanced. Processadores e memória seguem sempre a era da própria placa, então uma cell sx2000 aceita processadores e memória do Transition. Os módulos UltraSPARK do Starflare ficam de pé nos seus próprios conectores na placa.
+Todos eles, menos o Mainframe IMB Exa, têm hardware fechado: cada um só aceita as placas da própria linha, e nenhum outro Mainframe aceita essas placas. O Hyperdome também aceita as placas mais novas da linha dele: o da Legacy aceita a cell sx2000, da Transition, e o Hyperdome 2 aceita a cell i4, da Standard, e a i6, da Advanced. Só que os processadores e a memória seguem sempre a era da placa, então uma cell sx2000 usa processadores e memória da Transition. No Starflare, os módulos UltraSPARK ficam de pé em conectores próprios na placa, e o Quince Mainframe roda os sistemas da Quince, como o Quince OS X Server.
+
+O Hyperdome não tem a chave FAILOVER porque a reserva já está dentro dele. O gabinete é dividido em duas partições, e a tela mostra as duas: quando o sistema da primeira cai, a segunda traz o Mainframe de volta sozinha depois de 5 segundos.
 
 ## Como fazer
 
@@ -120,7 +143,7 @@ type: jsc:exa_electronics
 making: jsc:exa_mainframe
 ```
 
-Os Mainframes dos fabricantes também são feitos na bancada da sua era, cada um com a sua própria moldura de policarbonato. O IMB Exa Mainframe chega com as receitas do Exa.
+Os Mainframes dos fabricantes também são feitos na bancada da era deles, cada um com a sua moldura de policarbonato. O Mainframe IMB Exa é o da Exa, ali em cima, e o Quince Mainframe daqui é o da Standard.
 
 ```recipes
 type: jsc:vintage_electronics
@@ -137,33 +160,38 @@ type: jsc:transition_electronics
 making: jsc:hyperdome_2_mainframe
 ```
 
+```recipes
+type: jsc:standard_electronics
+making: jsc:quince_mainframe_standard
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O Mainframe não se forma.
-> Limpe todo o espaço de 3 por 2 por 2, e depois coloque-o de novo. Os espaços bloqueados mostram partículas.
+> Libere todo o espaço de 3 por 2 por 2 blocos e coloque de novo. As partículas mostram o que está no caminho.
 
-> [!PROBLEM] Toda Operação fica na fila.
-> O Mainframe não tem sistema. Instale um nele ([](jsc:installing)).
+> [!PROBLEM] Todas as Operações ficam na fila.
+> O Mainframe está sem sistema. Instale um nele ([](jsc:installing)).
 
 > [!PROBLEM] A fibra não se liga ao Mainframe.
-> Coloque uma Placa de Rede Óptica em um dos slots de placa dele ([](jsc:expansion_cards)).
+> Coloque uma Placa de Rede Óptica num dos slots de placa dele ([](jsc:expansion_cards)).
 
-> [!PROBLEM] A tela mostra CONFLICT.
-> Dois proprietários compartilham um mesmo segmento. Tire um deles do segmento, ou ligue o FAILOVER em um deles.
+> [!PROBLEM] A tela mostra CONFLITO.
+> Há dois donos no mesmo segmento. Tire um deles dali, ou ligue o FAILOVER em um dos dois.
 
 > [!PROBLEM] A rede está lenta.
-> Processadores mais rápidos aumentam a capacidade, e mais placas de vídeo dão mais filas. Verifique também a memória: um buffer pequeno limita a capacidade.
+> Processadores mais rápidos dão mais capacidade, e mais placas de vídeo dão mais filas. Olhe também a memória: um buffer pequeno segura a capacidade.
 
-> [!PROBLEM] O chat informa um conflito de rede: dois Mainframes compartilham uma mesma rede.
-> Mantenha um Mainframe em cada rede, e separe os cabos entre elas.
+> [!PROBLEM] O chat avisa de um conflito de rede: dois Mainframes na mesma rede.
+> Deixe um Mainframe em cada rede e separe os cabos entre elas.
 
 > [!PROBLEM] O cabo de acesso de um computador não se liga ao Mainframe.
 > O Mainframe só aceita o backbone. Leve o cabo de acesso até um roteador, e o backbone do roteador até o Mainframe ([](jsc:routers)).
 
 > [!PROBLEM] Um Mainframe não aceita uma placa da Sun ou da Pakard.
-> Essas placas são hardware fechado. Ponha cada uma no seu próprio Mainframe: a Starflare System Board no Sun Starflare, uma cell do Hyperdome num Pakard Hyperdome ou Hyperdome 2.
+> Essas placas são de hardware fechado, e cada uma só serve no Mainframe dela: a Starflare System Board no Sun Starflare, e uma cell do Hyperdome num Pakard Hyperdome ou Hyperdome 2.
 
-> [!PROBLEM] O Mainframe não liga quando você clica no botão de energia.
-> Nenhuma energia chega a ele, ou a montagem dele não está completa. Leve um cabo que traga energia a qualquer bloco do gabinete ([](jsc:power_supplies)), e veja na tela de montagem o que falta.
+> [!PROBLEM] O Mainframe não liga quando você aperta o botão de energia.
+> Ou não está chegando energia nele, ou falta alguma peça. Leve um cabo que traga energia até qualquer bloco do gabinete ([](jsc:power_supplies)) e veja na tela de montagem o que falta.
 
 > [!SEE] jsc:states_and_queues, jsc:failover

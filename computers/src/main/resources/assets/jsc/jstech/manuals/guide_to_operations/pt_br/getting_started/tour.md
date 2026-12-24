@@ -3,33 +3,39 @@ section: getting_started
 order: 1
 icon: jsc:monitor
 ---
-# Um tour pelo J's Computers
+# Um passeio pelo J's Computers
 
-Este mod tem muitas partes. Antes de escolher uma, convém ver o conjunto, desde os computadores que você monta até a rede que eles formam juntos.
+Este mod tem bastante coisa, então antes de escolher por onde ir vale a pena ver o conjunto todo, dos computadores que você monta até a rede que eles formam. E calma: você não precisa de tudo isso de uma vez, um computador só já basta para começar.
 
-Os computadores vêm em tipos. Um Computador Pessoal ([](jsc:personal_computers)) é o primeiro que você monta. Um Mainframe ([](jsc:mainframes)) comanda uma rede.
+## Os computadores
 
-Outros são feitos para outras funções. Um Computador de Fabricação ([](jsc:crafting_computers)) carrega as placas de fabricação, e os servidores ficam em um rack de servidores ([](jsc:server_racks)). Um Computador de Gerenciamento de Cluster ([](jsc:cluster_management_computers)) ajuda você a operar muitas máquinas ao mesmo tempo.
+Existem vários tipos de computador. O Computador Pessoal ([](jsc:personal_computers)) é o primeiro que você monta, aquele em que você se senta para usar. O notebook ([](jsc:notebooks)) é o que você leva junto. E o Mainframe ([](jsc:mainframes)) é quem comanda uma rede: toda rede tem um.
 
-Os computadores são montados com peças, uma por uma: uma placa-mãe, um processador, memória, uma placa de vídeo, um disco e uma fonte de alimentação. [Montando seu primeiro computador](jsc:first_computer) mostra como elas se encaixam.
+Os outros têm cada um a sua função. O Computador de Crafting ([](jsc:crafting_computers)) leva as Placas de Crafting, e os servidores ficam num Rack de Servidores ([](jsc:server_racks)). O Computador de Gerenciamento de Cluster ([](jsc:cluster_management_computers)) ajuda a cuidar de muitas máquinas ao mesmo tempo. Bem mais para a frente vêm os supercomputadores ([](jsc:supercomputers)), as máquinas de inteligência artificial ([](jsc:ai_racks)) e o computador quântico ([](jsc:quantum_computer)).
 
-Um computador mostra a imagem em um Monitor. Um monitor é ligado ao computador ficando encostado nele, ou por um [Cabo Periférico](jsc:peripheral_cables) quando fica mais longe.
+Você monta cada computador peça por peça: placa-mãe, processador, memória, placa de vídeo, disco e fonte. [Montando seu primeiro computador](jsc:first_computer) mostra como tudo se encaixa. Eles rodam com energia, que chega por um cabo ([](jsc:power_supplies)).
 
-Os drives leem as mídias de onde os sistemas são instalados ([](jsc:drives)). A Estação de Dock ([](jsc:dock_station)) lê pendrives USB. Impressoras imprimem, alto-falantes tocam som, e uma Redstone Interface ([](jsc:redstone_interfaces)) liga um computador à redstone.
+A imagem do computador aparece num Monitor ([](jsc:monitors)). Para ligar os dois, basta encostar o monitor no computador, ou passar um [Cabo Periférico](jsc:peripheral_cables) quando ele fica mais longe.
 
-Os computadores de uma mesma rede são ligados por cabo de dados ([](jsc:data_cables)). O J's Computers não tem canais nem sub-redes: uma rede é um Mainframe e os computadores dele. Roteadores e repetidores ([](jsc:routers)) ajudam a rede a chegar mais longe.
+As unidades leem as mídias de onde você instala os sistemas e os programas ([](jsc:drives)), e a Dock Station ([](jsc:dock_station)) lê pen drives. A impressora imprime, o alto-falante toca som, e a Interface de Redstone ([](jsc:redstone_interfaces)) liga o computador à redstone.
 
-[Operações](jsc:what_operations_are) são tarefas que a rede executa, como selecionar, mover ou fabricar itens. Você as envia em IQL ([](jsc:iql)), a linguagem de consulta da rede.
+Cada sistema já vem com alguns programas. Os outros você instala pelos discos deles ou pelo Mirror da sua rede ([](jsc:programs)).
 
-Os itens ficam nos discos como dados ([](jsc:items_as_data)). Os barramentos ([](jsc:buses)) os movem para dentro e para fora, e a autofabricação ([](jsc:how_autocrafting_works)) fabrica o que você pede, a partir de padrões.
+## A rede
 
-A ajuda de cada computador abre no livro do próprio sistema ([](jsc:help_on_a_computer)).
+Os computadores de uma rede são ligados por cabo de dados ([](jsc:data_cables)). O J's Computers não tem canais nem sub-redes: uma rede é um Mainframe e os computadores dele, e pronto. Roteadores e repetidores ([](jsc:routers)) levam a rede mais longe, e o wi-fi chega onde o cabo não vai ([](jsc:wireless)).
+
+Os itens ficam guardados nos discos, como dados ([](jsc:items_as_data)). Os barramentos ([](jsc:buses)) trazem itens para dentro e mandam itens para fora, e o autocrafting ([](jsc:how_autocrafting_works)) crafta o que você pede, seguindo os padrões.
+
+As [Operações](jsc:what_operations_are) são as tarefas que a rede faz, como selecionar, mover ou craftar itens. Você começa uma pelos programas da rede, ou escreve o pedido em IQL ([](jsc:iql)), a linguagem de consulta da rede.
+
+E, se bater uma dúvida, a ajuda de cada computador abre direto no livro do sistema dele ([](jsc:help_on_a_computer)).
 
 ## Por onde começar
 
 1. Monte um Computador Pessoal ([](jsc:first_computer)).
-2. Ligue-o ([](jsc:turning_on)).
+2. Ligue ele ([](jsc:turning_on)).
 3. Instale um sistema nele ([](jsc:installing)).
-4. Leia o que é uma rede ([](jsc:what_a_network_is)), e depois monte a sua primeira ([](jsc:first_network)).
+4. Leia o que é uma rede ([](jsc:what_a_network_is)) e depois monte a sua primeira ([](jsc:first_network)).
 
 > [!SEE] jsc:welcome, jsc:first_computer

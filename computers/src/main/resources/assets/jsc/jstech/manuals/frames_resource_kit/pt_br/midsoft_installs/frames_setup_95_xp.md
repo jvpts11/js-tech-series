@@ -3,84 +3,99 @@ section: midsoft_installs
 order: 198
 icon: jsc:cd_rom
 ---
-# Instalação do Frames 95 e XP
+# Instalando o Frames 95 e o XP
 
-O Frames 95 e o Frames XP vêm em CD, então você precisa de uma Unidade de CD conectada ao computador ([](jsc:drives)). O disco traz o programa de instalação, SETUP.EXE, que copia o sistema para um disco. O Frames 95 e o XP têm páginas de instalação próprias, e as teclas abaixo importam na página de disco do Frames XP.
+O Setup é o instalador que coloca o Frames num disco: ele pergunta onde o sistema vai ficar e como o computador vai se chamar, e depois copia os arquivos. O Frames 95 e o Frames XP vêm cada um no seu CD, então você precisa de uma Unidade de CD ligada ao computador, ou de uma interna no próprio gabinete ([](jsc:drives)), e de um disco com espaço ([](jsc:frames_which_machine)).
+
+O começo é igual nos dois. Coloque o CD na unidade, ligue o computador e aperte [[F12]] durante o autoteste. Vai abrir o Menu de Inicialização, e nele você escolhe "instalador do Frames 95" ou "instalador do Frames XP" ([](jsc:boot_menu)). Se o computador ainda não tem sistema nenhum, ele vai sozinho para o firmware, e é de lá que você abre o instalador ([](jsc:setup_utility)).
+
+Dá para fechar o monitor quando quiser com o [[Esc]]. O Setup fica parado na mesma página, e uma cópia que já começou continua sem você.
 
 ## Frames 95
 
-O firmware oferece o disco como "Frames 95 installer", e escolhê-lo inicia a instalação ([](jsc:firmware)).
-
-1. Coloque o CD do Frames 95 em uma Unidade de CD conectada ao computador.
-2. Ligue o computador e escolha "Frames 95 installer" no firmware.
-3. Leia a verificação na primeira página e pressione [[Enter]] para continuar, ou [[F3]] para sair.
-4. Escolha o disco do sistema e avance para a próxima página.
-5. Digite o nome do computador e avance.
-6. Aguarde enquanto os arquivos são copiados.
-7. Quando a última página disser "O Setup terminou.", a cópia está concluída.
-8. Depois disso, você pode tirar o CD da unidade.
+1. Leia a verificação da primeira página e aperte [[Enter]] para continuar, ou [[F3]] para sair.
+2. Escolha o disco do sistema com [[Cima]] e [[Baixo]] e aperte [[Enter]].
+3. Digite o nome do computador e aperte [[Enter]].
+4. Espere os arquivos serem copiados, sem tirar o CD.
+5. Quando a página disser "O Setup terminou.", tire o CD e aperte [[Enter]] para reiniciar já no Frames.
 
 Table: As páginas do Frames 95
 
 | Página | O que mostra |
 | --- | --- |
-| Boas-vindas | A verificação: Geração, Processador, Memória, o disco e a mídia de instalação, cada uma com sua resposta. |
-| Disco | "Escolha um Disco", com os discos da máquina. |
-| Nome | "Nome do Computador": o nome é cortado em 256 letras. |
+| Boas-vindas | "O Setup está verificando este computador antes de começar.", com a Geração, o Processador, a Memória, o disco e a Mídia de instalação, cada um com a sua resposta. |
+| Disco | "Escolha um Disco", com os discos da máquina, o que cada um guarda e quanto tem livre. |
+| Nome | "Nome do Computador": é como o computador aparece no prompt e na rede. Cabem até 256 letras. |
 | Cópia | "Copiando Arquivos". |
-| Concluído | "O Setup terminou." |
+| Fim | "O Setup terminou." |
+
+O Setup já sugere o primeiro disco em que o sistema cabe. Se o disco está vazio, ele usa o disco todo. Se já tem alguma coisa ali, ele usa o espaço livre ao lado e não mexe no resto. Uma linha embaixo da lista diz qual das duas coisas vai acontecer.
+
+Quando o disco que você quer não tem espaço, a página diz "Sem espaço aqui. Apague este disco, ou escolha outro." Para apagar, aperte [[E]]. O Setup pergunta "Apagar o Disco 0?", com o número do seu disco, e o [[Y]] confirma. Nada é apagado nessa hora: isso só acontece quando a cópia começa, e escolher outro disco antes disso cancela tudo.
 
 ## Frames XP
 
-O Frames XP vem no mesmo CD e inicia do mesmo jeito: escolha "Frames XP installer" no firmware. Suas páginas são diferentes, e sua página de disco lista as teclas de que você precisa.
+O Setup do Frames XP começa numa tela azul de texto e continua numa janela depois que os arquivos são copiados. Só que ele não pergunta em qual disco, e sim em qual parte dele: a lista mostra cada partição de cada disco e o espaço livre entre elas ([](jsc:partitions)).
 
-A {{table}} mostra as teclas da página de disco do Frames XP:
+1. Escolha onde o sistema vai ficar com [[Cima]] e [[Baixo]]: uma partição ou um espaço não particionado. Num disco novo, esse espaço é a única linha. Aperte [[Enter]].
+2. Escolha como formatar e aperte [[Enter]] de novo. Na dúvida, fique com a primeira linha, a NTFS rápida.
+3. Espere a primeira cópia, sem tirar o CD.
+4. Digite o nome do computador quando a janela pedir e aperte [[Enter]].
+5. Espere o resto da cópia.
+6. Quando a página disser "O Setup terminou.", tire o CD e aperte [[Enter]] para reiniciar já no Frames.
 
-Table: As teclas da página de disco do Frames XP
+A {{table}} mostra as teclas das duas páginas de texto:
 
-| Chave | O que faz |
+Table: As teclas do Setup do Frames XP
+
+| Tecla | O que faz |
 | --- | --- |
-| `ENTER` | Instala o sistema no disco escolhido. |
-| `E` | Apaga o disco escolhido, depois que você confirmar duas vezes. |
-| `F3` | Sai da instalação. |
+| `CIMA, BAIXO` | Escolhem uma linha da lista. |
+| `ENTER` | Segue com a linha escolhida. |
+| `D` | Na lista de partições, exclui a partição escolhida depois que você responde Y. Todo arquivo e item dela se perde. |
+| `ESC` | Na página de formatação, volta para a lista. |
+| `F3` | Sai do Setup, enquanto a cópia não começou. |
 
-Estas são as páginas pelas quais a instalação do Frames XP passa, e as palavras que cada uma mostra:
+Estas são as páginas dele, na ordem:
 
 Table: As páginas do Frames XP
 
 | Página | O que mostra |
 | --- | --- |
-| Disco | "A lista a seguir mostra os discos deste computador." |
-| Nome | "Nome do Computador". |
+| Partições | "A lista a seguir mostra as partições existentes e o espaço não particionado neste computador." |
+| Formatação | Os sistemas de arquivos que você pode usar na partição: NTFS ou FAT, cada um com a opção rápida. Numa partição que o Frames consegue usar como está, aparece uma última linha, "Deixar o sistema de arquivos atual intacto (sem alterações)". |
 | Cópia | "Aguarde enquanto o Setup copia os arquivos para o disco." |
-| Instalação | "Instalando o Frames", com as etapas Instalando o Frames e Finalizando a instalação. |
-| Concluído | "O Setup terminou.", e a tecla ENTER reinicia o computador. |
+| Nome | "Nome do Computador", já na janela. |
+| Instalação | Os passos Instalando Frames e Finalizando a instalação. |
+| Fim | "O Setup terminou.", e a tecla ENTER reinicia o computador. |
 
-```drawing jsc:installer 97 O setup do Frames XP pede o disco.
+```drawing jsc:installer 97 O Setup do Frames XP pergunta pelo disco.
 {"system":"jsc:frames_xp","page":"disk"}
 ```
 
-## Escolhendo o disco
-
-As duas instalações usam as mesmas regras para o disco. A instalação propõe o primeiro disco com espaço para o sistema. Um disco tem espaço quando seu espaço livre é pelo menos a ocupação do sistema.
-
-Se o disco escolhido for pequeno demais, a instalação diz "Sem espaço aqui. Apague este disco, ou escolha outro." Apagar é pedido duas vezes: a primeira resposta só pergunta, e a segunda apaga o disco. A pergunta traz "Apagar Disco" com o número do disco. O apagamento acontece antes da cópia, e escolher outro disco antes de a cópia começar cancela o apagamento.
+O sistema de arquivos para usar é o NTFS. O FAT é o mais antigo: acima de 2 GB ele vira FAT32, que não guarda nenhum arquivo com mais de 4 GB. Aqui não existe tecla para apagar um disco inteiro. Exclua as partições dele uma por uma com [[D]], e elas viram espaço livre.
 
 > [!DEFINE] Setup
 > O programa instalador que copia um sistema para um disco.
 
 ## Se algo der errado
 
-> [!PROBLEM] A tela diz: "Nenhum disco desta máquina tem espaço para ele."
-> Apague um disco que você não precisa mais, ou adicione um disco maior ([](jsc:disks)).
+> [!PROBLEM] O Frames 95 diz: "Nenhum disco desta máquina tem espaço para ele."
+> Apague um disco de que você não precisa mais, ou coloque um maior ([](jsc:disks)).
 
-> [!PROBLEM] A tela diz: "Sem espaço aqui. Apague este disco, ou escolha outro."
-> Escolha outro disco da lista, ou apague este se os arquivos dele não forem necessários.
+> [!PROBLEM] O Frames 95 diz: "Sem espaço aqui. Apague este disco, ou escolha outro."
+> Escolha outro disco da lista, ou aperte [[E]] para apagar este, se o que está nele não faz falta.
+
+> [!PROBLEM] O Frames XP diz: "Não há espaço para o Frames XP aqui."
+> Escolha uma partição ou um espaço livre maior, ou exclua com [[D]] uma partição que você não usa mais.
+
+> [!PROBLEM] O Frames XP diz: "A tabela de partições do disco não tem espaço para outra partição."
+> Um disco dessa era guarda no máximo quatro partições. Exclua uma, ou instale numa partição que já existe.
 
 > [!PROBLEM] O firmware não oferece o instalador e diz: "Nenhuma mídia de instalação está em uma unidade conectada a esta máquina."
-> Coloque o CD em uma Unidade de CD conectada ao computador ([](jsc:peripheral_cables)).
+> Coloque o CD numa Unidade de CD ligada ao computador e feche a bandeja dela ([](jsc:peripheral_cables)).
 
 > [!PROBLEM] A cópia para e diz: "A mídia foi retirada antes que o sistema fosse gravado."
-> Coloque o CD de volta na unidade e inicie a instalação de novo. Deixe o CD na unidade até a cópia terminar.
+> Coloque o CD de volta na unidade e comece o Setup de novo. Só tire o CD quando a cópia terminar.
 
 > [!SEE] jsc:frames_setup_7_10_11, jsc:frames_95, jsc:frames_xp, jsc:installing

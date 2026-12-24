@@ -6,19 +6,29 @@ covers_family: jsc:workstation_computers
 ---
 # Computadores Workstation
 
-Um Computador Workstation é um Computador Pessoal feito para trabalho mais pesado: você instala um sistema nele, roda programas e alcança a rede a partir dele como de qualquer PC ([](jsc:personal_computers)), mas o gabinete dele comporta mais. Ele aceita dois processadores lado a lado, oito módulos de memória, sete placas de expansão e quatro discos, e as placas-mãe EATX de dois soquetes que um Computador Pessoal não aceita mais. Os programas profissionais pedem os seus dois processadores: o Midsoft Lithography, o Nextgre Planner Studio e o AutodeckCAD ([](jsc:autodeckcad)).
+O Computador Workstation é um Computador Pessoal feito para trabalho pesado. Você instala um sistema, roda programas e mexe na rede por ele como em qualquer PC ([](jsc:personal_computers)), só que no gabinete dele cabe mais coisa. A {{table}} coloca os dois lado a lado.
+
+Table: O Computador Workstation ao lado do Computador Pessoal
+
+| O que cabe | Computador Workstation | Computador Pessoal |
+| --- | --- | --- |
+| Processadores | 2, lado a lado | 1 |
+| Módulos de memória | 8, quatro para cada processador | 4 |
+| Placas de expansão | 7 | 4 |
+| Discos | 4 | 2 |
+| Placa-mãe | EATX, com um ou dois soquetes | ATX, ou AT na Vintage |
+
+E quando vale a pena ter um? Os programas profissionais pedem dois núcleos de processador: o Midsoft Lithography, o Nextgre Planner Studio e o AutodeckCAD ([](jsc:autodeckcad)). Nas eras mais antigas cada processador só tem um núcleo, então você precisa de dois processadores para rodar esses programas, e isso só cabe num Computador Workstation. Nas eras mais novas um Computador Pessoal também dá conta.
 
 ```scene
-{"blocks": [{"state": "jsc:sun_sparkstation_20[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "A Sun SPARKstation 20, uma pizza box com lugar para o monitor em cima. Arraste para girá-la.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+{"blocks": [{"state": "jsc:sun_sparkstation_20[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "A Sun SPARKstation 20, uma pizza box com lugar para o monitor em cima. Arraste para girar.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
 ```
 
-Há um Computador Workstation de cada era, do Vintage ao Exa, cada um uma torre sóbria da sua era. As baias da frente aceitam os drives internos: duas na do Vintage, duas atrás da porta da do Legacy, duas na do Transition, uma na do Standard, nenhuma nas do Advanced e do Exa.
-
-Faça um a partir do gabinete, vazio: aço, alumínio, a placa gravada da era, fio de cobre, duas ventoinhas de gabinete da era e a sua própria moldura. A placa-mãe e as peças entram depois.
+Há um para cada era, da Vintage à Exa, sempre uma torre sóbria no estilo da época. As baias da frente recebem as unidades internas: são duas na Vintage, duas atrás da porta na Legacy, duas na Transition, uma na Standard e nenhuma na Advanced e na Exa. Colocar no lugar, conectar e ligar é igualzinho ao Computador Pessoal.
 
 ## As workstations da Sun e da Pakard
 
-A Sun e a Pakard fazem workstations próprias, cada uma desenhada a partir da máquina real que parodia. Elas são Computadores Workstation em tudo menos no hardware, que é fechado: cada máquina aceita só a sua própria placa-mãe, e essa placa não entra em nenhum outro gabinete. A memória, os discos e os drives das baias são os comuns.
+A Sun e a Pakard fazem as próprias workstations, cada uma desenhada a partir da máquina de verdade que ela parodia. Elas são Computadores Workstation em tudo, menos no hardware, que é fechado: cada máquina só aceita a placa-mãe dela, e essa placa não entra em nenhum outro gabinete. A memória, os discos e as unidades das baias são os de sempre.
 
 Table: As workstations da Sun e da Pakard
 
@@ -32,29 +42,68 @@ Table: As workstations da Sun e da Pakard
 | Sun Blade 1000 | Legacy | 2 módulos Fireplane | 8 módulos SDRAM | 4 PCI | 2 | 1 |
 | Pakard zx6000 | Legacy | 2 Itanic 2 | 12 módulos DDR | 4 PCI | 4 | 1 |
 
-A placa Sun-4c da SPARKstation 1 e a placa da SPARKstation 5 trazem o processador soldado nelas. O assento do processador o mostra sob um cadeado: ele vem com a placa, e o assento não aceita outro. Faça essas placas com o die microSPARK no lugar de um soquete.
+A placa Sun-4c, da SPARKstation 1, e a placa da SPARKstation 5 já vêm com o processador soldado. Na janela, o lugar dele aparece com um cadeado: ele veio com a placa, e ali não entra outro. Na hora de fazer essas placas, a receita leva o die microSPARK em vez de um soquete.
 
-As máquinas mais antigas da Sun recebem as placas no SBus, um barramento só da Sun. Quatro placas de vídeo SBus servem nelas: a CG3, um quadro de cor simples; a GX e a TurboGX, aceleradas; e a ZX, a placa 3D da Sun. Nenhuma placa PCI entra em um slot SBus, e nenhuma placa SBus em um slot PCI.
+As máquinas mais antigas da Sun usam placas SBus, um barramento que só a Sun tem. Quatro placas de vídeo SBus servem nelas: a CG3, que só mostra a imagem em cores; a GX e a TurboGX, que são aceleradas; e a ZX, a placa 3D da Sun. Placa PCI não entra em slot SBus, e placa SBus não entra em slot PCI.
 
-Os módulos de processador da Sun trazem os próprios dissipadores, e a Pakard fixa um dissipador de cobre sobre cada Itanic 2, por isso essas máquinas não aceitam cooler: a face de refrigeração delas tem só as ventoinhas do gabinete, uma em uma pizza box e duas em uma torre.
+Os módulos de processador da Sun já trazem o próprio dissipador, e a Pakard prende um de cobre em cima de cada Itanic 2. Por isso essas máquinas não levam cooler: na face de refrigeração só há as ventoinhas do gabinete, uma nas pizza boxes e duas nas torres.
 
-As SPARKstations e a Ultra 1 são pizza boxes: gabinetes baixos que ficam debaixo do monitor. A tampa sai por cima, onde a de uma torre sai pelo lado, e o interruptor fica atrás. A Ultra 60, a Blade 1000 e a zx6000 são torres, com o botão de ligar na frente.
+As SPARKstations e a Ultra 1 são pizza boxes, gabinetes baixinhos que ficam embaixo do monitor. Nelas a tampa que sai é a de cima, em vez da lateral, e a chave de energia fica atrás. Já a Ultra 60, a Blade 1000 e a zx6000 são torres, com o botão na frente.
 
-Faça uma máquina da Sun ou da Pakard só do gabinete: aço, a placa gravada da era, fio de cobre, as ventoinhas do gabinete e a sua própria moldura, moldada em PVC. A placa-mãe e as peças entram depois, como em todo computador.
+Preste atenção no sistema que você vai instalar. Esses processadores têm conjuntos de instruções próprios, então um sistema feito para um PC comum não roda neles. As máquinas da Sun rodam o Solarix ou o NetBSD, e a zx6000 da Pakard, o PK-UX ou o Frames XP Edição de 64 Bits ([](jsc:the_systems)).
 
 ## As máquinas Pro da Quince
 
-As máquinas Pro da Quince também são Computadores Workstation: a Russet Power G4 do Legacy e a Russet Pro do Transition e do Standard. Cada uma mantém o seu próprio gabinete e aceita só a sua própria placa lógica da Quince, com os processadores, a memória e as placas que essa placa aceita ([](jsc:quince_computers)).
+As máquinas Pro da Quince também são Computadores Workstation: a Russet Power G4 da Legacy e a Russet Pro da Transition e da Standard. Cada uma tem o seu gabinete e só aceita a sua placa lógica da Quince, com os processadores, a memória e as placas que ela permite ([](jsc:quince_computers)).
+
+## Como fazer
+
+O que você faz é só o gabinete, na bancada da era dele ([](jsc:electronics_workbench)): vai aço, alumínio, a placa gravada da era, fio de cobre, duas ventoinhas de gabinete e a moldura dele. A placa-mãe e as peças entram depois, como em todo computador. Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_workstation_computer
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_workstation_computer
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_workstation_computer
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:workstation_computer
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_workstation_computer
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_workstation_computer
+```
+
+As máquinas da Sun e da Pakard são feitas do mesmo jeito, com aço, a placa gravada da era, fio de cobre, as ventoinhas e a moldura própria, moldada em PVC.
 
 ## Se algo der errado
 
 > [!PROBLEM] Uma placa-mãe não entra.
-> As máquinas da Sun e da Pakard aceitam só a sua própria placa-mãe, e as placas delas não entram em nenhum outro gabinete. Um Computador Workstation aceita as placas EATX de dois soquetes; um Computador Pessoal não.
+> As máquinas da Sun e da Pakard só aceitam a placa delas, e essas placas não entram em outro gabinete. O Computador Workstation aceita as placas EATX, já o Computador Pessoal não.
+
+> [!PROBLEM] O lugar do segundo processador, ou a segunda fileira de memória, não aceita nada.
+> A placa-mãe só tem um soquete. Use uma EATX de dois, e os outros lugares abrem junto ([](jsc:motherboards)).
 
 > [!PROBLEM] Um processador não entra na placa de uma SPARKstation.
-> As placas Sun-4c e SPARKstation 5 têm o processador soldado. O assento o mostra sob um cadeado.
+> As placas Sun-4c e SPARKstation 5 já têm o processador soldado. É por isso que o lugar dele aparece com um cadeado.
 
-> [!PROBLEM] Uma placa de vídeo não entra em uma placa-mãe da Sun.
-> Uma placa-mãe com slots SBus aceita só placas SBus: a CG3, a GX, a TurboGX ou a ZX.
+> [!PROBLEM] Uma placa de vídeo não entra numa placa-mãe da Sun.
+> Se os slots são SBus, ela só aceita placas SBus: a CG3, a GX, a TurboGX ou a ZX.
 
 > [!SEE] jsc:personal_computers, jsc:motherboards, jsc:graphics_cards

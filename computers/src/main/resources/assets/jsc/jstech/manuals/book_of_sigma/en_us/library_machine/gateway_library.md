@@ -4,11 +4,40 @@ order: 454
 ---
 # Gateways: talking to ComputerCraft computers
 
-A Gateway links the network to ComputerCraft computers on the wire. A program can list those computers and their peripherals, call a method of a peripheral, switch a computer on, off or reboot it, and send it a message. The block is explained in [](jsc:network_gateway).
+A Network Gateway joins one of your computers to the wired network of ComputerCraft's computers ([](jsc:network_gateway)). Through it, a program can list those computers and their peripherals, call a method of a peripheral, switch a computer on, off or reboot it, and send it a message. So your program can write on a ComputerCraft monitor, or have a turtle's computer start its work.
 
-Gateway and its records live in the namespace External.ComputerCraft, so a file that uses them starts with `using External.ComputerCraft.*;`. `ComputerCraft.Present` says whether ComputerCraft is installed in this world.
+You need the mod CC: Tweaked, and a Gateway linked to the computer the program runs on. A server in a rack has none. Gateway and its records are in External.ComputerCraft, so a file that uses them starts with `using External.ComputerCraft.*;`. `ComputerCraft.Present` says whether ComputerCraft is installed in this world. In Sigma, the line is use cc;.
 
-The Gateway and its records used to be in System. They moved to External.ComputerCraft, so a program written before that needs the `using` line of its namespace added.
+```sgs Neighbours.sgs
+using System.*;
+using System.IO.*;
+using External.ComputerCraft.*;
+
+namespace Garage;
+
+class Neighbours
+{
+    static void Main()
+    {
+        if (!Gateway.Online)
+        {
+            Console.PrintLine("This computer has no Gateway");
+            return;
+        }
+        foreach (CcPeripheral device in Gateway.Peripherals())
+        {
+            Console.PrintLine(device.Name + ": " + device.Type);
+        }
+        foreach (CcComputer computer in Gateway.Computers())
+        {
+            Console.PrintLine(computer.Id + ": " + computer.Label);
+            Gateway.Send(computer.Id, "hello from " + Gateway.Current);
+        }
+    }
+}
+```
+
+This program lists what is on the ComputerCraft wire, and says hello to each computer there.
 
 {{table}} shows the members of Gateway:
 
@@ -29,6 +58,8 @@ Table: Gateway members
 | `Gateway.Send(id, text)` | Sends a message to that computer. |
 | `Gateway.OnMessage(handler)` | Sets the handler that runs for each message from a ComputerCraft computer. |
 
+TurnOn, Shutdown, Reboot and Send give true when it went through. Call gives an object: join it to a text to print it, as "" + answer.
+
 What the Gateway gives back comes in these records:
 
 Table: Records of the Gateway
@@ -41,22 +72,27 @@ Table: Records of the Gateway
 
 The Gateway a call uses is the one the program chose with Select. If the program chose none, the first Gateway the machine lists is used.
 
-Send gives your message the event name jsc_message on the ComputerCraft side. A call across a Gateway costs more than most things a program does, and each argument adds to its cost.
+Send gives your message the event name jsc_message on the ComputerCraft side, where a program waits for it with os.pullEvent("jsc_message") ([](jsc:computercraft_side)). To hear the answers, listen with OnMessage in a resident program ([](jsc:sigma_entry_points)).
 
-Every call is written in the Gateway's log: called when it went through, and the refusal text when it did not.
+A call across a Gateway costs more than most things a program does: Call costs 100 instructions and 5 instructions more for each argument, Send and the power switches cost 20 instructions, and the two lists cost 30 instructions and one more for each row. The rest cost 5 instructions, and listening costs nothing.
+
+Every call of a method is written in the Gateway's log: called when it went through, and the refusal text when it did not. The permissions you set on a Gateway are for the ComputerCraft side, and do not hold your own programs back ([](jsc:gateway_permissions)).
 
 ## If something goes wrong
 
 > [!PROBLEM] The program stops and says this computer has no Gateway.
-> Use a machine that has a Gateway.
+> Link a Network Gateway to the computer the program runs on, or run the program on the one that has it.
 
 > [!PROBLEM] The program stops and says this computer has no Gateway with that name.
 > Check the name with Gateway.Names.
 
-> [!PROBLEM] The program stops and says the machine has no ComputerCraft side, and asks whether ComputerCraft is installed.
-> Install ComputerCraft, then start the game again.
+> [!PROBLEM] The program stops and says the Gateway has no ComputerCraft side, and asks whether ComputerCraft is installed.
+> Install CC: Tweaked, then start the game again.
 
-> [!PROBLEM] Gateway.Call stops the program with the error text from ComputerCraft.
-> The peripheral refused the call. Check the method name and the arguments in Gateway.Peripherals.
+> [!PROBLEM] Gateway.Call stops the program with an error text.
+> There is no such peripheral on the wire, it has no such method, or the method itself refused. Check the names and the methods in Gateway.Peripherals.
 
-> [!SEE] jsc:network_gateway, jsc:computercraft_peripheral
+> [!PROBLEM] The compiler says 'Gateway' is in External.ComputerCraft.
+> The file is an older one, from when Gateway was in System. Add using External.ComputerCraft.\*; at the top.
+
+> [!SEE] jsc:network_gateway, jsc:computercraft_side, jsc:computercraft_peripheral

@@ -2,12 +2,16 @@
 section: dsb_apps_parts
 order: 630
 ---
-# Um app para tudo
+# Tem app para tudo
 
-De fábrica: o app da rede, os Alertas, um Relógio com alarmes, timer e cronômetro, uma Calculadora, Notas, um navegador e música; os smartphones e tablets somam a câmera, a galeria e os Mapas, e o Droidix os seus Arquivos. O Relógio conta a hora do mundo, então um alarme para as sete toca ao nascer do sol.
+De fábrica vêm o app da rede, os Alertas, um Relógio com alarmes, timer e cronômetro, uma Calculadora, as Notas, um navegador e música. Os smartphones e tablets ganham também a câmera, a galeria e os Mapas, e os Droidix, o app Arquivos. O Relógio segue a hora do mundo, então um alarme para as sete toca bem na hora em que o sol nasce.
 
-Da loja, que é grátis: a Carteira Cripto, o Messenger, a prospecção, o Soundfoundry e o Clima. O Soundfoundry toca o Soundfoundry Server da rede onde quer que o Wi-Fi chegue, e o que você guarda no telefone toca em qualquer lugar. O Clima mostra a previsão que um supercomputador fez, se a sua rede tiver um rodando o Earth-2.
+O app da rede é o que você vai usar para alguma coisa de útil. Em Estoque ficam os itens da rede, e Pedir manda um deles para o armazenamento do próprio portátil, e não para o seu inventário: abra Aparelho e aperte Pegar para ter ele na mão. E dá para mandar craftar o que a rede souber fazer enquanto você está na rua.
 
-Embaixo desses vêm os apps que os jogadores fizeram. Leia o que cada um pede antes de dizer sim, e volte atrás em Privacidade se se arrepender.
+Na loja, tudo é de graça: a carteira de cripto, o Messenger, a Prospecção, o Soundfoundry e o Clima. Ela chega até você pelo Mirror da rede, então sem um Mirror a prateleira fica vazia ([](jsc:mirror)). O Soundfoundry toca o Soundfoundry Server da rede em qualquer lugar em que o wi-fi pegue, e o que você salvar no celular toca até fora dele. O Clima mostra vários dias à frente quando um supercomputador da rede faz a conta, e só algumas horas quando não tem nenhum.
 
-Segure um ícone para reorganizá-los ou apagá-los. No qOS eles tremem de medo.
+Embaixo desses ficam os apps feitos por jogadores. Leia o que cada um pede antes de sair dizendo sim, e se bater o arrependimento, volte atrás em Privacidade.
+
+Segure um ícone para mudar os apps de lugar ou apagar. No qOS eles até tremem de medo.
+
+> [!SEE] jsc:portable_apps, jsc:portables

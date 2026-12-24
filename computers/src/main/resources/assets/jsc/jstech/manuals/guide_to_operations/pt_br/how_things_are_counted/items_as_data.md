@@ -5,16 +5,18 @@ icon: jsc:disk_vaultis_trench_20m
 ---
 # Itens como dados
 
-A rede guarda seus itens nos discos dos computadores dela, como dados. Os discos dela contam itens, não espaço bruto. Um balde de fluido ocupa tanto espaço quanto um item.
+A rede guarda os seus itens nos discos dos computadores, como dados. Por isso o tamanho de um disco diz quantos itens cabem nele: na hora de montar o seu armazenamento você conta itens, e não baús.
 
-Quanto espaço um item ocupa depende da era do disco, porque computadores mais antigos tinham palavras menores: 1 MB na era Vintage, 16 MB na era Legacy e 256 MB a partir da era Transition. Assim, uma unidade Vintage de 20 MB guarda 20 itens, e um disco de 1 terabyte (TB) guarda 4.096 itens a partir da era Transition.
+Todo item ocupa o mesmo espaço, não importa qual seja: um diamante ocupa o mesmo que um bloco de terra, e um pack de 64 itens ocupa 64 vezes o espaço de um. Um balde de fluido ocupa o mesmo que um item ([](jsc:fluids)).
+
+O espaço de um item muda com a era do disco, porque os computadores antigos trabalhavam com palavras menores: 1 MB na Vintage, 16 MB na Legacy e 256 MB da Transition em diante. Na prática, um disco Vintage de 20 MB guarda 20 itens, e um disco de 1 terabyte (TB), da Transition em diante, guarda 4.096.
 
 > [!DEFINE] Tamanho do item
-> O espaço que um item ocupa num disco: 1 MB na era Vintage, 16 MB na era Legacy, 256 MB a partir da era Transition.
+> O espaço que um item ocupa num disco: 1 MB na Vintage, 16 MB na Legacy, 256 MB da Transition em diante.
 
-A {{table}} mostra os tamanhos de disco em itens, a partir da era Transition.
+A {{table}} mostra quantos itens cabem em cada tamanho de disco, da Transition em diante.
 
-Table: Tamanhos de disco em itens, a partir da era Transition
+Table: Tamanhos de disco em itens, da Transition em diante
 
 | Disco | Itens |
 | --- | --- |
@@ -24,10 +26,12 @@ Table: Tamanhos de disco em itens, a partir da era Transition
 | 4 TB | 16.384 itens |
 | 8 TB | 32.768 itens |
 
-Acima de 8 TB, só são fabricados discos rígidos, até 24 TB, que comportam 98.304 itens.
+E os discos não param aí. Os discos rígidos chegam a 24 TB na era Advanced, onde cabem 98.304 itens, e a 320 TB na Exa. Já os NVMe da Exa chegam a 8 petabytes (PB), onde cabem 33.554.432 itens. A lista completa está na página dos discos ([](jsc:disks)).
 
-A memória também funciona em itens, do seu jeito. Cada módulo de memória guarda um buffer de itens para o Mainframe, um item para cada 4 MB do tamanho do módulo ([](jsc:memory)). Um buffer pequeno demais para o processador deixa o processador esperando pela memória.
+O disco não é só para itens. O sistema, os programas e os seus arquivos também ocupam espaço nele, em megabytes, então num disco pequeno com um sistema grande sobra pouco para o resto.
 
-Os discos diferem em velocidade. Uma unidade de estado sólido (SSD) é 4 vezes mais rápida que um disco rígido, e um disco NVMe é 16 vezes mais rápido ([](jsc:disks)).
+A memória também é contada em itens, só que do jeito dela. Cada módulo segura um buffer de itens para o Mainframe, um item a cada 4 MB do tamanho do módulo ([](jsc:memory)). Se o buffer for pequeno demais, o processador fica parado esperando a memória.
+
+E os discos não têm todos a mesma velocidade. Um SSD é 4 vezes mais rápido que um disco rígido, e um NVMe, 16 vezes ([](jsc:disks)).
 
 > [!SEE] jsc:disks, jsc:units_and_ticks, jsc:fluids

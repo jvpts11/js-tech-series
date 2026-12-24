@@ -5,4 +5,4 @@ tab: "#FF133A8E"
 ---
 # J's Space
 
-Foguetes e os lançamentos que os mandam para cima, os trajes que mantêm as suas tripulações vivas, e a Lua e Marte que eles alcançam.
+Os foguetes e os lançamentos deles, as naves que você mesmo pilota, os trajes que mantêm a tripulação viva e os mundos aonde tudo isso leva: a Lua e Marte.

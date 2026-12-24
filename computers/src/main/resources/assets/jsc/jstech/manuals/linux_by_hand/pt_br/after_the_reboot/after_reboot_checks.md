@@ -2,57 +2,73 @@
 section: after_the_reboot
 order: 331
 ---
-# O que a máquina verifica ao iniciar
+# O que a máquina confere quando liga
 
-Quando a máquina inicia, ela executa primeiro o autoteste de inicialização (POST). Ao fim do teste, a máquina verifica o disco do sistema uma vez e, então, decide o que fazer em seguida.
+Quando liga, a máquina faz primeiro o autoteste (POST). No fim dele, ela confere o disco do sistema uma vez, e só então decide o que fazer.
 
-A verificação procura duas coisas no disco: uma pasta chamada boot, e o arquivo do kernel boot/vmlinuz dentro dela. O arquivo do kernel é o único arquivo que inicia um sistema Linux. Se os dois estiverem ali, a máquina inicia o sistema.
+O que ela procura são os arquivos sem os quais um Linux não inicia. Um sistema que você acabou de instalar tem todos, então esta página só importa se algum for apagado depois. A máquina confere na ordem da tabela, e para no primeiro que faltar.
 
-A {{table}} mostra como a máquina decide.
+Table: Os arquivos que um Linux precisa para iniciar
+
+| Arquivo | O que é |
+| --- | --- |
+| `/boot/grub/grub.cfg` | A lista do bootloader. |
+| `/boot/vmlinuz` | O kernel. |
+| `/boot/initrd.img` | O sisteminha com que o kernel começa. |
+| `/sbin/init` | O primeiro programa que o kernel roda. |
+| `/lib/ld-linux.so.2`, `/lib/libc.so.6` | As bibliotecas que todo programa usa. |
+| `/bin/sh` | Um shell. |
+| `/etc/fstab` | A tabela do que montar. |
+| `/etc/passwd` | A lista de contas. |
+
+A {{table}} mostra como ela decide.
 
 Table: Como a máquina decide
 
-| O que a verificação encontra no disco | O que você vê | O que acontece |
+| O que ela acha no disco | O que você vê | O que acontece |
 | --- | --- | --- |
-| A pasta boot e o arquivo do kernel estão ambos ali. | A inicialização segue. | A máquina inicia o sistema. Com mais de um sistema no disco, ela pode mostrar primeiro o Menu de Inicialização. |
-| Não há pasta chamada boot, ou nenhum sistema no disco, e nenhuma mídia de instalação está em uma unidade. | As linhas de dispositivo não encontrado do firmware, abaixo. | A máquina para no autoteste e espera. |
-| A pasta boot está ali, mas o arquivo do kernel sumiu, e nenhuma mídia de instalação está em uma unidade. | `kernel panic - not syncing: no init found` | A máquina para no autoteste e espera, com a linha de reparo abaixo. |
+| Todos os arquivos estão lá. | O menu do GRUB, e depois o sistema iniciando. | A máquina inicia o sistema. |
+| Não há sistema no disco, ou a pasta boot inteira sumiu, e não há mídia de instalação em nenhuma unidade. | As mensagens do firmware que estão logo abaixo. | A máquina para no autoteste e espera. |
+| Falta um arquivo da pasta boot, e não há mídia de instalação em nenhuma unidade. | `error: file '/boot/vmlinuz' not found. Entering rescue mode... grub rescue>`, com o nome do arquivo que falta. | A máquina para no autoteste e espera, com a linha de reparo que está logo abaixo. |
+| Falta outro arquivo da tabela, e não há mídia de instalação em nenhuma unidade. | `Kernel panic - not syncing: No working init found.` | A máquina para no autoteste e espera, com a linha de reparo que está logo abaixo. |
 
-## As linhas do firmware quando nada inicia
+## O que o firmware diz quando nada inicia
 
-As linhas dependem da aparência do firmware da máquina, que segue a sua era. Os sistemas Linux iniciam em máquinas Legacy e posteriores.
+A mensagem depende do firmware da máquina, que muda com a era. Lembre que os Linux só rodam da era Legacy em diante.
 
-A {{table}} mostra a aparência do firmware.
+A {{table}} mostra a de cada um.
 
-Table: A aparência do firmware
+Table: O que cada firmware diz
 
-| Aparência do firmware | O que a tela mostra |
+| Firmware | O que aparece na tela |
 | --- | --- |
-| Vintage | "Disco sem sistema ou erro de disco", depois "Substitua e pressione qualquer tecla quando estiver pronto" |
-| Legacy e Transition | `DISK BOOT FAILURE, INSERT SYSTEM DISK AND PRESS ENTER` |
-| Standard, Advanced e posteriores | "Nenhum dispositivo inicializável encontrado", depois "Pressione qualquer tecla para entrar na Configuração" |
+| Vintage | "Disco sem sistema ou erro de disco", e depois "Substitua e pressione qualquer tecla quando estiver pronto" |
+| Legacy e Transition | `FALHA NA INICIALIZAÇÃO DO DISCO, INSIRA O DISCO DE SISTEMA E PRESSIONE ENTER` |
+| Standard, Advanced e Exa | "Nenhum dispositivo inicializável encontrado", e depois "Pressione qualquer tecla para entrar na Configuração" |
 
-Quando a máquina para com uma reclamação, o cabeçalho grande da tela mostra a reclamação. Sem reclamação, o cabeçalho diz "Nenhum dispositivo inicializável". Com reclamação, a tela também mostra a linha "Insira uma mídia de instalação e instale por cima para reparar."
+Se foi o sistema que reclamou de um arquivo, a reclamação dele aparece no título grande da tela, junto com a linha "Insira uma mídia de instalação e instale por cima para reparar." Se não, o título é "Nenhum dispositivo inicializável".
 
-## Uma máquina que para
+## Uma máquina parada
 
-Uma máquina parada mantém a sua mensagem na tela, e um monitor que você abra depois ainda a mostra. A máquina verifica o disco de novo a cada segundo. Ela inicia de novo sozinha quando o disco está íntegro, ou quando uma mídia de instalação está em uma unidade.
+A máquina parada deixa a mensagem na tela, e um monitor que você abrir depois ainda mostra ela. A cada segundo ela confere o disco de novo, e volta a iniciar sozinha quando o disco está inteiro, ou quando há uma mídia de instalação em uma unidade.
 
-Para consertar um sistema destruído, coloque uma mídia de instalação em uma unidade e instale por cima do sistema ([](jsc:installing)). A instalação grava de volta no disco a pasta boot e o arquivo do kernel, para que a máquina possa iniciar de novo.
+Em um computador da era Standard ou mais novo, tente primeiro o Rescue Stick. A ferramenta Consertar a inicialização dele coloca de volta os arquivos que faltam, e não mexe em mais nada do disco ([](jsc:rescue_stick)).
 
-Se você tirar a mídia de instalação da unidade de onde a máquina iniciou, a máquina reinicia e não encontra nada para iniciar.
+Se você não tem um, coloque o CD do sistema em uma unidade e instale por cima: refaça os passos deste livro, no mesmo disco. A instalação coloca de volta tudo o que o sistema precisa, e a máquina volta a iniciar. Os itens que estão no disco continuam lá.
+
+E se você tirar a mídia de instalação da unidade por onde a máquina iniciou, ela reinicia, e aí inicia pelo próprio disco, se houver um sistema nele.
 
 > [!DEFINE] Autoteste (POST)
-> O teste de inicialização que o firmware executa primeiro a cada vez que o computador liga, antes de qualquer sistema começar.
+> O teste que o firmware faz toda vez que o computador liga, antes de qualquer sistema iniciar.
 
-Um computador também pode se recusar a ligar por falta de energia, que é uma recusa diferente ([](jsc:power_supplies)).
+Um computador também pode não ligar por falta de energia, mas essa é outra história ([](jsc:power_supplies)).
 
 ## Se algo der errado
 
-> [!PROBLEM] A tela mostra "kernel panic - not syncing: no init found" e fica esperando.
-> O arquivo do kernel boot/vmlinuz sumiu do disco. Instale por cima do sistema a partir de uma mídia de instalação ([](jsc:installing)).
+> [!PROBLEM] Aparece "error: file '/boot/vmlinuz' not found", ou "Kernel panic - not syncing: No working init found.", e a máquina fica esperando.
+> Falta no disco um arquivo que o sistema precisa. Conserte com o Rescue Stick ([](jsc:rescue_stick)), ou instale por cima pela mídia de instalação ([](jsc:installing)).
 
-> [!PROBLEM] A tela mostra as linhas de dispositivo não encontrado do firmware e fica esperando.
-> O disco não tem sistema, ou a sua pasta boot sumiu. Instale um sistema no disco a partir de uma mídia de instalação ([](jsc:installing)).
+> [!PROBLEM] Aparecem as mensagens do firmware, e a máquina fica esperando.
+> O disco não tem sistema, ou a pasta boot dele sumiu. Instale um sistema nele por uma mídia de instalação ([](jsc:installing)).
 
 > [!SEE] jsc:firmware, jsc:installing, jsc:two_systems, jsc:disks

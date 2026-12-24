@@ -5,48 +5,53 @@ icon: jsc:mainframe
 ---
 # Prioridades
 
-Toda Operação tem uma prioridade, que decide qual Operação em espera recebe uma fila livre primeiro. Há cinco níveis, do mais baixo ao mais alto. Uma nova Operação começa em MEDIUM, a menos que você escolha outro nível.
+Toda Operação tem uma prioridade, que decide quem pega a próxima fila livre. Ela só faz diferença quando há mais trabalho do que filas ([](jsc:states_and_queues)): aí o pedido de que você precisa agora passa na frente daquele enorme que pode esperar. São cinco níveis, e uma Operação nova começa no do meio, MEDIUM, se você não escolher outro.
 
 > [!DEFINE] prioridade
-> O nível, de LOW a HIGH, que decide qual Operação em espera recebe uma fila livre primeiro.
+> O nível, de LOW a HIGH, que decide qual das Operações em espera pega primeiro uma fila livre.
 
-Quando duas Operações têm o mesmo nível, a que chegou primeiro vai primeiro.
+Se duas têm o mesmo nível, passa a que chegou antes.
 
 Table: Os cinco níveis
 
-| Nível | Palavra-chave em IQL | Rótulo curto |
+| Nível | Palavra no IQL | Como aparece nas listas |
 | --- | --- | --- |
-| `LOW` | `low` | LOW |
-| `MEDIUM_LOW` | `medium_low` | MED- |
-| `MEDIUM` | `medium` | MED |
-| `MEDIUM_HIGH` | `medium_high` | MED+ |
-| `HIGH` | `high` | HIGH |
+| `LOW` | `low` | BAIXA |
+| `MEDIUM_LOW` | `medium_low` | MÉD- |
+| `MEDIUM` | `medium` | MÉD |
+| `MEDIUM_HIGH` | `medium_high` | MÉD+ |
+| `HIGH` | `high` | ALTA |
 
-As palavras-chave não diferenciam maiúsculas de minúsculas, e você pode escrever medium-low ou medium-high com hífen. A palavra-chave normal significa MEDIUM. O rótulo curto é o que as listas compactas mostram.
+No IQL, tanto faz escrever o nível com letra maiúscula ou minúscula, e medium-low e medium-high também podem levar hífen. A palavra normal vale o mesmo que MEDIUM.
 
 > [!DEFINE] envelhecimento
-> A subida do nível de uma Operação em espera: um degrau a cada período em que ela espera por uma fila.
+> A subida de nível de uma Operação que está esperando: um nível a cada tanto tempo sem conseguir uma fila.
 
-Uma Operação pronta que não recebe uma fila livre sobe um nível a cada 30 segundos de espera. Por padrão, isso são 600 ticks. Ela não sobe além de HIGH, então trabalhos de baixa prioridade são adiados, mas nunca ficam esquecidos para sempre. A configuração do mod define esse período, e um período de 0 desliga o envelhecimento.
+E o que é menos importante, fica esperando para sempre? Não. Uma Operação que já está pronta, mas não consegue uma fila, sobe um nível a cada 30 segundos de espera, ou 600 ticks, até chegar em HIGH. Assim ela atrasa, mas a vez dela chega. Esse tempo está na configuração do mod, e em 0 ninguém mais sobe.
 
-O envelhecimento não muda o nível que você escolheu. A cada tick, o Mainframe calcula o nível que usa naquele tick: o nível escolhido, mais o que o envelhecimento acrescentou.
+O envelhecimento não mexe no nível que você escolheu. A cada tick, o Mainframe faz a conta de novo: o nível escolhido, mais o que a espera acrescentou.
 
-## Alterando uma prioridade
+## Mudando a prioridade
 
 1. Abra a aba Processos do Gerenciador de Rede e clique na linha da Operação.
-2. Pressione > para subir o nível um degrau, ou < para descê-lo.
+2. Clique em > para subir um nível, ou em < para descer.
 
-Em IQL, termine uma instrução com PRIORITY e um nível, como SELECT 64 iron_ingot PRIORITY HIGH. No programa de rede, a janela pop-up de uma requisição tem uma opção PRIORITY que sobe ou desce o nível um degrau por vez. Um CRAFT pega seu nível da instrução ou da sua requisição ([](jsc:asking_for_a_craft)).
+Isso é no Mainframe, que é onde o Gerenciador de Rede roda. Em qualquer outro computador, digite iql SET PRIORITY HIGH FOR OPERATION e o começo do id dela ([](jsc:operation_life)).
+
+Você também pode escolher o nível já na hora de pedir. No IQL, termine a instrução com PRIORITY e o nível, como em SELECT 64 iron_ingot PRIORITY HIGH. No programa Rede, a janelinha do pedido tem o ajuste PRIORIDADE, que sobe ou desce um nível de cada vez. Um CRAFT fica com o nível da instrução ou do pedido que criou ele ([](jsc:asking_for_a_craft)).
 
 ## Se algo der errado
 
-> [!PROBLEM] Uma Operação está WAITING, e aumentar o nível dela não muda nada.
-> Uma Operação em espera aguarda uma retenção sobre itens, não uma fila. Espere a retenção terminar, ou use UNLOCK no item ([](jsc:lock_unlock)).
+> [!PROBLEM] Uma Operação está aguardando, e aumentar o nível dela não muda nada.
+> O que ela espera não é uma fila, e sim itens que estão reservados. Espere a reserva acabar, ou solte o item com UNLOCK ([](jsc:lock_unlock)).
 
-> [!PROBLEM] O resultado diz que PRIORITY não é válido em uma leitura.
-> Tire PRIORITY da QUERY. Ele define o nível de uma Operação, e uma QUERY apenas lê ([](jsc:clauses_priority_if_with)).
+> [!PROBLEM] A resposta diz que PRIORITY não é válido em uma leitura.
+> Tire o PRIORITY da QUERY. Ele serve para Operações, e uma QUERY só lê ([](jsc:clauses_priority_if_with)).
 
-> [!PROBLEM] O resultado diz que o nível de prioridade é desconhecido e lista os cinco nomes.
+> [!PROBLEM] A resposta diz "nível de prioridade desconhecido", e lista os cinco nomes.
 > Escreva um dos cinco nomes da tabela, como HIGH.
+
+> [!PROBLEM] Um pedido grande está lento, e a prioridade maior não acelera ele.
+> A prioridade decide quem começa antes, e não a velocidade. A velocidade vem do hardware do Mainframe ([](jsc:states_and_queues)).
 
 > [!SEE] jsc:states_and_queues, jsc:iql

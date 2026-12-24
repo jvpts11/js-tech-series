@@ -9,9 +9,9 @@ icon: jsspace:flight_console
 
 Who may do what aboard a starship. The player who starts a ship from its dock owns it. Every other player has a role, each holding the ones under it:
 
-- Passenger: comes aboard through the Airlock Door, sleeps in the bunks and passes the docking collar.
-- Crew: works the fittings and the machines aboard: the Flight Console, the Suit Locker, the Oxygen Panel, the holds' barrels.
-- Pilot: flies the ship from its helm, puts in and breaks its blocks, and has a dock take it back.
+- Passenger: comes aboard through the Airlock Door and the holds' doors, sleeps in the bunks and passes the docking collar.
+- Crew: works the fittings and the machines aboard: the Flight Console, the Suit Locker, the Oxygen Panel, the furnace and the barrels.
+- Pilot: flies the ship from its helm, chooses where it comes down, puts in and breaks its blocks, and has a dock take it back.
 
 The owner is always a pilot, and alone sets the roles.
 
@@ -25,16 +25,20 @@ Every ship started from a [shipyard](jsspace:shipyard) has a crew, and keeps it 
 
 ## How to use it
 
-1. Aboard, use the Flight Console with an empty hand. Its crew page, drawn as the flight computer's display, shows the ship's name, its seats and bunks, then a row for the owner, the owner's team, everyone else and each player named, five rows a page. The crew and the pilots read it; only the owner changes it.
-2. Turn the pages with the keys along the top.
+1. Aboard, use the Flight Console with an empty hand. Its CREW page, drawn as the flight computer's display, shows the ship's name, its seats and bunks, then a row for the owner, the owner's team, everyone else and each player named, five rows a page. The crew and the pilots read it; only the owner changes it.
+2. The keys along the top open CREW and DEST, the page of [places to come down](jsspace:flying_a_ship), and turn the pages with PREV and NEXT.
 3. As owner, choose a row by its left key or a click, then give it a role by a right key: PILOT, CREW, PASS or NONE.
-4. To name a player, type the name and press ADD or [[Enter]]. They come in as a passenger; NONE takes them off.
-5. Pass the Airlock Door by using it: from outside it takes you in, onto the airlock's floor; from inside it sets you outside, at its foot.
+4. To name a player, type the name and press ADD or [[Enter]]. They come in as a passenger; NONE takes them off. A ship keeps 64 names.
+
+A player named keeps their own role, whatever their team's is.
 
 ## What can go wrong
 
 > [!PROBLEM] You are told the ship is someone else's.
 > Its owner has not let you aboard. Ask to be named.
+
+> [!PROBLEM] "Only this ship's crew works it"
+> You are a passenger. Ask the owner for the role CREW.
 
 > [!PROBLEM] "Only this ship's pilots may do that"
 > The helm and the ship's blocks are a pilot's.

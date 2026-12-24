@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # A biblioteca
 
-Cada classe que a biblioteca dá a um programa, membro por membro: o console, arquivos, a máquina, a rede, janelas e o resto.
+Todas as classes que já vêm prontas para o seu programa usar, membro por membro: o console, os arquivos, a máquina, a rede, os dispositivos, as janelas, os apps de telefone e até um sistema só seu.

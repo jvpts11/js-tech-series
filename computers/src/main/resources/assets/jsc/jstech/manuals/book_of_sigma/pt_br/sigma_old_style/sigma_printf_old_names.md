@@ -4,15 +4,17 @@ order: 427
 ---
 # printf e os nomes antigos
 
-O Sigma mantém um conjunto de nomes curtos de um estilo mais antigo de programação, como printf, strlen e puts. Você os chama sem tipo na frente. No Sigma eles são a própria biblioteca, e o Sigma# também os tem, ao lado do caminho longo de cada um. O primeiro que você encontra é printf, que imprime um texto com valores dentro dele.
+O Sigma guarda uma série de nomes curtos de um jeito mais antigo de programar, como printf, strlen e puts. Você chama eles direto, sem nenhum tipo na frente. No Sigma, eles são a própria biblioteca. No Sigma#, eles também existem, ao lado da forma longa de cada um. O primeiro que você vai usar é o printf, que escreve um texto com valores no meio.
 
 > [!DEFINE] String de formato
-> O texto que printf imprime, com lacunas onde os valores vão.
+> O texto que o printf escreve, com buracos nos lugares em que entram os valores.
 
-> [!DEFINE] Lacuna
-> Um lugar em uma string de formato, marcado com um sinal de porcentagem e uma letra, onde um valor é escrito.
+> [!DEFINE] Buraco
+> Um lugar em uma string de formato, marcado com um sinal de porcentagem e uma letra, em que um valor é escrito.
 
-printf recebe uma string de formato e depois um valor para cada lacuna. Ele imprime o texto no console e não devolve nada. A string de formato precisa ser escrita na própria chamada, entre aspas, para que o compilador possa conferir as lacunas com os valores.
+## printf
+
+O printf recebe uma string de formato e, depois dela, um valor para cada buraco. Ele escreve o texto no console e não devolve nada. A string de formato precisa estar escrita na própria chamada, entre aspas, porque é o compilador que confere se os buracos combinam com os valores.
 
 ```sg Old.sg
 use standard;
@@ -25,36 +27,59 @@ int main(void) {
 }
 ```
 
-Este programa imprime n = 42, text = ok. A primeira lacuna recebe o número inteiro n, e a segunda recebe o texto em word. No Sigma, %s recebe um array de caracteres, lido até o zero que o termina, ou um texto escrito entre aspas.
+Este programa escreve n = 42, text = ok. O primeiro buraco recebe o número n, e o segundo recebe o texto de word. No Sigma, %s aceita um array de caracteres, lido até o zero do fim, ou um texto entre aspas.
 
-A {{table}} mostra as lacunas de uma string de formato.
+O printf não termina a linha sozinho: quem faz isso é o \n do fim. Sem ele, o que você escrever depois continua na mesma linha.
 
-Table: As lacunas de uma string de formato
+A {{table}} mostra os buracos de uma string de formato.
 
-| Lacuna | Espera | Versão |
+Table: Os buracos de uma string de formato
+
+| Buraco | O que ele espera | Versão |
 | --- | --- | --- |
-| `%d, %i` | Um número inteiro, um int ou um long | 1 |
+| `%d, %i` | Um número inteiro, int ou long | 1 |
 | `%u, %x, %X, %o` | Um número inteiro | 2 |
 | `%f` | Um número | 1 |
 | `%e, %E` | Um número | 2 |
 | `%s` | Texto | 1 |
 | `%c` | Um char | 1 |
-| `%%` | Nada: escreve um sinal de porcentagem | 1 |
-| `l in front, as in %ld` | Nada: é aceito e não significa nada | 1 |
-| `ll, h, hh in front` | Nada: aceito, e não significa nada | 2 |
-| `Flags, width, precision` | Indicadores como - e 0, e uma largura ou precisão de até 999 | 2 |
+| `%%` | Nada: ele escreve um sinal de porcentagem | 1 |
+| `l na frente, como em %ld` | Nada: é aceito, e não muda nada | 1 |
+| `ll, h, hh na frente` | Nada: é aceito, e não muda nada | 2 |
+| `Flags, largura, precisão` | Flags como - e 0, e uma largura ou precisão de até 999 | 2 |
 
-O número de lacunas precisa ser igual ao número de valores. Cada lacuna também espera um tipo de valor: %d espera um número inteiro, %s espera texto, e %c espera um char. O compilador confere tudo isso antes de o programa rodar.
+%x escreve um número em hexadecimal, %o em octal, e %e com expoente. Já %f escreve o número como a linguagem escreve, então 2.5 sai como 2.5. Se você quer uma quantidade certa de casas, diga a precisão, como em %.2f, que escreve 2.50.
 
-sprintf recebe o mesmo formato e os mesmos valores, e devolve o texto em vez de imprimi-lo. No Sigma ele escreve o texto nos caracteres que você entrega primeiro, como em sprintf(line, "%d of %s", n, word), e devolve quantos caracteres escreveu. scanf lê um valor do console para uma variável. Seu formato tem exatamente uma lacuna e mais nada, e a variável é escrita com out, como em scanf("%d", out n). Ele devolve 1 quando leu um valor, e 0 quando o que foi digitado não era um. Todo nome antigo, exceto printf, precisa da versão 2 do projeto.
+Entre o sinal de porcentagem e a letra, você pode dizer a largura do valor, e assim as colunas ficam alinhadas. A {{table}} mostra como o número 7 sai em cada caso:
 
-No Sigma#, cada nome antigo é uma chamada da biblioteca, e dá o mesmo valor que o caminho longo. strlen(text) dá o mesmo que text.Length. Um método ou uma variável sua com o mesmo nome vence o nome antigo. No Sigma, os nomes que trabalham com texto trabalham com caracteres na memória: strcpy, strcat, strlen, strcmp e strstr, que a página [Sigma, uma linguagem de funções](jsc:sigma_c_programs) mostra.
+Table: Larguras e flags
 
-A {{table}} mostra alguns nomes antigos e o seu caminho longo.
+| Buraco | O que sai | O que ele faz |
+| --- | --- | --- |
+| `%5d` | quatro espaços, depois 7 | Pelo menos 5 lugares, com o valor à direita. |
+| `%-5d` | 7, depois quatro espaços | Pelo menos 5 lugares, com o valor à esquerda. |
+| `%05d` | 00007 | Pelo menos 5 lugares, completados com zeros. |
+| `%+d` | +7 | O sinal sempre aparece. |
 
-Table: Alguns nomes antigos e o seu caminho longo
+Tem que haver um valor para cada buraco, e do tipo que ele espera: %d quer um número inteiro, %s quer texto e %c quer um char. O compilador confere tudo isso antes de o programa rodar.
 
-| Nome antigo | Caminho longo | Versão |
+## sprintf e scanf
+
+O sprintf recebe a mesma string de formato e os mesmos valores, mas devolve o texto em vez de mostrar. No Sigma, ele escreve o texto nos caracteres que você passa primeiro, como em sprintf(line, "%d of %s", n, word), e devolve quantos caracteres escreveu.
+
+No Sigma#, o scanf lê do console um valor para uma variável. A string de formato dele tem um buraco só e mais nada, e a variável vai com out, como em scanf("%d", out n). Ele devolve 1 se leu um valor, e 0 se o que foi digitado não servia. No Sigma, você escreve a variável com & no lugar do out, como no C: scanf("%d", &n).
+
+## Os nomes antigos
+
+Todos os nomes antigos, menos o printf, precisam do projeto na versão 2 ou mais nova. No Sigma#, cada um é uma chamada da biblioteca, e dá o mesmo resultado que a forma longa: strlen(text) é o mesmo que text.Length. Se você tiver um método ou uma variável com o mesmo nome, vale o seu.
+
+No Sigma, os que trabalham com texto trabalham com caracteres na memória: strcpy, strcat, strlen, strcmp e strstr, explicados na página [texto e memória](jsc:sigma_c_text_memory).
+
+A {{table}} mostra alguns nomes antigos e a forma longa de cada um.
+
+Table: Alguns nomes antigos e a forma longa
+
+| Nome antigo | Forma longa | Versão |
 | --- | --- | --- |
 | `puts(text)` | `Console.PrintLine(text)` | 2 |
 | `putchar(char)` | `Console.Print(char)` | 2 |
@@ -66,23 +91,23 @@ Table: Alguns nomes antigos e o seu caminho longo
 | `toupper(char)` | `char.ToUpper(char)` | 2 |
 | `fopen(path, mode)` | `File.Open(path, mode)` | 2 |
 
-A página [nomes antigos na biblioteca](jsc:standard_functions) lista todos os nomes antigos e a chamada que cada um faz.
+A lista completa, com a chamada que cada um faz, está na página dos [nomes antigos na biblioteca](jsc:standard_functions).
 
 ## Se algo der errado
 
-> [!PROBLEM] O compilador diz que a string de formato de printf precisa ser escrita no lugar onde é usada, entre aspas, para que as lacunas possam ser lidas.
-> Escreva a string de formato diretamente na chamada, entre aspas duplas.
+> [!PROBLEM] O compilador diz que o formato do printf precisa ser escrito por extenso onde é usado, entre aspas, para que seus buracos possam ser lidos.
+> Escreva a string de formato na própria chamada, entre aspas duplas. Para mostrar um texto que está em uma variável, use printf("%s", text).
 
-> [!PROBLEM] O compilador diz printf: a string de formato tem 2 lacunas e a chamada dá 1 valor.
-> Dê um valor para cada lacuna, na mesma ordem.
+> [!PROBLEM] O compilador diz printf: o formato tem 2 buracos e a chamada dá 1 valor.
+> Dê um valor para cada buraco, na mesma ordem.
 
-> [!PROBLEM] O compilador diz printf: '%d' recebe um número inteiro, e isto é texto.
-> Use %s para texto, ou dê um número inteiro à lacuna.
+> [!PROBLEM] O compilador diz printf: '%d' espera um número inteiro, e isto é string.
+> Use %s para texto, ou passe um número inteiro.
 
-> [!PROBLEM] O compilador diz que '%q' não é uma lacuna que printf tenha.
-> Use uma das lacunas da {{table:-2}}.
+> [!PROBLEM] O compilador diz que '%q' não é um buraco que o printf tenha.
+> Use um dos buracos da {{table:-3}}.
 
-> [!PROBLEM] O compilador diz que 'strlen' precisa da versão 2; este projeto é da versão 1.
-> Use um projeto em uso na versão 2, ou use printf, que existe em todas as versões.
+> [!PROBLEM] O compilador diz que 'strlen' precisa do Σ# 2; este projeto é Σ# 1.
+> Coloque o projeto na versão 2 ou mais nova, ou use o printf, que existe em todas.
 
 > [!SEE] jsc:sigma_strings_chars, jsc:sigma_library

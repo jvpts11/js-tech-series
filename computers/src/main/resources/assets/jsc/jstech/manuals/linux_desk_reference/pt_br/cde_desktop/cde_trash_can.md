@@ -5,26 +5,28 @@ icon: jsc:monitor
 ---
 # A Lata de Lixo
 
-No CDE, a lixeira é a Lata de Lixo, um controle no Front Panel. Outras áreas de trabalho a mantêm como um ícone no papel de parede. A imagem dela mostra se está vazia ou cheia, então você vê de relance se ela guarda algo. Clique nela para abrir a janela da Lixeira.
+O lixo é onde um arquivo que você tirou espera, para você ainda poder pegar de volta. No CDE ele é a Lata de Lixo, um controle do Front Panel, enquanto nas outras áreas de trabalho é um ícone no papel de parede. O desenho já mostra se ela está vazia ou cheia. Clique para abrir a janela dela.
+
+Para jogar um arquivo fora, selecione ele no Gerenciador de Arquivos e escolha Mover para a lixeira, no menu Selecionado.
 
 > [!DEFINE] Devolver
-> Palavra do CDE para restaurar um item ao lugar onde estava. Outras áreas de trabalho chamam isso de Restaurar.
+> A palavra do CDE para colocar um item de volta onde ele estava. Nas outras áreas de trabalho é Restaurar.
 
 > [!DEFINE] Triturar
-> Palavra do CDE para excluir um item de vez. Outras áreas de trabalho chamam isso de Excluir.
+> A palavra do CDE para apagar um item de vez. Nas outras áreas de trabalho é Excluir.
 
-A janela da Lixeira tem três menus: Arquivo, Selecionado e Exibir. Devolver restaura os itens selecionados ao lugar onde estavam. Triturar os exclui de vez. A janela também tem Selecionar Tudo, Desmarcar Tudo, Por Nome e Por Tamanho.
+A janela tem três menus: Arquivo, Selecionado e Exibir. Devolver coloca os itens selecionados de volta onde estavam, e Triturar apaga de vez. Ela também tem Selecionar Tudo, Desmarcar Tudo, Por Nome e Por Tamanho.
 
-O CDE não tem o botão Esvaziar Lixo.
+O CDE não tem um botão para esvaziar o lixo.
 
-Antes de excluir, o CDE pergunta Confirmar Exclusão de Arquivo. Para um item, ele pergunta, por exemplo, "Excluir definitivamente o item em Home?". Suas propriedades mostram o nome, o local original e o tamanho. O local original é Home ou Desktop.
+Antes de apagar, ele abre a janela Confirmar Exclusão de Arquivo. Para um item só, ela pergunta, por exemplo, "Excluir notas.txt definitivamente?", e avisa: "Isso não pode ser desfeito." As propriedades de um item mostram o nome, o local original e o tamanho. O local original é Início ou Área de Trabalho.
 
 ## Se algo der errado
 
 > [!PROBLEM] Você triturou um item que queria.
-> Triturar exclui de vez, e o item não pode ser devolvido. Confira a seleção antes de pressionar Triturar.
+> Triturar é para sempre, e o item não volta. Confira o que está selecionado antes de apertar.
 
-> [!PROBLEM] Não há botão Esvaziar Lixo.
-> Selecione tudo na janela da Lixeira, depois pressione Triturar.
+> [!PROBLEM] Não tem botão para esvaziar o lixo.
+> Use Selecionar Tudo na janela dela, e depois Triturar.
 
 > [!SEE] jsc:cde_front_panel, jsc:desktops

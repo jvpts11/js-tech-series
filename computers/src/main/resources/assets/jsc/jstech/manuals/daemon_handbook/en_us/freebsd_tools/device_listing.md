@@ -4,6 +4,8 @@ order: 340
 ---
 # pciconf and usbconfig: what is on the board
 
+pciconf and usbconfig tell you what is in your computer and what is plugged into it, from the prompt. You use them to check that a card you put in is seen, or that a drive answers.
+
 The board of your computer has two buses that carry its devices: the Peripheral Component Interconnect (PCI) bus, and the Universal Serial Bus (USB). The PCI bus holds the built-in parts and the expansion cards. The USB bus holds what you plug in. pciconf lists the PCI devices, and usbconfig lists the USB devices. Both commands are explained with the other hardware lists ([](jsc:devices_commands)); this page shows what FreeBSD prints.
 
 > [!DEFINE] Driver name
@@ -48,7 +50,7 @@ A device the computer disabled shows cfg=255. Such a device is not in use.
 > usbconfig takes no options. Type usbconfig alone.
 
 > [!PROBLEM] A device shows cfg=255.
-> The computer disabled the device, so it is not in use.
+> The device is disabled, so it is not in use. The Guide to Operations says how a device is disabled and enabled again ([](jsc:disable_device)).
 
 > [!PROBLEM] pciconf says no hardware to read.
 > Run the command on the computer whose parts you want to list.

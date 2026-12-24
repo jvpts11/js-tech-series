@@ -5,20 +5,23 @@ icon: jsc:cd_rom
 ---
 # Ready-made websites
 
-A ready-made website comes on install media, as a program does. You find its disc or stick in abandoned buildings of its era; no recipe makes it. Its tooltip reads Website, and says to run Setup on a server. Each is a Blazar site ([](jsc:blazar_sites)) whose pages you can change afterwards.
+A ready-made website is a whole site on a disc: you run its Setup on a server, and a minute later the browsers of your network open it. It is the quickest way to have something to browse ([](jsc:browsers)). Each is a Blazar site whose pages you can change afterwards ([](jsc:blazar_sites)).
+
+You find the discs and sticks in abandoned buildings of their era: software houses, startups, game studios, libraries and hacker's dens ([](jsc:abandoned_buildings)). A Programmer may sell one too ([](jsc:computer_villagers)); no recipe makes them. The tooltip reads Website, and says to run Setup on a server.
 
 Table: The ready-made websites
 
-| Site | What it is |
-| --- | --- |
-| Mining Log | A blog: posts, comments and archives. |
-| Miners Board | A forum: forums, threads and members. |
-| Steve's Home Page | A personal page of the 1990s: animated pictures, a hit counter, a guestbook. |
-| Mirror Front Page | What the network's Mirror Servers serve and how full they are, read live. |
-| Ores Portal | A portal: news, weather, links and a search box. |
-| Factory Status | A dashboard of the network's machines and Operations, read live. |
-| Ores Supply | A shop on the network's stock, read live. |
-| OresWiki | A wiki: pages, their history and a talk page. |
+| Site | Era | What it is |
+| --- | --- | --- |
+| Steve's Home Page | Vintage | A personal page of the 1990s: animated pictures, a hit counter, a guestbook. |
+| Ores Portal | Legacy | A portal: news, weather, links and a search box. |
+| Miners Board | Legacy | A forum: forums, threads and members. |
+| Mining Log | Transition | A blog: posts, comments and archives. |
+| OresWiki | Transition | A wiki: pages, their history and a talk page. |
+| Ores Supply | Standard | A shop on the network's stock, read live. |
+| Factory Status | Standard | A dashboard of the network's machines and Operations, read live. |
+| Mirror Front Page | Standard | What the Mirror Server on the same computer serves, read live ([](jsc:mirror_servers)). |
+| TOP500 | Standard | The supercomputers of the Minecraft server, ranked by LINPACK, read live ([](jsc:top500)). |
 
 > [!DEFINE] Mining Log
 > The ready-made blog, with posts, comments and archives.
@@ -30,7 +33,7 @@ Table: The ready-made websites
 > The ready-made personal page, with its animated pictures, hit counter and guestbook.
 
 > [!DEFINE] Mirror Front Page
-> The ready-made page that shows the network's Mirror Servers, their repositories and how full each is.
+> The ready-made page that shows what the Mirror Server beside it holds.
 
 > [!DEFINE] Ores Portal
 > The ready-made portal, with news, weather, links and a search box.
@@ -46,16 +49,18 @@ Table: The ready-made websites
 
 ## Setting a site up
 
-Setup puts a site on a Linux or a Frames server, which keep services. Install the site's program from its media on the server, as any program ([](jsc:programs)), and open it there:
+Setup puts a site on a computer that runs Linux or Frames, which keep services: a server in a rack is best, since it stays on, but any will do. It need not be of the era of the site. Install the site's program from its media on the server, as any program ([](jsc:programs)), and open it there:
 
-1. Check the address. It is the server's name on the network, unless the network's DNS gives the site a name of its own (Network Manager, Addressing, DNS).
+1. Check the address. It is the server's name on the network, unless the network's DNS gives the site a name of its own ([](jsc:names_and_domains)).
 2. Set the port: 80 for http.
 3. Choose the folder its files go in.
 4. Leave Run it as a service ticked to have the site start with the server and come back if it falls. Untick it, and it runs until the server stops.
-5. Tick Put in the sample content to start with the sample pages, or untick it to start with empty pages to fill. The shop and the dashboard read the network, so they have no sample.
+5. Tick Put in the sample content to start with the sample pages, or untick it to start with empty pages to fill. The four sites that read their pages live have no sample.
 6. Press Install. Setup writes the site's files, builds them and starts the site at once.
 
-The last page says where the site answers and opens it in the server's browser. To change the site, edit its files in a text editor, or open its folder as a Blazar project in Virtual Studio.
+The last page says where the site answers and opens it in the server's browser. Any other computer of the network opens it at the same address. To change the site, edit its files in a text editor, or open its folder as a Blazar project in Virtual Studio.
+
+For players of another network to see it, their network must be federated with yours, and your gateway must forward the port to the server ([](jsc:ports_and_forwarding)).
 
 ## If something goes wrong
 
@@ -67,5 +72,8 @@ The last page says where the site answers and opens it in the server's browser. 
 
 > [!PROBLEM] The site stops when the server restarts.
 > It was set up without Run it as a service. Start it again from the server's services, or set it up again with the box ticked.
+
+> [!PROBLEM] The Mirror Front Page says this mirror holds nothing yet.
+> It reads the Mirror Server of its own computer. Set the page up on the computer that runs your Mirror Server.
 
 > [!SEE] jsc:browsers, jsc:blazar_sites, jsc:services

@@ -4,39 +4,39 @@ order: 339
 ---
 # Editores no FreeBSD
 
-O FreeBSD vem com dois editores para arquivos de texto: o ee, o menor, e o vi, o editor do UNIX. Os dois já estão no sistema, então você nunca precisa instalá-los.
+Para escrever um arquivo de texto no prompt você usa um editor, um programa que ocupa a tela inteira até você sair dele. O FreeBSD já traz dois: o ee, o mais simples, e o vi, o editor clássico do UNIX. Se você nunca usou nenhum, vá de ee, que mostra as teclas na própria tela. O vim e o emacs você pode instalar como pacotes ([](jsc:pkg)).
 
-A {{table}} mostra os dois editores.
+A {{table}} mostra os dois.
 
 Table: Os dois editores
 
-| Editor | O que ele é no FreeBSD |
+| Editor | Como ele é no FreeBSD |
 | --- | --- |
-| `ee <file>` | O editor próprio do FreeBSD. Ele mostra os seus atalhos nas linhas do topo da tela. |
-| `vi <file>` | O vi do FreeBSD é o nvi. Ele não tem cor nem régua. |
+| `ee <arquivo>` | O editor do próprio FreeBSD. As teclas aparecem nas primeiras linhas da tela. |
+| `vi <arquivo>` | O vi do FreeBSD é o nvi. Ele não tem cores nem régua. |
 
-Cada editor tem as suas próprias páginas, com as teclas e os passos: [ee](jsc:ee) e [vi](jsc:vi), e as duas estão em [Editores no prompt](jsc:editors_overview). Esta página diz apenas o que é específico do FreeBSD.
+As teclas e os passos de cada um estão nas páginas deles, [ee](jsc:ee) e [vi](jsc:vi), dentro de [Editores no prompt](jsc:editors_overview). Aqui fica só o que muda no FreeBSD.
 
-## As mensagens de cada editor
+## As mensagens de cada um
 
-O ee mostra "<name>" [Novo arquivo] quando o arquivo que você nomeou é novo. Depois de salvar, ele mostra "<name>" com o número de linhas e o número de caracteres.
+O ee mostra "<nome>" [Novo arquivo] quando o arquivo que você pediu ainda não existe. Depois de salvar, ele mostra o nome com o número de linhas e de caracteres.
 
-O vi mostra <name>: arquivo novo: linha 1 para um arquivo novo, e <name>: sem alterações: linha 1 para um arquivo que já existe. Depois de gravar, ele mostra o número de linhas e de caracteres.
+O vi mostra <nome>: novo arquivo: linha 1 quando o arquivo é novo, e <nome>: sem alterações: linha 1 quando ele já existe. Depois de gravar, ele mostra quantas linhas e caracteres foram.
 
-Para sair do ee, pressione [[Esc]] para abrir o menu dele, e depois pressione [[Enter]] para escolher sair do editor. A tela mostra a mesma dica: ESC-Enter: sair. No vi, pressione [[Esc]] para voltar ao modo normal, e depois digite :wq para gravar e sair.
+Para sair do ee, aperte [[Esc]] para abrir o menu, e [[Enter]] para escolher sair do editor. A própria tela lembra disso: ESC-Enter: sair. No vi, aperte [[Esc]] para voltar ao modo normal, e digite :wq para gravar e sair.
 
 ## Se algo der errado
 
-> [!PROBLEM] O ee diz Comando desconhecido no prompt de comandos.
-> O prompt de comandos aceita write, quit e exit. Digite um deles.
+> [!PROBLEM] O ee diz Comando desconhecido no prompt de comando dele.
+> Esse prompt só aceita write, quit e exit. Digite um deles.
 
-> [!PROBLEM] O vi diz E37: sem gravação desde a última alteração (adicione ! para forçar).
-> Digite :w para gravar primeiro, ou :q! para sair sem gravar.
+> [!PROBLEM] O vi diz E37: nenhuma gravação desde a última alteração (adicione ! para forçar).
+> Digite :w para gravar antes, ou :q! para sair sem gravar.
 
 > [!PROBLEM] O vi diz E492: não é um comando do editor.
-> Digite um comando da página do vi ([](jsc:vi)).
+> Digite um dos comandos da página do vi ([](jsc:vi)).
 
-> [!PROBLEM] O que você digita não aparece como texto no vi.
-> Pressione i para começar a inserir texto, e Esc para parar de inserir.
+> [!PROBLEM] No vi, o que você digita não aparece como texto.
+> Aperte i para começar a escrever, e Esc quando terminar.
 
 > [!SEE] jsc:ee, jsc:vi, jsc:editors_overview

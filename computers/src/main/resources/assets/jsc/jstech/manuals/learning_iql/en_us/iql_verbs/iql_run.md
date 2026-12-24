@@ -4,7 +4,7 @@ order: 373
 ---
 # RUN: other mods' machines
 
-Machines of other mods can join the network, and some of them do work that the network asks for. RUN asks one of them for a kind of work that its mod adds. Write RUN, then the kind's id: the mod's name, a colon and the kind's name.
+Machines of other mods can join the network, and some of them do work that the network asks for. RUN asks one of them for a kind of work that its mod adds. Write RUN, then the kind's id: the mod's name, a colon and the kind's name. The mod's own manual says which kinds it has. In the examples here, mymod stands for that mod.
 
 > [!DEFINE] kind of Operation
 > A kind of work that the network can ask for. Other mods add kinds of their own, and only their machines do them.
@@ -45,6 +45,8 @@ A job can ask a machine for work too, for example when a world event comes:
 CREATE JOB shield AS RUN mymod:shield_up WHEN EVENT mymod:solar_storm COMING
 ```
 
+{{table}} shows the replies of RUN.
+
 Table: The replies of RUN
 
 | Reply | What it means |
@@ -52,6 +54,8 @@ Table: The replies of RUN
 | `<kind> queued for <machine>` | The work waits for its turn, and then goes to that machine. |
 | `no machine on the network carries out <kind>` | No machine on the network does that kind of work. |
 | `no machine named <name> is on the network` | No machine on the network has that name or stands there. |
+
+A machine can also refuse the work itself, and then the reply is the machine's own reason.
 
 ## If something goes wrong
 

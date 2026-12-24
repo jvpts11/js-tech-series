@@ -5,4 +5,4 @@ tab: "#FF39D6C4"
 ---
 # Automação
 
-Tarefas que a rede executa sozinha, redstone, e as ferramentas que executam muitas máquinas ao mesmo tempo.
+As tarefas que a rede faz sozinha, a redstone, e as ferramentas para cuidar de muitas máquinas ao mesmo tempo.

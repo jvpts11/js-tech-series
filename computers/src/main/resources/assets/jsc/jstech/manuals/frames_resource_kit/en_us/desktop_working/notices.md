@@ -14,28 +14,28 @@ Table: The kinds of notice
 | Kind | What it does | Where it appears |
 | --- | --- | --- |
 | Dialog | Waits until you answer it: an error, a question, or the Open with chooser. | In the middle of the screen, over everything else. |
-| Balloon | Says one thing, then goes away by itself after 9 seconds. | Over the status area of the taskbar, on Frames 95, Frames XP, Frames 7 and Frames 11. |
+| Balloon | Says one thing, then goes away by itself after 9 seconds. | Over the status area of the taskbar, on every edition but Frames 10. |
 | Toast | The Frames 10 form of the balloon. | In a corner of the screen, on Frames 10 only. |
 
 ## Dialogs
 
-An error dialog has the title "Error". A question offers the buttons "OK", "Yes" and "No", and you choose one of them. A click beside a dialog makes the computer beep, and the dialog stays on the screen. The Escape key closes a dialog.
+An error dialog has the title "Error". A question offers the buttons "Yes" and "No", and a plain message only "OK". A click beside a dialog makes the computer beep, and the dialog stays on the screen. [[Esc]] closes a dialog without saying yes, and [[Enter]] answers it.
 
 ## Balloons
 
-A balloon plays the notify sound when it appears, unless Quiet hours is on. These are some of the balloons you may see:
+A balloon plays the notify sound when it appears, unless Quiet hours is on. Some offer something: click one of those, and the program it is about opens. {{table}} shows some you may see.
 
 Table: Some balloons
 
 | Title | What it tells you |
 | --- | --- |
-| Low on memory | The memory has passed nine tenths. It names the three programs that hold the most, and what each holds. A program that does not fit after that brings the system down ([](jsc:frames_memory)). |
+| Low on memory | The memory has passed nine tenths. It names the three programs that hold the most, and what each holds. A program that does not fit after that brings the system down ([](jsc:frames_memory)). Frames 95 gives no such warning. |
 | Not enough video memory | A program needs more video memory than the graphics card has free. |
 | Cannot open | No program on this computer opens the item you chose. |
 
 ## The history of notices
 
-Each notice goes into a list, with the newest first. The list keeps up to 12 notices. It lasts while the desktop is open, and the list clears when the desktop closes.
+Each notice goes into a list, with the newest first. On Frames 10 you read that list in the Action Center. It keeps up to 12 notices. It lasts while the desktop is open, and the list clears when the desktop closes.
 
 ## The Action Center, on Frames 10
 

@@ -7,54 +7,60 @@ covers_family: jsc:pattern_encoders
 ---
 # O Codificador de Padrões
 
-Um padrão em um computador não serve para outro, então um padrão precisa viajar. O Codificador de Padrões é o aparelho que grava padrões em mídias, como disquetes, discos e pen drives, e você leva a mídia de um computador para outro. O codificador se conecta a um computador com um Cabo Periférico ([](jsc:peripheral_cables)).
+Um padrão que está em um computador não serve de nada para outro, então ele precisa viajar. O Codificador de Padrões é o aparelho que grava os padrões em mídias, como disquetes, discos e pen drives, para você levar de um computador a outro. Se você escreve os padrões no próprio Computador de Crafting, nem precisa dele: o botão Carregar do Estúdio de Patterns já coloca tudo no lugar ([](jsc:pattern_studio)).
 
-Passe esse cabo do codificador até o computador que roda o Pattern Studio. Clique com o botão direito no codificador com uma mídia na mão para colocá-la no compartimento dele, e agache e clique com o botão direito no codificador para tirar a mídia. Um clique com o botão direito de mão vazia abre o painel pequeno do compartimento.
+Ligue o codificador ao computador que roda o Estúdio de Patterns com um Cabo Periférico, que entra no meio da parte de trás dele, ou deixe os dois encostados ([](jsc:peripheral_cables)). Para colocar uma mídia no compartimento, clique com o botão direito no codificador com ela na mão. Para tirar, agache e clique com o botão direito. E com a mão vazia, o botão direito abre um pequeno painel, que mostra o que o codificador está fazendo.
 
-1. Escreva o padrão no Pattern Studio ([](jsc:pattern_studio)).
-2. Coloque uma mídia virgem em um Codificador de Padrões conectado ao computador e grave o padrão nela.
-3. No Computador de Fabricação, abra o Gerenciador de Fabricação e carregue o padrão da mídia ([](jsc:crafting_manager)).
+1. Escrever o padrão no Estúdio de Patterns.
+2. Colocar no codificador uma mídia que possa ser gravada. Você faz as mídias na Bancada de Eletrônica da era delas ([](jsc:electronics_workbench)).
+3. Apertar Gravar no Estúdio e esperar o painel do codificador dizer "Concluído".
+4. Tirar a mídia e colocar em uma unidade ligada ao Computador de Crafting, que leia aquele tipo de mídia ([](jsc:drives)).
+5. No Computador de Crafting, abrir o Gerenciador de Crafting e carregar o padrão que está na mídia ([](jsc:crafting_manager)).
 
-Um padrão de bancada vai para um cartão, e um padrão de máquina vai para a interface da sua máquina. O Codificador de Padrões comum é o Standard, e cada era tem o seu próprio codificador.
+Um padrão de crafting table vai para uma placa, e um de máquina vai para a interface da máquina dele. O arquivo continua na mídia, então a mesma mídia serve para ensinar vários computadores.
 
-A {{table}} mostra as mídias que cada codificador grava:
+Cada era tem o seu codificador, e o que se chama só Codificador de Padrões é o da Standard. A {{table}} mostra o que cada um grava:
 
-Table: Mídias que cada codificador grava
+Table: As mídias que cada codificador grava
 
-| Era do codificador | Mídia que ele grava |
+| Era do codificador | Mídias que ele grava |
 | --- | --- |
 | Vintage | Disquete |
 | Legacy | CD-RW |
 | Transition | DVD-RW e CD-RW |
-| Standard | DVD-RW, CD-RW e Pen Drive |
-| Advanced e Exa | BD-RE e Pen Drive |
+| Standard | DVD-RW, CD-RW e pen drive |
+| Advanced e Exa | BD-RE e pen drive |
 
-Nem toda mídia guarda um padrão; isto é o que um codificador grava:
+E nem toda mídia aceita um padrão. Estas são as que um codificador consegue gravar:
 
 Table: As mídias dos padrões
 
-| Mídia | Era | O codificador consegue gravá-la? |
+| Mídia | Era | Dá para gravar? |
 | --- | --- | --- |
 | Disquete | Vintage | sim |
 | CD-RW | Legacy | sim |
 | CD-ROM | Legacy | não |
 | DVD-RW | Transition | sim |
 | DVD-ROM | Transition | não |
-| Pen Drive | Standard | sim |
+| Pen drive | Standard | sim |
 | BD-RE | Advanced | sim |
 | BD-ROM | Advanced | não |
 
-Uma mídia somente leitura, marcada como não, é recusada, porque um padrão precisa de uma mídia que o codificador consiga gravar.
+As que estão marcadas com não são só de leitura, por isso o codificador recusa. Já os pen drives são da Vaultis, e no jogo o nome deles é Vaultis Pocket.
 
-A partir da era Legacy, o codificador grava discos, e os discos ficam em uma bandeja. Pressione o botão de ejetar para trazê-la para fora, coloque o disco nela e pressione o botão de novo, ou empurre a bandeja para dentro com a mão vazia. Nada é gravado enquanto a bandeja está para fora, e a bandeja fica fechada enquanto um padrão é gravado. Um disquete ou um pen drive não usa a bandeja: ele entra na sua ranhura, aconteça o que acontecer com a bandeja.
+## A bandeja de disco
+
+Da Legacy em diante, o codificador grava discos, e o disco vai em uma bandeja. Aperte o botão de ejetar para ela sair, coloque o disco e aperte de novo, ou empurre a bandeja com a mão vazia. Com a bandeja para fora nada é gravado, e durante uma gravação ela não abre. Disquete e pen drive não usam a bandeja: eles entram no encaixe próprio, esteja ela aberta ou fechada.
 
 ```scene
-{"balloons": [{"number": 1, "part": {"x": 1, "y": 0, "z": 1}, "text": "O Codificador de Padrões"}, {"detail": "Pressione o botão de ejeção para colocá-la para fora ou para recolhê-la.", "number": 2, "part": {"box": [2, 11, 12, 12, 13, 16], "x": 1, "y": 0, "z": 1}, "text": "A bandeja de disco"}, {"number": 3, "part": {"box": [12, 9, 15, 14, 11, 16], "x": 1, "y": 0, "z": 1}, "text": "O botão de ejeção"}], "blocks": [{"data": "{Media:{Size:1,Items:[{Slot:0,id:\"jsc:dvd_rw\",count:1}]},TrayOpen:1b}", "state": "jsc:pattern_encoder[facing=south]", "x": 1, "y": 0, "z": 1}], "caption": "Um Codificador de Padrões com a bandeja para fora e um DVD-RW deitado sobre ela. Arraste para ver os outros lados.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.2}}
+{"balloons": [{"number": 1, "part": {"x": 1, "y": 0, "z": 1}, "text": "O Codificador de Padrões"}, {"detail": "Aperte o botão de ejetar para ela sair ou entrar.", "number": 2, "part": {"box": [2, 11, 12, 12, 13, 16], "x": 1, "y": 0, "z": 1}, "text": "A bandeja de disco"}, {"number": 3, "part": {"box": [12, 9, 15, 14, 11, 16], "x": 1, "y": 0, "z": 1}, "text": "O botão de ejetar"}], "blocks": [{"data": "{Media:{Size:1,Items:[{Slot:0,id:\"jsc:dvd_rw\",count:1}]},TrayOpen:1b}", "state": "jsc:pattern_encoder[facing=south]", "x": 1, "y": 0, "z": 1}], "caption": "Um Codificador de Padrões com a bandeja para fora e um DVD-RW em cima dela. Arraste para ver os outros lados.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.2}}
 ```
 
-Uma gravação passa por três fases: busca, gravação e verificação. A tela mostra "Buscando", depois "Gravando" e o nome do arquivo, depois "Verificando" e o nome, e por último "Concluído:" e o nome.
+## Uma gravação, do começo ao fim
 
-Table: Quão rápido um padrão é gravado
+A gravação tem três fases: buscar o lugar na mídia, gravar e verificar. O visor mostra "Buscando", depois "Gravando" e o nome do arquivo, depois "Verificando" e o nome, e no fim "Concluído:" e o nome.
+
+Table: O tempo de cada mídia
 
 | Mídia | Velocidade de gravação | Busca | Verificação |
 | --- | --- | --- | --- |
@@ -62,39 +68,39 @@ Table: Quão rápido um padrão é gravado
 | CD | 1.024 bytes por tick | 30 ticks | 10 ticks |
 | DVD | 4.096 bytes por tick | 15 ticks | 5 ticks |
 | Blu-ray | 16.384 bytes por tick | 12 ticks | 4 ticks |
-| Pen Drive | sem limite | 4 ticks | 2 ticks |
+| Pen drive | sem limite | 4 ticks | 2 ticks |
 
-Busca é o tempo para achar o lugar na mídia, e verificação é a conferência feita relendo a mídia. Um tick é a vigésima parte de um segundo, então 20 ticks fazem um segundo.
+A busca é o tempo de achar o lugar na mídia, e a verificação é a releitura que confere se ficou tudo certo. Um segundo tem 20 ticks.
 
-A fila comporta até 8 gravações. Uma gravação é recusada quando a fila está cheia. O arquivo recebe o nome do padrão, com .craft no final, e o seu nome é tornado único na mídia. Quando a gravação termina, o codificador relê a mídia e compara. Se não bater, aparece "Falha na verificação" e o nome do arquivo.
+Na fila cabem até 8 gravações, e com ela cheia o codificador recusa a próxima. O arquivo leva o nome do padrão, com .craft no fim, e se já houver um igual na mídia, o nome muda um pouco para não apagar o outro. Se a conferência não bater, aparece "Falha na verificação" e o nome do arquivo.
 
-A baia fica travada enquanto uma gravação está em andamento, então você não consegue tirar o disco até a gravação terminar. O painel mostra "Não conectado" quando nenhum computador está ligado, e "Conectado a" com o nome do computador quando há um.
+Durante a gravação o compartimento fica travado, então o disco só sai quando ela termina. O painel também diz a qual computador o codificador está ligado, com "Conectado a" e o nome dele, ou "Não conectado" se não houver nenhum.
 
-A {{table}} mostra o painel do codificador:
+A {{table}} explica cada linha do painel:
 
 Table: O painel do codificador
 
-| Linha no painel | O que significa |
+| Linha do painel | O que ela quer dizer |
 | --- | --- |
-| Pronto | O codificador espera por uma tarefa. |
-| Inserir mídia | Não há nenhuma mídia para gravar na baia. |
-| Bandeja aberta | A bandeja está para fora e não tem nenhuma mídia para gravar. |
+| Pronto | O codificador está esperando um trabalho. |
+| Insira uma mídia | O compartimento está sem nenhuma mídia para gravar. |
+| Bandeja aberta | A bandeja está para fora, então nada é gravado até ela fechar. |
 | Buscando | O codificador está procurando o lugar na mídia. |
-| Gravando, depois o nome do arquivo | O arquivo do padrão está sendo gravado. |
-| Verificando, depois o nome do arquivo | O arquivo gravado está sendo lido de volta e comparado. |
-| Concluído, depois o nome do arquivo | O arquivo está na mídia. |
-| Cancelado | A gravação foi interrompida antes de terminar. |
-| Falha na gravação, com o motivo | A gravação não terminou: a mídia está cheia, ou não há mídia. |
+| Gravando, e o nome do arquivo | O arquivo do padrão está sendo gravado. |
+| Verificando, e o nome do arquivo | O arquivo gravado está sendo relido e comparado. |
+| Concluído, e o nome do arquivo | O arquivo já está na mídia. |
+| Cancelado | A gravação foi parada antes do fim. |
+| Falha na gravação, e o motivo | A gravação não terminou: a mídia está cheia, ou está sem mídia. |
 
-Quando o codificador recusa o que você faz, ele avisa com uma destas mensagens:
+E quando você tenta uma coisa que ele não aceita, ele responde com uma destas mensagens:
 
-Table: Mensagens do codificador
+Table: As mensagens do codificador
 
-| Mensagem | O que significa |
+| Mensagem | O que ela quer dizer |
 | --- | --- |
-| A bandeja está fechada: pressione o botão de ejetar para abri-la. | A bandeja não abre nem aceita um disco até você pressionar o botão de ejetar. |
-| A baia já tem um disco: agache e clique para ejetá-lo. | A baia tem um disco só, então tire-o primeiro. |
-| O codificador está gravando: espere terminar. | Uma gravação está em andamento, então a baia e o botão de ejetar estão travados. |
+| A bandeja está fechada - aperte o botão de ejetar para abri-la. | A bandeja só abre e só recebe um disco depois que você aperta o botão de ejetar. |
+| O compartimento já contém um disco - agache e clique para ejetá-lo. | Só cabe um disco, então tire o que está lá primeiro. |
+| O codificador está gravando - aguarde até terminar. | Tem uma gravação rodando, e até ela acabar o compartimento e o botão de ejetar ficam travados. |
 
 ## Como fazer
 
@@ -132,34 +138,34 @@ making: jsc:exa_pattern_encoder
 
 ## Se algo der errado
 
-> [!PROBLEM] O Pattern Studio não vê nenhum codificador.
-> Ele não está conectado a esse computador. Conecte-o com um Cabo Periférico.
+> [!PROBLEM] O Estúdio de Patterns não enxerga o codificador.
+> Ele não está ligado àquele computador. Ligue com um Cabo Periférico, no meio da parte de trás do codificador.
 
-> [!PROBLEM] O Pattern Studio diz "O compartimento do codificador está vazio".
-> Coloque no compartimento uma mídia que o codificador grava, e pressione Gravar de novo.
+> [!PROBLEM] O Estúdio de Patterns diz "O compartimento do codificador está vazio".
+> Coloque nele uma mídia que ele grave, e aperte Gravar de novo.
 
 > [!PROBLEM] O painel diz "Falha na gravação: mídia cheia".
-> A mídia não tem mais espaço para o arquivo. Coloque uma mídia vazia que o codificador grava, e grave o padrão de novo.
+> O arquivo não cabe mais ali. Coloque uma mídia vazia e grave o padrão de novo.
 
-> [!PROBLEM] O disco não é lido, e a gravação não começa.
-> O disco está em uma bandeja aberta. Feche a bandeja com o botão de ejetar, ou empurre-a para dentro com a mão vazia.
+> [!PROBLEM] A gravação não começa, e o painel diz "Bandeja aberta".
+> O disco está em cima da bandeja aberta. Feche com o botão de ejetar, ou empurre a bandeja com a mão vazia.
 
 > [!PROBLEM] O codificador diz "Um codificador Vintage grava apenas disquetes."
-> Coloque uma mídia que a {{table:-5}} lista para este codificador.
+> Use uma das mídias que a {{table:-5}} lista para esse codificador.
 
 > [!PROBLEM] O codificador diz "Um codificador Legacy grava apenas CDs."
-> Coloque uma mídia que a {{table:-5}} lista para este codificador.
+> Use uma das mídias que a {{table:-5}} lista para esse codificador.
 
 > [!PROBLEM] O codificador diz "Um codificador Transition grava apenas DVDs e CDs."
-> Coloque uma mídia que a {{table:-5}} lista para este codificador.
+> Use uma das mídias que a {{table:-5}} lista para esse codificador.
 
 > [!PROBLEM] O codificador diz "Este codificador grava DVDs, CDs e pen drives, não isso."
-> Coloque uma mídia que a {{table:-5}} lista para este codificador.
+> Use uma das mídias que a {{table:-5}} lista para esse codificador.
 
 > [!PROBLEM] O codificador diz "Um codificador Advanced grava apenas discos Blu-ray e pen drives."
-> Coloque uma mídia que a {{table:-5}} lista para este codificador.
+> Use uma das mídias que a {{table:-5}} lista para esse codificador. O da Exa diz a mesma coisa.
 
 > [!PROBLEM] O codificador diz "Esse disco é somente leitura e não pode ser gravado."
-> Use um disco que possa ser gravado, como a {{table:-4}} mostra.
+> Use um disco que aceite gravação, como mostra a {{table:-4}}.
 
 > [!SEE] jsc:peripheral_cables, jsc:drives, jsc:pattern_studio, jsc:crafting_manager

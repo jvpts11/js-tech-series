@@ -5,7 +5,7 @@ icon: jsc:supercomputer_rack
 ---
 # Weather forecasts
 
-The Weather program shows the world's weather days ahead: each day's sky, when the rain or the thunder comes and goes, and how sure the forecast is of it. How far it sees depends on the computer that works it out.
+The Weather program shows you the world's weather days ahead: each day's sky, when the rain or the thunder comes and goes, and how sure the forecast is of it. How far it sees depends on the computer that works it out, and a supercomputer sees the furthest.
 
 > [!DEFINE] Forecast
 > The weather the world will have, worked out ahead from what drives it. It is right: what changes is how sure it is.
@@ -22,13 +22,36 @@ Table: How far it sees
 | A supercomputer, 8 nodes | 5 days ahead |
 | A supercomputer, 48 nodes | 10 days ahead |
 
-The Forecast tab shows a card for each day: its number, the sky's picture, what it does ("Rain 09:00 to 16:40") and how sure. Under them, the reach table marks the one you have now. The Today tab lists today's spells and the world events the forecast sees coming. The Settings tab says which supercomputer works it out, with how many nodes, and whether it runs on its own every few minutes; "Run now" sends a WEATHER job at once.
+Other numbers of nodes fall between these, and more than 48 nodes see no further.
+
+## Getting the program
+
+Weather comes with no system. Find its DVD in the abandoned buildings of the Standard era ([](jsc:abandoned_buildings)), buy it from a Programmer ([](jsc:computer_villagers)), or install it from the Mirror of the network by its name, weather ([](jsc:programs)). It runs on Frames 7 and later, and on the desktops of the other systems. Open it, and it shows what your computer sees by itself: nothing more is needed for a day or less.
+
+## The window
+
+The Forecast tab shows a card for each day: its number, the sky's picture, what it does ("Rain 09:00 to 16:40") and how sure. Under them, the reach table marks the one you have now. The Today tab lists today's spells and the world events the forecast sees coming.
+
+The Settings tab says how the network works it out. To see days ahead:
+
+1. Have a supercomputer on the network, with its nodes on ([](jsc:supercomputers)).
+2. In Settings, type how many nodes it may take. Leave the supercomputer's name empty for the first one.
+3. Press Run now. It sends a WEATHER job, which takes about five minutes, less on faster nodes ([](jsc:slurry)).
+4. To have it always fresh, turn Run on its own on, choose every how many minutes, and press Save.
 
 A forecast made by a supercomputer is kept by the network: every computer on it shows the same forecast until it runs out, and a site can show today's weather from it ([](jsc:top500)).
 
 Thunder is when tridents with Channeling call lightning and creepers get charged: the forecast tells you the day.
 
+## If something goes wrong
+
 > [!PROBLEM] The window says "The weather is held still".
 > The world's weather cycle is off: the weather stays as it is, and the forecast says so.
+
+> [!PROBLEM] The window says "Computed on this computer alone", though you have a supercomputer.
+> No forecast of it is kept, or the last one ran out. Press Run now in Settings, and give it no more nodes than the machine has.
+
+> [!PROBLEM] A day came different from the forecast.
+> It was far ahead when you read it, and its sureness was low. Look again each day: the nearer the day, the surer.
 
 > [!SEE] jsc:slurry, jsc:supercomputers

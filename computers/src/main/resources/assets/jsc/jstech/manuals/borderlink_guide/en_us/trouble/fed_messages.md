@@ -11,11 +11,13 @@ Table: What an Operation across the line says
 | Message | What to do |
 | --- | --- |
 | `... does not let this network ...` | The far network's port does not allow it. On that gateway, turn the right on for the port your network comes in by. |
+| `Refused: ... its gateway's port ... does not let it. On ...'s gateway: borderlink port ... on` | The same, and the end of the message is the very command to type at the far gateway's prompt. |
 | `Refused: ... has no room for ... (its storage is full). Nothing was moved; ...` | The far network is full. Free room there, or send less. |
-| `Refused: ... takes no items from ...: its gateway's port ... does not let it.` | Turn on send for your network's port, on the far gateway. |
 | `this network is federated with no network called ...` | Name the network as the Federated tab names it. |
-| `... is not loaded: waits for its chunks` | Nothing to do: it goes on when the far side's chunks load. |
+| `this network has no Mainframe running ...` | Your own Mainframe is off. Switch it on. |
+| `... is not loaded: waits for its chunks` | It goes on by itself when the far side's chunks load. If they are loaded, that network's Mainframe is off: switch it on. |
 | `The line to ... went down: interrupted` | Bring the line back up ([](jsc:fed_line_lost)). |
+| `The line fell: ... items in transit were lost` | They are gone. Bring the line back up, and send again. |
 | `... is not reached now: what the order needed from it did not come` | The far network dropped out; run the order again once the line is up. |
 
 > [!PROBLEM] A line stays down.
@@ -29,5 +31,11 @@ Table: What an Operation across the line says
 
 > [!PROBLEM] Your overflow is not kept on the other network.
 > Turn on store for your port on the far gateway; the far network also needs room for it.
+
+> [!PROBLEM] A website, a remote desktop or a program of the other network refuses yours.
+> Turn on call for your port on the far gateway.
+
+> [!PROBLEM] Items cross slowly, though the line is fast.
+> A gateway passes no more in a tick than its processors can handle. Give the weaker one more, or better, processors ([](jsc:fed_gateway_computer)).
 
 > [!SEE] jsc:fed_rights_table, jsc:wan_gateways

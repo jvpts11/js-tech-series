@@ -10,10 +10,12 @@ The reboot step of each guide ([](jsc:arch_reboot), [](jsc:gentoo_reboot)) runs 
 
 ## Checking before the reboot
 
-1. Type reboot and press [[Enter]].
+1. Type reboot and press [[Enter]], outside the new system.
 2. If the shell prints "The new system will not boot:", read the lines under it.
-3. Do the step that each line names.
+3. Do the step that each line names, from the top down.
 4. Type reboot again.
+
+Nothing is lost by trying, so you may type reboot at any time to see what is still missing.
 
 ## The always-asked part
 
@@ -31,11 +33,13 @@ Table: Always asked for
 | Bootloader (both) | `no bootloader (grub-install)` | Install GRUB ([](jsc:arch_bootloader) on Arch, [](jsc:gentoo_bootloader) on Gentoo). |
 | Bootloader's list (both) | `nothing for the bootloader to start (grub-mkconfig -o /boot/grub/grub.cfg)` | Write the list with grub-mkconfig ([](jsc:arch_grub_config)). |
 
-Gentoo checks its table by the content of the file, not by running a tool. A line that does not start with a hash sign needs at least three fields, and its second field must be a slash. The hint names blkid, the tool that shows each partition's details. The stage 3 writes a table with only comments in it, so this item stays on the list until you write the root line. On Arch the item goes as soon as genfstab has run.
+On Arch the kernel comes with the base system. If the kernel's line shows there, pacstrap has not finished: run it, and both lines go.
+
+Gentoo checks its table by the content of the file, not by running a tool. A line that does not start with a hash sign needs at least three fields, and its second field must be a slash. The hint names blkid, the tool that shows each partition's details. The stage 3 writes a table with only comments in it, so this item stays on the list until you write the root line. If the file holds lines but none is a root's, the shell also prints them back, after "/etc/fstab reads:", so you can see what it read. On Arch the item goes as soon as genfstab has written the table.
 
 ## The optional part
 
-The shell asks for the optional part only when the world's setting for that system is on. Both settings are off by default, so a world asks for the basics alone. The settings are install_by_hand.gentoo_every_step and install_by_hand.arch_every_step, in the server configuration.
+The shell asks for the optional part only when the world's setting for that system is on. Both settings are off by default, so a world asks for the basics alone. The settings are install_by_hand.gentoo_every_step and install_by_hand.arch_every_step, in the server configuration, jscomputers-server.toml.
 
 Table: The optional part, when its setting is on
 
@@ -56,6 +60,9 @@ A name has 1 to 15 characters. It uses letters, digits and hyphens, and it start
 > The list of what the new system still needs, which the live shell builds before it restarts the machine.
 
 ## If something goes wrong
+
+> [!PROBLEM] A step you did is on the list again.
+> You ran pacstrap, or unpacked the stage 3, again after it. That starts the system over, so do the steps after it once more.
 
 > [!PROBLEM] hostname: the specified hostname is invalid
 > Use 1 to 15 letters, digits or hyphens, and start with a letter or a digit.

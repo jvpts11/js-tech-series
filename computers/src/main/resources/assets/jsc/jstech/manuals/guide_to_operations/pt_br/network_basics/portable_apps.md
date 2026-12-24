@@ -5,17 +5,17 @@ icon: jsc:qphone
 ---
 # Usando os apps de um portátil
 
-Esta página mostra como usar os apps de um portátil ([](jsc:portables)) que não são o app da rede: o Messenger, os Mapas, a câmera e a galeria, a prospecção, o relógio e os demais, e os gestos do qOS e do Droidix. Os vídeos têm uma página própria ([](jsc:portable_video)). O Frames Pocket não tem gestos: você aperta a tela e os botões dele.
+Esta página ensina a usar os apps de um portátil ([](jsc:portables)), fora o da rede: Messenger, Mapas, câmera e galeria, Prospecção, relógio e os outros, além dos gestos do qOS e do Droidix. Os vídeos têm uma página só deles ([](jsc:portable_video)). Se um app não estiver no seu portátil, pegue de graça na loja dele, desde que a rede tenha um Mirror ([](jsc:mirror)). O Frames Pocket não tem gestos: nele, você só aperta a tela e os botões.
 
 ## Messenger
 
-O app Messenger se instala da era Standard em diante, e fala com o Serviço de Mensagens da rede, então um servidor num rack da rede precisa rodá-lo ([](jsc:messenger)). Abra uma sala para lê-la e digite no campo embaixo. Se nenhum servidor roda o serviço, o app diz isso.
+O Messenger pode ser instalado da era Standard em diante. Ele conversa com o Serviço de Mensagens da rede, então algum servidor em um rack precisa estar rodando esse serviço ([](jsc:messenger)). Abra uma sala para ler e escreva no campo embaixo. Se nenhum servidor roda o serviço, o próprio app avisa.
 
 ## Mapas
 
-Os Mapas desenham a terra à sua volta com o norte para cima. Gire a roda do mouse sobre ele para aproximar o mapa ou afastá-lo.
+Os Mapas desenham o terreno em volta de você, com o norte para cima. Use a roda do mouse para aproximar ou afastar.
 
-A {{table}} mostra o que os Mapas marcam.
+A {{table}} mostra o que aparece marcado neles.
 
 Table: O que os Mapas marcam
 
@@ -23,16 +23,21 @@ Table: O que os Mapas marcam
 | --- | --- |
 | Você | Onde você está. |
 | Mainframe | O Mainframe da rede. |
-| Access points | Cada access point da rede, com um anel em volta que mostra o alcance dele. |
-| Cartão no pé | Onde você está, qual access point alcança você e com que velocidade. |
+| Access points | Cada access point da rede, com um anel em volta mostrando o alcance dele. |
+| Cartão embaixo | O lugar em que você está, qual access point alcança você e com que velocidade. |
 
-Um nome que cobriria outro é deixado de fora, então aproxime o mapa quando as marcas se apertarem.
+Quando um nome ia ficar em cima de outro, ele não aparece. Se as marcas estiverem amontoadas, aproxime o mapa.
 
-## Tirar uma foto
+## Tirando uma foto
 
-A câmera vem com os smartphones e os tablets. A tela dela mostra o que você vê, com os terços riscados por cima e a resolução da sua era em cima. Aperte o obturador embaixo para tirar a foto, sem mão e sem HUD nela. A última foto fica à esquerda do pé, e um clique nela abre a galeria.
+Smartphones e tablets vêm com câmera. A tela dela mostra o que você está vendo, com as linhas dos terços por cima e a resolução da era do aparelho no alto.
 
-A {{table}} mostra a câmera por era.
+1. Abrir a câmera e clicar na imagem para mirar: o mouse volta a virar a sua cabeça, e você pode andar com o portátil levantado na sua frente.
+2. Apertar o botão esquerdo para tirar a foto. Nem a sua mão nem o HUD saem nela.
+3. Apertar o botão direito, ou [[Esc]], para voltar à tela do portátil. Ali, o botão de disparo embaixo da imagem também tira fotos.
+4. Clicar na última foto, embaixo à esquerda, para abrir a galeria.
+
+A {{table}} mostra a câmera de cada era.
 
 Table: A câmera por era
 
@@ -42,108 +47,115 @@ Table: A câmera por era
 | Standard | 1.280 pixels |
 | Advanced | 4.032 pixels |
 
-Uma foto é cortada em quatro por três. O jogo desenha a cena mais uma vez nesse tamanho, então ela é mais nítida que a sua janela. A galeria a guarda no armazenamento do próprio portátil, até 60 fotos. Quando está cheia, ela pede que você apague algumas antes.
+A foto sai na proporção de quatro por três. Como o jogo desenha a cena mais uma vez, já no tamanho da foto, ela fica mais nítida que a sua janela. A galeria guarda até 60 fotos e vídeos, no armazenamento do próprio portátil, e quando enche pede para você apagar alguma coisa.
 
-## Enviar uma foto para um computador
+## Mandando uma foto para um computador
 
-Abra a galeria e escolha uma foto. Embaixo dela, a galeria lista os computadores pessoais da rede, cada um com o modo como está na rede: por Wi-Fi, ou pelo nome do cabo dele. Aperte um, e a foto vai para lá como um arquivo PNG na pasta de imagens do sistema desse computador, com o nome tirado do número da foto; o Paint o abre. Um visto e o nome do computador, depois de Enviada para, dizem que ela foi. Se o disco do computador não tem espaço, a galeria diz isso.
+Abra a galeria e escolha a foto. Embaixo dela aparecem os computadores pessoais da rede, cada um com o jeito como está ligado: por Wi-Fi ou pelo nome do cabo. Clique em um, e a foto vai para a pasta de imagens dele como um arquivo PNG, com o número da foto no nome, pronta para abrir no Paint ([](jsc:calculator_paint_exceed)). Para confirmar, aparece um visto e o nome do computador, depois de Enviada para. Se faltar espaço no disco dele, a galeria avisa.
 
-A galeria diz Nenhum computador pessoal nesta rede quando a rede não tem nenhum.
+Quando a rede não tem nenhum, ela diz Nenhum computador pessoal nesta rede.
 
 ## Prospecção
 
-A prospecção mostra uma bússola com o norte para cima. Ela tem uma agulha para cada veio a até 64 blocos de você: quanto mais longa a agulha, mais forte o veio aparece, e a cor dela é a do material de que o veio é feito. Embaixo da bússola, um cartão para cada veio diz o que ele é, com que força aparece (forte, razoável ou fraco) e para que lado fica, de N até NW. Ela dá direções, nunca lugares: ande para onde ela aponta e olhe de novo.
+A Prospecção abre uma bússola, com o norte para cima e uma agulha para cada veio a até 64 blocos de você. Quanto mais comprida a agulha, mais forte é o sinal do veio, e a cor é a do material dele. Embaixo da bússola, cada veio tem um cartão que diz o que ele é, se o sinal é forte, médio ou fraco, e para que lado ele fica, de N até NO. Ela só mostra a direção, nunca o lugar: ande para onde a agulha aponta e olhe de novo.
 
 ## O navegador
 
-Todo portátil vem com o navegador da sua família: o Safaro no qOS, o Chromo no Droidix e o Expedition no Frames Pocket. Digite um endereço na barra e aperte Enter, como no navegador de um computador ([](jsc:browsers)). O portátil chega à web pelo ponto de acesso em que entrou, então vê os sites da sua rede e das redes federadas com ela. Uma página que ele não consegue abrir diz por quê: nenhum computador responde pelo nome, o servidor recusou, demorou demais, ou um firewall bloqueou o caminho. Um site cujo certificado não é confiável mostra antes um aviso, com Visitar mesmo assim embaixo.
+Todo portátil vem com o navegador da família dele: Safaro no qOS, Chromo no Droidix e Expedition no Frames Pocket. Digite um endereço na barra e aperte [[Enter]], como no navegador de um computador ([](jsc:browsers)). Quem leva o portátil à web é o access point em que ele está, então ele abre os sites da rede dele e das redes federadas com ela. Quando uma página não abre, ele diz o motivo: nenhum computador responde por aquele nome, o servidor recusou, a resposta demorou demais ou um firewall bloqueou o caminho. Se o certificado do site não for confiável, aparece um aviso antes, com Visitar mesmo assim embaixo.
 
 ## Relógio, Calculadora e Clima
 
-O Relógio conta a hora do mundo. Ele guarda até 12 alarmes, e cada um toca na sua hora do dia, no seu inventário ou na base; o timer toca quando acaba, e o cronômetro guarda até 20 voltas. A Calculadora é a de cada sistema.
+O Relógio segue a hora do mundo. Ele guarda até 12 alarmes, e cada um toca na hora marcada, esteja o portátil no seu inventário ou na base. O timer toca quando chega a zero, e o cronômetro guarda até 20 voltas. A Calculadora é a de cada sistema.
 
-O Clima se instala pela loja. Ele mostra a previsão que um Earth-2 Weather Forecast deu à rede, então a rede precisa de um supercomputador que tenha feito uma.
+O Clima você instala pela loja. Ele mostra o céu e a temperatura de onde você está, e o que vem pela frente segundo a previsão da rede. Sozinha, ela só enxerga algumas horas adiante. Para ver dias, a rede precisa de um supercomputador que tenha feito a previsão pelo programa Weather ([](jsc:weather_forecasts)). Fora de qualquer rede, o app só mostra o céu em cima de você.
 
 ## Arquivos
 
-O Droidix vem com o Arquivos, que mostra os downloads do portátil e os pacotes de apps nos computadores da rede ([](jsc:phone_apps_made)).
+O Droidix vem com o app Arquivos, que mostra os downloads do portátil e os pacotes de apps guardados nos computadores da rede ([](jsc:phone_apps_made)).
 
 ## Notas
 
-Todo portátil vem com o Notas. Aperte Nova para começar uma nota, digite e aperte OK: a primeira linha é o título. Depois que uma nota foi salva uma vez, o Notas salva as mudanças enquanto você digita. Um portátil guarda até 32 notas, cada uma com até 2.000 letras.
+Todo portátil vem com o Notas. Aperte Nova, escreva e aperte OK: a primeira linha vira o título. Depois de salva uma vez, a nota passa a ser salva sozinha enquanto você mexe nela. Cabem até 32 notas em um portátil, cada uma com até 2.000 letras.
 
-Aperte uma linha de uma nota para escolhê-la, e uma barrinha oferece Copiar, Recortar, Colar e Selecionar tudo. O que você copia vai para a área de transferência do próprio portátil. Uma cópia feita num qPhone também vai para a área de transferência do computador em que você está sentado, como faz a área de transferência compartilhada do Quince, e um editor de texto diz Colado do aparelho quando você cola lá.
+Clique em uma linha da nota para marcar ela, e aparece uma barrinha com Copiar, Recortar, Colar e Selecionar tudo. O que você copia fica na área de transferência do próprio portátil. No qPhone tem um extra: a cópia vai também para a área de transferência do computador em que você está sentado, como na Quince de verdade, e o editor de texto diz de qual aparelho veio quando você cola.
 
-Compartilhar envia uma nota salva para um computador pessoal da rede, como um arquivo de texto na pasta de documentos dele, com o título da nota como nome.
+Compartilhar manda uma nota salva para um computador pessoal da rede. Ela vira um arquivo de texto na pasta de documentos dele, com o título da nota no nome.
 
 > [!DEFINE] Notas
-> O app do portátil que guarda notas curtas, copia as linhas delas e as envia a um computador como arquivos de texto.
+> O app de notas do portátil. Nele você escreve, copia trechos e manda a nota para um computador como arquivo de texto.
 
 ## Música
 
-Todo portátil vem com um tocador de música: o qTunes no qOS, o Soundfoundry no Droidix e o Media Player no Frames Pocket. As músicas são copiadas de um computador: embaixo da lista, Copiar músicas de um computador lista os computadores pessoais da rede, e um toque num deles copia as músicas da pasta de música desse computador que o portátil ainda não tem. Uma música ocupa espaço pelos seus bytes, e quando o armazenamento do portátil enche a cópia para e diz quantas vieram.
+Todo portátil vem com um tocador de música: qTunes no qOS, Soundfoundry no Droidix e Media Player no Frames Pocket. As músicas vêm de um computador. Embaixo da lista fica Copiar músicas de um computador, com os computadores pessoais da rede: clique em um, e o portátil copia da pasta de música dele tudo o que ainda não tem. Cada música ocupa espaço conforme o tamanho dela, e cabem no máximo 64. Se o armazenamento encher no meio, a cópia para e diz quantas vieram.
 
-O Soundfoundry, o próprio do Droidix e nas lojas do qOS e do Frames Pocket, também toca o Soundfoundry Server da rede ([](jsc:soundfoundry)): a biblioteca, as listas e as músicas a que você deu um coração, onde quer que um access point alcance você. Guarde uma música no portátil para ouvi-la sem rede.
+O Soundfoundry, que já é do Droidix e pode ser baixado na loja do qOS, também toca o que está no Soundfoundry Server da rede ([](jsc:soundfoundry)): a biblioteca, as playlists e as músicas que você curtiu, em qualquer lugar em que um access point alcance você. Para ouvir sem rede, guarde a música no portátil.
 
-Aperte uma música para tocá-la. Tocar, Pausar, Anterior e Próxima funcionam como em qualquer tocador, e a próxima música começa quando uma termina. A música sai do portátil onde você está e acompanha você enquanto anda. Largue o portátil, ou jogue-o no chão, e ele se cala um instante depois.
+Clique em uma música para tocar. Tocar, Pausar, Anterior e Próxima funcionam como em qualquer tocador, e quando uma acaba a próxima já começa. O som sai do portátil e vai junto com você. Se você guardar ele em outro lugar, ou largar no chão, a música para logo depois.
 
 > [!DEFINE] qTunes
-> O tocador de música do qOS, que toca as músicas copiadas para o portátil.
+> O tocador de música do qOS. Ele toca as músicas copiadas para o portátil.
 
-## Continuidade com um computador Quince
+## Carteira Cripto
 
-Um qPhone no seu inventário, ligado, passa o que você estava fazendo para um computador Quince com o Quince OS X ou um sistema mais novo, quando você se senta nele:
+O Carteira Cripto pode ser instalado da Transition em diante. Ele guarda uma carteira de Teracoin no portátil, mostra o saldo e o histórico, e paga com ela ([](jsc:teracoin)). Só que a chave da carteira fica apenas no aparelho: se você perder o portátil, perde as moedas junto.
 
-1. A nota deixada aberta no qPhone aparece no Dock do computador, depois do divisor, como o ícone do TextPad com um telefoninho em cima. Clique nele, e o TextPad abre a nota como uma página nova, com uma faixa que diz de qual aparelho ela veio. Salve para guardá-la no computador.
-2. A música que o qPhone está tocando passa para o qTunes do computador. O computador guarda a música na sua pasta de música, põe na lista dele e continua tocando de onde o aparelho estava, e o aparelho para. Um aviso no canto diz isso.
+## Continuidade com um computador da Quince
+
+Se você se senta em um computador da Quince, com o Quince OS X ou um sistema mais novo, e tem no inventário um qPhone ligado, ele passa para o computador o que você estava fazendo:
+
+1. A nota que ficou aberta no qPhone aparece no Dock do computador, depois do divisor, como o ícone do TextPad com um telefone pequeno em cima. Clique nele, e o TextPad abre a nota em uma página nova, com uma faixa dizendo de qual aparelho ela veio. Salve para ela ficar no computador.
+2. A música que o qPhone está tocando passa para o qTunes do computador. Ele guarda a música na pasta dele, coloca na lista e continua de onde o telefone estava, e o telefone para. Um aviso no canto conta que isso aconteceu.
 
 > [!DEFINE] Continuidade
-> O que um qPhone passa para um computador Quince quando você se senta nele: a nota aberta e a música que toca.
+> O que um qPhone passa para um computador da Quince quando você se senta nele: a nota aberta e a música que está tocando.
 
 ## Gestos
 
-Table: O que a sua mão faz em cada sistema
+Table: O que cada gesto faz
 
 | Sistema | Gesto | O que faz |
 | --- | --- | --- |
-| qOS | Apertar um ícone | O app cresce a partir do ícone sobre o início, e volta para dentro dele quando fecha. |
-| qOS | Deslizar para cima a partir do pé do vidro | Vai ao início, num aparelho sem botão de início. Um aparelho com o botão mantém o botão para isso. |
-| qOS | Puxar para baixo a partir do topo (visual de 2013 em diante) | Abre a Central de Notificações com os alertas da rede. |
-| qOS | Um banner descendo do topo | Um alerta novo. Ele fica alguns segundos, e um clique nele abre os alertas. |
-| Droidix | Apertar um ícone | Uma ondulação se espalha onde você apertou, e então o app cresce a partir do ícone. |
-| Droidix | Puxar para baixo a partir do topo | Abre a cortina: a hora, os atalhos rápidos, os alertas e CLEAR ALL. |
-| qOS | Puxar para baixo pelo canto de cima à direita, ou para cima pelo pé num aparelho com botão | Abre a central de controle. |
-| qOS | Deslizar para cima e segurar, ou apertar o botão duas vezes | Abre em leque os apps abertos, como cartões. Jogue um para cima para fechá-lo. |
-| Os dois | Segurar um ícone | Deixa você mudar os ícones de lugar e apagar um app. |
-| Droidix | Deslizar para cima no início | Abre a gaveta com todos os apps. |
-| Os dois | Bloqueio | Solte com o deslizador, ou deslizando para cima, como o seu sistema faz. |
+| qOS | Apertar um ícone | O app cresce a partir do ícone e, quando fecha, volta para dentro dele. |
+| qOS | Deslizar para cima a partir da borda de baixo | Volta para a tela inicial, nos aparelhos sem botão. Nos que têm botão, é ele que faz isso. |
+| qOS | Puxar de cima para baixo (no visual de 2013 em diante) | Abre a Central de Notificações, com os alertas da rede. |
+| qOS | Um banner descendo do alto | É um alerta novo. Ele fica alguns segundos, e clicar nele abre os alertas. |
+| Droidix | Apertar um ícone | Uma ondulação se espalha de onde você apertou, e o app cresce a partir do ícone. |
+| Droidix | Puxar de cima para baixo | Abre a cortina: a hora, os botões rápidos, os alertas e LIMPAR TUDO. |
+| qOS | Puxar do canto de cima à direita ou, em um aparelho com botão, da borda de baixo para cima | Abre a central de controle. |
+| qOS | Deslizar para cima e segurar, ou apertar o botão duas vezes | Mostra os apps abertos como cartões. Jogue um para cima para fechar. |
+| Os dois | Segurar um ícone | Deixa você trocar os ícones de lugar e apagar um app. |
+| Droidix | Deslizar para cima na tela inicial | Abre a gaveta com todos os apps. |
+| Os dois | Bloqueio | Desbloqueia com o deslizador ou deslizando para cima, conforme o sistema. |
 
-O primeiro qOS, o lançamento de 2007, mostra os alertas só no bloqueio e não tem Central de Notificações.
+O primeiro qOS, de 2007, só mostra os alertas na tela de bloqueio e não tem Central de Notificações.
 
 ## Se algo der errado
 
-> [!PROBLEM] Os Mapas deixam um nome fora de uma marca.
-> Outro nome seria coberto. Aproxime o mapa com a roda.
+> [!PROBLEM] Uma marca nos Mapas está sem nome.
+> O nome ia ficar em cima de outro. Aproxime o mapa com a roda do mouse.
+
+> [!PROBLEM] Os Mapas ou a Prospecção dizem que a localização está desligada.
+> Os Ajustes do portátil estão escondendo dos apps onde você está. Aperte Abrir Ajustes, embaixo do aviso, e ligue a Localização ([](jsc:portable_settings)).
 
 > [!PROBLEM] A galeria diz que está cheia.
-> Ela guarda até 60 fotos. Apague algumas com o botão Delete da galeria, e tire a próxima.
+> Ela guarda até 60 fotos e vídeos. Apague alguns com o botão Apagar e tire a próxima foto.
 
 > [!PROBLEM] A galeria diz que um computador não tem espaço para a foto.
-> Libere espaço no disco desse computador, ou envie a foto para outro computador.
+> Libere espaço no disco dele, ou mande a foto para outro.
 
-> [!PROBLEM] A prospecção diz Nenhum veio por perto.
-> Nenhum veio fica a até 64 blocos de você. Ande mais e olhe de novo.
+> [!PROBLEM] A Prospecção diz Nenhum veio por perto.
+> Não há nenhum veio a até 64 blocos de você. Ande mais um pouco e olhe de novo.
 
-> [!PROBLEM] O Notas diz que o portátil guarda 32 notas.
-> É o máximo dele. Apague uma nota de que não precisa mais, e então aperte Nova.
+> [!PROBLEM] O Notas diz que o aparelho guarda 32 notas.
+> Esse é o máximo. Apague uma que não precise mais e aperte Nova.
 
-> [!PROBLEM] O tocador diz Nenhuma música nova num computador.
-> Toda música da pasta de música desse computador já está no portátil. Ponha mais músicas na pasta, com o Soundfoundry do computador, e copie de novo.
+> [!PROBLEM] O tocador diz Nenhuma música nova em um computador.
+> Tudo o que está na pasta de música dele já está no portátil. Coloque mais músicas lá, com o Soundfoundry do computador, e copie de novo.
 
 > [!PROBLEM] A música parou sozinha.
-> O portátil saiu do seu inventário, ou a bateria acabou. Pegue-o e aperte Tocar.
+> O portátil saiu do seu inventário, ou a bateria acabou. Pegue ele de volta e aperte Tocar.
 
-> [!PROBLEM] Nada aparece no Dock do computador Quince.
-> A Continuidade precisa de um qPhone ligado no seu inventário, de uma nota deixada aberta nele e de um computador com o Quince OS X ou mais novo. Os sistemas Quince mais antigos não têm Continuidade.
+> [!PROBLEM] Nada aparece no Dock do computador da Quince.
+> A Continuidade precisa de um qPhone ligado no seu inventário, de uma nota aberta nele e de um computador com o Quince OS X ou mais novo. Os sistemas mais antigos da Quince não têm isso.
 
 > [!SEE] jsc:portables, jsc:messenger, jsc:wireless, jsc:browsers

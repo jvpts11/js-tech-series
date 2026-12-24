@@ -7,6 +7,6 @@ priority: 90
 ---
 # Guia de Sobrevivência do Programador
 
-Um mundo, uma picareta, e nenhum computador ainda. Este guia leva você daí até o seu primeiro computador rodando o seu primeiro sistema, passo a passo, na ordem em que você precisa de cada coisa: a energia, os minérios e onde eles ficam, a sua bancada, as máquinas da cadeia, os chips e as peças, e o próprio computador.
+Você tem um mundo, uma picareta e nenhum computador. Este guia leva você daí até o seu primeiro computador, ligado e com o primeiro sistema rodando. Ele vai passo a passo, na ordem em que cada coisa faz falta: a energia, os minérios e onde eles ficam, a sua bancada, as máquinas da cadeia, os chips, as peças e, por fim, o computador.
 
-A lupa na borda de cima acha qualquer coisa pelo nome, e as abas na borda da página da direita abrem cada uma um capítulo. Segure a tecla do manual sobre qualquer item para abrir a página dele.
+A lupa na borda de cima acha qualquer coisa pelo nome, e cada aba na borda da página da direita abre um capítulo. Segure a tecla do manual em cima de qualquer item para abrir a página dele.

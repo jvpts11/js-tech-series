@@ -4,7 +4,7 @@ order: 525
 ---
 # What a Sigma program reads
 
-Your program reads the machine's Wi-Fi through Wireless, a built-in type of System.Machine that came with Sigma# 3: whether the machine joined, through which access point, at which standard, how fast and how strong ({{table}}).
+A program can tell whether its computer is on the Wi-Fi and how good the link is, to warn you or to wait before it copies something big. Your program reads the machine's Wi-Fi through Wireless, a built-in type of System.Machine that came with Sigma# 3: whether the machine joined, through which access point, at which standard, how fast and how strong ({{table}}).
 
 Table: Wireless members
 

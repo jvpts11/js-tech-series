@@ -32,16 +32,18 @@ The printer's tooltip, and the print dialog, say which printers print in black a
 
 The FX-80 draws in black dots, one pass for every eight rows. The DeskJot leaves bands of colour, and the FotoSmart prints the same inks in finer dots. The LaserJot uses toner, and the two EcoTonks print the picture as it is.
 
-A printer turns its front to you as you place it, and its cable plugs into the middle of its back; or you stand it against the computer. It takes no energy cable of its own. Click the printer with an empty hand, or with anything but paper or an empty map, to open its window.
+A printer turns its front to you as you place it, and its cable plugs into the middle of its back; or you stand it against the computer. It takes no energy cable of its own. Click the printer with an empty hand, or with anything its tray does not take, to open its window.
 
 ## Printing from a program
 
-Editor, Paint and Exceed each have a Print button, and in Editor and Paint, Ctrl+P does the same. The Print window opens over the program:
+Editor, Paint and Exceed each have a Print button, and [[Ctrl]]+[[P]] does the same. Other programs print too: QuartzPress ([](jsc:hyperdeck_and_quartzpress)) and StellarOffice Writer print their documents, and the Craft Planner, the Network Manager's log and others print what they show. The Print window opens over the program:
 
 1. Pick a printer from the list of the printers joined to the computer. The window shows its status, where it stands, and the paper in its tray.
 2. Under Page Range, keep All, or pick Pages and give the first and the last page.
 3. Set the Copies, and the Orientation: Portrait or Landscape.
 4. Press Print. Before anything is sent, the window says how many sheets the document takes from the tray.
+
+With several printers, the Print window offers the default one first. On Frames 95, the Printers folder shows every printer of the computer: right-click one to make it the default, pause it or empty its queue.
 
 ## How long a page takes
 
@@ -60,17 +62,28 @@ A tick is a twentieth of a second, so 20 ticks make a second. The fewer ticks a 
 
 ## Paper and the output
 
-The tray takes plain paper, and empty maps for copying a map. Right-click the printer with paper to fill its tray. Each page takes one sheet from the tray. When the tray is empty, the job waits with the status "no paper".
+Right-click the printer with paper to fill its tray. Each page takes one sheet from the tray. When the tray is empty, the job waits with the status "no paper".
+
+The tray holds one kind of thing at a time, and some jobs ask for something other than paper:
+
+Table: What goes in the tray
+
+| In the tray | What it prints |
+| --- | --- |
+| Paper | Documents and pictures, and Seismic Maps ([](jsc:seismic_maps)) |
+| Empty maps | Copies of a scanned map |
+| Blank Film | The films that chips and boards are made with ([](jsc:film_printing)) |
+| Empty Schematics, with Create installed | Create Schematics from AutodeckCAD |
 
 With Create installed, AutodeckCAD can print a drawing as a Create Schematic ([](jsc:autodeckcad)). The printer prints it on an Empty Schematic from its tray, as Create's Schematic Table writes one, and the Schematic comes out ready for a Schematicannon. With no Empty Schematic in the tray, the job waits with the status "no Empty Schematic".
 
-The printer puts finished pages in its three output places. When they are full, the status says "take the sheets". Take the sheets from the printer's window: shift-click a sheet to move it into your inventory.
+The printer has three output places, and puts each finished copy of a document, whatever its pages, in one of them as one Printed Paper. When they are full, the status says "take the sheets". Take the sheets from the printer's window: shift-click a sheet to move it into your inventory.
 
 ## The queue
 
-The queue is the list of jobs waiting to print, and the first job is the one printing. The printer keeps 16 jobs, and a job can ask for 1 to 99 copies. A job sent to a full queue is refused. In the printer's window, PAUSE stops the printing, RESUME starts it again, and CANCEL JOB cancels the job.
+The queue is the list of jobs waiting to print, and the first job is the one printing. The printer keeps 16 jobs, and a job can ask for 1 to 99 copies. A job sent to a full queue is refused. In the printer's window, PAUSE stops the printing, RESUME starts it again, and CANCEL JOB cancels the job that is printing: the sheets it already used are spent.
 
-The print dialog names the printer's state: "Ready", "Printing", "Paused", "Out of paper" or "Output tray full".
+The print dialog names the printer's state: "Ready", "Printing", "Paused", "Out of paper" or "Output tray full", or what its tray lacks, such as "Needs an empty map".
 
 ## The printer's window
 
@@ -155,19 +168,19 @@ making: jsc:exa_printer
 ## If something goes wrong
 
 > [!PROBLEM] Nothing comes out.
-> Read the status. "no paper" means the tray is empty, so add plain paper. "take the sheets" means the output is full, so take the sheets out.
+> Read the status. "no paper" means the tray has no paper, so add some. "no empty map", "no Blank Film" and "no Empty Schematic" name what the job needs in the tray instead. "take the sheets" means the output is full, so take the sheets out.
 
 > [!PROBLEM] No printer is connected to this computer.
 > Join the printer to the computer with a peripheral cable ([](jsc:peripheral_cables)).
 
 > [!PROBLEM] The game says "The paper tray is full".
-> The tray holds no more. Print until it empties, or take paper out in the printer's window: shift-click it into your inventory.
+> The tray holds no more, or it holds another kind of thing, such as empty maps. Take it out in the printer's window: shift-click it into your inventory.
 
 > [!PROBLEM] The printer says it cannot take more documents: its queue is full.
 > Wait for the queue to empty, or cancel the job with CANCEL JOB.
 
 > [!PROBLEM] A picture in colour came out in black and white.
-> Print it on a printer that prints in colour: the Legacy, Transition or Advanced printer.
+> Print it on a printer that prints in colour: the Legacy, Transition, Advanced or Exa printer.
 
 > [!PROBLEM] The lp command says the destination is "non-existent".
 > Use the name of a printer joined to the computer. lpstat shows them.

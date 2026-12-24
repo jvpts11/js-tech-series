@@ -7,7 +7,7 @@ order: 341
 FreeBSD has no help command. Typing help gets a line that points to two other ways. You use those ways, and the Tab key, to find any command.
 
 > [!DEFINE] Candidate
-> A command name that Tab could fill in.
+> A name that Tab could finish the word with.
 
 At the prompt, type help and press [[Enter]]. FreeBSD answers with one line:
 
@@ -34,7 +34,9 @@ The introduction is short, so read it first. It says that a command is a small p
 
 ## Tab
 
-Press [[Tab]] once to fill in a command name, when only one name fits. Press it twice in a row, with nothing left to fill, to list every candidate. The candidates show on the line above the prompt, with two spaces between them.
+Press [[Tab]] to finish the word you are typing: a command at the start of the line, a folder after cd, a file after cat, a package after pkg install, a service after service. When only one name fits, it is written whole. When several do, the first press writes the letters they share, and the next ones go round the candidates one at a time, with [[Shift]] to go back. [[Esc]] puts back what you had typed.
+
+The candidates stand under the line in columns, the chosen one marked, in four rows at most; the last row says how many more there are. On an empty line they are all the commands of this computer, which is what the greeting means by Tab, twice. [The shell](jsc:shell_prompt) says the rest.
 
 Table: Messages of the helpers
 

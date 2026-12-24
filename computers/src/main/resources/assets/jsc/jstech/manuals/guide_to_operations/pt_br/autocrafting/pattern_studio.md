@@ -2,111 +2,120 @@
 section: autocrafting
 order: 143
 ---
-# O Pattern Studio
+# O Estúdio de Patterns
 
-O Pattern Studio é o programa de área de trabalho em que você escreve padrões. Ele guarda três rascunhos no computador, um para cada aba: "Bancada", "Máquina" e "Múltiplos estágios". Um rascunho não é uma receita até estar completo, então você pode deixar um meio escrito e voltar a ele depois.
+O Estúdio de Patterns é o programa em que você escreve os padrões, as receitas que a rede usa para craftar ([](jsc:patterns)). Ele escreve os três tipos, um em cada aba: "Crafting", "Máquina" e "Múltiplos estágios". Cada aba guarda um rascunho no computador. Enquanto o rascunho não está completo ele ainda não é uma receita, então você pode parar no meio e continuar outra hora.
 
-O Studio não vem com nenhum sistema. Instale-o pelo CD dele, ou, numa área de trabalho Linux, pelo Mirror, em um sistema com janelas: o Frames XP ou mais novo, ou uma área de trabalho Linux, FreeBSD ou UNIX ([](jsc:programs)).
+O programa é da Autodeck e não vem com nenhum sistema. O CD dele aparece nas construções abandonadas da era Legacy, principalmente nos escritórios de software house ([](jsc:abandoned_buildings)), e um Programador pode ter ele para vender a partir do segundo nível ([](jsc:computer_villagers)). Se o Mirror da sua rede tiver o programa, dá para instalar pelo nome, sem disco nenhum. Ele precisa de um sistema com janelas: Frames XP ou mais novo, um dos sistemas da Quince, ou um Linux, BSD ou UNIX com área de trabalho ([](jsc:programs)).
 
-Nada é gasto no Studio. Um clique em uma célula do editor registra uma cópia do que o seu cursor segura, e o seu inventário fica em uma faixa embaixo do editor.
+Ele roda em qualquer computador, mas só um Computador de Crafting consegue carregar um padrão direto dali. Em outro computador, você grava o padrão em uma mídia e leva até ele ([](jsc:pattern_encoders)).
 
-Clique em uma célula preenchida com o cursor vazio para esvaziá-la. O botão Limpar da aba Bancada e da aba Máquina esvazia todo o rascunho daquela aba. Na aba Bancada, clique com o botão direito em uma célula preenchida para passá-la pelas tags do item dela, em ordem de nome, e depois de volta ao item exato.
+A {{table}} mostra as abas do Estúdio.
 
-O botão Carregar funciona somente em um Computador de Fabricação, porque só esse computador carrega receitas ([](jsc:crafting_computers)).
+Table: As abas do Estúdio
 
-A {{table}} mostra as abas do Studio.
-
-Table: As abas do Studio
-
-| Aba | O que ela grava |
+| Aba | O que ela escreve |
 | --- | --- |
-| Bancada | Um padrão de bancada: uma grade 3x3 e o seu resultado. |
-| Máquina | Um padrão de máquina: as suas entradas, as suas saídas e o seu tempo limite. |
-| Múltiplos estágios | Um pipeline de etapas, a partir dos seus rascunhos ou de arquivos em uma mídia. |
+| Crafting | Um padrão de crafting table: a grade 3x3 e o resultado. |
+| Máquina | Um padrão de máquina: as entradas, as saídas e o tempo que o craft espera. |
+| Múltiplos estágios | Um pipeline de estágios, montado com os seus rascunhos ou com arquivos de uma mídia. |
 
-À direita, a barra lista os arquivos das unidades do computador e do Codificador de Padrões conectado, nas abas "Arquivos" e "Codificador". As dicas da barra dizem "Clique para adicionar um estágio" e "Clique para abrir o arquivo". Nas abas Bancada e Máquina, um clique em um arquivo o abre no rascunho daquela aba. Na aba Múltiplos estágios, ele adiciona o arquivo como uma etapa.
+Pode mexer à vontade, porque nada é gasto ali. Quando você clica em uma célula, ela registra uma cópia do item que está no cursor, e o seu inventário fica em uma faixa embaixo do editor. Para esvaziar uma célula, clique nela com o cursor vazio. Para esvaziar o rascunho inteiro, use o botão Limpar das abas Crafting e Máquina.
+
+Na lateral direita ficam mais duas abas, "Arquivos" e "Codificador". Em Arquivos você vê os arquivos .craft das unidades do computador e da pasta crafts do disco dele. Nas abas Crafting e Máquina, um clique abre o arquivo, e o Estúdio já passa para a aba certa. Na aba Múltiplos estágios, o clique adiciona o arquivo como estágio.
 
 ## Os botões
 
-Table: Os botões do Studio
+Table: Os botões do Estúdio
 
-| Botão | O que faz |
+| Botão | O que ele faz |
 | --- | --- |
-| \+ Bancada | Adiciona o rascunho de bancada como uma etapa da aba multietapas. O Studio responde "Estágio de bancada adicionado". |
-| \+ Máquina | Adiciona o rascunho de máquina como uma etapa. O Studio responde "Estágio de máquina adicionado". |
-| Gravar | Grava o rascunho na mídia do Codificador de Padrões conectado ([](jsc:pattern_encoders)). |
-| Salvar no disco | Grava o rascunho no disco do sistema do computador. O Studio responde "Salvo" e o nome do arquivo. |
-| Carregar | Carrega o rascunho neste Computador de Fabricação: um padrão de bancada na ROM de uma placa, onde ficam guardadas as receitas de bancada ([](jsc:crafting_cards)), e um padrão de máquina ou de múltiplos estágios na interface escolhida em Para. |
+| \+ Crafting | Na aba Múltiplos estágios, adiciona o rascunho de crafting table como estágio. O Estúdio responde "Estágio de crafting table adicionado". |
+| \+ Máquina | Na aba Múltiplos estágios, adiciona o rascunho de máquina como estágio. O Estúdio responde "Estágio de máquina adicionado". |
+| Gravar | Grava o rascunho na mídia do Codificador de Padrões ligado ao computador ([](jsc:pattern_encoders)). |
+| Salvar no disco | Salva o rascunho no disco de sistema do computador. O Estúdio responde com o nome do arquivo e "salvo". |
+| Carregar | Carrega o rascunho neste Computador de Crafting: um padrão de crafting table vai para a ROM de uma placa ([](jsc:crafting_cards)), e um de máquina ou de múltiplos estágios vai para a interface escolhida em Para. |
 
-Em um disco com pastas, Salvar no disco grava na pasta crafts. Em um Computador de Fabricação, o Gerenciador de Fabricação também lê esse disco, então você pode carregar um padrão salvo ali sem gravá-lo em uma mídia ([](jsc:crafting_manager)).
+Se o disco tem pastas, Salvar no disco usa a pasta crafts. Em um Computador de Crafting, o Gerenciador de Crafting também lê esse disco, então dá para carregar o que você salvou ali sem gravar mídia nenhuma ([](jsc:crafting_manager)).
 
-## Escrevendo um padrão de bancada
+## Escrevendo um padrão de crafting table
 
-1. Abra a aba Bancada.
-2. Segure um item no cursor e clique em uma célula da grade para registrar uma cópia dele.
-3. Preencha a grade até ela gerar um resultado. A prévia mostra o que a rede usaria.
-4. Digite um nome no campo Nome.
-5. Pressione Carregar, ou Salvar no disco, para guardar o rascunho.
+1. Abrir a aba Crafting.
+2. Pegar um item no cursor e clicar em uma célula da grade, que registra uma cópia dele.
+3. Preencher a grade até a receita formar um resultado, que aparece ao lado.
+4. Digitar um nome no campo Nome, ou deixar em branco.
+5. Apertar Carregar, se for um Computador de Crafting, ou Salvar no disco ou Gravar, em qualquer outro.
 
-Os campos Nome e Nota dão nome ao padrão, com até 64 e 256 caracteres. O campo Tempo limite define quantos ticks um padrão de máquina espera, e ele é de pelo menos 1 tick.
+Se a receita aceita qualquer item de um tipo, como qualquer tábua, clique com o botão direito na célula. Cada clique passa para a próxima tag do item, em ordem alfabética, e no fim volta para o item exato. Passe o mouse por cima da célula para ler a tag, depois de "Qualquer #", e ver o que a rede usaria agora e quanto ela tem, em "A rede usaria:" e "Em estoque:".
 
-A prévia mostra o que a rede usaria para o rascunho. As suas linhas dizem "A rede usaria:" e "Em estoque:". Uma célula que aceita uma tag mostra "Qualquer #" e a tag.
-
-Enquanto você não adiciona uma etapa, a aba multietapas mostra "Nenhum estágio ainda". Cada etapa então mostra o seu número, o seu tipo entre colchetes, "[bancada]" ou "[máquina]", e o seu nome.
+Os campos Nome e Nota aceitam até 64 e 256 caracteres.
 
 ## Escrevendo um padrão de máquina
 
-1. Abra a aba Máquina.
-2. Segure um item no cursor e clique em uma célula de entrada ou de saída para registrá-lo.
-3. Clique com Shift em uma célula para digitar a quantidade por execução. Em uma saída, digite embaixo, em "Chance, em porcentagem", a chance de ela sair, de 1 a 100.
-4. Digite um nome, escolha a interface em Para e pressione Carregar, ou Gravar ou Salvar no disco.
+1. Abrir a aba Máquina.
+2. Pegar um item no cursor e clicar em uma célula de entrada ou de saída. Um balde ou um tanque registra o fluido que tem dentro.
+3. Dar Shift-clique na célula para digitar a quantidade por execução. Em uma saída, digitar também, em "Chance, em porcentagem", a chance de ela sair, de 1 a 100.
+4. Colocar em "Tempo esgotado" quantos ticks o craft espera quando nada se move, no mínimo 1. Os 200 que já vêm ali são 10 segundos.
+5. Digitar um nome, escolher a interface em Para e apertar Carregar, ou então Gravar ou Salvar no disco.
 
-Clique com o botão direito em uma saída para passar a chance por 100, 75, 50, 25 e 10. Para qualquer outra chance, como os 5 de um subproduto raro, clique com Shift na saída e digite-a. Dê a cada subproduto a chance que a receita mostra: a rede planeja com essa chance, e um subproduto escrito como certo faz a rede planejar execuções de menos ([](jsc:patterns)).
+O botão direito em uma saída troca a chance entre 100, 75, 50, 25 e 10. Para outro valor, como os 5 por cento de um subproduto raro, dê Shift-clique e digite. Vale a pena copiar a chance que a receita mostra: a rede faz o plano com ela, e um subproduto marcado como certo faz a rede planejar execuções de menos ([](jsc:patterns)).
 
-Se o Just Enough Items (JEI), o visualizador de receitas, estiver instalado, o botão de transferência de uma receita envia essa receita para o Studio aberto. Uma receita de bancada vai para o rascunho de bancada, e qualquer receita com entradas e saídas vai para o rascunho de máquina. Um subproduto mantém a chance que a receita mostra para ele.
+Coloque em primeiro lugar a saída que interessa: é esse item que você vai pedir para a rede depois.
 
-O Studio responde "Receita colocada na bancada" ou "Receita colocada no rascunho de máquina". Se o Studio não estiver aberto, a mensagem é "Abra o Pattern Studio para transferir receitas".
+## Puxando a receita do visualizador de receitas
+
+Você não precisa copiar receita na mão. Com o Just Enough Items (JEI) ou o EMI instalado, o botão da receita manda ela direto para o Estúdio aberto. Uma receita de crafting table vai para o rascunho de crafting table, já aceitando qualquer tábua onde a receita aceita, e qualquer outra vai para o rascunho de máquina. Um subproduto chega com a chance que a receita mostra ([](jsc:jei_and_emi)).
+
+O Estúdio responde "Receita colocada na crafting table" ou "Receita colocada no rascunho de máquina". Se ele não estiver aberto, a mensagem é "Abra o Estúdio de Patterns para transferir receitas".
 
 ## Escrevendo um padrão de múltiplos estágios
 
-1. Abra a aba Múltiplos estágios.
-2. Pressione + Bancada ou + Máquina para adicionar o rascunho daquela aba como a próxima etapa, ou clique em um arquivo .craft na barra.
-3. Para tirar uma etapa, selecione-a e pressione Remover.
-4. Digite um nome, escolha a interface em Para e pressione Carregar, ou Gravar ou Salvar no disco.
+1. Abrir a aba Múltiplos estágios. Enquanto ela está vazia, diz "Nenhum estágio ainda".
+2. Apertar + Crafting ou + Máquina para adicionar o rascunho daquela aba como próximo estágio, ou clicar em um arquivo .craft na lateral.
+3. Para tirar um estágio, selecionar ele e apertar Remover.
+4. Digitar um nome, escolher a interface em Para e apertar Carregar, ou então Gravar ou Salvar no disco.
 
-Para só aparece em um Computador de Fabricação. Ele lista as interfaces que o computador comanda, cada uma com o quanto está cheia. Deixe em "a primeira com espaço", e Carregar põe o padrão na primeira interface que tiver espaço para ele.
+Cada estágio mostra o número, o tipo entre colchetes, "[crafting]" ou "[máquina]", e o nome.
+
+O campo Para só aparece em um Computador de Crafting. Ele lista as interfaces que o computador comanda e o quanto cada uma está cheia. Se você deixar em "a primeira com espaço", o padrão vai para a primeira interface que tiver lugar. Quem tem várias máquinas deve escolher a interface, para a receita cair na máquina que sabe fazer aquilo.
 
 ## A aba Codificador
 
-A aba Codificador da barra mostra o Codificador de Padrões conectado ao computador: a era dele, o que o compartimento guarda e quantas gravações esperam na fila. Cancelar descarta todas as gravações em espera e para a que está rodando. Ejetar devolve a mídia a você, ou abre a bandeja de um codificador que grava discos. Sem codificador conectado, a aba mostra "Nenhum codificador conectado" e pede que você passe um cabo periférico a um Codificador de Padrões ([](jsc:pattern_encoders)).
+A aba Codificador, na lateral, mostra o Codificador de Padrões ligado ao computador: a era dele, o que tem no compartimento e quantas gravações estão na fila. Cancelar esvazia a fila e para a gravação que está rodando. Ejetar devolve a mídia, ou abre a bandeja se o codificador for dos que gravam discos. Sem codificador, a aba diz "Nenhum codificador conectado" e manda passar um cabo periférico até um ([](jsc:pattern_encoders)).
 
 ## Se algo der errado
 
-> [!PROBLEM] A tela diz "O rascunho de bancada não é uma receita".
-> A grade não gera resultado. Preencha-a para que exista um.
+> [!PROBLEM] A tela diz "O rascunho de crafting table não é uma receita".
+> A grade não forma nada. Preencha ela até aparecer um resultado.
 
 > [!PROBLEM] A tela diz "O rascunho de máquina precisa de uma entrada e uma saída".
-> Adicione pelo menos uma entrada e uma saída.
+> Coloque pelo menos uma entrada e uma saída.
 
-> [!PROBLEM] O Studio diz "Não é uma receita de máquina" ou "Não é um pipeline".
-> O arquivo é do tipo errado para esta aba. Abra um arquivo do tipo que a aba aceita.
+> [!PROBLEM] O Estúdio diz "Não é um arquivo de receita", "Não é uma receita de máquina" ou "Não é um pipeline".
+> O arquivo está estragado, ou fala de um item que não existe mais no jogo, como quando você tira o mod dele. Escreva o padrão de novo.
 
-> [!PROBLEM] O Studio diz "O rascunho não está completo".
-> Termine o rascunho daquela aba antes de gravá-lo ou salvá-lo.
+> [!PROBLEM] O Estúdio diz "O rascunho não está completo".
+> Termine o rascunho daquela aba antes de gravar ou salvar.
 
-> [!PROBLEM] O Studio diz "Nenhum disco de sistema para salvar".
-> O computador não tem um disco de sistema com um sistema de arquivos. Instale um sistema no disco dele primeiro ([](jsc:installing)).
+> [!PROBLEM] O Estúdio diz "Nenhum disco de sistema para salvar".
+> O computador não tem um disco de sistema formatado. Instale um sistema nele primeiro ([](jsc:installing)).
 
-> [!PROBLEM] O Studio diz "Nenhum Codificador de Padrões está conectado a este computador".
-> Conecte um Codificador de Padrões ao computador com um Cabo Periférico ([](jsc:pattern_encoders)).
+> [!PROBLEM] O Estúdio diz "Nenhum Codificador de Padrões está conectado a este computador".
+> Ligue um Codificador de Padrões ao computador com um Cabo Periférico ([](jsc:pattern_encoders)).
 
-> [!PROBLEM] O Studio diz "A fila do codificador está cheia".
-> Espere as gravações terminarem, ou pressione Cancelar na aba Codificador.
+> [!PROBLEM] O Estúdio diz "A fila do codificador está cheia".
+> Espere as gravações terminarem, ou aperte Cancelar na aba Codificador.
 
-> [!PROBLEM] O Studio diz "Nenhuma Interface de Fabricação comandada por este computador tem espaço, ou todas já o guardam".
-> Dê ao computador outra Placa de Fabricação para que ele comande mais interfaces, coloque outra interface no cabo de fabricação dele, ou remova uma receita no Gerenciador de Fabricação ([](jsc:crafting_manager)).
+> [!PROBLEM] O Estúdio diz "Somente um Computador de Crafting carrega receitas".
+> O botão Carregar só serve em um Computador de Crafting. Grave o padrão em uma mídia e leve até um ([](jsc:crafting_computers)).
 
-> [!PROBLEM] O Studio diz "Não carregado: essa interface não está mais no cabo de fabricação deste computador; escolha outra".
+> [!PROBLEM] O Estúdio diz "Nenhuma Interface de Crafting comandada por este computador tem espaço, ou todas já o guardam".
+> Coloque mais uma Placa de Crafting, para o computador comandar mais interfaces, coloque outra interface no Cabo de Crafting dele, ou remova uma receita no Gerenciador de Crafting ([](jsc:crafting_manager)).
+
+> [!PROBLEM] O Estúdio diz "Não carregado", e depois que a interface não tem espaço para ele, ou já o guarda.
+> A interface escolhida em Para está cheia, ou já tem essa receita. Escolha outra.
+
+> [!PROBLEM] O Estúdio diz "Não carregado: essa interface não está mais no cabo de crafting deste computador; escolha outra".
 > Escolha outra interface em Para, ou deixe em "a primeira com espaço".
 
 > [!SEE] jsc:patterns, jsc:pattern_encoders, jsc:crafting_manager, jsc:crafting_cards

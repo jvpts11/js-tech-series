@@ -6,7 +6,9 @@ covers: [jsc:quantum_computer, jsc:qpu_chandelier, jsc:qpu_dilution_refrigerator
 ---
 # The quantum computer
 
-A quantum computer tries every choice of a problem at once, where a processor tries them one after another. Yours is a machine of blocks, 3 wide, 4 tall and 3 deep: a gold chandelier in a glass case, with IMB's processor hanging at its foot and the cold machinery round it.
+A quantum computer tries every choice of a problem at once, where a processor tries them one after another. On your network it finds the cheapest way to make a big craft, the soonest server to draw from and the best order for what waits ([](jsc:quantum_work)), and it can find the key of a wallet ([](jsc:quizkit)). It comes with the Exa, and everything works without one: it makes a big network better, not possible.
+
+Yours is a machine of blocks, 3 wide, 4 tall and 3 deep: a gold chandelier in a glass case, with IMB's processor hanging at its foot and the cold machinery round it.
 
 > [!DEFINE] Logical qubit
 > A quantum bit a program can count on. Each is made of many real qubits that check one another, so its errors are mended as it runs. A processor's logical qubits say how big a problem it takes.
@@ -22,9 +24,14 @@ height: 180
 
 ## Building it
 
-Build it from its blocks, any glass for the case, and stand its Quantum Computer block, the console, at the foot of the front. It forms by itself once every block is in place. The Structure Projector shows you where each goes.
+You need its blocks, a processor module, energy, cold water with somewhere to send it back hot, 60 mB of helium, and a data cable. The blocks and the modules are made at the Exa Electronics Workbench ([](jsc:electronics_workbench)), the console at a crafting table; the ports are the ones the machines of the chain use ([](jsc:building_chain_machines)).
 
-Hold an IMB processor module and right-click the console to hang it in the chandelier. With the machine switched off, sneak and right-click with an empty hand to take it out again.
+1. Build it from its blocks, any glass for the case, and stand its Quantum Computer block, the console, at the foot of the front. It forms by itself once every block is in place. The Structure Projector shows you where each goes ([](jscore:structure_projector)).
+2. Join its five ports, on its back, as below.
+3. Hold an IMB processor module and right-click the console to hang it in the chandelier.
+4. Press POWER on the console, and wait about six minutes for ONLINE.
+
+To take the module out again, switch the machine off, sneak and right-click with an empty hand. Opening the cryostat warms it whole, so the next one starts from the room's temperature.
 
 ```table
 {"caption": "IMB's processors and the most choices each weighs in one problem", "heads": ["Module", "Logical qubits", "Choices", "Draw"], "rows": [[{"words": "IMB Kookaburra"}, {"words": "24"}, {"words": "7"}, {"amount": 25000, "unit": "W"}], [{"words": "IMB Cockatoo"}, {"words": "48"}, {"words": "10"}, {"amount": 30000, "unit": "W"}], [{"words": "IMB Starling"}, {"words": "200"}, {"words": "21"}, {"amount": 60000, "unit": "W"}], [{"words": "IMB Kestrel"}, {"words": "630"}, {"words": "38"}, {"amount": 90000, "unit": "W"}], [{"words": "IMB Blue Jay"}, {"words": "2,000"}, {"words": "69"}, {"amount": 150000, "unit": "W"}], [{"words": "IMB Peregrine"}, {"words": "4,000"}, {"words": "92"}, {"amount": 220000, "unit": "W"}], [{"words": "IMB Albatross"}, {"words": "8,000"}, {"words": "124"}, {"amount": 320000, "unit": "W"}]]}
@@ -50,7 +57,7 @@ A quantum processor works at about 10 thousandths of a degree above absolute zer
 
 It draws nearly all its energy as it cools, six tenths of it to stay cold, and all of it while it solves something.
 
-Without energy, without cold water or with nowhere to send the hot water, it warms, ten minutes from cold to the room's temperature. It has to cool down again by as much as it warmed, and to be calibrated from the start. What it was asked waits meanwhile.
+Without energy, without cold water or with nowhere to send the hot water, it warms, ten minutes from cold to the room's temperature. It has to cool down again by as much as it warmed, and to be calibrated from the start: a single second without one of them costs the whole calibration. What it was asked waits meanwhile.
 
 ## Its console
 
@@ -59,6 +66,30 @@ Right-click it to see the cryostat with every plate's temperature, the processor
 > [!NOTE]
 > The HELIUM LINE switch is greyed: liquid helium, to cool down faster on less energy, comes with J's Industrial.
 
+## Making it
+
+The three blocks of its own are made at the Exa Electronics Workbench, and the console from one of them and a Machine Terminal:
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:qpu_chandelier
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:qpu_dilution_refrigerator
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:qpu_control_electronics
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:quantum_computer
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The console says NO HELIUM.
@@ -66,6 +97,12 @@ Right-click it to see the cryostat with every plate's temperature, the processor
 
 > [!PROBLEM] It says NO WATER, though cold water comes in.
 > The hot water has nowhere to go. Join the Liquid Outlet to a Dry Cooler or a Cooling Tower.
+
+> [!PROBLEM] It says NOT BUILT or NO QPU.
+> NOT BUILT means a block is missing or out of its place: hold the shape against the Structure Projector's. NO QPU means no module hangs in the chandelier.
+
+> [!PROBLEM] It says VOLTAGE, FUSE BLOWN, DAMAGED or REDSTONE.
+> Something keeps its energy from it, and the line under the title says what it wants: a low voltage line, a new fuse, a repair kit, or the redstone signal that holds it taken away.
 
 > [!PROBLEM] It never gets to ONLINE.
 > Something stops it for a moment now and then, and each time it is calibrated again. Look at your energy first: a line that falls short for a second is enough.

@@ -2,11 +2,11 @@
 section: sigma_basics
 order: 415
 ---
-# Instruções: if, laços, switch, break e return
+# Instruções: if, loops, switch, break e return
 
-Algumas instruções guardam outras instruções dentro delas. Elas decidem se o conteúdo é executado, ou quantas vezes ele é executado. A maioria testa uma condição: uma expressão que é verdadeira ou falsa.
+Algumas instruções têm outras instruções dentro delas, e decidem se o que está dentro vai rodar, ou quantas vezes. Quase todas testam uma condição, que é uma expressão que dá verdadeiro ou falso. No Sigma, a condição também pode ser um número ou um ponteiro: 0 e NULL valem falso, e qualquer outra coisa vale verdadeiro.
 
-Um bloco pode ficar em qualquer lugar onde caberia uma instrução. Uma variável declarada dentro de um bloco existe só até a chave de fechamento.
+Onde cabe uma instrução, cabe um bloco. E uma variável declarada dentro de um bloco só existe até a chave que fecha ele.
 
 Table: Instruções de controle
 
@@ -16,15 +16,17 @@ Table: Instruções de controle
 | `while` | `while (condition) statement` | Sigma e Sigma# |
 | `do` | `do statement while (condition);` | Sigma e Sigma# |
 | `for` | `for (start; condition; step) statement` | Sigma e Sigma# |
-| `foreach` | `foreach (Type name in array) statement` | Somente Sigma# |
+| `foreach` | `foreach (Type name in array) statement` | Só Sigma# |
 | `switch` | `switch (value) with case and default labels` | Sigma e Sigma# |
-| `lock` | `lock (object) statement` | Somente Sigma# |
+| `lock` | `lock (object) statement` | Só Sigma# |
 
-A instrução if executa a sua instrução quando a condição é verdadeira. O else, que é opcional, executa a sua instrução quando a condição é falsa. Um laço repete uma instrução: while verifica a condição antes de cada execução, e do verifica depois de cada execução. O laço for mantém um contador. Por exemplo, for (int i = 0; i < 3; i++) executa três vezes, com i valendo 0, 1 e 2.
+O if roda a instrução dele quando a condição é verdadeira. O else, que é opcional, roda a dele quando é falsa. Já um loop repete uma instrução: o while confere a condição antes de cada volta, e o do confere depois. O for ainda cuida de um contador. Por exemplo, for (int i = 0; i < 3; i++) dá três voltas, com i valendo 0, 1 e 2.
 
-A instrução foreach executa a sua instrução uma vez para cada item de um array ou de uma lista, em ordem. Ela entrega cada item a uma variável à sua escolha. O Sigma recusa foreach e pede que você escreva um for sobre o Length do array.
+Um loop que nunca acaba não trava o jogo. O computador só dá ao seu programa uma certa quantidade de instruções por tick, então ele continua para sempre, mas nesse ritmo ([](jsc:credits_per_tick)). Para parar um programa assim, use [[Ctrl]]+[[C]] ou sigma stop.
 
-A instrução switch compara um valor com cada rótulo de case e executa a seção cujo rótulo corresponde. Uma seção não para sozinha. Sem um break ou um return no fim dela, o programa continua para a seção seguinte. Coloque break no fim de cada seção, a não ser que você queira isso.
+O foreach roda uma vez para cada item de um array ou de uma lista, na ordem, e coloca o item em uma variável que você escolhe. Mudar essa variável não muda o array: para isso, use um for e o índice. O Sigma não tem foreach, então lá você percorre o array com um for.
+
+O switch compara um valor com cada case e roda a seção do que for igual. Se nenhum for, ele roda a seção default, quando existe uma. No Sigma#, o valor também pode ser um texto. Mas atenção: uma seção não para sozinha. Sem um break ou um return no fim, o programa continua direto na seção de baixo. Então coloque um break no fim de cada uma, a não ser que você queira isso mesmo. E dois rótulos seguidos, como case 1: case 2:, dividem a mesma seção.
 
 ```sg Counting.sg
 for (int i = 0; i < 3; i++)
@@ -41,37 +43,42 @@ for (int i = 0; i < 3; i++)
 }
 ```
 
-A instrução break sai do laço ou do switch mais próximo. A instrução continue pula para a próxima volta do laço mais próximo. A instrução return encerra um método. Um método que devolve um valor precisa devolver um em todas as saídas, para que o código não consiga chegar ao fim do método sem um return.
+Dentro de um main, essas linhas escrevem zero12: a palavra para o 0, e os números para o 1 e o 2.
 
-A instrução lock, só no Sigma#, recebe um objeto, e um número não pode ser bloqueado. Como os bloqueios são usados com threads é explicado em [Threads e bloqueios](jsc:threads_and_locks).
+O break sai do loop ou do switch mais próximo. O continue pula para a próxima volta do loop mais próximo. E o return termina o método. Um método que devolve um valor precisa ter um return com valor em todos os caminhos, sem nenhum que chegue ao fim sem passar por um.
+
+O lock, que é só do Sigma#, recebe um objeto, e um número não serve. O uso dele com threads está explicado em [Threads e locks](jsc:threads_and_locks).
 
 > [!DEFINE] Bloco
-> Um grupo de instruções entre um par de chaves, que conta como uma única instrução.
+> Um grupo de instruções entre chaves, que vale como uma instrução só.
 
-> [!DEFINE] Laço
-> Uma instrução que repete outra instrução, como while, do ou for.
+> [!DEFINE] Loop
+> Uma instrução que repete outra, como while, do ou for.
 
 > [!DEFINE] Condição
-> Uma expressão que precisa dar um valor verdadeiro ou falso, como count > 0.
+> Uma expressão que dá verdadeiro ou falso, como count > 0.
 
 > [!DEFINE] Array
-> Uma sequência fixa de valores de um mesmo tipo, numerados a partir de 0. Você escreve o tipo com colchetes, como int[].
+> Uma fila de tamanho fixo, com valores do mesmo tipo, numerados a partir de 0. O tipo dela leva colchetes, como int[].
 
 > [!DEFINE] Lista
-> Uma sequência de valores de um mesmo tipo que cresce conforme necessário, do tipo List do Sigma#. Seus itens também são numerados a partir de 0.
+> Uma fila que cresce, com valores do mesmo tipo, feita com o tipo List do Sigma#. Os itens dela também são numerados a partir de 0.
 
 ## Se algo der errado
 
-> [!PROBLEM] O compilador diz que 'break' só tem sentido dentro de um laço ou de um switch.
-> Mova o break para dentro de um laço ou de um switch, ou remova-o.
+> [!PROBLEM] O compilador diz que 'break' só significa algo dentro de um loop ou de um switch.
+> Coloque o break dentro de um loop ou de um switch, ou tire ele.
 
-> [!PROBLEM] O compilador diz que 'continue' só tem sentido dentro de um laço.
-> Mova o continue para dentro de um laço, ou remova-o.
+> [!PROBLEM] O compilador diz que 'continue' só significa algo dentro de um loop.
+> Coloque o continue dentro de um loop, ou tire ele.
 
 > [!PROBLEM] O compilador diz que um método que devolve 'int' precisa retornar um valor.
 > Termine o método com um return que dê um valor, como return total;
 
 > [!PROBLEM] O compilador diz que um método que não devolve nada não pode retornar um valor.
-> Remova o valor depois de return, ou mude o método para que ele devolva um valor de algum tipo, como int.
+> Tire o valor depois do return, ou mude o método para devolver um tipo, como int.
 
-> [!SEE] jsc:sigma_methods_out_ref, jsc:sigma_dispose
+> [!PROBLEM] Um switch roda mais seções do que a que combina com o valor.
+> Falta um break no fim de uma seção, e o programa continuou na de baixo. Coloque o break.
+
+> [!SEE] jsc:sigma_methods_out_ref, jsc:sigma_list_map

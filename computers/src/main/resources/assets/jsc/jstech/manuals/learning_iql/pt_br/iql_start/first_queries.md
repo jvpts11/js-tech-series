@@ -4,22 +4,25 @@ order: 364
 ---
 # Suas primeiras consultas, passo a passo
 
-Este verbete leva você de uma rede sem nada digitado até suas primeiras respostas e seu primeiro trabalho. Cada passo mostra o que você digita e o que a rede responde. Se a sua resposta for diferente, leia os problemas no final.
+Aqui você sai do zero e chega às suas primeiras respostas e ao seu primeiro pedido de trabalho. Cada passo mostra o que digitar e o que a rede responde. Se aparecer outra coisa para você, veja os problemas no fim da página.
 
 ## Antes de começar
 
 1. Ligue o computador à rede com um cabo de dados ([](jsc:first_network)).
 2. Ligue o Mainframe ([](jsc:mainframes)).
-3. Digite iqlengine status e pressione [[Enter]].
+3. Coloque no computador um disco com espaço livre, porque é nele que cai o que você tirar da rede ([](jsc:local_storage)).
+4. No prompt do computador, digite iql QUERY servers e aperte [[Enter]].
 
-A resposta diz "Midsoft IQL Server: em execução" quando o servidor está pronto para responder. Se disser parado, inicie-o com iqlengine start ([](jsc:engine_services)).
+A rede está pronta quando a resposta lista os servidores dela, um por linha, ou diz "nenhuma linha", se ela ainda não tiver nenhum. Se aparecer "Network Operations Service indisponível", não tem nenhum motor rodando no Mainframe: inicie um na aba Serviços do Gerenciador de Rede ([](jsc:engine_services)).
 
 > [!DEFINE] servidor
-> Um computador da rede que guarda itens em seus discos.
+> Um computador da rede que guarda itens nos discos dele.
 
-Digite net para ver um resumo de toda a rede. Ele tem títulos para a rede, o Mainframe, os servidores, os computadores, os subframes e os tipos que indexa.
+Para ver um resumo da rede inteira, digite net. Ele mostra o nome dela, se ela tem Mainframe, quantos servidores, computadores e Subframes estão nela, e quantos tipos de item ela guarda.
 
 ## Fazendo perguntas
+
+Uma pergunta não muda nada, então pode testar à vontade.
 
 Table: Suas primeiras leituras
 
@@ -27,15 +30,15 @@ Table: Suas primeiras leituras
 | --- | --- |
 | `iql QUERY disks` | Uma linha para cada disco, ou "nenhuma linha" |
 | `iql QUERY servers` | Uma linha para cada servidor |
-| `iql QUERY items WHERE qty > 100` | Os itens guardados em quantidades acima de 100 |
-| `iql QUERY items ORDER BY qty DESC LIMIT 2` | As 2 linhas com a maior quantidade |
+| `iql QUERY items WHERE qty > 100` | Os itens que a rede tem em quantidade maior que 100 |
+| `iql QUERY items ORDER BY qty DESC LIMIT 2` | As 2 linhas com as maiores quantidades |
 
-Cada linha de resposta ocupa uma única linha de texto. O nome e os detalhes ficam à esquerda, e a quantidade fica à direita. A linha de comando mostra no máximo 64 linhas, então uma resposta mais longa é cortada.
+Em cada linha, o nome e os detalhes ficam à esquerda, e a quantidade, à direita. O prompt mostra 64 linhas, então uma resposta maior é cortada, a não ser que você peça mais com um LIMIT.
 
 > [!DEFINE] tabela
-> Uma lista que um QUERY lê, como discos, servidores ou itens.
+> Uma lista que o QUERY lê, como discos, servidores ou itens.
 
-As três tabelas dessas primeiras leituras têm estes campos. Cada campo é uma informação sobre uma linha.
+As três tabelas que você acabou de ler têm os campos abaixo. Cada campo é uma informação sobre a linha.
 
 Table: Os campos de três tabelas
 
@@ -45,74 +48,82 @@ Table: Os campos de três tabelas
 | servers | `name, used, free, era` |
 | items | `item, qty, server, tag, enchant` |
 
-ORDER BY ordena as linhas por um campo antes de serem mostradas. DESC inverte a ordem. LIMIT 2 interrompe a resposta depois de 2 linhas. As outras tabelas estão listadas em [QUERY e SELECT](jsc:query_and_select).
+O tamanho de um disco ou de um servidor (size, used e free) é contado em itens. O ORDER BY coloca as linhas em ordem, por um dos campos, antes de mostrar. O DESC inverte essa ordem, então o maior vem primeiro. Já o LIMIT 2 para a resposta depois de 2 linhas. As outras tabelas estão em [QUERY e SELECT](jsc:query_and_select).
 
-## Retirando itens
+## Tirando itens da rede
 
-1. Digite iql SELECT 64 iron_ingot e pressione [[Enter]].
-2. Leia a resposta: ela diz que o SELECT está na fila e para onde os itens vão.
-3. Digite iql CRAFT 64 torch e pressione [[Enter]].
-4. Leia a resposta: ela diz que o CRAFT está na fila.
+1. Digite iql SELECT 64 iron_ingot e aperte [[Enter]].
+2. Leia a resposta: ela diz que o SELECT entrou na fila, e para onde os itens vão.
+3. Digite iql CRAFT 64 torch e aperte [[Enter]].
+4. Leia a resposta: ela diz que o CRAFT entrou na fila.
 
-A {{table}} mostra seu primeiro trabalho.
+A {{table}} mostra o seu primeiro trabalho.
 
 Table: Seu primeiro trabalho
 
 | Você digita | A resposta |
 | --- | --- |
-| `iql SELECT 64 iron_ingot` | `SELECT queued: 64 Iron Ingot -> local storage` |
-| `iql CRAFT 64 torch` | `CRAFT queued: 64 Torch` |
+| `iql SELECT 64 iron_ingot` | `SELECT enfileirado: 64 Barra de Ferro -> armazenamento local` |
+| `iql CRAFT 64 torch` | `CRAFT enfileirado: 64 Tocha` |
 
-SELECT sem FROM pega os itens de qualquer lugar da rede. Para pegá-los de um servidor, escreva FROM e o nome do servidor, como o QUERY servers o lista. A resposta nomeia o item pelo nome de exibição, e os itens chegam ao armazenamento local: o armazenamento próprio deste computador.
+Um SELECT sem FROM pega os itens de qualquer lugar da rede. Para pegar de um servidor só, escreva FROM e o nome dele, do jeito que o QUERY servers mostra. A resposta usa o nome que o jogo mostra, e os itens vão para o armazenamento local, que são os discos deste computador.
 
-CRAFT fabrica itens, e funciona apenas para itens para os quais a rede tem um padrão ([](jsc:how_autocrafting_works)).
+De lá eles ainda precisam chegar na sua mão. Digite iql MOVE 64 iron_ingot TO INVENTORY, e eles vão para o seu inventário. O programa Rede, nas áreas de trabalho, também entrega ([](jsc:network_interactor)).
+
+O CRAFT crafta itens, mas só aqueles para os quais a rede tem um padrão ([](jsc:how_autocrafting_works)). O que ele faz fica na rede, então use um SELECT quando quiser pegar.
 
 ## Acompanhando o trabalho
 
-Digite interac ops no prompt para listar o trabalho que ainda está em execução. O programa Gerenciador de Rede também lista as Operações em andamento ([](jsc:network_manager)).
+Digite interac ops no prompt para ver o trabalho que ainda está rodando. O Gerenciador de Rede também mostra as Operações em andamento ([](jsc:network_manager)). Se faltar alguma coisa, a Operação avisa quando termina, e iql QUERY operations mostra as últimas, cada uma com o estado em que acabou.
 
 ## Se algo der errado
 
-> [!PROBLEM] A resposta diz "sintaxe: esperado um item".
-> Escreva o nome do item depois da ação, como iron_ingot.
+> [!PROBLEM] A resposta diz "sintaxe: esperava um item".
+> Faltou o nome do item depois da ação, como iron_ingot.
 
 > [!PROBLEM] A resposta diz "sintaxe: quantidades em porcentagem ainda não são suportadas".
-> Escreva um número de itens, como 50 items.
+> Troque a porcentagem por um número de itens, como 50.
 
 > [!PROBLEM] A resposta diz "sintaxe: SELECT não tem destino TO".
-> SELECT traz itens até você. Omita TO. Para enviar itens entre dois lugares, use MOVE.
+> O SELECT sempre traz os itens para este computador, então tire o TO. Para levar itens de um lugar para outro, use MOVE.
 
-> [!PROBLEM] A resposta diz "sintaxe: DELETE exporta itens para fora da rede e precisa de um destino TO".
-> Acrescente TO, seguido da posição onde os itens vão.
+> [!PROBLEM] A resposta diz "sintaxe: DELETE exporta para fora da rede e precisa de um destino TO".
+> Coloque TO e o nome do barramento por onde os itens vão sair.
 
 > [!PROBLEM] A resposta diz "sintaxe: MOVE é interno e precisa de FROM e TO".
-> Informe os dois lugares, FROM de onde os itens vêm e TO para onde vão.
+> Diga os dois lugares: FROM, de onde os itens saem, e TO, para onde eles vão.
 
 > [!PROBLEM] A resposta diz "sintaxe: FROM não é válido em uma leitura".
-> Uma consulta apenas lê. Omita FROM, ou use uma ação que move itens.
+> Uma consulta só lê. Tire o FROM, ou use uma ação que leva itens.
 
 > [!PROBLEM] A resposta diz "sintaxe: nível de prioridade desconhecido".
-> Use um dos níveis que a resposta lista: LOW, MEDIUM_LOW, MEDIUM, MEDIUM_HIGH ou HIGH.
+> Use um dos níveis que a resposta mostra: LOW, MEDIUM_LOW, MEDIUM, MEDIUM_HIGH ou HIGH.
 
-> [!PROBLEM] A resposta diz "sintaxe: verbo desconhecido", seguido de uma palavra.
-> Confira a grafia da palavra de ação. As palavras que existem estão no [catálogo](jsc:operations_catalogue).
+> [!PROBLEM] A resposta diz "sintaxe: verbo desconhecido", e depois uma palavra.
+> Confira se a palavra da ação está escrita certo. As que existem estão no [catálogo](jsc:operations_catalogue).
 
-> [!PROBLEM] A resposta diz "item desconhecido", seguido do nome.
-> A rede não conhece esse nome. Confira a grafia, ou escreva o nome completo, como minecraft:iron_ingot.
+> [!PROBLEM] A resposta diz "item desconhecido", e depois o nome.
+> A rede não conhece esse nome. Confira como ele se escreve, ou use o id completo, como minecraft:iron_ingot.
 
-> [!PROBLEM] A resposta diz "nenhum servidor chamado", seguido do nome.
-> Nenhum servidor tem esse nome. Use QUERY servers para ver os nomes.
+> [!PROBLEM] A resposta diz "nenhum servidor chamado", e depois o nome.
+> Nenhum servidor tem esse nome. O QUERY servers mostra os nomes que existem.
 
-> [!PROBLEM] A resposta diz "sintaxe: esperado um objeto para consultar".
-> Informe o que consultar depois de QUERY, como disks ou items.
+> [!PROBLEM] A resposta diz "sintaxe: esperava um objeto para consultar".
+> Diga o que consultar depois de QUERY, como disks ou items.
 
-> [!PROBLEM] A resposta diz "nenhum padrão fabrica", seguido do nome do item.
-> A rede não tem padrão para esse item ([](jsc:how_autocrafting_works)).
+> [!PROBLEM] A resposta diz "Nenhuma tabela se chama", e depois uma palavra.
+> A palavra depois de QUERY não é uma tabela da rede. Use uma das que estão em [QUERY e SELECT](jsc:query_and_select).
+
+> [!PROBLEM] A resposta diz "nenhum padrão crafta", e depois o nome do item.
+> A rede não tem um padrão para esse item ([](jsc:how_autocrafting_works)).
 
 > [!PROBLEM] A resposta diz "Network Operations Service indisponível".
-> O Midsoft IQL Server está parado. Inicie-o com iqlengine start.
+> Não tem nenhum motor rodando no Mainframe. Inicie um na aba Serviços do Gerenciador de Rede ([](jsc:engine_services)).
 
 > [!PROBLEM] A resposta diz "a rede não tem um Mainframe em execução".
 > Ligue o Mainframe.
+
+> [!PROBLEM] O SELECT entrou na fila, e nada chega ao computador.
+> O computador está sem disco, ou com os discos cheios. Coloque um disco, ou abra espaço nele ([](jsc:local_storage)).
 
 > [!SEE] jsc:query_and_select, jsc:operations_catalogue, jsc:iql_errors

@@ -19,16 +19,16 @@ Table: Where each ore lies
 | Cobalt, silver, lithium | y -16 to 40 | stone, deepslate | some twenty of each a chunk |
 | Zirconium, tungsten, molybdenum, ruthenium | y -64 to 0 | deepslate only | some nine of each a chunk |
 
-The Vintage asks for the first three rows, silver from the fourth for the film its boards are etched through, and tungsten for the lamp of its Lithography Station: dig deep once for it.
+The Vintage asks for the first three rows, silver from the fourth for the film its boards are etched through, and tungsten for the lamp of its Lithography Station: dig deep once for it. Zinc and manganese come first of all: your first machine is made of them ([](jsc:psg_bench)).
 
 ## How to tell them apart
 
-Every ore shows its element's symbol and name in its tooltip, and the manual key opens its page. Mined, an ore gives its raw ore. A furnace smelts the raw ores of tin, lead, zinc, nickel, manganese, cobalt and silver into ingots, enough for your first machines; the Crusher gives twice as much of each, and the others need the chain's machines ([](jsc:psg_bench)).
+Every ore shows its element's symbol and name in its tooltip, and the manual key, [[M]] unless you changed it, opens its page. Mined, an ore gives its raw ore. A furnace smelts the raw ores of tin, lead, zinc, nickel, manganese, cobalt and silver into ingots, enough for your first machines; the Crusher gives twice as much of each, and the others need the chain's machines ([](jsc:psg_bench)).
 
 ## If something goes wrong
 
 > [!PROBLEM] I find none of the series' ores.
-> Dig at their heights, which {{table:-1}} gives: most of them lie in the stone, the deepest only in the deepslate. Land you walked before your server laid the series' ores scattered may hold none: go on into land not yet visited.
+> Dig at their heights, which {{table:-1}} gives: most of them lie in the stone, the deepest only in the deepslate. Land you explored before the mod was in your world holds none: go on into land not yet visited.
 
 > [!PROBLEM] My server lays ores in veins.
 > Then they lie in large veins far apart, with a little loose between them. The Technical Reference's page on veins tells how to find them ([](jscore:veins)).

@@ -4,9 +4,44 @@ order: 440
 ---
 # Files: whole files and files you open
 
-A file is a named piece of data on a disk. Its path is its full name: the drive letter that names the disk, then the folders, then the file's own name.
+A file is a named piece of data on a disk. Its path is its full name: the drive letter that names the disk, then the folders, then the file's own name, as in C:/data/stock.txt. A program keeps in files what has to last after it ends, or what another program will read.
 
-There are two ways to work on a file. File works on a whole file at once: it reads all of it, or writes all of it. File.Open gives you a FILE instead, which you read and write a piece at a time until you close it.
+There are two ways to work on a file. File works on a whole file at once: it reads all of it, or writes all of it. File.Open gives you a FILE instead, which you read and write a piece at a time until you close it. In Sigma#, both are in System.IO.
+
+```sgs Diary.sgs
+using System.IO.*;
+using System.Utils.*;
+
+namespace Garage;
+
+class Diary
+{
+    static void Main()
+    {
+        string path = "C:/diary.txt";
+        if (!File.Append(path, "Day " + Time.Day + "\n"))
+        {
+            Console.PrintLine("The line was not written");
+            return;
+        }
+        string all;
+        if (File.TryRead(path, out all))
+        {
+            Console.Print(all);
+        }
+    }
+}
+```
+
+This program adds a line to the file each time it runs, and then prints the whole file. The \\n ends the line in the file.
+
+## Paths
+
+Write a path with slashes, as C:/diary.txt, or with backslashes written twice, as C:\\\\diary.txt, since one backslash alone means something else between quotes. A program may use both on every system. On Linux and the other Unix systems, a path starts with a slash instead: /home/diary.txt.
+
+A path that starts at neither is read from the folder the machine's own prompt is in, which is the top of C: on MC-DOS and Frames, and your home folder on a Unix system. That folder changes when somebody types cd there, so write the whole path in a program that has to find its files again.
+
+A folder another computer shares is reached with its name in front: //lab/pub/note.txt is the file note.txt in the folder pub of the computer lab ([](jsc:shared_folders)).
 
 ## Whole files
 
@@ -16,26 +51,29 @@ Table: File members
 | --- | --- |
 | `File.Exists(path)` | Yes when the file can be read. |
 | `File.Read(path)` | The whole text of the file. Stops the program when the file is missing. |
-| `File.TryRead(path, out text)` | True and the text when the file is read. False and empty text otherwise. |
+| `File.TryRead(path, out text)` | True and the text when the file is read. False and empty text otherwise. Sigma# only. |
 | `File.Write(path, text)` | Replaces the file with the text. False when the write did not happen. |
-| `File.Append(path, text)` | Adds the text to the end of the file. False when the add did not happen. |
+| `File.Append(path, text)` | Adds the text to the end of the file, and makes the file when there is none. False when the add did not happen. |
 | `File.Delete(path)` | Removes the file. False when refused. |
-| `File.MkDir(path)` | Makes a folder. False when refused. |
-| `File.List(path)` | The names in a folder, as a list. |
+| `File.MkDir(path)` | Makes a folder. False when refused. Sigma# only. |
+| `File.List(path)` | The names in a folder, as a list. A folder's name ends in a slash. Sigma# only. |
 | `File.Open(path, mode)` | Opens a file to work on it piece by piece: gives a FILE, or null. Version 2. |
-| `File.Move(from, to)` | Renames the file. False when refused. Version 2. |
+| `File.Move(from, to)` | Renames the file, or moves it to another folder. False when refused. Version 2. |
+| `File.Size, File.Changed, File.Watch` | A file's size, when it last changed, and being told when it changes: version 3 ([](jsc:folders_library)). Sigma# only. |
 
-Exists, Read and TryRead only look at a file. Write, Append, Delete, MkDir and Move change the disk, and each of them answers true when the change happened.
+Exists, Read and TryRead only look at a file. Write, Append, Delete, MkDir and Move change the disk, and each of them answers true when the change happened. When one answers false, Program.LastError() says which file it was about, and the list of problems below says why it may be.
+
+A read costs 50 instructions and a write costs 100 instructions, and each 4 KB adds a little more, so do not read a file on every tick. All prices are in [](jsc:call_costs).
 
 ## A missing file
 
-File.Read stops the program when the file is missing or cannot be read. The console then shows the file's message, such as "<path>: file not found". Use File.TryRead when you want to ask first and carry on either way.
+File.Read stops the program when the file is missing or cannot be read. The console then shows the file's message, such as "stock.txt: file not found". Use File.TryRead when you want to ask first and carry on either way. In Sigma, which has no TryRead, ask with File.Exists, or open the file with fopen.
 
 ## Files you open: FILE
 
 A FILE is a file the program has opened. It came in version 2, and all its members are version 2 too. The program works on its own copy of the text, and nothing reaches the disk until you call Close, or until the program ends with the file still open.
 
-{{table}} shows the members of FILE.
+{{table}} shows the members of FILE. You write them after the name of your variable: file.ReadLine(out line).
 
 Table: FILE members
 
@@ -44,12 +82,43 @@ Table: FILE members
 | `FILE.Close()` | Writes the text to the disk, if it changed, and closes the file. |
 | `FILE.ReadLine(out line)` | Gives the next line. False at the end, with an empty line. |
 | `FILE.Read()` | The next character as a number, or -1 at the end. |
-| `FILE.Scan(out value)` | Reads one value of the variable's type. |
+| `FILE.Scan(out value)` | Reads one value of the variable's type: 1 when there was one, 0 when not. |
 | `FILE.Write(text)` | Writes the text into the file. |
 | `FILE.Write(char)` | Writes one character. |
 | `FILE.Seek(place)` | Moves to a place, counted in characters from the start and kept between 0 and the length of the file. |
 | `FILE.Position` | The place now, in characters from the start. |
 | `FILE.AtEnd` | Yes when the place is at the end of the file. |
+
+Write puts the text where the place is, over what was there. In a file opened with a or a+, it always goes at the end.
+
+Most programs work on a FILE with the old names, fopen, fgets, fprintf and fclose, and Sigma has no other way to read a line ([](jsc:standard_functions)).
+
+```sgs Lines.sgs
+using System.IO.*;
+
+namespace Garage;
+
+class Lines
+{
+    static void Main()
+    {
+        FILE file = File.Open("C:/diary.txt", "r");
+        if (file == null)
+        {
+            Console.PrintLine("There is no diary yet");
+            return;
+        }
+        int count = 0;
+        string line;
+        while (file.ReadLine(out line))
+        {
+            count++;
+        }
+        file.Close();
+        Console.PrintLine(count + " lines");
+    }
+}
+```
 
 ## Modes
 
@@ -76,29 +145,26 @@ Table: Modes of File.Open
 > [!PROBLEM] The program stops and says that the file was not found.
 > Check the path, or use File.TryRead to ask first without stopping.
 
-> [!PROBLEM] Write or Append gives false, and the file's message says there is not enough free space on the disk.
-> Free some space on the disk, or write less text.
+> [!PROBLEM] Write or Append gives false.
+> The disk has no room left, the drive has no disk in it, or the name is one the drive does not accept. A shared folder may be open for reading only. And a file holds at most 32,767 characters: start a second one when the first is full.
 
-> [!PROBLEM] Write gives false, and the message says the file is read-only.
-> Choose another path. A file ending in .dat is read-only, and the message names the Network Interactor for items.
-
-> [!PROBLEM] Write gives false, and the message says the file name is not valid for this filesystem.
-> Use a name that this drive accepts.
+> [!PROBLEM] Write gives false for a file ending in .log, .ini, .sh or .dat.
+> Those kinds of file belong to the system or to the programs that make them, and a program of yours cannot write them. So are pictures, music and compiled programs. Choose another ending, such as .txt, .csv or .cfg, or one of your own.
 
 > [!PROBLEM] Delete gives false for a .dat file.
-> Use the Network Interactor, as the message says. .dat files cannot be deleted from here.
+> A .dat file stands for the items the disk holds. Take them out with the Network Interactor ([](jsc:network_interactor)).
 
-> [!PROBLEM] Move gives false, and the message says a file of that name is already there.
-> Choose a new name, or delete the file that is there first.
+> [!PROBLEM] Move gives false.
+> A file of that name is already there, or the folder you named is not. Choose a new name, or delete the other file first. A file on another computer is never moved: read it with File.Read, write it with File.Write, then delete the original.
 
-> [!PROBLEM] Move gives false: a file on another machine is copied, not moved.
-> Read the file with File.Read, write it with File.Write, then delete the original with File.Delete.
-
-> [!PROBLEM] MkDir gives false: the drive has no folders.
-> Make the folder on a drive that supports folders.
+> [!PROBLEM] MkDir gives false.
+> The folder is already there, the folder it should stand in is not, or the drive has no folders. Make the folder on a drive that supports folders.
 
 > [!PROBLEM] Open gives null.
-> Check that the mode is one {{table:-1}} lists, that the path is not blank, and that a file read in mode r exists. A program may also hold only so many files at once: 8 on a Vintage machine, 20 on a Legacy machine and 64 on every other era. Close a file you no longer need.
+> Check that the mode is one {{table:-1}} lists, that the path is not blank, and that a file read in mode r exists. A program may also hold only so many files at once: 8 on a Vintage machine, 20 on a Legacy machine and 64 on every other era. Close a file you no longer need. Program.LastError() says which of these it was.
+
+> [!PROBLEM] The program stops at Close, with a message about the file.
+> The text could not be written, and the message says why: the disk is full, or the file's ending is one of the system's.
 
 > [!PROBLEM] The program stops and says that the file was opened with "r", which does not write.
 > Open the file in a mode that writes, such as w, a or r+.
@@ -109,4 +175,4 @@ Table: Modes of File.Open
 > [!PROBLEM] The program stops and says that the file is closed.
 > Open the file again with File.Open before you use it.
 
-> [!SEE] jsc:disks, jsc:drives
+> [!SEE] jsc:folders_library, jsc:disks, jsc:drives

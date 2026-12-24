@@ -10,11 +10,11 @@ The BorderLink Administrator's Guide is a red ring binder from Nouvell Networks,
 
 Its chapters are extension and federation, the WAN Gateway Computer and its lines, BorderLink's window and command, ports and rights, working on the far side, orders across the line, a line that goes down, trains and other mods, and every message a line gives.
 
-Start with [Two networks, one line](jsc:fed_overview).
+No system's help opens this book first: you find it among the other books. Start with [Two networks, one line](jsc:fed_overview).
 
 ## If something goes wrong
 
 > [!PROBLEM] You do not have this book.
-> Take it from the creative tab J's Computers, among the programs, beside the Guide.
+> Print it from a computer's help at the Large Scale Printer ([](jsc:large_scale_printer)), or take it from the creative tab J's Computers, among the programs, beside the Guide.
 
 > [!SEE] jsc:fed_overview, jsc:wan_gateways, jsc:library

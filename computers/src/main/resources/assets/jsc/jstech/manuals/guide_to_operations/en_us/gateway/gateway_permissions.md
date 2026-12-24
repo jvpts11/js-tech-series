@@ -4,7 +4,9 @@ order: 166
 ---
 # What ComputerCraft may do
 
-A ComputerCraft program can ask the Gateway for two kinds of things: reading what the network holds, and starting operations that move or make items. You decide which kinds it may ask for, with four settings on the host.
+A ComputerCraft program can ask the Gateway for two kinds of things: reading what the network holds, and starting operations that move or make items. You decide which kinds it may ask for, with four settings on the host. You set them in the Permissions tab of the Gateway Manager ([](jsc:gateway_manager)), or with the gateway command ([](jsc:gateway_command)).
+
+A new Gateway allows both. Anyone who can reach a ComputerCraft computer on its front can then take your items, so on a server with other players, turn off what you do not use.
 
 {{table}} shows the four settings.
 
@@ -17,7 +19,7 @@ Table: The four settings
 | Priority ceiling | The highest priority a request may carry. A higher request is lowered to it. | MEDIUM |
 | Calls a tick | How many calls the Gateway answers in one game tick, which is a twentieth of a second. | 8 |
 
-The switches do not cover unwatch, log, send, online, name or host. Unwatch and log still count against the call cap, and send does not.
+The switches do not cover unwatch, log, send, online, name or host. Unwatch and log still count against the call cap; send, online, name and host do not.
 
 A request names its priority with one word: low, medium or high. A request with no word, or with a word the Gateway does not know, runs at medium. A ceiling lower than that priority then lowers it. [Priorities](jsc:priorities) explain the order in which the network serves them.
 
@@ -27,7 +29,7 @@ The run call starts a compiled program on another computer of the network. You g
 
 ## Refusals
 
-A refused request goes back to the program as text, and the Gateway's log writes it as DENIED.
+A refused request goes back to the program as an error with a line of text, and the Gateway's log keeps the same reason in its RESULT column, in red.
 
 Table: Refusals and what they mean
 
@@ -47,8 +49,12 @@ Table: Refusals and what they mean
 | `<name>: no such computer on this network` | The computer you named is not on this network. |
 | `<name> is powered off` | The computer you asked to run a program is off. |
 | `<name> does not take programs from other computers` | The computer refuses programs that come from another computer. |
-| `<name>: nothing installed runs a program of this kind` | The computer has nothing that can run that program. |
+| `<name> cannot run programs` | The machine you named runs no programs, such as a rack. |
+| `<program>: nothing installed runs a program of this kind` | The computer has nothing that can run that program. |
 | `<name>: <n> MB will not fit in <m> MB of free memory` | The computer has too little free memory for the program. |
+| `a computer watches 32 names at most: stop watching one first` | The ComputerCraft computer already watches 32 names. |
+| `the Gateway is not linked to a computer` | The Gateway has no host. |
+| `the Gateway is disabled on its computer` | The host disabled the Gateway ([](jsc:disable_device)). |
 
 ## If something goes wrong
 

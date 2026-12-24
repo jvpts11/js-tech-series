@@ -4,13 +4,9 @@ order: 514
 ---
 # Widgets
 
-This example shows the rest of the widgets: text areas and number boxes, choices, tabs, tables, trees, menus, status bars, pictures, charts, logs, file dialogs, item slots, operations and components that a mod adds.
+This example shows the rest of the widgets: text areas and number boxes, choices, tabs, tables, trees, menus, status bars, pictures, charts, logs, file dialogs, item slots, operations and components that a mod adds. It builds one window with four tabs, and every widget answers when you use it.
 
-Some widgets draw pictures, charts, items or components. A machine with only its terminal cannot draw them, so making one there stops the program, and the message says so.
-
-The handler is a method that you write and name on the widget.
-
-Widgets have events such as OnChange, OnSelect and OnClick. Each one names the method called when the player acts.
+Widgets have events such as OnChange, OnSelect and OnPick. Each one names a method of yours, the handler, which is called when the player acts. Here the handlers say what happened in the status bar along the bottom.
 
 ## The program
 
@@ -18,190 +14,222 @@ Widgets have events such as OnChange, OnSelect and OnClick. Each one names the m
 using System.*;
 using System.IO.*;
 using System.UI.*;
+using System.Network.*;
 using System.Operations.*;
 namespace Corpus;
-class WidgetsCorpus {
-    static void Main() {
-        Window window = new Window("Widgets", 320, 200);
+class WidgetsCorpus : IScript {
+    Window window;
+    MenuBar bar;
+    StatusBar status;
+    TextArea notes;
+    NumberBox copies;
+    Slider speed;
+    RadioGroup radios;
+    ComboBox combo;
+    Table table;
+    ContextMenu menu;
+    TreeView tree;
+    Chart chart;
+    LogView log;
+    ItemPicker picker;
+    ItemSlot slot;
+    OpenFileDialog opener;
+    SaveFileDialog saver;
+
+    public void OnInit() {
+        window = new Window("Widgets", 360, 260);
+        bar = new MenuBar();
+        bar.Add("File", "Open");
+        bar.Add("File", "Save");
+        bar.OnPick += MenuPicked;
+        status = new StatusBar("Ready");
+        status.Add("12:30");
+
+        TabView tabs = new TabView();
+        tabs.Add("Controls", Controls());
+        tabs.Add("Lists", Lists());
+        tabs.Add("Pictures", Pictures());
+        tabs.Add("Items", Items());
+        tabs.Selected = 1;
+
+        opener = new OpenFileDialog("Open");
+        opener.Path = "/";
+        opener.Filter = "*.txt";
+        opener.OnChoose += Opened;
+        opener.OnCancel += Cancelled;
+        saver = new SaveFileDialog("Save");
+        saver.Path = "/";
+        saver.Filter = "*.txt";
+        saver.Name = "a.txt";
+        saver.OnChoose += Saved;
+        saver.OnCancel += Cancelled;
+
         Column column = new Column();
+        column.Add(bar);
+        column.Add(tabs, 1);
+        column.Add(status);
+        window.Content = column;
+        window.Show();
+    }
 
-        TextArea area = new TextArea();
-        TextArea notes = new TextArea("notes");
-        notes.Text = "more";
-        notes.OnChange += Heard;
+    public void OnTick() {
+    }
 
-        NumberBox numbers = new NumberBox();
-        NumberBox copies = new NumberBox(1, 9);
+    public void OnDestroy() {
+        window.Close();
+    }
+
+    Widget Controls() {
+        copies = new NumberBox(1, 9);
         copies.Value = 3;
-        copies.Least = 1;
-        copies.Most = 9;
         copies.Step = 1;
-        copies.OnChange += Heard;
-
-        Slider slider = new Slider();
-        Slider speed = new Slider(0, 100);
+        copies.OnChange += Changed;
+        speed = new Slider(0, 100);
         speed.Value = 50;
-        speed.Least = 0;
-        speed.Most = 100;
         speed.Step = 5;
-        speed.OnChange += Heard;
-
-        RadioGroup radios = new RadioGroup();
+        speed.OnChange += Changed;
+        radios = new RadioGroup();
         radios.Add("Fast");
         radios.Add("Slow");
         radios.Selected = 1;
         radios.Across = true;
-        radios.OnSelect += Heard;
-
-        ComboBox combo = new ComboBox();
+        radios.OnSelect += Changed;
+        combo = new ComboBox();
         combo.Add("Legacy");
+        combo.Add("Standard");
         combo.Selected = 1;
-        combo.OnSelect += Heard;
+        combo.OnSelect += Changed;
+        notes = new TextArea("notes");
+        GroupBox group = new GroupBox("Notes");
+        group.Content = notes;
+        Column page = new Column();
+        page.Add(copies);
+        page.Add(speed);
+        page.Add(radios);
+        page.Add(combo);
+        page.Add(group, 1);
+        return page;
+    }
 
-        GroupBox group = new GroupBox();
-        GroupBox backup = new GroupBox("Backup");
-        backup.Text = "Backup";
-        backup.Content = notes;
-        TabView tabs = new TabView();
-        tabs.Add("Controls", backup);
-        tabs.Selected = 1;
-        tabs.OnSelect += Heard;
-
-        ScrollView scroll = new ScrollView();
-        scroll.Content = area;
-
-        Table table = new Table();
+    Widget Lists() {
+        table = new Table();
         table.AddColumn("Name");
-        List<string> cells = new List<string>();
-        cells.Add("a");
-        table.AddRow(cells);
-        table.AddRow("a");
-        table.AddRow("a", "b");
-        table.AddRow("a", "b", "c");
-        table.AddRow("a", "b", "c", "d");
-        table.Selected = 1;
-        table.OnSelect += Heard;
-        string cell = table.Cell(1, 1);
-
-        TreeView tree = new TreeView();
-        int top = tree.Add("This PC");
-        int under = tree.Add("C:", top);
-        string node = tree.NodeText(under);
-        tree.Selected = under;
-        tree.OnSelect += Heard;
-
-        MenuBar bar = new MenuBar();
-        bar.Add("File", "Open");
-        bar.OnPick += Heard;
-        ContextMenu menu = new ContextMenu(table);
+        table.AddColumn("Count");
+        table.AddRow("iron", "64");
+        table.AddRow("coal", "12");
+        table.OnSelect += RowPicked;
+        menu = new ContextMenu(table);
         menu.Add("Rename");
-        menu.OnPick += Heard;
+        menu.OnPick += Renamed;
+        tree = new TreeView();
+        int top = tree.Add("This PC");
+        int disk = tree.Add("C:", top);
+        tree.Selected = disk;
+        tree.OnSelect += NodePicked;
+        Column page = new Column();
+        page.Add(table, 1);
+        page.Add(tree, 1);
+        return page;
+    }
 
-        StatusBar status = new StatusBar();
-        StatusBar ready = new StatusBar("Ready");
-        ready.Text = "Ready";
-        ready.Add("12:30");
-
-        Image image = new Image();
+    Widget Pictures() {
         Image photo = new Image("/photo.pix");
-        photo.Path = "/photo.pix";
-
-        Chart chart = new Chart();
-        Chart cpu = new Chart(0, 100);
-        cpu.Text = "CPU";
-        cpu.Least = 0;
-        cpu.Most = 100;
-        cpu.Add(61.0);
-
-        LogView log = new LogView();
+        chart = new Chart(0, 100);
+        chart.Text = "Speed";
+        log = new LogView();
         log.Add("10:14 INFO started");
+        Column page = new Column();
+        page.Add(photo);
+        page.Add(chart, 1);
+        page.Add(log, 1);
+        ScrollView scroll = new ScrollView();
+        scroll.Content = page;
+        return scroll;
+    }
 
-        OpenFileDialog open = new OpenFileDialog();
-        OpenFileDialog opener = new OpenFileDialog("Open");
-        opener.Title = "Open";
-        opener.Path = "/";
-        opener.Filter = "*.txt";
-        opener.OnChoose += Heard;
-        opener.OnCancel += Heard;
-        SaveFileDialog save = new SaveFileDialog();
-        SaveFileDialog saver = new SaveFileDialog("Save");
-        saver.Title = "Save";
-        saver.Path = "/";
-        saver.Filter = "*.txt";
-        saver.Name = "a.txt";
-        saver.OnChoose += Heard;
-        saver.OnCancel += Heard;
-
-        ItemSlot slot = new ItemSlot();
-        ItemSlot diamond = new ItemSlot("minecraft:diamond");
-        ItemSlot stack = new ItemSlot("minecraft:diamond", 64);
-        stack.Item = "minecraft:diamond";
-        stack.Amount = 64;
-        stack.OnClick += Heard;
-
-        ItemPicker picker = new ItemPicker();
+    Widget Items() {
+        slot = new ItemSlot("minecraft:diamond", 64);
+        picker = new ItemPicker();
         picker.Add("minecraft:diamond");
-        picker.Selected = 1;
-        picker.OnSelect += Heard;
-
+        picker.Add("minecraft:iron_ingot");
+        picker.OnSelect += ItemPicked;
         OperationView view = new OperationView();
         view.Text = "SELECT 64 diamond";
         view.State = "PROCESSING";
         view.Done = 3;
         view.Total = 5;
-        view.Computer = "Mainframe";
-        view.Show(Operations.Get("op"));
-
+        if (Network.Online) {
+            foreach (OperationInfo running in Operations.List()) {
+                view.Show(running);
+            }
+        }
         GenericComponent dial = new GenericComponent("corpus:dial");
         dial.Data = 5;
         dial.OnAction(Acted);
-
-        column.Add(bar);
-        column.Add(tabs, 1);
-        column.Add(scroll);
-        column.Add(copies);
-        column.Add(speed);
-        column.Add(radios);
-        column.Add(combo);
-        column.Add(table);
-        column.Add(tree);
-        column.Add(photo);
-        column.Add(cpu);
-        column.Add(log);
-        column.Add(stack);
-        column.Add(picker);
-        column.Add(view);
-        column.Add(dial);
-        column.Add(ready);
-        window.Content = column;
-        window.Show();
-        opener.Show(window);
-        saver.Show(window);
-        Console.PrintLine(cell + node + radios.Count + combo.Count + tabs.Count + table.Count + tree.Count
-            + cpu.Count + log.Count + picker.Count + picker.Picked + bar.Picked + bar.PickedMenu + menu.Picked
-            + dial.Kind + dial.Data + view.Done + numbers.Value + slider.Value + group.Text + status.Text
-            + image.Path + chart.Count + open.Path + save.Name + slot.Amount);
-        radios.Clear();
-        combo.Clear();
-        tabs.Clear();
-        table.Clear();
-        tree.Clear();
-        bar.Clear();
-        menu.Clear();
-        ready.Clear();
-        cpu.Clear();
-        log.Clear();
-        picker.Clear();
+        Column page = new Column();
+        page.Add(slot);
+        page.Add(picker, 1);
+        page.Add(view);
+        page.Add(dial);
+        return page;
     }
 
-    static void Heard() {
+    void MenuPicked() {
+        status.Text = bar.PickedMenu + ", " + bar.Picked;
+        if (bar.Picked == "Open") {
+            opener.Show(window);
+        } else {
+            saver.Show(window);
+        }
     }
 
-    static void Acted(ComponentAction action) {
-        Console.PrintLine(action.Name + action.Value);
+    void Opened() {
+        notes.Text = File.Read(opener.Path);
+    }
+
+    void Saved() {
+        File.Write(saver.Path, notes.Text);
+    }
+
+    void Cancelled() {
+        status.Text = "No file chosen";
+    }
+
+    void Changed() {
+        chart.Add(speed.Value);
+        status.Text = "" + copies.Value + ", " + speed.Value + ", " + radios.Selected + ", " + combo.Selected;
+    }
+
+    void RowPicked() {
+        if (table.Selected > 0) {
+            status.Text = table.Cell(table.Selected, 1);
+        }
+    }
+
+    void Renamed() {
+        log.Add("10:15 INFO " + menu.Picked);
+    }
+
+    void NodePicked() {
+        if (tree.Selected > 0) {
+            status.Text = tree.NodeText(tree.Selected);
+        }
+    }
+
+    void ItemPicked() {
+        slot.Item = picker.Picked;
+        slot.Amount = 1;
+    }
+
+    void Acted(ComponentAction action) {
+        status.Text = action.Name + ": " + action.Value;
     }
 }
 ```
+
+It needs a desktop, and nothing else. It is a script, so its window stays until you close it. Move the slider, and its value shows in the status bar and joins the chart in the Pictures tab. Pick Save in the File menu, and a dialog asks where to write the notes. The picture shows only when there is a /photo.pix on the disk, a picture the system's paint program saved, and the Operation is a made-up one until the network has a real one running.
+
+Some widgets draw pictures, charts, items or components. A machine with only its terminal cannot draw them, so making one there stops the program, and the message says so.
 
 ## The widgets
 
@@ -216,19 +244,19 @@ Table: Widgets and what they do
 | `GroupBox` | A box with a caption, and a widget inside it. |
 | `TabView` | Tabs, each with a title and a widget. The first one added shows first. |
 | `ScrollView` | Shows a widget that is taller than its room, and the player scrolls it. |
-| `Table` | Rows and columns of text. Cell gives the text in one cell. A table holds at most 8 columns. |
-| `TreeView` | A tree of text. Add gives back the number of the new node, and NodeText gives its text. |
+| `Table` | Rows and columns of text. Cell gives the text in one cell, both counted from 1. A table holds at most 8 columns. |
+| `TreeView` | A tree of text. Add gives back the number of the new node, which the next Add takes to hang one under it. NodeText gives a node's text. |
 | `MenuBar` | A bar of menus with entries. Picked and PickedMenu tell what the player picked. |
 | `ContextMenu` | A menu that opens on its widget when the player clicks it with the other button. |
 | `StatusBar` | A line of text, with a few sections at its right. |
 | `Image` | A picture read from the machine's disk, as the paint program saves it. |
-| `Chart` | A line drawn through the numbers added to it, between a least and a most. |
+| `Chart` | A line drawn through the numbers added to it, between a least and a most. It keeps the newest 120 numbers. |
 | `LogView` | Lines one under another, the newest at the bottom. A line with WARN or ERROR is picked out. |
-| `OpenFileDialog, SaveFileDialog` | A dialog in which the player chooses a file. Show opens it on a window. |
+| `OpenFileDialog, SaveFileDialog` | A dialog in which the player chooses a file. Show opens it over a window that is open, and Path holds the answer when OnChoose runs. |
 | `ItemSlot` | One slot that holds an item, shown by its item id and how many. |
-| `ItemPicker` | A grid of items with a search line above it. The player picks one. |
+| `ItemPicker` | A grid of items with a search line above it. The player picks one, and Picked gives its id. |
 | `OperationView` | Shows an Operation: its text, its state, how much is done, and its computer. |
-| `GenericComponent` | A widget that a mod adds, named by an id such as corpus:dial. OnAction runs when it acts. |
+| `GenericComponent` | A widget that a mod adds, named by an id such as corpus:dial. OnAction runs when it acts. Without that mod, a placeholder with the id shows in its place. |
 
 > [!DEFINE] Event
 > Something that happens, such as a click or a change, which a method can answer.
@@ -243,6 +271,9 @@ Table: Widgets and what they do
 
 > [!PROBLEM] A picture, a chart, an item slot or a component is made on a machine with only its terminal, and the program stops.
 > Run the program on a machine that draws its windows, not only its terminal.
+
+> [!PROBLEM] A second dialog is shown while one is up, and the program stops with "this window already has a dialog open over it".
+> Show a dialog from a handler, such as a button's or a menu's, and not two in a row.
 
 > [!PROBLEM] A window holds more than 256 widgets, and the program stops with "a window holds at most 256 widgets, counting the ones inside rows and columns".
 > Put fewer widgets in the window, and count the ones inside rows and columns.

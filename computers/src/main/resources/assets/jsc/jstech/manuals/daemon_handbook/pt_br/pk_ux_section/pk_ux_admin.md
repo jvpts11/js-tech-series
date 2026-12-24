@@ -4,7 +4,19 @@ order: 381
 ---
 # Depósitos, pacotes e clusters no PK-UX
 
-O Ignis-UX instala o PK-UX pela rede. O make_depots faz desta máquina um servidor de instalação, o add_new_client nomeia uma máquina a instalar, e o remove_client esquece uma.
+Com o PK-UX rodando, o prompt dele faz quatro trabalhos para você: instala o PK-UX em outras máquinas, coloca programas, mostra o quanto a máquina está ocupada e mantém os serviços de um cluster no ar. Cada um também tem uma janela, nos Aplicativos do CDE.
+
+## Instalando pela rede com o Ignis-UX
+
+O Ignis-UX instala o PK-UX desta máquina em outras máquinas Itanic, sem ninguém no teclado delas.
+
+1. Digite make_depots. Esta máquina vira um servidor de instalação.
+2. Digite add_new_client e o hostname da máquina que vai ser instalada.
+3. Inicie essa máquina pela rede, no firmware dela ([](jsc:network_boot)). Ela acha o servidor e se instala sozinha.
+
+O remove_client tira uma máquina da lista.
+
+> [!WARNING] A instalação vai para o disco da máquina sem perguntar nada, então só coloque na lista as que você quer mesmo instalar.
 
 ```command
 id: jsc:command/pk_ux/make_depots
@@ -18,7 +30,9 @@ id: jsc:command/pk_ux/add_new_client
 id: jsc:command/pk_ux/remove_client
 ```
 
-Você acrescenta programas como pacotes do Software Distributor: o swinstall instala um a partir do depósito da rede, o swremove o remove, e o swlist lista o que está instalado.
+## Colocando programas
+
+Os programas vêm como pacotes do Software Distributor, que o PK-UX chama de bundles. O swinstall instala um a partir do Mirror da rede, que ele chama de depósito, o swremove remove, e o swlist lista o que está instalado. O Mirror precisa ter os pacotes do PK-UX: envie o disco dele para o Mirror, no repositório pkux ([](jsc:mirror)).
 
 ```command
 id: jsc:command/pk_ux/swinstall
@@ -32,11 +46,23 @@ id: jsc:command/pk_ux/swremove
 id: jsc:command/pk_ux/swlist
 ```
 
-O glance mostra o quanto os processadores, o disco e a memória estão ocupados, e depois cada processo. O Serviceward mantém rodando os pacotes de um cluster ([](jsc:courier_and_beacon)): o cmapplyconf nomeia o cluster e os seus nós, o cmmakepkg acrescenta um pacote, o cmviewcl mostra como estão, e o cmdeleteconf desfaz o cluster.
+## Vendo o quanto a máquina está ocupada
+
+O glance mostra o uso dos processadores, do disco e da memória, e depois cada processo. O GlancePlus mostra a mesma coisa em gráficos.
 
 ```command
 id: jsc:command/pk_ux/glance
 ```
+
+## Mantendo os serviços de um cluster no ar
+
+O Serviceward cuida dos pacotes de um cluster: quando o servidor que roda um deles cai, o próximo assume ([](jsc:courier_and_beacon)). Aqui, um pacote é um serviço, como o Serviço de Backup, instalado em dois servidores ou mais.
+
+1. Digite cmapplyconf, o nome do cluster e os hostnames dos nós, na ordem que você quer, como em cmapplyconf web pk-1 pk-2.
+2. Digite cmmakepkg e o nome completo do serviço, como em cmmakepkg backup_service.
+3. Digite cmviewcl. Deu certo quando o pacote aparece up, running, com o nó em que está.
+
+O cmdeleteconf desfaz o cluster, e os serviços continuam instalados.
 
 ```command
 id: jsc:command/pk_ux/cmapplyconf
@@ -53,3 +79,16 @@ id: jsc:command/pk_ux/cmviewcl
 ```command
 id: jsc:command/pk_ux/cmdeleteconf
 ```
+
+## Se algo der errado
+
+> [!PROBLEM] A máquina que você quer instalar fica esperando, e nenhum servidor responde.
+> O nome dela não está na lista do servidor, ou as duas não estão na mesma rede. Digite add_new_client e o hostname dela no servidor.
+
+> [!PROBLEM] O cmviewcl diz "nenhum cluster neste nó; cmapplyconf cria um."
+> Crie o cluster antes, com o cmapplyconf.
+
+> [!PROBLEM] O cmviewcl mostra um pacote como down.
+> Nenhum nó que responde tem esse serviço instalado, ou o nome foi digitado errado: escreva ele inteiro, em letras minúsculas e com sublinhado.
+
+> [!SEE] jsc:pk_ux_editions, jsc:courier_and_beacon, jsc:network_boot

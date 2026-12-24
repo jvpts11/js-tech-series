@@ -4,7 +4,28 @@ order: 234
 ---
 # The Itanic editions
 
-Beside the editions of the desk, Midsoft made Frames for the Itanic processor, and for it alone: you install them on a machine with an Itanic, as you install the desk edition each grew from. Each runs the programs of that edition.
+Beside the editions of the desk, Midsoft made three of Frames for the Itanic processor, and for it alone. You need one of them when your computer is built on an Itanic, such as the Pakard zx6000 workstation ([](jsc:workstation_computers)), because the desk editions do not install there. Each looks like the desk edition it grew from, and runs the programs of that edition.
+
+{{table}} sets them side by side.
+
+Table: The Itanic editions
+
+| Edition | Minimum era | Install medium | Desktop | On the disk | Memory held |
+| --- | --- | --- | --- | --- | --- |
+| Frames XP 64-Bit Edition | Legacy | CD | Frames XP's | 2,048 MB | 256 MB |
+| Frames Server 2003 | Legacy | CD | Frames XP's | 4,096 MB | 256 MB |
+| Frames Server 2008 | Transition | DVD | Frames 7's | 16,384 MB | 1,024 MB |
+
+Take the 64-Bit Edition for a workstation with little disk, and one of the servers for a rack. A program that asks for Frames XP or newer runs on all three.
+
+## Getting one and installing it
+
+1. Buy the medium from a Programmer: an Apprentice sells the first two, a Journeyman the third ([](jsc:computer_villagers)). The abandoned buildings do not have them.
+2. Put it in its drive, and start the computer from it ([](jsc:boot_menu)).
+3. Follow the installer. The first two have the pages of Frames XP ([](jsc:frames_setup_95_xp)), and Server 2008 those of Frames 7 ([](jsc:frames_setup_7_10_11)).
+4. When it says "Setup is finished.", take the medium out and restart.
+
+The Itanic speaks a language of its own, IA-64, and the programs of Frames are made for x86. It runs them all the same, but slower: at 15 percent of their speed on the first Itanics, and at half from the later Itanic 2 on ([](jsc:processors)). These editions have no system sounds, so they start in silence.
 
 > [!DEFINE] Frames XP 64-Bit Edition
 > Frames XP for the Itanic, from the Legacy era: 2,048 MB on the disk and 256 MB of memory.
@@ -15,4 +36,12 @@ Beside the editions of the desk, Midsoft made Frames for the Itanic processor, a
 > [!DEFINE] Frames Server 2008
 > Frames for servers with Itanics, from the Transition era, with Frames 7's desktop: 16,384 MB on the disk and 1,024 MB of memory.
 
-> [!SEE] jsc:editions_compared
+## If something goes wrong
+
+> [!PROBLEM] The installer says "Frames Server 2003 is built for IA-64 processors; this machine's processor is x86."
+> This computer has no Itanic. Install a desk edition on it instead ([](jsc:editions_compared)).
+
+> [!PROBLEM] The installer of Frames XP says it is built for x86 processors, and that this machine's is IA-64.
+> The computer has an Itanic. Use one of the three editions of this page.
+
+> [!SEE] jsc:editions_compared, jsc:workstation_computers, jsc:processors

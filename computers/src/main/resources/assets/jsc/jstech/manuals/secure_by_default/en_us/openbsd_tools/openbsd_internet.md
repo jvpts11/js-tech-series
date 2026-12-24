@@ -43,3 +43,5 @@ id: jsc:command/openbsd/ppp
 ```command
 id: jsc:command/openbsd/pppctl
 ```
+
+> [!SEE] jsc:addresses, jsc:names_and_domains, jsc:openbsd_pf

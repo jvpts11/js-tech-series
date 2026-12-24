@@ -4,18 +4,18 @@ order: 414
 ---
 # Os discos: fdisk e disklabel
 
-Um disco OpenBSD é dividido duas vezes: a tabela do próprio disco, o MBR, dá ao OpenBSD uma parte dele, e a etiqueta do OpenBSD divide essa parte nas suas partições, de a a p ([](jsc:openbsd_install_disk)). Uma ferramenta lê cada uma, e nenhuma muda nada, então você pode rodar as duas num disco em uso.
+Um disco do OpenBSD é dividido duas vezes. A tabela do próprio disco, o MBR, dá um pedaço dele ao OpenBSD, e a etiqueta do OpenBSD divide esse pedaço nas partições dele, de a até p ([](jsc:openbsd_install_disk)). Cada ferramenta lê uma das duas, e nenhuma muda nada, então pode rodar sem medo, até num disco em uso.
 
 A {{table}} mostra as duas ferramentas.
 
 Table: As duas ferramentas
 
-| Comando | O que mostra |
+| Comando | O que ele mostra |
 | --- | --- |
-| `fdisk wd0` | O MBR do disco: a sua geometria, e as quatro entradas da sua tabela, a do OpenBSD marcada com uma estrela quando é a que inicia. |
-| `disklabel -h wd0` | A etiqueta do OpenBSD no disco: o seu tipo, o seu modelo, os seus setores, e cada partição com o seu tamanho, o seu deslocamento e o seu sistema de arquivos. |
+| `fdisk wd0` | O MBR do disco: a geometria e as quatro entradas da tabela, com um asterisco na do OpenBSD quando é por ela que o disco liga. |
+| `disklabel -h wd0` | A etiqueta do OpenBSD no disco: o tipo, o modelo, os setores e cada partição, com o tamanho, a posição e o sistema de arquivos. |
 
-Chame o disco como o kernel o chama: wd0 para o primeiro disco IDE, sd0 para o primeiro SATA ([](jsc:openbsd_boot_log)).
+Use o nome que o kernel dá ao disco: wd0 é o primeiro disco IDE, e sd0 o primeiro SATA ([](jsc:openbsd_boot_log)).
 
 ```command
 id: jsc:command/openbsd/fdisk
@@ -27,7 +27,7 @@ id: jsc:command/openbsd/disklabel
 
 ## Se algo der errado
 
-> [!PROBLEM] O fdisk responde usage: fdisk disk.
-> Ele precisa do disco a ler. Digite o nome dele depois, como fdisk wd0.
+> [!PROBLEM] O fdisk só responde como ele deve ser usado.
+> Faltou dizer qual disco ele deve ler. Digite o nome dele depois, como em fdisk wd0.
 
 > [!SEE] jsc:openbsd_install_disk, jsc:openbsd_swap_net_raid

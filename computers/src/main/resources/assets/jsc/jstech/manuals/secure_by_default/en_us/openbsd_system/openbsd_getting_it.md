@@ -8,7 +8,9 @@ OpenBSD runs on a Personal Computer, a server or a Mainframe of the Legacy or a 
 
 ## Where the CD comes from
 
-OpenBSD ships on a CD, as the systems of the Legacy do. A programmer villager sells the systems of each era, the Legacy's from the second level of his trades ([](jsc:computer_villagers)), and the abandoned buildings of the Legacy hold them in their chests ([](jsc:abandoned_buildings)).
+OpenBSD ships on a CD, as the systems of the Legacy do. The Programmer, a villager, sells the systems of each era, the Legacy's from the second level of his trades ([](jsc:computer_villagers)). Each Programmer offers a system picked by chance among its era's, so you may have to ask more than one. The abandoned buildings of the Legacy hold another system, Frames XP, so do not look for this one there. One CD installs as many computers as you like.
+
+You may not need the CD at all: a computer on a network whose Mirror holds the system's boot image starts its installer over the network ([](jsc:network_boot)).
 
 ## The sets
 

@@ -3,23 +3,23 @@ section: wifi_points_kinds
 order: 502
 icon: jsc:standard_access_point
 ---
-# Onde cada um vai
+# Onde colocar cada um
 
-Ponha o da Legacy e o da Transition numa mesa, virados para você: o cabo deles entra por trás. Prenda o da Standard e o da Advanced sob um teto ou numa parede: o cabo deles entra pela face em que você os prendeu, e se você tirar esse bloco, o ponto de acesso sai junto.
+O da Legacy e o da Transition você coloca em cima de uma mesa, virado para você, e o cabo entra por trás. O da Standard, o da Advanced e o da Exa ficam presos no teto ou numa parede, e o cabo entra justamente pela face em que eles estão presos. Se você tirar o bloco que segura um deles, ele cai junto.
 
-Por isso o cabo de um ponto de acesso preso corre por dentro do teto ou da parede. Passe-o num bloco de cabos ali: um bloco de cabos que traz ao ponto de acesso uma linha que ele aceita o segura, nu ou atrás de uma fachada do próprio bloco da parede, que se parece com a parede em volta e deixa o cabo ligado através dela.
+Por isso, o cabo desses passa por dentro do teto ou da parede. Coloque um bloco de cabos ali, com um cabo que o access point aceite, e isso já basta para segurar ele. Se quiser esconder, cubra o bloco de cabos com uma facade do mesmo bloco da parede: ela fica com cara de parede, e o cabo continua ligado por trás.
 
-1. Leve o cabo de acesso até o teto, terminando no bloco de onde o ponto de acesso vai pendurar.
-2. Cubra esse bloco de cabos com uma fachada do bloco do teto, se quiser escondê-lo.
-3. Prenda o ponto de acesso embaixo dele. As suas luzes de tráfego piscam assim que ele está na rede.
+1. Leve o cabo de acesso até o teto, terminando no bloco em que o access point vai ficar pendurado.
+2. Cubra esse bloco de cabos com uma facade do bloco do teto, se quiser esconder.
+3. Prenda o access point embaixo dele. As luzes de tráfego piscam assim que ele entra na rede.
 
-Se ele não for para onde você clica, ele diz por quê sobre a sua barra de itens.
+Se ele não quiser ir onde você clicou, o motivo aparece em cima da hotbar.
 
 Table: O que ele diz
 
 | Mensagem | O que fazer |
 | --- | --- |
-| `It hangs from a ceiling or sits on a wall; the Legacy and Transition access points stand on a desk` | Você clicou num chão. Prenda-o sob um teto ou numa parede, ou use um da Legacy ou da Transition para uma mesa. |
-| `Nothing there holds it: fix it to a solid face, or to a cable that brings it the network` | Prenda-o numa face sólida, ou num bloco de cabos que traga a ele uma linha que ele aceita. |
+| `Ele fica pendurado no teto ou preso numa parede; os access points Legacy e Transition ficam sobre uma mesa` | Você clicou no chão. Prenda ele no teto ou numa parede ou, se for para uma mesa, use um da Legacy ou da Transition. |
+| `Nada ali o segura: prenda-o numa face sólida, ou num cabo que lhe leve a rede` | Prenda ele numa face sólida, ou num bloco de cabos com um cabo que ele aceite. |
 
 > [!SEE] jsc:wifi_four_points, jsc:data_cables

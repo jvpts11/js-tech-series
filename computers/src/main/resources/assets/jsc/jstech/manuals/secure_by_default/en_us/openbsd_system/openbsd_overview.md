@@ -6,6 +6,8 @@ order: 400
 
 OpenBSD is a UNIX-like system made by the Blowfish Project, and it is secure by default: it starts at its terminal with only what it needs switched on, and everything else waits for you to switch it on. Its mark is Puffy, the blowfish.
 
+Why would you choose it? It is small, it asks for an old machine, and it does nothing you did not tell it to, which is what you want of a server that other people's networks reach. For a first computer with a desktop, another system is less work ([](jsc:the_systems)).
+
 > [!DEFINE] Secure by default
 > A system that comes up with as little running as it can, so nothing runs that you did not ask for.
 

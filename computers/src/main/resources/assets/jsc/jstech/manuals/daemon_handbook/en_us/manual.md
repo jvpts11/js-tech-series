@@ -7,7 +7,9 @@ priority: 50
 ---
 # The Daemon Handbook
 
-This handbook covers the UNIX systems, FreeBSD and UNIX System V, Quince's systems, the later of which are a UNIX underneath, Solarix, PK-UX and NetBSD: how each one is installed and started, how programs are added, and how to work at its prompt. OpenBSD has a book of its own, Secure by Default.
+This handbook covers the UNIX systems: FreeBSD, UNIX System V, Solarix, PK-UX and NetBSD, and Quince's systems, the later of which are a UNIX underneath. For each one it says how you install it and start it, how you add programs, and how to work at its prompt. The chapters after them, on the shell, the desktops and the editors, are true of them all.
+
+OpenBSD has a book of its own, Secure by Default ([](jsc:book_secure_by_default)). To choose between the systems, see the Guide to Operations ([](jsc:the_systems)).
 
 The ribbon keeps the pages you were reading when you closed the book.
 

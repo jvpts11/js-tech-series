@@ -3,6 +3,6 @@ kind: chapter
 order: 4
 own_books_only: true
 ---
-# Trabalhando do outro lado
+# Trabalhando na outra ponta
 
-Tirar, mandar e fabricar numa rede federada à mão, pelo IQL e pelo Sigma.
+Pegar, enviar e craftar numa rede federada, à mão, pelo IQL e pelo Sigma.

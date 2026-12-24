@@ -5,114 +5,125 @@ icon: jsc:mainframe
 ---
 # NextgreIQL e EXPLAIN
 
-NextgreIQL é o motor que mostra como ele planeja. Antes de qualquer trabalho ser feito, você pode pedir o plano de um CRAFT ou de um SELECT e ler quais passos ele daria e onde cada passo roda.
+O NextgreIQL é o motor que mostra como pensa. Antes de qualquer trabalho começar, você pode pedir o plano de um CRAFT ou de um SELECT, e ver quais passos ele daria e onde cada um roda. É o motor para quando os seus crafts estão lentos e você quer saber por quê.
 
 > [!DEFINE] Plano de consulta
-> Os passos que o motor escolheu para responder a uma instrução, com onde cada passo roda e quanto custa em ticks.
+> Os passos que o motor escolheu para responder a uma instrução, com o lugar em que cada um roda e quanto ele custa em ticks.
 
-Uma fabricação é feita em passos, e cada passo roda numa bancada ou numa máquina. Uma bancada é um Computador de Fabricação, onde rodam as receitas feitas à mão. Uma máquina é uma máquina de processamento, e ela roda as próprias receitas.
+Um craft é feito em passos, e cada passo roda numa crafting table ou numa máquina. Os de crafting table rodam no Computador de Crafting, que faz as receitas que você faria à mão. Uma máquina de processamento faz as receitas dela mesma.
 
-> [!DEFINE] Bancada
-> Um Computador de Fabricação, onde rodam as receitas de fabricação feitas à mão.
+> [!DEFINE] Crafting table
+> Num plano, o Computador de Crafting, que roda as receitas de crafting table.
 
 > [!DEFINE] Máquina
-> Uma máquina de processamento, que roda as próprias receitas.
+> Uma máquina de processamento, que faz as próprias receitas.
 
 Você também pode mudar um plano com dicas ([](jsc:nextgre_hints)), que são palavras escritas depois de um CRAFT.
 
 > [!DEFINE] Dica
-> Uma configuração escrita depois de um CRAFT que muda o plano que ele faz, como PREFER MACHINE.
+> Um ajuste escrito depois de um CRAFT, que muda o plano dele, como PREFER MACHINE.
 
-Table: Versões do NextgreIQL por idade
+A {{table}} mostra a versão de cada era. Você instala ele no Mainframe, no lugar do Midsoft IQL Server ([](jsc:engine_services)), e ele ocupa 48 MB da memória do Mainframe.
 
-| Idade do Mainframe | Versão do NextgreIQL |
+Table: As versões do NextgreIQL por era
+
+| Era do Mainframe | Versão do NextgreIQL |
 | --- | --- |
 | Legacy | 7.0 |
 | Transition | 8.3 |
 | Standard | 9.0 |
 | Advanced | 16 |
+| Exa | 18 |
+
+Ele não guarda views nem procedimentos. Já os seus bancos de dados e os seus jobs funcionam como em qualquer motor ([](jsc:databases_master)).
 
 ## Mostrando um plano com EXPLAIN
 
-EXPLAIN mostra o plano sem iniciá-lo. Escreva EXPLAIN antes de um CRAFT ou de um SELECT, e o motor responde com o plano em vez de fazer o trabalho. Só o NextgreIQL oferece EXPLAIN; o Midsoft recusa a palavra com uma mensagem de sintaxe.
+O EXPLAIN mostra o plano sem começar nada. O lugar de pedir isso é o programa do próprio motor, o Nextgre Planner Studio, em qualquer computador da rede com área de trabalho ([](jsc:nextgre_planner_studio)). Num prompt, o iql não conhece essa palavra.
 
-1. Digite EXPLAIN CRAFT, a quantidade e o nome do item.
-2. Pressione [[Enter]].
+1. Abra o Nextgre Planner Studio.
+2. Digite CRAFT, a quantidade e o nome do item, como CRAFT 64 iron_ingot. Você pode escrever o EXPLAIN na frente, ou deixar que o Studio coloque.
+3. Clique em Explain, ou aperte [[F7]].
 
 ```iql explain_craft.iql
 EXPLAIN CRAFT 64 iron_ingot
 ```
 
-A resposta é uma tabela com uma linha para cada passo do plano. Suas colunas são estas.
+O Studio desenha o plano em caixas, uma para cada passo. Já um programa em Sigma que rode essa instrução recebe uma tabela, com uma linha para cada passo ([](jsc:iql_library)).
 
 A {{table}} mostra as colunas de um plano explicado:
 
 Table: As colunas de um plano explicado
 
-| Coluna | O que mostra |
+| Coluna | O que ela mostra |
 | --- | --- |
-| passo | O rótulo do passo e a sua quantidade, como mostra a tabela de passos abaixo. |
-| onde | Se uma bancada ou uma máquina roda o passo, e qual delas. |
-| estimativa | O custo em ticks, calculado antes de qualquer coisa rodar. |
-| real | Em branco até o plano rodar. Depois mostra o tempo que o passo levou. |
-| dicas | As dicas que moldaram o passo. |
+| `step` | O nome do passo e a quantidade, como na tabela de passos logo abaixo. |
+| `where` | Se quem roda o passo é uma crafting table ou uma máquina, e em quantas execuções. |
+| `estimate` | O custo em ticks, calculado antes de qualquer coisa rodar. |
+| `actual` | Fica vazia até o plano rodar. Depois, mostra quanto tempo o passo levou. |
+| `hints` | As dicas que mudaram esse passo. |
 
 Cada passo do plano é um destes:
 
 Table: Os passos de um plano
 
-| Rótulo do passo | O que significa |
+| Nome do passo | O que significa |
 | --- | --- |
-| `Craft <item> x<n>` | Fabrica o item, na quantidade mostrada. |
-| `Process <item> x<n>` | Processa o item numa máquina. |
-| `Pull <item> x<n>` | Retira itens de um servidor de armazenamento. Há uma linha para cada servidor. |
-| `Index Seek <item> x<n>` | Uma leitura de toda a quantidade, dos servidores nomeados depois de from. |
-| `Missing <item> x<n>` | A rede não tem nada disso e também não o fabrica. |
+| `Craftar <item> x<n>` | Crafta o item, na quantidade mostrada. |
+| `Processar <item> x<n>` | Processa o item numa máquina. |
+| `Puxar <item> x<n>` | Tira itens de um servidor. Tem uma linha para cada servidor. |
+| `Index Seek <item> x<n>` | Uma leitura só para a quantidade inteira, nos servidores que aparecem depois de "de". |
+| `Falta <item> x<n>` | A rede não tem nada desse item, e também não sabe fazer. |
 
-Passos que rodam lado a lado são agrupados. O grupo diz quantos passos tem e quantos deles rodam ao mesmo tempo.
+Os passos que rodam lado a lado aparecem juntos, num grupo. O grupo diz quantos passos ele tem, e quantos rodam ao mesmo tempo.
 
-## Executando um plano com EXPLAIN ANALYZE
+## Rodando um plano com EXPLAIN ANALYZE
 
-EXPLAIN ANALYZE CRAFT também faz a fabricação. O motor a inicia, e o plano preenche o tempo real de cada passo conforme ele roda.
+O EXPLAIN ANALYZE também faz o trabalho. O motor começa o craft, e o plano vai se enchendo com o tempo de verdade de cada passo. No Studio, clique em Explain Analyze, ou aperte [[Shift]]+[[F7]].
 
-A resposta informa o plano que o motor escolheu, quantos planos ele pesou e os oito primeiros caracteres da Operação. O Nextgre Planner Studio mostra os tempos conforme eles chegam ([](jsc:nextgre_planner_studio)).
+A resposta diz qual plano o motor escolheu, quantos ele comparou, e os oito primeiros caracteres do id da Operação. O Studio mostra os tempos conforme eles chegam.
 
 ## De onde vêm os itens
 
-EXPLAIN SELECT mostra de onde os itens viriam, sem mover nada. A resposta dá a quantidade, o item, quantos servidores os entregariam e o custo em ticks.
+O EXPLAIN SELECT mostra de onde os itens sairiam, sem mexer em nada. A resposta traz a quantidade, o item, quantos servidores entregariam ele e o custo em ticks.
+
+O EXPLAIN também aceita uma QUERY com FROM, e conta o que a consulta leu e onde ([](jsc:near_data)).
 
 ## ANALYZE sozinho
 
-Um ANALYZE simples, sem instrução depois dele, faz a manutenção do índice da rede ([](jsc:operations_catalogue)). Em seguida, o NextgreIQL colhe estatísticas para o Studio, e a resposta mostra os tipos de item, os servidores e as receitas que ele mediu.
+Um ANALYZE sem nenhuma instrução depois faz a manutenção do índice da rede, no prompt do Mainframe ([](jsc:maintenance_analyze_vacuum_reindex)). No NextgreIQL, ele ainda colhe estatísticas para o Studio, e a resposta diz quantos tipos de item, servidores e receitas ele mediu. No Studio, o botão Colher Estatísticas faz isso de qualquer computador.
 
-O Studio mostra estas estatísticas: tipos de item indexados, servidores, receitas cronometradas, fabricações medidas e a hora do último ANALYZE.
+As estatísticas que o Studio mostra são estas: tipos de item indexados, servidores, receitas cronometradas, crafts medidos, e quando foi o último ANALYZE.
 
 ## Como o motor escolhe um plano
 
-O motor não adivinha um plano. Ele dá a cada plano candidato um custo em ticks, um para cada jeito que encontrou de fazer o item, e escolhe o mais barato.
+O motor não chuta. Para cada jeito que ele acha de fazer o item, ele calcula um custo em ticks, e fica com o mais barato. Ele também cronometra cada craft que roda, então os próximos planos já contam com a velocidade da sua rede.
 
-A aba Regras do Studio lista as regras que moldam a ponderação: Pesar máquinas contra bancadas, Pesar cada receita do resultado, Usar tempos medidos, Contar passos que rodam ao mesmo tempo e Pesar os servidores mais rápidos. Você pode ligar ou desligar essas regras no Studio.
+A aba Regras do Studio lista as regras dessa conta: Pesar máquinas contra a crafting table, Pesar cada receita do resultado, Usar os tempos medidos, Contar passos que rodam ao mesmo tempo e Pesar os servidores mais rápidos. Dá para ligar e desligar cada uma ali mesmo.
 
-Todo plano fica guardado no Mainframe, e a aba Histórico do Studio os lista. Outros mods podem acrescentar regras, dicas e estatísticas ao NextgreIQL.
+O Mainframe guarda os últimos 16 planos, e a aba Histórico do Studio mostra eles. Outros mods podem acrescentar regras, dicas e estatísticas ao NextgreIQL.
 
 ## Se algo der errado
 
-> [!PROBLEM] A resposta é "EXPLAIN mostra os planos de CRAFT e de SELECT".
-> Coloque EXPLAIN apenas antes de um CRAFT ou de um SELECT.
+> [!PROBLEM] A resposta é "sintaxe: verbo desconhecido: EXPLAIN".
+> Você digitou depois de iql num prompt, ou a rede usa outro motor. Use o Nextgre Planner Studio, numa rede que rode o NextgreIQL.
+
+> [!PROBLEM] A resposta é "O EXPLAIN mostra os planos de CRAFT, SELECT e de uma QUERY com FROM".
+> Use EXPLAIN só com uma dessas três.
 
 > [!PROBLEM] A resposta é "EXPLAIN precisa de uma instrução para explicar".
-> Escreva o CRAFT ou o SELECT depois de EXPLAIN.
+> Escreva o CRAFT ou o SELECT depois do EXPLAIN.
 
 > [!PROBLEM] A resposta é "nenhum item se chama" e o nome que você digitou.
-> Confira a grafia e use o nome curto, como iron_ingot.
+> Confira como o nome se escreve, e use o nome curto, como iron_ingot.
 
-> [!PROBLEM] A resposta diz que nada na rede sabe fabricar o item.
-> Nenhuma receita o fabrica. Escolha outro item.
+> [!PROBLEM] A resposta diz que nada na rede sabe fazer o item.
+> Nenhuma receita faz esse item. Ensine uma para a rede ([](jsc:pattern_encoders)), ou escolha outro.
 
 > [!PROBLEM] A resposta diz que todo plano para o item foi posto de lado.
-> As regras do planejador rejeitaram todos os planos. Veja a aba Regras do Nextgre Planner Studio.
+> As regras do planejador não aceitaram nenhum. Olhe a aba Regras do Nextgre Planner Studio.
 
-> [!PROBLEM] A resposta diz que a rede não conseguiu começar a fabricação.
+> [!PROBLEM] A resposta diz que a rede não conseguiu começar o craft.
 > Confira o armazenamento e as máquinas da rede.
 
 > [!SEE] jsc:nextgre_hints, jsc:nextgre_planner_studio

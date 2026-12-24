@@ -3,70 +3,75 @@ section: autocrafting
 order: 149
 icon: jsc:crafting_computer
 ---
-# Pedindo uma fabricação
+# Pedindo um craft
 
-Você pede uma fabricação como pede qualquer outra coisa: no Interator de Rede, ou em IQL, a linguagem de consulta da rede, com CRAFT 512 piston ([](jsc:iql)).
+Depois que a rede aprendeu uma receita, você só precisa pedir o item, e ela faz o resto. Dá para pedir de qualquer computador da rede, no mesmo lugar que você já usa para todo o resto: na janela Rede ([](jsc:network_interactor)), no terminal do MC-NET, ou em IQL, a linguagem de consulta da rede, com CRAFT 512 piston ([](jsc:iql)).
 
-A rede planeja a fabricação de baixo para cima: o que ela tem, o que precisa fabricar primeiro, em que ordem e em quais máquinas. Depois executa os passos. Os passos de bancada rodam no Computador de Fabricação, com quantas etapas ao mesmo tempo as suas threads permitirem. Os passos de máquina rodam nas Interfaces de Fabricação, cada um na sua própria máquina ([](jsc:crafting_computers)).
+A rede planeja o craft de baixo para cima: o que ela já tem, o que precisa fazer antes, em que ordem e em quais máquinas. Depois ela começa. As receitas de crafting table rodam no Computador de Crafting, com tantos estágios ao mesmo tempo quanto as threads dele permitirem, e as de máquina rodam nas Interfaces de Crafting, cada uma na sua máquina ([](jsc:crafting_computers)). Quando o craft termina, o item fica no armazenamento da rede, e você pede ele como qualquer outro.
 
-Antes de pedir, o Planejador de Fabricação mostra o mesmo plano, com o que ele precisa e o que está faltando ([](jsc:craft_planner)). Quando você abre uma fabricação no catálogo do Interator de Rede, o pop-up pede o plano de imediato.
+Se quiser ver o plano inteiro antes de pedir, com cada passo e o que está faltando, use o Planejador de Crafting ([](jsc:craft_planner)).
 
-## No Interator de Rede
+## Na janela Rede
 
-Table: As teclas do pop-up de fabricação
+1. Abrir a janela Rede na área de trabalho do computador e ir para a aba Crafting. Ela lista tudo o que os padrões da rede sabem fazer.
+2. Dar um clique duplo no item, ou selecionar ele e apertar Craftar nos detalhes, ou ainda apertar [[C]]. Isso abre a janelinha do craft, que já pede o plano na hora.
+3. Digitar a quantidade, ou mudar pelos botões, de 1 a 99.999 itens.
+4. Olhar o plano: o ingrediente em vermelho é o que a rede tem de menos, e uma linha embaixo diz como isso se resolve.
+5. Apertar Craftar para fazer tudo, ou Parcial para fazer só o que dá agora.
+6. Acompanhar na aba Operations, onde o craft aparece enquanto roda.
 
-| Tecla | O que faz |
+Table: As teclas da janelinha do craft
+
+| Tecla | O que ela faz |
 | --- | --- |
-| `Enter` | Envia a fabricação completa. |
-| `Backspace` | Divide a quantidade por 10. |
-| `Escape` | Fecha o pop-up. |
-| `Left` | Escolhe outra receita, quando o plano tem mais de uma. |
-| `Right` | Escolhe outra receita, quando o plano tem mais de uma. |
+| `Enter` | Pede o craft inteiro, igual ao botão Craftar. |
+| `Backspace` | Apaga o último número da quantidade. |
+| `Escape` | Fecha a janelinha. |
+| `Left` | Escolhe outra receita, quando o item tem mais de uma. |
+| `Right` | Escolhe outra receita, quando o item tem mais de uma. |
 
-A quantidade, o número de itens a fabricar, começa em 1 item e pode chegar a 99.999 itens.
+Se vários padrões fazem o mesmo item, até três receitas aparecem lado a lado, com uma linha que diz qual é a diferença entre a que você escolheu e a outra. O computador lembra da sua escolha para cada item, então você só escolhe uma vez.
 
-Table: Os textos do pop-up de fabricação
+Table: Os textos da janelinha do craft
 
-| O texto | O que ele informa |
+| O texto | O que ele diz |
 | --- | --- |
-| Fabricar, depois o nome do item | O botão de fabricar, na lista. |
-| Requisição, depois um número de itens | O botão que requisita essa quantidade de itens do armazenamento. |
-| RECIPE | Quantos padrões fazem o item, quando há mais de um. |
-| PLAN - with, depois uma receita | O plano, com a receita que você escolheu. |
-| PLAN - ingredientes brutos | O plano, quando o item não tem receita para escolher. |
+| RECEITA | Quantos padrões fazem o item, quando tem mais de um. |
+| PLANO - com, e uma receita | O plano, com a receita que você escolheu. |
+| PLANO - matérias-primas | O plano, quando não há receita para escolher. |
 | planejando | O plano está sendo calculado. |
-| EST (tempo estimado), depois segundos | O tempo estimado da fabricação, em segundos. |
-| EST seguido de dois hífens | Ainda não há estimativa. |
-| Prio, depois um nível | A prioridade da fabricação, alterada com o botão de prioridade: LOW, MED-, MED, MED+ ou HIGH, com MED como padrão. |
-
-O computador lembra a receita escolhida para cada item, então você escolhe uma vez só.
+| máx, e um número | O máximo que a rede consegue fazer agora, quando é menos do que você pediu. |
+| EST, e os segundos | O tempo estimado do craft, em segundos. |
+| EST com dois hífens | Ainda não tem estimativa. |
+| Prio, e um nível | A prioridade do craft, que você muda nesse mesmo botão: BAIXA, MÉD-, MÉD, MÉD+ ou ALTA. O normal é MÉD ([](jsc:priorities)). |
 
 ## No terminal
 
-O pop-up de fabricação do terminal tem os botões CRAFT e PARTIAL. CRAFT faz a fabricação inteira. PARTIAL faz o que a rede consegue fazer agora, e o pop-up mostra essa maior quantidade como "máximo agora". CLOSE fecha o pop-up.
+A aba Craftar do terminal ([](jsc:mc_net)) lista o que está EM EXECUÇÃO e o que é RECÉM-FEITO, e diz "nada sendo feito" quando a rede está parada. Escolha um item ali para abrir o craft dele, que tem os botões CRAFT, PARCIAL e FECHAR. CRAFT faz tudo. PARCIAL faz só o que dá agora, e a tela mostra quanto é isso em "máx agora". O terminal só crafta com algum padrão carregado: sem nenhum, ele diz "nenhum padrão carregado" e manda você carregar um de uma mídia, em Padrões.
 
-A aba Craft do terminal lista o que está RUNNING e o que está RECÉM-FEITO. Ela mostra "nada sendo feito" quando a rede está ociosa. Um padrão precisa estar carregado antes de o terminal poder fabricar: sem um, o terminal mostra "nenhum padrão carregado" e pede que você carregue um de uma mídia em Padrões.
+Table: As palavras de um craft terminado
 
-Table: As palavras de uma fabricação concluída
-
-| Palavra | O que significa |
+| Palavra | O que ela quer dizer |
 | --- | --- |
-| concluído | A fabricação fez tudo o que pediu. |
-| parcial | A fabricação fez parte do que pediu. |
-| bloqueado | Outra operação segurou o que a fabricação precisava, então a fabricação expirou esperando. |
-| falhou | A fabricação não pôde ser feita. |
-| descartado | A fabricação foi descartada, como é descartada uma fabricação que você cancela enquanto o plano dela ainda está sendo calculado. |
+| concluído | O craft fez tudo o que foi pedido. |
+| parcial | O craft fez só uma parte do que foi pedido. |
+| bloqueado | Outra operação estava segurando o que o craft precisava, e ele cansou de esperar. |
+| falhou | Não deu para fazer o craft. |
+| descartado | O craft foi abandonado, que é o que acontece quando você cancela. |
 
-## Cancelando uma fabricação
+## Pausando e cancelando um craft
 
-Você cancela uma fabricação no Gerenciador de Rede. Abra os detalhes da fabricação ali e aperte Cancelar. Uma fabricação cancelada enquanto o seu plano ainda está sendo calculado é descartada ([](jsc:network_manager)).
+Abra o craft na aba Operations da janela Rede. Pausar segura ele: nenhuma etapa nova começa e nenhuma máquina é abastecida, mas o que já está dentro das máquinas termina e conta. Retomar faz ele continuar. Já Cancelar acaba com o craft de vez: o que ele tinha separado volta para a rede, e o que já está dentro de uma máquina fica lá. Também dá para cancelar pelo Gerenciador de Rede, no Mainframe ([](jsc:network_manager)).
 
 ## Se algo der errado
 
-> [!PROBLEM] Uma fabricação de muitos passos falha em uma etapa.
-> Essa etapa esgotou o tempo: a máquina dela está sem energia, está cheia, ou nunca entregou a saída ao Barramento de Recepção de Fabricação. A fabricação indica a etapa ([](jsc:when_a_craft_goes_wrong)).
+> [!PROBLEM] O item não aparece na aba Crafting.
+> Nenhum padrão da rede faz esse item, ou o Computador de Crafting que guarda o padrão está desligado ([](jsc:how_autocrafting_works)).
 
-> [!PROBLEM] A fabricação mostra "bloqueado".
-> Outra operação segurou o que ela precisava. Peça de novo quando essa operação tiver terminado.
+> [!PROBLEM] Um craft de muitas etapas falha em uma delas.
+> O tempo daquela etapa acabou: a máquina está sem energia, está cheia, ou o que ela fez não chegou ao Barramento de Recepção. O próprio craft diz qual foi a etapa ([](jsc:when_a_craft_goes_wrong)).
+
+> [!PROBLEM] O craft aparece como "bloqueado".
+> Outra operação estava segurando o que ele precisava. Espere ela terminar e peça de novo.
 
 > [!SEE] jsc:iql, jsc:craft_planner, jsc:crafting_manager, jsc:network_manager, jsc:when_a_craft_goes_wrong, jsc:priorities, jsc:operation_states

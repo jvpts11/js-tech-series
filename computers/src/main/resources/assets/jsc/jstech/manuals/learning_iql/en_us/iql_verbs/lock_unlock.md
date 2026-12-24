@@ -4,14 +4,14 @@ order: 371
 ---
 # LOCK and UNLOCK
 
-LOCK holds items where they are. Another Operation that asks for the same items then waits, instead of taking them. UNLOCK lets them go again. Use LOCK to keep stock in place while you need it.
+LOCK holds items where they are. Another Operation that asks for the same items then waits, instead of taking them. UNLOCK lets them go again. Use LOCK to keep stock in place while you need it, such as the iron for a machine you are about to build.
 
 ```iql hold.iql
 LOCK 64 iron_ingot
 UNLOCK iron_ingot
 ```
 
-With no quantity, or with ALL, LOCK holds every free item of that kind. UNLOCK with an item lets go of every lock on it.
+With no quantity, or with ALL, LOCK holds every free item of that kind. UNLOCK with an item lets go of every lock on it. When the network has fewer free than you asked for, LOCK holds what there is, and the reply says how many.
 
 ## A lock with a name and a time
 
@@ -20,10 +20,10 @@ With no quantity, or with ALL, LOCK holds every free item of that kind. UNLOCK w
 
 AS gives a lock a name, and FOR gives it a time. When the time runs out, the lock lets go by itself, and the network's event log says so. UNLOCK with the name lets go of that lock alone.
 
-```iql rocket.iql
-LOCK 64 iron_ingot AS 'rocket' FOR 30m
-CRAFT 1 rocket USING LOCK 'rocket'
-UNLOCK 'rocket'
+```iql rails.iql
+LOCK 64 iron_ingot AS 'rails' FOR 30m
+CRAFT 16 rail USING LOCK 'rails'
+UNLOCK 'rails'
 ```
 
 USING LOCK lets a request spend what a named lock holds, and only a request that names the lock may. What it spends leaves the lock, and a lock spent to nothing is gone. Locks are saved with the world, and they come back after a power loss with their names, owners and times.
@@ -33,7 +33,7 @@ USING LOCK lets a request spend what a named lock holds, and only a request that
 > [!DEFINE] hot copy
 > A copy of a lock's items kept in a machine's memory, so that a request reads them without waiting for the disks.
 
-IN MEMORY keeps a hot copy of what the lock holds in the Mainframe's memory, or in the memory of the machine named after ON. The items stay on their disks. Each item takes 4 MB of that machine's memory, and the machine's Task Manager shows it as the process lockcache.
+IN MEMORY keeps a hot copy of what the lock holds in the Mainframe's memory, or in the memory of the machine named after ON. The items stay on their disks. Each item takes 4 MB of that machine's memory, and the machine's Task Manager shows it as the process lockcache ([](jsc:system_monitor_and_task_manager)).
 
 ```iql export.iql
 LOCK 256 iron_ingot IN MEMORY AS 'export'
@@ -44,9 +44,9 @@ Warming the copy reads the disks at their speed, so this LOCK takes its time, wi
 
 ## What is locked
 
-QUERY locks lists every lock taken by hand, a row each: the item and how many, its name, its owner, the time it has left, how many are warm in memory and the network it is set aside for. A WHERE and an ORDER BY work on it as on QUERY items, so QUERY locks WHERE owner = 'Alex' shows one player's locks.
+QUERY locks lists every lock taken by hand, a row each. Its columns say the item and how many, the lock's name, its owner and the time it has left. They also say how many are warm in memory, and the network it is set aside for. A WHERE and an ORDER BY work on it as on QUERY items, so QUERY locks WHERE owner = 'Alex' shows one player's locks.
 
-LOCK and UNLOCK work with no engine. The Task Manager shows what is locked ([](jsc:system_monitor_and_task_manager)).
+In the Management Studio, the locks are in the Object Explorer, under Management, Locks ([](jsc:studio_explorer)). When no engine is running, IQL is refused, but interac lock, interac unlock and interac locks still work at the prompt.
 
 Table: The replies of LOCK and UNLOCK
 
@@ -66,6 +66,9 @@ Table: The replies of LOCK and UNLOCK
 
 > [!PROBLEM] nothing to lock: the network holds no free <item>
 > Wait until the network has free stock, then lock it again.
+
+> [!PROBLEM] no lock called <name> holds anything on this network
+> You named a lock after USING LOCK that is gone: spent, let go or out of time. QUERY locks lists the ones there are.
 
 > [!PROBLEM] this network has no machine called <name> to keep the copy in its memory
 > Check the machine's name in the Network Manager, or leave out ON to use the Mainframe's memory.

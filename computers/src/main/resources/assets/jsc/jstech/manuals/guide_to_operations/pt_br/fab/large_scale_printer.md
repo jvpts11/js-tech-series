@@ -6,14 +6,12 @@ covers: [jsc:large_scale_printer_paper_feeder, jsc:large_scale_printer_perfect_b
 ---
 # A Impressora de Grande Escala
 
-A Impressora de Grande Escala imprime livros em quantidade, a única máquina que os imprime. É uma máquina do Legacy, de 4 blocos de largura, 3 de altura e 3 de profundidade, feita do Carcaça de Máquina e de quatro blocos de trabalho: o Alimentador de Papel, a Unidade de Impressão, a Unidade de Tintagem e a Encadernadora. Ela puxa a sua energia pela Entrada de Energia nas costas.
+A Impressora de Grande Escala é a única máquina que imprime livros, e imprime aos montes: cópias de livro escrito, de livro com pena, de livro encantado e dos livros da ajuda. Quem manda o livro para ela é um computador, na forma de um arquivo, e esse arquivo você consegue passando o livro num scanner ([](jsc:scanners)).
 
-Você põe o papel no alimentador à mão, pela sua Entrada de Itens a partir de um barramento, ou de um funil. Um livro gasta 3 papéis e nada mais, e 2 segundos. Um cabo de periférico de um computador até a sua Porta Periférica faz dela uma impressora desse computador: ela aparece na caixa Imprimir do sistema do computador, onde um arquivo .book ou .ench vai para ela, e a ajuda imprime nela os seus próprios livros.
-
-Um livro escrito sai como cópia do que foi escaneado, e um livro e pena como livro e pena. Um livro encantado sai com todo encantamento no nível em que foi escaneado. Um botão na sua janela manda o que ela imprime para a rede do computador no seu cabo, ou para um baú ao lado da sua Saída de Itens; sem nenhum dos dois, os livros esperam na máquina. Ela guarda 16 trabalhos, cada um de até 64 cópias, e a sua janela pausa a impressão e cancela o trabalho que está imprimindo.
+Ela é uma máquina da Legacy, com 4 blocos de largura, 3 de altura e 3 de profundidade. É feita de Carcaça de Máquina e quatro blocos de trabalho: o Alimentador de Papel, a Unidade de Impressão, a Unidade de Tintagem e a Encadernadora. A energia entra pela Entrada de Energia, que fica nas costas.
 
 ```table
-{"caption": "O tamanho de cada máquina, o seu passo e o seu consumo", "heads": ["Máquina", "Tamanho", "Passo", "Consumo"], "rows": [[{"words": "Impressora de Grande Escala"}, {"words": "4 × 3 × 3"}, {"amount": 2, "unit": "s"}, {"amount": 2000, "unit": "W"}]]}
+{"caption": "O tamanho da máquina, o tempo da etapa e o consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Impressora de Grande Escala"}, {"words": "4 × 3 × 3"}, {"amount": 2, "unit": "s"}, {"amount": 2000, "unit": "W"}]]}
 ```
 
 ```multiblock
@@ -27,18 +25,36 @@ type: minecraft:crafting
 making: jsc:large_scale_printer_terminal
 ```
 
+## Imprimindo um livro
+
+Para imprimir um livro, você deve:
+
+1. Construir a máquina e levar energia até a Entrada de Energia ([](jsc:building_chain_machines)).
+2. Passar um [cabo periférico](jsc:peripheral_cables) de um computador até a Porta Periférica dela. Pronto, ela já é uma impressora desse computador.
+3. Colocar papel no alimentador, à mão ou pela Entrada de Itens, com um barramento ou um funil. Cada livro gasta só 3 papéis e leva 2 segundos.
+4. Passar o livro que você quer copiar num scanner desse computador. Um livro comum vira um arquivo .book, e um livro encantado, um .ench ([](jsc:scanners)).
+5. Abrir o arquivo no Editor, apertar Imprimir, escolher a Impressora de Grande Escala e quantas cópias você quer, até 64. A ajuda do computador imprime do mesmo jeito os livros dos sistemas e das linguagens ([](jsc:help_on_a_computer)).
+
+O livro escrito sai igual ao que foi escaneado, e o livro com pena sai como livro com pena. Já o livro encantado sai com todos os encantamentos, no nível em que estavam na hora do scanner.
+
+## A aba Fila
+
+A janela dela tem uma aba a mais, a Fila, que mostra os trabalhos esperando, até 16. PAUSAR para a impressão, CONTINUAR segue de onde parou, e CANCELAR desiste do trabalho que está imprimindo, só que o papel já usado não volta.
+
+O botão embaixo de LIVROS PARA escolhe para onde vai o que ela imprime: para a rede do computador ligado nela (REDE), ou para um baú ao lado da Saída de Itens (BAÚ). Se não tiver nenhum dos dois, os livros ficam esperando na máquina.
+
 ## Se algo der errado
 
 > [!PROBLEM] Nenhuma Impressora de Grande Escala está ligada a este computador.
-> Leve um cabo de periférico do computador até a Porta Periférica da máquina, e forme a máquina.
+> Passe um cabo periférico do computador até a Porta Periférica da máquina, e confira se ela está formada.
 
 > [!PROBLEM] Este servidor não deixa imprimir livros encantados.
-> A configuração printing.enchanted_books do servidor está desligada: livros encantados não são impressos.
+> A configuração printing.enchanted_books do servidor está desligada, então livro encantado não sai.
 
 > [!PROBLEM] O arquivo não é um livro encantado que um scanner deste mundo leu.
-> Um arquivo .ench só imprime como foi escaneado neste mundo; um que foi alterado, ou vem de outro mundo, não imprime.
+> Um .ench só imprime do jeito que foi escaneado, e no mesmo mundo. Se foi alterado ou veio de outro mundo, não imprime.
 
-> [!PROBLEM] O seu alimentador precisa de 3 folhas de papel por livro.
-> Coloque papel no alimentador. Um trabalho que não imprime nada por muito tempo também espera energia, ou espaço para os seus livros: a rede ou o baú ao lado da sua saída.
+> [!PROBLEM] O alimentador precisa de 3 folhas de papel por livro.
+> Coloque papel no alimentador. Se o papel está lá e nada sai há um tempo, ela pode estar esperando energia, ou lugar para os livros na rede ou no baú ao lado da saída.
 
 > [!SEE] jsc:building_chain_machines, jsc:printers, jsc:scanners

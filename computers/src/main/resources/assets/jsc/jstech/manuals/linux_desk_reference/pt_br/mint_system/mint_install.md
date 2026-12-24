@@ -2,19 +2,21 @@
 section: mint_system
 order: 296
 ---
-# A sessão ao vivo e o instalador
+# Testando e instalando o Linux Mint
 
-O meio do Linux Mint inicia uma sessão ao vivo: a área de trabalho inteira, rodando de um disco na memória do computador. Você pode experimentar todo programa nela, e nada do que fizer fica no disco quando o computador reinicia.
+A mídia do Linux Mint abre uma sessão ao vivo, que é o sistema inteiro rodando num disco feito na memória do computador. Você pode testar todos os programas à vontade, e nada do que fizer fica gravado quando o computador reiniciar.
+
+A mídia é um pen drive, que você consegue como a de qualquer outro sistema ([](jsc:installing)). Coloque numa Dock Station ou na porta USB do gabinete, aperte [[F12]] enquanto o computador liga e escolha ela ([](jsc:boot_menu)).
 
 > [!DEFINE] Sessão ao vivo
-> O sistema rodando do seu meio e de um disco na memória, que não grava nada nos discos do computador.
+> O sistema rodando a partir da mídia e de um disco na memória, sem gravar nada nos discos do computador.
 
-Abra o Install Linux Mint na área de trabalho ao vivo para iniciar o instalador. Ele tem cinco telas e não pergunta idioma, teclado nem fuso horário: o jogo já os conhece.
+Quando quiser instalar, abra Instalar o Linux Mint na área de trabalho. O instalador tem cinco telas, e não pergunta idioma, teclado nem fuso horário, porque o jogo já sabe.
 
-> [!DEFINE] Install Linux Mint
-> O ícone da área de trabalho ao vivo que abre o instalador por cima da sessão.
+> [!DEFINE] Instalar o Linux Mint
+> O ícone da sessão ao vivo que abre o instalador por cima dela.
 
-```drawing jsc:installer 97 O instalador do Linux Mint, escolhendo o disco.
+```drawing jsc:installer 97 O instalador do Linux Mint, na hora de escolher o disco.
 {"system":"jsc:linux_mint","page":"disk"}
 ```
 
@@ -22,19 +24,32 @@ A {{table}} mostra as telas do instalador.
 
 Table: As telas do instalador
 
-| Tela | O que pergunta |
+| Tela | O que ela pergunta |
 | --- | --- |
-| Tipo de instalação | Instalar ao lado do sistema que está no disco, ou apagar o disco e instalar o Linux Mint sozinho. |
-| Ao lado de outro sistema | Só aparece ao lado de um: como o disco é dividido entre os dois. |
-| Quem é você? | O nome do computador. A senha espera as contas. |
-| A cópia | Nada: mostra o que o Linux Mint tem enquanto copia. |
+| Tipo de instalação | Se ele vai ao lado do sistema que já está no disco, se apaga o disco e fica sozinho, ou Outra opção, em que você mesmo faz as partições. |
+| Ao lado de outro sistema | Só aparece quando tem um: como dividir o disco entre os dois. |
+| Quem é você? | O nome do computador. A senha fica para quando existirem contas. |
+| A cópia | Nada: ela mostra o que o Linux Mint tem enquanto copia. |
 | Instalação concluída | Continuar testando, ou Reiniciar agora. |
 
-O Linux Mint vai em ext4, com um swap do tamanho da memória do computador ao lado.
+O Linux Mint usa ext4, e cria do lado um swap do tamanho da memória do computador.
+
+1. Abra Instalar o Linux Mint na área de trabalho da sessão ao vivo.
+2. Escolha o disco e o que fazer com ele, e aperte Instalar agora. O instalador mostra o que vai gravar, e pergunta antes de gravar.
+3. Digite o nome do computador enquanto os arquivos são copiados, e aperte Continuar.
+4. Em Instalação concluída, aperte Reiniciar agora e tire a mídia.
+
+Deu certo quando o computador abre no Cinnamon pelo próprio disco.
 
 ## Se algo der errado
 
-> [!PROBLEM] O Install Linux Mint diz que o computador não aceita o sistema.
-> O computador é anterior à era Standard, ou nenhum disco tem espaço para 12.288 MB.
+> [!PROBLEM] O instalador diz que o computador não aceita o sistema.
+> O computador é mais antigo que a era Standard, ou nenhum disco tem 12.288 MB livres.
+
+> [!PROBLEM] O que você instalou ou salvou na sessão ao vivo sumiu.
+> A sessão ao vivo não guarda nada. Instale o Linux Mint primeiro, e depois arrume ele do seu jeito.
+
+> [!PROBLEM] A mídia foi retirada antes que o sistema fosse gravado.
+> Deixe a mídia no lugar até aparecer Instalação concluída, e comece de novo.
 
 > [!SEE] jsc:installing, jsc:mint_overview

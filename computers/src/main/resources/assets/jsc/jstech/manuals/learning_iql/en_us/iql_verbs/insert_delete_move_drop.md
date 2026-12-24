@@ -4,9 +4,9 @@ order: 368
 ---
 # INSERT, DELETE, MOVE and DROP
 
-These four verbs move items or destroy them. INSERT brings items into the network. DELETE sends them out of the network. MOVE carries them from one place to another. DROP destroys them. Where you type a quantity, it is a number, ALL, or nothing.
+These four verbs move items or destroy them. INSERT brings items into the network. DELETE sends them out of the network. MOVE carries them from one place to another. DROP destroys them. Where you type a quantity, it is a number, ALL, or nothing, and nothing means all of it.
 
-A bus is a block that moves items between the network and a chest or machine beside it. That chest or machine is the bus's external inventory ([](jsc:buses)).
+A bus is a block that moves items between the network and a chest or machine beside it. That chest or machine is the bus's external inventory ([](jsc:buses)). You call it by the name you gave it in its window.
 
 {{table}} shows the four item verbs.
 
@@ -19,9 +19,13 @@ Table: The four item verbs
 | `MOVE` | MOVE [quantity] item FROM source TO destination, or MOVE [quantity] item TO INVENTORY. Carries items between two servers, to and from a bus, or from this computer to you. |
 | `DROP` | DROP [quantity] item. Destroys the items the network holds. |
 
+A star in place of the item means every kind of item, up to 256 kinds in one statement. It works with all four, but an INSERT takes it only with a FROM.
+
 ## INSERT
 
-Without FROM, INSERT pushes what this computer holds into the network. With FROM and the name of a bus, it imports from that bus instead. Whatever the network cannot keep goes back to the bus.
+Without FROM, INSERT pushes one item this computer holds into the network. With FROM and the name of a bus, it imports from that bus instead. Whatever the network cannot keep goes back to the bus.
+
+When no bus has the name you typed, INSERT is refused and nothing moves. This computer's own name also stands after FROM, and means the items it holds, as no FROM does.
 
 Table: The replies of INSERT
 
@@ -33,6 +37,7 @@ Table: The replies of INSERT
 | `MOVE queued: import from <bus>` | The import has started. The reply says MOVE, although you typed INSERT: that is the network's own wording. |
 | `nothing to import from <bus>` | The bus holds nothing to import. |
 | `the bus '<bus>' touches no inventory` | The bus has no chest or machine beside it to take from. |
+| `no bus named '<bus>'` | No bus has that name on the network. Check the name in the bus's window. |
 
 ### From your inventory
 
@@ -80,18 +85,23 @@ Table: The replies of DELETE
 
 ## MOVE
 
-MOVE needs both FROM and TO. Between two servers, it moves items inside the network. A bus after TO sends items out, and a bus after FROM brings them in.
+MOVE needs both FROM and TO. Between two servers, it moves items inside the network. A bus after TO sends items out, and a bus after FROM brings them in, with the replies INSERT gives. With a bus on both sides, the items come in through the first and go out through the second.
+
+Beside a bus, write items for the network as a whole, as in MOVE 64 coal FROM items TO oven. With a server's name after FROM, only what lies on that server goes out. A WHERE, an ORDER BY and a LIMIT choose among what the source holds, whichever it is: MOVE * FROM chest TO items WHERE qty > 64 brings in only the kinds the chest has more than 64 of.
 
 Table: The replies of MOVE
 
 | Reply | What it means |
 | --- | --- |
+| `MOVE queued: <quantity> <item> <server> -> <server>` | The items are on their way from one server to the other. |
 | `MOVE queued: <quantity> <item> -> <bus>` | The items are on their way to that bus. |
 | `nothing to move` | The source holds none of the item. |
 | `nothing to move to <bus>` | The source holds nothing to send to that bus. |
 | `no server or bus named '<name>'` | Neither a server nor a bus has that name. |
 | `the destination server is unavailable` | The destination cannot take items now. |
 | `could not start the MOVE` | The network did not start the move. |
+
+MOVE also reaches the tables of items of your databases ([](jsc:databases_items)), and other networks with TO NETWORK, as SEND does ([](jsc:send_receive)).
 
 ### To your inventory
 
@@ -133,7 +143,7 @@ Table: The replies of MOVE TO INVENTORY
 
 > [!WARNING] A DROP destroys the items for good. They leave the network and are not kept.
 
-DROP takes no TO. It destroys only the items the network holds, so you cannot drop what you do not have on the network. It runs as you type it, with no question, as on a real database. The Management Studio asks only before a DELETE with ALL.
+DROP takes no TO. It destroys only the items the network holds, so you cannot drop what you do not have on the network. It runs as you type it, with no question, as on a real database, and DROP * destroys every kind the network holds. The Management Studio asks only before a DELETE with ALL.
 
 Table: The replies of DROP
 
@@ -153,7 +163,10 @@ Table: The replies of DROP
 > [!PROBLEM] DROP has no TO destination
 > Remove the TO. DROP only destroys items.
 
-> [!PROBLEM] expected a location after FROM, got: <text>
-> Type the name as one word, with no space.
+> [!PROBLEM] unknown item: \*
+> INSERT takes a star only with a FROM. Name the item, or write INSERT * FROM INVENTORY or FROM a bus.
+
+> [!PROBLEM] unexpected token: <word>
+> Put a name of two words in quotes, as in FROM 'Main Storage'.
 
 > [!SEE] jsc:buses, jsc:set_bus, jsc:query_and_select

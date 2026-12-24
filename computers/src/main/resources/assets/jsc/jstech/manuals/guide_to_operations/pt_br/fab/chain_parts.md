@@ -7,26 +7,50 @@ shows: [jsc:mask_plate, jsc:ceramic_package, jsc:memory_chip_vintage, jsc:etched
 ---
 # As peças da cadeia
 
-No caminho do minério às peças de um computador, a cadeia faz peças próprias. Você monta cada uma na Bancada de Eletrônica da sua era ou de uma mais nova ([](jsc:electronics_workbench)), e a encontra na aba da era em que aparece pela primeira vez.
+Entre o minério e uma peça de computador, a cadeia faz várias peças que são só dela: chips, placas, capacitores, telas. Elas não vão direto num computador. É com elas que a sua Bancada de Eletrônica monta as peças que vão ([](jsc:electronics_workbench)).
 
-A {{table}} mostra as peças da cadeia.
+Quase todas saem de uma das máquinas da cadeia, e algumas você monta na própria bancada. A {{table}} mostra quem faz cada uma e a era em que ela aparece pela primeira vez, que também é a aba onde ela fica no modo criativo. O que cada peça leva você vê no seu visualizador de receitas ([](jsc:jei_and_emi)).
 
 Table: As peças da cadeia
 
-| Peças | A partir de |
-| --- | --- |
-| Chips de memória e controladores, as suas máscaras e os wafers prontos | um de cada para cada era |
-| Placa de máscara, encapsulamento cerâmico, capacitores cerâmicos e de tântalo, ferrite, indutor, transformador | Vintage |
-| Tela de tubo, laminado FR-2, fio de ligação de alumínio, filme de disquete, prato de disco (Vintage) | Vintage |
-| Diodo laser de arseneto de gálio, lâmpada de catodo frio, tela LCD, laminado FR-4, fibra de vidro, fio de ligação de ouro, prato de disco, disco virgem, pasta térmica | Legacy |
-| Diodo laser de AlGaInP | Transition |
-| Diodo laser de nitreto de gálio, tela LED, fibra óptica | Standard |
-| Painel autoiluminado | Advanced |
-| Pilha HBM4, pilha PIM, óptica co-encapsulada, capilar de sílica, pré-forma e fibra de núcleo oco, tela e projetor MicroLED, guia de onda de RA, chip de qubits, trocador de calor de imersão | Exa |
-| Placa gravada | uma para cada era |
+| Peças | A partir da era | Feitas em |
+| --- | --- | --- |
+| Chips de memória e chips controladores | um de cada em toda era | Linha de Encapsulamento |
+| Os wafers prontos desses chips | um de cada em toda era | Câmara de Deposição |
+| As máscaras desses chips | uma de cada em toda era | Estação de Litografia |
+| Fotoferramenta | uma em toda era | impressora de um computador; a Vintage também na Bancada de Eletrônica |
+| Placa gravada | uma em toda era | Gravador de Placas |
+| Placa montada | uma em toda era | Bancada de Eletrônica |
+| Terminal de Máquina, Bloco de Molde Virgem, Filme Virgem | Vintage | Bancada de Eletrônica |
+| Placa de máscara | Vintage | Polidora Óptica |
+| Encapsulamento cerâmico, capacitores cerâmicos e de tântalo, ferrite | Vintage | Forno Cerâmico |
+| Indutor, transformador, bobina de cobre | Vintage | Bobinadeira |
+| Tela de tubo, tubo de arco de mercúrio | Vintage | Linha de Telas |
+| Laminado FR-2 | Vintage | Prensa de Laminados |
+| Fio de ligação de alumínio | Vintage | Trefiladora |
+| Filme de disquete, prato de disco (Vintage) | Vintage | Câmara de Deposição |
+| Diodo laser de arseneto de gálio | Legacy | Linha de Encapsulamento |
+| Lâmpada de catodo frio, tela LCD | Legacy | Linha de Telas |
+| Laminado FR-4 | Legacy | Prensa de Laminados |
+| Fibra de vidro, disco virgem | Legacy | Polidora Óptica |
+| Fio de ligação de ouro | Legacy | Trefiladora |
+| Prato de disco | Legacy | Câmara de Deposição |
+| Pasta térmica | Legacy | Reator Químico |
+| Diodo laser de AlGaInP | Transition | Linha de Encapsulamento |
+| Diodo laser de nitreto de gálio | Standard | Linha de Encapsulamento |
+| Tela LED | Standard | Linha de Telas |
+| Fibra óptica | Standard | Polidora Óptica |
+| Terminal de pagamento | Standard | Bancada de Eletrônica |
+| Painel autoiluminado | Advanced | Linha de Telas |
+| Pilha HBM4, pilha PIM, óptica co-encapsulada | Exa | Unidora Híbrida |
+| Capilar de sílica, pré-forma e fibra de núcleo oco | Exa | Torre de Estiramento de Fibra |
+| Tela e projetor MicroLED | Exa | Linha de Telas |
+| Guia de onda de RA | Exa | Polidora Óptica |
+| Chip de qubits | Exa | Linha de Encapsulamento |
+| Trocador de calor de imersão | Exa | Bancada de Eletrônica |
 
-Os lasers dos drives de CD, DVD e Blu-ray chegam nas eras dos seus drives, e cada tela na era em que o seu tipo de monitor aparece pela primeira vez numa mesa.
+Os lasers das unidades de CD, DVD e Blu-ray chegam na mesma era que as unidades deles, e cada tela chega na era em que aquele tipo de monitor começou a aparecer nas mesas.
 
-Os chips vêm em classes: a Linha de Encapsulamento separa os dies de um wafer em chips comuns e classes A a F, e cada modelo de uma família leva a sua própria classe do chip que o faz, o die de um processador, a memória de um disco ou um controlador. Uma peça que pede "Classe B" leva essa classe e nenhuma outra ([](jsc:chip_factory_machines)).
+Os chips vêm em classes. A Linha de Encapsulamento testa os dies de cada wafer e separa eles em chips comuns e nas classes A a F, e cada modelo de uma família de peças usa a classe dele: o die num processador, a memória num disco ou o controlador nas outras peças. Se a receita pede "Classe B", só serve um chip dessa classe ([](jsc:chip_factory_machines)).
 
 > [!SEE] jsc:electronics_workbench

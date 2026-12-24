@@ -7,13 +7,13 @@ icon: minecraft:comparator
 
 ## What it is
 
-The way the series asks before a machine, a robot, a liquid, a projectile or a moving structure changes the world, and the permission nodes a server owner hands out. FTB Chunks and Open Parties and Claims give the claims, and LuckPerms and FTB Ranks give the permissions. All four are optional.
+Who may use your things, and who may change what lies in your land, on a server with other players. A claim is a piece of land a team marks as its own, with a mod such as FTB Chunks or Open Parties and Claims. A permission is what a server owner lets each player do, with a mod such as LuckPerms or FTB Ranks. All four mods are optional.
 
-Before it acts, every mod of the series asks the Core one question: may this actor do this to this place? The actions are break, place, use, explode, burn, flow, move into and shoot. Every protection installed answers: the game's spawn protection, FTB Chunks, Open Parties and Claims, and any a mod registers.
+Before a machine, a robot, a liquid, a projectile or a moving structure of the series changes the world, it asks one question: may this player do this in this place? The actions are break, place, use, explode, burn, flow, move into and shoot. Every protection installed answers: the game's spawn protection, FTB Chunks, Open Parties and Claims, and any a mod registers.
 
 ## What it is for
 
-Keeping what is yours yours on a server with claims. A machine, a robot or a moving structure is weighed as its owner, online or not, never as a stranger. The world's own work stays inside the claim it comes from. The Core's liquids ask before they spread into a claim, its projectiles before they strike there, robots before they break a block, and a moving structure that crashes into a claim breaks only what its maker may break.
+Keeping what is yours yours on a server with claims. A machine, a robot or a moving structure is weighed as its owner, online or not, never as a stranger. The world's own work stays inside the claim it comes from. The series' liquids ask before they spread into a claim, its projectiles before they strike there, robots before they break a block, and a moving structure that crashes into a claim breaks only what its maker may break.
 
 {{table}} shows what each claim mod decides.
 
@@ -26,24 +26,30 @@ Table: What each claim mod decides
 
 ## How to get it
 
-Install FTB Chunks or Open Parties and Claims for the claims, and LuckPerms or FTB Ranks for the permissions. Without a claim mod, nothing is claimed. Without a permission mod, the operator level each permission was declared with decides.
+You own what you place, with no mod at all. Install FTB Chunks or Open Parties and Claims for the claims, and LuckPerms or FTB Ranks for the permissions. Without a claim mod, nothing is claimed. Without a permission mod, the operator level each permission was declared with decides.
 
 ## How to use it
 
-1. Trust players by name. The owner of a block or an entity names players and gives each a level of trust. Each level holds the ones above it in the table.
-2. Run `/jstech dump permissions` as an operator. It writes the folder `jstech-permissions` in the game's folder with two files: `nodes.md`, a table of every node with who holds it by default and what it lets a player do, and `luckperms.txt`, the console commands that make two LuckPerms groups, `jstech-players` and `jstech-admins`, the second built on the first. Paste them into the server's console with LuckPerms installed.
-3. Grant or deny a node in LuckPerms or FTB Ranks. A node can be granted in one dimension or one claim and not another: the permission mod is told the context `jscore:dimension` and the context `jscore:claim`, which holds the owner of the claim, or `none` outside every claim.
-4. When the server keeps the audit log, read it with `/jstech audit`, or `/jstech audit player <name>` for one player, or `/jstech audit at <position>` for one place. It lists who used, changed or broke what another player owns.
+As a player, say who may use a machine of yours:
 
-{{table}} shows the levels of trust:
+1. Open the machine, and its Protection tab.
+2. Turn the ACCESS key to one of its three positions ({{table}}). Only its owner turns it.
 
-Table: Levels of trust
+Table: The ACCESS key
 
-| Level | What the player may do |
+| Position | Who may use the machine |
 | --- | --- |
-| Use | Open it, put things in and take them out. |
-| Use and set up | Use it, and change its settings, its sides and who else may use it. |
-| Use, set up and break | Use it, set it up and break it. |
+| Only its owner | You alone. A machine you place starts so. |
+| Its owner's team | You and whoever is on your team ([](jscore:teams_and_quests)). |
+| Everyone | Any player. |
+
+Whatever the key says, only you change the machine's settings and take it away, and an operator, unless a permission mod says otherwise.
+
+As the owner of a server, hand out the permissions:
+
+1. Run `/jstech dump permissions` as an operator. It writes the folder `jstech-permissions` in the game's folder with two files: `nodes.md`, a table of every node with who holds it by default and what it lets a player do, and `luckperms.txt`, the console commands that make two LuckPerms groups, `jstech-players` and `jstech-admins`, the second built on the first. Paste them into the server's console with LuckPerms installed.
+2. Grant or deny a node in LuckPerms or FTB Ranks. A node can be granted in one dimension or one claim and not another: the permission mod is told the context `jscore:dimension` and the context `jscore:claim`, which holds the owner of the claim, or `none` outside every claim.
+3. To know who touched what, turn on "Keep the audit log", under Protection in J's Core's settings: it is off as a world comes. From then on, read it with `/jstech audit`, or `/jstech audit player <name>` for one player, or `/jstech audit at <position>` for one place. It lists who used, changed or broke what another player owns.
 
 The nodes you grant or deny in a permission mod are these:
 
@@ -70,7 +76,10 @@ The mods built on the Core add nodes of their own, and the dump lists them all.
 > The machine acts as its owner, and the claim does not let its owner in. Change the claim's block edit or interaction mode, or have the owner join the claiming team.
 
 > [!PROBLEM] A player is refused with "This belongs to" and a name.
-> The block or entity has an owner who has not trusted that player. Ask the owner for a level of trust, or give an operator the node `jscore.owned.use_others` or `jscore.owned.break_others`.
+> The block or entity has an owner, and its ACCESS key does not let that player in. Ask the owner to turn it, or give an operator the node `jscore.owned.use_others` or `jscore.owned.break_others`.
+
+> [!PROBLEM] The machines of a player who left the server stay locked.
+> An operator still opens them, sets them up and breaks them.
 
 > [!PROBLEM] A node has no effect.
 > Without a permission mod, only the operator level of the node counts. With LuckPerms, run `/jstech dump permissions` and paste `luckperms.txt` into the console, then give your players the group `jstech-players`.

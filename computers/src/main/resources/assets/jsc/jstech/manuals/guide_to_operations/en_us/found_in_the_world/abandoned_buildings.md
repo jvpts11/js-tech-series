@@ -4,7 +4,7 @@ order: 47
 ---
 # Abandoned buildings
 
-Twenty-one kinds of building lie abandoned across the Overworld, each of one era, and any era can turn up anywhere: a Vintage school beside the spawn, an Advanced datacenter beside it too. A house with an old computer in its attic, a dump of broken machines, a shop, a school, a library, a bank with a Mainframe in its vault, a factory of the chain's machines, a datacenter, a supercomputing centre, and the largest of all, the campus of a hyperscale datacenter.
+In survival, the quickest way into computers is to find some. Buildings of the computer age lie abandoned across the Overworld, with parts and discs in their chests, and now and then a machine that still runs. There are twenty-one kinds of them, each of one era, and any era can turn up anywhere: a Vintage school beside the spawn, an Advanced datacenter beside it too. A house with an old computer in its attic, a dump of broken machines, a shop, a school, a library, a bank with a Mainframe in its vault, a factory of the chain's machines, a datacenter, a supercomputing centre, and the largest of all, the campus of a hyperscale datacenter.
 
 About one in five still works: its machines whole, their systems installed, ready to come up as soon as you give them energy. The rest are ruins, their computers open with half their parts in their seats, and you find their loot in chests and hardware boxes.
 
@@ -12,6 +12,16 @@ Every building holds a way to a graphical system in its main chest: a system wit
 
 > [!DEFINE] Hardware box
 > A carton found in the buildings, printed with its era's machine: a computer's parts, or a graphics card. It opens once and stays open.
+
+## What to do with one
+
+1. Open the main chest first. The disc of a graphical system is there, and it is the thing you will miss most ([](jsc:installing)).
+2. Open the other chests and the hardware boxes, and take the parts and the discs.
+3. Click each computer to open its assembly screen. In a ruin, the parts still in their seats are yours to take ([](jsc:assembly_screen)).
+4. If the building still works, lay a cable that brings energy against its machines, and switch one on with its power button ([](jsc:power_supplies)). Its system comes up, with what it had installed.
+5. Break what you want to keep and carry it home: the monitors, the racks and the cables come with you too.
+
+With cheats on, the game's own command finds one for you: /locate structure jsc:abandoned/bank, for example.
 
 ## Which building lies where
 
@@ -175,7 +185,7 @@ height: 180
 
 ## What is inside
 
-Every chest draws 4 to 8 items from the table of its building and its era. Every block of every building is one you can get back by breaking it: the signs are the game's signs, the lights sea lanterns and lanterns, the cables the real cables of J's Computers.
+Every chest draws 4 to 8 items from the table of its building and its era: parts, cables, blank media and boxed programs of that era. The manuals of J's Computers turn up in the libraries, the university labs, the software house offices and the Midsoft offices. The systems without windows, such as MC-DOS and MC-NET, are not in the chests: a Programmer sells them ([](jsc:computer_villagers)). Every block of every building is one you can get back by breaking it: the signs are the game's signs, the lights sea lanterns and lanterns, the cables the real cables of J's Computers.
 
 The electronics factory holds six of the chain's machines, formed and working, or broken back into their blocks in a ruin ([](jsc:fab_from_ore)). The crypto mining farm holds Mining Computers, the rigs, mining where it works. The hacker's den lies in the basement of an ordinary house, the Midsoft office holds Midsoft's software, or has been looted, and the game studio holds games and its era's best graphics card. A university lab, a datacenter, a startup or a hacker's den of the Standard on sometimes keeps a USB flash drive with a pretrained model on it, its tooltip saying which ([](jsc:tallas_hx1)).
 
@@ -201,3 +211,13 @@ Table: The settings of the buildings
 | `structures.<building>.enabled` | Whether that building is laid | on |
 | `structures.<building>.spacing` | How many chunks apart two of them are, on average | the table above |
 | `structures.<building>.eras` | The eras it may be of, among the ones it has | all of its own |
+
+## If something goes wrong
+
+> [!PROBLEM] No machine of the building comes on.
+> It is a ruin, whose computers lack half their parts, or its machines have no energy. Open a computer's assembly screen to see which ([](jsc:assembly_screen)).
+
+> [!PROBLEM] There are no buildings anywhere.
+> They are laid only in ground that did not exist before the mod was added, so travel to a part of the world nobody has seen. On a server, the settings above may have turned them off.
+
+> [!SEE] jsc:computer_villagers, jsc:first_computer, jsc:installing

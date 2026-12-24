@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # O Prompt de Comando
 
-O prompt do MC-DOS e de todo Frames: como um comando é digitado, e uma página para cada comando.
+O prompt do MC-DOS e de todas as edições do Frames: como digitar um comando, e uma página para cada um deles.

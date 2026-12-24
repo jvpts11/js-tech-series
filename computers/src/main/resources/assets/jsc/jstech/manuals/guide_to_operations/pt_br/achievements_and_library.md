@@ -5,4 +5,4 @@ tab: "#FF39D6C4"
 ---
 # Conquistas e a biblioteca
 
-As conquistas que você pode ganhar, e os outros livros da biblioteca.
+As conquistas que dá para ganhar e os outros livros da biblioteca do mod.

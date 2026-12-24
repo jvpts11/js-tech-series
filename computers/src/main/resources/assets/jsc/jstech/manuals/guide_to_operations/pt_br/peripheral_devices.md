@@ -5,4 +5,4 @@ tab: "#FF39D6C4"
 ---
 # Periféricos
 
-Os dispositivos que você conecta a um computador: monitores, unidades, impressoras, alto-falantes e as Interfaces de Redstone.
+Tudo o que você liga a um computador: monitores, unidades de disco, impressoras, alto-falantes e as Interfaces de Redstone.

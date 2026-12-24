@@ -4,9 +4,9 @@ order: 506
 ---
 # Redstone
 
-Redstone é o sinal de energia do mundo, com potência de 0 a 15. Uma Redstone Interface liga a máquina ao redstone do mundo, para que um programa leia um sinal ou emita um ([](jsc:redstone_interfaces)).
+A redstone é o sinal de energia do mundo, com uma força de 0 a 15. A Interface de Redstone liga a máquina à redstone do mundo, assim um programa consegue ler um sinal ou emitir um ([](jsc:redstone_interfaces)). Com ela, o seu programa abre uma porta, acende uma lâmpada, ou fica sabendo que um baú encheu.
 
-Este exemplo encontra uma interface chamada Gate, define-a para ler e para emitir potência 15, e imprime o seu nome e a sua potência. Você pode associar cada linha com a {{table}}. Depois encontra uma interface chamada Lever e imprime o seu nome.
+Este exemplo procura uma interface chamada Gate, faz ela ler e depois emitir a força 15, e mostra o nome e a força dela. Dá para acompanhar cada linha pela {{table}}. No fim, ele procura outra interface, chamada Lever, e mostra o nome dela.
 
 ## O programa
 
@@ -30,32 +30,34 @@ class RedstoneCorpus {
 }
 ```
 
-## O que as linhas fazem
+Para ver ele funcionando, coloque uma Interface de Redstone com a lente virada para uma lâmpada de redstone, ligue ela ao computador com um Cabo Periférico, e dê a ela o nome Gate na janela dela. Aí rode o programa: a lâmpada acende, e o prompt mostra Gate15. Ela continua acesa depois que o programa acaba, porque a interface guarda o que foi ajustado. Sem nenhuma interface com esses nomes, o programa não mostra nada.
 
-Table: Linhas do programa
+## O que cada linha faz
+
+Table: As linhas do programa
 
 | Linha | O que faz |
 | --- | --- |
-| `redstone("Gate")` | Encontra a Redstone Interface chamada Gate. Dá null quando nenhuma está ligada com esse nome. |
-| `gate.In()` | Faz a interface ler o sinal. |
-| `gate.Out(15)` | Faz a interface emitir potência 15, a mais forte. |
-| `gate.Level()` | A potência que a interface lê ou emite. Ela é 0 quando nada a alimenta. |
+| `redstone("Gate")` | Procura a Interface de Redstone chamada Gate, entre as que estão ligadas a este computador. Se nenhuma tem esse nome, devolve null. |
+| `gate.In()` | Faz a interface ler o sinal que chega na lente dela. |
+| `gate.Out(15)` | Faz a interface emitir a força 15, a mais forte. Isso desfaz o In, porque a interface faz uma coisa ou a outra. |
+| `gate.Level()` | A força que a interface está lendo ou emitindo. É 0 quando nada dá energia a ela. |
 | `gate.Name` | O nome da interface. |
-| `Redstone.Named("Lever")` | Encontra uma segunda interface pelo nome, do mesmo jeito. |
+| `Redstone.Named("Lever")` | Procura outra interface pelo nome, do mesmo jeito. |
 
-> [!DEFINE] Redstone Interface
-> Um bloco que liga a máquina ao redstone do mundo, para que um programa leia ou emita um sinal.
+> [!DEFINE] Interface de Redstone
+> Um bloco que liga a máquina à redstone do mundo, para um programa ler ou emitir um sinal.
 
-> [!DEFINE] Potência
-> A potência de um sinal de redstone, de 0 a 15: potência 0 é desligado, e potência 15 é a mais forte.
+> [!DEFINE] Força
+> O quanto um sinal de redstone é forte, de 0 a 15: a força 0 é desligado, e a força 15 é o máximo.
 
 ## Se algo der errado
 
-> [!PROBLEM] Nenhuma interface tem esse nome, então o valor é null.
-> Dê à interface esse nome, e teste contra null antes de usá-la.
+> [!PROBLEM] Nenhuma interface tem esse nome, e o valor vem null.
+> Dê esse nome à interface, confira se o cabo dela chega a este computador, e teste se o valor não é null antes de usar.
 
-> [!PROBLEM] Out recebe um número fora de 0 a 15, e o programa para com "16 não é uma potência de redstone, que vai de 0 a 15".
-> Use uma potência de 0 a 15.
+> [!PROBLEM] O Out recebe um número fora de 0 a 15, e o programa para com "16 não é uma força de redstone, que vai de 0 a 15".
+> Use uma força de 0 a 15.
 
 > [!PROBLEM] A interface não está mais ligada à máquina, e o programa para com "nenhuma Interface de Redstone chamada 'Gate' está ligada a esta máquina".
 > Ligue a interface à máquina de novo.

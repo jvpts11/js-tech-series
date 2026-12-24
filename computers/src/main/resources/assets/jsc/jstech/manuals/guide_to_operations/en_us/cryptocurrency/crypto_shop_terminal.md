@@ -25,7 +25,12 @@ The TRC go at once to the wallet the shop is paid into. The Sell to us tab works
 
 ## Running the shop
 
-Shop Manager, Blockwright's program, runs the shop from any computer on the network. Install it as you install any program ([](jsc:programs)).
+Shop Manager, Blockwright's program, runs the shop from any computer of the Standard or later on the network, with a desktop. Install it as you install any program ([](jsc:programs)), on the computer that keeps your wallets ([](jsc:teracoin)). To open your shop:
+
+1. Place a terminal and lay the data cable to it.
+2. In Shop Manager, open Settings, name the shop, and pick the wallet its sales are paid into. Pick the one it buys with only if you want to buy from players.
+3. On Listings, press Add listing, pick an item of the network's storage, and give its price in TRC. It goes on every terminal, or on the ones you name.
+4. Look at the terminal: the item is on its Buy tab, with its price and how many are left.
 
 Table: Shop Manager's tabs
 
@@ -38,6 +43,10 @@ Table: Shop Manager's tabs
 | Settings | The shop's name, the wallet its sales are paid into, and the one it buys with. |
 
 Both wallets are this computer's. The shop keeps the address of the first, and the key of the second, so the terminals can pay sellers by themselves. A name is unique on its network: OpenSouk's buyers pick a terminal by it.
+
+## How to make it
+
+The Standard's bench makes the Payment Terminal, its card reader, and then the terminal itself ([](jsc:electronics_workbench)).
 
 ```recipes
 type: jsc:standard_electronics

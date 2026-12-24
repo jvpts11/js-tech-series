@@ -5,55 +5,60 @@ icon: jsc:monitor
 ---
 # CDE
 
-A CDE, o Common Desktop Environment, é a área de trabalho das estações de trabalho Unix, e a única que o UNIX tem. Ela roda em UNIX, FreeBSD e Linux. É leve: precisa de hardware Legacy ou mais recente, 32 MB de disco e 16 MB de memória enquanto roda.
+O CDE, ou Common Desktop Environment, é a área de trabalho das estações Unix, e a única que o UNIX System V tem. O Solarix 8, o Solarix 9 e o PK-UX já vêm com ele, e no Linux e nos BSDs você pode colocar ([](jsc:install_a_desktop)). É a mais leve de todas: pede hardware Legacy ou mais novo, 32 MB de disco e 8 MB de memória num computador Legacy.
 
-A CDE não tem login nem logout. Não há ninguém para fazer login, então você nunca vê uma tela de login. Ela começa logo de imediato, com "Iniciando a área de trabalho" na sua tela de abertura.
+O CDE não tem como fazer logout, e se ele for a única área de trabalho do computador você nem vê tela de login. Ele abre direto, com "Iniciando a área de trabalho..." na tela de abertura.
 
-Onde as outras áreas de trabalho têm um menu Iniciar, uma barra de tarefas e uma Central de Ações, a CDE tem uma faixa só: o Front Panel, ao longo do centro inferior da tela. Não tem menu Iniciar, barra de tarefas nem Central de Ações. Também não lista as janelas abertas, porque a CDE nunca fez isso: uma janela que você guarda vira um ícone no seu espaço de trabalho.
+No lugar do menu iniciar, da barra de tarefas e da Central de Ações das outras, o CDE tem uma faixa só: o Front Panel, no meio da parte de baixo da tela. E ele não lista as janelas abertas, porque nunca listou: a janela que você minimiza vira um ícone no espaço de trabalho dela.
 
 > [!DEFINE] Front Panel
-> A faixa de controles da CDE na parte de baixo da tela, com a troca de espaço de trabalho no meio.
+> A faixa de controles embaixo da tela do CDE, com os espaços de trabalho no meio.
 
-O Front Panel guarda os seus controles da esquerda para a direita: Relógio, Calendário, Gerenciador de Arquivos, Editor de Texto, Gerenciador de Estilos, Aplicativos, Lata de Lixo e Visualizador de Ajuda. A maioria deles abre alguma coisa, como lista [](jsc:cde_front_panel).
+Da esquerda para a direita, o Front Panel tem: Relógio, Calendário, Gerenciador de Arquivos, Editor de Texto, Gerenciador de Estilos, Aplicativos, Lata de Lixo e Visualizador de Ajuda. Quase todos abrem alguma coisa, e a lista está em [](jsc:cde_front_panel).
 
-Um controle com uma pequena seta na cabeça abre um subpainel: uma bandeja que sobe do Front Panel. Um subpainel fica aberto até que você pressione a sua seta de novo, e apenas um fica aberto por vez.
+O controle que tem uma setinha em cima levanta um subpainel, uma bandeja que sobe do Front Panel. Ela fica aberta até você clicar na setinha de novo, e só uma sobe por vez.
 
 > [!DEFINE] Subpainel
-> Uma bandeja que sobe de um controle do Front Panel e fica aberta até que a sua seta seja pressionada de novo.
+> A bandeja que sobe de um controle do Front Panel, e fica aberta até você clicar na setinha de novo.
 
-```drawing jsc:desktop 97 O CDE numa máquina Legacy rodando o Debian.
+```drawing jsc:desktop 97 O CDE num computador Legacy com Debian.
 {"system":"jsc:debian","desktop":"jsc:cde","era":"legacy"}
 ```
 
 ## Espaços de trabalho
 
-A CDE tem quatro espaços de trabalho, chamados One, Two, Three e Four. Cada um é uma tela separada da mesma área de trabalho, e cada um pode ter o seu próprio plano de fundo ([](jsc:cde_style_manager)).
+O CDE tem quatro espaços de trabalho: Um, Dois, Três e Quatro. É como ter quatro telas na mesma área de trabalho, e cada uma pode ter o próprio fundo ([](jsc:cde_style_manager)).
 
 > [!DEFINE] Espaço de trabalho
-> Uma de quatro telas separadas da mesma área de trabalho. Uma janela fica em uma delas, ou em todas.
+> Uma das quatro telas separadas da mesma área de trabalho. Uma janela fica em um deles, ou em todos.
 
 ## Janelas
 
-Cada janela tem uma barra de título no estilo Motif. O botão à sua esquerda abre o menu da janela: Restaurar, Minimizar, Maximizar, Rebaixar, Ocupar Área de Trabalho..., Ocupar todos os espaços de trabalho e Fechar. Um duplo clique nesse botão fecha a janela sem menu.
+As janelas têm uma barra de título no estilo Motif. O botão na esquerda dela abre o menu da janela: Restaurar, Minimizar, Maximizar, Enviar para trás, Ocupar espaço de trabalho..., Ocupar todos os espaços de trabalho e Fechar. Um duplo clique nesse botão fecha a janela direto.
 
 > [!DEFINE] Motif
-> O estilo de janela da CDE: uma barra de título, com um botão de menu à sua esquerda.
+> O estilo de janela do CDE, com a barra de título e um botão de menu na esquerda dela.
 
-Para instalar a CDE, use o formulário do seu sistema em [](jsc:install_a_desktop). No Debian e no Ubuntu, é apt install cde.
+Para instalar, use o comando do seu sistema, em [](jsc:install_a_desktop). No Debian e no Ubuntu é apt install cde, e no UNIX System V ele vem de um disco próprio ([](jsc:cde_on_system_v)).
 
 ## O Gerenciador de Arquivos
 
-O Gerenciador de Arquivos do CDE tem uma barra de menus, com Arquivo, Selecionado, Exibir e Ajuda, e nenhuma barra de ferramentas de botões. No lugar da barra de ferramentas, um caminho de ícones mostra as pastas da raiz até a que você está, cada uma como um pequeno ícone de pasta em que você pode clicar. Embaixo dele, Pasta atual: mostra o caminho como um campo em que você pode digitar. Arquivo cria uma Nova pasta ou um Novo arquivo, vai para a pasta pessoal, para cima ou para um caminho, abre um Terminal, e tem Abrir disquete e Abrir CD-ROM, que ficam apagados quando o computador não tem essa unidade. Selecionado abre, renomeia, copia, recorta e cola o que você escolheu, e Pôr na lixeira o remove. Exibir pode Mostrar objetos ocultos, os arquivos que começam com um ponto.
+O Gerenciador de Arquivos do CDE tem uma barra de menus, com Arquivo, Selecionado, Exibir e Ajuda, e nenhuma barra de botões. No lugar dela, um caminho de ícones mostra as pastas desde a raiz até onde você está, e cada uma é um botão. Logo abaixo, Pasta atual: mostra o caminho escrito, e você pode digitar outro por cima.
 
-O Gerenciador de Arquivos começa em ícones. A linha de mensagem diz quantos itens a pasta tem e quantos estão ocultos, e diz quanto do disco está disponível. Na raiz, cada disco aparece como uma pasta com o nome do disco, como cdrom ou floppy, que é como o CDE os monta sob a raiz.
+O menu Arquivo cria pastas e arquivos novos, vai para a pasta pessoal, sobe uma pasta ou vai para um caminho, abre o terminal, e tem Abrir disquete e Abrir CD-ROM, que ficam apagados se o computador não tem essa unidade. O menu Selecionado abre, renomeia, copia, recorta e cola o que você marcou, e Mover para a lixeira tira ele dali. No Exibir, Mostrar objetos ocultos faz aparecer os arquivos que começam com ponto.
+
+Ele abre mostrando ícones. A linha de mensagem diz quantos itens a pasta tem, quantos estão ocultos e quanto do disco está livre. Na raiz, cada disco aparece como uma pasta com o nome dele, como cdrom ou floppy, porque é assim que o CDE monta as unidades.
 
 
 ## Se algo der errado
 
-> [!PROBLEM] Você procura um Menu Iniciar, e não há nenhum.
-> A CDE não tem Menu Iniciar. Abra Aplicativos no Front Panel para encontrar os seus programas.
+> [!PROBLEM] Você procura um menu iniciar, e não tem.
+> O CDE não tem um. Abra Aplicativos no Front Panel para achar os programas ([](jsc:cde_application_manager)).
 
-> [!PROBLEM] O gerenciador de pacotes diz "cde precisa de hardware Legacy ou mais recente".
-> O computador é um Vintage. Use um computador Legacy ou um mais novo.
+> [!PROBLEM] Você minimizou uma janela, e ela não está em barra nenhuma.
+> O CDE não tem barra de tarefas. A janela virou um ícone no espaço de trabalho dela: dê um duplo clique nele. Se não estiver à vista, olhe nos outros três.
+
+> [!PROBLEM] O gerenciador de pacotes diz "cde precisa de hardware Legacy ou posterior".
+> O computador é Vintage. Use um Legacy ou mais novo.
 
 > [!SEE] jsc:cde_front_panel, jsc:cde_style_manager, jsc:cde_application_manager, jsc:cde_workstation_info, jsc:cde_trash_can, jsc:install_a_desktop

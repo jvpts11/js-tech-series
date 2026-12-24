@@ -4,15 +4,17 @@ order: 472
 ---
 # Listas, escolhas, tabelas, árvores e menus
 
-Listas e escolhas guardam muitas entradas, e o jogador escolhe uma. O valor Selected diz ao seu programa qual foi escolhida. Em um RadioGroup, um ComboBox ou um TabView a contagem começa em 1, e 0 significa que nada foi escolhido em um RadioGroup ou em um ComboBox.
+Estes widgets guardam várias entradas, e o jogador escolhe uma. Você coloca as entradas uma por uma, e o Selected diz ao seu programa qual está escolhida. Em todos eles, o Selected conta a partir de 1: a primeira entrada é a número 1, e 0 quer dizer que nada foi escolhido. O evento OnSelect roda quando o jogador escolhe outra.
 
 > [!DEFINE] Nó
-> Uma entrada em uma árvore. Um nó pode ser filho de outro nó.
+> Uma entrada de uma árvore. Um nó pode ser filho de outro nó.
 
 > [!DEFINE] Seção
-> Uma parte de uma barra de status, com texto próprio.
+> Uma parte de uma barra de status, com um texto só dela.
 
-Table: Listas e escolhas
+A {{table}} mostra as listas e as escolhas.
+
+Table: As listas e as escolhas
 
 | Widget | Cria | Membros |
 | --- | --- | --- |
@@ -21,22 +23,64 @@ Table: Listas e escolhas
 | `ComboBox` | `ComboBox.new()` | `ComboBox.Add, ComboBox.Clear, ComboBox.Count, ComboBox.Selected, ComboBox.OnSelect` |
 | `TabView` | `TabView.new()` | `TabView.Add(title, page), TabView.Clear, TabView.Count, TabView.Selected, TabView.OnSelect` |
 
-RadioGroup.Across é sim para dispor as escolhas lado a lado em vez de em coluna. Um ComboBox é uma lista suspensa e não tem Across. TabView.Selected vai de 1 até a contagem, e a primeira página adicionada é a que aparece primeiro. RadioGroup, ComboBox e TabView são da versão 2.
+A ListBox é uma lista de linhas, e cada uma pode ter um segundo texto à direita. O RadioGroup mostra todas as escolhas de uma vez, uma ao lado da outra. Para pôr uma embaixo da outra, mude o RadioGroup.Across para false. O ComboBox é uma lista que abre: ele só mostra a escolhida, até o jogador clicar. Já o TabView tem uma página para cada aba, e uma página é um widget qualquer, como uma linha ou uma coluna. A primeira que você colocar é a que aparece primeiro, e sempre tem uma aparecendo. RadioGroup, ComboBox e TabView são da versão 2.
 
 A {{table}} mostra as tabelas e as árvores.
 
-Table: Tabelas e árvores
+Table: As tabelas e as árvores
 
 | Widget | Cria | Membros |
 | --- | --- | --- |
 | `Table` | `Table.new()` | `Table.AddColumn, Table.AddRow, Table.AddItemRow, Table.Clear, Table.Cell, Table.Count, Table.Selected, Table.OnSelect` |
 | `TreeView` | `TreeView.new()` | `TreeView.Add, TreeView.Clear, TreeView.NodeText, TreeView.Count, TreeView.Selected, TreeView.OnSelect` |
 
-Table.AddRow aceita uma lista de textos, ou de um a quatro textos. Table.AddItemRow aceita o id de um item e depois de um a três textos, e mostra o ícone do item na primeira célula da linha, ao lado do primeiro texto; é da versão 3. Table.Cell(row, column) devolve o texto daquele lugar. TreeView.Add devolve o número do nó que criou, e TreeView.Add(text, parent) coloca o nó sob outro. TreeView.NodeText devolve o texto de um nó pelo número dele.
+Em uma Table, Table.AddColumn(header) cria uma coluna, e Table.AddRow recebe de um a quatro textos, ou uma lista de textos para uma linha maior. O Table.AddItemRow, da versão 3, recebe o id de um item e mais um a três textos, e mostra o ícone do item na primeira célula, ao lado do primeiro texto. Table.Cell(row, column) devolve o texto daquele lugar, com a linha e a coluna contadas a partir de 1.
+
+Em uma TreeView, TreeView.Add(text) devolve o número do nó que criou, e TreeView.Add(text, parent) põe o nó novo embaixo do nó com esse número. O TreeView.NodeText devolve o texto de um nó pelo número dele. Table e TreeView são da versão 2.
+
+Este programa mostra em uma tabela o que tem na rede e, embaixo dela, o item que o jogador escolher:
+
+```sgs Stock.sgs
+using System.*;
+using System.UI.*;
+using System.Network.*;
+
+namespace Stocking;
+
+class Stock : IScript {
+    Table items = new Table();
+    Label picked = new Label("Pick an item");
+
+    public void OnInit() {
+        items.AddColumn("Item");
+        items.AddColumn("Amount");
+        foreach (StockInfo one in Network.Stock()) {
+            if (items.Count == 1024) break;
+            items.AddRow(one.Item, "" + one.Amount);
+        }
+        items.OnSelect += Show;
+        Column page = new Column();
+        page.Add(items, 1);
+        page.Add(picked);
+        Window window = new Window("Stock", 300, 200);
+        window.Content = page;
+        window.Show();
+    }
+
+    void Show() {
+        if (items.Selected > 0) {
+            picked.Text = items.Cell(items.Selected, 1);
+        }
+    }
+
+    public void OnTick() { }
+    public void OnDestroy() { }
+}
+```
 
 A {{table}} mostra os menus e as barras.
 
-Table: Menus e barras
+Table: Os menus e as barras
 
 | Widget | Cria | Membros |
 | --- | --- | --- |
@@ -45,43 +89,61 @@ Table: Menus e barras
 | `StatusBar` | `StatusBar.new(), StatusBar.new(text)` | `StatusBar.Text, StatusBar.Add, StatusBar.Clear` |
 | `ToolBar` | `ToolBar.new()` | `ToolBar.Add(picture, word), ToolBar.Clear, ToolBar.Picked, ToolBar.OnPick` |
 
-Uma ToolBar é uma fileira de botões, cada um com uma figura e uma palavra; você lê o último escolhido em ToolBar.Picked, e ToolBar.OnPick é avisado quando um é escolhido. ToolBar é da versão 3. Um ContextMenu abre com o outro botão do mouse sobre o widget para o qual foi criado. Um menu guarda 64 entradas.
+A MenuBar é a fileira de menus no topo da janela: MenuBar.Add("File", "Open") põe a entrada Open no menu File, e cria o menu se ele ainda não existir. Quando o jogador escolhe uma entrada, o OnPick roda, o MenuBar.Picked é o texto dela e o MenuBar.PickedMenu é o menu em que ela estava. O ContextMenu é feito para um widget e abre com o outro botão do mouse em cima dele, então você não coloca ele em uma linha ou coluna. A StatusBar é uma linha de texto na parte de baixo, com algumas seções à direita, que você põe com StatusBar.Add.
+
+A ToolBar é uma fileira de botões, cada um com um desenho e uma palavra. O ToolBar.Picked é a palavra do último botão apertado, e o ToolBar.OnPick roda quando o jogador aperta um. Os desenhos são refresh, export, new, open, save, delete, cut, copy, paste, search e settings. A ToolBar é da versão 3, e os outros três são da versão 2.
 
 A {{table}} mostra os outros widgets.
 
-Table: Outros widgets
+Table: Os outros widgets
 
 | Widget | Cria | Membros |
 | --- | --- | --- |
-| `TextArea` | `TextArea.new()` | `TextArea.Text, TextArea.OnChange` |
-| `NumberBox` | `NumberBox.new()` | `NumberBox.Value, NumberBox.Least, NumberBox.Most, NumberBox.Step, NumberBox.OnChange` |
-| `Slider` | `Slider.new()` | `Slider.Value, Slider.Least, Slider.Most, Slider.Step, Slider.OnChange` |
-| `GroupBox` | `GroupBox.new()` | `GroupBox.Text, GroupBox.Content` |
+| `TextArea` | `TextArea.new(), TextArea.new(text)` | `TextArea.Text, TextArea.OnChange` |
+| `NumberBox` | `NumberBox.new(), NumberBox.new(least, most)` | `NumberBox.Value, NumberBox.Least, NumberBox.Most, NumberBox.Step, NumberBox.OnChange` |
+| `Slider` | `Slider.new(), Slider.new(least, most)` | `Slider.Value, Slider.Least, Slider.Most, Slider.Step, Slider.OnChange` |
+| `GroupBox` | `GroupBox.new(), GroupBox.new(text)` | `GroupBox.Text, GroupBox.Content` |
 | `ScrollView` | `ScrollView.new()` | `ScrollView.Content` |
 
-TextArea guarda no máximo 4.096 caracteres. Uma lista, uma tabela, uma árvore ou um seletor de itens guarda no máximo 1.024 linhas. Uma visão em abas guarda 64 páginas, uma tabela 8 colunas, e uma barra de status 4 seções.
+A TextArea é uma caixa para digitar várias linhas. A NumberBox e o Slider guardam um número inteiro entre Least e Most, que são 0 e 100 se você não mudar, e andam de Step em Step. A GroupBox é uma moldura com um título em volta do Content dela, e a ScrollView guarda um Content maior do que o espaço, que o jogador rola. Os cinco são da versão 2.
+
+Cada um deles tem um limite. A {{table}} mostra quanto cabe.
+
+Table: Quanto cabe em cada widget
+
+| Widget | Máximo |
+| --- | --- |
+| Uma lista, uma tabela, uma árvore ou um seletor de itens | 1.024 linhas |
+| Uma tabela | 8 colunas |
+| Um menu | 64 entradas |
+| Um TabView | 64 páginas |
+| Uma barra de status | 4 seções |
+| Uma TextArea | 4.096 caracteres |
 
 ## Se algo der errado
 
-> [!PROBLEM] O programa para e diz que uma lista guarda no máximo 1.024 linhas.
+> [!PROBLEM] O programa para e diz que uma lista contém no máximo 1024 linhas.
 > Limpe a lista, ou mostre menos linhas.
 
-> [!PROBLEM] O programa para e diz que um menu guarda no máximo 64 entradas.
-> Use menos entradas, ou divida-as entre dois menus.
+> [!PROBLEM] O programa para e diz que um menu contém no máximo 64 entradas.
+> Use menos entradas, ou divida tudo em dois menus.
 
-> [!PROBLEM] O programa para e diz que uma visão em abas guarda no máximo 64 páginas.
-> Mostre menos páginas, ou coloque algumas delas em outra janela.
+> [!PROBLEM] O programa para e diz que uma vista de abas contém no máximo 64 páginas.
+> Mostre menos páginas, ou passe algumas para outra janela.
 
 > [!PROBLEM] O programa para e diz que uma tabela tem no máximo 8 colunas.
-> Use 8 colunas ou menos.
+> Use no máximo 8 colunas.
 
 > [!PROBLEM] O programa para e diz que uma barra de status mostra no máximo 4 seções.
-> Use 4 seções ou menos.
+> Use no máximo 4 seções.
 
-> [!PROBLEM] O programa para e diz que não existe nenhum nó com esse número nesta árvore.
-> Use um número que o TreeView.Add devolveu para você.
+> [!PROBLEM] O programa para e diz que não há um nó com esse número nesta árvore.
+> Use um número que o TreeView.Add devolveu.
 
-> [!PROBLEM] O programa para e diz que não existe nenhuma linha e coluna com esses números nesta tabela.
-> Confira primeiro os números de linha e coluna com Table.Count.
+> [!PROBLEM] O programa para e diz que não há uma linha e uma coluna com esses números nesta tabela.
+> Linhas e colunas são contadas a partir de 1, e a última linha é o Table.Count. Confira também se o Table.Selected não é 0, que é o valor dele enquanto nada está escolhido.
+
+> [!PROBLEM] O programa para e diz que um ContextMenu não é colocado em uma janela: ele abre sobre uma.
+> Não coloque o menu em uma linha, em uma coluna ou na janela. Basta criar ele para o widget.
 
 > [!SEE] jsc:widgets_basic, jsc:windows_and_layout

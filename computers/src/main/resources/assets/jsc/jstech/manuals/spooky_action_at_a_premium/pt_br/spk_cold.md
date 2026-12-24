@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # O frio
 
-Seis minutos, muita energia, e paciência.
+Seis minutos, um monte de energia, e paciência.

@@ -4,11 +4,13 @@ order: 434
 ---
 # Extension methods, operators and indexers
 
-An extension method adds a call to a type you did not write. It is a static method of a static class at the top of a namespace, and its first parameter is written with this, as in static int Doubled(this int n). Any program that brings in that namespace with using can then write count.Doubled() for an int count. A method the type has of its own, with the same name, wins.
+These three make your own types, and types you did not write, read as naturally as the ones of the language. They are Sigma#'s, from version 3 on.
 
-Your own types can give the operators a meaning. An operator is a public static method written with the word operator and its sign: public static Money operator +(Money a, Money b). The comparisons come in pairs, so a type that declares == declares != as well, and < goes with >.
+An extension method adds a call to a type you did not write. It is a static method of a static class at the top of a namespace, and its first parameter is written with this, as in static int Doubled(this int n). Any program that brings in that namespace with using can then write count.Doubled() for an int count. Write public in front of it, so other classes may call it. A method the type has of its own, with the same name, wins.
 
-An indexer lets you read and write an object with square brackets, as an array. You write this[...] with a get and a set: public int this[int i] { get { ... } set { ... } }. An indexer takes one value in its brackets.
+Your own types can give the operators a meaning. An operator is a public static method written with the word operator and its sign: public static Money operator +(Money a, Money b). At least one of its values is of the type it is written in. The comparisons come in pairs, so a type that declares == declares != as well, and < goes with >.
+
+An indexer lets you read and write an object with square brackets, as an array. You write this[...] with a get and a set: public int this[int i] { get { ... } set { ... } }. In set, the word value is what was written. An indexer takes one value in its brackets.
 
 ```sgs Money.sgs
 using System.*;
@@ -48,7 +50,7 @@ class Till
 }
 ```
 
-This program prints "175".
+This program prints "175". price.Cents() is the extension method, called on a long, and the + between the two is the operator of Money.
 
 > [!DEFINE] Extension method
 > A static method that reads as a call on the value of its first parameter.
@@ -60,6 +62,9 @@ This program prints "175".
 
 > [!PROBLEM] The compiler says a type that declares == declares != as well.
 > Write the partner of every comparison you declare, taking the same values.
+
+> [!PROBLEM] The compiler says an extension method is a static method of a static class at the top of a namespace.
+> Write static in front of its class, and move that class out of any other it stands in.
 
 > [!PROBLEM] The call of an extension method finds nothing.
 > Bring in the namespace of its static class with using.

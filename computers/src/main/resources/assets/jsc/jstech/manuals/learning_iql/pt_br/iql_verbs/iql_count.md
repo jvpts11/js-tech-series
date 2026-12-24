@@ -4,22 +4,41 @@ order: 367
 ---
 # COUNT
 
-COUNT é escrito como uma consulta, mas não soma as quantidades. Ele lê as mesmas linhas que QUERY, e a resposta informa quantas linhas existem.
+O COUNT responde quantos. Com um item depois dele, ele diz quanto daquele item a rede tem. Com uma tabela, diz quantas linhas dela cumprem uma condição.
 
 ```iql count.iql
+COUNT iron_ingot
+COUNT "Iron Ingot"
+COUNT iron_pickaxe WHERE damaged = true
 COUNT items WHERE qty > 100
 ```
 
-Assim, a resposta é uma contagem de linhas, como "12 linhas". Para ver a quantidade de cada linha, leia a coluna qty de um QUERY items, ou abra a visão de tabela no Management Studio ([](jsc:studio_queries)).
+## Contando um item
 
-COUNT lê uma cláusula IF, mas a ignora. Suas linhas são listadas, não importa o que o IF diga.
+COUNT iron_ingot responde uma linha só, com o item e a quantidade, mesmo que não tenha nenhum. Você pode escrever o id do item, ou o nome dele entre aspas. Todas as variantes entram na mesma conta, até as gastas e as encantadas. Se você só quer algumas, use um WHERE: a terceira linha do exemplo conta só as picaretas gastas.
+
+## Contando as linhas de uma tabela
+
+COUNT items WHERE qty > 100 percorre a tabela items, em que cada tipo de item é uma linha. Então ele responde de quantos tipos você tem mais de 100 itens, sem somar as quantidades. No Management Studio, e num programa em Sigma, a resposta traz o número, como "12 linhas" ([](jsc:studio_queries)). Já o prompt mostra as próprias linhas, como faz numa QUERY.
+
+Para ver só o número em qualquer prompt, use a forma longa da QUERY, com FROM ([](jsc:databases_tables)). COUNT(*) conta as linhas, e SUM(qty) soma as quantidades. No próximo exemplo, a primeira linha responde essa mesma pergunta, e a segunda diz quantos itens a rede tem ao todo.
+
+```iql numbers.iql
+QUERY COUNT(*) FROM items WHERE qty > 100
+QUERY SUM(qty) FROM items
+```
+
+O COUNT até lê uma cláusula IF, mas não faz nada com ela: a resposta vem do mesmo jeito.
 
 ## Se algo der errado
 
-> [!PROBLEM] esperado um item
-> COUNT precisa de um objeto ou de um item depois dele, como COUNT items.
+> [!PROBLEM] esperava um item
+> O COUNT precisa de um item ou de uma tabela depois dele, como COUNT iron_ingot ou COUNT items.
 
-> [!PROBLEM] <file>: QUERY/COUNT não são suportados por 'run', use 'operation' no lugar
-> Um arquivo executado no prompt recusa QUERY e COUNT. Digite a leitura no prompt, uma instrução por vez.
+> [!PROBLEM] item desconhecido: <palavra>
+> Nenhum item e nenhuma tabela tem esse nome. Confira o id, ou escreva o nome do item entre aspas.
+
+> [!PROBLEM] O COUNT não acha nenhum, e você tem o item com você.
+> O COUNT pergunta para a rede. O que você está carregando, e o que está no armazenamento deste computador, só conta depois de um INSERT ([](jsc:insert_delete_move_drop)).
 
 > [!SEE] jsc:query_and_select

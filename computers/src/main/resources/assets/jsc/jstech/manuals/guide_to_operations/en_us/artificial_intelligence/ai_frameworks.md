@@ -5,7 +5,7 @@ icon: jsc:ai_server
 ---
 # AI frameworks and services
 
-A machine does AI work only with the software for it installed. An AI framework lets your machine sample, train and generate; until a GPU toolkit or a framework of the Standard on drives them, its graphics cards sit out and its processors do the work. An inference service loads and serves models, as a framework does, but trains none. Install them as any program, on the machine that is to do the work: your AI Servers, or any computer.
+A machine does AI work only with the software for it installed: an AI framework, or an inference service. That is the first thing to install before you make a model ([](jsc:neural_manager)). An AI framework lets your machine sample, train and generate; until a GPU toolkit or a framework of the Standard on drives them, its graphics cards sit out and its processors do the work. An inference service loads and serves models, as a framework does, but trains none. Install them as any program ([](jsc:programs)), on the machine that is to do the work: your AI Servers, or any computer. Each comes on the media of its era, from the abandoned buildings of that era, from a Programmer, or by name from a Mirror. Take the newest one your machine's era allows.
 
 > [!DEFINE] NeuroSim
 > The Vintage's framework, by Stuttgard Lab: it trains small networks on the processor.
@@ -44,4 +44,7 @@ The newest framework on a machine is the one the Neural Manager names. A neural 
 > [!PROBLEM] PyLantern refuses to install.
 > It needs Advanced hardware or later. Use TensorStream on an older machine.
 
-> [!SEE] jsc:ai_racks
+> [!PROBLEM] The machine does not show in the Neural Manager.
+> It is off, it is on no network, or it has neither a framework nor an inference service installed.
+
+> [!SEE] jsc:ai_racks, jsc:neural_manager

@@ -5,14 +5,14 @@ icon: jsc:monitor
 ---
 # GNOME
 
-GNOME is a desktop that runs on Linux and FreeBSD, from Legacy hardware on. Its package is named gnome. Its house is the GNOME Trust, a software house of the mod's world.
+GNOME is a desktop with a bar along the top and no start menu: its programs are in a full-screen view you open from the bar. It runs on Linux and the BSDs, from Legacy hardware on, and comes with NixOS and with Solarix 10 and newer. Its package is named gnome. The GNOME Trust makes it.
 
 GNOME changes its face with the era too. On Legacy hardware you see GNOME 1: a thick frame in relief, a centred title in muted purple, warm greys and chunky bevelled studs. On Transition you see GNOME 2. From the Standard on you see GNOME itself.
 
 > [!DEFINE] Activities overview
 > GNOME's full-screen view of the desktop, with a search field, the workspaces and a grid of every program.
 
-GNOME has no start menu as such. Its panel is a bar along the top of the screen, with the Activities overview. Open it, and the overview covers the desktop with a search field, the workspace strip and a grid of every program.
+To open a program, click Activities at the left of the bar. The overview covers the desktop with a search field, the workspace strip and a grid of every program. Type a name or click a program; a click on the empty ground closes the overview.
 
 On Transition, GNOME 2 has its own menu, with sections named Places, System, Preferences, Accessories, Games, Internet and System Tools.
 
@@ -36,8 +36,12 @@ Table: GNOME's own names
 | Settings | Settings |
 | This PC | About |
 | Help | Help |
+| Media Player | Videos |
+| Disks | Disks |
 
-To install it, use the form for your system in [](jsc:install_a_desktop). On Fedora, that is dnf install gnome. The boot lines show it as "Starting gnome Display Manager".
+GNOME also brings Connections, on Standard hardware or later, which shows the screen of another computer ([](jsc:remote_desktop)).
+
+To install it, use the form for your system in [](jsc:install_a_desktop). On Fedora, that is dnf install gnome. The boot lines show it as "Starting gnome Display Manager...".
 
 ## Files, its file manager
 

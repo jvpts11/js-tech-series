@@ -4,7 +4,7 @@ order: 512
 ---
 # Old names
 
-Old names are short, familiar functions, such as printf, puts and strlen, that older programs use. Each one is a short form of a call the library already has. For example, puts gives the same result as Console.PrintLine.
+Old names are short, familiar functions, such as printf, puts and strlen, that older programs use. Each one is a short form of a call the library already has. For example, puts gives the same result as Console.PrintLine. If you know C, or copy a program from a book on it, you can write them as they are.
 
 A method or a variable of your own program with the same name wins. The program calls its own method, not the old name. This program needs version 2, because it uses old names that version 2 adds, and its Main takes arguments.
 
@@ -67,6 +67,8 @@ class OldNamesCorpus {
 }
 ```
 
+It asks how many ingots there are, and waits. Type the number 16, or any other, and press [[Enter]]. It waits again: type a letter and a number, such as x7, press [[Enter]], and type one more number. The first line you type has to be a number, since atof stops the program on any other text. It leaves a file called notes.txt in the folder you are in.
+
 ## Input and output
 
 Table: Old names for printing and reading
@@ -90,17 +92,17 @@ Table: Old names for numbers and text
 | `abs, min, max` | `Math.Abs, Math.Min, Math.Max` |
 | `sqrt, pow, floor` | `Math.Sqrt, Math.Pow, Math.Floor` |
 | `atoi` | `Convert.ToInt, which gives 0 for text that is not a number` |
-| `atof` | `Convert.ToDouble` |
-| `itoa` | `Convert.ToString` |
+| `atof` | `Convert.ToDouble, which stops the program on text that is not a number` |
+| `itoa` | `Convert.ToString, with a base from 2 to 36 if you give one` |
 | `sprintf` | `the formatted text, as a value` |
 | `srand, rand` | `Random.Seed, and Random.Next(32768)` |
 | `strlen` | `the Length of the text` |
-| `strstr` | `IndexOf of the text` |
-| `strcmp` | `string.Compare` |
+| `strstr` | `IndexOf of the text, or -1 when it is not there` |
+| `strcmp` | `string.Compare: -1, 0 or 1` |
 | `strcpy` | `the out place takes the text` |
 | `strcat` | `the ref place gets the text added on` |
-| `toupper, tolower` | `Char.ToUpper, Char.ToLower` |
-| `isdigit, isalpha, isspace` | `Char.IsDigit, Char.IsLetter, Char.IsWhiteSpace` |
+| `toupper, tolower` | `char.ToUpper, char.ToLower` |
+| `isdigit, isalpha, isspace` | `char.IsDigit, char.IsLetter, char.IsWhiteSpace` |
 
 ## Files
 
@@ -108,7 +110,7 @@ Table: Old names for files
 
 | Old name | The long way it calls |
 | --- | --- |
-| `fopen` | `File.Open, which gives a FILE` |
+| `fopen` | `File.Open, which gives a FILE, or null` |
 | `fclose` | `Close of the file` |
 | `fgets` | `ReadLine of the file` |
 | `fputs, fprintf` | `Write of the text` |
@@ -122,7 +124,9 @@ Table: Old names for files
 | `remove` | `File.Delete` |
 | `rename` | `File.Move` |
 
-The text of a printf format holds holes, and a value fills each hole. A hole is a percent sign and a letter, and a number written into the hole sets its width.
+What the program writes reaches the disk when the file is closed. The example opens notes.txt as "a+", which reads it and adds at its end, and makes the file when there is none.
+
+The text of a printf format holds holes, and a value fills each hole. A hole is a percent sign and a letter. A number written into the hole sets its width, and one after a dot, as in %05.2f, sets how many digits come after the point.
 
 Table: The holes of a format
 
@@ -154,8 +158,11 @@ Table: The holes of a format
 
 ## If something goes wrong
 
+> [!PROBLEM] The program stops, and says that what you typed is not a number.
+> The first line you typed goes through atof. Start the program again and type a number there.
+
 > [!PROBLEM] The program is built at version 1, and a name that needs version 2 is refused with code S3057. The message names the name, the language and the version it needs.
-> Build with --lang 2, or take the name out of the program. See ([](jsc:sigma_examples_intro)).
+> Build with --lang 2, or take the name out of the program. See [](jsc:sigma_examples_intro).
 
 > [!PROBLEM] The format of printf is kept in a variable, and the compiler refuses it with code S3053.
 > Write the format in quotes inside the call, where it is used.

@@ -3,31 +3,33 @@ section: arch_system
 order: 313
 icon: jsc:cd_rom
 ---
-# Reconstruindo as imagens de inicialização (mkinitcpio)
+# Como refazer as imagens de boot (mkinitcpio)
 
-Antes de o sistema real iniciar, o kernel precisa de um pequeno sistema temporário que carregue os drivers dos discos. Esse sistema é o initramfs. O Arch constrói dois deles, chamados imagens de inicialização: uma normal e uma de reserva, para quando a normal não iniciar.
+Este passo você pode pular: o pacstrap já criou as imagens de boot, e o reboot não pede para refazer. A página é para quem quer criar elas de novo, ou só entender o que elas são.
+
+Antes de o sistema de verdade iniciar, o kernel precisa de um sisteminha temporário que carregue os drivers dos discos. Ele se chama initramfs. O Arch cria dois, que são as imagens de boot: a normal, e uma reserva, para o dia em que a normal não iniciar.
 
 > [!DEFINE] initramfs
-> Um pequeno sistema temporário que inicia antes do real, para carregar os drivers dos discos.
+> Um sistema pequeno e temporário que inicia antes do de verdade, só para carregar os drivers dos discos.
 
-A ferramenta que as constrói é o mkinitcpio. Digite mkinitcpio -P para construir as duas imagens de novo. A ferramenta trabalha no novo sistema, então você precisa estar dentro dele.
+Quem cria as duas é o mkinitcpio, com o comando mkinitcpio -P. Ele trabalha no sistema novo, então você precisa estar dentro dele.
 
-1. Confirme que você está dentro do novo sistema.
-2. Digite mkinitcpio -P e pressione [[Enter]].
-3. Aguarde até o prompt voltar.
+1. Confira se você está dentro do sistema novo.
+2. Digite mkinitcpio -P e aperte [[Enter]].
+3. Espere o prompt voltar.
 
 ```session
 {"lines": [{"prompt": "[root@archiso /]# ", "text": "mkinitcpio -P", "typed": true}, {"text": "==> Building image from preset: /etc/mkinitcpio.d/linux.preset: 'default'"}, {"text": "==> Using default configuration file: '/etc/mkinitcpio.conf'"}, {"text": "  -> -k /boot/vmlinuz-linux -g /boot/initramfs-linux.img"}, {"text": "==> Starting build: '6.11.5-arch1-1'"}], "look": "jsc:guide/terminal/zsh", "title": "Arch Linux"}
 ```
 
-Cada imagem é construída em etapas chamadas hooks. São doze: base, udev, autodetect, microcode, modconf, kms, keyboard, keymap, consolefont, block, filesystems e fsck.
+Cada imagem é montada em etapas chamadas hooks. São doze: base, udev, autodetect, microcode, modconf, kms, keyboard, keymap, consolefont, block, filesystems e fsck.
 
 > [!DEFINE] hook
-> Uma etapa da construção de uma imagem de inicialização.
+> Uma das etapas da montagem de uma imagem de boot.
 
-A imagem de reserva pula a etapa autodetect. O pacstrap já construiu as duas imagens nas últimas etapas, então este comando serve para quando você quiser construí-las de novo. Em um processador lento, leva mais tempo.
+A imagem reserva pula o autodetect, que é o hook que deixa só o que esta máquina usa. Por isso ela leva tudo. Deu certo quando aparece "Geração da imagem initcpio bem-sucedida", uma vez para cada imagem. Em um processador lento, demora mais.
 
 ## Se algo der errado
 
-> [!PROBLEM] A tela mostra "mkinitcpio: comando não encontrado (é do sistema novo: arch-chroot /mnt primeiro)".
-> Você está na mídia ao vivo. Entre primeiro com arch-chroot /mnt ([](jsc:arch_chroot)).
+> [!PROBLEM] Aparece "mkinitcpio: comando não encontrado (é do sistema novo: arch-chroot /mnt primeiro)".
+> Você está na mídia ao vivo. Entre antes, com arch-chroot /mnt ([](jsc:arch_chroot)).

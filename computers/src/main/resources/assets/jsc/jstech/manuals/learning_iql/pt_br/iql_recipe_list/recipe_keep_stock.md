@@ -5,123 +5,121 @@ icon: jsc:mainframe
 ---
 # Manter um estoque de um item
 
-Um estoque é quanto de um item a rede guarda. Muitas vezes você quer que um número fique onde está: 512 lingotes de ferro prontos para a próxima construção, e nunca menos. O IQL tem três formas de pedir isso, e elas funcionam de maneiras diferentes. Escolha a que se encaixa no que você precisa.
+Estoque é quanto de um item a rede tem guardado. Muitas vezes você quer que esse número não caia: 512 barras de ferro sempre prontas para a próxima construção, por exemplo, e nunca menos que isso. O IQL tem três jeitos de pedir isso, e cada um funciona de uma forma. Escolha o que combina com o que você precisa.
 
 > [!DEFINE] Estoque
-> Quantos de um item a rede inteira guarda, contados em todos os seus servidores.
+> Quanto de um item a rede inteira tem, somando todos os servidores.
 
-A {{table}} mostra as formas de manter um estoque.
+Os três só pedem crafts. Então a rede precisa ter um padrão para o item, um Computador de Crafting que consiga fazer ele, e os ingredientes ([](jsc:how_autocrafting_works)). A {{table}} mostra os jeitos de manter um estoque.
 
-Table: As formas de manter um estoque
+Table: Os jeitos de manter um estoque
 
-| Forma | Era | O que precisa |
+| Jeito | Do que precisa | Quando usar |
 | --- | --- | --- |
-| KEEP, um nível que o Prophet Database mantém | Todas as eras | O Prophet Database em execução no Mainframe |
-| Uma tarefa que reabastece abaixo de uma linha | Legacy e mais novas | O Midsoft IQL Server em execução, e o Motor de Automação instalado |
-| Um IF em uma ação, uma vez | Vintage e mais novas | Um motor que executa ações, como o Midsoft IQL Server |
+| KEEP, um nível que o Prophet Database mantém | O Prophet Database rodando no Mainframe | Se você já usa esse motor: é o jeito mais garantido |
+| Um job que crafta enquanto o estoque está baixo | Qualquer motor rodando, e o Motor de Automação instalado no Mainframe | Se você quer ficar com o motor que veio no Mainframe |
+| Um IF em uma ação, uma vez só | Qualquer motor rodando | Se você quer um pedido só, e não uma regra permanente |
 
-KEEP pertence ao Prophet Database ([](jsc:prophet_database)). Você informa o item e o nível, e o motor calcula as fabricações que chegam ao nível e o mantêm ali.
+## KEEP: diga o nível, e o motor cuida dele
 
-## KEEP: informe o nível, e deixe o motor mantê-lo
+O KEEP é do Prophet Database, um dos motores que um Mainframe pode rodar ([](jsc:prophet_database)). Você diz o item e o nível, e o motor descobre os crafts necessários para chegar lá e continuar lá. Ele conta o que já está a caminho, ou seja, o que está sendo craftado ou levado para o estoque, então só pede o que ainda falta.
 
-O motor conta o que já está a caminho: os itens sendo fabricados ou movidos em direção ao estoque. Assim, ele pede apenas o que ainda falta.
+1. Instale o Prophet Database no Mainframe e coloque ele para ser o motor da rede ([](jsc:engine_services)).
+2. Abra o Prophet Reactive Console, o programa dele para a área de trabalho, em um computador da rede ([](jsc:prophet_console)).
+3. Digite a linha do KEEP no console e aperte Aplicar.
+4. Olhe a aba Estados, em que o item aparece com a situação dele.
 
-1. Instale o Prophet Database no Mainframe e confirme que o Mainframe está ligado.
-2. Abra o Prophet Reactive Console em um computador da rede.
-3. Digite a linha KEEP no console e pressione [[Enter]].
-4. Digite SHOW STATES para ver o item e o status dele.
+Table: Linhas para o KEEP
 
-Table: Linhas para KEEP
-
-| Linha | O que pede |
+| Linha | O que ela pede |
 | --- | --- |
-| `KEEP iron_ingot >= 512` | Pelo menos 512 lingotes de ferro, fabricados conforme necessário. |
-| `KEEP iron_ingot BETWEEN 256 AND 512` | Entre 256 e 512 lingotes de ferro. |
+| `KEEP iron_ingot >= 512` | Pelo menos 512 barras de ferro, craftadas conforme precisar. |
+| `KEEP iron_ingot BETWEEN 256 AND 512` | Entre 256 e 512 barras de ferro. |
 
-Os espaços em volta de >= são obrigatórios, e também as palavras BETWEEN e AND. Um nome sem dois pontos significa minecraft:, então iron_ingot é o lingote de ferro vanilla. O item de um mod precisa do nome completo, com o nome do mod antes dos dois pontos.
+Os espaços em volta do >= são obrigatórios, e as palavras BETWEEN e AND também. Um nome sem dois-pontos é do Minecraft, então iron_ingot é a barra de ferro do jogo. Um item de outro mod precisa do nome completo, com o nome do mod antes dos dois-pontos. E digite no console mesmo, porque o comando iql do prompt não conhece o KEEP.
 
-Quando o nível é mantido, o console confirma com uma linha que termina em "mantido em 512 ou mais".
+Quando dá certo, o console responde com uma linha que termina em "mantido em 512 ou mais".
 
-O motor olha a rede em ticks. Um tick é um passo do jogo, e 20 ticks formam um segundo.
+O motor olha a rede de tantos em tantos ticks. Um tick é um passo do jogo, e são 20 ticks por segundo.
 
 > [!DEFINE] Tick
-> Um passo do jogo: 20 deles fazem um segundo.
+> Um passo do jogo. São 20 por segundo.
 
-Table: Configurações do motor
+Table: As configurações do motor
 
 | Configuração | Opções | Padrão |
 | --- | --- | --- |
 | Olhar a rede a cada | 20, 40, 100 ou 200 ticks: 1, 2, 5 ou 10 segundos | 20 ticks, 1 segundo |
-| Pedir no máximo, em uma fabricação | 64, 256, 1.024 ou 4.096 itens | 1.024 itens |
+| Pedir no máximo, num craft | 64, 256, 1.024 ou 4.096 itens | 1.024 itens |
 
-Duas configurações mudam como o Prophet funciona: o intervalo de observação e o lote por fabricação. O Prophet só reage enquanto o Mainframe está ligado, e só quando a reação está ativada.
+As duas ficam na aba Configurações do console, junto com a que liga e desliga as reações. O Prophet Database só reage enquanto o Mainframe está ligado.
 
-Um observador, escrito WATCH item < n DO instrução, executa essa instrução uma vez quando um nível cruza a linha que você definiu. Dentro de um observador, CRAFT item TO n fabrica o item até um nível.
+Existe também o watch, escrito como WATCH item < n DO instrução, que roda a instrução uma vez quando o nível passa do limite que você marcou. Dentro de um watch, CRAFT item TO n crafta o item até chegar naquele nível ([](jsc:prophet_watch)).
 
-Digite SHOW STATES para ver o status de cada estado. Não é possível manter significa que a rede não consegue alcançar o nível no momento.
+Um estado que diz Não consegue manter quer dizer que a rede não consegue chegar no nível agora.
 
-## Uma tarefa: reabastecer quando o estoque cai abaixo de uma linha
+## Um job: craftar enquanto o estoque está baixo
 
-Uma tarefa é uma instrução salva que a rede executa sozinha ([](jsc:iql_jobs)). O Motor de Automação guarda as tarefas e as dispara na hora certa, e só faz isso enquanto o Mainframe está ligado.
+Um job é uma instrução salva que a rede roda sozinha ([](jsc:iql_jobs)). O Motor de Automação guarda os jobs e dispara cada um na hora certa, mas só enquanto o Mainframe está ligado.
 
 > [!DEFINE] Motor de Automação
-> O serviço do Mainframe que guarda as tarefas e as dispara na hora certa.
+> O serviço do Mainframe que guarda os jobs e dispara eles na hora certa.
 
-Uma tarefa com um gatilho WHEN dispara na borda de subida da sua condição: o momento em que a condição passa de falsa para verdadeira. Ela dispara uma vez nesse momento, e não de novo enquanto a condição continuar verdadeira.
+O job crafta um item a partir de um padrão, que é a receita que a rede tem para aquele item.
+
+> [!DEFINE] Padrão
+> A receita que a rede tem para um item, que diz com o que ele é craftado.
+
+1. Instale o Motor de Automação no Mainframe ([](jsc:automation_engine)).
+2. Confira se o Mainframe está ligado, e se tem um motor de IQL rodando.
+3. Confira se a rede tem um padrão para o item ([](jsc:patterns)).
+4. Digite o job no prompt, com iql na frente ([](jsc:where_to_type_iql)).
+
+```table
+{"caption": "Linhas para um job", "rows": [[{"words": "A cada minuto, craftar 64 enquanto houver menos de 512"}, {"literal": "CREATE JOB keep_iron AS CRAFT 64 iron_ingot IF qty < 512 EVERY 1m"}], [{"words": "Craftar 64 quando cair abaixo de 512"}, {"literal": "CREATE JOB restock_iron AS CRAFT 64 iron_ingot WHEN qty(iron_ingot) < 512"}]]}
+```
+
+A resposta é "job keep_iron criado".
+
+A primeira linha olha o estoque a cada minuto e pede mais 64 até a rede ter 512. Use essa quando o estoque puder estar muito abaixo do nível. Só coloque um intervalo maior que o tempo de um craft, porque o job conta apenas o que já está na rede, e não o que está a caminho. Com um intervalo curto, ele acaba pedindo mais do que devia.
+
+A segunda linha usa um gatilho WHEN, que dispara na borda de subida da condição, isto é, no momento em que ela deixa de ser falsa e passa a ser verdadeira. É uma vez só por momento desses, e nada mais enquanto ela continuar verdadeira. Então ela faz 64 cada vez que o estoque cai abaixo de 512, e, se isso não bastar para voltar a 512, fica por aí. Use essa para um estoque que já está cheio e vai diminuindo aos poucos.
 
 > [!DEFINE] Borda de subida
 > O momento em que uma condição passa de falsa para verdadeira.
 
-A tarefa fabrica um item a partir de um padrão, a receita que a rede guarda para esse item.
+O Gerenciador de Automação escreve esse segundo tipo de job para você, sem nada de IQL. O formulário se chama Repor abaixo de: você dá um item e uma quantidade, e ele cria um job que crafta essa quantidade quando o estoque cai abaixo dela ([](jsc:automation_manager)).
 
-> [!DEFINE] Padrão
-> A receita que a rede guarda para um item, que diz a ela o que fabricar esse item.
+## Um IF: um craft só, se o estoque estiver baixo
 
-1. Instale o Motor de Automação no Mainframe ([](jsc:automation_engine)).
-2. Confira se o Mainframe está ligado e se o Midsoft IQL Server está em execução.
-3. Confirme que a rede tem um padrão para o item ([](jsc:patterns)).
-4. Digite a tarefa no prompt, com iql na frente ([](jsc:where_to_type_iql)).
-
-```table
-{"caption": "Uma linha para uma tarefa", "rows": [[{"words": "Reabastecer 64 quando abaixo de 512"}, {"literal": "CREATE JOB restock_iron AS CRAFT 64 iron_ingot WHEN qty(iron_ingot) < 512"}]]}
-```
-
-A resposta diz "tarefa restock_iron criada". A tarefa confere o estoque a cada meio segundo, mais ou menos. Se o estoque já estiver abaixo de 512 na primeira conferência, a tarefa dispara na hora.
-
-A tarefa olha apenas o estoque da rede, e não o que está a caminho. Ela volta a disparar somente depois que o estoque chegar a 512 ou mais e cair abaixo disso outra vez.
-
-O Gerenciador de Automação escreve a mesma tarefa para você, sem nenhum IQL. Seu formulário se chama Reabastecer abaixo: você informa um item e uma quantidade, e ele cria uma tarefa que fabrica essa quantidade quando o estoque cai abaixo do mesmo valor ([](jsc:automation_manager)).
-
-## Uma guarda IF: uma fabricação, quando o estoque está baixo
-
-Uma cláusula IF em uma ação executa essa ação uma vez, e só se a condição valer. Ela não volta sozinha, então use-a para um pedido único, e não para uma regra permanente.
+Com um IF, uma ação só roda se a condição estiver valendo, e roda uma vez. Ela não volta sozinha, então isso serve para um pedido, e não para uma regra permanente.
 
 A {{table}} mostra uma linha com IF.
 
 ```table
-{"caption": "Uma linha com IF", "rows": [[{"words": "Fabricar 64 apenas quando o estoque estiver abaixo de 100"}, {"literal": "CRAFT 64 iron_ingot IF qty < 100"}]]}
+{"caption": "Uma linha com IF", "rows": [[{"words": "Craftar 64 só se o estoque estiver abaixo de 100"}, {"literal": "CRAFT 64 iron_ingot IF qty < 100"}]]}
 ```
 
-O IF lê o estoque total da rede do item que a ação nomeia. Quando a condição não vale, a resposta diz "o IF não se cumpriu, então o CRAFT não foi executado". Isso não é um erro: a linha foi aceita e não fez nada.
+O IF olha tudo o que a rede tem do item da ação. Se a condição não estiver valendo, a resposta é "o IF não se cumpriu, então o CRAFT não foi executado". Isso não é um erro: a linha foi aceita, e não precisou fazer nada.
 
 ## Se algo der errado
 
-> [!PROBLEM] A resposta diz "sintaxe: KEEP item >= n, ou KEEP item BETWEEN a AND b".
-> Escreva os espaços em volta de >= e as palavras BETWEEN e AND, e informe um nível com cada um.
+> [!PROBLEM] A resposta é "sintaxe: KEEP item >= n, ou KEEP item BETWEEN a AND b".
+> Coloque os espaços em volta do >=, ou as palavras BETWEEN e AND, e um número para cada nível.
 
-> [!PROBLEM] A resposta diz "nenhum item se chama steel_ingt".
-> Confira o id do item. O item de um mod precisa do nome do mod antes dos dois pontos.
+> [!PROBLEM] A resposta é "sintaxe: verbo desconhecido: KEEP".
+> Você digitou no prompt, ou a rede usa outro motor. Digite no Prophet Reactive Console, numa rede em que o motor seja o Prophet Database.
 
-> [!PROBLEM] A resposta diz "os jobs ficam com o Motor de Automação; instale-o primeiro no Mainframe".
+> [!PROBLEM] A resposta é "nenhum item se chama steel_ingt".
+> Confira o id do item. Um item de outro mod precisa do nome do mod antes dos dois-pontos.
+
+> [!PROBLEM] A resposta é "os jobs ficam com o Motor de Automação; instale-o primeiro no Mainframe".
 > Instale o Motor de Automação no Mainframe ([](jsc:automation_engine)).
 
-> [!PROBLEM] A resposta diz "o engine da rede não guarda views, procedimentos nem jobs".
-> O Prophet Database e o NextgreIQL não guardam tarefas. Use o Midsoft IQL Server para uma tarefa ([](jsc:engines)).
+> [!PROBLEM] Um estado diz Não consegue manter, ou o job dispara e o estoque não aumenta.
+> A rede não consegue fazer o item. Dê a ela um padrão para ele e os ingredientes desse padrão. Depois, peça um craft você mesmo: a rede diz o que está faltando ([](jsc:when_a_craft_goes_wrong)).
 
-> [!PROBLEM] SHOW STATES diz Não é possível manter.
-> A rede não consegue alcançar o nível. Dê à rede um padrão para o item e os materiais que esse padrão usa.
-
-> [!PROBLEM] Nada dispara enquanto o Mainframe está desligado.
-> Ligue o Mainframe. As tarefas e o Prophet Database esperam por ele.
+> [!PROBLEM] Nada dispara com o Mainframe desligado.
+> Ligue o Mainframe. Os jobs e o Prophet Database esperam por ele.
 
 > [!SEE] jsc:iql_jobs, jsc:prophet_youriql, jsc:automation_manager, jsc:engines

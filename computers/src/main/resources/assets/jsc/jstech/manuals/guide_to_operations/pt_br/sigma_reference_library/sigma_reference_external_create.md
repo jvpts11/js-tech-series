@@ -4,9 +4,11 @@ order: 197
 ---
 # External.Create
 
-Cada tipo de External.Create e cada uma das suas chamadas, como você as chama: os blocos do Create, do Sigma# com `using External.Create.*;` e do Sigma com `use create;`. Custa é o que uma chamada acrescenta à instrução que a faz, e Desde é a versão da linguagem em que ela chegou.
+O External.Create são as máquinas do Create dentro do seu programa: Rotation gira ou lê um eixo por uma Interface Rotacional, Scanner lê uma rede cinética por um Scanner Rotacional, Train segura e manda embora um trem que um Monitor de Estação acompanha, e Uplink comanda um Uplink Logístico ([](jsc:create)). O Livro do Sigma ensina a usar ([](jsc:create_library)).
 
-O namespace é External.Create. Um arquivo que o usa começa com `using External.Create.*;`. `Create.Present` diz se o Create está instalado neste mundo: pergunte isso primeiro, porque uma chamada a um mod que não está lá interrompe o programa. Os tipos dele, Rotation, Scanner, Train e Uplink, ficavam em System e passaram para cá, então um programa escrito antes disso precisa ganhar a linha `using`.
+Um arquivo de Sigma# que usa ele começa com `using External.Create.*;`, e um de Sigma, com `use create;`. `Create.Present` diz se o Create está instalado neste mundo. Pergunte isso antes de tudo, porque chamar um mod que não está lá interrompe o programa. Os tipos dele, Rotation, Scanner, Train e Uplink, ficavam em System e se mudaram para cá, então coloque a linha `using` num programa escrito antes disso.
+
+Na tabela, Devolve é o que a chamada entrega para você. Custa é quanto ela pesa, em créditos, além da instrução que faz a chamada ([](jsc:call_costs)). E Desde é a versão da linguagem em que ela apareceu.
 
 ```table
 source: jsc:sigma_library_external_create

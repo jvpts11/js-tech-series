@@ -5,52 +5,54 @@ icon: jsc:disk_vaultis_trench_20m
 ---
 # Prioridade de armazenamento
 
-Quando a rede guarda itens, ela precisa escolher um armazenamento para eles, e a prioridade de armazenamento decide a ordem. O armazenamento com a maior prioridade é preenchido primeiro. Isso não é a prioridade de uma Operação ([](jsc:states_and_queues)), que ordena os próprios trabalhos.
+Quando a rede vai guardar itens, ela precisa decidir onde. É para isso que serve a prioridade de armazenamento: o lugar de maior prioridade enche primeiro. Você só precisa se preocupar com ela se tiver um Barramento de Armazenamento Externo na rede ([](jsc:external_storage_bus)), porque é com ela que você diz se aquele baú enche antes ou depois dos discos. E não confunda com a prioridade de uma Operação ([](jsc:states_and_queues)), que serve para colocar os trabalhos em ordem.
 
 > [!DEFINE] Prioridade de armazenamento
-> O número que ordena os armazenamentos na hora de guardar itens. O de maior valor é preenchido primeiro, e o armazenamento próprio da rede conta como prioridade 0.
+> O número que diz em que ordem os armazenamentos enchem. O maior enche primeiro, e o armazenamento da própria rede conta como prioridade 0.
 
 ## Quando os itens entram
 
-1. Verifique o espaço livre de cada armazenamento e pule os que recusam o item.
-2. Entregue os itens ao armazenamento com a maior prioridade, até o limite do espaço livre dele.
-3. Entre armazenamentos com a mesma prioridade, prefira o mais rápido e, depois, o que tiver mais espaço.
-4. Entregue o restante ao próximo armazenamento nessa ordem e grave os itens.
+É isto o que a rede faz:
 
-Alguns itens voltam primeiro ao servidor de onde vieram, desde que esse servidor tenha espaço. É assim que os resultados de uma fabricação retornam ([](jsc:asking_for_a_craft)).
+1. Olha o espaço livre de cada armazenamento, e pula os que não aceitam aquele item.
+2. Coloca os itens no de maior prioridade, até o espaço dele acabar.
+3. Se dois tiverem a mesma prioridade, escolhe o mais rápido, e depois o que tiver mais espaço.
+4. Manda o que sobrou para o próximo da ordem, e grava tudo.
+
+Alguns itens voltam primeiro para o servidor de onde saíram, se couberem lá. É assim com o resultado de um craft ([](jsc:asking_for_a_craft)).
 
 ## Quando os itens saem
 
-Para tirar itens, vale outra ordem: primeiro o armazenamento mais rápido, depois o mais cheio.
+Para tirar itens a ordem é outra: primeiro o armazenamento mais rápido e, entre os iguais, o mais cheio.
 
 Table: Latência de leitura dos discos da rede
 
 | Disco | Latência de leitura |
 | --- | --- |
 | Disco rígido (HDD) | 10 ticks |
-| Unidade de estado sólido (SSD) | 3 ticks |
+| SSD | 3 ticks |
 | NVMe (non-volatile memory express) | 1 tick |
 
 > [!DEFINE] Latência de leitura
-> Os ticks que um armazenamento espera antes de liberar itens. Menos ticks é mais rápido.
+> Quantos ticks um armazenamento demora para começar a entregar os itens. Quanto menos, mais rápido.
 
-Estes são os valores padrão, e a configuração do mod pode alterá-los.
+Esses são os valores de fábrica, e dá para mudar eles na configuração do mod.
 
-## Prioridade nos barramentos
+## A prioridade nos barramentos
 
-Só um Barramento de Armazenamento Externo tem prioridade de armazenamento, e somente a partir da era Standard. Servidores, racks e computadores sempre contam como 0. Você define a prioridade de um barramento de -99 a 99. O mesmo número também decide qual barramento reivindica um item primeiro ([](jsc:bus_keep_max_and_priority)).
+O único que tem prioridade de armazenamento é o Barramento de Armazenamento Externo, e só da Standard em diante. Os seus servidores contam sempre como 0, e a rede de armazenamento de outro mod, quando está ligada à sua, conta como -1 ([](jsc:ae2_and_refined_storage)). No barramento você escolhe um valor de -99 a 99, na linha PRIORIDADE da janela dele ([](jsc:bus_window)). O mesmo número também decide qual barramento pega um item primeiro, quando mais de um quer ([](jsc:bus_keep_max_and_priority)).
 
-Um barramento com prioridade negativa é preenchido depois do armazenamento próprio da rede, e um com prioridade positiva é preenchido antes dele.
+Com prioridade negativa, o barramento enche depois do armazenamento da rede. Com positiva, enche antes. E em 0 ele também acaba ficando para depois, porque qualquer disco é mais rápido que um barramento.
 
-## Leituras e escritas mais rápidas
+## Lendo e gravando mais rápido
 
-Uma placa de cache de leitura, a Vaultis Cache da era, num slot de expansão de um servidor reduz a latência de leitura dos discos do servidor, mais a cada era mais nova ([](jsc:raid_arrays)). O serviço Cache Preditivo reduz em 15%, ou em 20% com um modelo de previsão. Os cortes se somam.
+Uma placa de cache de leitura, a Vaultis Cache da era, num slot de expansão do servidor, diminui a latência de leitura dos discos dele, e quanto mais nova a era, maior o corte ([](jsc:raid_arrays)). O serviço Cache Preditivo corta mais 15%, ou 20% se tiver um modelo de previsão. Os dois se somam.
 
-Dentro de um servidor, o serviço Balanceador de Carga muda a ordem de gravação. Os itens novos vão primeiro para o disco mais vazio, em vez de encher os discos um após o outro ([](jsc:network_services)).
+Já dentro de um servidor, o serviço Balanceador de Carga muda a ordem em que os discos são gravados: os itens novos vão para o disco mais vazio, em vez de encher um disco de cada vez ([](jsc:network_services)).
 
 ## Se algo der errado
 
-> [!PROBLEM] O barramento não tem configuração de prioridade.
-> A prioridade começa na era Standard. Use um Barramento de Armazenamento Externo da era Standard ou mais recente.
+> [!PROBLEM] O barramento não tem opção de prioridade.
+> A prioridade só existe da Standard em diante. Use um Barramento de Armazenamento Externo da Standard ou mais novo.
 
 > [!SEE] jsc:external_storage_bus, jsc:states_and_queues, jsc:network_services

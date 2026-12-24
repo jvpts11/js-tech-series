@@ -8,46 +8,53 @@ covers: [jscore:signal_probe]
 
 ## O que é
 
-Um instrumento de mão da família da sonda de rede, para o redstone e para os sinais enviados sem fio por frequência.
+É a irmã da Sonda de Rede: um aparelho de mão que lê redstone e também os sinais que vão pelo ar, por frequência, sem fio nenhum.
 
 ![Sonda de Sinal](item:jscore:signal_probe)
 
 ## Para que serve
 
-Ler o redstone num fio e descobrir quais frequências se ouvem onde você está: de quem são, de onde vêm, com que qualidade chegam e o que levam.
+Para ler a redstone num fio ou num bloco, e para descobrir quais frequências chegam onde você está: de quem são, de onde vêm, se chegam bem e que valor levam. Essas frequências são de rádios, ou seja, de transmissores, receptores e relés, e quem traz isso é um mod feito em cima do J's Core. O J's Core não tem nenhum, então, sem um mod desses, a sonda só lê redstone.
 
-A {{table}} mostra suas páginas:
+A {{table}} mostra as páginas dela:
 
-Table: Suas páginas
+Table: As páginas da sonda
 
 | Propriedade | Valor |
 | --- | --- |
-| Aqui | A força no fio que ela lê, de 15, com o pico desde que você a ligou, e as frequências ouvidas onde você está |
-| Rádio | As frequências de novo, uma escolhida e contada por inteiro: o dono, de onde vem, as barras e o valor |
+| Aqui | A força no fio que ela lê, de 0 a 15, com o pico desde que você ligou ela ali, e as frequências que chegam onde você está |
+| Rádio | As mesmas frequências, com a que você escolher detalhada: o dono, de onde vem, as barras e o valor |
 
-Cada frequência que a sonda lista mostra estes dados:
+Cada frequência da lista mostra o seguinte:
 
 Table: O que uma frequência mostra
 
 | Propriedade | Valor |
 | --- | --- |
-| Barras | Com que qualidade chega, de uma barra na borda do alcance a quatro de perto; o valor chega inteiro com qualquer barra |
-| Conflito | Dois transmissores de um mesmo dono numa mesma frequência: os receptores não soltam nada até que um seja tirado |
-| Perdida | Uma frequência da sua equipe que não se ouve onde você está |
+| Barras | Se ela chega bem: de uma barra, no limite do alcance, até quatro, de perto. O valor chega inteiro com qualquer barra |
+| Conflito | Dois transmissores do mesmo dono na mesma frequência: os receptores ficam mudos até você tirar um deles |
+| Perdida | Uma frequência da sua equipe que não chega onde você está |
 
 ## Como conseguir
 
-Pegue-a na aba criativa J's Tech.
+Ela não tem receita. Pegue na aba criativa J's Tech.
 
 ## Como usar
 
-1. Use-a num bloco, um fio de redstone ou qualquer outro, para ler o redstone nele.
-2. Use-a no ar para erguê-la e ler o visor; as teclas sob o visor viram as páginas.
-3. Ande com ela para achar onde um receptor ou um relé vai ouvir bem uma frequência: cada bloco sólido no caminho encurta o alcance do transmissor.
-4. Na página do rádio, escolha uma frequência com o direcional e aperte OK: de onde ela vem fica contornado no mundo, através das paredes, por dez segundos.
-5. HOLD congela a leitura, MOSTRAR a põe ao lado da mira enquanto você a segura, LUZ acende o visor e LIGA desliga a sonda.
+1. Use a sonda num bloco, seja um fio de redstone ou qualquer outro, para ler a redstone dele. Dali em diante ela continua lendo aquele bloco, mesmo com você andando por aí.
+2. Agache e use a sonda num sensor que lê mais de uma coisa, como um detector, para escolher qual delas o sinal dele mostra. O nome da leitura aparece em cima da hotbar.
+3. Use a sonda no ar para levantar ela e ler o visor. As teclas embaixo do visor trocam de página.
+4. Para pegar um pulso rápido, fique com a sonda na mão e olhe o pico: é o sinal mais forte desde que você clicou no bloco. Se você guardar a sonda, o pico começa de novo.
+5. Ande com ela para achar um lugar bom para um receptor ou um relé: cada bloco sólido no caminho tira 4 blocos do alcance do transmissor.
+6. Na página do rádio, escolha uma frequência com o direcional e aperte OK. O lugar de onde ela vem fica contornado no mundo por dez segundos, e dá para ver até através das paredes.
+7. HOLD congela a leitura, MOSTRAR deixa ela ao lado da mira enquanto você segura a sonda, LUZ acende o visor e LIGA liga e desliga o aparelho.
 
 ## O que pode dar errado
 
-> [!PROBLEM] Uma frequência que você espera não aparece na lista.
-> O transmissor está longe demais, atrás de parede demais, ou o chunk dele não está carregado; as frequências da sua equipe aparecem como perdidas, as outras nem são listadas.
+> [!PROBLEM] Uma frequência que você esperava não está na lista.
+> O transmissor está longe demais, tem parede demais no caminho, ou o chunk dele não está carregado. As frequências da sua equipe aparecem como perdidas, e as outras nem entram na lista.
+
+> [!PROBLEM] Ela diz que o bloco está fora de alcance.
+> O chunk daquele bloco não está carregado. Chegue mais perto, ou use a sonda em outro bloco.
+
+> [!SEE] jscore:network_probe

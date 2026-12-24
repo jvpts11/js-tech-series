@@ -5,39 +5,50 @@ icon: jsc:personal_computer
 ---
 # Conquistas
 
-Uma conquista é um passo que o jogo registra para você na primeira vez que você faz algo digno de nota, como montar um computador que funcione ou inicializar o seu primeiro sistema. Você ganha cada uma uma única vez, e o jogo as lista em seis abas: Fab, Hardware, Sistemas Operacionais, Redes e Operações, Sigma e Teracoin.
+Uma conquista é um registro que o jogo faz na primeira vez que você consegue uma coisa que vale a pena, como montar um computador que funciona ou iniciar o seu primeiro sistema. Cada uma só vale uma vez. Elas são os progressos do próprio Minecraft, então ficam na lista dele, que abre com a tecla [[L]] se você não mudou, em seis abas: Fab, Hardware, Sistemas Operacionais, Redes e Operações, Sigma e Teracoin.
+
+> [!DEFINE] Conquista
+> Um registro que o jogo faz uma vez para cada jogador, quando ele consegue uma coisa que vale a pena.
 
 A {{table}} mostra as abas.
 
 Table: As abas
 
-| Aba | O que recompensa |
+| Aba | O que ela premia |
 | --- | --- |
 | Hardware | Montar computadores, racks, datacenters e clusters. |
-| Sistemas Operacionais | Instalar e inicializar sistemas, e os programas que você executa neles. |
-| Redes e Operações | Colocar uma rede em funcionamento, executar suas Operações, a linguagem de consulta IQL e a autofabricação. |
-| Sigma | Escrever, compilar e executar programas em Sigma e Sigma#. |
-| Fab | A cadeia do minério ao chip: as suas máquinas, as suas máscaras e as suas estações. |
-| Teracoin | Carteiras, mineração, os pools e as impressoras 3D. |
+| Sistemas Operacionais | Instalar e iniciar sistemas, e os programas que você roda neles. |
+| Redes e Operações | Colocar uma rede de pé e usar as Operações dela, a linguagem de consulta IQL e o autocrafting. |
+| Sigma | Escrever, compilar e rodar programas em Sigma e Sigma#. |
+| Fab | A cadeia do minério ao chip: as máquinas, as máscaras e as estações. |
+| Teracoin | As carteiras, a mineração, os pools e as impressoras 3D. |
 
-Cada aba começa com uma raiz, a sua primeira conquista, e as outras penduram-se nela. Cada conquista tem um tipo. Uma tarefa é um passo simples, uma meta é um marco maior, um desafio pede várias coisas separadas, e um segredo fica escondido na sua aba até você ganhá-lo. Depois que você ganha um segredo, a descrição dele também aparece.
+Se você não sabe o que fazer agora, as abas são uma boa lista de metas. Comece pela Hardware e depois vá para a Sistemas Operacionais. Cada aba nasce de uma raiz, que é a primeira conquista dela, e só aparece quando você ganha essa; as outras saem dela, como galhos. A aba mostra o que você já tem e um ou dois passos à frente, mas dá para ganhar uma conquista que ainda nem apareceu.
 
-O jogo credita a você o que você faz com as próprias mãos: quando você faz a coisa, a conquista é sua. Uma máquina que funciona sozinha, como um computador que termina o seu autoteste de inicialização, ou uma tarefa que roda em um horário definido, credita o seu operador.
+A {{table}} mostra os tipos de conquista.
 
-Se você estava offline quando aconteceu, a conquista espera por você e aparece no seu próximo login. O jogo guarda até 128 conquistas pendentes para cada jogador.
+Table: Os tipos de conquista
+
+| Tipo | O que é |
+| --- | --- |
+| Tarefa | Um passo simples. |
+| Meta | Um marco maior. |
+| Desafio | Uma difícil. Algumas pedem várias coisas, e a lista conta quantas você já fez. |
+| Segredo | Uma que fica escondida na aba até você ganhar. As páginas desta seção entregam todas. |
+
+O que você faz com as próprias mãos conta para você na hora. Já uma máquina que trabalha sozinha, como um computador terminando o autoteste ou um job que roda numa hora marcada, dá a conquista para o operador dela.
+
+> [!DEFINE] Operador
+> Quem recebe as conquistas de uma máquina: o último jogador que colocou ou usou ela.
+
+Se você não estava no servidor quando aconteceu, a conquista fica esperando e aparece quando você entrar de novo. O jogo guarda até 128 conquistas esperando para cada jogador.
 
 ## Se algo der errado
 
-> [!PROBLEM] Uma conquista que você ganhou não apareceu.
-> Verifique quem fez a ação. Suas próprias ações lhe dão a conquista, e a conquista de uma máquina vai para o seu operador. Se você estava offline, ela aparece no seu próximo login.
+> [!PROBLEM] Uma conquista que eu ganhei não apareceu.
+> Veja quem fez a coisa. O que você faz conta para você, e o que uma máquina faz conta para o operador dela. Se você estava fora do servidor, ela aparece quando você entrar de novo.
 
 > [!PROBLEM] A conquista de uma máquina foi para outro jogador.
-> O operador é o último jogador que colocou ou usou essa máquina. Use a máquina você mesmo, e as conquistas dela depois disso serão suas.
+> O operador é o último jogador que colocou ou usou aquela máquina. Use ela você mesmo, e as próximas conquistas dela são suas.
 
 > [!SEE] jsc:achievements_hardware, jsc:achievements_systems, jsc:achievements_networks, jsc:achievements_sigma, jsc:achievements_fab, jsc:achievements_teracoin
-
-> [!DEFINE] Conquista
-> Um passo que o jogo registra uma vez para cada jogador, quando esse jogador faz algo digno de nota.
-
-> [!DEFINE] Operador
-> O jogador a quem as conquistas próprias de uma máquina são creditadas: o último jogador que colocou ou usou a máquina.

@@ -6,7 +6,7 @@ covers_family: jsc:drives
 ---
 # Drives and media
 
-A drive reads removable media: a disk or a disc that you put in, and take out again. You need drives to install systems and programs, and to carry files from one computer to another. Each drive is a peripheral, joined to its computer like any other device ([](jsc:peripheral_cables)).
+A drive reads removable media: a disk or a disc that you put in, and take out again. You need drives to install systems and programs, and to carry files from one computer to another. Each drive is a peripheral, joined to its computer like any other device ([](jsc:peripheral_cables)). The CD, DVD and Blu-ray drives also come as internal drives, which go into a bay on the front of a computer's case and need no cable ([](jsc:case_front)).
 
 ```scene
 {"blocks": [{"state": "jsc:floppy_drive[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:cd_drive[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:dvd_drive[facing=south]", "x": 2, "y": 0, "z": 0}], "caption": "A Floppy Drive, a CD Drive and a DVD Drive. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.2}}
@@ -52,6 +52,8 @@ Table: Media and the drives that read them
 
 Writable means that the computer can write to the medium as well as read it.
 
+Media with a system or a program on them lie in the abandoned buildings of the world ([](jsc:abandoned_buildings)). Blank writable media you make at the Electronics Workbench of their era ([](jsc:electronics_workbench)), and Easy Disc Creator copies one medium onto another ([](jsc:easy_disc_creator)).
+
 > [!DEFINE] Tray
 > The sliding part that a disc sits on. The eject button beside the drive moves it out and back in.
 
@@ -61,11 +63,11 @@ A floppy disk goes into the slot of its Floppy Drive, and a USB flash drive goes
 2. Click the drive with the disc in your hand, so that it lies on the tray.
 3. Press the eject button again, or push the tray in with an empty hand.
 
-A computer sees a drive with its tray out as empty. The tray also stays shut while the computer reads the disc, that is, while it installs from the disc. To take a disc out, sneak-click the drive while its tray is open.
+A computer sees a drive with its tray out as empty. The tray also stays shut while the computer reads the disc, that is, while it installs from the disc. To take a disc out, sneak-click the drive with an empty hand while its tray is open. A Floppy Drive has no tray, so a sneak-click gives you the floppy at once.
 
 ## What a medium holds
 
-Each medium holds what its box says, in bytes. A file takes its own bytes on any medium, so you fit as many files and patterns on a medium as its bytes allow, and its tooltip says how much of it is free. An installer always fits on its medium: the system takes its room on the disk you install it to, not on the medium.
+Each medium holds what its box says, in bytes. A file takes its own bytes on any medium, so you fit as many files and patterns on a medium as its bytes allow, and its tooltip says how much of it is free. An installer always fits on its medium: the system takes its room on the disk you install it to, not on the medium. The four Vaultis Pockets are the USB flash drives.
 
 Table: What each medium holds
 
@@ -80,10 +82,37 @@ Table: What each medium holds
 | Vaultis Pocket 32G | 32 GB (32,000,000,000 bytes) | Standard, USB 3.0 |
 | Vaultis Pocket 64G | 64 GB (64,000,000,000 bytes) | Advanced, USB-C |
 
+## How to make it
+
+Each drive is assembled at the bench of its own era ([](jsc:electronics_workbench)), and works on the computers of later eras too, over their own cable. The Dock Station has its recipe on its page ([](jsc:dock_station)).
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:floppy_drive
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:cd_drive
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:dvd_drive
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:blu_ray_drive
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] This CD drive cannot read that disc.
-> Each medium goes in a drive of its own kind: a CD goes in a CD Drive, and a DVD in a DVD Drive or a Blu-ray Drive.
+> Each medium goes in a drive that reads its format: a CD goes in a CD Drive, a DVD Drive or a Blu-ray Drive, and a DVD in a DVD Drive or a Blu-ray Drive.
+
+> [!PROBLEM] The computer does not see the disc.
+> Push the tray in: with its tray out, a drive reads as empty. Then check that the drive is linked, by its cable or by standing against the computer ([](jsc:peripheral_cables)), and that it is not disabled ([](jsc:disable_device)).
 
 > [!PROBLEM] The tray is closed - press the eject button to open it.
 > Press the eject button beside the drive.
@@ -92,6 +121,6 @@ Table: What each medium holds
 > The computer is installing from the disc. Wait until the installation has finished.
 
 > [!PROBLEM] The drive already holds a disc - sneak-click to eject it.
-> Sneak-click the drive while its tray is open.
+> Open its tray with the eject button, then sneak-click the drive with an empty hand.
 
 > [!SEE] jsc:dock_station, jsc:installing, jsc:case_front

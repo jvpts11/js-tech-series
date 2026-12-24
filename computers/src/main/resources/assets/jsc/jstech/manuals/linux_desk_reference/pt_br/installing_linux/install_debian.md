@@ -4,45 +4,52 @@ order: 287
 ---
 # Instalando o Debian
 
-O Debian tem seu próprio instalador, intitulado "Debian installer". Você o inicia pela mídia de instalação, como faz com o Ubuntu. É uma janela cinza com uma aba na borda superior que traz o título da página.
+O instalador do Debian é uma janela cinza com uma aba em cima, que traz o título da página. Você abre ele pela mídia de instalação, do mesmo jeito que o do Ubuntu ([](jsc:install_ubuntu)). É preciso ter um computador Legacy ou mais novo, e um disco com 4.096 MB livres. O Debian também tem uma versão para o processador Itanic.
 
-A linha de baixo mostra as teclas a usar. Leia essa linha com atenção: algumas das teclas que ela cita não fazem nada aqui.
+A linha de baixo mostra as teclas. Só não confie muito nela: algumas das que ela cita não fazem nada aqui.
 
-O instalador passa por suas páginas em ordem, e ENTER avança de cada página. A página de software só aparece quando um Mirror responde.
-
-A {{table}} mostra as páginas do instalador do Debian.
+As páginas vêm em ordem, e ENTER passa de uma para a outra. A {{table}} mostra quais são.
 
 Table: As páginas do instalador do Debian
 
-| Página | Título na página | O que você faz |
+| Página | Título na tela | O que você faz |
 | --- | --- | --- |
-| Disco | Particionar discos | Escolha o disco e depois pressione ENTER. |
-| Nome | Configurar a rede | Digite o nome do computador e depois pressione ENTER. |
-| Área de trabalho | Seleção de software | Escolha uma área de trabalho ou nenhuma, e depois pressione ENTER. |
-| Cópia | Instalando o sistema base | Espere pelas etapas: descompactação, a entrada de inicialização e o nome de host. |
-| Concluído | Concluir a instalação | Retire a mídia de instalação e depois pressione ENTER para reiniciar. |
+| Disco | Particionar discos | Escolha o disco e aperte ENTER. |
+| Nome | Configurar a rede | Digite o nome do computador e aperte ENTER. |
+| Área de trabalho | Seleção de programas | Escolha uma área de trabalho, ou nenhuma, e aperte ENTER. |
+| Cópia | Instalando o sistema base | Espere as etapas: descompactar o sistema, gravar a entrada de boot e definir o nome. |
+| Fim | Concluir a instalação | Tire a mídia de instalação e aperte ENTER para reiniciar. |
 
-A página de nome tem o título "Configurar a rede", que é o texto do próprio instalador. O campo dessa página é o nome do computador, e o nome vira o nome de host.
+A página dos discos lista cada disco com as partições dele embaixo, e logo depois diz o que vai fazer. Um disco vazio ele usa inteiro. Num disco que já tem alguma coisa, ele usa só o espaço livre e deixa o resto como está. Se você quer esse disco todo para o Debian, aperte E, que apaga o que tem nele ([](jsc:installing_linux_keys)).
 
-A linha de baixo diz "<Tab> move; <Espaço> seleciona; <Enter> ativa os botões". No Debian, Tab e Espaço não fazem nada. Use UP e DOWN para mover, e ENTER para escolher.
+A página do nome se chama "Configurar a rede", porque é assim que o instalador escreve. O que ela pede é o nome do computador, que também vira o nome dele na rede.
 
-```drawing jsc:installer 97 A página de particionamento do instalador do Debian.
+A página de programas lista as áreas de trabalho que o Mirror da rede tem. Sem Mirror, a única opção é "Nenhuma, somente o terminal".
+
+A linha de baixo diz "<Tab> move; <Espaço> seleciona; <Enter> ativa os botões". Aqui, Tab e Espaço não fazem nada. Use CIMA e BAIXO para andar, e ENTER para escolher.
+
+```drawing jsc:installer 97 A página de partições do instalador do Debian.
 {"system":"jsc:debian","page":"disk","zoom":1.2,"zoom_x":50,"zoom_y":30}
 ```
 
-1. Inicialize o computador a partir da mídia de instalação.
-2. Escolha o disco e depois pressione ENTER.
-3. Digite o nome do computador e depois pressione ENTER.
-4. Escolha uma área de trabalho ou nenhuma, e depois pressione ENTER.
+1. Inicie o computador pela mídia de instalação.
+2. Escolha o disco e aperte ENTER.
+3. Digite o nome do computador e aperte ENTER.
+4. Escolha uma área de trabalho, ou nenhuma, e aperte ENTER.
 5. Espere a cópia terminar.
-6. Retire a mídia de instalação e depois pressione ENTER para reiniciar.
+6. Tire a mídia de instalação e aperte ENTER para reiniciar.
+
+Deu certo quando o computador liga pelo próprio disco ([](jsc:first_boot)).
 
 ## Se algo der errado
 
-> [!PROBLEM] A página de software não aparece.
-> Nenhum Mirror responde. Conecte o computador a uma rede com um Mirror, e depois adicione uma área de trabalho após a primeira inicialização com apt install gnome ([](jsc:apt)).
+> [!PROBLEM] A página de programas não mostra nenhuma área de trabalho.
+> Nenhum Mirror responde. Ligue o computador a uma rede com um Mirror, e depois da primeira inicialização coloque uma com apt install gnome ([](jsc:apt)).
 
-> [!PROBLEM] A linha de baixo diz "<Tab> move", mas Tab não faz nada.
-> Use UP e DOWN para mover entre as opções, e ENTER para escolher.
+> [!PROBLEM] A página dos discos diz "Não há espaço para o Debian aqui."
+> O disco não tem 4.096 MB livres. Escolha outro, ou aperte E para apagar este.
+
+> [!PROBLEM] A linha de baixo diz "<Tab> move", mas o Tab não faz nada.
+> Use CIMA e BAIXO para andar pelas opções, e ENTER para escolher.
 
 > [!SEE] jsc:installing_linux_keys, jsc:first_boot

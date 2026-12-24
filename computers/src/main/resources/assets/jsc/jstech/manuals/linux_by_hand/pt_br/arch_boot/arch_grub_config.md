@@ -3,40 +3,42 @@ section: arch_boot
 order: 315
 icon: jsc:cd_rom
 ---
-# Escrevendo a lista de inicialização (grub-mkconfig)
+# Como escrever a lista de boot (grub-mkconfig)
 
-O gerenciador de inicialização precisa de uma lista do que iniciar. Essa lista é um arquivo, e a ferramenta grub-mkconfig o escreve. Ela encontra o kernel e as imagens de inicialização em /boot, e escreve uma entrada de menu para eles.
+O bootloader precisa de uma lista do que ele pode iniciar. Essa lista é um arquivo, e quem escreve ele é o grub-mkconfig: ele acha o kernel e as imagens de boot em /boot e cria uma linha de menu para eles.
 
 > [!DEFINE] grub.cfg
-> O arquivo que o gerenciador de inicialização lê ao iniciar. Ele diz qual kernel iniciar, e como.
+> O arquivo que o bootloader lê quando inicia. Ele diz qual kernel carregar, e como.
 
-O arquivo é sempre gravado em /boot/grub/grub.cfg, seja o que for que você digitar depois de -o.
+O arquivo sai sempre em /boot/grub/grub.cfg, não importa o que você digite depois do -o. Mas o -o tem que estar lá, senão a ferramenta só mostra como se usa.
 
-1. Confirme que você está dentro do novo sistema.
-2. Digite grub-mkconfig -o /boot/grub/grub.cfg e pressione [[Enter]].
-3. Aguarde o done no fim da saída.
+1. Confira se você está dentro do sistema novo.
+2. Digite grub-mkconfig -o /boot/grub/grub.cfg e aperte [[Enter]].
+3. Espere aparecer a palavra pronto, no fim.
 
 ```session
 {"lines": [{"prompt": "[root@archiso /]# ", "text": "grub-mkconfig -o /boot/grub/grub.cfg", "typed": true}, {"text": "Generating grub configuration file ..."}, {"text": "Found linux image: /boot/vmlinuz-linux"}, {"text": "Found initrd image: /boot/initramfs-linux.img"}, {"text": "Warning: os-prober will not be executed to detect other bootable"}, {"text": "partitions. Systems on them will not be added to the GRUB boot"}, {"text": "configuration. Check GRUB_DISABLE_OS_PROBER documentation entry."}, {"text": "done"}], "look": "jsc:guide/terminal/zsh", "title": "Arch Linux"}
 ```
 
-A primeira linha da saída diz que o arquivo de configuração está sendo gerado. Em seguida aparece um aviso, e ele é esperado. O os-prober é uma ferramenta que procura outros sistemas em outros discos, e aqui ele não é executado, então nenhum outro sistema recebe uma entrada. Em UEFI, a saída também diz que adiciona uma entrada no menu de inicialização para as configurações do firmware.
+A primeira linha diz que o arquivo está sendo gerado. O aviso que vem depois é normal: o os-prober é uma ferramenta que procura outros sistemas nos outros discos, e aqui ele não roda. Na UEFI, aparece também que foi adicionada uma entrada para as configurações do firmware.
 
-O arquivo tem uma entrada de menu, chamada Arch Linux. Ela carrega o kernel e as imagens de inicialização, e informa ao kernel qual partição é a root, pelo seu UUID.
+O arquivo fica com uma entrada só, chamada Arch Linux. Ela carrega o kernel e as imagens de boot, e diz ao kernel qual partição é a raiz, pelo UUID. Para ler, digite cat /boot/grub/grub.cfg.
 
-```drawing jsc:boot_loader 97 A lista de boot que o grub-mkconfig escreveu, como o GRUB a mostra.
+Se os seus discos têm outros sistemas, você não perde nenhum. Eles não entram no arquivo, mas o GRUB mostra todos no menu quando o computador inicia, então dá para escolher lá ([](jsc:two_systems)).
+
+```drawing jsc:boot_loader 97 A lista que o grub-mkconfig escreveu, do jeito que o GRUB mostra.
 {"system":"jsc:arch"}
 ```
 
 ## Se algo der errado
 
-> [!PROBLEM] A tela mostra "/usr/bin/grub-mkconfig: /boot/grub: Arquivo ou diretório inexistente".
-> O gerenciador de inicialização ainda não está instalado, então a pasta dele não existe. Instale-o primeiro ([](jsc:arch_bootloader)).
+> [!PROBLEM] Aparece "/usr/bin/grub-mkconfig: /boot/grub: Arquivo ou diretório inexistente".
+> O bootloader ainda não foi instalado, então a pasta dele não existe. Instale antes ([](jsc:arch_bootloader)).
 
-> [!PROBLEM] A tela mostra "Uso: grub-mkconfig -o /boot/grub/grub.cfg".
-> O comando não tem -o. Digite grub-mkconfig -o /boot/grub/grub.cfg.
+> [!PROBLEM] Aparece "Uso: grub-mkconfig -o /boot/grub/grub.cfg".
+> Faltou o -o. Digite grub-mkconfig -o /boot/grub/grub.cfg.
 
-> [!PROBLEM] A tela mostra "grub-mkconfig: comando não encontrado (é do sistema novo: entre nele primeiro)".
-> Você está na mídia ao vivo. Entre primeiro com arch-chroot /mnt ([](jsc:arch_chroot)).
+> [!PROBLEM] Aparece "grub-mkconfig: comando não encontrado (é do sistema novo: entre nele primeiro)".
+> Você está na mídia ao vivo. Entre antes, com arch-chroot /mnt ([](jsc:arch_chroot)).
 
 > [!SEE] jsc:arch_reboot

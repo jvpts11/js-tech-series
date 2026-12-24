@@ -9,6 +9,8 @@ covers: [jsc:mining_computer_transition, jsc:mining_computer_standard, jsc:minin
 
 Mining is how TRC are made. A miner spends its hashrate on finding the next block, and the block's reward goes to the miner's payout address: the address of your wallet, from its Receive tab. Mining draws the watts of the parts that mine, which is its real cost.
 
+You can mine with three things: any computer of the Transition or later with the miner installed, a Mining Computer built to carry many graphics cards, or an ASIC, a block that does nothing else. So you need a wallet first ([](jsc:teracoin)), then one of the three.
+
 > [!DEFINE] Hashrate
 > How many hashes a second a miner tries. A processor mines at its capacity, a graphics card at ten times its power.
 
@@ -17,7 +19,9 @@ Mining is how TRC are made. A miner spends its hashrate on finding the next bloc
 
 ## The miner at the prompt
 
-Install the Blockwright miner, then give it your address: miner --address and the address. Type miner to watch it mine, and Q to stop. miner start mines in the background, whenever the computer is on, and miner stop ends it; miner status says how it goes. miner --pool and a pool's name mines for that pool, and miner --alone for you alone.
+The Blockwright miner is a program of the Transition that runs on every system. You get it as you get the Crypto Wallet: on a DVD found in the abandoned buildings of the era, from a Programmer, or from a Mirror ([](jsc:programs)).
+
+Install it, then give it your address: miner --address and the address. Type miner to watch it mine, and Q to stop. miner start mines in the background, whenever the computer is on, and miner stop ends it; miner status says how it goes. miner --pool and a pool's name mines for that pool, and miner --alone for you alone. Told neither, it mines for the network's first pool ([](jsc:mining_pools)), or alone when there is none. To mine alone the computer needs no network at all.
 
 The computer keeps the address: run miner again and it pays the same one, and says so in full; miner --address gives another. A miner left mining at the prompt goes on in the background when the world is loaded again, and miner stop ends it.
 
@@ -38,9 +42,13 @@ The Mining Computer is a mining rig: an open frame that holds a mining board, a 
 The rig turns its front to you as you place it. The second block of a rig from the Standard on stands on your left as you face its front, so leave that block clear: with anything in the way, nothing is placed, and particles show what blocks it. Every block of the rig takes energy, the access cable of its era or an older one, and a peripheral cable, on any face ([](jsc:power_supplies)).
 
 1. Place the Mining Computer and open it.
-2. Put in the mining board of its era, a processor, memory, a power supply, a disk, and a riser for each card it will carry.
+2. Put in the mining board of its era, a processor, memory, a power supply, a disk, and a riser of its era for each card it will carry.
 3. Switch it off. With a graphics card in your hand, aim at a free riser and use it to seat the card. Sneak with an empty hand to take a card out.
-4. Install a system and the miner, set the payout address, and turn on Mine at start so it mines whenever it is on.
+4. Switch it on, with a monitor and the drive you install from on its peripheral cable, and install a system and the miner ([](jsc:installing)).
+5. Set the payout address at its prompt, with miner --address.
+6. On the assembly screen turn on MINE AT START, so it mines whenever it comes on, and AUTO START, so it comes on by itself.
+
+It worked when the screen says MINING where it said it was on, and HASHRATE shows what its cards make. After that, take the monitor away if you like.
 
 A riser takes the cards of its era or older. On a riser a card mines at its full power: mining ignores the slot's cut.
 
@@ -55,7 +63,7 @@ An ASIC is a block made only to mine, by Blockwright. It has no system: its wind
 1. Place the ASIC, and bring energy and the access cable of its era, or of an older era, to any of its faces.
 2. Click it to open its window.
 3. Type your wallet's address in the field under PAYS TO, and press SET.
-4. Press the button under POOL to move the ASIC to the next pool of its network, or press Solo to mine alone ([](jsc:mining_pools)).
+4. Press the button under POOL to move the ASIC to the next pool of its network, or press Solo to mine alone ([](jsc:mining_pools)). A new ASIC looks for the network's pool, so on a network with none it does nothing until you press Solo.
 
 The top of the window says what the ASIC does: MINING, or why it does not. NO POWER means no energy reaches it, NO ADDRESS that it has no payout address, NO POOL that its pool is not on its network, and WAITING that the pool's owner has not accepted it yet.
 
@@ -73,7 +81,7 @@ A rig makes what its cards make together, so the same rig makes more or less wit
 
 ## How to make it
 
-The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+The bench of each era assembles its own Mining Computer ([](jsc:electronics_workbench)), and the MF Mining Board and the Mining Risers that go in it. Here is the recipe of each era, oldest first.
 
 ```recipes
 type: jsc:transition_electronics
@@ -95,6 +103,18 @@ type: jsc:exa_electronics
 making: jsc:mining_computer_exa
 ```
 
+The ASICs are made at the benches of the Standard and the Advanced:
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:asic_forge_s1
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:asic_forge_a2
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] A card will not seat on a riser.
@@ -112,13 +132,13 @@ making: jsc:mining_computer_exa
 > [!PROBLEM] The action bar says "Put a riser here first, at the rig's screen".
 > That place has no riser. Open the rig's assembly screen and put a riser in that place.
 
-> [!PROBLEM] A Standard or an Advanced rig is not placed.
+> [!PROBLEM] A rig of the Standard or later is not placed.
 > It stands two blocks wide, and the block on its left, as you face its front, is not clear. Clear it, and place the rig again.
 
 > [!PROBLEM] An ASIC's window says NO POWER.
 > No energy reaches it. Bring a cable that carries energy to any face of it.
 
 > [!PROBLEM] An ASIC's window says NO POOL.
-> The pool it chose is not on its network. Press the button under POOL for another pool of the network, or Solo to mine alone.
+> The pool it chose is not on its network. Press the button under POOL for another pool of the network, or Solo to mine alone. A new ASIC says this too on a network with no pool.
 
 > [!SEE] jsc:teracoin, jsc:mining_pools

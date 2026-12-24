@@ -6,7 +6,13 @@ covers: [jsc:mould_blank]
 ---
 # Cutting a mould
 
-Each socket, slot and connector of a board is made of its own plastic body, each case fan is built on its own frame and rotor, and each case, Personal Computer, monitor, mainframe and server rack takes its own bezel, as each liquid cooler takes its pump cover; the Injection Moulder moulds every one in its own steel mould. It also sheathes each cable in its own jacket, extruded through the cable's own die, a steel tool cut the same way. And each form factor of motherboard (the EATX boards with two processor sockets on a jig of their own), and each of Quince's logic boards, is assembled on its own board jig, a steel fixture cut here too and lent to the job that assembles the board, at the Electronics Assembly Line or the bench, where it stays in its tray. A mould is never used up: a job lends it to the moulder and takes it back, and one mould serves every body of its part. Every mould is cut on a Mould Blank, four steel plates and a chromium nugget made into one block of tool steel at the Electronics Workbench.
+A mould is the steel shape the Injection Moulder presses molten plastic into, one for each part ([](jsc:board_machines)). A mould is never used up: a job lends it to the moulder and takes it back, and one mould serves every copy of its part. The moulder cuts its own moulds, and with them two tools that are not moulds but are cut the same way:
+
+- A mould, for the plastic body of each socket, slot and connector, for the frame of each era's case fan, for the bezel of each case, monitor, mainframe and server rack, and for the pump cover of each liquid cooler.
+- An extrusion die, for the jacket of each cable, which is pushed through it.
+- A board jig, the steel fixture a motherboard is assembled on. There is one for each form factor (the EATX boards with two processor sockets have their own), and one for each board of Quince, Sun, Prophet and Pakard. It is lent to the job that assembles the board, at the Electronics Assembly Line or the bench, where it stays in its tray.
+
+Each is cut on a Mould Blank, four steel plates and a chromium nugget made into one block of tool steel at the Electronics Workbench.
 
 ## A Vintage mould, by the moulder itself
 
@@ -17,13 +23,15 @@ The Vintage's moulds, jigs and dies the moulder cuts by itself, with no computer
 3. Choose the family with its arrows, and pick the tool in the list; scroll the list with the mouse wheel.
 4. Press Cut. The LCD counts the cutting down, and the mould stands where the blank was.
 
+A mould that stands in the slot is ready to work: bring the plastic. To keep it for later, or to take a jig or a die to where it is used, take it out by hand.
+
 ## A later era's mould, from a computer
 
-You cut the mould of every later era from the computer linked to the moulder, with Midsoft Lithography, the program that writes a Lithography Station's masks.
+You cut the mould of every later era from the computer linked to the moulder, with Midsoft Lithography, the program that writes a Lithography Station's masks. The page on masks says where to get it ([](jsc:mask_writing)).
 
-1. Install Midsoft Lithography on the computer linked to the Peripheral Port behind the moulder's tower, from its install disc.
+1. Lay a [peripheral cable](jsc:peripheral_cables) from the Peripheral Port behind the moulder's tower to a computer, and install Midsoft Lithography on it.
 2. Put a Mould Blank in the moulder's mould slot.
-3. Open the program: type litho at the prompt of MC-DOS or MC-NET, or open Lithography on the desktop.
+3. Open the program: type litho at the prompt, or open Lithography on the desktop.
 4. Pick the family, then the mould: with the arrow keys and [[Tab]] on the text screen, with the tabs and the list in the window.
 5. Press [[W]] on the text screen, or Cut Mould in the window.
 
@@ -32,7 +40,7 @@ The moulder cuts the mould in one step's time, 10 seconds, and the computer hold
 A moulder cuts no mould while it moulds a part: cut the mould when the part leaves.
 
 ```table
-{"caption": "The program's lists", "heads": ["List", "Its moulds"], "rows": [[{"words": "Sockets"}, {"words": "the body of each processor socket"}], [{"words": "Slots"}, {"words": "the body of each memory slot and expansion slot"}], [{"words": "Connectors"}, {"words": "the body of each storage and power connector"}], [{"words": "Fans"}, {"words": "each era's fan frame"}], [{"words": "Bezels"}, {"words": "the bezel of each case, Personal Computer, monitor, mainframe and server rack and of the floppy drive, the liquid coolers' pump covers and the robot arm's cover"}], [{"words": "Cables"}, {"words": "the extrusion die of each cable's jacket"}], [{"words": "Jigs"}, {"words": "the jig of each form factor of motherboard and of each Quince logic board"}]]}
+{"caption": "The program's lists", "heads": ["List", "Its moulds"], "rows": [[{"words": "Sockets"}, {"words": "the body of each processor socket"}], [{"words": "Slots"}, {"words": "the body of each memory slot and expansion slot"}], [{"words": "Connectors"}, {"words": "the body of each storage and power connector"}], [{"words": "Fans"}, {"words": "each era's fan frame"}], [{"words": "Bezels"}, {"words": "the bezel of each case, Personal Computer, monitor, mainframe and server rack and of the floppy drive, the liquid coolers' pump covers and the robot arm's cover"}], [{"words": "Cables"}, {"words": "the extrusion die of each cable's jacket"}], [{"words": "Jigs"}, {"words": "the jig of each form factor of motherboard and of each board of Quince, Sun, Prophet and Pakard"}]]}
 ```
 
 ```command

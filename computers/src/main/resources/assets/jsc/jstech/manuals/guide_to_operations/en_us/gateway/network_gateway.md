@@ -6,7 +6,9 @@ covers_family: jsc:network_gateway
 ---
 # The Network Gateway
 
-Do you play with ComputerCraft too? The Network Gateway is a bridge between its computers and yours. You place it like any block, and it joins two sides: a ComputerCraft wired network on its front, and one of your computers on its back.
+Do you play with ComputerCraft too? The Network Gateway is a bridge between its computers and yours: through it, a ComputerCraft program reads what your network holds, takes items out, puts them in and orders crafts. You place it like any block, and it joins two sides: a ComputerCraft wired network on its front, and one of your computers on its back.
+
+Three things have to be there. The mod CC: Tweaked, which is ComputerCraft today, has to be installed. The computer behind the Gateway has to be on your network. And that network needs a running Mainframe, or nothing can be moved or crafted ([](jsc:first_network)).
 
 The Gateway is placed facing you. Its front joins the ComputerCraft side, and its back has the socket for a [Peripheral Cable](jsc:peripheral_cables). Every computer takes that cable. The Gateway's socket takes the Peripheral Cable of every era; at the other end, your computer takes only the cable of its own era or an earlier one.
 
@@ -23,6 +25,8 @@ The Gateway is placed facing you. Its front joins the ComputerCraft side, and it
 2. Run a Peripheral Cable from its back to your computer, or stand it directly against the computer.
 3. On its front, stand a ComputerCraft computer against it, or put a wired modem or a networking cable there ([](jsc:computercraft_side)).
 4. On your computer, open the Gateway Manager and set what ComputerCraft may do ([](jsc:gateway_manager)).
+
+It worked when the light on the block is lit and its screen names your computer. A new Gateway already lets ComputerCraft read the network and move items, so set its permissions before you leave it with others ([](jsc:gateway_permissions)).
 
 ## Linking to a host
 
@@ -44,7 +48,7 @@ When the Gateway is linked, its screen shows its name, the host and the link, su
 
 A right-click opens the Gateway's buffer. It has nine item slots under the label "ITEM BUFFER", and the hint "pull lands here, push leaves" tells you what it is for.
 
-Items that a ComputerCraft program pulls from the network arrive in the buffer, and items it pushes leave from there. The buffer's items drop on the ground when you break the block, so empty it first.
+Items that a ComputerCraft program pulls from the network arrive in the buffer, and items it pushes leave from there. A pull brings only as many as the buffer has room for, and the rest stays on the network. The buffer's items drop on the ground when you break the block, so empty it first.
 
 Its sides, its top and its bottom also open the buffer to the blocks beside them, so a hopper or a ComputerCraft turtle there can feed it or empty it. Its front and its back carry only their cables.
 
@@ -58,6 +62,15 @@ A name is cleaned up as you type it: lower case, letters, digits, underscores an
 
 The status light on the block is lit while the Gateway is linked. Identify makes it blink for 3 seconds, so you can find the block among others.
 
+## Making one
+
+You make it at the Vintage Electronics Workbench, or at the one of any later era ([](jsc:electronics_workbench)). There is one Network Gateway for every era: the same block serves them all.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:network_gateway
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The Gateway does nothing.
@@ -68,6 +81,9 @@ The status light on the block is lit while the Gateway is linked. Identify makes
 
 > [!PROBLEM] The screen says it is not linked and to plug the cable in the back.
 > Put a Peripheral Cable on the back socket and run it to the host, or stand the Gateway directly against the host.
+
+> [!PROBLEM] A pull brought fewer items than the program asked for.
+> The network held fewer, or the buffer ran out of room. Put a hopper under the Gateway to keep the buffer empty.
 
 > [!PROBLEM] Renaming is refused with "another gateway on the wire is already called <name>".
 > Choose a different name. Two gateways on one wire cannot share a name.

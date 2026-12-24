@@ -35,7 +35,7 @@ At Set name(s)? the installer lists the sets with a mark beside each one it will
 {"system":"jsc:openbsd","page":"copy","at":60,"zoom":1.5}
 ```
 
-When the copy ends, answer Exit to (S)hell, (H)alt or (R)eboot? with r, and take the CD out.
+When the copy ends, answer Exit to (S)hell, (H)alt or (R)eboot? with r, and take the CD out. You know it worked when the computer starts from its own disk and stops at a login prompt ([](jsc:openbsd_first_login)).
 
 ## If something goes wrong
 

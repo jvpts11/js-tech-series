@@ -10,26 +10,24 @@ A stock is how many of an item the network holds. Often you want a number to sta
 > [!DEFINE] Stock
 > How many of an item the whole network holds, counted over all its servers.
 
-{{table}} shows the ways to keep a stock.
+All three only ask for crafts, so the network needs a pattern for the item, a Crafting Computer that can make it, and the ingredients ([](jsc:how_autocrafting_works)). {{table}} shows the ways to keep a stock.
 
 Table: The ways to keep a stock
 
-| Way | Era | What it needs |
+| Way | What it needs | When to use it |
 | --- | --- | --- |
-| KEEP, a level that the Prophet Database holds | Every era | The Prophet Database running on the Mainframe |
-| A job that restocks below a line | Legacy and newer | The Midsoft IQL Server running, and the Automation Engine installed |
-| An IF on one action, once | Vintage and newer | An engine that runs actions, such as the Midsoft IQL Server |
-
-KEEP belongs to the Prophet Database ([](jsc:prophet_database)). You name the item and the level, and the engine works out the crafts that reach the level and keep it there.
+| KEEP, a level that the Prophet Database holds | The Prophet Database running on the Mainframe | You run that engine: it is the surest way |
+| A job that crafts while the stock is low | Any engine running, and the Automation Engine installed on the Mainframe | You keep the engine your Mainframe came with |
+| An IF on one action, once | Any engine running | You want one order, not a standing rule |
 
 ## KEEP: name the level, and let the engine hold it
 
-The engine counts what is already on its way: the items being crafted or moved toward the stock. So it orders only what is still missing.
+KEEP belongs to the Prophet Database, one of the engines a Mainframe can run ([](jsc:prophet_database)). You name the item and the level, and the engine works out the crafts that reach the level and keep it there. It counts what is already on its way, the items being crafted or moved toward the stock, so it orders only what is still missing.
 
-1. Install the Prophet Database on the Mainframe, and make sure the Mainframe is on.
-2. Open the Prophet Reactive Console on a computer of the network.
-3. Type the KEEP line in the console and press [[Enter]].
-4. Type SHOW STATES to see the item and its status.
+1. Install the Prophet Database on the Mainframe, and make it the running engine ([](jsc:engine_services)).
+2. Open the Prophet Reactive Console, its program for the desktop, on a computer of the network ([](jsc:prophet_console)).
+3. Type the KEEP line in the console and press Apply.
+4. Look at the States tab, where the item shows with its status.
 
 Table: Lines for KEEP
 
@@ -38,7 +36,7 @@ Table: Lines for KEEP
 | `KEEP iron_ingot >= 512` | At least 512 iron ingots, crafted as needed. |
 | `KEEP iron_ingot BETWEEN 256 AND 512` | Between 256 and 512 iron ingots. |
 
-The spaces around >= are required, and so are the words BETWEEN and AND. A name with no colon means minecraft:, so iron_ingot is the vanilla iron ingot. A mod's item needs its full name, with the mod's name before the colon.
+The spaces around >= are required, and so are the words BETWEEN and AND. A name with no colon means minecraft:, so iron_ingot is the vanilla iron ingot. A mod's item needs its full name, with the mod's name before the colon. The iql command of a prompt does not know KEEP, so type it in the console.
 
 When the level is kept, the console confirms it with a line that ends in "kept at 512 or more".
 
@@ -54,23 +52,18 @@ Table: Settings of the engine
 | Look at the network every | 20, 40, 100 or 200 ticks: 1, 2, 5 or 10 seconds | 20 ticks, 1 second |
 | Ask for at most, in one craft | 64, 256, 1,024 or 4,096 items | 1,024 items |
 
-Two settings change how Prophet works: the look interval and the batch per craft. Prophet reacts only while the Mainframe is on, and only when reacting is turned on.
+You find both settings in the console's Settings tab, with the one that turns its reactions on and off. The Prophet Database reacts only while the Mainframe is on.
 
-A watch, written WATCH item < n DO statement, runs that statement once when a level crosses the line you set. Inside a watch, CRAFT item TO n makes the item up to a level.
+A watch, written WATCH item < n DO statement, runs that statement once when a level crosses the line you set. Inside a watch, CRAFT item TO n makes the item up to a level ([](jsc:prophet_watch)).
 
-Type SHOW STATES to see each state's status. Cannot hold means the network cannot reach the level right now.
+A state that reads Cannot hold means the network cannot reach the level right now.
 
-## A job: restock when the stock falls below a line
+## A job: craft while the stock is low
 
 A job is a saved statement that the network runs by itself ([](jsc:iql_jobs)). The Automation Engine keeps the jobs and fires them on time, and it does so only while the Mainframe is on.
 
 > [!DEFINE] Automation Engine
 > The Mainframe's service that keeps the jobs and fires them on time.
-
-A job with a WHEN trigger fires on the rising edge of its condition: the moment the condition turns from false to true. It fires once for that moment, and not again while the condition stays true.
-
-> [!DEFINE] Rising edge
-> The moment a condition turns from false to true.
 
 The job crafts an item from a pattern, the recipe the network holds for that item.
 
@@ -78,19 +71,24 @@ The job crafts an item from a pattern, the recipe the network holds for that ite
 > The recipe the network holds for an item, which tells it what to craft that item from.
 
 1. Install the Automation Engine on the Mainframe ([](jsc:automation_engine)).
-2. Check that the Mainframe is on and that the Midsoft IQL Server is running.
+2. Check that the Mainframe is on and that an engine is running.
 3. Make sure the network holds a pattern for the item ([](jsc:patterns)).
 4. Type the job at the prompt, with iql in front ([](jsc:where_to_type_iql)).
 
 ```table
-{"caption": "A line for a job", "rows": [[{"words": "Restock 64 when below 512"}, {"literal": "CREATE JOB restock_iron AS CRAFT 64 iron_ingot WHEN qty(iron_ingot) < 512"}]]}
+{"caption": "Lines for a job", "rows": [[{"words": "Every minute, craft 64 while below 512"}, {"literal": "CREATE JOB keep_iron AS CRAFT 64 iron_ingot IF qty < 512 EVERY 1m"}], [{"words": "Restock 64 when below 512"}, {"literal": "CREATE JOB restock_iron AS CRAFT 64 iron_ingot WHEN qty(iron_ingot) < 512"}]]}
 ```
 
-The reply reads "job restock_iron created". The job checks the stock about every half second. If the stock is already below 512 at its first check, the job fires at once.
+The reply reads "job keep_iron created".
 
-The job looks only at the stock on the network, not at what is on its way. It fires again only after the stock has reached 512 or more and fallen below it once more.
+The first line looks at the stock every minute, and orders 64 more until the network holds 512 ingots. Choose this one when the stock may be far below the level. Set the interval longer than one craft takes, because the job counts only what is on the network, not what is on its way: with a short one, it orders more than you asked for.
 
-The Automation Manager writes the same job for you, without any IQL. Its form is called Restock below: you give it an item and an amount, and it creates a job that crafts that amount when the stock falls below the same amount ([](jsc:automation_manager)).
+The second line has a WHEN trigger, which fires on the rising edge of its condition: the moment the condition turns from false to true. It fires once for that moment, and not again while the condition stays true. So it makes 64 each time the stock falls below 512 ingots, and if that is not enough to bring it back up, nothing more happens. Use it for a stock that is full now and falls a little at a time.
+
+> [!DEFINE] Rising edge
+> The moment a condition turns from false to true.
+
+The Automation Manager writes the second kind of job for you, without any IQL. Its form is called Restock below: you give it an item and an amount, and it creates a job that crafts that amount when the stock falls below the same amount ([](jsc:automation_manager)).
 
 ## An IF guard: one craft, when the stock is low
 
@@ -109,17 +107,17 @@ The IF reads the network's whole stock of the item the action names. When the co
 > [!PROBLEM] The reply reads "syntax: KEEP item >= n, or KEEP item BETWEEN a AND b".
 > Write the spaces around >= and the words BETWEEN and AND, and give a level with each.
 
+> [!PROBLEM] The reply reads "syntax: unknown verb: KEEP".
+> You typed it at a prompt, or the network runs another engine. Type it in the Prophet Reactive Console, on a network whose engine is the Prophet Database.
+
 > [!PROBLEM] The reply reads "no item is called steel_ingt".
 > Check the item's id. A mod's item needs its mod's name before the colon.
 
 > [!PROBLEM] The reply reads "jobs are kept by the Automation Engine; install it on the Mainframe first".
 > Install the Automation Engine on the Mainframe ([](jsc:automation_engine)).
 
-> [!PROBLEM] The reply reads "the network's engine keeps no views, procedures or jobs".
-> The Prophet Database and NextgreIQL keep no jobs. Use the Midsoft IQL Server for a job ([](jsc:engines)).
-
-> [!PROBLEM] SHOW STATES says Cannot hold.
-> The network cannot reach the level. Give the network a pattern for the item and the materials that pattern uses.
+> [!PROBLEM] A state says Cannot hold, or the job fires and the stock does not grow.
+> The network cannot make the item. Give it a pattern for the item and the materials that pattern uses, then ask for one craft yourself: the network says what is missing ([](jsc:when_a_craft_goes_wrong)).
 
 > [!PROBLEM] Nothing fires while the Mainframe is off.
 > Turn the Mainframe on. Jobs and the Prophet Database wait for it.

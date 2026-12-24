@@ -14,9 +14,9 @@ The Arch tool for this is arch-chroot. Running a program with a different folder
 
 Outside the new system, the prompt reads root@archiso ~ #. Inside, it reads [root@archiso /]#, with the folder you are in between the brackets.
 
-1. Type arch-chroot /mnt and press [[Enter]].
+1. Type arch-chroot /mnt and press [[Enter]]. It prints nothing.
 2. Check the prompt. It must read [root@archiso /]#.
-3. Do the steps of this chapter inside. Type exit when you are done.
+3. Do the steps of this chapter inside, up to the boot list ([](jsc:arch_grub_config)). Type exit when you are done.
 
 If you name a folder other than /mnt, the tool refuses, and you stay outside:
 
@@ -24,7 +24,7 @@ If you name a folder other than /mnt, the tool refuses, and you stay outside:
 {"lines": [{"prompt": "root@archiso ~ # ", "text": "arch-chroot /mnt/x", "typed": true}, {"text": "chroot: cannot change root directory to '/mnt/x': No such file or directory"}], "look": "jsc:guide/terminal/zsh", "title": "Arch Linux"}
 ```
 
-Leaving is done with exit. Nothing is lost when you leave: the work you did stays, and arch-chroot /mnt takes you back in.
+Leaving is done with exit. Nothing is lost when you leave: the work you did stays, and arch-chroot /mnt takes you back in. So if you forgot a step that belongs outside, such as mounting the EFI system partition, leave, do it, and come back.
 
 Table: Commands that work only inside the new system
 

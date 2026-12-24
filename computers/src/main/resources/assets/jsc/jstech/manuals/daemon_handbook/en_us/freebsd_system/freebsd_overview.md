@@ -4,7 +4,9 @@ order: 332
 ---
 # FreeBSD on this computer
 
-FreeBSD is a UNIX-like system, and the Daemon Handbook is about it and about UNIX System V. On your computer it works the way the other systems do: you install it from a medium, you start it, and you work at its prompt. It starts at a text prompt, and a desktop is an extra package you may add later.
+FreeBSD is a UNIX-like system, made by the Daemon Foundation, for a computer that should do its work with as little as possible: it takes less memory than Ubuntu, Debian or Fedora, so a server or an old machine keeps more for its programs. It is also the system whose programs you can build yourself, lighter than the ready ones ([](jsc:ports_build)). It starts at a text prompt, and a desktop is an extra package you may add later.
+
+You install it from its own medium: a CD-ROM, found in abandoned buildings of the Legacy era or bought from a Programmer ([](jsc:installing)).
 
 > [!DEFINE] Terminal system
 > A system that starts at a text prompt. A desktop is an optional package.
@@ -30,7 +32,7 @@ The greeting names three ways to find your way. The last section of this chapter
 
 ## Desktops on FreeBSD
 
-You add a desktop later, or choose one during the installation. A desktop is offered only when the network's Mirror answers and your computer's hardware is new enough for it.
+You add a desktop later with pkg install and its name ([](jsc:pkg)), or choose one during the installation. A desktop is offered only when the network's Mirror answers and holds it, and your computer's hardware is new enough for it.
 
 > [!DEFINE] Mirror
 > The package server of the network: a Mirror Server on one of its computers.
@@ -43,22 +45,25 @@ Table: Desktops on FreeBSD
 
 | Desktop | Command | Needs at least |
 | --- | --- | --- |
-| KDE Plasma | `kde-plasma` | Legacy era, 256 MB of disk, 224 MB of memory |
-| GNOME | `gnome` | Legacy era, 192 MB of disk, 256 MB of memory |
-| CDE | `cde` | Legacy era, 32 MB of disk, 16 MB of memory |
-| Cinnamon | `cinnamon` | Standard era, 160 MB of disk, 160 MB of memory |
+| KDE Plasma | `kde-plasma` | Legacy era, 256 MB of disk, 80 MB of memory |
+| GNOME | `gnome` | Legacy era, 192 MB of disk, 72 MB of memory |
+| CDE | `cde` | Legacy era, 32 MB of disk, 8 MB of memory |
+| Cinnamon | `cinnamon` | Standard era, 160 MB of disk, 224 MB of memory |
 
-The desktops of every system are described in [Desktops](jsc:desktops).
+The memory is counted on a computer of the era in the table; a newer one holds more. The desktops of every system are described in [Desktops](jsc:desktops).
 
 ## If something goes wrong
 
 > [!PROBLEM] The installer says "FreeBSD needs Legacy era hardware or newer; this machine is Vintage era."
 > Install FreeBSD on a Legacy computer, or on a newer one.
 
-> [!PROBLEM] The installer says "No disk is installed to put FreeBSD on."
+> [!PROBLEM] The computer says "No disk is installed to put FreeBSD on."
 > Put a disk in one of the computer's slots.
 
-> [!PROBLEM] The installer says "No disk in this machine has room for it."
+> [!PROBLEM] No disk has room for it.
 > Use a bigger disk, or erase a disk on the Partitioning page ([](jsc:bsdinstall)).
+
+> [!PROBLEM] It starts at a prompt, and you expected windows.
+> That is how FreeBSD comes. Add a desktop, then type reboot ([](jsc:install_a_desktop)).
 
 > [!SEE] jsc:the_systems, jsc:installing, jsc:bsdinstall

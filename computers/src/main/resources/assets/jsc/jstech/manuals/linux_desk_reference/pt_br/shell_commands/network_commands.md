@@ -4,32 +4,57 @@ order: 258
 ---
 # A rede pelo prompt
 
-Estes comandos usam a rede de dados do seu computador, os cabos e o armazenamento que unem os computadores ([](jsc:what_a_network_is)). Sem uma rede, o comando net diz que o computador não está em uma rede.
+Estes comandos usam a rede de dados do seu computador: os cabos, os computadores e o armazenamento que eles juntam ([](jsc:what_a_network_is)). Com eles você vê o que a rede guarda, pega itens, pede um craft ou trabalha em outro computador, tudo de um terminal e sem área de trabalho. Todo sistema com prompt já vem com eles.
 
-A rede responde a consultas em IQL, a sua própria linguagem de consulta ([](jsc:iql)). O comando iql executa uma instrução IQL e imprime a resposta, com até 64 linhas.
+O computador precisa estar numa rede com o Mainframe ligado. O net diz se está, e o que a rede tem: os servidores, os computadores e quantos tipos de item ela guarda. Os outros três comandos desta página só existem enquanto o computador está numa rede; fora dela, o shell nem encontra eles.
 
 ```command
 id: jsc:command/linux/net
 ```
 
-```command
-id: jsc:command/linux/iql
-```
+## Os itens, com o interac
 
-O comando interac opera os itens da rede. Sozinho, ele ocupa o terminal inteiro e mostra a rede em três abas: Rede, Servidores e Bloqueados. Com palavras, ele faz uma coisa só e devolve o prompt.
+O interac mexe nos itens da rede, como a janela Rede faz na área de trabalho ([](jsc:network_interactor)). Sozinho, ele toma o terminal inteiro e mostra a rede em cinco abas: Rede, Servidores, Travados, Ops e Marcados. As setas andam pela lista, o [[Tab]] vai para a próxima aba, digitar procura um item, e o [[F10]] devolve o terminal. Já com palavras depois, ele faz uma coisa só e devolve o prompt.
 
-Table: Opções do interac
+A {{table}} mostra o que você mais vai usar.
+
+Table: O que o interac faz
+
+| Digite | O que acontece |
+| --- | --- |
+| `interac list oak` | Lista o que a rede guarda com oak no nome. |
+| `interac get 42 cobblestone` | Coloca 42 pedregulhos na sua mão. |
+| `interac put hand` | Guarda o que você está segurando. |
+| `interac craft 8 chest` | Pede para a rede craftar 8 baús ([](jsc:asking_for_a_craft)). |
+| `interac where diamond` | Diz quais servidores têm diamante, e quantos cada um tem. |
+| `interac ops` | Lista o trabalho em andamento. interac cancel com o número para um deles. |
+
+Escreva o item pelo nome dele em inglês: cobblestone, minecraft:cobblestone ou "oak log", entre aspas. Se o nome serve para mais de uma coisa, o interac mostra todas e pergunta qual você quer.
+
+Duas opções vão no fim da linha:
+
+Table: As opções do interac
 
 | Opção | O que faz |
 | --- | --- |
-| `--to` | Deixa o que você pegar neste computador, em vez de nas suas mãos. |
-| `--sort name` | Ordena as linhas por nome em vez de por quantidade, que é o padrão. |
+| `--to local` | Deixa o que você pegar neste computador, e não na sua mão. |
+| `--sort name` | Ordena as linhas pelo nome. O normal é pela quantidade. |
 
 ```command
 id: jsc:command/linux/interac
 ```
 
-O comando ssh abre um shell em outro computador da rede, e o comando exit fecha esse shell remoto e devolve você a este computador. Digitado sem nome, o ssh lista os computadores que ele consegue alcançar.
+## As perguntas, com o iql
+
+A rede responde a consultas em IQL, a linguagem dela ([](jsc:iql)). O comando iql roda a instrução que você digita depois dele e mostra a resposta, com até 64 linhas. Por exemplo, iql SELECT 64 Cobblestone traz 64 pedregulhos para este computador.
+
+```command
+id: jsc:command/linux/iql
+```
+
+## Outro computador, com o ssh
+
+O ssh abre um shell em outro computador da rede: daí em diante, o que você digita roda lá. Sozinho, ele lista os computadores que consegue alcançar. Enquanto você está dentro, o prompt começa pelo nome do outro computador entre colchetes, e o exit fecha esse shell e traz você de volta ([](jsc:remote_access)).
 
 ```command
 id: jsc:command/linux/ssh
@@ -41,13 +66,19 @@ id: jsc:command/linux/exit
 
 ## Se algo der errado
 
-> [!PROBLEM] O comando net diz que o computador não está em uma rede.
-> Conecte o computador a um cabo de dados ([](jsc:data_cables)).
+> [!PROBLEM] O net diz que o computador não está em uma rede.
+> Ligue o computador na rede com um cabo de dados ([](jsc:data_cables)) ou pelo Wi-Fi ([](jsc:wireless)).
 
-> [!PROBLEM] O comando iql diz syntax, seguido de uma mensagem.
-> A mensagem diz o que está errado na instrução. Confira-a nas páginas de IQL ([](jsc:iql)).
+> [!PROBLEM] O shell não encontra o interac, o iql nem o ssh.
+> O computador não está em rede nenhuma. Digite net para ter certeza, e veja o cabo dele.
 
-> [!PROBLEM] O comando ssh diz que nenhum outro computador pode ser alcançado nesta rede.
-> Ligue o outro computador e confira se ele está na mesma rede.
+> [!PROBLEM] O iql diz "sintaxe", seguido de uma mensagem.
+> A mensagem diz o que está errado na instrução. Compare com as páginas de IQL ([](jsc:iql)).
 
-> [!SEE] jsc:file_commands, jsc:devices_commands
+> [!PROBLEM] O interac diz que nada aqui se chama pelo nome que você digitou.
+> A rede não tem nada com esse nome. Digite interac list e um pedaço do nome.
+
+> [!PROBLEM] O ssh diz "nenhum outro computador alcançável nesta rede".
+> Ligue o outro computador, e veja se ele está na mesma rede.
+
+> [!SEE] jsc:internet_commands, jsc:wifi_commands, jsc:remote_access

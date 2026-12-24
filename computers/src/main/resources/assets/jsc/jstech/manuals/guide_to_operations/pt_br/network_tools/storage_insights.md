@@ -5,43 +5,45 @@ icon: jsc:cd_rom
 ---
 # Análise de Armazenamento
 
-A Análise de Armazenamento mostra para onde foi o armazenamento da rede. É um painel do conteúdo da rede: os totais, os tipos de item mais numerosos, os tipos com estoque baixo e o quanto cada servidor está cheio. Você a abre quando quer saber do que a rede está em falta.
+Para onde foi todo o espaço da rede? A Análise de Armazenamento responde. É um painel com o que a rede guarda: os totais, os tipos de item que mais ocupam, os que estão acabando e quanto cada servidor tem. Abra ela quando quiser saber o que está faltando na rede.
 
-A Análise de Armazenamento não vem numa área de trabalho nova: instale-a como você instala qualquer programa ([](jsc:programs)), num computador da rede, e depois abra o ícone dela.
+O programa é da Vaultis, a mesma dos discos, e não vem em uma área de trabalho nova. Procure o DVD dele nas construções abandonadas da era Standard ([](jsc:abandoned_buildings)), compre de um Programador ([](jsc:computer_villagers)) ou instale pelo Mirror da rede, onde o nome dele é insights ([](jsc:programs)). Serve qualquer computador da rede com o Frames XP ou um mais novo, ou com a área de trabalho de outro sistema.
 
-A {{table}} mostra os blocos da Análise de Armazenamento:
+A {{table}} mostra os números do alto da janela:
 
 Table: Blocos da Análise de Armazenamento
 
 | Bloco | O que conta |
 | --- | --- |
-| TYPES | A quantidade de tipos de item que a rede guarda. |
-| TOTAL | O total do conteúdo da rede. |
-| LOW | A quantidade de tipos de item com estoque baixo. |
+| TIPOS | Quantos tipos de item a rede guarda. |
+| TOTAL | Tudo o que a rede guarda, somado. |
+| BAIXO | Quantos tipos de item estão com estoque baixo. |
 
-Abaixo dos blocos, a janela tem estas seções:
+Embaixo deles, a janela se divide assim:
 
 Table: Seções da Análise de Armazenamento
 
 | Seção | O que mostra |
 | --- | --- |
-| PRINCIPAIS ITENS | Os tipos maiores, em um gráfico de barras. |
-| ESTOQUE BAIXO | Os tipos abaixo do limite, ou todos em estoque quando nenhum estiver. |
-| POR SERVIDOR | O quanto cada servidor está cheio. |
+| PRINCIPAIS ITENS | Os 16 tipos com mais itens, em um gráfico de barras. |
+| ESTOQUE BAIXO | Os tipos que estão abaixo do limite, até 24 deles, ou tudo em estoque quando não há nenhum. |
+| POR SERVIDOR | Quanto cada servidor guarda. A barra é uma comparação com o servidor que guarda mais. |
 
 > [!DEFINE] Limite
-> A quantidade abaixo da qual um tipo de item aparece como estoque baixo. Começa em 64 itens.
+> A quantidade abaixo da qual um tipo de item conta como estoque baixo. Começa em 64 itens.
 
-Use o controle com o rótulo Limite para mudar a quantidade. Clique em um tipo para ver a sua visão detalhada. A visão detalhada tem um botão Voltar, o total do tipo, os lugares onde ele fica ARMAZENADO EM, para o que ele é USADO PARA FAZER, e os [barramentos](jsc:buses) que filtram esse tipo. Um tipo que nenhum barramento filtra é marcado como não estando em nenhum filtro de barramento.
+Os botões - e + ao lado de Limite mudam a quantidade de 16 em 16 itens, de 1 a 4.096 itens. Em PRINCIPAIS ITENS, a marquinha no começo da linha fixa aquele tipo: os fixados ficam em primeiro na lista até você fechar a janela. Já o campo buscar item... procura entre os tipos que estão nessa lista.
 
-O campo de pesquisa, que diz pesquisar item..., restringe a lista. O painel pergunta à rede de novo por conta própria, de tempos em tempos, para que os números acompanhem a rede.
+Clique em um tipo para ver os detalhes dele: o total, onde ele está ARMAZENADO EM, o que ele é USADO PARA FAZER, e os [barramentos](jsc:buses) que filtram ele. Se nenhum barramento filtra o item, a janela avisa que ele não está em nenhum filtro de barramento. Você pode clicar em algo que ele faz para ver os detalhes daquilo também, e o botão Voltar leva de volta ao painel.
+
+Se a corrupção atingiu um servidor, a ponta da barra dele fica vermelha, e uma linha embaixo da lista diz quanto está corrompido e à espera do Defrag, ou que um disco falhou ([](jsc:storage_trouble)). Os números se atualizam sozinhos de tempos em tempos, então dá para deixar a janela aberta e ir acompanhando.
 
 ## Se algo der errado
 
-> [!PROBLEM] A lista diz que não há correspondência.
-> Nenhum tipo de item corresponde à pesquisa. Tente uma palavra mais curta.
+> [!PROBLEM] A lista diz que não há nenhum resultado.
+> Nenhum tipo que a rede guarda combina com a busca. Tente uma palavra mais curta, ou procure o item na janela Rede ([](jsc:network_interactor)).
 
 > [!PROBLEM] O painel não mostra nenhum número.
-> A rede ainda não tem itens. Coloque itens na rede, e os números vão acompanhar.
+> A rede ainda não guarda nada, ou este computador não está em rede nenhuma. Coloque itens na rede, e os números aparecem.
 
 > [!SEE] jsc:buses, jsc:items_as_data, jsc:storage

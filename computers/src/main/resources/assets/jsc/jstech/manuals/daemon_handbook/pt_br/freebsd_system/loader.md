@@ -2,77 +2,77 @@
 section: freebsd_system
 order: 334
 ---
-# O carregador e as linhas de inicialização
+# O carregador e as linhas de boot
 
-Depois do firmware, o computador executa o carregador. O carregador é o programa no início do disco que carrega o kernel, que é o núcleo do sistema. Ele é o gerenciador de inicialização do FreeBSD, e pode mostrar um menu curto por cinco segundos antes de iniciar o sistema.
+Depois do firmware, quem assume é o carregador, o loader. Ele é o programa no começo do disco que coloca para rodar o kernel, o núcleo do sistema, e faz o papel de gerenciador de boot do FreeBSD. Antes de iniciar, ele mostra um menu curto por cinco segundos.
 
 > [!DEFINE] Carregador
-> O programa no início do disco que carrega o kernel.
+> O programa no começo do disco que coloca o kernel para rodar.
 
 > [!DEFINE] Kernel
-> O núcleo do sistema, e a primeira coisa que as linhas de inicialização citam.
+> O núcleo do sistema, e a primeira coisa que as linhas de boot citam.
 
-> [!DEFINE] Linhas de inicialização
-> O texto que o sistema imprime no caminho para cima, quando inicia, e no caminho para baixo, quando para.
+> [!DEFINE] Linhas de boot
+> O texto que o sistema escreve enquanto liga, e também enquanto desliga.
 
-O carregador não escolhe entre sistemas. Ele inicia o FreeBSD a partir do disco de sistema e não lista nenhum outro sistema. Se você quiser outro sistema no mesmo computador, use a ordem de inicialização do firmware ou o Menu de Inicialização dele ([](jsc:firmware), [](jsc:boot_menu)).
+O carregador não escolhe entre sistemas: ele inicia o FreeBSD que está no disco dele, e não lista mais nenhum. Se você tem outro sistema no mesmo computador, use a ordem de boot do firmware ou o Menu de Inicialização ([](jsc:firmware), [](jsc:boot_menu)).
 
-```drawing jsc:boot_loader 97 O loader do FreeBSD: o seu menu, e o daemon ao lado.
+```drawing jsc:boot_loader 97 O carregador do FreeBSD, com o menu e o daemon do lado.
 {"system":"jsc:freebsd"}
 ```
 
 ## O menu do carregador
 
-Table: As entradas do menu do carregador
+Table: As opções do menu do carregador
 
-| Entrada | O que faz |
+| Opção | O que faz |
 | --- | --- |
-| Boot | Inicia o sistema em execução. É o padrão: Enter o inicia. |
-| Reboot | Inicia a máquina de novo. |
-| Firmware settings | Abre as configurações do firmware, mostradas apenas no hardware Standard e posteriores, que usa UEFI (a Unified Extensible Firmware Interface). |
+| Inicializar | Inicia o sistema. É a opção padrão, a do Enter. |
+| Reiniciar | Liga a máquina de novo. |
+| Configurações de firmware | Abre as configurações do firmware. Só aparece em hardware Standard ou mais novo, que usa UEFI (a Unified Extensible Firmware Interface). |
 
-O menu faz a contagem regressiva a partir de 5 segundos. A linha de cima diz "Bem-vindo a FreeBSD", e a linha abaixo diz "Inicialização automática em 5 segundos. [Espaço] para pausar".
+O menu conta 5 segundos. A linha de cima diz "Bem-vindo ao FreeBSD", e a de baixo, "Inicialização automática em 5 segundos. [Espaço] para pausar".
 
-Qualquer tecla interrompe a contagem, embora a linha cite a barra de espaço. Depois que a contagem para, pressione [[Enter]] para iniciar a entrada padrão, ou um número de 1 a 9 para iniciar essa entrada na hora. Teclas além das entradas não fazem nada.
+Apesar do que a linha diz, qualquer tecla para a contagem. Com ela parada, aperte [[Enter]] para a opção padrão, ou um número de 1 a 9 para ir direto para aquela opção. Um número sem opção não faz nada.
 
-A configuração do servidor boot.show_boot_menu liga ou desliga o menu. Ela vem ligada por padrão. Quando está desligada, o computador inicia o sistema na hora.
+Quem cuida do servidor pode desligar o menu, com boot.show_boot_menu nas configurações dele. Por padrão ele vem ligado, e com ele desligado o computador inicia o sistema direto.
 
-## As linhas de inicialização na subida
+## As linhas enquanto ele liga
 
-Na subida, o FreeBSD imprime um conjunto fixo de linhas. Cada linha aparece somente quando sua condição é atendida, como indica a última coluna.
+Enquanto liga, o FreeBSD escreve uma lista de linhas, sempre em inglês. Cada uma só aparece quando a condição dela acontece, como mostra a última coluna.
 
-```drawing jsc:boot 97 As linhas de boot do FreeBSD na subida.
+```drawing jsc:boot 97 As linhas de boot do FreeBSD.
 {"system":"jsc:freebsd","zoom":2}
 ```
 
-A {{table}} mostra as linhas de inicialização na subida.
+A {{table}} mostra as linhas.
 
 ```table
-{"caption": "As linhas de inicialização na subida", "heads": ["Linha", "Quando aparece"], "rows": [[{"literal": "Loading kernel..., then Booting..."}, {"words": "No início."}], [{"literal": "FreeBSD 14.1-RELEASE GENERIC <architecture>"}, {"words": "Sempre."}], [{"literal": "CPU: <processor name>"}, {"words": "Sempre: o processador do computador."}], [{"literal": "real memory  = <n> MB"}, {"words": "Sempre: a memória que o computador tem."}], [{"literal": "ada0: <<disk name>>"}, {"words": "Uma linha para cada disco, depois ada1 e assim por diante."}], [{"literal": "Trying to mount root from ufs:/dev/ada0p2 [rw]..."}, {"words": "Sempre: o disco próprio do sistema."}], [{"literal": "Setting hostname: <hostname>."}, {"words": "Sempre."}], [{"literal": "Starting Network: lo0 em0."}, {"words": "Só quando um cabo de dados chega ao computador."}], [{"literal": "pkg: repository Mirror found on <mirror host>."}, {"words": "Só quando um Mirror responde."}], [{"literal": "Starting devd."}, {"words": "Sempre."}], [{"literal": "Starting syslogd."}, {"words": "Sempre."}], [{"literal": "Starting cron."}, {"words": "Só quando o cron está ligado."}], [{"literal": "Starting sshd."}, {"words": "Só quando o acesso remoto é permitido."}], [{"literal": "Starting <desktop> display manager."}, {"words": "Só quando uma área de trabalho está instalada."}]]}
+{"caption": "As linhas enquanto ele liga", "heads": ["Linha", "Quando aparece"], "rows": [[{"literal": "Loading kernel..., depois Booting..."}, {"words": "No começo."}], [{"literal": "FreeBSD 14.1-RELEASE GENERIC <arquitetura>"}, {"words": "Sempre."}], [{"literal": "CPU: <nome do processador>"}, {"words": "Sempre: o processador do computador."}], [{"literal": "real memory  = <n> MB"}, {"words": "Sempre: a memória do computador."}], [{"literal": "ada0: <<nome do disco>>"}, {"words": "Uma linha por disco, depois ada1 e assim por diante."}], [{"literal": "Trying to mount root from ufs:/dev/ada0p2 [rw]..."}, {"words": "Sempre: o disco do próprio sistema."}], [{"literal": "Setting hostname: <hostname>."}, {"words": "Sempre."}], [{"literal": "Starting Network: lo0 em0."}, {"words": "Só quando o computador está numa rede."}], [{"literal": "pkg: repository Mirror found on <host do Mirror>."}, {"words": "Só quando um Mirror responde."}], [{"literal": "Starting devd."}, {"words": "Sempre."}], [{"literal": "Starting syslogd."}, {"words": "Sempre."}], [{"literal": "Starting cron."}, {"words": "Só quando o cron está ligado."}], [{"literal": "Starting sshd."}, {"words": "Só quando o remote está ligado."}], [{"literal": "Starting <área de trabalho> display manager."}, {"words": "Só quando tem uma área de trabalho instalada."}]]}
 ```
 
-Um sistema instalado em ZFS monta a raiz a partir do seu pool, por isso essa linha diz `Trying to mount root from zfs:zroot/ROOT/default []...`.
+Um sistema instalado no ZFS monta a raiz a partir do pool, então essa linha vira `Trying to mount root from zfs:zroot/ROOT/default []...`.
 
-## As linhas de inicialização na descida
+## As linhas enquanto ele desliga
 
-Quando você para ou reinicia o computador, o FreeBSD imprime o caminho para baixo. Ele para cada serviço em execução e sincroniza os discos. A última linha diz "Reiniciando..." quando o computador reinicia, e "O sistema operacional foi parado." quando para.
+Quando você desliga ou reinicia, o FreeBSD também conta o que faz: para cada serviço que está rodando e sincroniza os discos. A última linha é "Rebooting..." se ele vai reiniciar, e "The operating system has halted." se vai desligar.
 
-## Quando o arquivo do sistema está faltando
+## Quando falta um arquivo do sistema
 
-O carregador inicia o arquivo boot/kernel, na pasta boot do disco de sistema. Sem esse arquivo, o FreeBSD não consegue iniciar. Para repará-lo, instale por cima a partir de uma mídia.
+O firmware precisa do arquivo /boot/loader, e o carregador inicia o kernel, que é o /boot/kernel/kernel. Se um deles for apagado, o FreeBSD não liga, e a tela diz qual está faltando. Para consertar, instale por cima com a mídia.
 
 ## Se algo der errado
 
-> [!PROBLEM] O computador espera no menu do carregador, e nada inicia.
-> Pressione Enter para iniciar o Boot, ou espere 5 segundos para que ele inicie sozinho.
+> [!PROBLEM] O computador fica parado no menu do carregador, e nada acontece.
+> Aperte Enter para Inicializar, ou espere 5 segundos que ele vai sozinho.
 
-> [!PROBLEM] O computador inicia um sistema que não é o FreeBSD.
-> O carregador inicia apenas o FreeBSD. Mude a ordem de inicialização do firmware, ou use o Menu de Inicialização dele ([](jsc:firmware)).
+> [!PROBLEM] O computador abre outro sistema, e não o FreeBSD.
+> O carregador só inicia o FreeBSD. Mude a ordem de boot no firmware, ou use o Menu de Inicialização ([](jsc:firmware)).
 
 > [!PROBLEM] O menu do carregador não aparece.
-> A configuração do servidor boot.show_boot_menu está desligada. Ligue-a para mostrar o menu de novo.
+> A opção boot.show_boot_menu do servidor está desligada. Quem cuida dele pode ligar de novo.
 
-> [!PROBLEM] O arquivo do sistema boot/kernel está faltando no disco do sistema.
-> Inicialize uma mídia de instalação e instale por cima para reparar.
+> [!PROBLEM] A tela diz que o boot/kernel/kernel ou o boot/loader está faltando.
+> Inicie por uma mídia de instalação e instale por cima. Instalando o mesmo sistema no lugar dele, os seus arquivos ficam.
 
 > [!SEE] jsc:firmware, jsc:boot_menu, jsc:bsdinstall

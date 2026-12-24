@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # Cancelling and the log
 
-You can stop an Operation while it runs or waits. The Processes tab of the Network Manager lists the Operations in flight. Click a row, and its popup shows the type, the item, the amount, the timing, the parts of its work and a Cancel button.
+You can stop an Operation while it runs or waits: a craft of the wrong item, or a SELECT of a million. The log then keeps what every Operation did, so you can see later where your items went. The Processes tab of the Network Manager lists the Operations in flight ([](jsc:network_manager)). Click a row, and its popup shows the type, the item, the amount, the timing, the parts of its work and a Cancel button.
 
 1. Open the Network Manager, and its Processes tab.
 2. Click the row of the Operation that you want to stop.
@@ -13,33 +13,41 @@ You can stop an Operation while it runs or waits. The Processes tab of the Netwo
 
 Cancelling hands back what the Operation held. The Operation then settles as DISCARDED on the next tick, and the log records it.
 
-The Command Prompt has the same control through its interac command. The two forms in the next table work on the Operations in flight.
+The Network Manager runs on the Mainframe only. On any other computer of the network, use the Operations tab of the Network program, where Pause and Cancel are buttons of the Operation you open ([](jsc:network_interactor)), or a prompt.
 
 ```table
-{"caption": "The Command Prompt commands", "rows": [[{"words": "Lists the Operations in flight, with their identifiers (IDs)"}, {"literal": "interac ops"}], [{"words": "Cancels one, by the start of its ID"}, {"literal": "interac cancel <id>"}]]}
+{"caption": "The commands at a prompt", "rows": [[{"words": "Lists the Operations in flight, with their identifiers (IDs)"}, {"literal": "interac ops"}], [{"words": "Cancels one, by the start of its ID"}, {"literal": "interac cancel <id>"}], [{"words": "Does the same in IQL, which also pauses and retries"}, {"literal": "iql CANCEL OPERATION <id>"}]]}
 ```
 
-The Mainframe keeps a log of the Operations that settled. It holds the last 256 Operations, newest first. The Log tab of the Network Manager shows it under the title "Network log".
+What else you can do to an Operation in IQL, such as pausing it, is in the book Learning IQL ([](jsc:operation_life)).
 
-Table: What a row of the log shows
+## The log
 
-| Part of the row | What it tells you |
+The Mainframe keeps a log of the Operations that settled. It holds the last 256 Operations, newest first. The Log tab of the Network Manager shows it, in the view named Operations, and three lists over it filter it by kind, by who asked and by how far back.
+
+Table: What the log shows
+
+| Part | What it tells you |
 | --- | --- |
-| Type | The kind of Operation, such as SELECT or MOVE. |
-| Item | The item that it worked on. |
-| Amount | How much moved, out of how much was asked. |
-| Status | Its state, such as PENDING, COMPLETED or DISCARDED. |
-| Reason | The line with the reason, when there is one. |
-| Waited and ran | How many ticks it waited for a queue, and how many it ran. |
-| Query | The exact statement that set it going, as it was typed, when a statement did. |
+| Time | When the Operation settled. |
+| ID | The start of its id, which commands take. |
+| WHAT | The kind of Operation, such as SELECT or MOVE, and the item it worked on. |
+| STATUS | Its state, such as done, partial or discarded ([](jsc:operation_states)). |
+| BY | Who asked for it, or the machine it came from when nobody did. |
 
-Open a row to read its statement whole. Copy query puts it on your clipboard, and Open in the studio opens it in a query tab of the ISMS, to run it again or change it. The QUERY table operations has the same statement in its query column, with who asked and the day.
+Click a row to see how much moved out of how much was asked, the reason when there is one, how long it waited and ran, and the parts of its work.
 
-The Stats tab shows the Operations that settled in the last hour. It says "No Operations settled in the last hour." when none did.
+The Network program lists the same Operations on its Operations tab, on any computer. Open one there to read, under QUERY, the exact statement that set it going, when a statement did. Copy query puts it on your clipboard, and Open in the studio opens it in a query tab of the ISMS, to run it again or change it. In IQL, QUERY operations lists them too, with who asked, the day and the statement.
 
-When the Mainframe is switched off, loses its operating system, or meets a network conflict, everything in flight ends. Each Operation is settled as DISCARDED and logged, and what it held is given back. A network conflict happens when two Mainframes claim the same network ([](jsc:network_identity)).
+The Stats tab of the Network Manager adds the log up, by kind, over the last hour, day or 7 days. It says "No Operations settled in this period." when none did.
 
-A save keeps the Operations in flight, and they resume at the next start. A save older than 24 hours is discarded and logged instead, by default. The mod's configuration can change that time.
+## When the Mainframe stops
+
+When you switch the Mainframe off, or its system is removed, everything in flight ends. Each Operation is settled as DISCARDED and logged, and what it held goes back to storage.
+
+> [!WARNING] A sudden stop is not the same. When the Mainframe loses its power, or two Mainframes claim one network, what the Operations were carrying at that moment is lost ([](jsc:network_identity)). The event log says what and how much. A server can turn this off in its settings.
+
+Leaving the world is not a stop. A save keeps the Operations in flight, and they go on when the world is back. If the Mainframe stays unloaded while the world runs for 24 hours, they are discarded and logged instead, and what they held is given back. The mod's configuration can change that time.
 
 ## If something goes wrong
 
@@ -47,7 +55,10 @@ A save keeps the Operations in flight, and they resume at the next start. A save
 > The Operation is settled as DISCARDED on the next tick, not at once. Wait one tick, and the list refreshes.
 
 > [!PROBLEM] My Operation vanished after a reload.
-> The save was older than 24 hours, so the Mainframe discarded it and logged it. Look for it in the log.
+> The Mainframe was out of the loaded world for more than 24 hours of play, so it discarded the Operation and logged it. Look for it in the log.
+
+> [!PROBLEM] Items that were on their way are gone.
+> The Mainframe lost its power, or met another Mainframe, while an Operation carried them. The Events view of the Log tab says what was lost. A steadier supply prevents it ([](jsc:power_supplies)).
 
 > [!PROBLEM] The log says "No Operations logged yet."
 > The log stays empty until an Operation settles. Wait until one finishes.

@@ -5,7 +5,14 @@ icon: jsc:cluster_management_computer
 ---
 # The cluster command
 
-The cluster command does the same work as the Cluster Manager, for when you prefer the prompt. Type cluster and one of the words below at the prompt of a system on a Cluster Management Computer ([](jsc:cluster_management_computers)).
+The cluster command runs your supercomputers and datacenters from the prompt: it lists them, switches their nodes, and installs on all of them. It does the same work as the Cluster Manager, for when you prefer the prompt or your system has no desktop. Type cluster and one of the words below at the prompt of a system on a Cluster Management Computer ([](jsc:cluster_management_computers)). There is nothing to install.
+
+For example, to bring a supercomputer up from nothing, type:
+
+1. cluster list, to see the name of each cluster, such as SC-1.
+2. cluster power SC-1 on, to switch on all of its nodes.
+3. cluster install SC-1 system, with the system's disc in a linked drive.
+4. cluster status, until it says how the job ended.
 
 > [!DEFINE] R:U
 > The address of one node: its rack number in the cluster's order, counted from 1, then its unit row, counted from 1. R2:U5 is unit row 5 of the second rack.
@@ -26,7 +33,7 @@ Table: The subcommands
 | `status` | Shows the install running now, or the last one. |
 | `cancel` | Stops the running install once the nodes now being written are done. |
 
-Names are matched without regard to capitals. The install command answers with the job it started, how many nodes it writes at once, and a reminder to follow it with cluster status. The status line lists the job, then how many nodes are done, writing, queued and skipped.
+Names are matched without regard to capitals. A name with spaces in it goes between double quotes, such as cluster nodes "Router · NORTH". The install command answers with the job it started, how many nodes it writes at once, and a reminder to follow it with cluster status. The status line lists the job, then how many nodes are done, writing, queued and skipped.
 
 Table: The list columns
 
@@ -65,6 +72,9 @@ Table: The nodes columns
 
 > [!PROBLEM] It shows the usage for power.
 > Add the R:U address, then on or off.
+
+> [!PROBLEM] It says "no clusters reached on this network".
+> The computer finds no supercomputer and no datacenter section on its network. Check its data cable, and that the racks stand behind a Server Router or on a supercomputer's fabric ([](jsc:cluster_management_computers)).
 
 > [!PROBLEM] It says "already on" or "already off".
 > The node is already in that state, or the card does not reach it.

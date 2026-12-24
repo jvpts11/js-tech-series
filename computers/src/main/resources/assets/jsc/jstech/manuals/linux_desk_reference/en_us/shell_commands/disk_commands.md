@@ -4,11 +4,18 @@ order: 256
 ---
 # Disks, swap and snapshots
 
-These commands read the disks and their partitions, give a partition a file system, show the swap, and keep snapshots. Each system has its own, which you type at its prompt: what a partition and a file system are is on [](jsc:partitions).
+These commands show how the disks of a computer are divided, give a partition a file system, show the swap, and keep snapshots. You need them for a second disk, for a computer with no desktop, or to see why the memory is short. Each system has its own, already installed: what a partition and a file system are is on [](jsc:partitions).
 
 ## Linux
 
-fdisk -l prints each disk's partition table, and lsblk lists the disks with their partitions in a tree; lsblk -f adds each one's file system. Each mkfs formats one partition with the file system in its name, and refuses the one the system runs from. To change the partitions themselves, use the desktop's KDE Partition Manager or Disks.
+lsblk lists the disks with their partitions in a tree, each with its size and the folder it is in; lsblk -f shows each one's file system instead. fdisk -l prints each disk's partition table in full. Neither changes anything. To make, resize or delete partitions, use the KDE Partition Manager or Disks on a desktop ([](jsc:disk_tools_of_each_system)).
+
+To format a partition at the prompt:
+
+1. Type lsblk and find the partition, such as sdb1, the first of the second disk.
+2. Take what you want to keep out of it, because formatting erases all of it.
+3. Type the mkfs of the file system you want and the partition, as in mkfs.ext4 /dev/sdb1.
+4. Type lsblk -f to see its new file system.
 
 ```command
 id: jsc:command/linux/fdisk
@@ -17,6 +24,8 @@ id: jsc:command/linux/fdisk
 ```command
 id: jsc:command/linux/lsblk
 ```
+
+Each mkfs formats one partition with the file system in its name, and refuses the one the system runs from. ext4 is the usual one for Linux ([](jsc:file_commands)), btrfs the one that keeps snapshots, and vfat, exfat and ntfs the ones Frames reads too.
 
 ```command
 id: jsc:command/linux/mkfs.ext3
@@ -46,7 +55,7 @@ id: jsc:command/linux/mkfs.exfat
 id: jsc:command/linux/mkfs.ntfs
 ```
 
-free -h shows the memory and the swap, swapon --show the swap partitions, and top what is running with what of it is in the swap ([](jsc:swap)). btrfs takes and keeps a btrfs partition's snapshots ([](jsc:snapshots)).
+free -h shows the memory and the swap, swapon --show the swap partitions, and top what is running and how much of it is in the swap ([](jsc:swap)). btrfs takes and keeps a btrfs partition's snapshots ([](jsc:snapshots)).
 
 ```command
 id: jsc:command/linux/free
@@ -64,9 +73,9 @@ id: jsc:command/linux/top
 id: jsc:command/linux/btrfs
 ```
 
-## FreeBSD
+## FreeBSD and Solarix
 
-gpart show prints the partition tables. zfs takes, lists and rolls back the snapshots of a ZFS pool, and zpool scrubs a pool and shows what its mirror repaired ([](jsc:zfs_mirrors)). swapinfo and sysctl vm.swap_total show the swap.
+gpart show prints the partition tables. zfs takes, lists and rolls back the snapshots of a ZFS pool, and zpool scrubs a pool and shows what its mirror repaired ([](jsc:zfs_mirrors)). Solarix has the last two as well, from Solarix 10 on. swapinfo and sysctl vm.swap_total show the swap.
 
 ```command
 id: jsc:command/freebsd/gpart
@@ -90,7 +99,7 @@ id: jsc:command/freebsd/sysctl
 
 ## OpenBSD and UNIX
 
-On OpenBSD, fdisk prints the Master Boot Record and disklabel -h the system's own partitions inside it. On UNIX System V, fdisk opens a menu that makes and deletes partitions and sets the active one, the one the machine starts.
+On OpenBSD, fdisk prints the Master Boot Record and disklabel -h the system's own partitions inside it. On UNIX System V, fdisk opens a menu that makes and deletes partitions and sets the active one, the one the machine starts from. Nothing is written until you choose Exit.
 
 ```command
 id: jsc:command/openbsd/fdisk
@@ -106,8 +115,17 @@ id: jsc:command/unix/fdisk
 
 ## If something goes wrong
 
-> [!PROBLEM] mkfs says the partition is mounted.
-> It is the one the system runs from. Format another, or work from a live medium.
+> [!PROBLEM] mkfs says the partition is mounted and it will not make a filesystem there.
+> It is the one the system runs from, or its swap. Format another, or start the computer from a live medium.
+
+> [!PROBLEM] mkfs says the file does not exist and no size was specified.
+> There is no partition of that name. Type lsblk, and give one it lists: a partition ends in a number, as sdb1 does.
+
+> [!PROBLEM] A new disk is in lsblk with no partition under it.
+> It is blank. Make a partition on it with your desktop's disk tool first ([](jsc:disk_tools_of_each_system)).
+
+> [!PROBLEM] btrfs says a partition is not a btrfs filesystem.
+> Only btrfs partitions keep snapshots. lsblk -f shows the file system of each.
 
 > [!PROBLEM] zfs says the dataset does not exist.
 > Name the pool as zpool status shows it: zroot for the system's own.

@@ -7,96 +7,100 @@ covers_family: jsc:monitors
 ---
 # Monitores
 
-O monitor é a tela de um computador. Tudo o que você faz com os programas dele, você faz no monitor: o computador é o gabinete, e o monitor é onde você se senta. O monitor é um periférico, e você o liga ao seu computador com um cabo periférico, ou o coloca bem encostado no computador.
+O monitor é a tela do computador. O bloco do computador é só o gabinete com as peças dentro: para ver o sistema dele, abrir programas e digitar alguma coisa, é na frente do monitor que você senta. O monitor é um periférico, então você liga ele ao computador com um cabo periférico, ou simplesmente coloca ele encostado no computador, sem cabo nenhum.
 
 > [!DEFINE] Periférico
-> Um dispositivo, como um monitor, uma unidade ou uma impressora, que o computador alcança por meio do próprio cabo.
+> Um aparelho que fica fora do gabinete, como um monitor, uma unidade de disco ou uma impressora, e que o computador alcança por um cabo próprio para isso.
 
 > [!DEFINE] Cabo Periférico
-> O cabo que liga um computador aos seus dispositivos. Ele não transporta rede: a rede tem os próprios cabos de dados.
+> O cabo que liga um computador aos aparelhos dele. Ele não leva rede: para a rede existem os cabos de dados.
 
-Quando você coloca um monitor, o vidro dele se vira para você, e a porta do cabo fica no meio da parte de trás. Encoste o cabo periférico nessa parte de trás, ou encoste o monitor em qualquer face do computador. Um monitor não recebe cabo de energia próprio. Quando ele encontra o seu computador, a linha acima da sua barra de itens diz o nome desse computador, onde ele está e quantos blocos de cabo há entre os dois, ou diz que o monitor está encostado nele.
+Para ter imagem você precisa de três coisas: um computador ligado ([](jsc:turning_on)), uma saída de vídeo nele, que vem de uma placa de vídeo ou de um processador com gráficos integrados ([](jsc:graphics_cards)), e o monitor conectado a ele.
 
-Treze monitores vêm em seis eras. O Vintage tem quatro: o Mono I com branco-papel, o Mono II com verde, o Âmbar e o CGA com dezesseis cores. O Legacy é o primeiro tubo colorido completo. Os monitores Transition, Standard, Advanced e Exa são telas planas coloridas, e o Standard, o Advanced e o Exa também vêm como monitores de toque. O Exa tem mais um, o Monitor Holográfico, que projeta a imagem sobre o seu pedestal.
+Quando você coloca o monitor, o vidro já fica virado para você, e a porta do cabo fica no meio da parte de trás. É ali que o cabo periférico encosta. Se preferir não usar cabo, encoste o monitor em qualquer face do computador. O monitor não precisa de cabo de energia. Assim que ele encontra o computador, aparece uma linha em cima da sua hotbar com o nome do computador, onde ele está e quantos blocos de cabo existem entre os dois, ou avisando que o monitor está encostado nele.
+
+São treze monitores, espalhados por seis eras. A Vintage tem quatro: o Mono I, que mostra tudo em branco, o Mono II, em verde, o Âmbar e o CGA, com dezesseis cores. O da Legacy é o primeiro monitor de tubo colorido de verdade. Da Transition em diante todos são telas planas coloridas, e a Standard, a Advanced e a Exa também têm um monitor de toque cada. A Exa ainda tem mais um, o Monitor Holográfico, que projeta a imagem no ar, em cima de uma base. Além desses treze, a Quince faz um monitor próprio para cada era, da Legacy à Advanced, que funciona como qualquer monitor da mesma era ([](jsc:quince_computers)).
 
 Table: Os monitores
 
-| Monitor | Era | Imagem | Junta-se a outros |
+| Monitor | Era | Imagem | Junta com outros |
 | --- | --- | --- | --- |
-| Monitor Mono I | Vintage | Branco-papel, todo o sistema em branco | Não |
+| Monitor Mono I | Vintage | Branca, mostra todo sistema em branco | Não |
 | Monitor Mono II | Vintage | Verde | Não |
 | Monitor Âmbar | Vintage | Âmbar | Não |
 | Monitor CGA | Vintage | Dezesseis cores | Não |
-| Monitor Legacy | Legacy | Tubo de imagem colorido | Não |
+| Monitor Legacy | Legacy | Tubo colorido | Não |
 | Monitor Transition | Transition | Tela plana colorida | Sim |
 | Monitor | Standard | Tela plana colorida | Sim |
 | Monitor Colorido | Advanced | Tela plana colorida | Sim |
-| Monitor de Toque | Standard | Tela plana colorida, de toque | Sim, com monitores de toque |
-| Monitor de Toque Advanced | Advanced | Tela plana colorida, de toque | Sim, com monitores de toque |
+| Monitor de Toque | Standard | Tela plana colorida, com toque | Sim, com monitores de toque |
+| Monitor de Toque Advanced | Advanced | Tela plana colorida, com toque | Sim, com monitores de toque |
 | Monitor Exa | Exa | Tela plana colorida | Sim |
-| Monitor de Toque Exa | Exa | Tela plana colorida, de toque | Sim, com monitores de toque |
-| Monitor Holográfico | Exa | Uma projeção sobre o pedestal | Não |
+| Monitor de Toque Exa | Exa | Tela plana colorida, com toque | Sim, com monitores de toque |
+| Monitor Holográfico | Exa | Uma projeção em cima da base | Não |
 
 > [!DEFINE] Tela plana
-> Um monitor que pode se juntar a outros formando uma tela grande: os monitores Transition, Standard, Advanced e Exa.
+> Um monitor que pode se juntar com outros iguais e virar uma tela grande: os da Transition, da Standard, da Advanced e da Exa.
 
-Uma tela plana se junta aos vizinhos formando uma tela grande. Coloque monitores do mesmo tipo lado a lado, encostados, em uma mesma parede e voltados para o mesmo lado, e eles se tornam uma tela só. Um espaço vazio, ou um degrau na parede, os deixa como monitores separados. A dica da ferramenta do jogo diz "Junta-se aos monitores iguais ao lado numa tela só, de até 8 de largura e 6 de altura", então uma tela tem no máximo 48 monitores. Monitores Vintage e Legacy não se juntam.
+Dá para fazer um telão com as telas planas. Coloque monitores do mesmo tipo lado a lado, encostados, na mesma parede e virados para o mesmo lado, e eles viram uma tela só. Só que juntos eles precisam fechar um retângulo inteiro: se tiver um buraco, um degrau na parede ou um canto faltando, cada um continua sendo um monitor separado. Como diz a descrição do item, "Junta-se aos monitores iguais ao lado numa tela só, de até 8 de largura e 6 de altura", então uma tela tem no máximo 48 monitores. Os monitores da Vintage e da Legacy não se juntam.
 
 ```scene
-{"balloons": [{"detail": "Monitores de um mesmo tipo, encostados e voltados para o mesmo lado, formam uma só tela.", "number": 1, "part": {"x": 15, "y": 0, "z": 14}, "text": "Um Monitor plano"}, {"detail": "Clique nele para ligar ou desligar a tela inteira.", "number": 2, "part": {"box": [13, 1, 15, 15, 3, 16], "x": 16, "y": 0, "z": 14}, "text": "Botão de energia"}], "blocks": [{"state": "jsc:monitor[facing=north,button=false,lit=true]", "x": 14, "y": 0, "z": 14}, {"state": "jsc:monitor[facing=north,button=false,lit=true]", "x": 15, "y": 0, "z": 14}, {"state": "jsc:monitor[facing=north,button=true,lit=true]", "x": 16, "y": 0, "z": 14}], "caption": "Três Monitores planos lado a lado em uma mesma parede, ligados. Só o monitor do canto mostra seu botão de energia. Arraste a cena para ver a parte de trás.", "height": 110}
+{"balloons": [{"detail": "Monitores do mesmo tipo, encostados e virados para o mesmo lado, viram uma tela só.", "number": 1, "part": {"x": 15, "y": 0, "z": 14}, "text": "Um monitor de tela plana"}, {"detail": "Clique nele para ligar ou desligar a tela inteira.", "number": 2, "part": {"box": [13, 1, 15, 15, 3, 16], "x": 16, "y": 0, "z": 14}, "text": "Botão de energia"}], "blocks": [{"state": "jsc:monitor[facing=north,button=false,lit=true]", "x": 14, "y": 0, "z": 14}, {"state": "jsc:monitor[facing=north,button=false,lit=true]", "x": 15, "y": 0, "z": 14}, {"state": "jsc:monitor[facing=north,button=true,lit=true]", "x": 16, "y": 0, "z": 14}], "caption": "Três monitores de tela plana lado a lado na mesma parede, ligados. Só o do canto mostra o botão de energia. Arraste a cena para ver a parte de trás.", "height": 110}
 ```
 
-Cada monitor ocupa uma saída de vídeo do seu computador. Uma saída de vídeo é um conector de uma placa de vídeo, ou de outra placa, e ela serve para um único monitor ([](jsc:graphics_cards)).
+Cada monitor ocupa uma saída de vídeo do computador. A saída de vídeo é um conector da placa de vídeo, ou da própria placa-mãe, e cada uma serve para um monitor só ([](jsc:graphics_cards)). Uma tela grande conta como um monitor: ela ocupa uma saída, e um cabo em qualquer um dos monitores dela já basta para todos.
 
 > [!DEFINE] Saída de vídeo
-> Um conector de uma placa de vídeo, ou de outra placa, que aciona um monitor.
+> O conector de uma placa de vídeo, ou de uma placa-mãe, em que um monitor é ligado.
 
-Um monitor aceso também ocupa memória de vídeo, um bloco para cada monitor da sua tela. Quanto maior a era, mais memória um bloco ocupa:
+Um monitor aceso também gasta memória de vídeo, uma parte para cada bloco da tela, então uma tela de três monitores de largura gasta três. Quanto mais nova a era do monitor, mais memória cada bloco gasta:
 
 ```table
-{"caption": "Memória de vídeo por bloco", "heads": ["Monitor", "Memória por bloco"], "rows": [[{"words": "Vintage, monocromático"}, {"amount": 64, "unit": "KB"}], [{"words": "Vintage, dezesseis cores"}, {"amount": 256, "unit": "KB"}], [{"words": "Legacy"}, {"amount": 4, "unit": "MB"}], [{"words": "Transition"}, {"amount": 16, "unit": "MB"}], [{"words": "Standard"}, {"amount": 64, "unit": "MB"}], [{"words": "Advanced"}, {"amount": 256, "unit": "MB"}], [{"words": "Exa"}, {"amount": 1, "unit": "GB"}]]}
+{"caption": "Memória de vídeo por bloco", "heads": ["Monitor", "Memória por bloco"], "rows": [[{"words": "Vintage, uma cor"}, {"amount": 64, "unit": "KB"}], [{"words": "Vintage, dezesseis cores"}, {"amount": 256, "unit": "KB"}], [{"words": "Legacy"}, {"amount": 4, "unit": "MB"}], [{"words": "Transition"}, {"amount": 16, "unit": "MB"}], [{"words": "Standard"}, {"amount": 64, "unit": "MB"}], [{"words": "Advanced"}, {"amount": 256, "unit": "MB"}], [{"words": "Exa"}, {"amount": 1, "unit": "GB"}]]}
 ```
 
-O computador dá primeiro a sua memória de vídeo às janelas gráficas, depois aos monitores, na ordem em que você os vinculou. Um monitor que não cabe fica apagado.
+O computador reserva a memória de vídeo primeiro para as janelas de programas gráficos, e o que sobra vai para os monitores, na ordem em que você ligou cada um. O monitor que não couber fica apagado.
 
-Todo monitor tem um botão de energia na moldura. Clique no botão para ligar ou desligar aquele monitor. Ele desliga só o monitor: o computador por trás continua funcionando, e você liga o computador pelo gabinete. Em uma tela grande, o botão no canto liga ou desliga a tela inteira. Todo monitor começa ligado.
+Todo monitor tem um botão de energia na moldura. Ele liga e desliga só o monitor: o computador continua funcionando por trás, e para mexer no computador você usa o botão do gabinete. Numa tela grande, o botão do canto liga e desliga a tela inteira. Todo monitor já vem ligado.
 
-Para se sentar diante de um monitor, clique com o botão direito no vidro dele, em qualquer lugar fora do botão de energia. A tela do computador se abre sobre o jogo, e o que você clica e digita vai para o computador. Em uma tela grande, um clique em qualquer um dos seus monitores abre a mesma tela.
+Para sentar na frente do monitor, clique com o botão direito no vidro, em qualquer lugar que não seja o botão de energia. A tela do computador abre por cima do jogo, e tudo o que você clicar e digitar vai para ele. Numa tela grande, tanto faz em qual dos monitores você clica.
 
-A partir do Legacy, um monitor ligado sem imagem entra em repouso, e a luz dele fica âmbar. Um monitor Vintage mantém a luz acesa. Um monitor desligado não abre nada: um clique na tela diz "O monitor está desligado".
+Da Legacy em diante, um monitor que está ligado mas sem imagem entra em repouso, e a luz dele fica âmbar. Já os da Vintage deixam a luz sempre acesa. Se o monitor estiver desligado, o clique no vidro não abre nada, só avisa "O monitor está desligado".
 
-O monitor mostra o que o computador está fazendo em cada etapa: o autoteste quando o computador liga, o Menu de Inicialização, o Setup, o instalador e o andamento de uma instalação. Em um rack com um [KVM Switch](jsc:kvm_switch), ele também mostra o seletor dos canais.
+O monitor mostra o que o computador está fazendo desde o começo: o autoteste de quando ele liga, o Menu de Inicialização, o Setup, o instalador e o andamento de uma instalação. Num rack com um [KVM Switch](jsc:kvm_switch), é nele também que você escolhe qual máquina quer ver.
 
-Um jogador por vez se senta em um monitor. Se outro jogador estiver nele, você é avisado de que outro jogador está usando o monitor.
+Só um jogador por vez senta num monitor. Se já tiver alguém nele, a linha em cima da sua hotbar diz quem é.
 
-Todo mundo perto o bastante vê o que o vidro mostra, janelas incluídas: as Configurações, o Gerenciador de Tarefas, o Gerenciador de Rede, o BorderLink e a janela Rede mostram na face o que o computador lhes disse por último, e perguntam de novo a cada poucos segundos enquanto há um jogador à vista. A face da janela Rede mostra só os 64 itens que a rede mais guarda, e a sua linha de estado. A lista inteira é para o jogador no monitor.
+O som do computador também sai pelo monitor. Se você ligar alto-falantes, os dois tocam, até você escolher um deles nas configurações de som do sistema ([](jsc:speakers)).
+
+Quem estiver por perto enxerga o que está na tela, com as janelas e tudo. As Configurações, o Gerenciador de Tarefas, o Gerenciador de Rede, o BorderLink e a janela Rede mostram no vidro a última resposta que o computador deu, e perguntam de novo a cada poucos segundos enquanto tiver um jogador vendo. Na janela Rede, quem olha de fora vê só os 64 itens que a rede mais tem e a linha de status: a lista inteira é só para quem está sentado no monitor.
 
 > [!DEFINE] KVM
-> Teclado, vídeo e mouse: um monitor e um teclado que alcançam várias máquinas.
+> Teclado, vídeo e mouse: um monitor e um teclado que servem para várias máquinas.
 
-Um tubo de imagem, no Vintage ou no Legacy, faz um som quando liga ou desliga. Uma tela plana apaga sem nenhum som.
+Os monitores de tubo, da Vintage e da Legacy, fazem um barulho quando ligam e quando desligam. As telas planas apagam em silêncio.
 
-Um monitor de toque se usa onde ele está, sem sentar diante dele. O seu vidro fica rente à moldura, e o seu queixo traz a marca de toque. Mire no vidro e clique com o botão direito para tocar; segure o botão e mova para arrastar; segure parado um segundo para o botão direito. O primeiro toque o acorda: a tela do computador aparece no vidro, e cada toque depois disso chega a ela. Agache para usar o bloco como de costume, e clique na moldura para sentar diante dele.
+O monitor de toque você usa ali mesmo, no mundo, sem precisar sentar. O vidro dele fica rente à moldura, e embaixo tem o símbolo de toque. Mire no vidro e clique com o botão direito para tocar, segure e mova para arrastar, ou segure parado por um segundo para fazer o clique direito. O primeiro toque acorda a tela, e daí em diante cada toque vai direto para o computador. Agache para usar o bloco do jeito normal, e clique na moldura se quiser sentar na frente dele.
 
-Um toque em algo que recebe digitação, um campo de texto, um documento ou um prompt, traz a linha de digitação onde fica a linha do chat. O que você digita vai para a tela enquanto digita; Enter manda Enter, e Esc guarda a linha. Com a linha aberta, o mouse continua mirando e o botão direito continua tocando. O Frames 10 e o Frames 11 também põem o seu teclado virtual no vidro: o Frames 10 ao longo do pé da área de trabalho, o Frames 11 flutuando no meio. Ocultar o guarda até o próximo campo que você tocar. Os outros sistemas recebem o texto só pela linha.
+Quando você toca em algo que recebe texto, como um campo, um documento ou um prompt, aparece uma linha de digitação no lugar do chat. O que você digita vai para a tela na hora, Enter manda um Enter e Esc fecha a linha. Enquanto ela está aberta, o mouse continua mirando e o botão direito continua tocando. O Frames 10 e o Frames 11 também abrem o teclado virtual deles no vidro: o do Frames 10 fica embaixo, ao longo da área de trabalho, e o do Frames 11 flutua no meio. O botão Ocultar tira o teclado da frente até o próximo campo que você tocar. Nos outros sistemas, o texto entra só pela linha de digitação.
 
-Monitores de toque só se juntam a monitores de toque do seu próprio tipo, numa grande tela de toque, uma superfície só.
+Os monitores de toque só se juntam com outros de toque do mesmo tipo, e viram uma tela de toque grande.
 
 > [!DEFINE] Monitor de toque
-> Um monitor plano que você usa tocando o seu vidro no mundo: o Monitor de Toque do Standard, o Monitor de Toque Advanced e o Monitor de Toque Exa.
+> Uma tela plana que você usa tocando no vidro dela, no mundo: o Monitor de Toque, da Standard, o Monitor de Toque Advanced e o Monitor de Toque Exa.
 
-O Monitor Holográfico não tem vidro: a imagem flutua sobre o pedestal, acesa no ciano do Exa, e por trás você a vê espelhada. Use o pedestal agachado para alargar a projeção um bloco, até quatro blocos, e mais uma vez para voltar a um; a linha acima da barra de itens diz a largura. Ele não se junta a nenhum outro monitor. Sente diante dele como de qualquer monitor, usando-o.
+O Monitor Holográfico não tem vidro nenhum: a imagem flutua em cima da base, no ciano da Exa, e por trás ela aparece espelhada. Agache e clique na base para deixar a projeção um bloco mais larga, até quatro blocos, e clique mais uma vez para voltar a um. A linha em cima da sua hotbar diz a largura. Ele não se junta com nenhum outro monitor, e para sentar nele é só usar, como em qualquer monitor.
 
-Quando a janela do Network Manager fica no seu Mapa, o Monitor Holográfico mostra a rede como um volume em vez de uma imagem plana: as máquinas como caixas onde estão, os cabos pelo chão, pulsos correndo pelos cabos das máquinas que trabalham e o nome de cada máquina por cima; uma máquina ocupada ou fora do ar brilha em âmbar. No painel lateral do Mapa, "Peça por peça num holograma" mostra a máquina escolhida com as peças tiradas dos seus lugares pelo lado aberto, em grupos (a placa, os processadores, a memória, as placas de expansão, os discos, a fonte), cada um com nome e contagem. "O Mapa num holograma" traz a rede de volta ([](jsc:network_manager)).
+Se você deixar o Gerenciador de Rede aberto no Mapa, o Monitor Holográfico mostra a rede em 3D em vez de uma imagem chapada: as máquinas viram caixas no lugar onde estão, com os cabos pelo chão, pulsos correndo pelos cabos de quem está trabalhando e o nome de cada máquina em cima dela. Uma máquina ocupada ou fora do ar brilha em âmbar. No painel lateral do Mapa, "Peça por peça num holograma" mostra a máquina escolhida aberta, com as peças para fora em grupos (a placa-mãe, os processadores, a memória, as placas de expansão, os discos e a fonte), cada grupo com nome e quantidade. "O Mapa num holograma" traz a rede de volta ([](jsc:network_manager)).
 
-Uma projeção é trabalho pesado para o seu computador. Ela guarda uma imagem para cada ângulo de onde é vista: a memória de vídeo de quatro monitores para cada bloco de largura, ou seja, 4 GB com um bloco de largura e 16 GB com quatro. E enquanto está acesa ela mantém o computador trabalhando, pelo menos quinze centésimos de tudo o que ele pode fazer para cada bloco de largura, então o computador gasta mais energia e esquenta mais, como em qualquer outro trabalho.
+Uma projeção dessas pesa para o computador. Ela guarda uma imagem para cada ângulo de onde pode ser vista, o que dá a memória de vídeo de quatro monitores para cada bloco de largura: 4 GB com um bloco, 16 GB com quatro. E enquanto está acesa ela mantém o computador trabalhando, com pelo menos quinze centésimos de tudo o que ele consegue fazer para cada bloco de largura. Na prática, ele gasta mais energia e esquenta mais, como em qualquer outro trabalho.
 
 > [!DEFINE] Monitor Holográfico
-> O monitor do Exa sem vidro: uma imagem projetada sobre o pedestal, de um a quatro blocos de largura.
+> O monitor da Exa que não tem vidro: uma imagem projetada em cima de uma base, de um a quatro blocos de largura.
 
 ## Como fazer
 
-A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+A bancada de cada era monta os monitores dela ([](jsc:electronics_workbench)). Aqui está um monitor de cada era, do mais antigo ao mais novo. Os outros, como os de toque e o Holográfico, também saem da bancada da era deles, cada um com a sua receita.
 
 ```recipes
 type: jsc:vintage_electronics
@@ -118,37 +122,47 @@ type: jsc:standard_electronics
 making: jsc:monitor
 ```
 
+```recipes
+type: jsc:advanced_electronics
+making: jsc:color_monitor
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_monitor
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] Nenhum computador encontrado ao alcance por um Cabo Periférico
-> Estenda o cabo periférico até o computador, dentro do alcance da sua era ([](jsc:peripheral_cables)), ou encoste o monitor diretamente no computador.
+> Leve o cabo periférico até o computador, sem passar do alcance da era dele ([](jsc:peripheral_cables)), ou encoste o monitor direto no computador.
 
 > [!PROBLEM] O computador não tem saída de vídeo: instale uma placa de vídeo
 > Coloque uma placa de vídeo no computador, ou use um processador com gráficos integrados ([](jsc:graphics_cards)).
 
 > [!PROBLEM] As saídas de vídeo do computador estão todas em uso
-> Cada placa de vídeo tem seu próprio número de saídas. Adicione uma placa, ou remova um monitor.
+> Cada placa de vídeo tem um número próprio de saídas. Coloque mais uma placa, ou tire um monitor.
 
-> [!PROBLEM] O monitor diz "Memória de vídeo insuficiente" e informa quanto ele precisa.
-> Use uma placa de vídeo com mais memória de vídeo, ou menos monitores, ou monitores menores em uma tela unida.
+> [!PROBLEM] O monitor diz "Memória de vídeo insuficiente" e mostra de quanto ele precisa.
+> Use uma placa de vídeo com mais memória, menos monitores ou uma tela grande com menos blocos.
 
 > [!PROBLEM] Sem sinal - o computador está desligado
-> Ligue o computador pelo gabinete.
+> Ligue o computador no botão do gabinete.
 
-> [!PROBLEM] Sem sinal - o computador está ligado, mas as peças dele não formam um computador: a tela de montagem diz por quê
+> [!PROBLEM] Sem sinal - o computador está ligado, mas as peças dele não formam um computador: olhe a tela de montagem dele
 > Abra o computador e corrija o que a lista TESTES dele aponta ([](jsc:build_refusals)).
 
 > [!PROBLEM] Sem sinal - o computador está ligado, mas a placa-mãe dele não tem firmware: uma Pré-Instaladora o grava
-> Grave o firmware na placa com uma Pré-Instaladora ([](jsc:firmware)).
+> Grave o firmware na placa-mãe com uma Pré-Instaladora ([](jsc:firmware)).
 
 > [!PROBLEM] O jogo diz que o monitor "não aceita este cabo deste lado".
-> Encoste o cabo na parte de trás do monitor, a face atrás do vidro.
+> Encoste o cabo na parte de trás do monitor, do lado oposto ao vidro.
 
 > [!PROBLEM] Sem sinal - o computador desativou este monitor
-> Ative o monitor novamente ([](jsc:disable_device)).
+> Ative o monitor de novo ([](jsc:disable_device)).
 
 > [!PROBLEM] O monitor está desligado
-> Clique no botão de energia na moldura dele.
+> Clique no botão de energia da moldura dele.
 
 > [!PROBLEM] Este rack contém vários computadores - instale um KVM Switch para escolher um
 > Instale um KVM Switch no rack ([](jsc:kvm_switch)).
@@ -159,7 +173,7 @@ making: jsc:monitor
 > [!PROBLEM] Nenhum computador vinculado
 > Ligue o monitor a um computador com um cabo periférico ([](jsc:peripheral_cables)).
 
-> [!PROBLEM] O monitor informa que outro jogador o está usando.
-> O outro jogador mantém a tela até sair dela.
+> [!PROBLEM] O monitor diz que outro jogador está usando ele.
+> A tela é de quem sentou primeiro. Espere o outro jogador sair.
 
 > [!SEE] jsc:peripheral_cables, jsc:graphics_cards, jsc:kvm_switch

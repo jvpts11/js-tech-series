@@ -4,7 +4,7 @@ order: 375
 ---
 # CANCEL
 
-O CANCEL cancela Operações que ainda estão em andamento. Uma Operação cancelada termina como DISCARDED: devolve o que tinha e libera o que havia reservado. Uma que já terminou fica como terminou.
+O CANCEL cancela Operações que ainda estão em andamento. Use quando você pediu o item errado, ou uma quantidade grande demais. A Operação cancelada termina como DISCARDED: devolve o que tinha pegado e solta o que tinha reservado. Já uma que terminou antes fica como terminou.
 
 ```iql cancel.iql
 QUERY operations
@@ -14,28 +14,30 @@ CANCEL * LIMIT 5
 CANCEL *
 ```
 
-- Depois do CANCEL, digite o id de uma Operação, como o QUERY operations o mostra na coluna id.
-- Com *, o CANCEL cancela toda Operação em andamento que o WHERE aceita. O WHERE lê as colunas da tabela operations: id, verb, state, item, moved, requested e priority.
-- O LIMIT para depois dessa quantidade.
-- CANCEL * sem WHERE cancela todas as Operações em andamento, então olhe o QUERY operations antes.
-- Um script ou um job também pode rodar o CANCEL, e um job pode usá-lo para limpar Operações travadas.
+- Depois de CANCEL vai o id de uma Operação, que é o da coluna id da QUERY operations. Os seis primeiros caracteres já bastam. CANCEL OPERATION e o id é a mesma coisa.
+- Com *, o CANCEL cancela todas as Operações em andamento que passarem pelo WHERE. O WHERE olha as colunas da tabela operations: id, verb, state, item, moved, requested e priority.
+- O LIMIT para depois daquela quantidade.
+- CANCEL * sem WHERE cancela tudo o que está em andamento, então olhe a QUERY operations antes.
+- Um script ou um job também podem usar o CANCEL. Um job, por exemplo, pode limpar as Operações que ficaram presas.
 
-Table: As respostas de CANCEL
+No prompt, o id é a primeira palavra de cada linha. Se quiser escolher as colunas, use a forma longa, como QUERY id, item, state FROM operations.
+
+Table: As respostas do CANCEL
 
 | Resposta | O que significa |
 | --- | --- |
-| `cancelled <verb> <item>` | Essa Operação foi cancelada. |
-| `cancelled <n> operations` | O CANCEL * cancelou essa quantidade. |
-| `no operation in flight matches; QUERY operations lists them` | O CANCEL * não achou nada em andamento que o WHERE aceite. |
-| `no operation <id> in flight (see 'ops')` | Nenhuma Operação em andamento tem esse id. Ela pode já ter terminado. |
-| `operation <id> has already settled` | A Operação terminou antes de poder ser cancelada. |
+| `cancelado <verbo> <item>` | Essa Operação foi cancelada. |
+| `<n> operações canceladas` | O CANCEL * cancelou essa quantidade. |
+| `nenhuma operação em andamento combina; o QUERY operations as lista` | O CANCEL * não achou nada em andamento que passe pelo WHERE. |
+| `nenhuma operação <id> em andamento (veja 'ops')` | Nenhuma Operação em andamento tem esse id. Ela pode já ter terminado. |
+| `a operação <id> já foi encerrada` | A Operação terminou antes de dar tempo de cancelar. |
 
 ## Se algo der errado
 
-> [!PROBLEM] no operation <id> in flight (see 'ops')
-> Digite QUERY operations e copie o id da coluna id. Uma Operação que já terminou não pode ser cancelada.
+> [!PROBLEM] nenhuma operação <id> em andamento (veja 'ops')
+> Olhe a QUERY operations, ou o interac ops, e copie o id. Uma Operação que já terminou não dá mais para cancelar.
 
 > [!PROBLEM] O CANCEL * cancelou mais do que você queria.
-> Nada que foi cancelado volta sozinho. Digite de novo as instruções que as começaram e, da próxima vez, teste o WHERE no QUERY operations antes: ele mostra as mesmas linhas que o CANCEL * pegaria.
+> Nada do que foi cancelado volta sozinho. O RETRY roda uma delas de novo ([](jsc:operation_life)). Da próxima vez, teste o WHERE na QUERY operations antes: aparecem as mesmas linhas que o CANCEL * pegaria.
 
 > [!SEE] jsc:operation_states, jsc:query_and_select

@@ -4,30 +4,75 @@ order: 37
 icon: jsc:machine_terminal
 covers_family: jsc:building_chain_machines
 ---
-# Montando uma máquina da cadeia
+# Construindo uma máquina da cadeia
 
-O que uma bancada faz à mão, uma peça de cada vez, as máquinas da cadeia fazem em quantidade: elas britam e fundem o minério, laminam e trefilam o metal, fazem a química, crescem o silício, fazem os chips e prensam as placas e as telas. Cada máquina é um multibloco que você constrói bloco a bloco, na forma que é só dela.
+As máquinas da cadeia fazem em quantidade o que a bancada faz à mão, uma peça por vez, e também o que ela não consegue fazer. São elas que britam e fundem o minério, laminam o metal, fazem a química, cultivam o silício, fazem os chips e prensam as placas e as telas. Cada uma é um multibloco: você constrói ela bloco por bloco, num formato que é só dela.
 
-Uma máquina é feita de quatro tipos de bloco. A sua carcaça, uma de cinco pelo trabalho que ela aguenta: a Carcaça de Máquina para as máquinas mecânicas, a Carcaça Refratária para o calor, a Carcaça Revestida para o que corrói, a Carcaça de Vácuo para vácuo e gases, e a Carcaça de Sala Limpa para as Estações de Litografia. Os seus blocos de trabalho, que fazem dela o que ela é: os rolos de um Britador, a teia de fios de uma Serra de Wafers. As suas entradas e saídas, por onde as coisas entram e saem. E o seu próprio terminal, que a opera: o Terminal do Gravador a Plasma para o Gravador a Plasma, o Terminal do Britador para o Britador.
+Toda máquina é feita de quatro tipos de bloco:
+
+- A carcaça, que é escolhida pelo tipo de trabalho. São cinco: a Carcaça de Máquina, para as máquinas mecânicas; a Carcaça Refratária, para o que esquenta; a Carcaça Revestida, para o que corrói; a Carcaça de Vácuo, para vácuo e gases; e a Carcaça de Sala Limpa, para as Estações de Litografia.
+- Os blocos de trabalho, que fazem a máquina ser o que ela é, como os rolos do Britador e a teia de fios da Serra de Wafers.
+- As entradas e saídas, por onde as coisas passam.
+- O terminal dela, que comanda tudo: o Britador tem o Terminal do Britador, o Gravador a Plasma tem o Terminal do Gravador a Plasma, e assim por diante.
 
 > [!DEFINE] Terminal de Máquina
-> O armário de controle de que é feito o terminal de cada máquina. Numa mesa de trabalho, o Terminal de Máquina e um bloco de trabalho de uma máquina fazem o próprio terminal dessa máquina: o Terminal de Máquina e uma Câmara de Gravação fazem o Terminal do Gravador a Plasma.
+> O armário de controle que vira o terminal de cada máquina. Numa crafting table, junte o Terminal de Máquina com um bloco de trabalho da máquina que você quer e sai o terminal dela. Com uma Câmara de Gravação, por exemplo, sai o Terminal do Gravador a Plasma.
 
-Você distingue as entradas e saídas pelo conector e pela faixa: verde recebe, laranja entrega, amarelo é a energia, e a Porta Periférica ciano liga uma Estação de Litografia ao seu computador. A Porta de Dados, no azul dos cabos de rede, põe uma máquina na rede por si mesma; o [computador quântico](jsc:quantum_computer) tem uma. A Entrada de Itens e a Saída de Itens recebem e entregam itens, a Entrada de Líquido e a Saída de Líquido líquidos, a Entrada de Gás e a Saída de Gás gases, e a Entrada de Energia recebe energia.
+## As entradas e saídas
 
-Construa cada bloco no seu lugar, com o próprio terminal da máquina no lugar do terminal, virado para onde você quer a frente da máquina. Um [Projetor de Estruturas](jscore:structure_projector) mostra a forma antes de você construí-la. O terminal procura a forma da sua máquina inteira em volta dele um instante depois de você o colocar e sempre que um bloco da forma muda, e a sua janela diz que a máquina não está formada enquanto nenhuma está de pé.
+Para saber qual é qual, olhe a abertura do bloco, que tem o formato do que passa por ela, e as luzes em volta: verde é entrada, vermelho é saída, e âmbar é uma porta para cabo.
 
-Formada, a máquina é desenhada como uma só: a sua carcaça e os seus blocos de trabalho se fundem no seu modelo, as suas entradas e saídas não desenham nada próprio, e o seu giroflex gira enquanto ela trabalha. Ela mostra no que está trabalhando, com as cores do que entra e do que sai.
+Table: As entradas e saídas de uma máquina
 
-Use o terminal para abrir a janela da máquina, com os seus slots, os seus tanques e a energia que ela guarda. As coisas entram pelas suas entradas e saem pelas suas saídas, vindas de e indo para o que as move: um funil, um cano, os barramentos da rede ou uma [Interface de Fabricação](jsc:crafting_interfaces), que a opera para a fabricação automática da rede.
+| Bloco | Como é a abertura | O que passa |
+| --- | --- | --- |
+| Entrada de Itens, Saída de Itens | ripas escuras | itens |
+| Entrada de Líquido, Saída de Líquido | uma boca azul pela metade | líquidos |
+| Entrada de Gás, Saída de Gás | uma tampa cheia de furinhos | gases |
+| Entrada de Energia | um anel quadrado dourado | energia |
+| Porta Periférica | pinos dourados | o [cabo periférico](jsc:peripheral_cables) do computador que trabalha com a máquina, no caso das Estações de Litografia, da Injetora e da Impressora de Grande Escala |
+| Porta de Dados | contatos dourados numa fenda | a rede, para uma máquina que participa dela por conta própria, como o [computador quântico](jsc:quantum_computer) |
 
-A aba Upgrades da janela guarda os [upgrades](jscore:upgrades) da máquina: dois numa máquina Vintage, ou numa que serve todas as eras, três numa máquina Legacy ou Transition, e quatro da Standard em diante.
+## Construindo
 
-Toda máquina, menos o Forno de Coque, consome a sua energia em baixa tensão pela sua Entrada de Energia, e só enquanto trabalha. O Forno de Coque queima parte do seu próprio carvão, como um de verdade. Num servidor configurado para deixar os seus computadores funcionarem sem energia, as máquinas também funcionam sem.
+Para construir uma máquina, você deve:
+
+1. Ver o formato dela na página da máquina, ou usar um [Projetor de Estruturas](jscore:structure_projector), que mostra o formato no lugar antes de você começar.
+2. Colocar cada bloco no lugar dele, com o terminal daquela máquina no lugar do terminal, virado para o lado que vai ser a frente.
+3. Esperar um instante. O terminal confere o formato em volta dele assim que é colocado, e de novo sempre que um bloco muda.
+4. Levar energia até a Entrada de Energia, e o que ela processa até as outras entradas.
+
+Quando a máquina se forma, ela passa a ser desenhada como uma coisa só: a carcaça e os blocos de trabalho viram o modelo dela, as entradas e saídas viram as portas desse modelo, e o giroflex gira enquanto ela trabalha. Dá até para ver no que ela está trabalhando, porque ela aparece com as cores do que entra e do que sai.
+
+## Usando
+
+Clique no terminal, ou em qualquer bloco que virou parte da máquina, para abrir a janela dela, com os slots, os tanques e a energia guardada. Você pode colocar as coisas nos slots à mão. Agora, para ela trabalhar sem ninguém por perto, leve as coisas até as entradas e tire o que sai pelas saídas com o que você preferir:
+
+- Itens: funil, cano, os barramentos da rede ou uma [Interface de Crafting](jsc:crafting_interfaces), que faz a máquina trabalhar para o autocrafting da rede.
+- Líquidos e gases: os canos do J's Core ([](jscore:basic_pipes)) ou os de outro mod. A máquina empurra sozinha para o cano o que ela faz.
+- Líquido à mão: um balde cheio usado na Entrada de Líquido despeja ali dentro, e um balde vazio usado nela tira de volta um líquido que você colocou por engano.
+
+A {{table}} explica o que a telinha da janela diz.
+
+Table: O que a telinha da máquina diz
+
+| Telinha | O que quer dizer |
+| --- | --- |
+| TRABALHA | Ela está trabalhando. |
+| SEM INSUMO | Ela está esperando: o que está nas entradas não dá nenhuma receita que ela conheça, ou falta quantidade. |
+| SAÍDA CHEIA | Não cabe mais nada nas saídas. |
+| SEM ENERGIA | Não está chegando energia. |
+| INCOMPL | O formato não está completo. |
+| DESLIGADA | O interruptor dela está desligado. |
+| REDSTONE | A configuração de redstone dela está segurando ela. |
+
+Todas as máquinas, menos o Forno de Coque, puxam energia pela Entrada de Energia, e só enquanto trabalham. O Forno de Coque queima parte do próprio carvão, como um de verdade. A página de cada máquina diz o consumo em watts, e 20 W são 1 FE por tick, então os 2.000 W do Britador são 100 FE por tick. Um Cabo de Cobre Isolado aguenta 10.000 W ([](jscore:insulated_copper_cable)). Se o dono do mundo ligou a J's Energy, a linha tem que ser de baixa tensão, porque uma mais alta queima a máquina ([](jscore:fe_converters)). E num servidor de Minecraft que deixa os computadores funcionarem sem energia, as máquinas também funcionam de graça.
+
+Na aba Melhorias da janela ficam as [melhorias](jscore:upgrades) da máquina. Cabem duas numa máquina Vintage, ou numa que serve para todas as eras, três numa Legacy ou Transition, e quatro da Standard em diante. A Pré-Montadora, a Pré-Instaladora e a Impressora de Grande Escala não aceitam nenhuma.
 
 ## Fazendo os blocos
 
-Uma mesa de trabalho faz os blocos da forma de uma máquina a partir de lingotes, placas e vidro: as carcaças, as entradas e saídas, os blocos de trabalho e o terminal. Toda carcaça sai de quatro em quatro.
+Quase todos os blocos saem de uma crafting table, com lingotes, chapas e vidro: as carcaças, as entradas e saídas, os blocos de trabalho mecânicos e o terminal. Já os eletrônicos, como um laser, uma cabeça de inserção ou a Porta Periférica, você monta numa Bancada de Eletrônica. As carcaças saem sempre de quatro em quatro.
 
 A {{table}} mostra as cinco carcaças.
 
@@ -35,25 +80,26 @@ Table: As cinco carcaças
 
 | Carcaça | Para | Feita de |
 | --- | --- | --- |
-| Carcaça de Máquina | máquinas mecânicas | lingotes de ferro e lingotes de zinco |
+| Carcaça de Máquina | máquinas mecânicas | lingotes de ferro e de zinco |
 | Carcaça Refratária | calor | tijolos e lingotes de ferro |
 | Carcaça Revestida | o que corrói | vidro e lingotes de ferro |
-| Carcaça de Vácuo | vácuo e gases | lingotes de cobre e placas de aço inoxidável |
-| Carcaça de Sala Limpa | as Estações de Litografia | placas de alumínio e fibra de vidro |
+| Carcaça de Vácuo | vácuo e gases | lingotes de cobre e chapas de aço inox |
+| Carcaça de Sala Limpa | as Estações de Litografia | chapas de alumínio e fibra de vidro |
 
 ![O Terminal de Máquina](item:jsc:machine_terminal)
 
-O próprio Terminal de Máquina é feito na Bancada de Eletrônica Vintage ([](jsc:electronics_workbench)). Os blocos de trabalho de cada máquina e o seu terminal têm receitas próprias, que o visualizador de receitas mostra junto da máquina.
+O Terminal de Máquina é feito na Bancada de Eletrônica Vintage ([](jsc:electronics_workbench)). Os blocos de trabalho e o terminal de cada máquina têm receitas próprias, que o visualizador de receitas mostra ao lado dela.
 
 ## Sua primeira máquina, o Britador
 
-O Britador precisa só do que uma fornalha e a bancada Vintage dão a você. O zinco bruto e o manganês bruto derretem em lingotes na fornalha do jogo ([](jsc:ore_and_metal_machines)).
+O Britador só pede o que uma fornalha e a bancada Vintage já fazem. O zinco e o manganês brutos viram lingote na fornalha comum do jogo ([](jsc:ore_and_metal_machines)). Com eles na mão, você deve:
 
-1. Na bancada Vintage, faça um Terminal de Máquina e um Motor Elétrico.
-2. Numa mesa de trabalho, faça Carcaça de Máquina, uma Entrada de Energia, uma Entrada de Itens e uma Saída de Itens.
-3. Faça o Acionamento do Britador com uma Carcaça de Máquina, um Motor Elétrico e blocos de ferro, e o Rolo do Britador com uma Carcaça de Máquina, lingotes de ferro e lingotes de manganês.
-4. Junte o Terminal de Máquina e um Acionamento do Britador: eles fazem o Terminal do Britador.
-5. Construa todos os blocos da forma abaixo, com o Terminal do Britador no lugar do terminal, e leve energia de baixa tensão à Entrada de Energia.
+1. Fazer um Terminal de Máquina e um Motor Elétrico na bancada Vintage.
+2. Craftar as Carcaças de Máquina, uma Entrada de Energia, uma Entrada de Itens e uma Saída de Itens numa crafting table.
+3. Craftar o Acionamento do Britador com uma Carcaça de Máquina, um Motor Elétrico e blocos de ferro, e o Rolo do Britador com uma Carcaça de Máquina, lingotes de ferro e lingotes de manganês.
+4. Juntar o Terminal de Máquina com um Acionamento do Britador, que dá o Terminal do Britador.
+5. Construir o formato abaixo, com o Terminal do Britador no lugar do terminal, e levar energia até a Entrada de Energia.
+6. Abrir a janela e colocar ferro bruto no slot. A telinha diz TRABALHA, e 8 segundos depois saem 2 Minérios Britados de Ferro.
 
 ```multiblock
 id: jsc:chain/crusher
@@ -91,18 +137,37 @@ type: minecraft:crafting
 making: jsc:crusher_terminal
 ```
 
+## E depois do Britador?
+
+A ordem é livre, desde que você tenha os blocos. A {{table}} mostra uma que funciona, porque cada máquina só pede o que a fornalha, a bancada Vintage e as anteriores já fazem.
+
+Table: As máquinas depois do Britador
+
+| Máquina | O que ela dá a você | O que os blocos dela pedem |
+| --- | --- | --- |
+| Forno de Coque | coque, que o aço leva, e alcatrão de hulha | tijolos e ferro |
+| Forno de Indução | aço, aço inox e os metais que a fornalha não derrete | cobre, estanho e tijolos |
+| Laminador, Trefiladora | chapas e folhas; hastes e fios | níquel no primeiro, diamantes na segunda |
+| Moedor | os pós | ferro |
+| Célula Eletrolítica, Reator Químico | a química, e o alumínio | chumbo, cobre e vidro |
+
+Com essas de pé, o resto da cadeia é construído com o que elas fazem ([](jsc:ore_and_metal_machines), [](jsc:chemistry_machines)).
+
 ## Se algo der errado
 
-> [!PROBLEM] A janela da máquina diz que ela não está formada.
-> Falta um bloco, um está fora do lugar, ou outro está onde a forma pede o seu: compare a forma com a de um Projetor de Estruturas, a partir da frente da máquina.
+> [!PROBLEM] A telinha da máquina diz INCOMPL.
+> Falta um bloco, ou um está fora do lugar, ou tem outro bloco onde deveria estar o dela. Compare com o que o Projetor de Estruturas mostra, sempre a partir da frente da máquina. Um formato construído ao contrário, como num espelho, também não se forma.
 
-> [!PROBLEM] A máquina está formada mas não faz nada.
-> Nenhuma energia chega à sua Entrada de Energia, o que está nas suas entradas não faz nada que ela conheça, ou as suas saídas estão cheias.
+> [!PROBLEM] A máquina está formada, mas não faz nada.
+> Leia a telinha: a tabela da seção sobre o uso diz o que cada palavra quer dizer. Ou não está chegando energia, ou o que está nas entradas não dá nenhuma receita dela, ou as saídas estão cheias.
 
-> [!PROBLEM] Abaixo do seu estado, a máquina diz "Energia na TRASEIRA: não há porta ali. Use a porta da PARTE DE CIMA."
-> Um cabo, cano ou máquina encontra a máquina numa face onde o modelo dela não desenha porta, e uma linha só encontra uma porta onde há uma desenhada. Leve a linha para a face que a mensagem diz. A mensagem some assim que a linha muda de lugar.
+> [!PROBLEM] Embaixo do estado, a máquina diz "Energia na TRASEIRA: não há porta ali. Use a porta da PARTE DE CIMA."
+> Um cabo, um cano ou outra máquina está encostado num lado em que o modelo não tem porta desenhada, e só dá para ligar onde existe uma. Leve a linha até o lado que a mensagem diz. O aviso some assim que você fizer isso.
 
-> [!PROBLEM] Quebrar um bloco desmontou a máquina.
-> Cada bloco da forma a mantém inteira: ponha o bloco de volta e o terminal a forma de novo. Quebrar o terminal o devolve a você, ainda o terminal daquela máquina.
+> [!PROBLEM] A máquina trabalha, só que devagar.
+> Ela gasta mais do que a linha traz. Passe uma segunda linha até ela, ou ligue menos máquinas na mesma.
+
+> [!PROBLEM] Quebrei um bloco e a máquina se desfez.
+> Todos os blocos seguram o formato. Coloque o bloco de volta e o terminal forma a máquina de novo. E se você quebrar o terminal, ele volta para a sua mão como o terminal daquela mesma máquina.
 
 > [!SEE] jsc:ore_and_metal_machines, jsc:lithography_stations

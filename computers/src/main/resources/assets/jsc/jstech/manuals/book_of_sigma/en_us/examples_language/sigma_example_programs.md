@@ -26,7 +26,7 @@ class ProgramsCorpus {
         Process self = Program.Current;
         Process one = Program.Start("C:\\tool.asm");
         Process two = Program.Start("C:\\tool.asm", args);
-        Process three = Program.Start("C:\\tool.asm", args, "lab");
+        Process three = Program.Start("C:\\tool.asm", args, "low");
         List<string> said = Program.Shell("dir");
         Program.OnMessage(m => Console.PrintLine(m.Text + m.From + m.Tick));
         Console.PrintLine(name + dropped + self.Id + said.Count);
@@ -61,6 +61,10 @@ class ProgramsCorpus {
 }
 ```
 
+It starts a program that has to be there: a listing called tool.asm at the top of drive C:. Any program that ends by itself will do, such as the Values example built as C:\tool.asm. On a Unix system, write its path there instead, such as /home/tool.asm. If the file is not there, the program stops at the first Start and says so.
+
+When it works, the prompt comes back after three lines. In the second one, true says that the second program ended in time, and the number after it is its exit code.
+
 ## What the lines do
 
 Table: Lines of the program
@@ -69,19 +73,19 @@ Table: Lines of the program
 | --- | --- |
 | `Program.SetName("corpus")` | Names this program, so the process list shows the name. It costs nothing. |
 | `Program.Name, Args, DroppedEvents, Current` | Read the program's name, its arguments, the number of events lost, and its own process. |
-| `Program.Start(...)` | Starts a program at a path, with no arguments, with a list of arguments, or with a list and a third text. |
+| `Program.Start(...)` | Starts a program at a path: alone, with a list of arguments, or with the list and a priority, here low. |
 | `Program.Shell("dir")` | Runs one line at this machine's own prompt, to the end, and gives back what it printed. |
 | `Program.OnMessage(...)` | Asks to be called with each message, and the lambda prints the message. |
-| `one.Id, Name, Host` | The number, the name and the computer of another process. |
+| `one.Id, Name, Host` | The number, the name and the computer of another process. Host is empty for one on this computer. |
 | `one.Running, ExitCode` | Tell whether the process still runs, and the number it gave back when it ended. |
-| `one.Wait(), two.Wait(20)` | Wait until the process ends, or wait up to a time and answer whether it ended. |
+| `one.Wait(), two.Wait(20)` | Wait until the process ends, or wait up to 20 ticks and answer whether it ended. |
 | `three.Kill()` | Stops the process. |
 | `two.Output()` | Gives back the lines the process printed. |
-| `Process.Send(id, "hello")` | Sends the text hello to the process with that number. |
+| `Process.Send(id, "hello")` | Sends the text hello to the process with that number. It answers false here, since that process has ended. |
 | `Thread.Start(() => { ... })` | Starts a thread: a body of code that runs beside the program, taking turns with it. |
-| `Thread.Sleep(5), Thread.Yield()` | Pause the thread for a short time, or let the other code take a turn. |
+| `Thread.Sleep(5), Thread.Yield()` | Pause the thread for 5 ticks, and let the other code take a turn. |
 | `Thread.Current, worker.Id, Running` | The thread that runs this code, the number of the worker, and whether it runs. |
-| `worker.Join(), Join(10), Stop()` | Wait for the thread to end, wait for a time, or stop the thread. |
+| `worker.Join(), Join(10), Stop()` | Wait for the thread to end, wait up to 10 ticks, or stop the thread. |
 | `Program.Exit(0)` | Ends the program and hands 0 back to the machine as its exit code. |
 
 > [!DEFINE] Exit code
@@ -89,8 +93,11 @@ Table: Lines of the program
 
 ## If something goes wrong
 
+> [!PROBLEM] The program stops at once, and says that it could not find or run C:\tool.asm.
+> Build a program there first, or change the path in the three Start lines to one you have.
+
 > [!PROBLEM] The program waits, and it does not go on, because the process has not ended.
-> Use Wait with a time, which answers false when the time is up.
+> Use Wait with a time, which answers false when the time is up. Press [[Ctrl]]+[[C]] to stop this one.
 
 > [!PROBLEM] The Sigma compiler refuses Thread, because these machines run one thing at a time.
 > Build the program in Sigma#, the full language.

@@ -4,81 +4,83 @@ order: 276
 ---
 # Emacs
 
-O Emacs não tem modos. Cada tecla que você pressiona digita uma letra, a menos que você a use junto com Ctrl ou Alt. Um comando é uma dessas combinações, às vezes seguida de uma segunda tecla. As teclas com Ctrl são escritas C-, e as teclas com Alt são escritas M-.
+O Emacs é um editor de texto para o prompt em que você digita como em qualquer outro: cada tecla escreve uma letra, e não há modos para aprender. Ele também é o melhor para escrever um programa, porque compila o texto e mostra os erros embaixo dele, sem sair do arquivo. Depois de instalado ([](jsc:editors_overview)), ele roda no MC-DOS, no Frames e em todos os sistemas Unix.
 
-Enquanto um comando espera a próxima tecla, a linha de baixo mostra as teclas que você já pressionou, como C-x-. Caso contrário, mostra o nome do arquivo. Para um arquivo sem alterações, aparece -UUU:----F1 e depois o nome. Para um arquivo com alterações não salvas, os dois traços depois de -UUU: são dois asteriscos.
+Um comando é uma tecla apertada junto com Ctrl ou Alt, às vezes seguida de outra. As teclas com Ctrl se escrevem C-, e as com Alt, M-. Então C-x C-s quer dizer [[Ctrl]]+[[X]] e depois [[Ctrl]]+[[S]].
 
 > [!DEFINE] Combinação de teclas
-> Uma tecla usada com Ctrl ou Alt, às vezes seguida de uma segunda tecla, como C-x C-s.
+> Uma tecla apertada junto com Ctrl ou Alt, às vezes seguida de outra, como C-x C-s.
 
 > [!DEFINE] Buffer
-> O texto que o editor guarda na memória, no buffer, até você salvar.
+> O texto que o editor guarda na memória até você salvar.
 
-Letras, dígitos e símbolos são digitados no arquivo. [[Enter]] começa uma nova linha com o mesmo recuo da linha de cima, e [[Tab]] digita quatro espaços. As setas, Home e End movem o cursor, e PageUp e PageDown o movem dez linhas.
+Letras, números e sinais entram no arquivo. O [[Enter]] começa uma linha nova com o mesmo recuo da de cima, e o [[Tab]] digita quatro espaços. As setas, Home e End movem o cursor, e PageUp e PageDown andam dez linhas.
 
-## Salvar e sair
+A linha de baixo mostra o nome do arquivo. Se não há nada para salvar, ela mostra -UUU:----F1 e o nome. Se há, os dois traços depois de -UUU: viram dois asteriscos. E enquanto um comando espera a próxima tecla, ela mostra as que você já apertou, como C-x-.
 
-1. Pressione [[Ctrl]]+[[X]], depois [[Ctrl]]+[[S]], para salvar o texto.
-2. Pressione [[Ctrl]]+[[X]], depois [[Ctrl]]+[[C]], para sair do editor.
+## Salvando e saindo
+
+1. Aperte [[Ctrl]]+[[X]] e depois [[Ctrl]]+[[S]] para salvar o texto. A linha de baixo diz "hello.txt" gravado.
+2. Aperte [[Ctrl]]+[[X]] e depois [[Ctrl]]+[[C]] para sair do editor.
 3. Se a linha de baixo fizer uma pergunta, responda com y ou n.
 
 A {{table}} mostra as combinações e os comandos.
 
-Table: Combinações e comandos
+Table: As combinações e os comandos
 
 | Teclas | O que faz | Mensagem na linha de baixo |
 | --- | --- | --- |
 | `C-x C-s` | Salva o arquivo. | "hello.txt" gravado |
-| `C-x C-c` | Sai do editor. Com alterações não salvas, pergunta antes. | Existem buffers modificados; sair mesmo assim? (y ou n) |
-| `C-x u` | Desfaz a última alteração. | Desfazer, ou Não há mais informações para desfazer no início do texto |
-| `C-g` | Cancela o que você está fazendo. | Cancelado |
+| `C-x C-c` | Sai do editor. Se há alterações que você não salvou, pergunta antes. | Existem buffers modificados; sair mesmo assim? (y ou n) |
+| `C-x u` | Desfaz a última alteração. | Desfazer, ou Não há mais informações de desfazer, quando chega ao começo |
+| `C-g` | Cancela o que você está fazendo. | Sair |
 | `C-b` | Move um caractere para a esquerda. | nenhuma |
 | `C-f` | Move um caractere para a direita. | nenhuma |
 | `C-p` | Move uma linha para cima. | nenhuma |
 | `C-n` | Move uma linha para baixo. | nenhuma |
-| `C-a` | Move para o início da linha. | nenhuma |
-| `C-e` | Move para o fim da linha. | nenhuma |
+| `C-a` | Vai para o começo da linha. | nenhuma |
+| `C-e` | Vai para o fim da linha. | nenhuma |
 | `C-d` | Apaga o caractere depois do cursor. | nenhuma |
-| `C-k` | Apaga o texto do cursor até o fim da linha; no fim de uma linha, apaga a quebra de linha. | nenhuma |
-| `C-y` | Cola de volta o texto que C-k recortou por último. | nenhuma |
-| `M-<` | Move para o início do arquivo. | nenhuma |
-| `M->` | Move para o fim do arquivo. | nenhuma |
-| `M-x compile` | Compila o arquivo, como descrito abaixo. | Compilação concluída |
+| `C-k` | Recorta do cursor até o fim da linha; se já está no fim, recorta a quebra de linha. | nenhuma |
+| `C-y` | Cola de volta o que o C-k recortou por último. | nenhuma |
+| `M-<` | Vai para o começo do arquivo. | nenhuma |
+| `M->` | Vai para o fim do arquivo. | nenhuma |
+| `M-x compile` | Compila o arquivo, como está explicado abaixo. | Compilação concluída |
 
-O Emacs não conhece outras combinações que você possa conhecer do Emacs, como C-s para pesquisar. Ele avisa: C-s não está definido, e as teclas digitadas são descartadas.
+Outras combinações que você talvez conheça do Emacs de verdade não existem aqui, como C-s para procurar. Ele avisa: C-s não está definido, e joga fora as teclas que você apertou.
 
-## Saindo com alterações não salvas
+## Saindo sem ter salvado
 
-Quando o texto tem alterações não salvas, C-x C-c pergunta: Existem buffers modificados; sair mesmo assim? (y ou n). Pressione y para sair sem salvar. Pressione n para continuar no arquivo, depois salve com C-x C-s.
+Se há alterações que você não salvou, o C-x C-c pergunta: Existem buffers modificados; sair mesmo assim? (y ou n). Aperte y para sair sem salvar. Aperte n para continuar no arquivo, e aí salve com C-x C-s.
 
-Enquanto a pergunta está aberta, Ctrl+G ou Esc a cancela, e a linha de baixo diz Cancelado. Qualquer outra tecla pergunta de novo: Responda y ou n.
+A pergunta fica ali até você responder, e nenhuma outra tecla faz nada. O Ctrl+G ou o Esc tira ela da tela, e a linha de baixo diz Sair.
 
 > [!DEFINE] Recortar
-> Recortar texto e guardá-lo, para que colar possa devolvê-lo.
+> Tirar um texto e guardar ele, para poder colar de volta.
 
 > [!DEFINE] Colar
-> Colar de volta o texto que foi recortado por último.
+> Colocar de volta o último texto que você recortou.
 
 ## Compilando com M-x compile
 
-M-x compile compila o texto como ele está no buffer, do jeito que o compilador da sua linguagem lê um arquivo. Ele não salva o arquivo antes. O resultado abre em uma segunda área abaixo do texto, para que os erros possam ser lidos enquanto o texto continua na tela.
+O M-x compile compila o texto como ele está no buffer, do jeito que o compilador da linguagem leria o arquivo. O resultado abre numa segunda área, embaixo do texto, então dá para ler os erros com o texto ainda na tela. Mas é só uma conferência: ele não salva o arquivo, nem gera programa nenhum. Quando não achar mais erros, salve, saia e compile no prompt ([](jsc:sigma_at_the_prompt)).
 
-A extensão do nome do arquivo decide a linguagem dele. Quais linguagens podem compilar depende dos compiladores instalados na máquina.
+Quem diz a linguagem é o final do nome do arquivo: .sg é Sigma, e .sgs é Sigma#.
 
-1. Pressione [[Alt]]+[[X]].
-2. Digite compile, depois pressione [[Enter]].
-3. Leia a segunda área abaixo do texto.
+1. Aperte [[Alt]]+[[X]].
+2. Digite compile e aperte [[Enter]].
+3. Leia a segunda área, embaixo do texto. A {{table}} explica as linhas dela.
 
 Table: A segunda área
 
 | Linha | O que significa |
 | --- | --- |
-| A linguagem, depois o nome do arquivo | Qual linguagem compilou qual arquivo. |
-| <file> -> <N> linhas de assembly | A compilação deu certo, e N é o número de linhas de assembly geradas. |
-| Compilação concluída | A compilação terminou. |
-| Cada erro, uma linha para cada um | Um erro que o compilador encontrou. |
-| A compilação terminou de forma anormal com <N> erro(s) | A compilação falhou, e N é o número de erros. |
-| nenhum compilador reconhece <file> | Nenhuma linguagem nesta máquina reconhece a extensão do arquivo. |
+| A linguagem, e depois o nome do arquivo | Qual linguagem compilou qual arquivo. |
+| <arquivo> -> <N> linhas de assembly | Deu certo, e N é quantas linhas de assembly saíram. |
+| Compilação concluída | A compilação acabou. |
+| Cada reclamação, uma por linha | Um erro que o compilador achou. |
+| A compilação terminou anormalmente com <N> erro(s) | Não deu certo, e N é quantos erros há. |
+| nenhum compilador conhece <arquivo> | Nenhuma linguagem usa esse final de nome. |
 
 ```command
 id: jsc:command/linux/emacs
@@ -86,16 +88,19 @@ id: jsc:command/linux/emacs
 
 ## Se algo der errado
 
-> [!PROBLEM] A segunda área diz nenhum compilador reconhece, seguido do nome do arquivo.
-> A extensão do arquivo não é a de uma linguagem usada nesta máquina. Salve o arquivo com a extensão da sua linguagem, depois compile de novo.
+> [!PROBLEM] A segunda área diz nenhum compilador conhece, seguido do nome do arquivo.
+> O final do nome não é o de nenhuma linguagem. Saia, abra o arquivo com um nome que termine como a linguagem pede, como hello.sgs, e compile de novo.
 
-> [!PROBLEM] Você pressiona C-x C-c, e depois uma tecla que não é y nem n.
-> A pergunta repete Responda y ou n. Pressione y ou n.
+> [!PROBLEM] Você aperta C-x C-c, depois uma tecla que não é y nem n, e nada acontece.
+> A pergunta ainda está esperando. Aperte y para sair sem salvar, ou n para ficar.
 
 > [!PROBLEM] A linha de baixo faz a pergunta, e você quer continuar trabalhando.
-> Pressione n para voltar ao texto, depois salve com C-x C-s.
+> Aperte n para voltar ao texto, e salve com C-x C-s.
 
 > [!PROBLEM] A linha de baixo diz que C-s não está definido.
-> Este editor não tem comando para essa combinação. Use as combinações da {{table:-2}}.
+> Este editor não tem comando nessa combinação. Use as que estão na tabela das combinações.
+
+> [!PROBLEM] O que você digita aparece na linha de baixo, e não no texto.
+> Um comando está esperando a próxima tecla. Aperte Ctrl+G para cancelar, e continue digitando.
 
 > [!SEE] jsc:vim, jsc:vi, jsc:ee

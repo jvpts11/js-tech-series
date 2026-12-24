@@ -6,14 +6,17 @@ covers: [jsc:crusher_drive, jsc:crusher_roll, jsc:grinder_drum, jsc:grinder_driv
 ---
 # Minério e metais
 
-Estas máquinas pegam o minério que você extrai e fazem o metal com que você constrói.
+Estas máquinas pegam o minério que você minera e entregam o metal pronto para usar. Comece construindo o Britador ([](jsc:building_chain_machines)).
 
-O Britador quebra o minério, o bloco ou a sua forma bruta, em minério britado entre os seus rolos dentados, e de vez em quando dá o pó de um metal mais raro que vem com ele. O Moedor mói lingotes, cristais e vidro em pó. O Forno de Indução funde pós em lingotes e ligas, areia e coque em silício metalúrgico, e coque e calcita em carbeto de cálcio.
-
-A Célula Eletrolítica separa a água em hidrogênio e oxigênio e o sal em cloro, refina o cobre e faz alumínio a partir da alumina. O Laminador lamina um lingote em chapa, folha fina e lâmina, e a Trefiladora o trefila em vergalhão e fio, o fino fio de solda dos chips também.
+- O Britador tritura o minério, seja o bloco ou o minério bruto, entre os rolos dentados dele. Cada um rende dois minérios britados, e de vez em quando ainda sai junto o pó de um metal mais raro.
+- O Moedor transforma lingotes e cristais de fluorita em pó, e troncos em polpa de madeira.
+- O Forno de Indução derrete pós e minérios britados em lingotes, e mistura metais em ligas: 2 lingotes de ferro e 1 coque viram 2 lingotes de aço, e ferro, cromo e níquel viram aço inox. Ele também faz silício metalúrgico, com areia e coque, e carbeto de cálcio, com calcita e coque.
+- A Célula Eletrolítica separa a água em hidrogênio e oxigênio, com um pó de soda cáustica dentro, que nunca se gasta. Com sal e água, ela dá cloro, hidrogênio e soda cáustica. Ela também refina o cobre, faz alumínio com alumina e coque, e carrega baterias.
+- O Laminador transforma o lingote em chapa, a chapa em chapa fina e a chapa fina em folha, uma etapa por vez. Ele também faz papel com a polpa de madeira.
+- A Trefiladora estica o lingote em hastes e a haste em fio, e ainda faz o fio de ligação dos chips, que é bem fininho.
 
 ```table
-{"caption": "O tamanho de cada máquina, a sua etapa e o seu consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Britador"}, {"words": "3 × 3 × 3"}, {"amount": 8, "unit": "s"}, {"amount": 2000, "unit": "W"}], [{"words": "Moedor"}, {"words": "2 × 2 × 2"}, {"amount": 4, "unit": "s"}, {"amount": 1000, "unit": "W"}], [{"words": "Forno de Indução"}, {"words": "3 × 3 × 3"}, {"amount": 8, "unit": "s"}, {"amount": 4000, "unit": "W"}], [{"words": "Célula Eletrolítica"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Laminador"}, {"words": "3 × 2 × 2"}, {"amount": 4, "unit": "s"}, {"amount": 1500, "unit": "W"}], [{"words": "Trefiladora"}, {"words": "3 × 2 × 1"}, {"amount": 4, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
+{"caption": "O tamanho de cada máquina, o tempo da etapa e o consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Britador"}, {"words": "3 × 3 × 3"}, {"amount": 8, "unit": "s"}, {"amount": 2000, "unit": "W"}], [{"words": "Moedor"}, {"words": "2 × 2 × 2"}, {"amount": 4, "unit": "s"}, {"amount": 1000, "unit": "W"}], [{"words": "Forno de Indução"}, {"words": "3 × 3 × 3"}, {"amount": 8, "unit": "s"}, {"amount": 4000, "unit": "W"}], [{"words": "Célula Eletrolítica"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Laminador"}, {"words": "3 × 2 × 2"}, {"amount": 4, "unit": "s"}, {"amount": 1500, "unit": "W"}], [{"words": "Trefiladora"}, {"words": "3 × 2 × 1"}, {"amount": 4, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
 ```
 
 ```multiblock
@@ -83,40 +86,80 @@ type: jsc:wire_drawer
 
 ## Onde ficam os minérios
 
-Os minérios da cadeia ficam em veios no Overworld ([](jscore:veins)), e quanto mais nova a era de um metal, mais fundos e mais raros os seus veios. Cada minério fica na pedra e na ardósia profunda, exceto os das duas últimas linhas, que ficam só na ardósia profunda. O estanho não está nesta tabela: os veios dele são os da própria série, e o minério dele fica em todo mundo.
+Os minérios da cadeia ficam no Overworld, e quanto mais nova a era do metal, mais fundo e mais raro ele é. Num mundo normal eles ficam espalhados em grupinhos, como os minérios do próprio jogo. O dono do mundo pode trocar isso por veios, que são corpos enormes de um minério só, bem longe uns dos outros ([](jscore:veins)). As alturas da {{table}} valem para os dois jeitos; a distância e o tamanho são dos veios.
+
+Todos ficam na pedra e na ardosiabissal, menos os das duas últimas linhas, que só existem na ardosiabissal. O estanho não está na tabela porque ele é da série inteira e aparece em qualquer mundo.
 
 Table: Os minérios da cadeia
 
-| Minérios | O meio fica | Um veio a cada | De largura, de altura |
+| Minérios | Altura do meio | Um veio a cada | Largura e altura |
 | --- | --- | --- | --- |
 | Chumbo, zinco, níquel, alumínio, tântalo, cromo, manganês, mercúrio | de y 0 a 80 | 12 chunks | 18 blocos, 6 |
-| Fluorita, nas suas cinco rochas | de y -32 a 80, até o tufo, uma das suas rochas | 12 chunks | 18 blocos, 6 |
+| Fluorita, nas cinco rochas dela | de y -32 a 80, descendo até o tufo, que é uma dessas rochas | 12 chunks | 18 blocos, 6 |
 | Cobalto, prata, lítio | de y -16 a 40 | 16 chunks | 18 blocos, 6 |
-| Zircônio, tungstênio, molibdênio, rutênio | de y -64 a 0, só na ardósia profunda | 24 chunks | 18 blocos, 6 |
-| Ilmenita, magnésio | de y -64 a 0, só na ardósia profunda | 32 chunks | 18 blocos, 6 |
+| Zircônio, tungstênio, molibdênio, rutênio | de y -64 a 0, só na ardosiabissal | 24 chunks | 18 blocos, 6 |
+| Ilmenita, magnésio | de y -64 a 0, só na ardosiabissal | 32 chunks | 18 blocos, 6 |
 
-## Fundir, britar e refinar
+## Do minério ao metal
 
-O estanho, o chumbo, o zinco, a prata, o níquel, o cobalto e o manganês brutos, e os minérios deles, derretem num lingote na fornalha e no alto-forno do jogo, então o primeiro passo não precisa de máquina. Para o resto, brite o minério no Britador, moa-o se precisar do pó dele e funda-o no Forno de Indução.
+Para os primeiros lingotes você não precisa de máquina nenhuma: estanho, chumbo, zinco, prata, níquel, cobalto e manganês brutos derretem na fornalha e no alto-forno do jogo, e cada um dá um lingote. Com o Britador, o mesmo minério rende o dobro. A {{table}} mostra o caminho de cada um.
 
-O minério de rutênio fica em veios próprios na ardósia profunda, como os outros metais da Advanced. Brite-o no Britador e funda-o no Forno de Indução: ele dá o rutênio que a fiação de todo wafer Advanced leva, e que o pequeno subproduto do minério de níquel não dava conta de suprir.
+Table: O caminho de cada minério
 
-O minério de zircônio britado se refina em háfnio no Forno de Indução: 4 minérios de zircônio britados dão 1 pó de háfnio.
+| Minério | Depois do Britador |
+| --- | --- |
+| Ferro, cobre, ouro, estanho, chumbo, zinco, prata, níquel, cobalto, manganês | a fornalha derrete o minério britado em lingote |
+| Cromo, tântalo, tungstênio, molibdênio, rutênio, magnésio | o Forno de Indução derrete o minério britado em lingote |
+| Alumínio | o Reator Químico faz alumina com ele e soda cáustica, e a Célula Eletrolítica faz o lingote, com coque |
+| Zircônio | o Forno de Indução refina 4 minérios britados em 1 pó de háfnio, e depois derrete esse pó em lingote |
+| Mercúrio | o Forno de Indução tira 100 mB de mercúrio líquido de cada um |
+| Lítio | o Reator Químico faz hidróxido de lítio com ele, para as baterias |
+| Fluorita | nada: o pó já sai direto do Britador |
+| Ilmenita | os quatro passos do titânio, logo abaixo |
+
+A {{table}} mostra o que o Britador pode dar de brinde. Gálio, arsênio, enxofre, índio e germânio só aparecem assim, nenhuma outra máquina da cadeia faz eles.
+
+Table: O que mais o Britador dá
+
+| Você tritura | Pode sair também | Com que frequência |
+| --- | --- | --- |
+| Alumínio | Pó de Gálio | 25% |
+| Cobre, ouro | Pó de Arsênio | 15% |
+| Chumbo | Pó de Enxofre | 50% |
+| Zinco | Pó de Enxofre | 50% |
+| Zinco | Pó de Índio | 15% |
+| Zinco | Pó de Germânio | 10% |
+| Zircônio | Pó de Háfnio | 25% |
+| Fluorita | Cristal de Fluorita | 10% |
+| Níquel | Pó de Rutênio | 5% |
+
+O rutênio vai na fiação de todo wafer Advanced e Exa, então o pouquinho que vem do níquel não sustenta uma fábrica de chips. Procure o minério de rutênio mesmo.
 
 ## Titânio
 
-A Exa é feita de titânio, e o titânio não derrete do seu minério. Ele é feito como o de verdade, pelo processo Kroll:
+A era Exa é feita de titânio, só que ele não derrete direto do minério. Aqui ele é feito como o de verdade, pelo processo Kroll:
 
-1. Brite ilmenita, o minério de titânio, no Britador.
-2. No Reator Químico, 2 ilmenitas britadas e 1 coque sob cloro dão tetracloreto de titânio, um líquido. O ferro do minério vem junto como cloreto férrico, que o Gravador de Placas usa. Os dois saem pela única Saída de Líquido do reator, e um cano só tira dela o líquido que algo ligado a ele aceita.
-3. No Reator Químico de novo, o tetracloreto e 2 lingotes de magnésio sob argônio deixam uma esponja de titânio.
-4. Derreta a esponja num lingote no Forno de Indução e lamine-o como qualquer metal.
+1. No Britador, triture a ilmenita, que é o minério de titânio.
+2. No Reator Químico, 2 ilmenitas britadas e 1 coque, com cloro, dão tetracloreto de titânio, que é um líquido. O ferro do minério sai junto, como cloreto férrico, que o Gravador de Placas usa. Os dois saem pela mesma Saída de Líquido, a única do reator, e cada cano só leva o líquido que alguma coisa ligada nele aceita.
+3. No Reator Químico de novo, o tetracloreto e 2 lingotes de magnésio, com argônio, deixam uma esponja de titânio.
+4. No Forno de Indução, derreta a esponja num lingote. Daí em diante, é só laminar como qualquer metal.
 
-O magnésio derrete do seu próprio minério britado no Forno de Indução.
+O magnésio também sai do minério dele: basta derreter o britado no Forno de Indução.
 
 ```recipes
 type: jsc:chemical_reactor
 making: jscore:titanium_sponge
 ```
+
+## Se algo der errado
+
+> [!PROBLEM] A fornalha não derrete um minério bruto.
+> Ela só derrete os metais da primeira linha da tabela dos caminhos. Os outros têm que passar pelo Britador e seguir o caminho deles.
+
+> [!PROBLEM] A Célula Eletrolítica tem sal e água, mas parou.
+> Um dos gases não tem para onde ir. O cloro e o hidrogênio saem juntos, e ela espera enquanto um dos dois estiver cheio. Leve os dois embora por cano, ou solte o que você não quer com um Respiro de Gás ([](jscore:gas_vent)).
+
+> [!PROBLEM] A Célula Eletrolítica tem água, mas não faz hidrogênio.
+> Para separar água pura ela precisa de um pó de soda cáustica num dos slots. O primeiro você faz com sal, nela mesma.
 
 > [!SEE] jsc:building_chain_machines, jsc:chemistry_machines

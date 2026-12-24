@@ -3,54 +3,66 @@ section: starting_a_computer
 order: 4
 icon: jsc:motherboard_atx_standard_lga1150
 ---
-# Firmware: a BIOS e a UEFI
+# O firmware: a BIOS e a UEFI
 
-O firmware fica na placa-mãe, não em nenhum disco, então ele existe antes de qualquer sistema. É o primeiro programa a rodar quando o computador inicia: ele verifica o hardware ([](jsc:turning_on)), encontra os discos e unidades e entrega o computador a um sistema. Se nenhum sistema for encontrado, ele espera na tela por você.
+O firmware fica gravado na placa-mãe, e não num disco, então ele já está lá antes de qualquer sistema. É o primeiro programa que roda quando o computador liga: ele confere as peças ([](jsc:turning_on)), procura os discos e as unidades e passa a vez para um sistema. Se não achar nenhum, ele fica na tela esperando você.
 
-O tipo depende da era da placa-mãe. Placas mais antigas têm uma BIOS, e placas mais novas têm uma UEFI. Ambas são firmware, e cada era tem a sua aparência:
+O tipo dele depende da era da placa-mãe. As placas mais antigas têm uma BIOS e as mais novas têm uma UEFI, mas as duas são firmware e fazem o mesmo trabalho. O que muda é a cara dele em cada era:
 
 Table: O firmware de cada era
 
-| Era | Firmware na tela |
+| Era | O firmware na tela |
 | --- | --- |
-| Vintage | BIOS em modo texto, texto simples na tela. |
-| Legacy e Transition | BIOS azul. |
-| Standard e Advanced | UEFI. |
+| Vintage | Uma BIOS só de texto: um menu em letras maiúsculas na tela de tubo. |
+| Legacy | Uma BIOS azul: letras amarelas no azul, com uma barra vermelha na linha escolhida. |
+| Transition | Uma BIOS cinza, com abas no alto. |
+| Standard | Uma UEFI com desenhos: o Modo EZ mostra a máquina inteira num painel só. |
+| Advanced | Uma UEFI gamer, preta e vermelha, com mostradores. |
+| Exa | Uma UEFI em titânio e ciano, que pergunta o que você quer iniciar. |
 
-Uma placa também pode vir sem firmware: a tooltip dela diz isso. Um computador montado nela liga e gira as ventoinhas, e nada mais: nem autoteste, nem imagem, e o monitor diz que a placa-mãe não tem firmware. Uma Pré-Instaladora grava o firmware da era da placa na placa, ou no computador em que ela está ([](jsc:computer_making_machines)).
+Uma placa também pode estar sem firmware nenhum, e nesse caso a dica dela avisa. Toda placa montada numa Bancada de Eletrônica sai assim; já as que você acha em construções abandonadas, compra de um aldeão ou pega no criativo vêm com o firmware gravado. Um computador feito com uma placa vazia liga, gira as ventoinhas e mais nada: não faz autoteste, não dá imagem, e o monitor diz que a placa-mãe não tem firmware. Quem grava o firmware é a Pré-Instaladora, na placa solta ou no computador já montado ([](jsc:computer_making_machines)).
 
-A ordem de inicialização é a lista de discos na ordem em que o firmware os tenta. Você muda a ordem na página Ordem de Inicialização do Setup ([](jsc:setup_utility)).
+Você encontra o firmware em três lugares: no autoteste, toda vez que o computador liga ([](jsc:turning_on)); no Menu de Inicialização, onde você escolhe o que iniciar só daquela vez ([](jsc:boot_menu)); e no Setup, onde ficam os ajustes dele ([](jsc:setup_utility)).
 
-```drawing jsc:firmware 97 A BIOS de texto de uma placa Vintage, na sua página Boot.
-{"look":"cli_bios"}
+A ordem de inicialização é a ordem em que o firmware tenta os discos. Para mudar, coloque o disco que você quer em primeiro no Setup ([](jsc:setup_utility)).
+
+```drawing jsc:firmware 97 A BIOS de texto de uma placa Vintage, no menu dela.
+{"look":"vintage"}
 ```
 
-```drawing jsc:firmware 97 O UEFI de uma placa Standard, no seu Boot Manager.
-{"look":"uefi"}
+```drawing jsc:firmware 97 A UEFI de uma placa Standard, no Modo EZ.
+{"look":"standard"}
+```
+
+```drawing jsc:firmware 97 A UEFI de uma placa Exa, perguntando o que iniciar.
+{"look":"exa"}
 ```
 
 > [!DEFINE] Ordem de inicialização
-> A ordem em que o firmware tenta os discos quando o computador inicia. O primeiro disco com um sistema nele é iniciado.
+> A ordem em que o firmware tenta os discos quando o computador liga. Vale o primeiro disco que tiver um sistema.
 
-O Menu de Inicialização ([](jsc:boot_menu)) é a mesma escolha, mas para uma única inicialização. Um disco escolhido ali não é salvo, então a próxima inicialização segue a ordem de inicialização de novo.
+O Menu de Inicialização ([](jsc:boot_menu)) faz essa mesma escolha, só que para uma vez só. O disco escolhido lá não fica guardado, então na próxima vez volta a valer a ordem do Setup.
 
 Um disco com dois sistemas pode mostrar um menu antes de iniciar. Veja [Dois sistemas em um computador](jsc:two_systems).
 
-O Setup também tem uma página Hardware, que lista o que o firmware encontrou na máquina. Em um servidor com um controlador de armazenamento, há uma página Storage para o array dos seus discos ([](jsc:raid_arrays)).
+O Setup também lista tudo o que o firmware achou na máquina e diz a temperatura dela. Num servidor com controladora de armazenamento, é nele que você define o array dos discos ([](jsc:raid_arrays)). E num computador montado por você, é nele que você ajusta a velocidade do processador ([](jsc:overclocking)).
 
 > [!DEFINE] BIOS
-> Basic Input/Output System: o tipo mais antigo de firmware. As placas Vintage, Legacy e Transition têm uma BIOS.
+> Basic Input/Output System, o tipo mais antigo de firmware. É o das placas Vintage, Legacy e Transition.
 
 > [!DEFINE] UEFI
-> Unified Extensible Firmware Interface: o tipo mais novo de firmware. As placas Standard e Advanced têm uma UEFI.
+> Unified Extensible Firmware Interface, o tipo mais novo de firmware. É o das placas Standard, Advanced e Exa.
 
 ## Se algo der errado
 
-> [!PROBLEM] A tela informa que nada pode ser iniciado, com palavras que dependem da era.
-> Nenhum disco tem um sistema ainda, e nenhuma mídia de instalação está em uma unidade. Coloque uma e inicie por ela ([](jsc:installing)). As palavras exatas dependem da era ([](jsc:no_bootable_device)).
+> [!PROBLEM] As ventoinhas giram, e o monitor diz que a placa-mãe não tem firmware.
+> A placa está vazia. Leve o computador, ou só a placa, até uma Pré-Instaladora ([](jsc:computer_making_machines)).
 
-> [!PROBLEM] Um disco não está na lista.
-> O disco não está conectado ao computador, ou a mídia está no tipo errado de unidade. Um disquete vai em uma Unidade de Disquete, e um CD em uma Unidade de CD ([](jsc:drives)).
+> [!PROBLEM] A tela diz que não há nada para iniciar, com palavras que mudam conforme a era.
+> Nenhum disco tem sistema ainda, e não há mídia de instalação em nenhuma unidade. Coloque uma e inicie por ela ([](jsc:installing)). As palavras de cada era estão na página sobre isso ([](jsc:no_bootable_device)).
+
+> [!PROBLEM] Um disco não aparece na lista.
+> Ou ele não está ligado ao computador, ou a mídia está na unidade errada: disquete vai na Unidade de Disquete, e CD vai na Unidade de CD ([](jsc:drives)).
 
 > [!PROBLEM] O computador inicia pelo disco errado.
-> Mude a ordem de inicialização na página Ordem de Inicialização do Setup, ou escolha o disco no Menu de Inicialização ([](jsc:setup_utility)).
+> Coloque o disco certo em primeiro no Setup, ou escolha ele no Menu de Inicialização ([](jsc:setup_utility)).

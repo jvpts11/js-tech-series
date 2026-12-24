@@ -12,4 +12,6 @@ Three rights work on their own, with no one asking. They matter when an order, s
 
 The order starts at once and waits for what comes in. These cross the line as the Operations FETCH, for what is brought in, and STORE, for what is kept over there, and each shows on the Operations tab of both networks ([](jsc:operations_catalogue)). A CRAFT you type of something nothing on your network makes draws on the federation the same way.
 
+The rights are the other network's to give, on its own gateway: fill, craftfor and store, for the port your network comes in by ([](jsc:fed_rights_table)).
+
 > [!SEE] jsc:fed_rights_table, jsc:operations_catalogue

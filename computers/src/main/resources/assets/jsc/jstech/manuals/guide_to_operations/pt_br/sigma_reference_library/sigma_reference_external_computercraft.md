@@ -4,9 +4,11 @@ order: 198
 ---
 # External.ComputerCraft
 
-Cada tipo de External.ComputerCraft e cada uma das suas chamadas, como você as chama: os computadores do ComputerCraft por um Gateway, do Sigma# com `using External.ComputerCraft.*;` e do Sigma com `use cc;`. Custa é o que uma chamada acrescenta à instrução que a faz, e Desde é a versão da linguagem em que ela chegou.
+O External.ComputerCraft são os computadores do ComputerCraft dentro do seu programa: por um Gateway ([](jsc:network_gateway)), ele lista esses computadores e os periféricos deles, chama os métodos, liga e desliga as máquinas e manda mensagens para elas. O Livro do Sigma ensina a usar ([](jsc:gateway_library)).
 
-O namespace é External.ComputerCraft. Um arquivo que o usa começa com `using External.ComputerCraft.*;`. `ComputerCraft.Present` diz se o ComputerCraft está instalado neste mundo: pergunte isso primeiro, porque uma chamada a um mod que não está lá interrompe o programa. Os tipos dele, o Gateway e os seus registros, ficavam em System e passaram para cá, então um programa escrito antes disso precisa ganhar a linha `using`.
+Um arquivo de Sigma# que usa ele começa com `using External.ComputerCraft.*;`, e um de Sigma, com `use cc;`. `ComputerCraft.Present` diz se o ComputerCraft está instalado neste mundo. Pergunte isso antes de tudo, porque chamar um mod que não está lá interrompe o programa. Os tipos dele, o Gateway e os registros do Gateway, ficavam em System e se mudaram para cá, então coloque a linha `using` num programa escrito antes disso.
+
+Na tabela, Devolve é o que a chamada entrega para você. Custa é quanto ela pesa, em créditos, além da instrução que faz a chamada ([](jsc:call_costs)). E Desde é a versão da linguagem em que ela apareceu.
 
 ```table
 source: jsc:sigma_library_external_computercraft

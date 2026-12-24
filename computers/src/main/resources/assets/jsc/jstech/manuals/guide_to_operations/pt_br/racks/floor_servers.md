@@ -7,35 +7,42 @@ covers: [jsc:sun_enterprise_450, jsc:floor_server_legacy, jsc:floor_server_trans
 ---
 # Servidores de Piso
 
-Um Servidor de Piso é um servidor de verdade que fica no chão, sem rack: o caminho para os servidores numa rede pequena ou no começo do jogo. Ele guarda um servidor, que faz tudo o que um servidor de rack faz: entra na rede, roda os serviços ([](jsc:server_racks)) e guarda os itens da rede nos discos das suas baias.
+O Servidor de Piso é um servidor de verdade que fica no chão, sem precisar de rack. É por ele que vale a pena começar numa rede pequena ou no começo do jogo. Ele tem um servidor dentro, que faz tudo o que um servidor de rack faz: entra na rede, roda os serviços ([](jsc:network_services)) e guarda os itens da rede nos discos das baias dele.
 
 > [!DEFINE] Servidor de Piso
-> Um servidor num gabinete próprio, deitado no chão: dois blocos de largura, um de altura e dois de fundo, com a tampa de cima tirada, para que a placa, a memória, as fontes e as placas de expansão fiquem à vista.
+> Um servidor num gabinete só dele, deitado no chão: dois blocos de largura, um de altura e dois de profundidade, sem a tampa de cima, então dá para ver a placa-mãe, a memória, as fontes e as placas.
 
 ```scene
-{"blocks": [{"state": "jsc:floor_server[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "O Servidor de Piso do Standard, sem a tampa de cima. Arraste para girá-lo.", "height": 110, "view": {"pitch": 30.0, "yaw": -35.0, "zoom": 1.0}}
+{"blocks": [{"state": "jsc:floor_server[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "O Servidor de Piso da Standard, sem a tampa de cima. Arraste para girar.", "height": 110, "view": {"pitch": 30.0, "yaw": -35.0, "zoom": 1.0}}
 ```
 
-## Como colocar
+## Como montar um
 
-Um Servidor de Piso é colocado inteiro, como um rack: precisa de espaço para os seus quatro blocos no chão, o que você coloca e o que fica à esquerda dele quando você o olha de frente, e os dois atrás deles. Se houver algo no caminho, nada é colocado e os blocos que atrapalham ficam contornados.
+1. Coloque ele no chão. Como um rack, ele é colocado inteiro e precisa de quatro blocos de espaço: o que você coloca, o da esquerda, olhando de frente, e os dois atrás desses. Se tiver alguma coisa no caminho, nada é colocado, e partículas marcam os blocos que estão atrapalhando.
+2. Use ele para abrir a janela e aperte MONTAGEM. Coloque uma placa-mãe, um processador, memória e uma fonte, como em qualquer computador ([](jsc:assembly_screen)). Se a placa-mãe saiu de uma Bancada de Eletrônica, ela ainda precisa do firmware, que uma Pré-Instaladora grava ([](jsc:computer_making_machines)).
+3. Na mesma janela, coloque os discos nas baias da frente.
+4. Leve energia a qualquer um dos blocos dele ([](jsc:power_supplies)).
+5. Leve a rede até a traseira, em qualquer um dos dois blocos de trás. Ele aceita o cabo de backbone, que pode vir direto do Mainframe, ou o cabo de acesso, que vem de um roteador ([](jsc:data_cables)). Os dois precisam ser da era dele ou de uma anterior.
+6. Aperte PWR. O cartão dele diz ONLINE quando ele entra na rede, e dali em diante os discos dele são espaço para os seus itens.
 
-O cabo de dados entra pela traseira, em qualquer dos blocos de trás: o cabo de acesso ou de backbone da sua era ou de uma anterior. A energia entra por qualquer dos seus blocos, como num rack.
+Para rodar programas e serviços nele, instale um sistema: ligue um monitor e uma unidade a ele com cabos periféricos, em qualquer face, ou encoste os dois nele ([](jsc:installing)).
 
-## O servidor lá dentro
+## A janela dele
 
-O servidor é do próprio Servidor de Piso: vem com ele, vazio, e nunca sai dele. Use o Servidor de Piso para abrir a janela:
+O servidor é do próprio Servidor de Piso: já vem com ele, vazio, e nunca sai dele. A janela mostra:
 
-- as baias da frente, onde entram os discos, como na frente de um rack ([](jsc:rack_drive_bays)); uma controladora RAID no servidor junta-os num arranjo ([](jsc:raid_arrays));
-- PWR, o botão de ligar;
-- MONTAGEM, que abre a montagem do servidor, onde entram a placa, os processadores, a memória, as placas e a fonte. Só abre com o servidor desligado: desligue-o primeiro;
-- o cartão do servidor: o estado, o disco de onde ele dá boot, o sistema, a rede e o arranjo.
+- as baias da frente, onde vão os discos, como na frente de um rack ([](jsc:rack_drive_bays)). Uma controladora RAID no servidor junta todos num array só ([](jsc:raid_arrays));
+- PWR, o botão de energia;
+- MONTAGEM, que abre a montagem do servidor. Ela só abre com o servidor desligado, então desligue ele antes;
+- o cartão do servidor: o estado, o disco de onde ele inicia, o sistema, a rede e o array.
 
-O servidor de todo Servidor de Piso leva dois processadores, oito módulos de memória e duas placas. Os genéricos levam as placas dos servidores de rack; os da Sun e da Pakard, só a do próprio fabricante.
+## Os oito modelos
+
+Em todos eles, o servidor leva dois processadores, oito módulos de memória e duas placas. Os genéricos usam as mesmas placas-mãe dos servidores de rack da era deles. Já os da Sun e da Pakard só aceitam a do próprio fabricante.
 
 Table: Os Servidores de Piso
 
-| Servidor de Piso | Era | Placa | Baias de disco |
+| Servidor de Piso | Era | Placa-mãe | Baias de disco |
 | --- | --- | --- | --- |
 | Sun Enterprise 450 | Vintage | Sun Gigaplane | 6 |
 | Servidor de Piso Legacy | Legacy | uma placa de servidor | 6 |
@@ -46,19 +53,69 @@ Table: Os Servidores de Piso
 | Servidor de Piso Advanced | Advanced | uma placa de servidor | 24 |
 | Servidor de Piso Exa | Exa | uma placa de servidor | 16 |
 
-Quebrado, o Servidor de Piso volta inteiro, com o servidor e os discos das baias dentro dele; colocado de novo, é o mesmo servidor, com o mesmo nome e o mesmo lugar na rede.
+Se você quebrar um Servidor de Piso, ele volta inteiro para você, com o servidor e os discos dentro. Colocado de novo, continua sendo o mesmo servidor, com o mesmo nome e o mesmo lugar na rede.
 
-Faça o gabinete: dez chapas de aço, quatro chapas de alumínio, cinco ventoinhas de gabinete da era, duas placas gravadas da era, seis fios de cobre, duas folhas de alumínio e a sua própria moldura. A placa e as peças do servidor entram depois, na MONTAGEM.
+Ele tira 1.000 W de calor, como um rack sem nada, e não tem lugar para uma Unidade de Refrigeração. Então duas placas de vídeo grandes podem ser demais para ele ([](jsc:rack_cooling_and_heat)).
+
+## Como fazer
+
+A bancada de cada era faz o gabinete ([](jsc:electronics_workbench)), e a placa-mãe e as peças entram depois, na MONTAGEM. Aqui está a receita de cada um, do mais antigo ao mais novo.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:sun_enterprise_450
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:floor_server_legacy
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:pakard_integrum_rx4640
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:floor_server_transition
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:pakard_integrum_rx3600
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:floor_server
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:floor_server_advanced
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:floor_server_exa
+```
 
 ## Se algo der errado
 
-> [!PROBLEM] A MONTAGEM não abre.
-> O servidor está ligado. Desligue-o no PWR e então aperte MONTAGEM.
+> [!PROBLEM] A MONTAGEM não abre: "Desligue o servidor antes de abri-lo".
+> O servidor está ligado. Desligue ele no PWR e aperte MONTAGEM de novo.
 
 > [!PROBLEM] O Servidor de Piso não é colocado.
-> Ele precisa de espaço para os seus quatro blocos: os blocos contornados estão no caminho.
+> Ele precisa dos quatro blocos de espaço. As partículas mostram o que está no caminho.
 
 > [!PROBLEM] Uma placa-mãe não entra.
-> O Sun Enterprise 450 só leva a Gigaplane, o Integrum rx4640 só a zx1 e o rx3600 só a zx2; os Servidores de Piso genéricos levam as placas de servidor de rack da sua era ou de uma anterior.
+> O Sun Enterprise 450 só aceita a Gigaplane, o Integrum rx4640 só a zx1, e o rx3600 só a zx2. Os genéricos aceitam as placas de servidor de rack da era deles, nem mais antigas nem mais novas.
+
+> [!PROBLEM] O cabo de dados não se liga a ele.
+> O cabo só entra pela traseira, e precisa ser da era do Servidor de Piso ou de uma anterior.
+
+> [!PROBLEM] A janela diz OFFLINE.
+> O cabo da traseira não chega a rede nenhuma. Siga ele até o Mainframe ou até o roteador ([](jsc:first_network)).
 
 > [!SEE] jsc:server_racks, jsc:rack_drive_bays, jsc:raid_arrays

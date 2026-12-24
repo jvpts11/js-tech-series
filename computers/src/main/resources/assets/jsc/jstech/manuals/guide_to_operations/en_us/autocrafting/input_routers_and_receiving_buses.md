@@ -5,19 +5,21 @@ icon: jsc:crafting_input_router
 ---
 # Input routers and Receiving Buses
 
-A Crafting Input Router sits on the cable that leaves a Crafting Interface, against one input face of a machine that has several. Its tooltip reads "On the cable that leaves a Crafting Interface, against one input face of a machine with several".
+Two small cable parts work beside a Crafting Interface ([](jsc:crafting_interfaces)). The Crafting Receiving Bus stands against a machine's output and takes back what the machine makes: every machine line needs one. The Crafting Input Router stands against one input face of a machine that has several, and brings that face its ingredient: only such a machine needs routers.
 
-To place a router, hold it and right-click the interface's own cable on the face against the machine's input, or right-click that face of the machine. Right-click a placed router or bus to open its window.
+```scene
+{"balloons": [{"detail": "It stands against one input face of the machine.", "number": 1, "part": {"box": [6, 2, 2, 16, 14, 14], "x": 0, "y": 0, "z": 1}, "text": "The Crafting Input Router"}, {"detail": "It stands against the machine's output.", "number": 2, "part": {"box": [0, 2, 2, 10, 14, 14], "x": 2, "y": 0, "z": 1}, "text": "The Crafting Receiving Bus"}, {"number": 3, "part": {"x": 1, "y": 0, "z": 1}, "text": "The machine"}, {"number": 4, "part": {"x": 0, "y": 0, "z": 2}, "text": "The Crafting Cable"}], "blocks": [{"state": "minecraft:furnace[facing=south]", "x": 1, "y": 0, "z": 1}, {"data": "{Wires:[{cable:\"jsc:crafting_cable\"}],Links:[I;0,0,0,0,0,8,0,0,0],Parts:[{Face:5b,Type:\"jsc:crafting_input_router\",Data:{}}]}", "state": "jscore:cable", "x": 0, "y": 0, "z": 1}, {"data": "{Wires:[{cable:\"jsc:crafting_cable\"}],Links:[I;0,0,0,0,0,4,0,0,0]}", "state": "jscore:cable", "x": 0, "y": 0, "z": 2}, {"data": "{Wires:[{cable:\"jsc:crafting_cable\"}],Links:[I;0,0,0,0,0,8,0,0,0],Parts:[{Face:4b,Type:\"jsc:receiving_bus\",Data:{}}]}", "state": "jscore:cable", "x": 2, "y": 0, "z": 1}, {"data": "{Wires:[{cable:\"jsc:crafting_cable\"}],Links:[I;0,0,0,0,0,4,0,0,0]}", "state": "jscore:cable", "x": 2, "y": 0, "z": 2}], "caption": "An Input Router and a Receiving Bus on the crafting cable, each against a face of a furnace. Drag it to see them from behind.", "height": 110, "view": {"zoom": 1.2}}
+```
 
-The interface sends each input of a pattern through the router chosen for it. A router moves nothing on its own: the interface feeds through it, and the interface measures and accounts for every item.
+You place either as you place an interface: hold it and right-click the cable on the face against the machine, or right-click that face of the machine. Right-click one that is placed to open its window. There is one design of each for every era.
 
-Each router has a filter, set the same way as the filters of the buses ([](jsc:buses)). The filter takes an item, or a tag, and the screen asks for "item, or #tag". A tag looks like "c:ores".
+## The Crafting Input Router
 
-The default router for an input is the one whose filter takes it. The screen says "Chosen in the interface", so you can choose a different router in the interface.
+A router goes on the cable that leaves a Crafting Interface, never on the main crafting cable. An interface's own cable is coloured apart from the main crafting cable, which keeps the two runs apart ([](jsc:data_cables)). The interface sends each input of a pattern through the router chosen for it. A router moves nothing on its own: the interface feeds through it, and measures and accounts for every item.
 
-A router with nothing in its filter takes anything. When several such routers stand on one cable, the interface sends an input through one against a face of the machine that takes that kind of input, as a liquid cannot go in through an item inlet.
+Each router has a filter of five slots in its window. Click a slot with an item to list it there, and click it with nothing in hand to clear it; a bucket lists the fluid it holds. A router whose filter lists an input is the default for that input. A router with nothing in its filter takes anything. When several such routers stand on one cable, the interface sends an input through one against a face of the machine that takes that kind of input, as a liquid cannot go in through an item inlet.
 
-To choose a router by hand, open the interface's window, and on its CONFIGURE tab click a pattern. Then click the router beside one of its inputs to step to the next router on the cable, and right-click it to go back to the one its filter picks. Each input then reads "chosen by hand", "its filter takes it" or "it takes anything" ([](jsc:crafting_interfaces)).
+So for most machines it is enough to list in each router what its face takes. To choose a router by hand instead, open the interface's window, and on its CONFIGURE tab click a pattern. Then click the router beside one of its inputs to step to the next router on the cable, and right-click it to go back to the one its filter picks. Each input then reads "chosen by hand", "its filter takes it" or "it takes anything".
 
 Table: What the interface says about a router
 
@@ -29,13 +31,11 @@ Table: What the interface says about a router
 | is also taken by another router | Two routers take the same input, and the screen names the one that the interface uses. |
 | Copper Ingot x3 for Bronze Ingot | A route: three Copper Ingots for the Bronze Ingot pattern. |
 
-A Crafting Receiving Bus sits on the crafting cable against a machine's output. Its tooltip reads "On the crafting cable, against a machine's output; takes back what its interface's jobs made". It takes back what comes out of the machine and credits it to the craft that fed the machine.
+## The Crafting Receiving Bus
 
-```scene
-{"balloons": [{"detail": "It stands against one input face of the machine.", "number": 1, "part": {"box": [6, 2, 2, 16, 14, 14], "x": 0, "y": 0, "z": 1}, "text": "The Crafting Input Router"}, {"detail": "It stands against the machine's output.", "number": 2, "part": {"box": [0, 2, 2, 10, 14, 14], "x": 2, "y": 0, "z": 1}, "text": "The Crafting Receiving Bus"}, {"number": 3, "part": {"x": 1, "y": 0, "z": 1}, "text": "The machine"}, {"number": 4, "part": {"x": 0, "y": 0, "z": 2}, "text": "The Crafting Cable"}], "blocks": [{"state": "minecraft:furnace[facing=south]", "x": 1, "y": 0, "z": 1}, {"data": "{Wires:[{cable:\"jsc:crafting_cable\"}],Links:[I;0,0,0,0,0,8,0,0,0],Parts:[{Face:5b,Type:\"jsc:crafting_input_router\",Data:{}}]}", "state": "jscore:cable", "x": 0, "y": 0, "z": 1}, {"data": "{Wires:[{cable:\"jsc:crafting_cable\"}],Links:[I;0,0,0,0,0,4,0,0,0]}", "state": "jscore:cable", "x": 0, "y": 0, "z": 2}, {"data": "{Wires:[{cable:\"jsc:crafting_cable\"}],Links:[I;0,0,0,0,0,8,0,0,0],Parts:[{Face:4b,Type:\"jsc:receiving_bus\",Data:{}}]}", "state": "jscore:cable", "x": 2, "y": 0, "z": 1}, {"data": "{Wires:[{cable:\"jsc:crafting_cable\"}],Links:[I;0,0,0,0,0,4,0,0,0]}", "state": "jscore:cable", "x": 2, "y": 0, "z": 2}], "caption": "An Input Router and a Receiving Bus on the crafting cable, each against a face of a furnace. Drag it to see them from behind.", "height": 110, "view": {"zoom": 1.2}}
-```
+A Crafting Receiving Bus sits on the main crafting cable against a machine's output. It takes back what comes out of the machine and credits it to the craft that fed the machine. Its window has a filter as the router's has: with something in it, the bus takes back only that, and empty it takes everything.
 
-The bus ties itself to the Crafting Interface that feeds its machine, either against it or through the routers of its own cable. You can also tie it by hand to one interface, or to several. Tying it by hand is how an output that goes into a chest beside the machine is handled, and by hand the bus takes up to 8 ties.
+The bus ties itself to the Crafting Interface that feeds its machine, either against it or through the routers of its own cable, so most of the time you have nothing to set. You can also tie it by hand, to one interface or to as many as 8 interfaces. That is how you handle an output that goes into a chest beside the machine: put the bus against the chest, and tie it to the interface.
 
 Table: The tie texts of a bus
 
@@ -43,7 +43,7 @@ Table: The tie texts of a bus
 | --- | --- |
 | by itself: the interface that feeds this machine | The bus found the interface on its own. |
 | by hand | You tied the bus to the interface yourself. |
-| TIE TO INTERFACE | The button that ties the bus to an interface by hand. |
+| TIE TO INTERFACE... | The button that ties the bus to an interface by hand. |
 
 To tie a bus by hand:
 
@@ -53,7 +53,7 @@ To tie a bus by hand:
 
 A bus you untie from every interface ties itself again. Tied to several interfaces, the bus credits what arrives to them in the order it arrives.
 
-While a job of its interfaces runs, what comes out of the machine is credited to that job, up to what the job fed in. What was in the machine before the job began stays there while the job runs. A fluid or a chemical that no pattern lists stays in the machine as its buffer. While none of its interfaces is at work, the bus sends whatever comes out of the machine to the network, as an Import Bus does: an ore you put in the machine by hand comes out crushed and goes to the network.
+While a job of its interfaces runs, what comes out of the machine is credited to that job, up to what the job fed in. What was in the machine before the job began stays there while the job runs. A fluid or a chemical that no pattern lists stays in the machine as its buffer. While none of its interfaces is at work, the bus sends whatever comes out of the machine to the network, as an Import Bus does ([](jsc:buses)): an ore you put in the machine by hand comes out crushed and goes to the network.
 
 Table: The statuses on a bus
 
@@ -62,13 +62,26 @@ Table: The statuses on a bus
 | CREDITED | The output counts for the craft that fed the machine. |
 | UNEXPECTED | The output is not on the pattern, so it goes to the network. |
 | LATE | The job had already ended, so the output goes where the outputs of that job go. |
+| NO JOB | The machine made it outside a job, from what you or a hopper put in, and it goes to the network. |
 
-The routers and the buses are cable parts, so they mount on the crafting cable. An interface's own cable is coloured apart from the main crafting cable, which keeps the two runs apart ([](jsc:data_cables)).
+## How to make them
+
+The Electronics Workbenches make both, from the Vintage one on ([](jsc:electronics_workbench)).
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:crafting_input_router
+```
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:receiving_bus
+```
 
 ## If something goes wrong
 
 > [!PROBLEM] The interface says "no router on its cable takes it: this pattern cannot run".
-> Put a Crafting Input Router on the interface's cable, against the input's face, with a filter that takes that input.
+> Put a Crafting Input Router on the interface's cable, against the input's face, with a filter that lists that input.
 
 > [!PROBLEM] The screen says "Not on the cable of any interface: nothing uses it."
 > Put the router on the cable that leaves an interface.
@@ -83,6 +96,6 @@ The routers and the buses are cable parts, so they mount on the crafting cable. 
 > Put the bus on the crafting cable of a network, next to an interface.
 
 > [!PROBLEM] The bus says "Not tied: no interface feeds this machine. Tie it to one by hand."
-> Tie it to one interface by hand, with the TIE TO INTERFACE button.
+> Tie it to one interface by hand, with the TIE TO INTERFACE... button.
 
 > [!SEE] jsc:crafting_interfaces, jsc:buses, jsc:data_cables, jsc:when_a_craft_goes_wrong

@@ -5,43 +5,46 @@ icon: jsc:mainframe
 ---
 # Quando um motor recusa
 
-Um motor responde a uma requisição que não consegue executar com uma mensagem curta, e a aba Serviços mostra as suas próprias mensagens. Encontre a sua mensagem na {{table}} e na {{table:+2}}, confira quando ela aparece e siga o que fazer.
+Quando um motor não pode fazer o que você pediu, ele responde com uma mensagem curta, e a aba Serviços tem as mensagens dela. Ache a sua na {{table}} ou na {{table:+2}}, veja quando ela aparece e o que fazer.
 
-Table: Mensagens dos motores e da aba Serviços
+Table: As mensagens dos motores e da aba Serviços
 
-| Mensagem | Quando aparece | O que fazer |
+| Mensagem | Quando ela aparece | O que fazer |
 | --- | --- | --- |
-| `Network Operations Service unavailable` | Pede-se uma fabricação, consulta ou atualização enquanto nenhum motor está em execução. | Inicie um motor na aba Serviços, ou digite iqlengine start. |
-| `No Network Operations Engine is running` | A aba Serviços, quando nenhum motor está em execução. | Pressione Iniciar... e escolha um motor. |
-| `No engine is installed on this Mainframe. Install one from its disc to plan the network's work.` | A aba Serviços, quando nada está instalado. | Instale um motor pelo seu disco, em uma unidade vinculada ao Mainframe. |
-| `No compatible <engine name> was found on this network.` | Um programa precisa de um motor que a rede não executa. | Instale esse motor, se estiver faltando, depois inicie-o para que a rede o execute. |
-| `<program> needs an engine that offers <capability>.` | Um programa precisa de uma capacidade que o motor em execução não oferece. | Execute um motor que a ofereça. Os nomes de capacidade são EXPLAIN e PLANNER_HINTS, entre outros. |
-| `No other engine is installed on this Mainframe. Install one from its disc to replace this one.` | A caixa de diálogo Substituir, quando só um motor está instalado. | Instale outro motor pelo seu disco. |
-| `the Midsoft IQL Server is already installed` | O comando iqlengine, quando o verbo não mudaria nada, como iniciar um motor que já está em execução. | Leia primeiro o resultado de iqlengine status. |
-| `the network has no running Mainframe to host the Midsoft IQL Server` | iqlengine, quando a rede não tem Mainframe. | Construa um Mainframe na rede e ligue-o. |
-| `iqlengine needs its install disc in a linked drive` | Pede-se uma instalação, e nenhum disco correspondente está em uma unidade vinculada. | Coloque o disco em uma unidade vinculada ao Mainframe. |
+| `Network Operations Service indisponível` | Alguém pede um craft ou digita uma instrução em IQL sem nenhum motor rodando, ou no meio de uma troca. | Inicie um motor na aba Serviços, ou espere a troca acabar. Para o Midsoft IQL Server, iqlengine start também resolve. |
+| `Nenhum motor da rede rodando` | Na aba Serviços, quando nenhum motor está rodando. | Clique em Iniciar... e escolha um motor. |
+| `Nenhum motor instalado neste Mainframe. Instale um pelo disco para planejar o trabalho da rede.` | Na aba Serviços, quando não tem nada instalado. | Instale um motor pelo disco dele, numa unidade ligada ao Mainframe ([](jsc:engine_services)). |
+| `Nenhum <nome do motor> compatível foi encontrado nesta rede.` | Um programa precisa de um motor que a rede não está rodando. | Se ele não estiver instalado, instale. Depois inicie ele, para a rede passar a usar. |
+| `<programa> precisa de um motor que ofereça <capacidade>.` | Um programa precisa de uma coisa que o motor da rede não sabe fazer. | Use um motor que saiba. As capacidades têm nomes como EXPLAIN e PLANNER_HINTS. |
+| `Nenhum outro motor instalado neste Mainframe. Instale um pelo disco para trocar este.` | Na janela Trocar, quando só tem um motor instalado. | Instale outro motor pelo disco dele. |
+| `o Midsoft IQL Server já está em execução` | No iqlengine start, quando ele já estava rodando. Se não tiver o que parar, ele diz que já está parado. | Olhe antes o que iqlengine status responde. |
+| `a rede não tem um Mainframe em execução para hospedar o Midsoft IQL Server` | No iqlengine, quando a rede está sem Mainframe. | Monte um Mainframe na rede e ligue ele. |
+| `iqlengine precisa do disco de instalação em uma unidade conectada` | Você pediu para instalar, e o disco não está em nenhuma unidade ligada. A primeira palavra é o programa que você pediu. | Coloque o disco numa unidade ligada ao Mainframe. |
 
-Algumas recusas não mostram mensagem nenhuma. Um clique em um botão de Serviços que o servidor não aceita não faz nada, e a aba continua mostrando o estado real. Confira o estado que a aba mostra antes de pressionar novamente.
+Algumas recusas não têm mensagem. Se o servidor não aceitar um clique num botão da aba Serviços, não acontece nada, e a aba continua mostrando o estado de verdade. Então olhe o estado antes de clicar de novo.
 
-Table: Mensagens do NextgreIQL, do Prophet YourIQL e do Prophet Database
+Table: As mensagens do NextgreIQL, do Prophet YourIQL e do Prophet Database
 
-| Mensagem | Quando aparece | O que fazer |
+| Mensagem | Quando ela aparece | O que fazer |
 | --- | --- | --- |
-| `EXPLAIN needs a statement to explain` | Não há nada depois de EXPLAIN. | Escreva o CRAFT ou o SELECT depois de EXPLAIN. |
-| `EXPLAIN shows the plans of CRAFT and SELECT` | EXPLAIN vem antes de outra instrução. | Coloque EXPLAIN somente antes de um CRAFT ou de um SELECT. |
-| `hints change the plan of a CRAFT` | Uma dica vem depois de outra instrução. | Remova a dica, ou transforme a instrução em um CRAFT. |
-| `MAX PARALLEL takes a whole number above nought` | MAX PARALLEL não tem número, ou tem 0. | Escreva um número inteiro igual a 1 ou maior. |
-| `no server on the network is called <name>` | Um PREFER ou AVOID SOURCE não cita nenhum servidor da rede. | Escreva o nome do servidor como a rede o mostra. |
-| `no item is called <name>` | Um nome de item não é reconhecido. | Confira a grafia, como em iron_ingot. |
-| `the network could not start the craft of <item>` | A fabricação planejada não pode começar. | Confira o armazenamento e as máquinas da rede. |
-| `nothing on the network knows how to make <item>` | Nenhuma receita fabrica o item. | Escolha um item que alguma receita fabrique. |
-| `every plan for <item> was set aside` | As regras do planejador rejeitaram todos os planos. | Olhe a aba Regras do Nextgre Planner Studio. |
-| `the network's engine keeps no views, procedures or jobs` | CREATE, DROP ou EXEC no NextgreIQL, ou no Prophet YourIQL anterior à 5.0. | Use o Midsoft IQL Server, o YourIQL 5.0 ou mais novo, ou o Prophet Database para views e procedimentos. |
-| `jobs are kept by the Automation Engine; install it on the Mainframe first` | CREATE JOB, quando o Motor de Automação não está instalado. | Instale o Motor de Automação no Mainframe. |
-| `syntax: <the parser's message>` | Uma instrução não pode ser lida; a mensagem cita a palavra onde ela parou. | Corrija a palavra que a mensagem cita. |
-| `syntax: KEEP item >= n, or KEEP item BETWEEN a AND b` | Um KEEP está mal formado. | Veja O Prophet Database: mantendo um nível. |
-| `syntax: WATCH item < n DO statement (the comparison one of <, <=, >, >=)` | Um WATCH está mal formado. | Veja O Prophet Database: observadores, esquecer e SHOW STATES. |
-| `syntax: FORGET item, or FORGET WATCH n` | Um FORGET está mal formado. | Veja Prophet YourIQL: observadores, esquecimento e SHOW STATES. |
-| `<name> is not kept, or no watch is numbered <n>` | FORGET cita um item ou um observador que não existe. | Confira os nomes e números com SHOW STATES. |
+| `EXPLAIN precisa de uma instrução para explicar` | Não tem nada depois de EXPLAIN. | Escreva o CRAFT ou o SELECT depois dele. |
+| `O EXPLAIN mostra os planos de CRAFT, SELECT e de uma QUERY com FROM` | O EXPLAIN está na frente de outra instrução. | Use EXPLAIN só com uma dessas três. |
+| `as dicas mudam o plano de um CRAFT` | Tem uma dica depois de outra instrução. | Tire a dica, ou troque a instrução por um CRAFT. |
+| `MAX PARALLEL pede um número inteiro acima de zero` | Depois de MAX PARALLEL tem uma palavra, ou 0. | Escreva um número inteiro, de 1 em diante. |
+| `nenhum servidor da rede se chama <nome>` | Um PREFER SOURCE ou AVOID SOURCE fala de um servidor que não está na rede. | Escreva o nome do servidor como a rede mostra. |
+| `nenhum item se chama <nome>` | O motor não conhece esse item. | Confira como o nome se escreve, como em iron_ingot. |
+| `<nome> é o nome de várias coisas: <ids>; escreva o id da que você quer` | Um KEEP ou um WATCH usa o nome de um item que existe em dois mods. | Escreva de novo com o id completo. |
+| `a rede não conseguiu começar o craft de <item>` | O craft foi planejado, mas não dá para começar. | Confira o armazenamento e as máquinas da rede. |
+| `nada na rede sabe fazer <item>` | Nenhuma receita faz esse item. | Escolha um item que alguma receita faça. |
+| `todo plano para <item> foi posto de lado` | As regras do planejador não aceitaram nenhum dos planos. | Olhe a aba Regras do Nextgre Planner Studio ([](jsc:nextgre_planner_studio)). |
+| `o motor da rede não guarda views nem procedimentos` | Num CREATE, DROP ou EXEC de uma view ou de um procedimento, no NextgreIQL ou num Prophet YourIQL anterior ao 5.0. | Para ter views e procedimentos, use o Midsoft IQL Server, o YourIQL 5.0 ou mais novo, ou o Prophet Database. |
+| `os jobs ficam com o Motor de Automação; instale-o primeiro no Mainframe` | Num CREATE JOB, quando o Motor de Automação não está instalado. | Instale o Motor de Automação no Mainframe ([](jsc:automation_engine)). |
+| `sintaxe: <a mensagem da linguagem>` | O motor não conseguiu ler a instrução. A mensagem mostra a palavra em que ele parou. | Corrija essa palavra ([](jsc:iql_errors)). |
+| `sintaxe: verbo desconhecido: KEEP` | Num KEEP, WATCH, FORGET ou EXPLAIN com um motor que não tem essa palavra, ou digitado depois de iql num prompt. | Use o motor que tem a palavra, e digite no programa próprio dele. |
+| `sintaxe: KEEP item >= n, ou KEEP item BETWEEN a AND b` | Um KEEP está mal escrito. | Veja ([](jsc:prophet_database)). |
+| `sintaxe: WATCH item < n DO instrução (a comparação uma de <, <=, >, >=)` | Um WATCH está mal escrito. | Veja ([](jsc:prophet_watch)). |
+| `sintaxe: FORGET item, ou FORGET WATCH n` | Um FORGET está mal escrito. | Veja ([](jsc:prophet_watch)). |
+| `<nome> não é mantido, ou nenhum watch tem o número <n>` | O FORGET fala de um item ou de um watch que não existe. | Confira os nomes e os números com SHOW STATES. |
+| `ORA-00439: recurso não ativado: <recurso>` | O Prophet Database deste Mainframe é mais antigo que o recurso. | Veja em qual versão ele chegou ([](jsc:prophet_features)). |
 
 > [!SEE] jsc:engine_services, jsc:nextgre_hints, jsc:prophet_youriql

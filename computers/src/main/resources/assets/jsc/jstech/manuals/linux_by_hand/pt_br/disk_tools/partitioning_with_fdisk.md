@@ -2,13 +2,13 @@
 section: disk_tools
 order: 305
 ---
-# Dividindo um disco (fdisk)
+# Como dividir um disco (fdisk)
 
-O fdisk é o editor que grava a tabela de partições de um disco: a lista de onde cada partição começa e termina. Você o abre sobre um disco inteiro, e ele pergunta o que fazer em seguida.
+O fdisk é o editor da tabela de partições, que é a lista de onde cada partição do disco começa e termina. Você abre ele em um disco inteiro, e ele vai perguntando o que fazer. Só quem tem UEFI (Unified Extensible Firmware Interface) precisa deste passo. Se o seu computador tem BIOS, pule esta página e use o disco inteiro ([](jsc:firmware_for_install)).
 
-O editor trabalha na memória. Nada chega ao disco até você digitar w, então você pode tentar coisas e descartá-las. Sair com q, ou com [[Ctrl]]+[[C]], descarta tudo o que você digitou desde que o editor foi aberto.
+O editor trabalha só na memória. Nada chega ao disco enquanto você não digitar w, então dá para testar e desistir à vontade. Se você sair com q, ou com [[Ctrl]]+[[C]], tudo o que digitou desde que abriu o editor se perde.
 
-> [!WARNING] Gravar com w substitui a tabela de partições do disco, e as partições que ela tinha antes somem.
+> [!WARNING] Gravar com w substitui a tabela de partições que você tinha criado antes por esta mídia, e as partições que estavam nela somem.
 
 A {{table}} mostra os comandos do fdisk.
 
@@ -16,105 +16,118 @@ Table: Os comandos do fdisk
 
 | Letra | O que faz |
 | --- | --- |
-| `m` | Imprime o menu de comandos; help faz o mesmo. |
-| `g` | Cria uma tabela de partições GUID (GPT) nova e vazia, e remove as partições mostradas. |
-| `n` | Adiciona uma partição, por um tamanho ou por três perguntas. |
-| `t` | Altera o tipo de uma partição. |
+| `m` | Mostra o menu de comandos. O help faz o mesmo. |
+| `g` | Cria uma tabela GPT (GUID Partition Table) nova e vazia, e tira as partições que estavam ali. |
+| `n` | Cria uma partição, pelo tamanho ou por três perguntas. |
+| `t` | Muda o tipo de uma partição. |
 | `d` | Apaga uma partição. |
-| `p` | Imprime a tabela: o disco, o rótulo dele e suas partições. |
+| `p` | Mostra a tabela: o disco, o rótulo dele e as partições. |
 | `w` | Grava a tabela no disco e sai do editor. |
 | `q` | Sai do editor sem gravar nada. |
 
-## Criando uma tabela nova (g)
+## Os passos para um disco com UEFI
 
-Um disco novo não tem tabela de partições, e o fdisk avisa isso quando você o abre. Digite g para criar uma GPT, o tipo moderno que as máquinas UEFI (Unified Extensible Firmware Interface) leem. O tipo antigo, que o p imprime como dos, não é um que este editor consegue criar.
+Duas partições bastam: uma pequena, que o firmware lê, e o resto do disco para o sistema.
 
-A linha que g imprime mostra o GUID do disco, um identificador longo que permanece o mesmo para aquele disco. Somente g cria um novo GPT, embora um disco que já tenha partições também possa ser GPT.
+1. Digite fdisk /dev/sda e aperte [[Enter]], com o nome que o lsblk deu ao seu disco.
+2. Digite g e aperte [[Enter]], para criar uma GPT.
+3. Digite n +512M e aperte [[Enter]], para a primeira partição.
+4. Digite t e aperte [[Enter]], depois 1 e [[Enter]], para ela virar a partição de sistema EFI.
+5. Digite n e aperte [[Enter]] quatro vezes, para a segunda partição ficar com o resto do disco: uma é do próprio comando, e as outras respondem às três perguntas dele.
+6. Digite p e aperte [[Enter]], e confira se a primeira linha termina em EFI System e a segunda em Linux filesystem.
+7. Digite w e aperte [[Enter]], para gravar a tabela e sair.
 
-## Criando uma partição (n)
+Agora digite lsblk. Deu certo se o sda1 e o sda2 aparecem embaixo do sda. O próximo passo é dar um sistema de arquivos a cada um ([](jsc:filesystems_and_mkfs)).
 
-Com um tamanho na linha, o n cria a partição de imediato. Digite n +512M para 512 megabytes, ou n +1G para um gigabyte. Um número simples, como "n 1024", também significa megabytes.
+## Criar uma tabela nova (g)
 
-Digitado sozinho, o n faz três perguntas em sequência. Para as duas primeiras, pressione [[Enter]]: o editor escolhe o número e o setor inicial para você. A terceira pergunta onde a partição termina, e a pergunta mostra o intervalo. Em um disco de 1G, ela aparece assim:
+Um disco novo não tem tabela de partições, e o fdisk avisa isso quando abre. Digite g para criar uma GPT, que é o tipo moderno, o que as máquinas com UEFI leem. O tipo antigo, que o p mostra como dos, este editor não cria.
+
+A linha que o g mostra traz o GUID do disco, um identificador comprido que é sempre o mesmo naquele disco. Depois que você grava a GPT, o fdisk encontra ela de novo quando você abrir o mesmo disco.
+
+## Criar uma partição (n)
+
+Com um tamanho na mesma linha, o n cria a partição na hora. Digite n +512M para 512 megabytes, ou n +1G para um gigabyte. Um número sozinho, como "n 1024", também vale em megabytes. O tamanho é sempre um número inteiro: para um giga e meio, digite n +1536M.
+
+Sozinho, o n faz três perguntas. Nas duas primeiras, só aperte [[Enter]]: o editor escolhe o número e o setor inicial, e não aceita outros. A terceira pergunta onde a partição termina, e mostra o intervalo possível. Em um disco de 1G, ela aparece assim:
 
 "Último setor, +/-setores ou +/-tamanho{K,M,G,T,P} (2048-2097118, padrão 2095103):"
 
-Pressione [[Enter]] para usar o resto do disco, ou digite um tamanho como +512M. Um setor tem 512 bytes, e um megabyte tem 2.048 setores, então a pergunta também aceita um número de setor.
+Aperte [[Enter]] para usar o resto do disco, ou digite um tamanho, como +512M. A pergunta também aceita o número de um setor. Um setor tem 512 bytes, e um megabyte tem 2.048 setores.
 
-Quando a partição é criada, o editor avisa: "Criada uma nova partição 1 do tipo 'Linux filesystem' e de tamanho 512 MiB." Toda partição nova começa como Linux filesystem. Você a altera com t, quando ela for a partição de sistema EFI (Extensible Firmware Interface).
+Quando a partição fica pronta, o editor diz: "Criada uma nova partição 1 do tipo 'Linux filesystem' e de tamanho 512 MiB." Toda partição nasce como Linux filesystem. A que vai ser a partição de sistema EFI (Extensible Firmware Interface) você muda depois, com o t.
 
-## Escolhendo o tipo (t)
+E que tamanho dar para a raiz? O sistema base precisa de 1.464 MB nela no Arch Linux, e de 1.024 MB no Gentoo, então é melhor dar logo o resto do disco.
+
+## Escolher o tipo (t)
 
 Table: As palavras que definem um tipo
 
-| Tipo | Palavras que você pode digitar |
+| Tipo | O que você pode digitar |
 | --- | --- |
 | EFI System | `1, uefi, efi, ef` |
 | Linux filesystem | `20, linux, 83` |
 
-Digite L para ver os tipos que o editor conhece. Ele imprime duas linhas, EFI System e Linux filesystem, e depois pergunta de novo. Com uma única partição no disco, t a seleciona e pede o tipo. Com várias, ele pergunta primeiro qual partição, e Enter escolhe a última.
+Digite L para ver os tipos que o editor conhece. Ele mostra duas linhas, EFI System e Linux filesystem, e pergunta de novo. Se o disco só tem uma partição, o t já escolhe ela e pergunta o tipo. Se tem mais, ele pergunta antes qual delas, e o [[Enter]] fica com a última. Também dá para dizer tudo em uma linha só: t 1 uefi muda o tipo da partição 1.
 
-Quando a mudança funciona, o editor imprime o tipo antigo e o novo, exatamente como os escreve: "Tipo da partição 'Linux filesystem' alterado para 'EFI System'."
+Quando dá certo, o editor mostra o tipo antigo e o novo: "Tipo da partição 'Linux filesystem' alterado para 'EFI System'."
 
-## Imprimindo, apagando e gravando (p, d, w)
+## Mostrar, apagar e gravar (p, d, w)
 
-p imprime a tabela como o editor a vê, antes de qualquer coisa ser gravada. Ela começa com o tamanho do disco e depois uma linha para cada partição. As linhas mostram Device, Start, End, Sectors, Size e Type, nessa ordem.
+O p mostra a tabela como ela está no editor, antes de gravar. Primeiro vem o tamanho do disco, e depois uma linha para cada partição, com as colunas Device, Start, End, Sectors, Size e Type, nessa ordem.
 
-d apaga uma partição e renumera as restantes a partir da partição 1. Depois o editor imprime "A partição 2 foi excluída.", com o número da que você escolheu.
+O d apaga uma partição, e as outras continuam com o número que tinham. Um disco pode ficar com a 1 e a 3, por exemplo, e a próxima que você criar pega o número que sobrou. Ele responde "A partição 2 foi excluída.", com o número da que você escolheu.
 
-w grava a tabela no disco. O editor então diz que a tabela de partições foi alterada e que está sincronizando os discos. Depois disso as partições aparecem no lsblk, e o mkfs pode usá-las.
-
-## As etapas para um disco UEFI
-
-1. Digite fdisk /dev/sda e pressione [[Enter]].
-2. Digite g e pressione [[Enter]], para criar uma GPT.
-3. Digite n +512M e pressione [[Enter]], para a primeira partição.
-4. Digite t e pressione [[Enter]], depois digite 1 para a partição de sistema EFI.
-5. Digite n e pressione [[Enter]] três vezes, para criar a segunda partição com o resto do disco.
-6. Digite w e pressione [[Enter]], para gravar a tabela e sair.
+O w grava a tabela no disco. O editor avisa que ela foi alterada e que está sincronizando os discos. A partir daí as partições aparecem no lsblk, e o mkfs já pode usar elas.
 
 > [!DEFINE] GPT
-> O tipo moderno de tabela de partições, que as máquinas UEFI leem.
+> O tipo moderno de tabela de partições, que as máquinas com UEFI leem.
 
 > [!DEFINE] GUID
-> Um identificador globalmente único: um código longo, que parece aleatório, dado a uma tabela de partições ou a uma partição para que ela possa ser distinguida de outras.
+> Um identificador único no mundo todo: um código comprido, com cara de aleatório, que uma tabela de partições ou uma partição recebe para não ser confundida com outra.
 
 > [!DEFINE] Setor
-> A menor parte de um disco que a tabela conta: 512 bytes.
+> O menor pedaço de disco que a tabela conta: 512 bytes.
 
 > [!DEFINE] Partição de sistema EFI
-> Uma partição pequena que o firmware lê para encontrar o gerenciador de inicialização. Só máquinas UEFI precisam dela.
+> Uma partição pequena onde o firmware procura o bootloader. Só as máquinas com UEFI precisam dela.
+
+## Num disco que já tem alguma coisa
+
+O primeiro p mostra as partições que estão no disco agora, não importa quem criou. Só olhar não estraga nada: quem muda o disco é o w.
+
+Dois avisos merecem uma parada. "Este disco está em uso agora" quer dizer que algum sistema de arquivos dele está montado, então desmonte antes com umount. "O dispositivo contém uma assinatura", com o nome de uma tabela ou de um sistema de arquivos, quer dizer que o w vai substituir aquilo, e o que estava lá vai junto. Se você não esperava achar nada ali, digite q e confira o nome do disco com lsblk.
 
 ## Se algo der errado
 
 > [!PROBLEM] fdisk: uso incorreto
-> Você não informou um disco. Digite fdisk /dev/sda, com o nome do seu disco que o lsblk mostrou.
+> Faltou dizer o disco. Digite fdisk /dev/sda, com o nome que o lsblk deu ao seu.
 
 > [!PROBLEM] fdisk: não foi possível abrir /dev/sda2: Arquivo ou diretório inexistente
-> O fdisk abre apenas um disco inteiro, não uma partição. Use o nome do disco, como sda.
+> O fdisk só abre um disco inteiro, e não uma partição. Use o nome do disco, como sda.
 
 > [!PROBLEM] O dispositivo não contém uma tabela de partições reconhecida.
-> Isto é uma informação, não uma recusa: o disco ainda não tem partições. Digite g para criar uma GPT, depois n.
+> É só um aviso: o disco ainda não tem partições. Digite g para criar uma GPT, e depois n.
 
 > [!PROBLEM] Nenhuma partição foi definida ainda!
-> t e d precisam de uma partição para atuar. Crie uma com n primeiro.
+> O t e o d precisam de uma partição para trabalhar. Crie uma antes, com n.
 
 > [!PROBLEM] Valor fora do intervalo.
-> O tamanho ou o número é grande ou pequeno demais para este disco. Use um tamanho menor, ou um número da lista que o p imprime.
+> O tamanho ou o número não cabe neste disco, ou o tamanho tem casa decimal. Use um tamanho menor e inteiro, ou aperte [[Enter]] para ficar com o que sobrou.
 
 > [!PROBLEM] Nenhum setor livre disponível.
-> O disco está cheio, ou uma partição anterior ocupou o resto dele, ou há 128 partições. Apague a última partição com d. Uma partição que ocupou o resto precisa ser apagada e criada de novo com um tamanho.
+> O disco está cheio, uma partição anterior ficou com o resto dele, ou já existem 128 partições. Apague a última com d. Se uma delas ficou com o resto, apague e crie de novo com um tamanho.
 
 > [!PROBLEM] Falha ao interpretar o tipo de partição 'swap'.
-> Digite 1 ou uefi para uma partição de sistema EFI, 20 ou linux para um sistema de arquivos Linux, ou L para ver a lista.
+> Digite 1 ou uefi para uma partição de sistema EFI, 20 ou linux para um Linux filesystem, ou L para ver a lista.
 
 > [!PROBLEM] x: comando desconhecido
-> A letra x não é um comando do editor. Digite m para ver os comandos que ele tem.
+> A letra x não é um comando do editor. Digite m para ver quais existem.
 
 > [!PROBLEM] mkfs.fat: sda1 não é uma partição EFI System.
-> O tipo da partição nunca foi definido como EFI. Execute fdisk /dev/sda, depois digite t, depois digite 1 para EFI System, depois digite w.
+> Faltou mudar o tipo da partição. Abra fdisk /dev/sda, digite t 1 uefi e depois w.
 
-> [!PROBLEM] Você sai com q ou [[Ctrl]]+[[C]], e suas alterações se perdem.
-> Os dois saem sem gravar. Só o w mantém as alterações, então digite w antes de sair.
+> [!PROBLEM] Você saiu com q ou [[Ctrl]]+[[C]], e as mudanças sumiram.
+> Os dois saem sem gravar. Só o w guarda as mudanças, então digite w antes de sair.
 
 > [!SEE] jsc:firmware, jsc:eras, jsc:arch_bootloader

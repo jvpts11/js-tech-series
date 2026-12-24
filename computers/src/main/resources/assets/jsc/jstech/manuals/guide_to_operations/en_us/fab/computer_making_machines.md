@@ -8,15 +8,17 @@ covers: [jsc:prebuilder_case_lift, jsc:prebuilder_robot_arm, jsc:prebuilder_part
 
 These two machines make whole computers, ready to place and switch on, for you or for the network's autocrafting: the Prebuilder puts a computer together from its parts, and the Preinstaller writes what it runs.
 
-Give the Prebuilder one empty case and the parts that go in it, in any order: the case of a one-block computer, or a rack server. It puts every part in its seat by the same rules as the assembly screen ([](jsc:assembly_screen)), the board first, and gives you the computer with every part inside. When a part does not fit, it builds nothing and says why, on its terminal's screen and in its window.
-
-A motherboard can come with no firmware on it, and a computer built on one only turns its fans. The Preinstaller writes the firmware of the board's era, then a system and its programs onto the system disk, as an installer would ([](jsc:installing)). You lay the install media among its inputs: it reads them and leaves them there, never used up.
-
-It takes one thing to write onto at a time: a computer with its parts, a loose motherboard, a loose disk, or a rack server. A loose disk is how you give a rack server's bay drives their system. A job takes the machine's step and a second more for every 100 MB it writes.
+You can do without the Prebuilder, for you can put a computer together by hand. The Preinstaller you need: every motherboard assembled at a bench or on an Electronics Assembly Line comes with no firmware on it, and a computer built on one only turns its fans ([](jsc:firmware)). The boards you find or buy have theirs.
 
 ```table
 {"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Draw"], "rows": [[{"words": "Prebuilder"}, {"words": "3 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}], [{"words": "Preinstaller"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
 ```
+
+## The Prebuilder
+
+Give the Prebuilder one empty case, in the slot marked CASE, and the parts that go in it, in any order, up to 16 stacks of them. The case is a one-block computer, such as a Personal, a Crafting or a Cluster Management Computer, or a rack server; notebooks and Mainframes it does not build. It puts every part in its seat by the same rules as the assembly screen ([](jsc:assembly_screen)), the board first, and gives you the computer with every part inside.
+
+What the case has no room for, such as one memory module too many, stays in the machine for the next computer. When the case cannot take a part at all, it builds nothing and says why, on its terminal's screen and in its window.
 
 ```multiblock
 id: jsc:chain/prebuilder
@@ -29,6 +31,24 @@ type: minecraft:crafting
 making: jsc:prebuilder_terminal
 ```
 
+## The Preinstaller
+
+The Preinstaller writes the firmware of the board's era, then a system and its programs onto the system disk, as an installer would ([](jsc:installing)). You lay the install media among its inputs, up to 8 of them: it reads them and leaves them there, never used up. The media are the ones you would install from by hand, found in abandoned buildings or bought from a Programmer ([](jsc:programs)).
+
+It takes one thing to write onto at a time, in the slot marked WORK. {{table}} says what it writes onto each.
+
+Table: What the Preinstaller writes
+
+| You put in | It writes |
+| --- | --- |
+| A computer with its parts | its firmware, a system and programs |
+| A loose motherboard | its firmware |
+| A loose disk | a system and programs |
+| A rack server | its firmware alone: put its drives in one by one, as loose disks |
+| A notebook | nothing: take its disk out, and put that in |
+
+A job takes the machine's step and a second more for every 100 MB it writes.
+
 ```multiblock
 id: jsc:chain/preinstaller
 caption: The Preinstaller, built
@@ -40,6 +60,8 @@ type: minecraft:crafting
 making: jsc:preinstaller_terminal
 ```
 
+Put a Crafting Interface against the inlet of each, and the network's autocrafting makes computers from the ore to the desktop ([](jsc:crafting_interfaces)).
+
 ## If something goes wrong
 
 > [!PROBLEM] The Prebuilder builds nothing and names a part.
@@ -49,6 +71,9 @@ making: jsc:preinstaller_terminal
 > The board's firmware is written already, and no medium brings a system or a program the computer lacks.
 
 > [!PROBLEM] The Preinstaller refuses a system.
-> The system needs a computer of a later era, another processor, more room on the disk, or every one of its install disks among the inputs.
+> The system needs a computer of a later era, another processor, more room on the disk, or every one of its install disks among the inputs. It takes the media of one system at a time.
+
+> [!PROBLEM] The Preinstaller says a program needs a system first.
+> A program goes on a disk that has a system: put the system's medium in with the program's.
 
 > [!SEE] jsc:building_chain_machines, jsc:firmware, jsc:crafting_interfaces

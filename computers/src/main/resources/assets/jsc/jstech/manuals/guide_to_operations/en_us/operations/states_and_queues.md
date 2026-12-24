@@ -5,7 +5,9 @@ icon: jsc:mainframe
 ---
 # Queues and graphics cards
 
-A queue is one lane that moves items for one Operation at a time. The Mainframe has one queue for its processor, and one more for each graphics card in it. A Mainframe with a processor and three graphics cards works four queues at the same time.
+A queue is one lane that moves items for one Operation at a time, so the number of queues says how many Operations your network works on at once. The Mainframe has one queue for its processors together, and one more for each graphics card in it. A Mainframe with three graphics cards works four queues at the same time.
+
+That is why a graphics card is worth its slot in a Mainframe, even one that draws nothing. If several people, buses and crafts use your network at once, add graphics cards. If one big order is what takes long, a faster processor is what helps ([](jsc:mainframes)).
 
 > [!DEFINE] engine
 > The program on the Mainframe that reads IQL and plans the network's work.
@@ -30,13 +32,16 @@ The queues do not share their capacity among themselves. A second graphics card 
 
 The pace of the whole Mainframe is the lower of two figures. One is its orchestration capacity: how many items a tick the Mainframe, with its Subframes, can move. The other is its random-access memory (RAM) buffer, the working memory of the Mainframe in items a tick ([](jsc:memory)).
 
-The Network Manager shows the queues in use, as Parallel queues, and the Orchestration capacity, in items a tick. A machine step of an autocraft does not take one of these queues ([](jsc:how_autocrafting_works)).
+The Hardware tab of the Network Manager shows the queues in use, as Parallel queues, and the Orchestration capacity, in items a tick ([](jsc:network_manager)). Some work takes no queue, because the Mainframe only waits for it: a machine step of an autocraft ([](jsc:how_autocrafting_works)), and the training and running of a model ([](jsc:ai_statements)).
 
 You can hot-swap a graphics card without losing work. The number of queues changes in place, and the Operations keep running.
 
 ## If something goes wrong
 
 > [!PROBLEM] The network feels slow.
-> Look at the Mainframe first. Its processor and its graphics cards set how many Operations run at once, and how fast ([](jsc:mainframes)).
+> Look at the Mainframe first. Its graphics cards set how many Operations run at once, and its processors and its memory how fast ([](jsc:mainframes)). If the Processes tab shows Operations queued, you are short of queues. If it shows one that runs for long, you are short of speed.
+
+> [!PROBLEM] You added a graphics card, and nothing got faster.
+> A card adds a queue and does not speed up the others. You see the difference only when several Operations run at once.
 
 > [!SEE] jsc:operation_states, jsc:priorities

@@ -30,4 +30,7 @@ id: jsc:command/openbsd/syspatch
 > [!PROBLEM] syspatch says there is no route to the Mirror.
 > The computer is not on a network with a Mirror ([](jsc:mirror)).
 
+> [!PROBLEM] syspatch says nothing.
+> There is nothing left to install: every patch is in.
+
 > [!SEE] jsc:openbsd_packages

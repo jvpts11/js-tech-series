@@ -4,17 +4,17 @@ order: 178
 icon: jsc:linux_desk_reference
 covers: [jsc:linux_desk_reference]
 ---
-# A Referência de Mesa do Linux
+# Guia de Referência do Linux
 
-A Referência de Mesa do Linux fica aberta ao lado da máquina. Ela é escrita primeiro para a linha de comando: você lê o que digitar, o que o sistema responde e o que cada passo faz. Cobre Fedora, Debian e Ubuntu, as três distribuições que você instala com um guia.
+Guia de Referência do Linux é para ficar aberta do lado da máquina. Ela foi escrita pensando primeiro na linha de comando: o que digitar, o que o sistema responde e o que cada passo faz. Ela trata das distribuições que têm um instalador guiado, principalmente Fedora, Debian e Ubuntu, mas também Linux Mint, NixOS, CachyOS e ChromoOS.
 
-Seus capítulos são Fedora, Debian e Ubuntu, com as instalações, a primeira inicialização, apt e dnf, e os quatro capítulos de UNIX que ele compartilha com os outros livros: O shell, As áreas de trabalho, Editores no terminal e Encontrando ajuda.
+Os capítulos dela são Fedora, Debian e Ubuntu, que ensina a escolher uma distribuição, a instalar, a passar pela primeira inicialização e a usar o apt e o dnf; Linux Mint; e os quatro capítulos de UNIX que ela divide com os outros livros: O shell, As áreas de trabalho, Editores no terminal e Encontrando ajuda.
 
-A ajuda dele abre primeiro para Ubuntu, Debian e Fedora, quando você os instalou com um guia. Comece por [Distribuições](jsc:distributions).
+A ajuda de todos esses sistemas abre este livro primeiro, e a do Droidix também. Comece por [Distribuições](jsc:distributions).
 
 ## Se algo der errado
 
 > [!PROBLEM] Você não tem este livro.
-> Pegue-o na aba criativa J's Computers, entre os programas, ao lado do Guia.
+> Imprima ele pela ajuda de um computador, numa Impressora de Grande Escala ([](jsc:large_scale_printer)), ou pegue na aba criativa J's Computers, no meio dos programas, ao lado do Guia.
 
 > [!SEE] jsc:distributions, jsc:install_ubuntu, jsc:library

@@ -5,42 +5,42 @@ icon: jsc:monitor
 ---
 # Cinnamon
 
-Cinnamon é uma área de trabalho da Spearmint Linux, uma software house do mundo do mod. Ela roda em Linux e FreeBSD, e precisa de hardware Standard ou mais recente. É uma área de trabalho mais nova, então nenhum computador mais antigo consegue rodá-la.
+O Cinnamon é a área de trabalho do Linux Mint, feita pela mesma casa, a Spearmint Linux. Ele tem um painel embaixo e um menu na esquerda, bem familiar para quem vem dos Frames. Roda no Linux e nos BSDs, mas só em hardware Standard ou mais novo, porque é uma área de trabalho mais recente que as outras.
 
-Cinnamon tem uma só aparência, em todo computador em que roda, então você nunca encontra um rosto mais antigo. O seu pacote se chama cinnamon.
+A cara dele é sempre a mesma, em qualquer computador, e o pacote se chama cinnamon. No Linux Mint ele já vem instalado ([](jsc:mint_overview)).
 
-O menu tem três partes: uma coluna à esquerda com os favoritos, depois as categorias, depois a lista de programas da categoria escolhida. As categorias são Sistema, Acessórios, Escritório e Preferências.
+O menu tem três partes: uma coluna de favoritos na esquerda, as categorias no meio e os programas da categoria escolhida na direita. O botão embaixo dos favoritos desliga o computador. A primeira categoria, Tudo, mostra todos os programas.
 
 ```drawing jsc:desktop 97 O Cinnamon no Linux Mint.
 {"system":"jsc:linux_mint","desktop":"jsc:cinnamon"}
 ```
 
-A {{table}} mostra as categorias.
+A {{table}} mostra o que tem em cada categoria.
 
 Table: As categorias
 
-| Categoria | O que contém |
+| Categoria | O que tem nela |
 | --- | --- |
-| Sistema | Arquivos, Este Computador, o Monitor do Sistema, o Prompt de Comando, a Rede, a Ajuda e as demais ferramentas do sistema |
+| Sistema | Arquivos, Este Computador, Discos, o Monitor do Sistema, o Prompt de Comando, Rede, Ajuda e as outras ferramentas do sistema e da rede |
 | Acessórios | Todo o resto: a Calculadora, os editores, os jogos |
-| Escritório | Exceed, o Workshop, o Gerenciador de Fabricação, o Pattern Studio, o Planejador de Fabricação, a Análise de Armazenamento e o Gerenciador de Automação |
+| Escritório | Exceed, Workshop, Gerenciador de Crafting, Estúdio de Patterns, Planejador de Crafting, Análise de Armazenamento e Gerenciador de Automação |
 | Preferências | Configurações |
 
-Cinnamon dá aos seus programas nomes próprios: Nemo para Arquivos, xed para o Editor, Terminal para o Prompt de Comando, Configurações do Sistema para Configurações e Informações do Sistema para Este Computador. A lista completa está em [](jsc:desktop_program_names).
+Ele também chama os programas do jeito dele: Arquivos é o Nemo, o Editor é o xed, o Prompt de Comando é o Terminal, Configurações são as Configurações do Sistema, Este Computador são as Informações do Sistema e o Reprodutor de Mídia é o Celluloid. A lista completa está em [](jsc:desktop_program_names).
 
-Para instalá-lo, use o formulário do seu sistema em [](jsc:install_a_desktop). As linhas de inicialização mostram "Iniciando cinnamon Gerenciador de exibição".
+Para instalar, use o comando do seu sistema, em [](jsc:install_a_desktop). Nas linhas de boot ele aparece como "Starting cinnamon Display Manager...".
 
-## O Nemo, o gerenciador de arquivos
+## Nemo, o gerenciador de arquivos
 
-O Nemo tem uma barra de menus com Arquivo, Editar, Exibir, Ir e Ajuda. A barra lateral dele começa com Meu computador, com a sua pasta pessoal, as pastas dela, Recentes, o Sistema de arquivos e a Lixeira; depois Dispositivos, depois Rede. Cada unidade na barra lateral tem uma barra fina que mostra o quanto ela está cheia. Computador é uma visão própria, em que cada unidade é um ícone com o nome, a barra e duas linhas que dizem quanto está livre e de quanto. Dentro de uma pasta, a ponta direita da barra de status diz o espaço livre do disco em que ela está.
+O Nemo tem uma barra de menus com Arquivo, Editar, Exibir, Ir e Ajuda. A lateral começa por Meu computador, com a sua pasta pessoal, as pastas dela, Recentes, o Sistema de arquivos e o lixo. Depois vêm Dispositivos e Rede, e cada unidade tem uma barrinha que mostra o quanto está cheia. A vista Computador mostra cada unidade como um ícone, com o nome, a barra e duas linhas dizendo quanto está livre e de quanto. Dentro de uma pasta, o espaço livre do disco aparece no fim da barra de status.
 
 
 ## Se algo der errado
 
-> [!PROBLEM] O gerenciador de pacotes diz "cinnamon precisa de hardware Standard ou mais recente".
-> O computador é mais antigo que Standard. Use um computador Standard ou mais novo.
+> [!PROBLEM] O gerenciador de pacotes diz "cinnamon precisa de hardware Standard ou posterior".
+> O computador é mais antigo que a era Standard. Use um Standard ou mais novo.
 
-> [!PROBLEM] O instalador não oferece Cinnamon em um computador Legacy.
-> Em um computador Legacy, escolha outra área de trabalho, porque o Cinnamon é oferecido apenas em hardware Standard ou posterior.
+> [!PROBLEM] O instalador não oferece o Cinnamon num computador Legacy.
+> Ele só é oferecido em hardware Standard ou mais novo. No Legacy, escolha outra área de trabalho.
 
 > [!SEE] jsc:install_a_desktop, jsc:desktop_program_names, jsc:eras

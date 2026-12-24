@@ -5,7 +5,7 @@ icon: jsc:server
 ---
 # Staking Ethera
 
-Staking is how Ethera's blocks are made after the Merge, and how ETA earns more ETA from the start ([](jsc:ethera)). A validator holds 32 ETA; a program on a computer, its validator client, signs for it once every epoch, and every epoch it signed it earns a little by its stake. Validators earn from the first day, as the real ones did before their Merge; from the Merge on they also make the blocks.
+Staking is how Ethera's blocks are made after the Merge, and how ETA earns more ETA from the start ([](jsc:ethera)). A validator holds 32 ETA; a program on a computer, its validator client, signs for it once every epoch, and every epoch it signed it earns a little by its stake. Validators earn from the first day, as the real ones did before their Merge; from the Merge on they also make the blocks. With 32 ETA you run a validator of your own; with less, you join a staking pool.
 
 > [!DEFINE] Validator
 > 32 ETA staked from a wallet, with a key file that a validator client signs with.
@@ -20,16 +20,16 @@ Staking is how Ethera's blocks are made after the Merge, and how ETA earns more 
 
 1. Switch the Crypto Wallet to ETA, and have at least 32 ETA in the wallet.
 2. On the Staking tab, press New validator (32 ETA). The 32 ETA leave the wallet, and the key file, validator_1.key, is written beside the wallet's file.
-3. Install Lightkeep on a computer that stays on, a server in a rack is best, and put the key file in its Wallets folder or on a USB stick in it.
+3. Install Lightkeep on a computer of the Transition or later that stays on, a server in a rack is best. It runs on every system, and you get it as any program of the Transition: on a DVD from the abandoned buildings, from a Programmer, or from a Mirror ([](jsc:programs)). Put the key file in its Wallets folder or on a USB stick in it.
 4. At its prompt, type lightkeep validator start.
-5. lightkeep validator status shows each key: its balance, how it stands, its last duty and its uptime.
+5. Type lightkeep validator status. It shows each key: its balance, how it stands, its last duty and its uptime. It works when the key says active and its last duty says attested.
 
 A new validator waits in the activation queue: four are let in every epoch. Active, it earns every epoch Lightkeep signed for it, and loses as much every epoch it did not, while its computer was off or Lightkeep stopped. Every four epochs, what it holds above 32 ETA is sent to the wallet, a staking reward.
 
 The yearly rate falls as more is staked on the chain: 470 over the square root of the ETA staked, in percent, between 1% and 20%, and a little more for the blocks a validator makes after the Merge. The Staking tab and the Staking Panel show it.
 
 > [!WARNING]
-> Never run one key on two machines. A copy of the key file is a second signer: the same key signing from two computers in one epoch is slashed. One ETA is burnt, the validator stops earning, and it leaves the chain 36 days later with what is left.
+> Never run one key on two machines. A copy of the key file is a second signer: the same key signing from two computers in one epoch is slashed. One ETA is burnt, the validator stops earning, and it leaves the chain 36 world days later with what is left.
 
 ```command
 id: jsc:command/linux/lightkeep
@@ -37,7 +37,7 @@ id: jsc:command/linux/lightkeep
 
 ## Leaving
 
-Select the validator on the Staking tab and press Exit validator. It joins the exit queue, four an epoch, and goes on signing until it is out; a day after, its stake comes back to the wallet.
+Select the validator on the Staking tab and press Exit validator. It joins the exit queue, four an epoch, and goes on signing until it is out; a world day after, its stake comes back to the wallet. Keep Lightkeep running until then, or it loses ETA while it waits.
 
 ## Staking pools
 
@@ -51,7 +51,7 @@ Under 32 ETA, a staking pool stakes yours with others'. A Staking Pool is a serv
 
 On the Staking tab, press Join a staking pool, pick the pool, type how much ETA to stake and press Stake. Leave pays you back from what the pool holds and has not staked yet; when that is not enough, the pool sends one of its validators to the exit queue, and pays you when its stake comes back.
 
-The Staking Panel shows the network's pools. {{table}} shows its tabs.
+The Staking Panel, by Blockwright, shows the network's pools from any desktop of the network. {{table}} shows its tabs.
 
 Table: The Staking Panel's tabs
 
@@ -75,3 +75,5 @@ Table: The Staking Panel's tabs
 
 > [!PROBLEM] The Crypto Wallet says staking is Ethera's.
 > Press ETA at the top right of the wallet.
+
+> [!SEE] jsc:ethera, jsc:teracoin, jsc:network_services

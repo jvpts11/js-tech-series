@@ -7,13 +7,13 @@ covers_family: jsc:data_cables
 ---
 # Cabos de dados
 
-Os cabos de dados são a própria rede. Eles vêm em linhas conforme a função que cumprem, e cada linha tem um cabo para cada era em que existe:
+Os cabos de dados são a própria rede: o que eles ligarem a um Mainframe passa a estar na rede dele. Eles se dividem em linhas, cada uma com uma função, e cada linha tem um cabo para cada era em que existe:
 
 ```table
-{"caption": "As linhas", "rows": [[{"words": "Acesso"}, {"words": "Computadores pequenos até um roteador"}], [{"words": "Backbone"}, {"words": "Roteadores, o Mainframe e os racks"}], [{"words": "Longa distância"}, {"words": "Duas redes, gateway a gateway"}], [{"words": "Alta computação"}, {"words": "Os nós de um supercomputador até a sua Interface HBW"}], [{"words": "Fabricação"}, {"words": "Um Computador de Fabricação até as peças que alimentam as suas máquinas"}]]}
+{"caption": "As linhas", "rows": [[{"words": "Acesso"}, {"words": "Leva os computadores pequenos até um roteador"}], [{"words": "Backbone"}, {"words": "Junta os roteadores, o Mainframe e os racks"}], [{"words": "Longa distância"}, {"words": "Junta duas redes, de gateway a gateway"}], [{"words": "Alta computação"}, {"words": "Leva os nós de um supercomputador até a Interface HBW dele"}], [{"words": "Crafting"}, {"words": "Leva um Computador de Crafting até as peças que alimentam as máquinas dele"}]]}
 ```
 
-Cada linha tem um cabo próprio em cada era:
+Como cada era tem os seus cabos, aqui vai o nome de todos:
 
 Table: O cabo de cada linha, por era
 
@@ -26,19 +26,21 @@ Table: O cabo de cada linha, por era
 | Advanced | Cabo Cat 6a | Cabo de Fibra OM5 | Cabo de Fibra Escura | Cabo OSFP |
 | Exa | Cabo Cat 8 | Cabo de Fibra CPO | Cabo de Fibra de Núcleo Oco | Cabo Photonic Link |
 
-A linha de fabricação tem um só cabo para todas as eras, o Cabo de Fabricação. É a única linha que não é dividida por era.
+A exceção é a linha de crafting: ela tem um cabo só, o Cabo de Crafting, que serve para todas as eras.
+
+Para a primeira rede, você só precisa de dois: o de acesso e o de backbone, da mesma era ([](jsc:first_network)). Os outros ficam para quando você tiver duas redes para juntar ([](jsc:wan_gateways)), um supercomputador ([](jsc:supercomputers)) ou um Computador de Crafting ([](jsc:crafting_interfaces)).
 
 A {{table}} mostra até onde cada linha chega:
 
 ```table
 source: jsc:line_reach
-caption: Até onde um trecho de cada linha alcança, em cabos
+caption: Até onde vai um trecho de cada linha, em cabos
 heads: Linha | Vintage | Legacy | Transition | Standard | Advanced | Exa
 ```
 
-O Cat 8 do Exa alcança menos que o Cat 6a do Advanced, como o Cat 8 de verdade alcança 30 metros contra os 100 metros do Cat 6a: é a única linha em que um cabo mais novo alcança menos.
+Repare que o Cat 8, da Exa, chega menos longe que o Cat 6a, da Advanced. É assim na vida real também: o Cat 8 de verdade vai até 30 metros, e o Cat 6a até 100. Essa é a única linha em que o cabo mais novo tem alcance menor.
 
-Cada linha tem esta velocidade:
+E esta é a velocidade de cada uma:
 
 ```table
 source: jsc:line_speed
@@ -46,37 +48,42 @@ caption: Quantos itens por tick cada linha move
 heads: Linha | Vintage | Legacy | Transition | Standard | Advanced | Exa
 ```
 
-Todo cabo tem uma velocidade e um alcance, e os dois contam. Um trecho mais longo que o seu alcance não transporta nada, então tudo o que fica apenas além dele fica fora da rede. A dica de um cabo diz até onde um trecho dele alcança e o que começa um novo trecho.
+Velocidade e alcance contam, os dois. Um trecho mais longo que o alcance não leva nada, então tudo o que só está ligado por ele fica fora da rede. Para não errar, passe o mouse em cima do cabo no inventário: a dica diz até onde um trecho dele chega e o que faz o alcance começar de novo.
 
-Ao montar um trecho, conte-o pelo alcance do seu cabo, e conte os repetidores e roteadores que você colocar nele. Esses são os pontos onde o alcance recomeça.
+Na hora de passar o cabo, conte os blocos do trecho e compare com o alcance. Cada repetidor ou roteador no caminho zera essa conta.
 
-Duas regras regem duas das linhas. A partir do Standard, a fibra do backbone só corre em linha reta, então ela faz a curva em um roteador óptico ([](jsc:routers)). E a linha de longa distância liga exatamente duas pontas e mantém o seu bloco sozinho.
+Duas linhas têm uma regra só delas. A partir da Standard, o backbone é de fibra, e a fibra só anda em linha reta: para fazer uma curva, você precisa de um roteador óptico ([](jsc:routers)). Já a linha de longa distância liga exatamente duas pontas e não divide o bloco com nenhum outro cabo.
 
-A fibra também só entra em um Mainframe ou em um Computador de Gerenciamento de Cluster enquanto essa máquina tem uma Placa de Rede Óptica ([](jsc:expansion_cards)), e só entra em um Rack de Servidores por uma Interface de Fibra Óptica montada nele ([](jsc:rack_equipment)). Uma placa-mãe Exa traz a porta óptica nela mesma: um Mainframe, um Computador de Gerenciamento de Cluster ou um WAN Gateway com placa-mãe Exa aceita a fibra sem a placa.
+A fibra também é exigente com as máquinas. Em um Mainframe, um Computador de Gerenciamento de Cluster ou um Computador Gateway WAN, ela só entra se a máquina tiver uma Placa de Rede Óptica ([](jsc:expansion_cards)). Em um Rack de Servidores, só entra por uma Interface de Fibra Óptica montada nele ([](jsc:rack_equipment)). As placas-mãe da Exa já vêm com a porta óptica, então uma máquina com uma delas aceita a fibra sem placa nenhuma.
 
 ## Passando um cabo
 
-Você passa um cabo como coloca um bloco: use-o contra uma face, e ele ocupa o bloco ao lado dessa face. Usado em um bloco de cabos que tem lugar para ele, ele acrescenta o seu fio a esse bloco; agache enquanto o usa para começar um bloco novo mesmo assim. Quebrar um bloco de cabos tira só o fio que você está olhando e o devolve a você, e o bloco vai embora com o último fio ([](jscore:cable_block)). A Chave Inglesa Básica define como um fio encontra o bloco ao lado ([](jscore:basic_wrench)).
+O cabo é colocado como um bloco: clique em uma face, e ele ocupa o bloco ao lado dela. Se você clicar em um bloco de cabos que ainda tenha lugar, o cabo entra nesse mesmo bloco, como mais um fio. Para começar um bloco novo mesmo assim, clique agachado. Ao quebrar um bloco de cabos, só sai o fio que você está olhando, que volta para você, e o bloco só some quando sai o último ([](jscore:cable_block)). Para mudar como um fio se liga ao bloco do lado, use a Chave Inglesa Básica ([](jscore:basic_wrench)).
 
-Um cabo de dados só se liga a uma máquina nas faces que aceitam a linha dele:
+Se o trecho for longo, não precisa colocar um por um. Depois do primeiro cabo, continue segurando o botão e olhe na direção em que o trecho deve ir: um contorno mostra o caminho, branco onde o cabo cabe e vermelho onde há algo na frente. Quando você solta o botão, os cabos que estão na sua mão são colocados ao longo dele. A linha acima da hotbar diz quantos foram colocados e, se parou no meio, onde e por quê.
 
-Table: Onde cada máquina recebe o seu cabo de dados
+Um cabo de dados só se liga a uma máquina pelas faces que aceitam a linha dele:
+
+Table: Onde cada máquina recebe o cabo de dados
 
 | Máquina | Faces | Linhas |
 | --- | --- | --- |
 | Roteador | As seis | Acesso e backbone |
 | Roteador Óptico | As seis | A fibra do backbone |
-| Repetidor | As seis | Todas as linhas menos a de longa distância |
-| Mainframe | Qualquer face dos seus blocos | Backbone |
+| Repetidor | As seis | Todas, menos a de longa distância |
+| Access Point Sem Fio | A face em que está preso ou, na mesa, a parte de trás | Acesso |
+| Mainframe | Qualquer face dos blocos dele | Backbone |
 | Rack de Servidores | A parte de trás | Backbone |
 | Computador Pessoal | A parte de trás | Acesso |
-| Computador de Fabricação | A parte de trás para a linha de acesso, qualquer face para a linha de fabricação | Acesso e fabricação |
+| Computador de Crafting | A parte de trás para a linha de acesso, qualquer face para a de crafting | Acesso e crafting |
+| Computador de Gerenciamento de Cluster | A parte de trás | Acesso e backbone |
+| Computador Gateway WAN | Qualquer face dos blocos dele para o backbone, as quatro portas de trás para a longa distância | Backbone e longa distância |
 
-Assim, um computador pequeno nunca se liga direto no Mainframe: ele se liga a um roteador, e o roteador se liga ao backbone.
+É por isso que um computador pequeno nunca se liga direto no Mainframe: ele vai até um roteador, e o roteador vai até o backbone. Lembre também que uma máquina aceita os cabos da era dela e das mais antigas, nunca os de uma era mais nova.
 
 ## Como fazer
 
-A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+Cada era faz os seus cabos na bancada dela ([](jsc:electronics_workbench)). Aqui está a receita do cabo de acesso de cada era, da mais antiga à mais nova. Os das outras linhas também saem da bancada da era deles. O Técnico de TI também vende cabos de rede, de oito em oito ([](jsc:computer_villagers)).
 
 ```recipes
 type: jsc:vintage_electronics
@@ -103,16 +110,27 @@ type: jsc:advanced_electronics
 making: jsc:cat6a_cable
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:cat8_cable
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] A fibra não faz a curva.
-> A partir do Standard, a fibra só corre em linha reta. Faça a curva em um roteador óptico.
+> A partir da Standard, a fibra só anda em linha reta. Coloque um roteador óptico no ponto da curva.
 
-> [!PROBLEM] Um trecho não transporta nada além do seu alcance.
-> O trecho é mais longo que o seu alcance. Adicione um repetidor ou um roteador nele, para que o cabo depois dele volte a contar o alcance ([](jsc:routers)).
+> [!PROBLEM] Depois de um certo ponto, o trecho não leva mais nada.
+> Ele passou do alcance do cabo. Coloque um repetidor ou um roteador no meio, para a conta começar de novo ([](jsc:routers)).
 
-> [!PROBLEM] Um cabo encosta em uma máquina mas não se liga a ela.
-> Essa face não aceita a linha dele. Um computador só recebe a linha de acesso na parte de trás, um Rack de Servidores só recebe o backbone na parte de trás, e o Mainframe só aceita o backbone. Leve o cabo até uma face que o aceite, ou ligue a máquina por um roteador.
+> [!PROBLEM] O cabo encosta na máquina, mas não se liga a ela.
+> Aquela face não aceita a linha dele. O computador só recebe a linha de acesso por trás, o Rack de Servidores só recebe o backbone por trás, e o Mainframe só aceita backbone. Quando a máquina tem um lado certo para aquele cabo, a linha acima da hotbar diz qual é. Leve o cabo até ele, ou passe por um roteador.
 
-> [!PROBLEM] O seu cabo entra no bloco de cabos em que você clicou, e não no bloco ao lado.
-> Usado em um bloco de cabos com lugar para ele, um cabo acrescenta ali o seu fio. Agache enquanto o passa para começar um bloco novo.
+> [!PROBLEM] Dois cabos da mesma linha se encostam, mas a rede não passa de um para o outro.
+> Ou eles são de eras diferentes, ou estão tingidos de cores diferentes. Duas eras só se encontram em um roteador ou repetidor da mais nova ([](jsc:routers)), e dois cabos de cores diferentes não se ligam quando se encostam ([](jsc:data_cable_colours)).
+
+> [!PROBLEM] Você não consegue descobrir onde a rede para.
+> No Mainframe, a aba Dispositivos do Gerenciador de Rede diz por que uma máquina está sem ligação: o trecho é longo demais, ou a fibra dobra, e em que lugar ([](jsc:network_manager)).
+
+> [!PROBLEM] O cabo entra no bloco de cabos em que você clicou, e não no bloco ao lado.
+> Aquele bloco ainda tinha lugar, então o cabo entrou nele como mais um fio. Clique agachado para começar um bloco novo.

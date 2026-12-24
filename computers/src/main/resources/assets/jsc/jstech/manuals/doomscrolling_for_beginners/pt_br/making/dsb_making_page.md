@@ -2,12 +2,14 @@
 section: dsb_making_parts
 order: 640
 ---
-# O seu primeiro app
+# Seu primeiro app
 
-Abra o Virtual Studio num computador e crie um App de Telefone. Você ganha uma página em Sigma#, um manifesto com o nome do app e um desenho para o ícone, de doze quadrados por doze.
+Abra o Virtual Studio num computador com Frames XP ou mais novo e crie um App de Telefone ([](jsc:virtual_studio)). Você ganha uma página em Sigma#, um manifesto com o nome do app e um desenho para o ícone, de doze quadradinhos por doze.
 
-Aperte Iniciar. O app roda no Emulador, desenhado num telefone da família que você escolheu. Troque a família e ele troca de visual, porque quem o desenha é o telefone, e não você.
+Aperte Iniciar. O app abre no Emulador, desenhado num celular da família que você escolheu. Se você trocar de família, ele troca de cara, porque quem desenha é o celular, não você.
 
-Para testá-lo no seu próprio telefone, aperte o número da versão dele sete vezes, e ele é seu para desenvolver. Escolha-o na barra de ferramentas, aperte Iniciar, e o app vai pelo Wi-Fi e abre na sua mão.
+Para testar no seu próprio celular, abra a página Sobre dos ajustes dele e aperte o número da versão sete vezes. Aí aparecem as opções do desenvolvedor: ligue nelas a que deixa o Virtual Studio instalar apps, escolha o seu celular na barra de ferramentas do Virtual Studio e aperte Iniciar. O app vai pelo wi-fi e abre na sua mão. Os PDAs não têm essas opções, e nem ligam para isso.
 
-Publicar o põe no Mirror da rede, na loja da família dele. A loja ordena os apps por quantos telefones os instalaram. Um deles vai ser o seu, o que conta.
+Publicar, no menu de compilação, coloca o app no Mirror da rede, na loja da família dele. A loja organiza os apps por quantos aparelhos instalaram cada um. Um deles vai ser o seu. Mãe também conta.
+
+> [!SEE] jsc:phone_apps_made, jsc:sigma_phone_apps

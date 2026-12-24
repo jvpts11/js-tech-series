@@ -4,9 +4,9 @@ order: 412
 ---
 # O Neural Manager e o passwd no OpenBSD
 
-Digite `neuralmgr` no prompt e o Neural Manager toma a tela inteira ([](jsc:neural_manager)): os modelos da sua rede ficam numa caixa, cada um com aquilo em que é construído, o que sabe, o tamanho e onde está carregado, sobre os treinos, as máquinas e o log. As setas andam pelos modelos; [[F4]], [[F5]] e [[F6]] começam uma linha de TRAIN, SAMPLE ou INFER para você completar e enviar com [[Enter]]; [[F10]] devolve o terminal.
+Digite `neuralmgr` no prompt, e o Neural Manager ocupa a tela inteira ([](jsc:neural_manager)). Os modelos da sua rede ficam numa caixa, cada um com a arquitetura, o que ele sabe, o tamanho e onde está carregado, e embaixo vêm os treinos, as máquinas e o log. As setas passam pelos modelos. [[F4]], [[F5]] e [[F6]] começam uma linha de TRAIN, de SAMPLE ou de INFER, para você completar e mandar com [[Enter]], e [[F10]] devolve o terminal.
 
-Num servidor, `passwd --admin` e uma senha definem a senha que um Cluster Manager tem de dar para geri-lo, e `passwd --admin` sozinho apaga-a ([](jsc:server_groups)); digitado sozinho, o passwd diz a você qual das duas o servidor tem.
+Num servidor, `passwd --admin` seguido de uma senha define a senha que um Gerenciador de Cluster precisa dar para cuidar dele, e `passwd --admin` sozinho apaga essa senha ([](jsc:server_groups)). O passwd sozinho, sem mais nada, diz se o servidor tem uma ou não.
 
 ```command
 id: jsc:command/openbsd/neuralmgr
@@ -18,7 +18,7 @@ id: jsc:command/openbsd/passwd
 
 ## Computadores quânticos
 
-Num computador da era Exa, depois de instalar o Quizkit dos Mirrors, `quizkit backends` lista os computadores quânticos da sua rede, `quizkit jobs` diz em que eles trabalham, e `quizkit shor` com o endereço de uma carteira procura a chave dela ([](jsc:quizkit)).
+Num computador da era Exa, depois de instalar o Quizkit a partir do Mirror, `quizkit backends` lista os computadores quânticos da sua rede, `quizkit jobs` diz no que eles estão trabalhando, e `quizkit shor`, com o endereço de uma carteira, procura a chave dela ([](jsc:quizkit)).
 
 ```command
 id: jsc:command/openbsd/quizkit

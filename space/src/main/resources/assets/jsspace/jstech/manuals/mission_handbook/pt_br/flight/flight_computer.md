@@ -8,34 +8,48 @@ covers: [jsspace:flight_computer]
 
 ## O que é
 
-O computador embutido em toda [cápsula](jsspace:capsule) e na cabine de todo [módulo lunar](jsspace:lander): um mostrador plano com teclas no alto e dos dois lados. Ele planeja um voo e depois o pilota.
+O Computador de Voo é o piloto do foguete. Toda [cápsula](jsspace:capsule) e toda cabine de [módulo lunar](jsspace:lander) tem um: uma tela plana, com teclas em cima e dos dois lados, em que você planeja o voo, e depois é ele quem pilota.
 
 ## Para que serve
 
-Ir de um mundo a outro: a transferência, o pouso, a volta e o destino de cada estágio gasto.
+Para ir de um mundo a outro. Ele cuida da viagem, do pouso, da volta e de para onde vai cada estágio que o foguete larga no caminho.
 
 ## Como conseguir
 
-No menu criativo, aba J's Space.
+Ele é um dos blocos da cápsula e da cabine do módulo lunar, então um foguete montado no [hangar](jsspace:hangar) já vem com o seu. Também está no menu criativo, aba J's Space.
 
 ## Como usar
 
-Use-o com a mão vazia para abrir a tela e clique numa tecla ou nas palavras ao lado dela. As teclas do alto abrem as páginas; SIS e COM ainda não abrem nada, e LANÇ só abre enquanto o foguete está numa plataforma móvel, onde o computador já abre nela.
+Clique nele com a mão vazia para abrir a tela, e lá dentro clique nas teclas ou nas palavras ao lado delas. As de cima abrem as páginas. SIS e COM ainda não abrem nada, e LANÇ só abre com o foguete em cima da plataforma móvel, que é quando o computador já começa nela.
 
 Table: As páginas
 
-| Página | As teclas |
+| Página | O que as teclas fazem |
 | --- | --- |
-| LANÇ | A contagem da base, a mesma que o [painel de lançamento](jsspace:launch_panel) mostra. Esquerda: MEST, a chave MESTRE; IGN, o interruptor de IGNIÇÃO, com a proteção levantada junto; DLV, o dilúvio; GARR, as garras; ESPERA. Direita: CONTAR começa a contagem ou a retoma, VOLTAR leva uma espera abaixo de T-10 de volta a T-10, CANCELAR cancela, e LANÇAR, aceso a partir de T-10, lança até T-6. |
-| TRAN | Esquerda: o mundo de destino; JAN - e JAN +, a janela de partida. Direita: DV gasta mais delta-v para uma viagem mais curta e TV gasta menos; ASSIST passa por um mundo no caminho, gastando menos e demorando mais; AERO freia no ar na chegada em vez de queimar; EXEC marca o plano. |
-| POUS | Clique no mapa para marcar um ponto. Esquerda: ZOOM +, ZOOM -, MARCA, LIMPAR. Direita: PERIGO mostra o chão íngreme demais para pousar, GRADE, e FIXAR, que fixa o pouso na marca. GUIA acende enquanto uma plataforma de guiagem guia o foguete. |
-| EST | Esquerda: o estágio. Direita: QQR, ZONA, PLAT, PLAT + e RAIO +, para onde ele vai depois de gasto. |
+| LANÇ | É a mesma contagem que aparece no [painel de lançamento](jsspace:launch_panel). Esquerda: MEST é a chave MESTRE; IGN é a IGNIÇÃO, que já levanta a tampa junto; DLV, o dilúvio; GARR, as garras; ESPERA segura a contagem. Direita: CONTAR começa ou retoma a contagem, VOLTAR leva uma espera abaixo de T-10 de volta para T-10, CANCELAR desiste, e LANÇAR, que acende em T-10, lança até T-6. |
+| TRAN | Esquerda: para qual mundo ir; JAN - e JAN + escolhem a janela de partida, de agora até a quarta à frente. Direita: DV gasta mais delta-v para chegar antes, e TV gasta menos; ASSIST passa por outro mundo no caminho, o que sai mais barato e demora mais; AERO freia no ar da chegada em vez de queimar; EXEC marca o plano. |
+| POUS | Clique no mapa para marcar onde pousar. Esquerda: ZOOM +, ZOOM -, MARCA, LIMPAR. Direita: PERIGO mostra o chão íngreme demais, GRADE desenha a grade, e FIXAR manda pousar na marca. GUIA fica aceso quando uma plataforma de guiagem está ajudando. A parte cinza é chão que a sua equipe ainda não viu. |
+| EST | Esquerda: o estágio. Direita: QQR, ZONA, PLAT, PLAT + e RAIO + dizem para onde ele vai depois de gasto. O estágio de cima não tem destino para marcar, porque é nele que o computador viaja. |
 
-1. No chão, defina para onde vai cada estágio gasto em EST, a transferência em TRAN com EXEC e o pouso em POUS com FIXAR.
-2. Lance pelo [painel de lançamento](jsspace:launch_panel), ou por LANÇ, de dentro, sem painel nenhum. O computador solta cada estágio esgotado e, passado o alto do céu, o foguete fica parado na órbita baixa do mundo, tendo gasto a subida até ela que o hangar conta: 9.400 m/s do Overworld, 1.700 da Lua, 4.100 de Marte. Um foguete que não a tem cai de volta.
-3. Quando a janela chega, ele queima e parte; entre o Overworld e a Lua não há janela. Se todos a bordo dormirem, a viagem passa de uma vez.
+1. Ainda no chão, marque para onde vai cada estágio em EST, a viagem em TRAN, com EXEC, e o pouso em POUS, com FIXAR. Quando aparecer PLANO MARCADO, a viagem está valendo.
+2. Lance pelo [painel de lançamento](jsspace:launch_panel), ou de dentro mesmo, em LANÇ, sem painel nenhum. O computador vai soltando os estágios que acabam e, passado o topo do céu, o foguete para na órbita baixa do mundo. Só a subida já custa 9.400 m/s saindo do Overworld, 1.700 saindo da Lua e 4.100 saindo de Marte, que é a conta que o hangar faz. Se o foguete não tiver isso, ele cai de volta.
+3. Quando a janela chega, ele acende o motor e parte. Entre o Overworld e a Lua não existe janela, dá para ir quando quiser. A viagem até a Lua leva mais ou menos um minuto e a de Marte uns oito, ou menos, se você usar DV. E se todo mundo a bordo dormir, a viagem passa na hora: sente num assento da tripulação e aperte [[Z]].
 4. Na órbita do outro mundo, ele [desce](jsspace:coming_down).
-5. Depois do pouso, marque um novo plano com EXEC: ele decola quando a janela chegar.
+5. Para voltar, marque outro plano com EXEC, já no chão de lá. Ele decola quando a janela chegar, e da Lua, que não tem janela, decola na hora.
+
+A {{table}} mostra quanto custa cada pedaço da viagem.
+
+Table: O preço de cada trecho, em m/s de delta-v
+
+| Trecho | m/s |
+| --- | --- |
+| Da órbita baixa do Overworld até a Lua | 4.100 |
+| Da órbita baixa do Overworld até Marte, na janela | 3.600 |
+| Captura em Marte sem AERO | 2.000 |
+| Descer até o chão da Lua | 1.700 |
+| Descer até o chão de Marte, depois dos paraquedas | 600 |
+| Da órbita da Lua para casa | 900 |
+| Captura no Overworld sem AERO | 3.100 |
 
 > [!SEE] jsspace:landing_platform, jsspace:rocket_wreckage
 
@@ -45,10 +59,16 @@ Table: As páginas
 > Escolher outro mundo em TRAN apaga o plano, a marca e o pouso.
 
 > [!PROBLEM] TRAN mostra SEM TRANSFERÊNCIA DAQUI.
-> Ele só planeja no chão de um mundo. Marque o plano antes de decolar.
+> Ele planeja do chão de um mundo ou da órbita dele, e sempre para outro mundo. Escolha um em que você não esteja, ou espere o foguete ficar sobre algum.
 
 > [!PROBLEM] TRAN mostra FALTA DV.
-> Os estágios que restam não pagam a queima e a captura, e o foguete não parte. Gaste menos com TV, ligue AERO ou ASSIST, ou espere uma janela em vez de sair agora.
+> Os estágios que sobraram não pagam a partida e a captura, então o foguete nem sai. Gaste menos com TV, ligue AERO ou ASSIST, ou espere uma janela em vez de sair agora. Lembre que os dois estágios do módulo lunar não entram nessa conta: eles ficam guardados para o pouso e a volta.
+
+> [!PROBLEM] POUS mostra ÓRBITA LARGA e manda capturar primeiro.
+> O foguete chegou com delta-v de menos para entrar na órbita baixa, e de uma órbita larga ele não desce. Vá em TRAN, aperte CAPT, a primeira tecla da esquerda, e depois EXEC. Com AERO ligado e o escudo térmico inteiro, a captura sai de graça.
 
 > [!PROBLEM] EST mostra SEM PLANO DE FOGUETE.
-> O computador recebe o plano do foguete quando o foguete sai do hangar.
+> O computador só recebe o plano quando o foguete sai do hangar, em cima do [transportador](jsspace:crawler).
+
+> [!PROBLEM] No meio da viagem, o casco fura ou uma peça queima.
+> Micrometeoritos, falhas e tempestades solares aparecem de vez em quando, a não ser que o servidor desligue. Use um Remendo de Traje no furo antes que o ar acabe, ponha de volta o bloco que se perdeu e, na tempestade, fique atrás dos tanques e da carga.

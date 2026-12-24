@@ -2,55 +2,63 @@
 section: iql_saved_objects
 order: 378
 ---
-# Visões
+# Views
 
-> [!DEFINE] visão
-> Uma instrução salva com um nome. Cada vez que você digita o nome, a rede roda a instrução salva de novo.
+> [!DEFINE] view
+> Uma instrução salva com um nome. Toda vez que você digita o nome, a rede roda a instrução de novo.
 
-Uma visão é uma instrução que você salva sob um nome. Você a escreve uma vez, com CREATE VIEW. Depois, cada vez que você digita o nome, a rede roda a instrução salva de novo, então a resposta é o que está agora.
+Sabe aquela pergunta que você vive fazendo para a rede, como o que está quase acabando? Você pode salvar ela com um nome, e isso é uma view. Você escreve a instrução uma vez, com CREATE VIEW, e depois só digita o nome. A rede roda tudo de novo a cada vez, então a resposta é sempre a de agora.
 
-A instrução salva é guardada exatamente como você a digitou. Pode ser qualquer instrução, embora normalmente seja um QUERY.
+A instrução fica guardada do jeito que você digitou. Pode ser qualquer uma, mas quase sempre é um QUERY.
 
 ```iql views.iql
 CREATE VIEW low_iron AS QUERY items WHERE item = iron_ingot AND qty < 100
 ```
 
-1. Digite CREATE VIEW, um nome, AS e a instrução, tudo em uma linha.
-2. Pressione [[Enter]] para salvar a visão.
-3. Digite QUERY e o nome para executá-la, como QUERY low_iron.
+1. Digite CREATE VIEW, um nome, AS e a instrução, tudo na mesma linha. No prompt, coloque iql na frente, como em qualquer instrução ([](jsc:where_to_type_iql)).
+2. Aperte [[Enter]] para salvar. A resposta é "view low_iron criado".
+3. Para rodar, digite QUERY e o nome, como QUERY low_iron.
 
-Instruções salvas são guardadas no Mainframe. Um nome é único para cada tipo de instrução salva, e maiúsculas não importam.
+As views ficam no Mainframe, então qualquer computador da rede pode usar. O nome é uma palavra só, com até 64 caracteres, e tanto faz maiúscula ou minúscula. Se já existir uma view com aquele nome, a nova entra no lugar dela. Já uma view, um procedimento e um job podem ter o mesmo nome sem problema. Só não dê a uma view o nome de uma tabela, como items: a partir daí, QUERY items passaria a rodar a sua view.
 
-Visões precisam do [Midsoft IQL Server](jsc:midsoft_iql_server) no Mainframe. Outros motores as recusam.
+O que você escreve depois do nome mexe nas linhas que a view devolve. QUERY low_iron WHERE qty < 20 ORDER BY qty LIMIT 5 roda a view, fica só com as linhas com menos de 20 barras, coloca em ordem e mostra as cinco primeiras. Você usa as colunas que a própria view mostra. E se a view já tiver um LIMIT dela, ele vem primeiro: o seu WHERE só olha as linhas que sobraram. O que não dá é colocar uma view depois do FROM de um QUERY ([](jsc:databases_tables)).
 
-Para remover uma visão, digite DROP VIEW e o nome, como DROP VIEW low_iron.
+Para ter views, você precisa de um motor que guarde elas: o Midsoft IQL Server, o Prophet Database, ou o Prophet YourIQL da versão 5.0 em diante. O NextgreIQL não aceita ([](jsc:iql_engines_overview)).
 
-Table: As respostas para visões
+O QUERY views lista as views que existem, com a instrução de cada uma. O estúdio também mostra, na pasta Views do Pesquisador de Objetos ([](jsc:studio_explorer)). Para apagar uma, digite DROP VIEW e o nome, como DROP VIEW low_iron.
+
+Table: As respostas para views
 
 | Resposta | O que significa |
 | --- | --- |
-| `view <name> dropped` | A visão foi apagada. |
-| `no view named <name>` | Nenhuma visão tem esse nome. |
-| `DROP VIEW needs a name` | Digite o nome depois de DROP VIEW. |
+| `view <nome> criado` | A view foi salva. |
+| `view <nome> removido` | A view foi apagada. |
+| `nenhum view chamado <nome>` | Nenhuma view tem esse nome. |
 
 ## Se algo der errado
 
-> [!PROBLEM] CREATE expects VIEW, PROCEDURE, or JOB
-> Digite VIEW, PROCEDURE ou JOB depois de CREATE.
+> [!PROBLEM] CREATE espera VIEW, PROCEDURE ou JOB
+> Depois de CREATE vai uma dessas três palavras.
 
 > [!PROBLEM] CREATE VIEW precisa de um nome e de um corpo AS
-> Digite um nome depois de VIEW, depois AS e a instrução. O mesmo vale para PROCEDURE e JOB.
+> Escreva um nome depois de VIEW, e então AS e a instrução. Vale o mesmo para PROCEDURE e JOB.
 
 > [!PROBLEM] esperava AS depois do nome de VIEW
-> Digite a palavra AS depois do nome.
+> Faltou a palavra AS depois do nome. O nome é uma palavra só: se tiver um espaço, ele termina ali.
 
 > [!PROBLEM] CREATE VIEW precisa de um corpo depois de AS
-> Digite a instrução depois de AS.
+> Faltou a instrução depois de AS.
 
 > [!PROBLEM] um nome tem no máximo 64 caracteres
-> Encurte o nome para 64 caracteres ou menos.
+> Escolha um nome mais curto.
 
-> [!PROBLEM] o engine da rede não guarda views, procedimentos nem jobs
-> Use um motor que as guarde: o Midsoft IQL Server ([](jsc:midsoft_iql_server)).
+> [!PROBLEM] DROP VIEW precisa de um nome
+> Faltou o nome depois de DROP VIEW.
+
+> [!PROBLEM] o motor da rede não guarda views nem procedimentos
+> Use um motor que guarde views, como o Midsoft IQL Server ([](jsc:midsoft_iql_server)).
+
+> [!PROBLEM] A view foi criada, e dá erro quando roda.
+> A instrução não é conferida na hora de salvar, só na hora de rodar. Digite ela sozinha para ver o que está errado, e crie a view de novo.
 
 > [!SEE] jsc:iql_procedures, jsc:iql_jobs, jsc:midsoft_iql_server

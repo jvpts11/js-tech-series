@@ -5,7 +5,7 @@ icon: jsc:chemical_reactor_vessel
 ---
 # Metals and chemistry
 
-With the Crusher running, build these, roughly in this order. Each one's page in the Technical Reference shows its shape and its recipes.
+With the Crusher running, build these machines, roughly in this order: each one uses what the ones above it make. Each one's page in the Technical Reference shows its shape and its recipes, and a Structure Projector shows the shape in your world ([](jscore:structure_projector)).
 
 {{table}} shows the machines of metals and chemistry.
 
@@ -40,5 +40,8 @@ height: 160
 
 > [!PROBLEM] A recipe asks for something no machine of mine makes.
 > It comes from an earlier step. The item's page, or its recipes in JEI or EMI, show the machine that makes it.
+
+> [!PROBLEM] A machine stops with its work half done.
+> Its energy is short, or an outlet is full: empty the outlet, or bring more energy. The Induction Furnace draws 4,000 W ([](jsc:psg_power)).
 
 > [!SEE] jsc:ore_and_metal_machines, jsc:chemistry_machines, jsc:board_machines

@@ -8,19 +8,21 @@ covers: [jsspace:wing_skin, jsspace:wing_spar, jsspace:wing_tip_light, jsspace:c
 
 ## O que é
 
-Os blocos das asas, das derivas e do trem de pouso de uma nave.
+São os blocos das asas, das derivas e do trem de pouso da nave.
 
-- Asas, na raiz das asas: a Delta Integrada, as Asas Curtas que levam as naceles, ou as Asas Enflechadas. São feitas de Longarina da Asa, Revestimento da Asa, Atuador do Flap e Luz da Ponta da Asa, com uma Borda de Carbono na frente.
-- Derivas, sobre a cauda: as Derivas Gêmeas Inclinadas ou uma Deriva Única, de Superfícies de Controle.
-- Trem, embaixo da nave: Rodas ou Pernas, cada Haste do Trem terminando numa Roda ou num Pé de Pouso, as da frente atrás de Portas do Alojamento do Trem.
+- Asas, na raiz das asas: a Delta Integrada, as Asas Curtas, que levam as naceles, ou as Asas Enflechadas. São feitas de Longarina da Asa, Revestimento da Asa, Atuador do Flap e Luz da Ponta da Asa, com uma Borda de Carbono na frente.
+- Derivas, em cima da cauda: as Derivas Gêmeas Inclinadas ou uma Deriva Única, feitas de Superfície de Controle.
+- Trem de pouso, embaixo: Rodas ou Pernas. Cada Haste do Trem termina numa Roda ou num Pé de Pouso, e as da frente ficam atrás de Portas do Alojamento do Trem.
 
-Mais dois blocos do kit vão no casco: o Sensor do Nariz, no nariz da cabine de pilotagem, e o Alimentador da Antena, no teto do módulo de Computação.
+Tem mais dois blocos do kit que vão no casco: o Sensor do Nariz, na ponta da cabine, e o Alimentador da Antena, no teto do módulo de Computação.
 
 ## Para que serve
 
-As asas sustentam a nave em voo: mais quanto mais rápido ela vai, com o quadrado da velocidade, e menos no ar mais rarefeito. Devagar demais para as asas e os motores de ar, ela afunda. O trem assenta a nave no chão. As rodas seguem rolando como numa pista, e pousam numa ([o farol de pista](jsspace:runway_beacon)); os pés ficam onde ela desce, em terreno acidentado.
+As asas seguram a nave no ar. Quanto mais rápido ela vai, mais elas sustentam, e quanto mais fraco o ar, menos. Se a nave fica lenta demais para as asas e os motores de ar, ela começa a cair. Já o trem é o que apoia ela no chão. Com rodas, ela segue rolando e pode usar uma pista ([o farol de pista](jsspace:runway_beacon)). Com pés, ela fica parada onde encostou, até em terreno torto, e o pouso e a decolagem são automáticos.
 
-O trem fica baixado no chão, enquanto a nave paira e a menos de dez blocos do solo, e recolhe quando ela voa longe dele. Ele se dobra rente ao piso em cerca de dois segundos, primeiro as hastes e depois as portas fechando, e desce do mesmo jeito na volta. As rodas giram enquanto ela rola.
+O trem fica para baixo no chão e a menos de dez blocos dele, e recolhe quando a nave sobe mais que isso. Leva uns dois segundos: primeiro as hastes se dobram para dentro do piso, depois as portas se fecham. Na volta é o contrário. E as rodas giram de verdade enquanto a nave anda.
+
+Cada asa ainda esconde uma escada dobrada embaixo. Quando um Porão de Porta Lateral se abre do lado dela, no chão, a escada desce da parte de trás da asa, e você sai andando por cima e desce por ela.
 
 ## Como conseguir
 
@@ -29,17 +31,27 @@ No menu criativo, aba J's Space.
 ## Como usar
 
 1. No Projeto da Nave, encaixe as asas na raiz das asas e as derivas na cauda.
-2. Escolha Rodas para rolar em pistas e plataformas, Pernas para terreno acidentado. A checagem de voo pede um trem.
-3. Leia TREM RECOLHIDO ou TREM BAIXADO embaixo no HUD, em âmbar quando baixado.
-4. Com rodas, feche o acelerador depois de tocar o chão para rolar até parar.
+2. Escolha Rodas para usar pistas e plataformas, ou Pernas para terreno irregular. A checagem de voo exige um dos dois.
+3. Embaixo no HUD aparece TREM RECOLHIDO ou TREM BAIXADO, em âmbar quando está baixado.
+4. Com rodas, feche o acelerador assim que tocar o chão, e deixe a nave rolar até parar.
+
+Table: Quanto as asas sustentam
+
+| Asas | A 20 metros por segundo, no ar do Overworld |
+| --- | --- |
+| Delta Integrada | 400 kN |
+| Asas Enflechadas | 360 kN |
+| Asas Curtas | 260 kN |
+
+Para comparar, uma nave pequena de 40 toneladas pesa uns 390 kN no Overworld.
 
 ## O que pode dar errado
 
-> [!PROBLEM] A nave afunda em voo nivelado.
-> Ela voa devagar demais para as asas e os motores de ar a sustentarem. Abra o acelerador.
+> [!PROBLEM] A nave vai caindo mesmo voando reto.
+> Ela está lenta demais para as asas e os motores de ar. Abra o acelerador.
 
-> [!PROBLEM] Uma nave com pernas não sai do lugar no chão.
-> Os pés a seguram onde ela está. Paire para sair do chão e movê-la.
+> [!PROBLEM] Uma nave com pernas não anda no chão.
+> Os pés prendem ela onde está. Para mudar de lugar, saia do chão pairando.
 
 > [!CAUTION]
 > Só uma nave com rodas pousa numa pista.

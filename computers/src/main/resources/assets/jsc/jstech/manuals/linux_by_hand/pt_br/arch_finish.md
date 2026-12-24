@@ -4,4 +4,4 @@ chapter: jsc:arch
 order: 70
 icon: jsc:cd_rom
 ---
-# Finalizando
+# Para terminar

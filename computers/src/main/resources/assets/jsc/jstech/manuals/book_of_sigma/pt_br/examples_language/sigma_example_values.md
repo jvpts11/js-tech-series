@@ -4,9 +4,9 @@ order: 509
 ---
 # Valores
 
-Um struct é um valor. Quando você o guarda, ou o entrega a um método, obtém uma cópia dele. Este exemplo mostra isso com um struct chamado Vec, e coloca o struct em um campo, em um campo estático, em um array e em uma lista.
+Uma struct é um valor. Quando você guarda uma, ou passa ela para um método, o que vai é uma cópia, então mudar a cópia não mexe na original. Este exemplo mostra isso com uma struct chamada Vec, que ele guarda em um campo, em um campo static, em um array e em uma list.
 
-Uma classe é um tipo por referência: dois nomes podem apontar para um mesmo objeto, e ambos veem cada mudança feita nele. A classe Held deste exemplo guarda um struct em um campo, e o seu campo estático é compartilhado por todo o programa.
+Já uma classe é um tipo de referência: dois nomes podem apontar para o mesmo objeto, e os dois enxergam tudo o que mudar nele. A classe Held do exemplo tem uma struct em um campo, e o campo static dela é o mesmo para o programa inteiro.
 
 ## O programa
 
@@ -46,6 +46,7 @@ class ValuesCorpus {
         Vec[] spots = new Vec[3];
         spots[0] = one;
         spots[1] = copy;
+        spots[2] = new Vec();
         Console.PrintLine("" + spots[0].X + spots[1].X);
 
         List<Vec> many = new List<Vec>();
@@ -94,38 +95,55 @@ class ValuesCorpus {
 }
 ```
 
-## O que as linhas fazem
+Ele não precisa de nada além do computador. Quando você roda, ele mostra estas linhas:
 
-Table: Linhas do programa
+```session
+{"lines": [{"prompt": "player@pc:~$ ", "text": "sigma run Values.asm", "typed": true}, {"text": "19"}, {"text": "121"}, {"text": "12"}, {"text": "19"}, {"text": "2"}, {"text": "14"}, {"text": "12"}, {"text": "ab"}, {"text": "x"}], "look": "jsc:guide/terminal/bash", "title": "Ubuntu"}
+```
+
+A primeira linha já é a lição toda: o X da primeira struct continua 1, e o X da cópia dela é 9.
+
+## O que cada linha faz
+
+Table: As linhas do programa
 
 | Linha | O que faz |
 | --- | --- |
-| `struct Vec` | Declara Vec, um struct com dois campos, X e Y, ambos do tipo int. |
-| `class Held` | Declara uma classe com um campo struct chamado Spot e um campo estático chamado Origin. |
-| `Vec copy = one; copy.X = 9;` | Guarda uma cópia de um em copy. Mudar a cópia deixa um como estava. |
-| `Kept = one; held.Spot = one; Held.Origin = one;` | Cada armazenamento faz a sua própria cópia, então os três lugares guardam valores separados. |
-| `Same(one)` | Entrega um a um método, que devolve uma cópia dele. |
+| `struct Vec` | Declara Vec, uma struct com dois campos, X e Y, os dois do tipo int. |
+| `class Held` | Declara uma classe com um campo de struct chamado Spot e um campo static chamado Origin. |
+| `Vec copy = one; copy.X = 9;` | Guarda em copy uma cópia da struct one. Mudar a cópia não muda a one. |
+| `Kept = one; held.Spot = one; Held.Origin = one;` | Cada um guarda a própria cópia, então os três lugares têm valores separados. |
+| `Same(one)` | Passa a struct one para um método, que devolve uma cópia dela. |
 | `spots[0] = one;` | Guarda uma cópia em um elemento do array. |
-| `many.Add(one);` | Acrescenta uma cópia à lista. |
-| `foreach (...)` | Percorre o array e a lista, e lê cada struct por vez. |
+| `spots[2] = new Vec();` | Coloca uma struct nova e vazia no último elemento. |
+| `many.Add(one);` | Coloca uma cópia na list. |
+| `foreach (Vec spot in spots)` | Percorre o array, uma struct por vez. O seguinte faz o mesmo com a list. |
+| `foreach (int number in numbers)` | Soma os números de um array. Os que ninguém preencheu são 0, então a soma dá 12. |
+| `joined = joined + word;` | Junta os textos de um array em um só. |
 
 > [!DEFINE] Tipo de valor
-> Um tipo cujos valores são copiados quando são guardados ou entregues, como um struct.
+> Um tipo em que o valor é copiado quando você guarda ou passa ele adiante, como uma struct.
 
 > [!DEFINE] Tipo de referência
-> Um tipo cujos valores são um único objeto compartilhado: cada nome para ele vê o mesmo objeto, como em uma classe.
+> Um tipo em que o valor é um objeto só, compartilhado: todos os nomes que apontam para ele enxergam o mesmo objeto, como em uma classe.
 
-> [!DEFINE] Estático
-> Pertence ao tipo, não a um objeto: cada parte do programa vê o mesmo valor.
+> [!DEFINE] Static
+> Do próprio tipo, e não de um objeto dele: o programa inteiro enxerga o mesmo valor.
 
 > [!DEFINE] Array
-> Uma sequência de valores de um tipo, com tamanho fixo, criada com new e o tamanho, como new Vec[3].
+> Uma fila de valores do mesmo tipo, com tamanho fixo, criada com new e o tamanho, como new Vec[3].
 
-Um campo ao qual você não deu valor começa como um struct vazio, então um campo struct nunca fica sem valor. Um array de structs funciona do mesmo jeito: new Vec[3] cria três vazios.
+Uma variável ou um campo em que você não colocou nada já começa com uma struct vazia, com os números em 0, então uma struct em um campo nunca fica sem nada. Com um array é igual: new Vec[3] cria 3 lugares, cada um com a sua struct vazia. Os lugares de um array de números começam em 0.
 
 ## Se algo der errado
 
-> [!PROBLEM] Um struct declara uma classe base, e o compilador o recusa com o código S3041.
-> Um struct pode implementar interfaces, mas não pode ter uma classe base. Remova a classe base do struct.
+> [!PROBLEM] Você muda uma struct, e aquela de onde ela veio continua igual.
+> Uma struct é copiada toda vez que passa de um lugar para outro, então você mudou a cópia. Coloque a cópia de volta no lugar, como em spots[0] = copy;, ou use uma classe, que nunca é copiada.
+
+> [!PROBLEM] Você muda uma struct que tirou de uma list, e a list continua com a antiga.
+> O que você tirou é uma cópia. Coloque a mudada de volta, como em many[0] = copy;.
+
+> [!PROBLEM] Uma struct declara uma classe base, e o compilador recusa com o código S3041.
+> Uma struct pode implementar interfaces, mas não pode ter uma classe base. Tire a classe base dela.
 
 > [!SEE] jsc:sigma_classes, jsc:sigma_library

@@ -4,12 +4,18 @@ order: 278
 ---
 # ee
 
-ee is a small editor, and it comes only with FreeBSD. It has no modes. Every key you press types a letter, except the keys held with Control and the Escape key.
+ee, the easy editor, is made for whoever has never used one at a prompt: it writes its keys on the screen, so you need not remember any. It comes with FreeBSD and with no other system, and there is nothing to install. It has no modes: every key you press types a letter, except the keys held with Control and the Escape key.
+
+1. Type ee and the name of a file, as in ee notes.txt.
+2. Write your text. The arrow keys, Home, End, Page Up and Page Down move the caret.
+3. Press [[Esc]] to open the menu, then [[Enter]] twice: you leave the editor, and your changes are saved.
 
 While the info window is on, five rows of shortcuts sit on the screen. Each row shows a key and the name of what it does. The ^ in front of a letter means Control: ^k is Control with K.
 
 > [!DEFINE] Info window
 > The five rows of shortcuts on the screen, which you can hide in the settings.
+
+{{table}} shows every shortcut, by the name the screen gives it.
 
 Table: The shortcut rows
 
@@ -42,7 +48,7 @@ The fifth row ends with the tip ESC-Enter: exit. Names such as prev li and next 
 
 ## The main menu
 
-Press [[Esc]] to open the main menu, titled ee main menu. Move with the Up and Down keys, choose with [[Enter]], or close the menu with [[Esc]].
+Press [[Esc]] to open the main menu, titled ee main menu. Move with the Up and Down keys and choose with [[Enter]], or press the letter of the item. [[Esc]] closes the menu.
 
 Table: The main menu
 
@@ -71,7 +77,7 @@ Under the shortcut rows, a row shows where the caret is: its line, its column an
 
 ## The command line
 
-Press ^c. The bottom row shows the label "Command" and waits for a word. Type the word and press [[Enter]].
+You can do the same without the menu. Press ^c. The bottom row shows the label "Command" and waits for a word. Type the word and press [[Enter]].
 
 Table: Command words
 

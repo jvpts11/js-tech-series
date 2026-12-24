@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # The tools
 
-The programs for writing and watching queries: ISMS, the Profiler, Nextgre Planner Studio and the Prophet Reactive Console.
+The programs for writing and watching queries: the Management Studio and its Profiler, the Nextgre Planner Studio, the Prophet Reactive Console and Prophet IQL Developer.

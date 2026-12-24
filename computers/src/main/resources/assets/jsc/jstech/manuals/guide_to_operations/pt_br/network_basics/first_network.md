@@ -6,40 +6,56 @@ shows: [jsc:mainframe, jsc:server_rack, jsc:server, jsc:standard_router, jsc:fib
 ---
 # Sua primeira rede
 
-Esta é a menor rede que faz algo útil.
+Esta é a menor rede que já serve para alguma coisa: você guarda itens nela por um computador, os servidores tomam conta deles, e você pede de volta quando precisar.
 
 ```scene
-{"balloons": [{"detail": "Ele executa a rede. Conecte o cabo backbone a qualquer lado dele.", "number": 1, "part": {"x": 1, "y": 0, "z": 1}, "text": "O Mainframe"}, {"detail": "Passe-o do roteador até o Mainframe.", "number": 2, "part": {"x": 3, "y": 0, "z": 1}, "text": "O cabo backbone"}, {"detail": "Conecte a ele o cabo de acesso e o cabo backbone.", "number": 3, "part": {"x": 5, "y": 0, "z": 1}, "text": "O roteador"}, {"detail": "Passe-o do computador até o roteador.", "number": 4, "part": {"x": 6, "y": 0, "z": 1}, "text": "O cabo de acesso"}, {"detail": "Conecte o cabo de acesso na parte de trás dele.", "number": 5, "part": {"x": 6, "y": 0, "z": 2}, "text": "O Computador Pessoal"}], "blocks": [{"data": "{VisualFlags:7}", "state": "jsc:mainframe[facing=south,optical=true]", "x": 1, "y": 0, "z": 1}, {"data": "{Wires:[{cable:\"jsc:fibre_cable\"}],Links:[I;0,4144,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 3, "y": 0, "z": 1}, {"data": "{Wires:[{cable:\"jsc:fibre_cable\"}],Links:[I;0,8240,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 4, "y": 0, "z": 1}, {"state": "jsc:standard_router", "x": 5, "y": 0, "z": 1}, {"data": "{Wires:[{cable:\"jsc:gigabit_cable\"}],Links:[I;6168,0,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 6, "y": 0, "z": 1}, {"state": "jsc:personal_computer[facing=south]", "x": 6, "y": 0, "z": 2}], "caption": "Um Mainframe, um roteador, cabos de dados e um Computador Pessoal: a menor rede possível. Arraste para ver a parte de trás.", "height": 120}
+{"balloons": [{"detail": "É ele que comanda a rede. O cabo de backbone entra por qualquer lado dele.", "number": 1, "part": {"x": 1, "y": 0, "z": 1}, "text": "O Mainframe"}, {"detail": "Vai do roteador até o Mainframe.", "number": 2, "part": {"x": 3, "y": 0, "z": 1}, "text": "O cabo de backbone"}, {"detail": "Recebe o cabo de acesso de um lado e o de backbone do outro.", "number": 3, "part": {"x": 5, "y": 0, "z": 1}, "text": "O roteador"}, {"detail": "Vai do computador até o roteador.", "number": 4, "part": {"x": 6, "y": 0, "z": 1}, "text": "O cabo de acesso"}, {"detail": "O cabo de acesso entra na parte de trás dele.", "number": 5, "part": {"x": 6, "y": 0, "z": 2}, "text": "O Computador Pessoal"}], "blocks": [{"data": "{VisualFlags:7}", "state": "jsc:mainframe[facing=south,optical=true]", "x": 1, "y": 0, "z": 1}, {"data": "{Wires:[{cable:\"jsc:fibre_cable\"}],Links:[I;0,4144,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 3, "y": 0, "z": 1}, {"data": "{Wires:[{cable:\"jsc:fibre_cable\"}],Links:[I;0,8240,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 4, "y": 0, "z": 1}, {"state": "jsc:standard_router", "x": 5, "y": 0, "z": 1}, {"data": "{Wires:[{cable:\"jsc:gigabit_cable\"}],Links:[I;6168,0,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 6, "y": 0, "z": 1}, {"state": "jsc:personal_computer[facing=south]", "x": 6, "y": 0, "z": 2}], "caption": "Um Mainframe, um roteador, cabos de dados e um Computador Pessoal: a menor rede possível. Arraste para ver por trás.", "height": 120}
 ```
 
-1. Monte um Mainframe e dê a ele as peças: uma placa-mãe MTX, uma fonte, processadores, memória, um disco e uma placa de vídeo ([](jsc:mainframes)).
-2. Leve energia até ele: encoste em qualquer face dele um cabo que traga energia, J's Energy ou FE ([](jsc:power_supplies)). O Rack de Servidores e o seu Computador Pessoal recebem energia do mesmo jeito, em qualquer face. Um roteador e um repetidor não precisam de energia.
-3. Ligue o Mainframe pelo botão de energia na soleira dele, no meio da frente. Instale nele um sistema, como o MC-NET, como em qualquer computador: um monitor na placa de vídeo dele, e a mídia de instalação em uma unidade conectada a ele ([](jsc:installing)). Um Mainframe sem sistema não executa nada.
-4. Monte um Rack de Servidores e coloque servidores com discos nos compartimentos dele ([](jsc:server_racks)).
-5. Ligue o Mainframe e o rack com o cabo backbone da era deles: HBW na era Legacy, fibra óptica na era Standard. O rack recebe o backbone na parte de trás. A fibra só entra no Mainframe enquanto ele tem uma Placa de Rede Óptica ([](jsc:expansion_cards)), e só entra no rack por uma Interface de Fibra Óptica montada nele ([](jsc:rack_equipment)).
-6. Coloque um roteador e ligue seu Computador Pessoal a ele com o cabo de acesso, Ethernet ou Gigabit ([](jsc:routers)). O computador recebe esse cabo na parte de trás e em nenhuma outra face. Passe o backbone do roteador até o Mainframe: dos cabos de dados, o Mainframe só aceita o backbone, então um computador pequeno sempre chega a ele por um roteador.
-7. No computador, abra o programa Rede ([](jsc:network_interactor)). Coloque itens, e eles são guardados nos discos dos servidores; peça-os de volta, e eles saem.
+## O que você precisa ter
 
-O Mainframe se liga a todo cabo backbone que toca qualquer lado da sua ocupação, então um backbone pode encontrá-lo pelo lado mais próximo. A fibra é o único cabo que ele só aceita com a placa.
+1. Um Mainframe e as peças dele: uma placa-mãe MTX, uma fonte, processadores, memória, um disco e uma placa de vídeo ([](jsc:mainframes)).
+2. Um Rack de Servidores e pelo menos um servidor montado, com discos para as baias dele ([](jsc:server_racks)).
+3. Um computador para você usar: um Computador Pessoal já funcionando, com sistema e monitor ([](jsc:first_computer)).
+4. Um roteador, o cabo de backbone e o cabo de acesso, todos da mesma era ([](jsc:data_cables)).
+5. A mídia de instalação de um sistema para o Mainframe, como o MC-NET, uma unidade que leia essa mídia e um monitor. Os discos dos sistemas aparecem em construções abandonadas ([](jsc:abandoned_buildings)), e o Programador também vende ([](jsc:computer_villagers)).
+6. Energia para o Mainframe, para o rack e para o computador ([](jsc:power_supplies)).
 
-É isso. Daqui em diante, tudo o mais é mais do mesmo: mais racks para mais armazenamento, mais computadores na linha de acesso, um Computador de Fabricação para autofabricação.
+## Montando a rede
+
+1. Montar o Mainframe e colocar as peças nele.
+2. Levar energia até ele: basta encostar em qualquer face um cabo que traga energia, seja J's Energy ou FE. O Rack de Servidores e o seu Computador Pessoal recebem energia do mesmo jeito, por qualquer face. Já o roteador e o repetidor não precisam de energia.
+3. Ligar o Mainframe pelo botão de energia, que fica na soleira dele, no meio da frente. Depois, instalar um sistema nele como em qualquer computador: um monitor na placa de vídeo e a mídia de instalação em uma unidade ligada a ele ([](jsc:installing)). Sem sistema, o Mainframe não roda nada.
+4. Colocar o Rack de Servidores no chão, montar um servidor nele e colocar os discos nas baias do servidor.
+5. Ligar o Mainframe ao rack com o cabo de backbone da era deles: HBW na Legacy, Fibra Óptica na Standard. No rack, o backbone entra por trás. E a fibra tem duas exigências: ela só entra no Mainframe se ele tiver uma Placa de Rede Óptica ([](jsc:expansion_cards)), e só entra no rack se houver uma Interface de Fibra Óptica montada nele ([](jsc:rack_equipment)).
+6. Colocar um roteador e ligar seu Computador Pessoal a ele com o cabo de acesso, Ethernet ou Gigabit ([](jsc:routers)). Esse cabo entra na parte de trás do computador, e em nenhuma outra face. Depois, passar o backbone do roteador até o Mainframe: dos cabos de dados, o Mainframe só aceita o backbone, por isso um computador pequeno sempre chega até ele por um roteador.
+7. No computador, abrir o programa Rede ([](jsc:network_interactor)). Os itens que você colocar vão para os discos dos servidores, e os que você pedir voltam para você.
+
+O Mainframe se liga a qualquer cabo de backbone que encoste em qualquer lado dele, então leve o cabo até o lado que estiver mais perto. A única exceção é a fibra, que precisa da placa, como dito antes.
+
+E como saber se deu certo? A tela de montagem do Mainframe mostra ONLINE e VINCULADO ([](jsc:network_identity)), e o comando net, no prompt do seu computador, diz que o mainframe está presente e conta os seus servidores.
+
+É só isso. Daqui para a frente, o resto é mais do mesmo: mais racks para guardar mais coisa, mais computadores na linha de acesso, e um Computador de Crafting quando você quiser autocrafting ([](jsc:crafting_computers)).
 
 ## Se algo der errado
 
 > [!PROBLEM] Um computador não está na rede.
-> O cabo dele é mais longo que o seu alcance, ou de outra era que o roteador. Adicione um repetidor, ou um roteador da era mais nova.
+> O cabo dele passou do alcance, ou é de uma era que o roteador não aceita. Coloque um repetidor no caminho, ou um roteador da era mais nova.
 
 > [!PROBLEM] O programa Rede diz "○ Mainframe offline".
-> Não há Mainframe na rede do computador. Siga os cabos do computador até o Mainframe ([](jsc:data_cables)).
+> Não há nenhum Mainframe na rede do computador. Siga os cabos do computador até o Mainframe ([](jsc:data_cables)) e veja se o Mainframe está ligado.
 
-> [!PROBLEM] Nada entra no armazenamento, e toda Operação fica na fila.
-> O Mainframe não tem sistema, então ele segura toda Operação até que um seja instalado ([](jsc:installing)).
+> [!PROBLEM] Nada entra no armazenamento, e toda Operação é recusada.
+> O Mainframe está sem sistema, e sem sistema ele não aceita Operação nenhuma. Instale um ([](jsc:installing)).
+
+> [!PROBLEM] A rede funciona, mas não tem espaço para os seus itens.
+> Nenhum servidor dela tem disco, ou o rack está fora da rede. Coloque discos nas baias do servidor, veja se a chave da baia dele está ligada e se o backbone chega na parte de trás do rack ([](jsc:server_racks)).
 
 > [!PROBLEM] A fibra não se liga ao Mainframe nem ao rack.
-> Coloque uma Placa de Rede Óptica nos slots de placa do Mainframe ([](jsc:expansion_cards)), e monte uma Interface de Fibra Óptica no rack ([](jsc:rack_equipment)).
+> Coloque uma Placa de Rede Óptica nos slots de placa do Mainframe ([](jsc:expansion_cards)) e monte uma Interface de Fibra Óptica no rack ([](jsc:rack_equipment)).
 
 > [!PROBLEM] O Mainframe não liga quando você aperta o botão.
-> Ele não tem energia, ou a montagem dele não é válida. Encoste um cabo de energia em qualquer face dele ([](jsc:power_supplies)), depois clique no gabinete longe do botão e confira as peças na tela de montagem dele ([](jsc:mainframes)).
+> Ou ele está sem energia, ou a montagem dele não é válida. Encoste um cabo de energia em qualquer face dele ([](jsc:power_supplies)), depois clique no gabinete, longe do botão, e confira as peças na tela de montagem ([](jsc:mainframes)).
 
-> [!PROBLEM] O cabo de acesso encosta no computador mas não se liga a ele.
-> Um Computador Pessoal só recebe o cabo de acesso na parte de trás. Leve o cabo até a face oposta à frente dele.
+> [!PROBLEM] O cabo de acesso encosta no computador, mas não se liga a ele.
+> Um Computador Pessoal só recebe esse cabo na parte de trás. Leve o cabo até a face oposta à frente dele.

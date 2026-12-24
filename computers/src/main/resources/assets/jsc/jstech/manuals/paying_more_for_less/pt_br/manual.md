@@ -7,6 +7,6 @@ priority: 50
 ---
 # Pagando Mais por Menos
 
-Parabéns pelo seu Quince. Este manual é para quem tem um, ou está prestes a ter: que máquina comprar, o que você pode e não pode abrir, os sistemas que ele roda, os notebooks e telefones que andam com você, e as máquinas Quince que trabalham de verdade.
+Parabéns pelo seu Quince. Este manual é para quem já tem um, ou está prestes a parcelar: qual máquina comprar, o que você pode e o que não pode abrir, os sistemas que ela roda, os notebooks e celulares que vão junto com você, e as máquinas da Quince que trabalham para viver.
 
-A lupa na borda de cima encontra qualquer coisa pelo nome, e as abas na borda da página direita abrem cada uma um capítulo.
+A lupa na borda de cima acha qualquer coisa pelo nome, e cada aba na borda da página da direita abre um capítulo.

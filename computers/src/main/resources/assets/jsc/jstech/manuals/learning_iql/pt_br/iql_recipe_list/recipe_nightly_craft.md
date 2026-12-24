@@ -3,65 +3,65 @@ section: iql_recipe_list
 order: 412
 icon: jsc:mainframe
 ---
-# Fabricar em um intervalo
+# Craftar de tempos em tempos, ou toda noite
 
-Esta receita faz a rede fabricar um item de novo e de novo, com uma pausa entre cada fabricação. Você define a pausa como um intervalo, escrito como uma duração depois de EVERY, como 30s ou 1h ([](jsc:iql_jobs)).
+Esta receita faz a rede craftar um item várias vezes, sem você por perto. Você escolhe quando: com um intervalo entre um craft e outro, como a cada hora, ou em um horário do dia do mundo, como às duas da manhã. Nos dois casos, isso é um job, uma instrução que a rede roda sozinha ([](jsc:iql_jobs)).
 
-O intervalo conta ticks do jogo, então mede o tempo de jogo, e não a hora do dia. Uma tarefa só dispara enquanto o Motor de Automação estiver instalado e o Mainframe ligado.
+Table: Do que a receita precisa
 
-Uma fabricação não pode ser marcada para uma hora do dia. A única janela de horário do IQL pertence a um barramento ([](jsc:bus_conditions)).
-
-Table: O que a receita precisa
-
-| Necessidade | O que exige |
+| O que | Precisa ter |
 | --- | --- |
-| Era | Legacy e mais novas, com o Motor de Automação |
 | Programa | O Motor de Automação instalado no Mainframe, e o Mainframe ligado |
-| Motor | O Midsoft IQL Server em execução: os outros motores não guardam tarefas |
-| Padrão | Um padrão para o item na rede |
+| Motor | Um motor de IQL rodando no Mainframe, seja qual for |
+| Padrão | Um padrão para o item na rede, e um Computador de Crafting que consiga fazer ele |
 
 1. Instale o Motor de Automação no Mainframe ([](jsc:automation_engine)).
-2. Confirme que a rede tem um padrão para o item ([](jsc:patterns)).
-3. Digite a tarefa no prompt, com iql na frente, seguido do número e do intervalo.
-4. Espere um intervalo. A primeira execução acontece um intervalo depois da primeira conferência da tarefa.
+2. Confira se a rede tem um padrão para o item ([](jsc:patterns)).
+3. Digite só o craft em um prompt, como iql CRAFT 64 torch, para ver se a rede consegue fazer.
+4. Digite o job no prompt, com iql na frente, e com a quantidade e o gatilho.
+5. Procure ele no Gerenciador de Automação, ou com iql QUERY jobs.
 
 ```table
-{"caption": "Uma linha para uma tarefa", "rows": [[{"words": "Fabricar 64 tochas a cada hora"}, {"literal": "CREATE JOB torch_hourly AS CRAFT 64 torch EVERY 1h"}]]}
+{"caption": "Linhas para um job", "rows": [[{"words": "Craftar 64 tochas a cada hora"}, {"literal": "CREATE JOB torch_hourly AS CRAFT 64 torch EVERY 1h"}], [{"words": "Craftar 64 tochas toda noite, às duas"}, {"literal": "CREATE JOB torch_nightly AS CRAFT 64 torch WHEN clock = '02:00'"}]]}
 ```
 
-O Gerenciador de Automação tem o mesmo recurso como um formulário, chamado Fabricação em Lote. Seu campo tem o rótulo A cada (30s), e ele aceita uma duração como 30s ou 5m.
+O EVERY conta ticks do jogo, então ele mede o tempo jogado com o mundo carregado, e não a hora do dia. A primeira vez acontece um intervalo depois de você criar o job. Já o WHEN clock lê o relógio do mundo, escrito como 'HH:MM', e dispara uma vez por dia. Só que, se os jogadores dormirem e pularem esse minuto, o relógio nunca passa por ele, e naquela noite não tem craft. Se isso for um problema, escolha um horário de dia, ou use EVERY.
 
-Table: Formas de uma duração
+Um job só dispara com o Motor de Automação instalado e o Mainframe ligado. O que ele deixou de fazer com o Mainframe desligado não é compensado depois.
 
-| Escrita | Ticks | Segundos |
+O Gerenciador de Automação cria o primeiro tipo de job com um formulário, chamado Crafting em Lote. O campo se chama A cada (30s), e aceita uma duração como 30s ou 5m ([](jsc:automation_manager)).
+
+Table: Como escrever uma duração
+
+| Escrito assim | Ticks | Segundos |
 | --- | --- | --- |
 | `100t` | 100 | 5 |
 | `30s` | 600 | 30 |
 | `5m` | 6.000 | 300 |
 | `1h` | 72.000 | 3.600 |
 
-Um número sem letra conta segundos. Uma letra depois do número muda a unidade: s para segundos, m para minutos, h para horas e t para ticks. Há 20 ticks em um segundo.
+Um número sozinho conta em segundos. Uma letra depois dele muda a unidade: s para segundos, m para minutos, h para horas e t para ticks. São 20 ticks por segundo.
 
-Escreva sempre o número. Um CRAFT sem número pede à rede o máximo que ela conseguir fabricar, toda vez que a tarefa rodar.
+Sempre escreva a quantidade. Um CRAFT sem número pede para a rede fazer tudo o que ela conseguir, toda vez que o job roda. E para parar quando já tiver bastante, coloque um IF, como em CRAFT 64 torch IF qty < 1000 ([](jsc:recipe_keep_stock)).
 
 ## Se algo der errado
 
-> [!PROBLEM] A resposta diz "nenhum padrão fabrica torch".
-> A rede não tem padrão para o item. Dê um a ela primeiro ([](jsc:patterns)).
+> [!PROBLEM] A resposta é "nenhum padrão crafta Tocha".
+> A rede não tem um padrão para o item. Dê um a ela antes ([](jsc:patterns)).
 
-> [!PROBLEM] A resposta diz "item desconhecido: torches".
-> Use o id do item, como torch, e não o nome dele.
+> [!PROBLEM] A resposta é "item desconhecido: torches".
+> Use o id do item, como torch, ou o nome entre aspas, "Torch".
 
-> [!PROBLEM] A resposta diz "a rede não tem um Mainframe em execução".
-> Ligue o Mainframe. A fabricação da tarefa não pode começar sem ele.
+> [!PROBLEM] A resposta é "a rede não tem um Mainframe em execução".
+> Ligue o Mainframe. Sem ele, o craft do job não começa.
 
-> [!PROBLEM] A resposta diz "os jobs ficam com o Motor de Automação; instale-o primeiro no Mainframe".
+> [!PROBLEM] A resposta é "os jobs ficam com o Motor de Automação; instale-o primeiro no Mainframe".
 > Instale o Motor de Automação no Mainframe ([](jsc:automation_engine)).
 
-> [!PROBLEM] A resposta diz "o engine da rede não guarda views, procedimentos nem jobs".
-> O Gerenciador de Automação diz "Fabricação em Lote precisa de um item e um intervalo válido (ex.: 30s, 5m)."
+> [!PROBLEM] O Gerenciador de Automação diz "O Crafting em Lote precisa de um item e um intervalo válido (ex.: 30s, 5m)."
+> Preencha o item e um intervalo maior que zero, como 30s ou 5m.
 
-> [!PROBLEM] Preencha o item, e um intervalo maior que zero, como 30s ou 5m.
-> Use o Midsoft IQL Server para a tarefa ([](jsc:engines)).
+> [!PROBLEM] O job está na lista, e nunca crafta nada.
+> O intervalo ou o horário pode estar escrito errado, porque o job é salvo sem conferir o gatilho. Compare com as linhas desta página, e escreva o horário com dois algarismos de cada lado, como 02:00.
 
 > [!SEE] jsc:iql_jobs, jsc:automation_manager, jsc:how_autocrafting_works, jsc:asking_for_a_craft

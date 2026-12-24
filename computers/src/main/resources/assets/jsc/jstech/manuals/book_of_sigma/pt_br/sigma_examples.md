@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Exemplos
 
-Um programa funcional para cada parte da biblioteca, pronto para compilar e executar.
+Um programa que funciona para cada parte da biblioteca, pronto para você compilar, rodar e mudar.

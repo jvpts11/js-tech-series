@@ -3,53 +3,64 @@ section: operations
 order: 137
 icon: jsc:mainframe
 ---
-# Cancelamento e o log
+# Cancelar e ver o log
 
-Você pode parar uma Operação enquanto ela executa ou espera. A aba Processos do Gerenciador de Rede lista as Operações em andamento. Clique em uma linha, e o seu pop-up mostra o tipo, o item, a quantidade, o tempo, as partes do seu trabalho e um botão Cancelar.
+Pediu o craft do item errado, ou um SELECT de um milhão de pedregulhos? Dá para parar uma Operação enquanto ela trabalha ou espera. E, depois que ela termina, o log guarda o que ela fez, então você sempre consegue descobrir para onde foram os seus itens. A aba Processos do Gerenciador de Rede mostra as Operações em andamento ([](jsc:network_manager)). Clique em uma linha, e abre uma janelinha com o tipo, o item, a quantidade, o tempo, as partes do trabalho e o botão Cancelar.
 
-1. Abra o Gerenciador de Rede e a sua aba Processos.
+1. Abra o Gerenciador de Rede, na aba Processos.
 2. Clique na linha da Operação que você quer parar.
-3. Pressione Cancelar na janela pop-up.
+3. Clique em Cancelar na janelinha.
 
-Cancelar devolve o que a Operação tinha em uso. Depois a Operação é concluída como DISCARDED no próximo tick, e o log a registra.
+O que a Operação estava segurando é devolvido. No tick seguinte ela termina como DISCARDED, e vai para o log.
 
-O Prompt de Comando tem o mesmo controle pelo comando interac. As duas formas da próxima tabela atuam sobre as Operações em andamento.
+O Gerenciador de Rede só roda no Mainframe. Em qualquer outro computador da rede, use a aba Operations do programa Rede, em que Pausar e Cancelar são botões da Operação que você abrir ([](jsc:network_interactor)), ou use o prompt.
 
 ```table
-{"caption": "Os comandos do Prompt de Comando", "rows": [[{"words": "Lista as Operações em andamento, com os seus identificadores (IDs)"}, {"literal": "interac ops"}], [{"words": "Cancela uma, pelo início do seu ID"}, {"literal": "interac cancel <id>"}]]}
+{"caption": "Os comandos no prompt", "rows": [[{"words": "Lista as Operações em andamento, com o identificador (ID) de cada uma"}, {"literal": "interac ops"}], [{"words": "Cancela uma, pelo começo do ID dela"}, {"literal": "interac cancel <id>"}], [{"words": "Faz o mesmo em IQL, que também pausa e tenta de novo"}, {"literal": "iql CANCEL OPERATION <id>"}]]}
 ```
 
-O Mainframe guarda um log das Operações que foram concluídas. Ele mantém as últimas 256 Operações, da mais nova para a mais antiga. A aba Log do Gerenciador de Rede a mostra sob o título "Log da rede".
+O que mais dá para fazer com uma Operação em IQL, como pausar, está no livro Aprendendo IQL ([](jsc:operation_life)).
 
-Table: O que uma linha do log mostra
+## O log
 
-| Parte da linha | O que ela informa |
+O Mainframe guarda um log das últimas 256 Operações que terminaram, com a mais nova em cima. Ele fica na aba Log do Gerenciador de Rede, na visão chamada Operations, e três listas no alto filtram por tipo, por quem pediu e por quanto tempo atrás.
+
+Table: O que o log mostra
+
+| Parte | O que ela diz |
 | --- | --- |
-| Tipo | O tipo de Operação, como SELECT ou MOVE. |
-| Item | O item em que ela trabalhou. |
-| Quantidade | Quanto foi movido, de quanto foi pedido. |
-| Status | O estado dela, como PENDING, COMPLETED ou DISCARDED. |
-| Motivo | A linha com o motivo, quando há um. |
-| Esperou e executou | Quantos ticks esperou por uma fila, e quantos executou. |
-| Consulta | A instrução exata que a pôs em andamento, como foi digitada, quando uma instrução o fez. |
+| Hora | Quando a Operação terminou. |
+| ID | O começo do id dela, que é o que os comandos pedem. |
+| O QUÊ | O tipo da Operação, como SELECT ou MOVE, e o item em que ela trabalhou. |
+| STATUS | O estado dela, como concluída, parcial ou descartada ([](jsc:operation_states)). |
+| POR | Quem pediu, ou de que máquina ela veio, quando não foi ninguém. |
 
-Abra uma linha para ler a instrução inteira. Copiar consulta a põe na sua área de transferência, e Abrir no estúdio a abre numa aba de consulta do ISMS, para rodá-la de novo ou mudá-la. A tabela operations da QUERY tem a mesma instrução na sua coluna query, com quem pediu e o dia.
+Clique em uma linha para ver quanto foi movido do que foi pedido, o motivo, quando tem um, quanto tempo ela esperou e trabalhou, e as partes do trabalho.
 
-A aba Estatísticas mostra as Operações concluídas na última hora. Ela diz "Nenhuma Operation concluída na última hora." quando nenhuma foi.
+O programa Rede mostra as mesmas Operações na aba Operations, em qualquer computador. Abra uma ali para ler, em QUERY, a instrução exata que começou tudo, se foi uma instrução. Copiar consulta coloca ela na sua área de transferência, e Abrir no estúdio abre ela em uma aba do ISMS, para você rodar de novo ou mudar. Em IQL, QUERY operations também lista todas, com quem pediu, o dia e a instrução.
 
-Quando o Mainframe é desligado, perde o seu sistema operacional ou encontra um conflito de rede, tudo o que está em andamento termina. Cada Operação é concluída como DISCARDED e registrada, e o que ela tinha em uso é devolvido. Um conflito de rede acontece quando dois Mainframes reivindicam a mesma rede ([](jsc:network_identity)).
+Já a aba Estatísticas do Gerenciador de Rede soma o log, tipo por tipo, na última hora, no último dia ou nos últimos 7 dias. Se nada terminou nesse tempo, ela diz "Nenhuma Operação concluída neste período."
 
-Um salvamento mantém as Operações em andamento, e elas retomam na próxima inicialização. Por padrão, um salvamento com mais de 24 horas é descartado e registrado. A configuração do mod pode mudar esse tempo.
+## Quando o Mainframe para
+
+Se você desliga o Mainframe, ou se ele fica sem sistema, tudo o que estava em andamento acaba ali. Cada Operação termina como DISCARDED e vai para o log, e o que ela segurava volta para o armazenamento.
+
+> [!WARNING] Uma parada de repente é outra história. Se o Mainframe fica sem energia, ou se dois Mainframes disputam a mesma rede, o que as Operações estavam carregando naquele momento se perde ([](jsc:network_identity)). O log de eventos diz o que foi, e quanto. Um servidor pode desligar isso nas configurações.
+
+Sair do mundo não conta como parada. O jogo salva as Operações em andamento, e elas continuam quando o mundo volta. Só que, se o Mainframe ficar fora da parte carregada enquanto o mundo roda por 24 horas, elas são descartadas e vão para o log, e o que seguravam é devolvido. Esse tempo pode ser mudado na configuração do mod.
 
 ## Se algo der errado
 
-> [!PROBLEM] A Operação ainda está na lista depois que eu a cancelei.
-> A Operação é finalizada como DISCARDED no próximo tick, e não na hora. Espere um tick, e a lista é atualizada.
+> [!PROBLEM] Cancelei a Operação, e ela ainda está na lista.
+> Ela só termina, como DISCARDED, no tick seguinte. Espere um instante, que a lista se atualiza.
 
-> [!PROBLEM] Minha Operação sumiu depois de um recarregamento.
-> O salvamento tinha mais de 24 horas, então o Mainframe o descartou e o registrou. Procure-o no log.
+> [!PROBLEM] Minha Operação sumiu quando voltei para o mundo.
+> O Mainframe ficou mais de 24 horas de jogo fora da parte carregada do mundo, então descartou ela e anotou no log. Procure lá.
 
-> [!PROBLEM] O log diz "Nenhuma Operation registrada ainda."
-> O log fica vazio até que uma Operação seja concluída. Espere até que alguma termine.
+> [!PROBLEM] Itens que estavam no caminho sumiram.
+> O Mainframe ficou sem energia, ou encontrou outro Mainframe, enquanto uma Operação carregava eles. A visão Eventos da aba Log diz o que se perdeu. Para não acontecer de novo, dê uma energia mais firme para ele ([](jsc:power_supplies)).
+
+> [!PROBLEM] O log diz "Nenhuma Operação registrada ainda."
+> Ele fica vazio até a primeira Operação terminar. Espere uma acabar.
 
 > [!SEE] jsc:operation_states, jsc:network_identity

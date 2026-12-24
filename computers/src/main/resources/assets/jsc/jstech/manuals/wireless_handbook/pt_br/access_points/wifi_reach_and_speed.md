@@ -2,15 +2,15 @@
 section: wifi_points_kinds
 order: 503
 ---
-# Até onde, e com que velocidade
+# Até onde vai, e com que velocidade
 
-Um ponto de acesso alcança uma esfera de blocos em volta de si: 24 blocos o da Legacy, 32 o da Transition, 48 o da Standard e 64 o da Advanced. Em qualquer ponto desse alcance a conexão leva a toda a velocidade; o sinal só diz onde você está, de 100 por cento ao lado do ponto de acesso a 0 na borda do seu alcance.
+Um access point alcança todos os blocos em volta dele até uma certa distância: 24 blocos no da Legacy, 32 no da Transition, 48 no da Standard, 64 no da Advanced e 80 no da Exa. Parede não atrapalha. Dentro desse alcance, a conexão anda sempre na velocidade máxima. O sinal só serve para mostrar onde você está: ele vai de 100 por cento, do lado do access point, até 0 por cento, no limite do alcance.
 
 > [!DEFINE] Sinal
-> A força de um ponto de acesso onde um dispositivo está, de 100 por cento ao lado dele a 0 na borda do seu alcance.
+> A força de um access point no lugar em que o aparelho está, de 100 por cento do lado dele até 0 por cento no limite do alcance.
 
-Uma conexão vai na velocidade da mais antiga das suas duas pontas, como a Wi-Fi de verdade: uma placa da Standard por um ponto de acesso da Legacy leva 4 itens por tick. Cópias de arquivos e músicas pela rede não vão mais rápido que isso. Escolha um computador na lista Devices do Network Manager para ler qual ponta define a sua velocidade ([](jsc:network_manager)).
+A conexão anda na velocidade da ponta mais antiga, como no Wi-Fi de verdade: uma placa Standard num access point Legacy fica em 4 itens por tick, e copiar arquivos e músicas pela rede também não passa disso. Para descobrir qual das duas pontas está segurando a velocidade, escolha o computador na lista Dispositivos do Gerenciador de Rede ([](jsc:network_manager)).
 
-Vários pontos de acesso num mesmo lugar não atrapalham uns aos outros. Um dispositivo se conecta ao mais próximo de uma Wi-Fi que ele conhece, e um ponto de acesso aceita qualquer número de dispositivos. Para alcançar mais longe, ponha outro ponto de acesso no seu cabo: nada mais leva a Wi-Fi adiante.
+Vários access points no mesmo lugar não atrapalham um ao outro. Cada aparelho entra pelo mais próximo que seja de um Wi-Fi que ele conhece, e um access point aceita quantos aparelhos quiserem entrar. Para alcançar mais longe, coloque outro access point, com o cabo dele: não existe outro jeito de esticar o Wi-Fi.
 
 > [!SEE] jsc:wifi_four_points, jsc:wifi_card_list

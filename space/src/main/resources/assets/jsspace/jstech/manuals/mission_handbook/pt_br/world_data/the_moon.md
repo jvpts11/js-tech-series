@@ -8,41 +8,47 @@ covers: [jsspace:mare_basalt, jsspace:mare_basalt_stones, jsspace:anorthosite, j
 
 ## O que é
 
-A lua do Overworld: um mundo redondo de rocha e poeira, sem ar, sob um céu negro onde as estrelas aparecem até de dia. O chão segue o que a sua esfera mostra da órbita: mares escuros onde o mapa os tem, terras altas claras em todo o resto, Tycho no sul da face visível e, em volta de cada polo, crateras cujo fundo nunca vê o Sol. Nada vive lá.
+É a lua do Overworld: um mundo redondo de rocha e poeira, sem ar nenhum, com o céu preto e as estrelas aparecendo até de dia. O chão é igual ao que você vê lá da órbita: mares escuros nas manchas do mapa, terras altas claras no resto, a cratera Tycho no sul da face visível e, em volta dos polos, crateras com o fundo sempre na sombra. Nada vive lá.
 
 ![Vista da órbita](jsspace:gui/guide/moon "96x96")
 
 > [!DEFINE] Regolito
-> A poeira solta e a rocha partida que cobrem um mundo sem solo. Cai como a areia.
+> A poeira solta, misturada com pedra quebrada, que cobre um mundo sem terra. Ela cai como a areia do jogo.
 
 > [!DEFINE] Mar lunar
-> Uma das planícies escuras da Lua, inundada de lava há muito tempo.
+> Uma das planícies escuras da Lua. Não tem água nenhuma: foi lava que cobriu tudo, há muito tempo.
 
 ## Para que serve
 
-Lá a tripulação encontra o chão próprio da Lua, que não existe em nenhum outro lugar:
+É o primeiro mundo depois do céu, a um minuto de viagem, e o melhor lugar para aprender. O chão de lá não existe em mais nenhum canto:
 
-- Regolito dos Mares, a poeira escura dos mares, e Regolito das Terras Altas, a poeira clara das terras altas.
-- Basalto dos Mares, a rocha escura de lava sob o regolito dos mares, nua nas encostas íngremes.
-- Anortosito, a rocha clara das terras altas, quase só plagioclásio. É a rocha de base da Lua, também por baixo do basalto dos mares.
-- Regolito Gelado, regolito endurecido pelo próprio gelo, no fundo das crateras polares.
-- Pedras de Basalto dos Mares e Pedras de Anortosito, pedrinhas soltas espalhadas pelos mares e pelas terras altas.
+- Regolito dos Mares, a poeira escura dos mares, e Regolito das Terras Altas, a poeira clara do resto.
+- Basalto dos Mares, a rocha de lava que fica embaixo do regolito dos mares e aparece nas paredes íngremes.
+- Anortosito, a rocha clara das terras altas. Ele é a base da Lua inteira, até embaixo do basalto dos mares.
+- Regolito Gelado, endurecido pelo gelo que tem dentro, no fundo das crateras dos polos.
+- Pedras de Basalto dos Mares e Pedras de Anortosito, pedrinhas soltas espalhadas pelo chão.
 
-Os minérios ficam em veios nessas rochas: ilmenita, o titânio da Lua, com armalcolita e tranquilitita, no basalto e no regolito dos mares; merrillita, que traz terras-raras, no basalto dos mares; e o ferro nativo dos meteoritos no regolito das terras altas.
+Os minérios ficam em veios dentro dessas rochas. No basalto e no regolito dos mares tem ilmenita, que é o titânio da Lua, junto com armalcolita e tranquilitita. Só no basalto tem merrillita, que traz terras raras. E no regolito das terras altas tem o ferro nativo dos meteoritos.
 
 ## Como conseguir
 
-A tripulação chega à Lua de foguete. Faça a contagem regressiva no [painel de lançamento](jsspace:launch_panel) e o foguete sobe da plataforma até a órbita. Na página TRAN do Computador de Voo, escolha a Lua: não há janela de transferência para esperar, então a tripulação parte quando quiser. O cruzeiro costuma levar {{jsspace:moon_trip}}, e gastar mais que o mínimo o encurta. Sem ar para frear, o foguete queima os motores para parar na órbita da Lua.
+Dá para ir de foguete ou numa [nave](jsspace:flying_a_ship), que precisa ter propulsores para pousar onde não tem ar. Se for de foguete, a página do [módulo lunar](jsspace:lander) já traz um pronto para essa viagem. Faça a contagem no [painel de lançamento](jsspace:launch_panel) e o foguete sobe até a órbita. Na página TRAN do [Computador de Voo](jsspace:flight_computer), escolha a Lua: não tem janela para esperar, então você sai quando quiser. A viagem normal leva {{jsspace:moon_trip}}, e gastar mais delta-v encurta. Como não tem ar para frear, o foguete usa os motores para parar na órbita da Lua.
 
-Da órbita, marque um ponto na página POUS e o foguete [desce](jsspace:coming_down) em algum lugar da elipse de pouso em volta dele. Sem ar, não precisa de escudo térmico. Precisa, sim, de pernas, as Pernas de Pouso ou um Estágio de Descida do Módulo Lunar, e de propelente para {{jsspace:moon_landing_delta_v}} para frear até pousar nelas.
+De lá, marque um ponto na página POUS, e o foguete [desce](jsspace:coming_down) em algum lugar da elipse em volta dele. Escudo térmico não precisa, porque não tem ar. O que ele precisa é de pernas, que podem ser as Pernas de Pouso ou o Estágio de Descida do Módulo Lunar, e de propelente para {{jsspace:moon_landing_delta_v}}, para frear até elas encostarem.
 
-Toda equipe sabe onde fica a Lua desde o início. Um servidor também pode exigir que a equipe conheça o que mata lá antes de a tripulação pousar: a atmosfera, a temperatura, a radiação, a gravidade e o relevo.
+Os blocos desta página você acha e minera lá, e cada um dá ele mesmo: os regolitos com pá, o Basalto dos Mares e o Anortosito com picareta, o Regolito Gelado com qualquer coisa, e as pedras soltas com um toque. Eles também estão no menu criativo, aba J's Space.
 
-Os blocos desta página são encontrados na Lua e minerados lá, e cada um, quebrado, dá o próprio bloco: os regolitos com pá, o Basalto dos Mares e o Anortosito com picareta, o Regolito Gelado com qualquer coisa e as pedras soltas com um toque. Eles também estão no menu criativo, aba J's Space.
-
-Para partir, defina uma transferência no Computador de Voo: quando chegar a hora, o foguete acende o estágio mais baixo que ainda tem e sobe do chão, sem plataforma. O Estágio de Subida do Módulo Lunar deixa o estágio de descida para trás, como plataforma de lançamento.
+Para ir embora, marque uma viagem no Computador de Voo. Na hora certa o foguete acende o estágio mais baixo que sobrou e sobe direto do chão, sem base. O Estágio de Subida do Módulo Lunar deixa o de descida para trás.
 
 ## Como usar
+
+### Continuar vivo
+
+1. Saia com o [Traje Lunar](jsspace:lunar_suit) completo, e leve uma [Garrafa de Oxigênio](jsspace:suit_supplies) cheia e um Remendo de Traje.
+2. Para fazer uma base, feche uma sala por todos os lados com blocos inteiros de pedra ou rocha. O vidro, as portas, os alçapões e as porteiras do jogo não aguentam o ar de dentro contra o vácuo lá fora, e estouram quando a sala enche.
+3. Ponha um [Detector de Atmosfera](jscore:atmosphere_detector) na sala, ou na parede dela. É a partir daí que ela conta como sala selada, e ele ainda mostra por onde o ar escapa.
+4. Encha a sala de oxigênio: ponha um [Respiro de Gás](jscore:gas_vent) lá dentro e leve oxigênio até ele com um Cano de Gás de Ferro. A bomba de um [depósito de propelente](jsspace:propellant_depot) com oxigênio líquido fornece ele já em forma de gás. Quando a luz HIPÓXIA do detector apagar, pode tirar o capacete.
+5. Ponha uma cama na sala, e é nela que você volta, se morrer lá.
 
 ### Números
 
@@ -56,48 +62,48 @@ Table: Os números da Lua
 | Temperatura | {{jsspace:moon_temperature}} |
 | Dia | {{jsspace:moon_day}}, metade dele de noite |
 
-A gravidade é uma fração da força do Overworld. A hora segue a longitude, como num globo: quanto mais a leste você estiver, mais tarde é.
+A gravidade está em relação à do Overworld. E a hora muda conforme o lugar, como num globo: quanto mais para leste você estiver, mais tarde é.
 
-### Marcos
+### Lugares famosos
 
-- Tycho, uma grande cratera, jovem e clara, no sul da face visível: uma bacia sob uma borda elevada, com um pico no meio e os seus raios espalhados pelo chão em volta.
-- O Overworld, parado no céu sobre a face visível: alto perto do meio do mapa da Lua, mais baixo quanto mais longe se vai, no horizonte a um quarto da volta e escondido na face oculta.
-- O céu da noite, mais nítido que o de qualquer mundo com ar: a Via Láctea, grossa e quente para os lados de Sagitário, partida pela escura Grande Fenda; Vênus, Marte, Júpiter e Saturno como pontos de luz ao longo do caminho do Sol; e, antes do nascer do Sol, a luz zodiacal, um cone tênue de pé sobre o leste.
+- Tycho, uma cratera enorme, jovem e clara, no sul da face visível. É uma bacia com a borda alta e um pico no meio, e os raios dela se espalham pelo chão em volta.
+- O Overworld, que fica parado no céu da face visível. Ele aparece bem alto perto do meio do mapa, vai baixando conforme você se afasta, encosta no horizonte a um quarto da volta e some na face oculta.
+- O céu da noite, mais nítido que o de qualquer mundo com ar. Dá para ver a Via Láctea, mais forte para o lado de Sagitário e cortada pela Grande Fenda, e Vênus, Marte, Júpiter e Saturno como pontos de luz no caminho do Sol. Antes de o Sol nascer, aparece a luz zodiacal, um cone bem fraquinho no leste.
 
 ### Biomas
 
-- Mar: planícies de lava antiga, baixas e escuras. Regolito dos Mares sobre uma camada grossa de Basalto dos Mares, o basalto nu nas encostas íngremes e as suas pedras espalhadas. As crateras são menos numerosas e menores que as das terras altas, com bordas do basalto que quebraram.
-- Rima: um mar cortado por canais estreitos e sinuosos, as calhas deixadas por rios de lava cujo teto desabou.
-- Claraboia de Tubo de Lava: um mar sobre tubos de lava, túneis revestidos de basalto dos mares, abertos para o céu onde o teto desabou.
-- Terras Altas: a terra clara e cheia de crateras em todo o resto, cratera sobre cratera. Regolito das Terras Altas sobre Anortosito, a rocha nua nas encostas íngremes e as suas pedras espalhadas.
-- Cratera Jovem: uma cratera recente de borda afiada, com o material ejetado e os raios claros de regolito das terras altas por cima do que atingiram.
-- Crateras Polares: crateras em volta dos polos cujo fundo nunca vê o Sol, com Regolito Gelado no fundo.
+- Mar: planícies de lava antiga, baixas e escuras. Tem Regolito dos Mares em cima de uma camada grossa de Basalto dos Mares, que aparece nas paredes íngremes e nas pedras soltas. As crateras são menores e em menor número que nas terras altas, com a borda do próprio basalto.
+- Rima: um mar cortado por canais estreitos e cheios de curvas, que sobraram de rios de lava depois que o teto deles caiu.
+- Claraboia de Tubo de Lava: um mar com túneis de lava embaixo, com paredes de basalto dos mares, abertos para o céu onde o teto caiu.
+- Terras Altas: o chão claro de todo o resto, cratera em cima de cratera. Tem Regolito das Terras Altas em cima de Anortosito, que aparece nas paredes íngremes e nas pedras soltas.
+- Cratera Jovem: uma cratera recente, de borda afiada, com material claro das terras altas jogado por cima de tudo em volta.
+- Crateras Polares: crateras em volta dos polos em que o Sol nunca chega ao fundo, onde fica o Regolito Gelado.
 
 ### Cavernas
 
-- Cavernas serpenteiam debaixo de todo o chão da Lua: uma câmara com túneis saindo dela, uma fenda sobre a câmara aberta para o céu e uma boca onde um túnel sai, numa encosta ou numa planície.
-- Tubos de lava sob os mares, com até vinte blocos de largura e revestidos de Basalto dos Mares, uma fileira de claraboias abertas no teto, o regolito que caiu amontoado debaixo de cada uma, na luz.
-- Poços nos mares, como o do Mare Tranquillitatis: aberturas com a borda quebrada em degraus, que descem até uma cavidade sob o basalto; menores nas terras altas.
+- Tem cavernas embaixo de toda a Lua: uma câmara com túneis saindo dela, uma fenda aberta para o céu em cima, e uma boca por onde um dos túneis sai, numa encosta ou numa planície.
+- Embaixo dos mares ficam os tubos de lava, com até vinte blocos de largura e paredes de Basalto dos Mares. O teto tem uma fileira de aberturas, e embaixo de cada uma fica um monte do regolito que caiu, bem na luz.
+- Nos mares também tem poços, como o do Mare Tranquillitatis: buracos com a borda quebrada em degraus, que descem até uma cavidade embaixo do basalto. Nas terras altas tem uns menores.
 
 ## O que pode dar errado
 
 > [!WARNING]
-> Não há ar. Fora de uma sala selada, o seu ar acaba como debaixo d'água, e depois você se afoga. Do lado de fora, os tanques do [Traje Lunar](jsspace:lunar_suit) vestido por inteiro são o seu único ar.
+> Não tem ar. Fora de uma sala selada, o seu fôlego acaba como se você estivesse debaixo d'água, e aí você morre. Do lado de fora, o único ar é o dos tanques do [Traje Lunar](jsspace:lunar_suit), com as quatro peças no corpo.
 
 > [!CAUTION]
-> As chamas precisam de ar. Tochas, lanternas, velas e fogueiras só queimam numa sala selada com ar, gastando o oxigênio dela, e as fornalhas só queimam combustível onde um fogo poderia queimar. Ilumine a base com luzes que não queimam nada, como pedra luminosa ou lâmpada de redstone. As configurações do J's Space podem deixar tochas, lanternas, velas e fogueiras queimarem em qualquer lugar.
+> Fogo precisa de ar. Tochas, lanternas, velas e fogueiras só queimam dentro de uma sala selada com ar, e gastam o oxigênio dela. A fornalha também só queima combustível onde um fogo queimaria. Para iluminar a base, use luzes que não queimam nada, como pedra luminosa ou lâmpada de redstone. Nas configurações do J's Space dá para deixar tochas, lanternas, velas e fogueiras queimarem em qualquer lugar.
 
 > [!NOTE]
-> Tudo o que vive lá cai pela força da Lua, {{jsspace:moon_gravity}}: um pulo leva você bem mais alto, e a descida é mais lenta.
+> Tudo o que é vivo cai devagar lá, com a gravidade da Lua, {{jsspace:moon_gravity}}. Um pulo seu vai bem mais alto, e a descida demora.
 
 > [!NOTE]
-> Se você morrer na Lua, volta na sua cama de lá, se ela estiver numa sala selada com ar; senão, na cabine do módulo em que pousou, se ainda estiver inteira e com ar; senão, em casa, no Overworld.
+> Se você morrer na Lua, volta para a sua cama de lá, desde que ela esteja numa sala selada com ar. Se não tiver, volta para a cabine do módulo em que pousou, se ela ainda estiver inteira e com ar. E se nem isso, volta para casa, no Overworld.
 
-> [!PROBLEM] Uma dose de radiação se acumula aos poucos.
-> A radiação do céu chega ao chão a céu aberto. Cada bloco sólido acima de você barra a maior parte dela, então more sob um teto de rocha ou regolito; o Colete Antirradiação, encaixado no traje, barra uma parte também.
+> [!PROBLEM] A radiação vai se acumulando aos poucos.
+> A radiação do céu chega em todo lugar aberto. Cada bloco sólido em cima de você barra a maior parte dela, então more embaixo de um teto de rocha ou regolito. O Colete Antirradiação, no traje, barra mais um pouco.
 
 > [!PROBLEM] O pouso fica retido na órbita.
-> O servidor exige que a sua equipe conheça antes o que mata na Lua, e ela ainda não conhece: a atmosfera, a temperatura, a radiação, a gravidade e o relevo. Ou o foguete não tem pernas, ou tem propelente de menos para frear, e o servidor retém esses pousos em vez de deixá-los acabar em queda.
+> O foguete está sem pernas, ou com propelente de menos para frear, e o servidor prefere segurar ele lá em cima do que deixar cair. Também pode ser que o servidor só deixe pousar quem já conhece os perigos do mundo, o que nada ensina nesta versão: a página da [descida](jsspace:coming_down) diz qual opção desligar.
 
-> [!PROBLEM] O foguete se espatifa ao tocar o chão.
-> Ele não tinha pernas, ou tinha propelente de menos para frear os {{jsspace:moon_landing_delta_v}} da descida. Instale Pernas de Pouso ou um Estágio de Descida do Módulo Lunar, e guarde essa quantidade nos tanques.
+> [!PROBLEM] O foguete se espatifa no chão.
+> Ele estava sem pernas, ou não tinha propelente para frear os {{jsspace:moon_landing_delta_v}} da descida. Ponha Pernas de Pouso ou um Estágio de Descida do Módulo Lunar, e guarde essa quantia nos tanques.

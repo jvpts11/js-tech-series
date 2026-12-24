@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # FreeBSD
 
-Instalar o FreeBSD e iniciá-lo, as opções dos seus serviços, e as suas duas formas de chegar a um programa: um pacote montado para você, ou a Árvore de ports, que o compila na sua máquina.
+Como instalar o FreeBSD, o que ele faz quando liga, como ligar e desligar os serviços, e os dois jeitos de conseguir um programa: um pacote pronto, ou a árvore de ports, que compila ele na sua máquina.

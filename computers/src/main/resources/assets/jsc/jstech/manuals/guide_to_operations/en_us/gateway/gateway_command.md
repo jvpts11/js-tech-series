@@ -4,7 +4,7 @@ order: 167
 ---
 # The gateway command
 
-The gateway command manages the Gateways from the command line of a computer. It works on any computer with peripheral ports, even one with no Gateway, so it can tell you what is missing.
+The gateway command manages the Gateways from the command line of a computer. It does all the [Gateway Manager](jsc:gateway_manager) does, with nothing to install and no desktop, so it is the way for a computer that has only a prompt. It works on any computer with peripheral ports, even one with no Gateway, so it can tell you what is missing.
 
 1. Type gateway list to see the Gateways on this computer's ports.
 2. Type gateway, the Gateway's name, then status, perms, computers or log, to see its details, as in gateway gateway-1 perms.
@@ -19,9 +19,9 @@ Table: The forms of the command
 | `<name> status` | Shows the link, the network, the budget, the buffer and the latest log lines. |
 | `<name> perms` | Shows the read and operations switches, the priority ceiling and the calls a tick. |
 | `<name> computers` | Lists the ComputerCraft computers attached, with ID, LABEL, STATE, AGENT and LAST SEEN. |
-| `<name> log` | Shows what the Gateway did, oldest first at the bottom. |
+| `<name> log` | Shows the last 40 things the Gateway did, the newest at the bottom. |
 | `<name> rename <new>` | Gives the Gateway a new name, under the same rules as the Gateway Manager. |
-| `<name> identify` | Blinks the Gateway's lamps. |
+| `<name> identify` | Blinks the Gateway's lamps for 3 seconds. |
 | `<name> clear` | Sends the items in the buffer to the network. |
 | `<name> test` | Sends the jsc_test event to the computers that listen for it. |
 | `<name> set read on\|off` | Turns the read switch on or off. |

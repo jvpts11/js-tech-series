@@ -24,7 +24,7 @@ Quince makes its own computers and its own systems for them. Each system runs on
 > [!DEFINE] quinceOS 30
 > Quince's newest system, of the Exa era, for Quince's own chips.
 
-{{table}} shows the systems.
+Take the newest system your machine's era and processor allow ({{table}}). They all start at their desktop.
 
 Table: The systems
 
@@ -57,5 +57,8 @@ Table: How each formats its disk
 
 > [!PROBLEM] The installer does not offer the system.
 > The computer's processor is not one the system was built for. Install it on a Quince computer with the right processor.
+
+> [!PROBLEM] A program will not run, though it is made for Quince.
+> It was built for the other kind of processor, and this system carries no translator for it. Look for a newer copy of the program, or a newer system.
 
 > [!SEE] jsc:the_systems, jsc:quince_installing, jsc:quince_desktop

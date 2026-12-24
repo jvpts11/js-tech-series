@@ -4,7 +4,9 @@ order: 479
 ---
 # A system built of parts, in Sigma
 
-You can also write a system the way the first systems were written: in Sigma, part by part, each part real work. Its folder holds a .osproj that says what the system is, and a folder for each part. Virtual Studio's Operating System project in Sigma starts with all of them already doing their work, so its first build boots.
+You can write an operating system the way the first ones were written: in Sigma, part by part, each part real work. It is the long road: a system written as one class in Sigma# is far less of it ([](jsc:system_os_library)). Take this one to see how a kernel, a scheduler and a keyboard driver work, on a machine that runs what you wrote.
+
+Its folder holds a .osproj that says what the system is, and a folder for each part. You do not start from nothing: in Virtual Studio's New Project, choose Operating System in Sigma ([](jsc:virtual_studio)). Every part is there and already does its work, so its first build boots.
 
 {{table}} shows the parts of a system.
 
@@ -21,9 +23,25 @@ Table: The parts of a system
 | `libstd` | What the system's programs are built with, to call its kernel. | Sigma |
 | `setup` | Says how the system is installed. | Sigma or Sigma# |
 
+A system needs at least boot and kernel. A driver is known by the name of its file: screen, vga or graphics, sound, net, disk, cd, usb and printer.
+
+The .osproj is a text file with a key and a value a line ({{table}}). A line that starts with \# says nothing, and a key you leave out keeps the value in the last column.
+
+Table: What the .osproj says
+
+| Key | What it says | When left out |
+| --- | --- | --- |
+| `name` | What the system is called. | The build stops: a system has to have a name. |
+| `version` | Its version. | `1.0` |
+| `author` | Who wrote it. | The name of the computer it is built on |
+| `era` | The oldest era of hardware it installs on: Vintage, Legacy, Transition, Standard or Advanced. | `Standard` |
+| `isa` | The instruction set it is built for: IA16, IA32, X86_64, M68K, PowerPC or ARM64. | `X86_64` |
+| `memory` | The memory it keeps for itself, in megabytes (MB). | `64` |
+| `fs` | fs_fat for the mod's file system, or own for the one in the fs part. | `fs_fat` |
+
 ## The kernel library
 
-A part brings the kernel library in with use kernel;. It gives the numbers a kernel speaks in: the interrupts IRQ_TIMER and IRQ_KEYBOARD, the ports PORT_KBD_DATA, PORT_SCREEN and PORT_TIMER, the system calls SYS_EXIT to SYS_YIELD, and the errors such as ENOSYS. It gives struct context, what a task is switched with, and these calls.
+A part brings the kernel library in with use kernel;. It gives the numbers a kernel speaks in: the interrupts IRQ_TIMER and IRQ_KEYBOARD, the ports PORT_KBD_DATA, PORT_KBD_STATUS, PORT_SCREEN and PORT_TIMER, the system calls SYS_EXIT to SYS_YIELD, and the errors such as ENOSYS. It gives struct context, what a task is switched with, and these calls.
 
 {{table}} shows the calls of the kernel library.
 
@@ -59,6 +77,8 @@ Table: The kernel library's calls in Sigma#
 
 The machine runs the boot sector first, and shows what it prints. Then it starts the kernel as its process 1, at kmain, and the system is up when kmain returns. At the end of each slice the machine raises the timer's interrupt: the kernel's scheduler runs, and the task it loads with load_context runs next. Each key at the monitor puts its codes at port 0x60, as a PC's keyboard sends them, and raises the keyboard's interrupt. Each sys a program calls is answered by the kernel's syscall, out of the kernel's own credits.
 
+This is the heart of a keyboard's driver: it reads the code, turns it into a character with its map, and types it.
+
 ```sg kbd.sg
 use kernel;
 
@@ -79,7 +99,9 @@ void kbd_init(void) {
 
 ## Building it
 
-sigma build --os with the system's folder builds it part by part, and says each part in a line. It holds the kernel to what a machine needs before it boots one: kmain, a memory manager called mm_init, a scheduler called schedule, handlers for the timer's and the keyboard's interrupts, and syscall. A system call its table leaves out is a warning, since a program that makes it gets ENOSYS. Then the build writes boot.bin, kernel.img and the listings of the shell and the setup in the folder's obj, apart from the sources, and the system's image and install files in out, as any system's build does ([](jsc:system_os_library)). Installed, the system has its boot sector and kernel at its own root.
+Type sigma build --os and the system's folder, such as sigma build --os Lantern. It builds the system part by part, and says each part in a line. It holds the kernel to what a machine needs before it boots one: kmain, a memory manager called mm_init, a scheduler called schedule, handlers for the timer's and the keyboard's interrupts, and syscall. A system call its table leaves out is a warning, since a program that makes it gets ENOSYS.
+
+Then the build writes boot.bin, kernel.img and the listings of the shell and the setup in the folder's obj, apart from the sources, and the system's image and install files in out, as any system's build does. If a blank medium waits in one of the machine's drives, the installer goes onto it as well. How to install it from there is in [](jsc:system_os_library). Installed, the system has its boot sector and kernel at its own root.
 
 > [!DEFINE] Interrupt
 > A call the machine makes on the kernel when something happens, such as a slice ending or a key going down.
@@ -94,6 +116,9 @@ sigma build --os with the system's folder builds it part by part, and says each 
 
 > [!PROBLEM] The build says the kernel has no kmain, no mm_init, no schedule or no syscall.
 > Write the function it names: the machine calls each of them.
+
+> [!PROBLEM] The build says a file is Σ#, and that the kernel's parts are written in Σ.
+> A .sgs file is in one of the parts that take Sigma alone. Only the shell and the setup may be in Sigma#.
 
 > [!PROBLEM] The build warns that a system call has no handler.
 > Add the call to the table in syscall.sg, as [SYS_RENAME] = sys_rename, and write its handler.

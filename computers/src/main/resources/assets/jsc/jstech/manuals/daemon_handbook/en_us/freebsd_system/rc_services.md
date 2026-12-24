@@ -47,7 +47,7 @@ A successful change answers with the name of the setting and the word set, such 
 
 ## The rc.conf file
 
-The rc scripts read /etc/rc.conf at boot. On FreeBSD that file is generated from your settings, not kept on the disk, so change the settings with config. It holds these lines:
+The rc scripts read /etc/rc.conf at boot. FreeBSD writes that file from your settings, so change cron and sshd with config. It holds these lines:
 
 ```conf rc.conf
 hostname="<hostname>"
@@ -58,6 +58,10 @@ dumpdev="AUTO"
 ```
 
 The ifconfig_em0 line appears only when the computer is networked. The cron and sshd lines read YES or NO from the two settings.
+
+## service, and services of your own
+
+service -l lists every script there is, and service -e only the ones that start with the system. A program of yours can be a service too: put its script in /usr/local/etc/rc.d, and service with its name and enable switches it on in rc.conf ([](jsc:services)). start, stop, restart and status work on it.
 
 ## What a service change does
 

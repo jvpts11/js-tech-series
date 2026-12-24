@@ -5,7 +5,11 @@ icon: jsc:monitor
 ---
 # Visual effects and the basic look
 
-Effects are the animations and visual extras of a Frames desktop: the glass of Frames 7, the fades, the shadows and the motion when a window opens. You can switch them on or off. Each edition has its own Effects page, reached from another page of Settings.
+Effects are the animations and visual extras of a Frames desktop: the glass of Frames 7, the fades, the shadows and the motion when a window opens. They change nothing but the look, so you can switch them off if you like a plain desktop. Each edition has its own Effects page, reached from another page of [Settings](jsc:frames_settings).
+
+1. Open Settings, or Control Panel on Frames 7.
+2. Open the page {{table}} gives for your edition.
+3. Press the button at the right of that page's heading, which carries the name of the Effects page.
 
 Table: Where the Effects page is
 
@@ -15,9 +19,13 @@ Table: Where the Effects page is
 | Frames XP | System | Performance Options |
 | Frames 7 | System | Performance Options |
 | Frames 10 | Personalize | Personalize > Effects |
-| Frames 11 | Personalize | Personalize > Visual effects |
+| Frames 11 and 12 | Personalize | Personalize > Visual effects |
+
+On Frames 7 you also reach it from the home of the Control Panel, by Ease of Access.
 
 ## What each Effects page offers
+
+{{table}} says what you can switch. On the editions with a footer, a change takes effect when you press OK or Apply, and Cancel throws it away.
 
 Table: The switches of each Effects page
 
@@ -27,7 +35,7 @@ Table: The switches of each Effects page
 | Frames XP | Four presets, from "Let Frames choose what's best for my computer" to "Custom:". Four boxes: animating windows, fading or sliding menus, fading or sliding ToolTips, and drop shadows for icon labels; the footer has OK, Cancel and Apply. |
 | Frames 7 | The same presets, plus "Enable transparent glass", and boxes for the animations, the menus, the ToolTips and the icon shadows. Under Ease of Access, a switch: "Turn off all unnecessary animations (when possible)". |
 | Frames 10 | Two switches: "Transparency effects" and "Play animations in Frames". There are no buttons: a change takes effect at once. |
-| Frames 11 | One switch: "Animation effects". There are no buttons: a change takes effect at once. |
+| Frames 11 and 12 | One switch: "Animation effects". There are no buttons: a change takes effect at once. |
 
 On Frames 10, with Play animations in Frames off, windows open, close and minimise at once, and the live tiles stop turning.
 
@@ -49,9 +57,9 @@ Table: The highest score by video memory
 
 The Basic look applies when the score is under 3.0. A card with under 128 MB of video memory therefore always gets the Basic look on Frames 7, and so does a computer with integrated graphics and no card.
 
-Frames 10 and Frames 11 check the graphics too. They keep their look, and only their effects go off.
+Frames 10 and Frames 11 check the graphics too. They keep their look, and only their effects go off. Frames 95, XP and 12 run their effects on any graphics.
 
-When the Basic look is on, every effect is off. The Effects page then shows this note: "The graphics are too weak for these effects, so all are off. A stronger card brings back what is chosen here." Your choices stay saved.
+While the graphics are too weak, every effect is off. The Effects page then shows this note: "The graphics are too weak for these effects, so all are off. A stronger card brings back what is chosen here." Your choices stay saved.
 
 When Frames 7 falls back to the Basic look, a balloon titled "Frames 7 Basic" appears, once.
 
@@ -62,13 +70,13 @@ The System page of Frames 7 shows an experience rating. It has five scores: the 
 ## If something goes wrong
 
 > [!PROBLEM] The glass is opaque, and the effects are gone on Frames 7.
-> The graphics are too weak for the glass, so Frames 7 uses the Basic look. Install a stronger graphics card, with more video memory, and check the System page.
+> The graphics are too weak for the glass, so Frames 7 uses the Basic look. Install a stronger graphics card, with 128 MB of video memory or more ([](jsc:graphics_cards)), and look at the graphics score on the System page: it must reach 3.0 points.
 
-> [!PROBLEM] Animations stop on Frames 10.
-> Play animations in Frames is off. Switch it on, on the Effects page.
+> [!PROBLEM] Animations stop on Frames 10 or 11.
+> The switch of the animations is off on the Effects page. Switch it on. If the page says the graphics are too weak, install a stronger graphics card.
 
 > [!PROBLEM] Animations stop on Frames 7.
-> The Ease of Access switch Turn off all unnecessary animations is on. Switch it off.
+> The Ease of Access switch "Turn off all unnecessary animations (when possible)" is on. Switch it off.
 
 > [!DEFINE] Basic look
 > The opaque look that Frames 7 falls back to, when its graphics cannot run the glass.

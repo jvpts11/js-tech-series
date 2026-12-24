@@ -5,76 +5,90 @@ icon: jsc:standard_redstone_interface
 ---
 # Redstone em programas
 
-Um programa pode ler um sinal de redstone, ou criar um, por meio de uma Redstone Interface ([](jsc:redstone_interfaces)). Você coloca a interface, a liga ao seu computador com cabo e deixa que um programa a leia ou a defina.
+Um programa pode ler um sinal de redstone, ou emitir um, por meio de uma Interface de Redstone ([](jsc:redstone_interfaces)). É assim que um computador abre uma porta, liga a máquina de outro mod, ou percebe que alguém puxou uma alavanca.
 
-Primeiro, dê um nome à interface na sua janela. Um programa encontra a interface por esse nome. O nome tem até 32 caracteres e precisa ser único no seu computador, sem diferenciar maiúsculas de minúsculas. Um nome vazio responde por "Redstone Interface".
+1. Crafte uma Interface de Redstone e coloque ela com a lente virada para a porta, a lâmpada ou a alavanca.
+2. Ligue a parte de trás dela ao seu computador com um cabo periférico ([](jsc:peripheral_cables)).
+3. Clique nela e dê um nome na janela, como Gate.
+4. No prompt desse computador, digite iql SET REDSTONE 'Gate' OUT 15 e aperte [[Enter]].
 
-Se você der a uma segunda interface um nome que a primeira já tem, a janela a recusa com "Outra interface já tem este nome".
+Deu certo quando o prompt responde "Interface de Redstone Gate emite 15" e a lâmpada ou a porta na frente da lente reage.
 
-## A partir do IQL
+O nome importa, porque é só por ele que um programa conhece a interface. Ele tem até 32 caracteres e não pode se repetir no mesmo computador, nem mudando as maiúsculas. Uma interface sem nome atende por "Redstone Interface".
 
-A instrução SET REDSTONE faz uma interface ler ou emitir. O livro do IQL a explica por completo ([](jsc:set_redstone)).
+Se você tentar dar a uma interface o nome de outra, a janela recusa: "Outra interface já tem este nome".
+
+## Pelo IQL
+
+A instrução SET REDSTONE põe uma interface para ler ou para emitir. O livro de IQL explica ela por completo ([](jsc:set_redstone)).
 
 A {{table}} mostra as instruções SET REDSTONE.
 
-Table: Instruções SET REDSTONE
+Table: As instruções SET REDSTONE
 
 | Instrução | O que faz |
 | --- | --- |
-| `SET REDSTONE 'Gate' IN` | Faz a interface chamada Gate ler. |
-| `SET REDSTONE 'Gate' OUT 15` | Faz a interface chamada Gate emitir uma potência de 15. |
-| `SET REDSTONE 'Main Gate' IN` | O mesmo, para um nome com espaço. As aspas vão em volta do nome. |
+| `SET REDSTONE 'Gate' IN` | A interface chamada Gate passa a ler. |
+| `SET REDSTONE 'Gate' OUT 15` | A interface chamada Gate passa a emitir com força 15. |
+| `SET REDSTONE 'Main Gate' IN` | O mesmo que a primeira, para um nome com espaço, que precisa das aspas. |
 
-A potência vai de 0 a 15. Uma instrução digitada em um prompt marca o ajuste como feito pelo IQL, e a janela então mostra "Definido por IQL".
+A força vai de 0 a 15. Se você digita a instrução em um prompt, a janela da interface passa a mostrar "Definido por IQL".
 
-## A partir do Sigma
+## Pelo Sigma
 
-Um programa Sigma alcança uma interface por meio de redstone("Gate"). O livro do Sigma explica a sua biblioteca ([](jsc:redstone_library)).
+Um programa em Sigma chega a uma interface com redstone("Gate"). O livro do Sigma explica essa biblioteca ([](jsc:redstone_library)).
 
-A {{table}} mostra as chamadas que o Sigma faz a uma interface.
+A {{table}} mostra o que o Sigma pode chamar numa interface.
 
-Table: O Sigma chama uma interface
+Table: As chamadas Sigma de uma interface
 
 | Chamada | O que faz |
 | --- | --- |
-| `redstone("Gate")` | Encontra a interface chamada Gate no computador onde o programa roda. |
-| `.In()` | Faz a interface ler. |
-| `.Out(15)` | Faz a interface emitir 15, de 0 a 15. |
-| `.Level()` | Devolve a potência que ela lê ou emite, ou 0 enquanto não tiver energia. |
+| `redstone("Gate")` | Acha a interface chamada Gate no computador em que o programa roda. |
+| `.In()` | Põe a interface para ler. |
+| `.Out(15)` | Põe a interface para emitir 15. Vai de 0 a 15. |
+| `.Level()` | Devolve a força que ela está lendo ou emitindo, ou 0 se ela estiver sem energia. |
 
 ```sgs Lamp.sgs
 redstone("Gate").Out(15);
 ```
 
-Cada chamada marca o ajuste com o nome do programa que o fez, então a janela mostra esse programa.
+Cada chamada deixa a marca do programa que mexeu na interface, e a janela mostra o nome dele.
 
 ## Limites
 
-Um programa alcança apenas as interfaces do seu próprio computador. Uma interface em outro computador não é encontrada, mesmo quando os dois estão na mesma rede.
+Um programa só alcança as interfaces do próprio computador. Se a interface está ligada a outro, ele não acha, mesmo que os dois estejam na mesma rede.
 
-Uma instrução SET REDSTONE em uma tarefa roda a cada vez que a tarefa dispara, então uma tarefa pode abrir uma porta em um temporizador ([](jsc:automation_engine)).
+Um SET REDSTONE dentro de um job roda toda vez que o job dispara, então dá para abrir uma porta em uma certa hora do dia ([](jsc:automation_engine)). Só que um job roda no Mainframe. Então, nesse caso, ligue a interface ao Mainframe, e não ao seu computador.
+
+```iql gate_at_night.iql
+CREATE JOB gate_at_night AS SET REDSTONE 'Gate' OUT 15 WHEN clock = '18:00'
+```
 
 ## Se algo der errado
 
 > [!PROBLEM] O IQL diz "nenhuma Interface de Redstone chamada Gate está ligada a esta máquina".
-> Confira a grafia do nome na janela da interface. Confira se o cabo dela chega a este computador e se a interface não está desativada.
+> Confira se o nome está igual ao da janela da interface. Depois confira se o cabo dela chega a este computador, e se ela não está desativada.
 
 > [!PROBLEM] O Sigma para o programa e diz que a interface não está ligada a esta máquina.
-> Confira o nome, e confira o cabo e a configuração de desativação, como acima.
+> É a mesma coisa: confira o nome, o cabo, e se ela não está desativada.
 
 > [!PROBLEM] O IQL diz "SET REDSTONE precisa de IN, ou de OUT e uma força de 0 a 15".
-> Escreva IN, ou OUT seguido de um número de 0 a 15.
+> Escreva IN, ou OUT e um número de 0 a 15.
 
-> [!PROBLEM] O IQL diz que o valor não é uma força de redstone, que vai de 0 a 15.
+> [!PROBLEM] O IQL diz que não é uma força de redstone, que vai de 0 a 15.
 > Use um número de 0 a 15.
 
-> [!PROBLEM] O Sigma para o programa, porque a força não está entre 0 e 15.
-> Passe um número de 0 a 15 para Out.
+> [!PROBLEM] O Sigma para o programa porque a força não está entre 0 e 15.
+> Passe para Out um número de 0 a 15.
 
 > [!PROBLEM] A janela diz "Sem energia".
-> A interface não está ativa. Confira o cabo periférico dela e se a interface não está desativada.
+> A interface não está funcionando. Confira o cabo periférico dela, e se ela não está desativada.
 
 > [!PROBLEM] A janela recusa um nome com "Outra interface já tem este nome".
-> Dê outro nome a esta interface.
+> Escolha outro nome para esta interface.
+
+> [!PROBLEM] A instrução funciona no prompt, mas não em um job.
+> O job procura a interface no Mainframe. Ligue ela ao Mainframe com o cabo periférico.
 
 > [!SEE] jsc:redstone_interfaces, jsc:set_redstone, jsc:redstone_library, jsc:peripheral_cables

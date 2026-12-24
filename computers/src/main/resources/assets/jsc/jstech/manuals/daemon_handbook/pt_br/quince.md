@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Os sistemas da Quince
 
-Os seis sistemas da Quince para os seus próprios computadores: como instalá-los, a sua área de trabalho, como repartem a memória, as suas telas de pane e os seus programas.
+Os seis sistemas que a Quince fez para os computadores dela: como instalar, como é a área de trabalho, como a memória é dividida, o que aparece quando dá pane, e os programas.

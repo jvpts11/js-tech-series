@@ -5,7 +5,7 @@ icon: jsc:monitor
 ---
 # Workstation Info
 
-Workstation Info tells you about the workstation you sit at: who is using it, the system it runs and the hardware under it. It is the CDE answer to This PC, and only CDE bundles it. Open it from the Applications subpanel, or from the Applications control.
+Workstation Info tells you about the workstation you sit at: who is using it, the system it runs and the hardware under it. It is the CDE answer to This PC, and only CDE bundles it. Open it from the Applications subpanel of the Front Panel ([](jsc:cde_front_panel)).
 
 {{table}} shows what the window shows.
 

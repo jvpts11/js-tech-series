@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Receitas
 
-Consultas prontas para o que uma rede mais costuma ser pedida para fazer.
+Consultas prontas para o que mais se pede a uma rede.

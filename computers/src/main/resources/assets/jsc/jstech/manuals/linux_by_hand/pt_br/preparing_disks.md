@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Os discos
 
-Encontrar o disco, dividi-lo em partições, dar a cada uma um sistema de arquivos, e montá-lo.
+Como achar o disco, dividir ele em partições, dar um sistema de arquivos a cada uma e montar tudo.

@@ -6,22 +6,26 @@ shows: [jsc:personal_computer, jsc:motherboard_atx_standard_lga1150, jsc:cpu_int
 ---
 # Montando seu primeiro computador
 
-Montar um computador é mais fácil do que parece. Você coloca um gabinete, põe as peças nele uma por uma e depois adiciona um monitor.
+Montar um computador é mais fácil do que parece: você coloca o gabinete, põe as peças dentro dele uma por uma, leva energia até ele e liga um monitor. O desta página é da era Standard, mas nas outras eras é tudo igual.
 
-Pegue um Computador Pessoal na aba criativa J's Computers - Standard e coloque-o. Usar o computador abre a janela dele, que é o interior do gabinete, com um lugar para cada peça. Um gabinete sozinho ainda não faz nada.
+Você vai precisar de um gabinete com as peças dele, um cabo que traga energia, um monitor e a mídia de instalação de um sistema. No criativo, é só pegar tudo na aba J's Computers - Standard.
+
+Coloque o Computador Pessoal no chão e clique nele: a janela que abre é o lado de dentro do gabinete, com um lugar para cada peça. Sozinho, um gabinete vazio ainda não faz nada.
 
 ## No survival
 
-No survival você não pega um computador na aba criativa. Há quatro caminhos para conseguir um, e você pode misturá-los:
+No survival há quatro jeitos de conseguir um computador e as peças dele, e dá para misturar todos:
 
-1. Saqueie uma construção abandonada: os baús dela e as caixas de peças que eles guardam têm computadores e peças da era do lugar ([](jsc:abandoned_buildings)).
-2. Compre peças do Técnico de TI, um aldeão que vende placas com o firmware gravado, cabos de rede e monitores ([](jsc:computer_villagers)).
-3. Monte as peças na bancada da primeira era, a partir da Vintage ([](jsc:electronics_workbench)).
-4. Faça as peças você mesmo a partir do minério, pela cadeia de máquinas ([](jsc:fab_from_ore)).
+1. Saquear uma construção abandonada: os baús e as caixas de hardware de lá guardam computadores e peças da era daquele lugar ([](jsc:abandoned_buildings)).
+2. Comprar do Técnico de TI, um aldeão que vende placas já com o firmware, cabos de rede e monitores ([](jsc:computer_villagers)).
+3. Montar as peças na Bancada de Eletrônica da era delas. Você começa pela bancada Vintage, e cada bancada faz a próxima ([](jsc:electronics_workbench)).
+4. Fazer a partir do minério tudo o que a bancada pede, na cadeia de máquinas ([](jsc:fab_from_ore)).
 
-## Fazendo as peças deste computador
+> [!CAUTION] A placa-mãe que você monta na Bancada de Eletrônica sai sem firmware, e um computador feito com ela só gira as ventoinhas. Antes de usar, leve a placa até uma Pré-Instaladora ([](jsc:computer_making_machines)). Já as placas achadas ou compradas vêm com o firmware gravado.
 
-O computador da imagem abaixo é da era Standard, então as suas peças são feitas na Bancada de Eletrônica Standard ([](jsc:electronics_workbench)): uma placa-mãe, um processador, memória, uma placa de vídeo, uma fonte, um disco, e depois o gabinete e o monitor.
+## Como fazer as peças deste computador
+
+Estas peças são da era Standard, então quem faz elas é a Bancada de Eletrônica Standard ([](jsc:electronics_workbench)): uma placa-mãe, um processador, memória, uma placa de vídeo, uma fonte, um disco, e depois o gabinete e o monitor.
 
 ```recipes
 type: jsc:standard_electronics
@@ -65,70 +69,80 @@ making: jsc:monitor
 
 ## As peças
 
-1. Coloque uma placa-mãe. Ela é a placa sobre a qual as outras peças ficam, e o gabinete aceita apenas uma placa da sua própria era ([](jsc:motherboards)).
-2. Coloque um processador. O soquete dele precisa combinar com o soquete da placa ([](jsc:processors)).
-3. Coloque memória. A placa aceita alguns tipos de memória e não outros ([](jsc:memory)).
-4. Coloque uma placa de vídeo. Sem ela o monitor não tem imagem, a menos que o processador tenha gráficos integrados ([](jsc:graphics_cards)).
-5. Coloque um disco. O sistema é instalado nele, e seus arquivos ficam guardados nele ([](jsc:disks)).
-6. Coloque uma fonte. Ela fornece energia às peças, medida em watts (W) ([](jsc:power_supplies)).
+1. Coloque a placa-mãe. Todas as outras peças vão nela, e o gabinete só aceita uma placa da era dele ([](jsc:motherboards)).
+2. Coloque o processador. O soquete dele tem que ser o mesmo da placa ([](jsc:processors)).
+3. Coloque a memória. Cada placa aceita só alguns tipos ([](jsc:memory)).
+4. Coloque a placa de vídeo. Sem ela não há imagem no monitor, a não ser que o processador tenha vídeo integrado ([](jsc:graphics_cards)).
+5. Coloque o disco. É nele que o sistema é instalado e que os seus arquivos ficam ([](jsc:disks)).
+6. Coloque a fonte. Ela é quem dá energia para as peças, e a potência dela, em watts (W), tem que cobrir o que elas consomem juntas ([](jsc:power_supplies)).
+7. Abra a face REFRIGERAÇÃO da janela e coloque um cooler em cima do processador. Sem cooler o computador até liga, só que vai esquentando enquanto trabalha, fica lento e acaba se desligando sozinho ([](jsc:cooling)).
 
-Um computador sem disco ainda liga, e depois informa que nenhum sistema pode ser iniciado ([](jsc:no_bootable_device)). Um computador sem placa-mãe ou sem fonte não tem compilação alguma, então permanece desligado.
+A palavra no canto de cima, à direita da janela, diz como você está indo: OFFLINE enquanto falta alguma peça ou alguma não serve, e PRONTO quando as peças já formam um computador.
 
-Uma peça que não encaixa não entra no seu slot. Um processador ou um módulo de memória precisa combinar com o soquete, a era e a geração de memória da placa. Uma placa de vídeo precisa caber no barramento da placa.
+Uma peça que não serve nem entra no slot, e a janela diz por quê. O processador e a memória têm que combinar com o soquete, a era e a geração de memória da placa, e a placa de vídeo tem que servir no barramento dela.
 
-Uma fonte de potência fixa recusa a compilação quando as peças consomem mais watts do que ela fornece. O interruptor liga, mas o computador não roda.
+Sem disco o computador também liga, mas aí ele avisa que não há nenhum sistema para iniciar ([](jsc:no_bootable_device)).
 
-Em um Computador Pessoal, a janela só diz que ainda não é um computador e o que ele ainda precisa. A tela de montagem de um servidor lista cada problema na dica dele.
+## A energia
+
+Computador roda com energia, e quem recebe ela é a fonte. Leve até qualquer face do gabinete um cabo que traga energia: serve a J's Energy, e serve também a Forge Energy (FE) dos outros mods ([](jsc:power_supplies)). O J's Computers não tem gerador próprio, então a energia vem de algum outro mod.
 
 ## O monitor
 
-Um computador sem tela não serve de muita coisa. Coloque um Monitor ([](jsc:monitors)) bem junto ao gabinete, e ele fica ligado ao computador. Estenda um [Cabo Periférico](jsc:peripheral_cables) quando o monitor precisar ficar mais longe.
+Um computador sem tela não serve para muita coisa. Encoste um Monitor ([](jsc:monitors)) no gabinete e os dois já ficam ligados. Se o monitor precisar ficar mais longe, passe um [Cabo Periférico](jsc:peripheral_cables) entre eles.
 
 ```scene
-{"balloons": [{"number": 1, "part": {"x": 14, "y": 0, "z": 15}, "text": "O Computador Pessoal"}, {"detail": "Pressione-o para ligar o computador.", "number": 2, "part": {"box": [12, 9, 15, 14, 12, 16], "x": 14, "y": 0, "z": 15}, "text": "Botão de energia"}, {"number": 3, "part": {"x": 16, "y": 0, "z": 15}, "text": "O Monitor"}, {"detail": "Ele liga o monitor ao computador quando o monitor não pode ficar encostado no gabinete.", "number": 4, "part": {"x": 15, "y": 0, "z": 15}, "text": "O Cabo Periférico"}], "blocks": [{"data": "{Hardware:{Size:15,Items:[{Slot:0,id:\"jsc:motherboard_atx_standard_lga1150\",count:1},{Slot:1,id:\"jsc:cpu_integra_centro_c5_4690k\",count:1},{Slot:2,id:\"jsc:ram_ddr3_8192\",count:1},{Slot:3,id:\"jsc:ram_ddr3_8192\",count:1},{Slot:6,id:\"jsc:gpu_vertex_gtx_970\",count:1},{Slot:10,id:\"jsc:psu_650g\",count:1},{Slot:11,id:\"jsc:disk_ssd_1t\",count:1}]},ManualOn:1b,Lamps:1}", "state": "jsc:personal_computer[facing=south]", "x": 14, "y": 0, "z": 15}, {"data": "{Lit:1b,SwitchedOn:1b}", "state": "jsc:monitor[facing=north,button=true,lit=true,on=true]", "x": 16, "y": 0, "z": 15}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,4116,0,0,0,0,0]}", "state": "jscore:cable", "x": 15, "y": 0, "z": 15}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,40,0,0,0,0,0]}", "state": "jscore:cable", "x": 15, "y": 0, "z": 14}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,2072,0,0,0,0,0]}", "state": "jscore:cable", "x": 16, "y": 0, "z": 14}], "caption": "Um Computador Pessoal com seu Monitor, ligado por um Cabo Periférico. Arraste para ver a parte de trás.", "height": 120}
+{"balloons": [{"number": 1, "part": {"x": 14, "y": 0, "z": 15}, "text": "O Computador Pessoal"}, {"detail": "Aperte para ligar o computador.", "number": 2, "part": {"box": [12, 9, 15, 14, 12, 16], "x": 14, "y": 0, "z": 15}, "text": "Botão de energia"}, {"number": 3, "part": {"x": 16, "y": 0, "z": 15}, "text": "O Monitor"}, {"detail": "Liga o monitor ao computador quando não dá para encostar um no outro.", "number": 4, "part": {"x": 15, "y": 0, "z": 15}, "text": "O Cabo Periférico"}], "blocks": [{"data": "{Hardware:{Size:15,Items:[{Slot:0,id:\"jsc:motherboard_atx_standard_lga1150\",count:1},{Slot:1,id:\"jsc:cpu_integra_centro_c5_4690k\",count:1},{Slot:2,id:\"jsc:ram_ddr3_8192\",count:1},{Slot:3,id:\"jsc:ram_ddr3_8192\",count:1},{Slot:6,id:\"jsc:gpu_vertex_gtx_970\",count:1},{Slot:10,id:\"jsc:psu_650g\",count:1},{Slot:11,id:\"jsc:disk_ssd_1t\",count:1}]},ManualOn:1b,Lamps:1}", "state": "jsc:personal_computer[facing=south]", "x": 14, "y": 0, "z": 15}, {"data": "{Lit:1b,SwitchedOn:1b}", "state": "jsc:monitor[facing=north,button=true,lit=true,on=true]", "x": 16, "y": 0, "z": 15}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,4116,0,0,0,0,0]}", "state": "jscore:cable", "x": 15, "y": 0, "z": 15}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,40,0,0,0,0,0]}", "state": "jscore:cable", "x": 15, "y": 0, "z": 14}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,2072,0,0,0,0,0]}", "state": "jscore:cable", "x": 16, "y": 0, "z": 14}], "caption": "Um Computador Pessoal e o Monitor dele, ligados por um Cabo Periférico. Arraste para ver a parte de trás.", "height": 120}
 ```
 
-A Estação de Dock ([](jsc:dock_station)) lê pen drives USB, e é ali que vai uma mídia de instalação USB. Ligue-a ao computador como qualquer outra unidade.
+O sistema e os programas você usa no monitor, e não na janela do gabinete: clique na tela do monitor para se sentar na frente do computador.
+
+## Ligando pela primeira vez
+
+Um computador novo vem sem sistema, então a primeira coisa a fazer é instalar um. Os sistemas da era Standard, como o Frames 10, vêm num pen drive. Dá para achar o pen drive em construções abandonadas, comprar de um aldeão Programador ou pegar na aba do criativo.
 
 > [!DEFINE] Mídia de instalação
-> O disquete, CD, DVD ou pen drive USB a partir do qual um sistema é instalado. O instalador é o programa que está nele.
+> O disquete, CD, DVD ou pen drive de onde um sistema é instalado. O programa que vem dentro dele é o instalador.
 
-O sistema e os programas aparecem no monitor, não na janela. A frente do gabinete tem o botão de energia ([](jsc:case_front)).
+1. Com o pen drive do instalador do Frames 10 na mão, clique numa das portas USB da frente do gabinete para conectar ele ([](jsc:case_front)). Uma Dock Station ligada ao computador também serve ([](jsc:dock_station)).
+2. Aperte o botão de energia na frente do gabinete e acompanhe pelo monitor ([](jsc:turning_on)).
+3. Como o disco ainda não tem sistema, o computador abre o Setup. Escolha o pen drive e aperte [[Enter]] para iniciar o instalador, depois é só seguir o que ele pede ([](jsc:installing)).
 
-## Ligando o computador
-
-Pressione o botão de energia na frente do gabinete ([](jsc:case_front)). O monitor mostra a inicialização, e se nenhum sistema estiver em nenhum disco, o firmware espera por você ([](jsc:no_bootable_device)).
-
-Quando o computador estiver rodando, a barra de energia do monitor oferece os botões Desligar o PC e Reiniciar o PC.
-
-1. Coloque a mídia de instalação do Frames 10 na Estação de Dock.
-2. Ligue o computador e observe o monitor ([](jsc:turning_on)).
-3. Inicie o instalador a partir da mídia e siga-o ([](jsc:installing)).
+Está pronto quando a área de trabalho aparece no monitor. Daí em diante, a faixa à esquerda da tela do monitor tem dois botões, Desligar o PC e Reiniciar o PC.
 
 ## Se algo der errado
 
-> [!PROBLEM] A dica da janela diz "Ainda não é um computador".
-> Uma compilação precisa de uma placa-mãe, um processador, memória e uma fonte. A dica também cita um disco: coloque um também, para que o computador tenha um sistema para iniciar.
+> [!PROBLEM] A dica do botão ENERGIA diz "Ainda não é um computador".
+> Ele precisa de uma placa-mãe, um processador, memória e uma fonte. A dica também fala de um disco: coloque um, para o computador ter de onde iniciar o sistema.
 
-> [!PROBLEM] O interruptor liga, mas o computador não roda.
-> A compilação é recusada. Confira as peças entre si: o soquete, a era, a geração de memória e a energia ([](jsc:build_refusals)).
+> [!PROBLEM] Nada acontece quando você aperta o botão de energia.
+> Não está chegando energia no computador. Leve um cabo que traga energia até qualquer face dele ([](jsc:power_supplies)).
+
+> [!PROBLEM] As ventoinhas giram, mas o monitor diz que a placa-mãe não tem firmware.
+> A placa foi montada na Bancada de Eletrônica e ainda está vazia. Leve ela até uma Pré-Instaladora, que grava o firmware ([](jsc:firmware)).
+
+> [!PROBLEM] O botão liga, mas o computador não roda.
+> As peças não combinam. Confira uma com a outra: o soquete, a era, a geração da memória e a potência da fonte ([](jsc:build_refusals)).
+
+> [!PROBLEM] O computador vai ficando lento e depois se desliga sozinho.
+> Ele está quente demais. Coloque um cooler em cima do processador e ventoinhas no gabinete ([](jsc:cooling)).
 
 > [!PROBLEM] O monitor diz "Nenhum computador encontrado ao alcance por um Cabo Periférico".
-> Coloque o monitor bem junto ao gabinete, ou estenda um Cabo Periférico entre eles ([](jsc:peripheral_cables)).
+> Encoste o monitor no gabinete, ou passe um Cabo Periférico entre os dois ([](jsc:peripheral_cables)).
 
 > [!PROBLEM] O monitor diz "O computador não tem saída de vídeo: instale uma placa de vídeo".
-> Coloque uma placa de vídeo no gabinete, ou use um processador com gráficos integrados ([](jsc:graphics_cards)).
+> Coloque uma placa de vídeo no gabinete, ou use um processador com vídeo integrado ([](jsc:graphics_cards)).
 
 > [!PROBLEM] O monitor diz "Sem sinal - o computador está desligado".
-> Pressione o botão de energia na frente do gabinete ([](jsc:case_front)).
+> Aperte o botão de energia na frente do gabinete ([](jsc:case_front)).
 
-> [!PROBLEM] O computador apita, e o monitor diz que as peças dele não formam um computador.
-> Falta uma peça ou uma delas não serve. Abra o computador: a lista TESTES dele diz o que corrigir ([](jsc:build_refusals)).
+> [!PROBLEM] O monitor diz que as peças do computador não formam um computador.
+> Até a era Transition o computador também apita um erro. Falta uma peça, uma delas não serve, ou a fonte dá menos do que as peças consomem. Abra o computador e compare com a lista das recusas ([](jsc:build_refusals)).
 
-> [!PROBLEM] Um processador ou um módulo de memória não encaixa no seu slot.
-> Confira a placa: o soquete, a era e a geração de memória precisam combinar ([](jsc:motherboards)).
+> [!PROBLEM] Um processador ou um módulo de memória não entra no slot.
+> Confira a placa-mãe: o soquete, a era e a geração da memória têm que combinar com ela ([](jsc:motherboards)).
 
-> [!PROBLEM] O firmware informa que nenhum sistema pode ser iniciado.
-> Ainda não há sistema em nenhum disco. Instale um ([](jsc:installing)).
+> [!PROBLEM] O firmware diz que não há nenhum sistema para iniciar.
+> Nenhum disco tem sistema ainda. Instale um ([](jsc:installing)).
 
 > [!SEE] jsc:turning_on, jsc:installing

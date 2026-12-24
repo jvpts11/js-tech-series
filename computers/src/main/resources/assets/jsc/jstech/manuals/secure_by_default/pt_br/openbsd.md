@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Antes de começar
 
-O que é o OpenBSD, a máquina de que ele precisa, e de onde vêm o seu CD e os seus sets.
+O que é o OpenBSD, de que máquina ele precisa, e de onde vêm o CD e os sets dele.

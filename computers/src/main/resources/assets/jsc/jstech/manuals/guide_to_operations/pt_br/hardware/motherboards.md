@@ -6,57 +6,73 @@ covers_family: jsc:motherboards
 ---
 # Placas-mãe
 
-A placa-mãe é a placa sobre a qual todas as outras peças se encaixam, como o esqueleto de um computador real. Ela decide quais processadores, memórias e placas o computador pode receber, e qual gabinete o aceita.
+A placa-mãe é a placa em que todas as outras peças se encaixam, como o esqueleto de um computador de verdade. É ela que decide qual processador, qual memória e quais placas o computador aceita, e também em qual gabinete ela entra. Por isso ela é a primeira peça que você escolhe e a primeira que você coloca: antes dela, os slots das outras peças ficam fechados ([](jsc:assembly_screen)).
 
-Passe o mouse sobre uma placa e a dica da ferramenta conta o resto. Ela informa o fator de forma da placa, o soquete, os slots de memória e os tipos de memória que aceita, os slots de expansão e o barramento deles, se ela tem som próprio, se liga uma tela sozinha e a era dela.
+O resto a própria placa conta: passe o mouse em cima dela e a dica diz o fator de forma, o firmware, o soquete, os slots de memória e os tipos que eles aceitam, os slots de expansão e o barramento deles, se ela acende uma tela sozinha, se tem som próprio e de que era ela é.
 
 > [!DEFINE] Fator de forma
-> O fator de forma de uma placa, ou seja, o tamanho e o padrão de fixação dela. Ele decide quais gabinetes aceitam a placa.
+> O tamanho da placa-mãe e o jeito como ela é fixada. É o que decide em quais gabinetes ela entra.
 
-A {{table}} mostra as linhas da dica da ferramenta.
+A {{table}} explica cada linha da dica.
 
 ```table
-{"caption": "As linhas da dica da ferramenta", "heads": ["Linha", "O que ela informa"], "rows": [[{"literal": "<form factor> form factor"}, {"words": "O tamanho da placa, que decide qual gabinete a aceita."}], [{"literal": "<n>x <socket>  |  <n> RAM (<kinds>)  |  <n>x <bus>"}, {"words": "Os slots de processador e o soquete deles. Os slots de memória e os tipos de memória que ela aceita. Os slots de expansão e o barramento deles."}], [{"literal": "On-board audio"}, {"words": "Placas a partir da Transition já têm som próprio."}], [{"literal": "Seats parts of its own era only"}, {"words": "A placa aceita apenas peças da própria era."}], [{"literal": "Has a screen output of its own, for its console"}, {"words": "Uma placa de servidor liga um monitor sozinha, então um servidor montado nela não precisa de placa de vídeo e deixa os slots de expansão para outras placas. Todas as outras placas dizem que não têm: um monitor nelas precisa de uma placa de vídeo, ou de um processador com gráficos."}], [{"literal": "Firmware: <kind>"}, {"words": "O firmware na placa, o da era dela: uma BIOS em texto, uma BIOS azul ou uma UEFI ([](jsc:firmware))."}], [{"literal": "No firmware on this board"}, {"words": "Uma placa ainda sem nada gravado. Um computador montado nela gira as ventoinhas e nada mais, até uma Pré-Instaladora gravar o firmware dela ([](jsc:computer_making_machines))."}]]}
+{"caption": "As linhas da dica de uma placa-mãe", "heads": ["Linha", "O que ela diz"], "rows": [[{"literal": "fator de forma <fator>"}, {"words": "O tamanho da placa, que decide em qual gabinete ela entra."}], [{"literal": "Firmware: <tipo>"}, {"words": "O firmware que está na placa, o da era dela: uma BIOS em texto, uma BIOS azul ou uma UEFI ([](jsc:firmware)). Se ela disser nenhum, ainda não tem nada gravado."}], [{"literal": "<n>x <soquete>  |  <n> RAM (<tipos>)  |  <n>x <barramento>"}, {"words": "Os lugares para processador e o soquete deles. Os slots de memória e os tipos que aceitam. Os slots de expansão, e o barramento do primeiro deles."}], [{"literal": "Os slots também aceitam placas <barramento>"}, {"words": "Alguns dos slots de expansão são de um barramento mais antigo."}], [{"literal": "Tem saída de vídeo própria, para o console"}, {"words": "Uma placa-mãe de servidor acende um monitor sozinha, então o servidor montado nela dispensa a placa de vídeo e deixa os slots de expansão livres. As outras, fora as dos computadores tudo-em-um, dizem que não têm: com elas, um monitor precisa de uma placa de vídeo, ou de um processador com gráficos."}], [{"literal": "Áudio na placa"}, {"words": "As placas da Transition em diante já vêm com som próprio."}], [{"literal": "Aceita apenas peças da sua própria era"}, {"words": "O processador, a memória e a placa de som têm que ser da era da placa-mãe. As outras placas dependem só do barramento."}]]}
 ```
 
-Cada computador aceita apenas algumas placas. A tabela mostra quais, e a era da placa também deve coincidir com a era do computador.
+## A placa-mãe e o gabinete
 
-A {{table}} mostra as placas que cada computador aceita.
+Cada computador aceita só alguns tipos de placa-mãe, e sempre da própria era dele. A {{table}} mostra quais.
 
-Table: As placas que cada computador aceita
+Table: As placas-mãe que cada computador aceita
 
-| Computador | Era | Placas que aceita |
+| Computador | Era | Placas-mãe que aceita |
 | --- | --- | --- |
 | Computador Pessoal | Vintage | Baby-AT e AT |
-| Computador Pessoal | Legacy e posteriores | Somente ATX |
-| Computador Workstation | Todas as eras | EATX, com um soquete ou dois |
-| Computador de Fabricação | Vintage | Baby-AT e AT |
-| Computador de Fabricação | Legacy e posteriores | Somente ATX |
+| Computador Pessoal | Legacy em diante | Só ATX |
+| Computador Workstation | Todas as eras | EATX, de um soquete ou de dois |
+| Computador de Crafting | Vintage | Baby-AT e AT |
+| Computador de Crafting | Legacy em diante | Só ATX |
 | Computador de Gerenciamento de Cluster | Vintage | Baby-AT e AT |
-| Computador de Gerenciamento de Cluster | Legacy e posteriores | ATX e EATX |
+| Computador de Gerenciamento de Cluster | Legacy em diante | ATX e EATX |
+| Servidor, de rack ou de um Servidor de Piso | Todas as eras | EEB e EATX |
+| Mainframe | Todas as eras | Só MTX |
+| Computador Gateway WAN | Todas as eras | Só MTX |
+| Computador de Mineração | Transition em diante | Só MNG |
 
-O Mainframe aceita apenas placas MTX. Uma placa de outra era é recusada no slot, sem aviso. Uma placa de outro fator de forma também é recusada da mesma maneira.
+Se você segurar uma placa-mãe de outra era ou de outro tamanho em cima do slot, a janela avisa: "Este gabinete só aceita uma placa-mãe do seu tamanho e da sua era".
 
-Uma placa mais barata pode ter menos slots de memória ou de expansão do que o gabinete tem espaço para.
+As placas mais baratas podem ter menos slots de memória ou de expansão do que cabem no gabinete. Nesse caso, a janela mostra só os slots que a placa tem.
 
-Os slots de expansão funcionam em um barramento. Os barramentos, do mais antigo para o mais novo, são ISA, PCI, AGP 2x, AGP 4x, AGP 8x, e PCI-e 1.0 a 8.0; as placas Vintage da Sun têm o SBus, um barramento só delas. Uma placa de expansão precisa de um barramento da família da placa-mãe ([a família de barramentos](jsc:build_refusals)). Cada slot PCI-e tem também uma largura e as pistas com que é ligado, como o chipset o dispôs: o slot longo primeiro, um slot x1 entre dois longos para que duas placas grossas caibam, e, em uma placa-mãe feita para duas placas de vídeo, os dois slots longos dividindo as pistas ([Placas de expansão](jsc:expansion_cards)).
+## De onde vem uma placa-mãe
 
-As placas-mãe da Sun, da Prophet e da Pakard aceitam só os processadores das suas casas, SPARC ou Itanic, e a memória e as placas deles. As das workstations são feitas cada uma para uma máquina e não entram em nenhum outro gabinete ([](jsc:workstation_computers)), as da Sun-4c e da SPARKstation 5 com o processador soldado; as dos servidores de rack são EEB e as células dos seus Mainframes MTX, e cada uma é montada em um gabarito próprio.
+Você monta uma placa-mãe na Bancada de Eletrônica da era dela, em cima do gabarito do fator de forma, que a bancada usa mas não gasta ([](jsc:electronics_workbench)). Só que a placa feita assim sai sem firmware, e um computador montado nela só gira as ventoinhas. Antes de usar, é preciso que uma Pré-Instaladora grave o firmware ([](jsc:computer_making_machines)).
 
-Algumas placas de servidor também aceitam as placas de um barramento mais antigo: a placa de servidor Vintage aceita placas ISA ao lado das PCI, e as placas de servidor Legacy aceitam placas PCI ao lado das PCI-e. A dica da placa diz qual é o barramento mais antigo.
+Ainda não tem uma Pré-Instaladora? Então use uma placa que já venha com firmware: o Técnico de TI vende ([](jsc:computer_villagers)), e as construções abandonadas têm várias, dentro de computadores e de caixas de peças ([](jsc:abandoned_buildings)).
+
+## Os slots de expansão
+
+Os slots de expansão funcionam num barramento. Do mais antigo ao mais novo, eles são ISA, PCI, AGP 2x, AGP 4x, AGP 8x, e PCI-e 1.0 a 8.0. As placas Vintage da Sun usam um barramento só delas, o SBus. Uma placa de expansão precisa de um slot da mesma família que a dela ([a família de barramento](jsc:build_refusals)).
+
+Muitas placas-mãe têm slots de duas famílias, como as de verdade tinham. Na Vintage, a Baby-AT tem só slots ISA, as AT trazem ISA junto com PCI, e a melhor delas tem ainda um AGP para a placa de vídeo. As de mesa da Legacy têm um slot AGP ou PCI-e para a placa de vídeo e slots PCI para o resto. As da Transition ainda guardam um PCI ao lado dos PCI-e, e algumas placas de servidor também.
+
+Já um slot PCI-e tem também uma largura e as linhas com que é ligado, conforme o chipset: primeiro o slot longo, depois um x1 entre dois longos, para caberem duas placas grossas, e, nas placas-mãe feitas para duas placas de vídeo, os dois longos dividem as linhas ([Placas de expansão](jsc:expansion_cards)).
+
+## As placas de cada fabricante
+
+As placas-mãe da Sun, da Prophet e da Pakard só aceitam os processadores da casa, SPARC ou Itanic. As das workstations são feitas cada uma para uma máquina ([](jsc:workstation_computers)): algumas também servem num servidor ou num gateway da mesma casa, mas nenhuma entra em outro gabinete. A da Sun-4c e a da SPARKstation 5 ainda vêm com o processador soldado. As dos Mainframes deles só servem nesses Mainframes ([](jsc:mainframes)). E as placas lógicas da Quince seguem a mesma ideia: cada uma é de uma máquina só ([](jsc:quince_computers)). Todas elas são montadas num gabarito próprio.
 
 ## Se algo der errado
 
-> [!PROBLEM] Ela não cabe no gabinete.
-> O gabinete aceita apenas alguns fatores de forma, e apenas placas da própria era. Confira a {{table:-1}}.
+> [!PROBLEM] Ela não entra no gabinete.
+> O gabinete só aceita alguns fatores de forma, e só placas-mãe da era dele. Confira na {{table:-1}}.
 
-> [!PROBLEM] Uma peça fica na janela, mas não faz nada.
-> A placa não oferece esse slot. Use uma placa com mais slots desse tipo.
+> [!PROBLEM] O computador liga, as ventoinhas giram, e mais nada acontece.
+> A placa-mãe está sem firmware, e a janela diz SEM FIRMWARE. Quem grava é uma Pré-Instaladora ([](jsc:computer_making_machines)).
 
-> [!PROBLEM] O computador liga, as ventoinhas giram, e nada mais acontece.
-> A placa dele não tem firmware: a janela diz SEM FIRMWARE. Uma Pré-Instaladora o grava ([](jsc:computer_making_machines)).
+> [!PROBLEM] Uma peça aparece na janela, mas não faz nada.
+> Você trocou a placa-mãe por uma com menos slots. Tire a peça, ou use uma placa-mãe com mais slots daquele tipo.
 
 > [!PROBLEM] Uma placa não entra num servidor.
-> A janela mostra só os slots de expansão que a placa e o gabinete do servidor ligam, e um servidor pequeno tem só um ou dois, dos quais uma placa de vídeo ocupa um. Monte o servidor numa placa de servidor, que tem saída de vídeo própria, e os slots ficam livres para outras placas.
+> Um servidor só aceita placas de vídeo e de armazenamento, e só nos slots que tanto a placa-mãe quanto o gabinete dele têm. Num servidor pequeno são um ou dois, e a placa de vídeo já ocupa um. Monte o servidor numa placa-mãe de servidor, que tem saída de vídeo própria, e os slots ficam livres para as placas de armazenamento.
 
 > [!SEE] jsc:eras, jsc:processors, jsc:memory

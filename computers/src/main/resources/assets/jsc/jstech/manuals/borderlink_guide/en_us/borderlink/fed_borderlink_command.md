@@ -15,7 +15,7 @@ Table: The forms of the command
 | `borderlink port 2 fill on` | Turns one switch of port 2 on; off turns it off. |
 | `borderlink log` | Shows the gateway's own lines of the network's log. |
 
-The switches you name are see, take, send (or receive), craft, fill, craftfor, store, relay and on.
+The switches you name are see, take, send (or receive), craft, fill, craftfor, store, call, relay and on. What each allows is in the table of the rights ([](jsc:fed_rights_table)).
 
 ```command
 id: jsc:command/mc_net/borderlink

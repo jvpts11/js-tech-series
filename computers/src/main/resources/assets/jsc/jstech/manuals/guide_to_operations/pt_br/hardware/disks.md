@@ -6,73 +6,105 @@ covers_family: jsc:disks
 ---
 # Discos
 
-Um disco guarda o que precisa sobreviver ao desligar o computador: o seu sistema, os seus programas e os seus arquivos. O tamanho de um disco é contado em itens, como explica [Itens como dados](jsc:items_as_data).
+O disco guarda tudo o que precisa continuar lá depois que o computador desliga: o sistema, os programas, os seus arquivos e também os itens que você armazena. O tamanho dele é contado em itens, como explica a página [Itens como dados](jsc:items_as_data).
 
-Há três tipos de disco, e eles diferem em velocidade. O disco rígido é o mais lento, o SSD é quatro vezes mais rápido, e o NVMe é dezesseis vezes mais rápido.
+Um computador até liga sem disco, mas não acha nenhum sistema para rodar. Por isso, coloque um e depois instale um sistema nele ([](jsc:installing)). O disco novo não precisa de preparo, porque é o próprio instalador que divide e formata ele ([](jsc:partitions)).
+
+São três tipos, e a diferença entre eles é a velocidade. O disco rígido é o mais lento, o SSD é quatro vezes mais rápido que ele, e o NVMe, dezesseis vezes.
 
 > [!DEFINE] Disco rígido (HDD)
-> O tipo de disco mais lento daqui.
+> O tipo de disco mais lento do mod.
 
-> [!DEFINE] Unidade de estado sólido (SSD)
-> Um disco quatro vezes mais rápido que um disco rígido.
+> [!DEFINE] SSD
+> Um disco sem partes móveis, quatro vezes mais rápido que um disco rígido.
 
 > [!DEFINE] NVMe
-> Um padrão de armazenamento rápido, abreviação de Non-Volatile Memory Express. É o tipo de disco mais rápido daqui.
+> O tipo de disco mais rápido do mod. O nome vem de Non-Volatile Memory Express, um padrão de armazenamento.
 
 > [!DEFINE] Latência
-> Os ticks que um disco espera antes de começar uma transferência. A tabela mostra os padrões.
+> Quantos ticks um disco demora para começar uma transferência. A tabela mostra os valores padrão.
 
-A {{table}} mostra os tipos de disco.
+A {{table}} compara os três.
 
 ```table
-{"caption": "Os tipos de disco", "heads": ["Tipo", "Velocidade", "Espera antes de uma transferência (padrão)", "Energia"], "rows": [[{"words": "Disco rígido (HDD)"}, {"literal": "x1"}, {"words": "10 ticks"}, {"amount": 6, "unit": "W"}], [{"words": "Unidade de estado sólido (SSD)"}, {"literal": "x4"}, {"words": "3 ticks"}, {"amount": 3, "unit": "W"}], [{"words": "NVMe"}, {"literal": "x16"}, {"words": "1 tick"}, {"amount": 5, "unit": "W"}]]}
+{"caption": "Os tipos de disco", "heads": ["Tipo", "Velocidade", "Demora para começar (padrão)", "Consumo"], "rows": [[{"words": "Disco rígido (HDD)"}, {"literal": "x1"}, {"words": "10 ticks"}, {"amount": 6, "unit": "W"}], [{"words": "SSD"}, {"literal": "x4"}, {"words": "3 ticks"}, {"amount": 3, "unit": "W"}], [{"words": "NVMe"}, {"literal": "x16"}, {"words": "1 tick"}, {"amount": 5, "unit": "W"}]]}
 ```
 
-O tamanho de um disco é contado em itens da sua era. Uma unidade Vintage de 20 MB guarda 20 itens. Um disco de 1 TB de uma era posterior guarda 4.096 itens ([Unidades e ticks](jsc:units_and_ticks)).
+A dica de um disco diz com que velocidade ele lê e quanto demora para achar o que vai ler, o que depende só do tipo: 120 MB/s e 10 ms no disco rígido, 500 MB/s e 0,1 ms no SSD, 3.500 MB/s e 0,02 ms no NVMe. Ela também diz qual sistema está instalado nele e quanto espaço já está ocupado.
+
+## Qual disco serve
+
+Um disco serve num computador da era dele ou de uma mais nova. Se ele for mais novo que o computador, não entra em lugar nenhum: nem num slot de disco, nem na baia hot-swap, nem na baia de um rack. Segure ele em cima do slot, e a janela diz de que era o computador precisaria ser. Já a Dock Station ([](jsc:dock_station)) aceita discos da Standard ou mais antigos.
+
+A {{table}} mostra quais discos existem em cada era. Você monta um na Bancada de Eletrônica da era dele ([](jsc:electronics_workbench)).
+
+Table: Os discos de cada era
+
+| Era | Discos rígidos | SSDs | NVMe |
+| --- | --- | --- | --- |
+| Vintage | 20, 100 e 200 MB | nenhum | nenhum |
+| Legacy | 4, 20 e 40 GB | nenhum | nenhum |
+| Transition | 500 GB a 2 TB | 64 GB | nenhum |
+| Standard | 4 e 8 TB | 500 GB a 4 TB | 500 GB a 2 TB |
+| Advanced | 12 a 24 TB | 8 TB | 4 e 8 TB |
+| Exa | 36 a 320 TB | 16 TB | 16 TB a 8 PB |
+
+Todos são da Vaultis: os discos rígidos são o Trench HDD, o Link IDE-HDD e o Keep HDD; os SSDs, o Link SATA-SSD e o Swift SSD; os NVMe, o Bolt NVMe. A Exa tem ainda três discos computacionais, os Vaultis Bolt NVMe CS de 16, 64 e 256 TB. Eles guardam o mesmo que um NVMe comum do mesmo tamanho, mas têm um processador próprio, que faz parte do trabalho de uma consulta e alivia a rede ([](jsc:near_data)).
+
+A placa-mãe tem um número limitado de slots de disco. O disco da baia hot-swap não ocupa nenhum deles ([](jsc:case_front)). E lembre que cada disco também consome energia, como mostra a {{table:-2}}.
+
+## Quanto cabe em cada um
+
+O tamanho é contado em itens da era do disco. Num disco Vintage de 20 MB cabem 20 itens, e num de 1 TB, de uma era mais nova, cabem 4.096 ([Unidades e ticks](jsc:units_and_ticks)). O sistema e os programas usam esse mesmo espaço.
 
 Table: Tamanhos de disco
 
-| Tamanho | Itens | Tipos em que vem |
+| Tamanho | Itens | Em que tipos existe |
 | --- | --- | --- |
+| 20 MB | 20 itens | Só disco rígido |
+| 100 MB | 100 itens | Só disco rígido |
+| 200 MB | 200 itens | Só disco rígido |
+| 4 GB | 256 itens | Só disco rígido |
+| 20 GB | 1.280 itens | Só disco rígido |
+| 40 GB | 2.560 itens | Só disco rígido |
+| 64 GB | 256 itens | Só SSD |
 | 500 GB | 2.000 itens | Disco rígido, SSD e NVMe |
 | 1 TB | 4.096 itens | Disco rígido, SSD e NVMe |
 | 2 TB | 8.192 itens | Disco rígido, SSD e NVMe |
 | 4 TB | 16.384 itens | Disco rígido, SSD e NVMe |
 | 8 TB | 32.768 itens | Disco rígido, SSD e NVMe |
-| 12 TB | 49.152 itens | Somente disco rígido |
+| 12 TB | 49.152 itens | Só disco rígido |
 | 16 TB | 65.536 itens | Disco rígido, SSD e NVMe |
-| 20 TB | 81.920 itens | Somente disco rígido |
-| 24 TB | 98.304 itens | Somente disco rígido |
-| 36 TB | 147.456 itens | Somente disco rígido |
-| 44 TB | 180.224 itens | Somente disco rígido |
-| 60 TB | 245.760 itens | Somente disco rígido |
-| 64 TB | 262.144 itens | Somente NVMe |
-| 100 TB | 409.600 itens | Somente disco rígido |
-| 192 TB | 786.432 itens | Somente disco rígido |
-| 256 TB | 1.048.576 itens | Somente NVMe |
-| 320 TB | 1.310.720 itens | Somente disco rígido |
-| 512 TB | 2.097.152 itens | Somente NVMe |
-| 1 PB | 4.194.304 itens | Somente NVMe |
-| 2 PB | 8.388.608 itens | Somente NVMe |
-| 4 PB | 16.777.216 itens | Somente NVMe |
-| 8 PB | 33.554.432 itens | Somente NVMe |
+| 20 TB | 81.920 itens | Só disco rígido |
+| 24 TB | 98.304 itens | Só disco rígido |
+| 36 TB | 147.456 itens | Só disco rígido |
+| 44 TB | 180.224 itens | Só disco rígido |
+| 60 TB | 245.760 itens | Só disco rígido |
+| 64 TB | 262.144 itens | Só NVMe |
+| 100 TB | 409.600 itens | Só disco rígido |
+| 192 TB | 786.432 itens | Só disco rígido |
+| 256 TB | 1.048.576 itens | Só NVMe |
+| 320 TB | 1.310.720 itens | Só disco rígido |
+| 512 TB | 2.097.152 itens | Só NVMe |
+| 1 PB | 4.194.304 itens | Só NVMe |
+| 2 PB | 8.388.608 itens | Só NVMe |
+| 4 PB | 16.777.216 itens | Só NVMe |
+| 8 PB | 33.554.432 itens | Só NVMe |
 
-Os discos rígidos acima de 24 TB e os SSDs e NVMe acima de 8 TB são da Exa. A Exa também tem três drives computacionais, os Vaultis Bolt NVMe CS de 16, 64 e 256 TB: drives NVMe com um processador próprio, que guardam o mesmo que um NVMe do seu tamanho.
-
-A dica de um disco diz o quanto ele lê por segundo e quanto tempo leva para achar o que vai ler, pelo seu tipo: um disco rígido 120 MB/s e 10 ms, um SSD 500 MB/s e 0,1 ms, um NVMe 3.500 MB/s e 0,02 ms.
-
-Os discos Vintage são unidades Vaultis Trench HDD de 20M, 100M e 200M. Os discos rígidos Legacy são unidades Vaultis Link IDE-HDD de 4G, 20G e 40G, e o SSD Transition é um Vaultis Link SATA-SSD de 64G.
-
-Um disco serve a um computador da sua própria era ou de uma era posterior. Um disco mais novo que o computador é recusado, num compartimento de disco, na baia de troca a quente e na baia de unidades de um rack, e o compartimento diz de que era o disco precisa quando você o segura sobre ele. A Dock Station ([](jsc:dock_station)) aceita um disco da Standard ou de uma era mais antiga.
-
-Os compartimentos de disco da placa contam os discos que você coloca neles. Um disco na baia de troca a quente não ocupa nenhum desses compartimentos. Cada disco também consome energia, como mostra a tabela.
+O que está num disco continua nele quando você tira ele do computador. É só colocar em outro, ou numa Dock Station, que os arquivos e os itens aparecem lá.
 
 ## Se algo der errado
 
-> [!PROBLEM] O disco não entra no compartimento de disco.
-> É mais novo que o computador. Use um disco da era do computador ou de uma era anterior.
+> [!PROBLEM] O disco não entra no slot de disco.
+> Ele é de uma era mais nova que a do computador. Use um da mesma era, ou de uma mais antiga.
 
 > [!PROBLEM] A montagem diz que há discos demais.
-> Mova os discos para a Baia Hot-Swap de Disco, ou use uma placa com mais compartimentos de disco ([as recusas de montagem](jsc:build_refusals)).
+> Passe discos para a Baia Hot-Swap de Disco, ou use uma placa-mãe com mais slots de disco ([as recusas da montagem](jsc:build_refusals)).
+
+> [!PROBLEM] O computador liga, mas não acha por onde iniciar.
+> O disco está vazio, ou o sistema dele foi feito para outro processador. Instale um sistema ([](jsc:no_bootable_device)).
+
+> [!PROBLEM] Uma parte do disco aparece em vermelho.
+> Alguma coisa nele se corrompeu. Rode o Defrag nele ([](jsc:corruption_and_the_defrag)).
 
 > [!SEE] jsc:case_front, jsc:items_as_data, jsc:the_systems, jsc:partitions

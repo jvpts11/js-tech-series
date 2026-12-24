@@ -3,6 +3,6 @@ kind: chapter
 order: 1
 own_books_only: true
 ---
-# Pontos de acesso
+# Access points
 
-Os quatro pontos de acesso, onde cada um vai, até onde alcança e com que velocidade.
+Os cinco access points, onde colocar cada um, até onde ele alcança e com que velocidade.

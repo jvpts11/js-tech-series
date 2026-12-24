@@ -4,9 +4,9 @@ order: 165
 ---
 # The Gateway Manager
 
-The Gateway Manager is a desktop program. It lists the Network Gateways on this computer's ports, and it is where you set what ComputerCraft may do through each one. It is a Legacy-era program ([](jsc:eras)).
+The Gateway Manager is a desktop program. It lists the Network Gateways on this computer's ports, and it is where you set what ComputerCraft may do through each one, and see what it did.
 
-The Gateway Manager does not come with your system: install it as you install any other program ([](jsc:programs)). It works on whichever computer has a Gateway on its ports.
+It does not come with your system. It is a program of the Legacy era ([](jsc:eras)): find its CD in the abandoned buildings of that era ([](jsc:abandoned_buildings)), buy it from a Programmer ([](jsc:computer_villagers)), or install it from the Mirror of the network, where it is called gatewaymgr ([](jsc:programs)). It runs on Frames XP and later, and on the desktops of the other systems. Install it on the host, which is the computer the Gateway is linked to ([](jsc:network_gateway)). Without it, the [gateway command](jsc:gateway_command) does the same from the prompt.
 
 > [!DEFINE] Ceiling
 > The highest priority that any request from a ComputerCraft program may carry.
@@ -22,10 +22,10 @@ Table: The four tabs
 
 | Tab | What it shows or sets |
 | --- | --- |
-| Status | The link, the Mainframe, the budget, the calls served and the latest log lines. |
+| Status | The link, the Mainframe, the budget, the buffer, the calls served and the latest log lines. |
 | Permissions | The four settings: reading, operations, the priority ceiling and the calls a tick. |
 | Computers | The ComputerCraft computers attached to the Gateway, with ID, LABEL, STATE, AGENT and LAST SEEN. |
-| Log | What the Gateway did, with WHEN, WHO and RESULT columns. |
+| Log | The last 40 things the Gateway did, with WHEN, WHO and RESULT columns. |
 
 The Status tab has two cards. THIS SIDE says "Linked to" and the host's name, or "Not linked", and it says whether the Mainframe is online or offline. COMPUTERCRAFT SIDE says CC: Tweaked with its version, or that CC: Tweaked is not installed.
 
@@ -47,11 +47,14 @@ On the Permissions tab, click a box to turn reading or operations on or off. Pic
 
 On the Computers tab, Turn on, Reboot, Shutdown and Test event act on the ComputerCraft computers attached to the Gateway. Turn on, Reboot and Shutdown need an agent program on the ComputerCraft computer, which the game does not have yet, so for now they only answer that the agent is not there. Test event works, and sends the jsc_test event ([](jsc:computercraft_side)).
 
+## Setting up a new Gateway
+
 1. Open the Gateway Manager on the computer that has the Gateway on its port.
-2. Select the Gateway in the list on the left.
-3. Open the Permissions tab, and turn on the switches you need.
+2. Select the Gateway in the list on the left, and give it a name you know it by with Rename.
+3. Open the Permissions tab, and turn off what ComputerCraft should not do: reading and operations are both on in a new Gateway ([](jsc:gateway_permissions)).
 4. Choose the priority ceiling and the calls a tick.
 5. Open the Status tab to check the link and the Mainframe.
+6. Press Test event: a ComputerCraft program that waits for jsc_test hears it, and the Log tab says how many computers it reached.
 
 ## If something goes wrong
 

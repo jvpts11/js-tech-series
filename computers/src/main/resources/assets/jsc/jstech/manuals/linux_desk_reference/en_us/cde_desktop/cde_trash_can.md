@@ -5,7 +5,9 @@ icon: jsc:monitor
 ---
 # The Trash Can
 
-On CDE the trash is the Trash Can, a control on the Front Panel. Other desktops keep it as an icon on the wallpaper. Its picture shows whether it is empty or full, so you see at a glance whether it holds anything. Click it to open the Trash window.
+The trash is where a file you remove waits, so you can still get it back. On CDE it is the Trash Can, a control on the Front Panel, where other desktops keep an icon on the wallpaper. Its picture shows whether it is empty or full. Click it to open its window.
+
+To put a file in it, select the file in the File Manager and choose Put in Trash in the Selected menu.
 
 > [!DEFINE] Put Back
 > CDE's word for restoring an item to where it was. Other desktops call this Restore.
@@ -17,7 +19,7 @@ The Trash window has three menus: File, Selected and View. Put Back restores the
 
 CDE has no Empty Trash button.
 
-Before a delete, CDE asks Confirm File Delete. For one item it asks, for example, "Delete the item in the Home for good?" Its properties show the name, the original location and the size. The original location is Home or Desktop.
+Before a delete, CDE asks Confirm File Delete. For one item it asks, for example, "Delete notes.txt for good?", and adds "This cannot be undone." The properties of an item show its name, its original location and its size. The original location is Home or Desktop.
 
 ## If something goes wrong
 

@@ -1,45 +1,53 @@
 ---
 section: hardware
-order: 27
+order: 28
 icon: jsc:sound_card_tone_blaster
 covers_family: jsc:sound_cards
 ---
 # Placas de som
 
-O som vem da placa-mãe ou de uma placa de som. Uma placa-mãe Vintage ou Legacy não tem som próprio, então precisa de uma placa de som para qualquer coisa além de um bipe.
+O som de um computador vem da placa-mãe ou de uma placa de som. As placas-mãe da Vintage e da Legacy não têm som próprio, então, sem uma placa de som, tudo o que sai delas é um bipe. Com ela, você ouve os sons do sistema, as notas dos programas e as músicas do Reprodutor de Mídia ([](jsc:media_player)). Da Transition em diante a placa-mãe já vem com som, e a placa de som deixa de ser necessária.
 
-> [!DEFINE] Alto-falante do PC
-> O pequeno emissor de bipes do computador. Em uma placa-mãe Vintage ou Legacy sem placa de som, ele é o único som.
+A dica do gabinete diz em qual caso você está: "Som na placa: toca tudo", da Transition em diante, ou "PC speaker: só bipes", antes dela.
 
-A família Artisan Tone Blaster fornece as placas de som. Cada uma serve a uma era e a um barramento.
+> [!DEFINE] PC speaker
+> O alto-falantezinho que apita dentro do computador. Numa placa-mãe Vintage ou Legacy sem placa de som, é o único som que existe.
 
-A {{table}} mostra as placas de som.
+As placas de som são da família Artisan Tone Blaster, cada uma de uma era e de um barramento.
+
+Elas estão na {{table}}.
 
 Table: As placas de som
 
-| Placa de som | Era | Barramento |
-| --- | --- | --- |
-| Artisan Tone Blaster | Vintage | ISA |
-| Artisan Tone Blaster 128 | Vintage | PCI |
-| Artisan Tone Blaster Live | Legacy | AGP 8x |
-| Artisan Tone Blaster Audigy | Legacy | PCI-e 1.0 |
-| Artisan Tone Blaster Hi-Fi | Transition | PCI-e 1.0 |
+| Placa de som | Era | Barramento | Gravações |
+| --- | --- | --- | --- |
+| Artisan Tone Blaster | Vintage | ISA | 8 bits, mono, 22 kHz |
+| Artisan Tone Blaster 128 | Vintage | PCI | 8 bits, mono, 22 kHz |
+| Artisan Tone Blaster Live | Legacy | PCI | 16 bits, estéreo, 44,1 kHz |
+| Artisan Tone Blaster Audigy | Legacy | PCI | 16 bits, estéreo, 44,1 kHz |
+| Artisan Tone Blaster Hi-Fi | Transition | PCI-e 1.0 | 16 bits, estéreo, 44,1 kHz |
 
-Um computador aceita uma placa de som, da era da sua placa-mãe, e o barramento da placa precisa pertencer à [família de barramento](jsc:build_refusals) da placa-mãe.
+As placas de uma mesma era soam igual, e só muda o slot em que elas entram. As da Vintage têm aquele som abafado de computador antigo, e as da Legacy já tocam com qualidade de CD.
 
-A partir da Transition, a placa-mãe tem som próprio, então a placa de som não é mais necessária. A dica dela diz "Som na placa: toca tudo". As placas anteriores dizem "PC speaker: só bipes".
+## Colocando uma
 
-O som que você ouve sai pelos monitores vinculados ao computador, e pelos alto-falantes ligados a ele por [cabo periférico](jsc:speakers). Sem monitor e sem alto-falante vinculados, o som vai para o alto-falante do PC. Caso contrário, a placa de som toca, se houver uma, depois o som próprio da placa-mãe, se ela tiver, e, se não, o alto-falante do PC.
+Para ter som, você deve:
+
+1. Montar a placa na Bancada de Eletrônica da era dela ([](jsc:electronics_workbench)), ou achar uma numa construção abandonada ([](jsc:abandoned_buildings)).
+2. Encaixar a placa num slot de expansão do barramento dela. Cada computador aceita uma só, e da era da placa-mãe ([a família de barramento](jsc:build_refusals)).
+3. Ligar um monitor ou um alto-falante ao computador, porque é por eles que o som sai.
+
+O som sai pelos monitores ligados ao computador e também pelos alto-falantes ligados a ele por cabo periférico ([os alto-falantes](jsc:speakers)). Se não houver nem um nem outro, só sobra o PC speaker. Havendo algum, quem toca é a placa de som; se não tiver uma, o som da própria placa-mãe; e se ela também não tiver, o PC speaker.
 
 ## Se algo der errado
 
-> [!PROBLEM] A compilação diz que uma placa de som de uma era não encaixa em uma placa-mãe de outra.
-> Use uma placa de som da era da placa-mãe.
+> [!PROBLEM] A placa não entra, e a janela diz "Uma placa de som só vai numa placa-mãe da sua própria era".
+> Use uma placa de som da era da placa-mãe. Da Standard em diante não existe nenhuma, porque as placas-mãe já têm som.
 
-> [!PROBLEM] A compilação diz "uma placa de som por máquina".
-> Retire uma das duas placas de som.
+> [!PROBLEM] A janela diz "A máquina já tem uma placa de som".
+> Cada computador aceita uma só. Tire a que está lá primeiro.
 
-> [!PROBLEM] Um computador Vintage ou Legacy só emite bipes.
-> Ela não tem placa de som, e nenhum monitor ou alto-falante está ligado para levar o som. Coloque uma placa de som da era da placa-mãe, ou ligue um monitor ou alto-falantes.
+> [!PROBLEM] Um computador Vintage ou Legacy só faz bipe.
+> Ele está sem placa de som, ou sem um monitor ou alto-falante por onde o som saia. Coloque uma placa de som da era da placa-mãe, e ligue um monitor ou alto-falantes.
 
 > [!SEE] jsc:speakers, jsc:monitors, jsc:motherboards

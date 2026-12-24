@@ -4,7 +4,7 @@ order: 409
 ---
 # Running programs
 
-A listing is ready to run, and the sigma command runs it. The runtime starts the program, keeps it in its list of running programs, and lets you stop it again.
+A listing is ready to run, and there are two ways to do it: with the sigma command, or by the program's own name. The sigma command comes with the Sigma Runtime ([](jsc:sigma_installing)). It starts the program, shows you the list of running programs, and lets you stop one again.
 
 {{table}} shows the sigma command.
 
@@ -20,9 +20,11 @@ Table: The sigma command
 ## Running a program
 
 1. Compile the source file, or have a listing ready.
-2. Type sigma run hello.asm and press [[Enter]].
-3. Type sigma ps to see the program in the list.
-4. Type sigma stop 3 with the id from the list to stop it.
+2. Type sigma run hello.asm and press [[Enter]]. What the program prints appears under your line.
+3. If it stays up, type sigma ps to see the program in the list.
+4. Type `sigma stop` and the id from the list to stop it.
+
+A program that starts at a Main, or at main in Sigma, holds the terminal until it ends: what you type goes to it, and the prompt comes back when it returns. Press [[Ctrl]]+[[C]] to stop one that does not. A program that stays up runs in the background instead, and gives the prompt back at once ([](jsc:sigma_entry_points)).
 
 Table: The files sigma run takes
 
@@ -32,9 +34,25 @@ Table: The files sigma run takes
 | `.sgs or .sg` | A source file. The runtime compiles it first, then runs it. |
 | Any other ending | Refused: "hello.txt is not a Σ# program". |
 
-When you run a source file, the runtime compiles it first. It uses the newest language version and the default instruction set of its language. The settings of a project do not apply to that compile.
+When you run a source file, the runtime compiles it first, for this computer's own processor and with the newest language version. It writes no listing, and the settings of a project do not apply to that compile.
 
-Before a listing starts, the runtime makes three checks. It checks that the listing fits the computer's instruction set, or that the computer's system carries a translator for it, which runs it more slowly. It checks the listing's assembly version, which is refused when it is too old or too new. And it checks that the memory of the program fits in the free memory of the computer.
+## Running a program by its name
+
+A computer also runs a program when you type its name, with no runtime and no sigma command. This is how a Vintage computer runs what scc compiled, and how any computer runs a program that sigma build or Virtual Studio built.
+
+Table: Running hello by its name
+
+| System | What you type |
+| --- | --- |
+| MC-DOS, MC-NET and Frames | `hello`, for hello.exe or hello.asm in the folder you are in |
+| Linux, the BSDs and the other Unix systems | `./hello`, for hello or hello.asm in the folder you are in |
+| Quince | `./hello`, for hello.app or hello.asm in the folder you are in |
+
+The words after the name are the program's arguments. It gets the default memory, as only sigma run takes --heap.
+
+## The checks before it starts
+
+Before a listing starts, the computer makes three checks. It checks that the listing fits the computer's instruction set, or that the computer has a translator for it, which runs it more slowly ([](jsc:processors)). It checks the listing's assembly version, which is refused when it is too old or too new. And it checks that the memory of the program fits in the free memory of the computer.
 
 A running program gets its own memory, called the heap. The heap is measured in megabytes, and you set it with --heap.
 
@@ -47,7 +65,11 @@ A running program gets its own memory, called the heap. The heap is measured in 
 
 A value that is not a number counts as zero, and zero gives the default. A --heap that is the last word is not a setting: it goes to the program as an argument.
 
-Everything after the file, except --heap and its number, goes to the program. A Sigma program reads these words with Program.Args ([](jsc:programs_and_processes)). A Sigma# program can take them as a string array in Main, if its project is version 2.
+From the Transition era on, each running program also takes a few megabytes of the computer besides its heap: 2 MB on a Transition computer, 4 MB on a Standard one and 8 MB on an Advanced one.
+
+Everything after the file, except --heap and its number, goes to the program. A program reads these words with Program.Args ([](jsc:programs_and_processes)). From version 2, a Sigma# program can also take them as a string array in Main.
+
+## The list of running programs
 
 {{table}} shows what sigma ps shows.
 
@@ -66,7 +88,7 @@ With no program running, the list says so. Here is that answer:
 {"lines": [{"prompt": "player@pc:~$ ", "text": "sigma ps", "typed": true}, {"text": "no Σ# programs are running"}], "look": "jsc:guide/terminal/bash", "title": "Ubuntu"}
 ```
 
-Stopping a program answers stopped with its id, such as "stopped 3". An id that is not running answers "sigma: nothing is running as 3".
+Stopping a program answers stopped with its id, such as "stopped 1000". An id that is not running answers "sigma: nothing is running as 1000".
 
 The full page of the sigma command follows.
 
@@ -80,7 +102,7 @@ id: jsc:command/linux/sigma
 > Lower the --heap value, stop another program with sigma stop, or free memory on the computer.
 
 > [!PROBLEM] "built for x86; this machine is IA-16" appears.
-> Build with scc, or run the listing on a Legacy computer or later.
+> Write the program in Sigma and build it with scc, or run the listing on a Legacy computer or later.
 
 > [!PROBLEM] A message names the listing's assembly version and the version this runtime reads.
 > Compile the source file again, with the compiler that is installed.
@@ -88,7 +110,10 @@ id: jsc:command/linux/sigma
 > [!PROBLEM] "hello.txt is not a Σ# program" appears.
 > Run a file that ends in .asm, .sgs or .sg.
 
-> [!PROBLEM] "hello.sgs does not compile" appears.
-> Compile the source with sgsc or scc, and read the errors it names.
+> [!PROBLEM] sigma run hello.sgs answers with an error of the compiler, and says how many more there are.
+> The source does not compile. Compile it with sgsc or scc to read every error it has, and fix them.
+
+> [!PROBLEM] The prompt does not find the program, though its file is there.
+> On a Unix system, write ./ before the name. Everywhere, go to the program's folder first with cd.
 
 > [!SEE] jsc:sigma_running, jsc:sigma_compile

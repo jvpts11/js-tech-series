@@ -35,4 +35,12 @@ id: jsc:command/openbsd/pkg_info
 id: jsc:command/openbsd/pkg_delete
 ```
 
+## If something goes wrong
+
+> [!PROBLEM] pkg_add cannot find the package.
+> The Mirror does not hold it, or it goes by another name. Look for it with pkg_info -Q and a part of the name; if it is not there, put its CD in a linked drive, or bring it to the Mirror ([](jsc:mirror)).
+
+> [!PROBLEM] The service you installed does not run.
+> It came switched off. Type rcctl enable and its name, then rcctl start and its name.
+
 > [!SEE] jsc:openbsd_ports, jsc:mirror

@@ -5,10 +5,27 @@ icon: jsc:supercomputer_rack
 ---
 # Big queries on the supercomputer
 
-An IQL query that scans a million rows or more runs as a job on the network's supercomputer, split across up to 32 nodes: a massively parallel plan, MPP. Your prompt waits for it and says how long it takes; on a network without a supercomputer the machine works it out alone, which takes much longer.
+An IQL query that reads a million rows or more is a job for a supercomputer. When your network has one, the query is split across up to 32 of its nodes, which work at the same time, and you get in seconds an answer that one machine takes minutes over. This is a massively parallel plan, MPP. You do nothing for it: write the query as always ([](jsc:iql)).
 
-A query reads at most 100,000 rows on a machine that works it out alone, and up to a million where a supercomputer of the network is ready to take it, so a single large table reaches the parallel plan as well as many tables together.
+While it runs, your prompt waits and says on which supercomputer it is, over how many nodes, as which job, and about how long it takes. It is an IQL job in Slurry's queue, like any other ([](jsc:slurry)).
 
-EXPLAIN shows the plan: on which machine, over how many nodes, and how long here against the Mainframe alone.
+Table: What a big query does
+
+| Your network | What happens |
+| --- | --- |
+| Has a supercomputer with a node ready | The query runs across its nodes, on the supercomputer with the most free. It may read up to a million rows of joined tables. |
+| Has none | The machine that runs it works it out alone, which takes much longer. It reads at most 100,000 rows of joined tables. |
+
+A smaller query answers at once, on any network.
+
+To see where a query would run without running it, put EXPLAIN before it. The plan names the supercomputer and the nodes, and says how long it takes there against the Mainframe alone.
+
+## If something goes wrong
+
+> [!PROBLEM] A big query says it scans the rows on this machine alone.
+> No supercomputer of the network has a node ready. Switch its nodes on, each with a system ([](jsc:supercomputers)).
+
+> [!PROBLEM] The prompt waits longer than it said.
+> Other jobs hold the nodes, and the query waits its turn. Type squeue to see them, or cancel one ([](jsc:slurry)).
 
 > [!SEE] jsc:slurry

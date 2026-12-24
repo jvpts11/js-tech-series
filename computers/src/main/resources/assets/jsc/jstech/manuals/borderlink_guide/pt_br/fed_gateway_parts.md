@@ -3,4 +3,4 @@ kind: section
 chapter: jsc:fed_gateways
 order: 131
 ---
-# O gabinete e as suas linhas
+# O gabinete e as linhas dele

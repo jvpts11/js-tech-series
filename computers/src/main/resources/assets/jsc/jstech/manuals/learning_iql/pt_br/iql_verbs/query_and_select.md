@@ -4,69 +4,76 @@ order: 366
 ---
 # QUERY e SELECT
 
-QUERY lê a rede e mostra o que ela possui. Não move nada. SELECT é uma Operação que traz itens da rede para o armazenamento próprio deste computador, o seu [armazenamento local](jsc:local_storage). Ambos aceitam WHERE, ORDER BY e LIMIT, que escolhem as linhas com que você trabalha.
+A QUERY lê a rede e mostra o que ela tem, sem mexer em nada. Já o SELECT é uma Operação: ele tira itens da rede e traz para o armazenamento deste computador, o [armazenamento local](jsc:local_storage). Os dois aceitam WHERE, ORDER BY e LIMIT, que escolhem com quais linhas você quer trabalhar.
 
 ## QUERY
 
-Nomeie o objeto depois de QUERY: a tabela que você quer ler. Você também pode escrever um item, ou um asterisco para todos os itens.
+Depois de QUERY, diga qual tabela você quer ler, ou coloque um asterisco para ver todos os itens. Para ver um item só, pergunte por ele na tabela `items`: QUERY items WHERE item = iron_ingot. SHOW é a mesma coisa que QUERY.
 
-A {{table}} mostra os objetos que você pode consultar.
+A {{table}} mostra as tabelas que você pode consultar.
 
-Table: Objetos que você pode consultar
+Table: As tabelas que você pode consultar
 
-| Objeto | O que são as linhas |
+| Tabela | O que são as linhas |
 | --- | --- |
-| `items, or *` | Todo item que a rede possui. |
-| `servers` | Todo servidor da rede. |
-| `operations` | As Operações que rodam ou esperam. |
+| `items, or *` | Todos os itens que a rede tem. |
+| `servers` | Todos os servidores da rede. |
+| `operations` | As Operações em andamento, e depois as que estão no log. |
 | `computers` | Os computadores da rede. |
 | `recipes` | As receitas que a rede conhece. |
 | `disks` | Os discos da rede. |
-| `events` | Os eventos do mundo que a rede vê: em curso onde ela está, ou a caminho quando uma máquina nela é o instrumento do evento. |
-| `power` | Cada servidor de um rack com PDU: a unidade de rack em que ele começa, o que ele consome em watts e se a baia dele está ligada. |
+| `events` | Os eventos do mundo que a rede enxerga: os que estão acontecendo onde ela fica, e os que estão a caminho, se ela tiver a máquina que prevê aquele evento. |
+| `power` | Cada servidor de um rack com PDU: em qual unidade do rack ele começa, quantos watts ele gasta, e se a baia dele está ligada. |
+| `local` | O que este computador tem no armazenamento dele. |
+| `locks` | Todas as travas feitas à mão ([](jsc:lock_unlock)). |
+| `inventory` | O que você está carregando, num prompt em que você digita ([](jsc:insert_delete_move_drop)). |
 
-As máquinas de outros mods na rede têm tabelas próprias. Nomeie uma pelo id, como QUERY mymod:reactors, ou pela parte depois dos dois-pontos quando nenhuma outra tabela a tem. Cada linha é uma máquina, com as suas colunas, as unidades no cabeçalho, e at, onde ela está.
+As máquinas de outros mods que estão na rede têm as próprias tabelas. Chame a tabela pelo id, como QUERY mymod:reactors, ou só pela parte depois dos dois-pontos, se nenhuma outra tabela tiver esse nome. Cada linha é uma máquina, com as colunas dela (a unidade vai no cabeçalho) e com at, que é onde ela está.
 
-Um nome que nenhuma tabela tem é recusado: "Nenhuma tabela se chama <nome>". Um nome que duas tabelas partilham pede o id. Depois de um QUERY, a resposta conta as linhas, como "12 linhas" ou "1 linha". Para ler as próprias linhas, abra a visão de tabela no Management Studio ([](jsc:studio_queries)).
+Se nenhuma tabela tem aquele nome, a rede recusa: "Nenhuma tabela se chama <nome>". Se duas têm, ela pede o id.
 
 ```iql stock.iql
 QUERY items WHERE qty > 100 ORDER BY qty DESC LIMIT 5
 ```
 
+No prompt, cada linha da resposta traz o nome do item e onde ele está, à esquerda, e a quantidade à direita. Aparecem no máximo 64 linhas, a não ser que você peça mais com o LIMIT. Já o Management Studio mostra todas as colunas numa grade, e diz quantas linhas vieram, como "12 linhas" ([](jsc:studio_queries)).
+
+A QUERY também tem uma forma mais longa, que escolhe as colunas, junta duas tabelas e faz somas. Você reconhece ela pelo FROM, que ali diz qual é a tabela: QUERY item, qty FROM items. Ela lê tanto as tabelas da rede quanto as que você cria ([](jsc:databases_tables)).
+
 ## SELECT
 
-SELECT tira itens da rede. Você digita uma quantidade, o item e, se quiser, um servidor. Uma quantidade ALL, ou nenhuma quantidade, pede tudo o que a rede pode dar. SELECT 64 iron_ingot e SELECT ALL iron_ingot fazem a mesma coisa.
+O SELECT tira itens da rede. Você digita uma quantidade, o item e, se quiser, um servidor. Com ALL no lugar da quantidade, ou sem quantidade nenhuma, ele pede tudo o que a rede puder dar, então SELECT ALL iron_ingot e SELECT iron_ingot fazem a mesma coisa.
 
 1. Digite SELECT, uma quantidade e o item, como SELECT 64 iron_ingot.
-2. Para tirar de um único servidor, acrescente FROM e o nome do servidor como uma palavra só.
-3. Pressione [[Enter]], depois leia a resposta.
+2. Para tirar de um servidor só, coloque FROM e o nome dele, entre aspas se tiver espaço.
+3. Aperte [[Enter]] e leia a resposta.
 
-A {{table}} mostra as respostas de SELECT.
+A {{table}} mostra as respostas do SELECT.
 
-Table: As respostas de SELECT
+Table: As respostas do SELECT
 
 | Resposta | O que significa |
 | --- | --- |
-| `SELECT queued: <quantity> <item> -> local storage` | Os itens estão a caminho deste computador. |
-| `SELECT queued: <quantity> <item> from <server> -> local storage` | O mesmo, tirado daquele servidor. |
-| `nothing to select` | Você digitou SELECT \*, e a rede não possui nenhum item. |
-| `no server named '<server>'` | Nenhum servidor tem esse nome. Confira a grafia. |
+| `SELECT enfileirado: <quantidade> <item> -> armazenamento local` | Os itens estão vindo para este computador. |
+| `SELECT enfileirado: <quantidade> <item> de <servidor> -> armazenamento local` | A mesma coisa, mas saindo só daquele servidor. |
+| `nada para selecionar` | Você digitou SELECT \*, e a rede não tem nenhum item. |
+| `nenhum servidor chamado '<servidor>'` | Nenhum servidor tem esse nome. Confira como ele se escreve. |
 
-Um asterisco pede todos os tipos de item de uma vez: SELECT \* coloca em fila uma movimentação para cada tipo de item que a rede possui, até 256 tipos. A resposta então diz "12 tipos de item" ou "1 tipo de item".
+Um asterisco pede todos os tipos de item de uma vez: SELECT \* coloca na fila um movimento para cada tipo que a rede tem, até 256 tipos. Nesse caso, a resposta diz "12 tipos de item" ou "1 tipo de item".
 
-O QUERY local mostra o que já chegou a este computador, e o MOVE ... TO INVENTORY o entrega a você ([](jsc:insert_delete_move_drop)). O item também pode ser escrito como o jogo o mostra, entre aspas: SELECT 64 "Iron Ingot" ([](jsc:iql_names_quotes_columns)).
+QUERY local mostra o que já chegou neste computador, e MOVE ... TO INVENTORY entrega para você ([](jsc:insert_delete_move_drop)). O item também pode ser escrito como o jogo mostra, entre aspas: SELECT 64 "Iron Ingot" ([](jsc:iql_names_quotes_columns)).
 
-## WHERE: escolhendo linhas
+## WHERE: escolhendo as linhas
 
-WHERE mantém só as linhas que atendem a uma condição. Uma condição compara um campo com um valor, com um operador entre eles. qty > 100 mantém as linhas cuja quantidade é maior que 100.
+O WHERE deixa passar só as linhas que cumprem uma condição. Uma condição compara um campo com um valor, e entre os dois vai um operador. qty > 100, por exemplo, fica com as linhas em que a quantidade passa de 100.
 
 A {{table}} mostra os operadores.
 
 ```table
-{"caption": "Operadores", "heads": ["Operador", "O que testa"], "rows": [[{"literal": "=  or  =="}, {"words": "Igual. Números são comparados como números; palavras são comparadas sem diferenciar maiúsculas."}], [{"literal": "!="}, {"words": "Diferente."}], [{"literal": "<  >  <=  >="}, {"words": "Menor que, maior que, no máximo, no mínimo."}], [{"literal": "contains"}, {"words": "O texto contém a palavra, sem diferenciar maiúsculas."}], [{"literal": "has"}, {"words": "O mesmo teste de contains."}], [{"literal": "like"}, {"words": "Um padrão, em que * representa qualquer sequência de caracteres."}]]}
+{"caption": "Os operadores", "heads": ["Operador", "O que ele testa"], "rows": [[{"literal": "=  or  =="}, {"words": "Igual. Número se compara com número; em palavras, tanto faz maiúscula ou minúscula."}], [{"literal": "!="}, {"words": "Diferente."}], [{"literal": "<  >  <=  >="}, {"words": "Menor que, maior que, no máximo, no mínimo."}], [{"literal": "contains"}, {"words": "O texto tem aquela palavra dentro, com maiúsculas ou sem."}], [{"literal": "has"}, {"words": "O mesmo teste do contains."}], [{"literal": "like"}, {"words": "Um modelo, em que o * vale por qualquer pedaço de texto."}]]}
 ```
 
-Combine condições com AND e OR, inverta uma delas com NOT, e use parênteses para agrupá-las. NOT tem a precedência mais alta, depois AND, depois OR. Uma condição pode ter no máximo 64 níveis de NOT e de parênteses, e no máximo 256 comparações. Uma condição termina na primeira palavra que ela não consegue usar, como IF, ORDER ou LIMIT.
+Junte condições com AND e OR, inverta uma com NOT, e agrupe com parênteses. O NOT vale primeiro, depois o AND, e por último o OR. Uma condição pode ter até 64 níveis de NOT e de parênteses, e até 256 comparações. Ela termina na primeira palavra que não faz parte dela, como IF, ORDER ou LIMIT.
 
 ```iql rare.iql
 QUERY items WHERE name contains "rare" AND NOT damaged = true
@@ -74,38 +81,43 @@ QUERY items WHERE name contains "rare" AND NOT damaged = true
 
 ## ORDER BY e LIMIT
 
-ORDER BY ordena as linhas por um campo: do menor para o maior, ou de A a Z para palavras. ASC é o padrão, e DESC ordena ao contrário. LIMIT mantém só as primeiras linhas. Ele recebe uma contagem de linhas, não uma porcentagem.
+O ORDER BY coloca as linhas em ordem por um campo: do menor para o maior, ou de A a Z nas palavras. Esse é o ASC, que já vem como padrão, e o DESC inverte. O LIMIT fica só com as primeiras linhas. Ele recebe uma contagem de linhas, de 1 em diante, e não uma porcentagem.
 
-A {{table}} mostra como você ordena um QUERY.
+A {{table}} mostra como o prompt ordena uma QUERY.
 
-Table: Ordenando um QUERY
+Table: A ordem de uma QUERY no prompt
 
-| Campo | Como as linhas são ordenadas |
+| Campo | Como as linhas ficam |
 | --- | --- |
-| `qty, count, amount, quantity` | Por número. |
-| `name, item` | Por palavra, sem diferenciar maiúsculas. |
-| `server` | Por palavra. |
-| Qualquer outro campo | Não ordenado: a ordem continua como estava. |
+| `qty, count, amount, quantity` | Em ordem de número. |
+| `name, item` | Em ordem alfabética, com maiúsculas ou sem. |
+| `server` | Em ordem alfabética. |
+| Qualquer outro campo | Não muda nada: a ordem fica como estava. |
 
-Com ORDER BY e LIMIT juntos, as linhas são ordenadas primeiro, e LIMIT mantém as primeiras da lista ordenada. Por padrão, um QUERY lê até 4.096 linhas antes de ordená-las.
+A grade do Management Studio ordena por qualquer coluna da tabela. E, sem ORDER BY, o prompt mostra primeiro os itens que você mais tem.
 
-Para SELECT e as outras ações, WHERE, ORDER BY e LIMIT escolhem quais tipos de item a instrução trabalha. A ordenação usa os campos de item listados acima, e LIMIT então pega os primeiros tipos de item.
+Quando você usa ORDER BY e LIMIT juntos, primeiro todas as linhas são ordenadas, e só depois o LIMIT fica com as do começo. Então a consulta de exemplo lá em cima responde com os seus cinco maiores estoques. Sem LIMIT, o Management Studio e os programas recebem no máximo 4.096 linhas.
+
+No SELECT e nas outras ações, o WHERE, o ORDER BY e o LIMIT escolhem com quais tipos de item a instrução vai trabalhar. SELECT * ORDER BY qty DESC LIMIT 5, por exemplo, traz os cinco tipos de item que você mais tem.
 
 ## Se algo der errado
 
-> [!PROBLEM] FROM não é válido em uma leitura
-> Um QUERY não tem FROM. Mova o servidor para WHERE, como em QUERY items WHERE server = "Main Storage".
+> [!PROBLEM] sintaxe: não há tabela <servidor>
+> Você colocou um servidor depois do FROM de uma QUERY, e ali vai uma tabela. Passe o servidor para o WHERE, como em QUERY items WHERE server = "Main Storage".
 
-> [!PROBLEM] item desconhecido: <name>
-> O WHERE não manteve nenhuma linha para o item, então a resposta diz item desconhecido mesmo com o item existindo. Confira o WHERE, o servidor depois de FROM e o estoque com QUERY items.
+> [!PROBLEM] Nenhuma tabela se chama <item>
+> A QUERY lê uma tabela, e não um item. Escreva QUERY items WHERE item = e o id do item.
 
-> [!PROBLEM] esperado um nome de campo
-> Coloque um nome de campo antes do operador, como qty.
+> [!PROBLEM] item desconhecido: <nome>
+> O WHERE não deixou passar nenhuma linha daquele item, então a resposta diz isso mesmo que ele exista. Confira o WHERE, o servidor depois do FROM, e o estoque com QUERY items.
 
-> [!PROBLEM] operador desconhecido: <text>
+> [!PROBLEM] esperava um nome de campo
+> Coloque um campo antes do operador, como qty.
+
+> [!PROBLEM] operador desconhecido: <texto>
 > Use um dos operadores da {{table:-2}}.
 
-> [!PROBLEM] nenhum servidor chamado '<server>'
-> Confira o nome do servidor: QUERY servers os lista.
+> [!PROBLEM] nenhum servidor chamado '<servidor>'
+> Confira o nome do servidor: QUERY servers mostra todos.
 
 > [!SEE] jsc:iql_names_quotes_columns, jsc:iql_count, jsc:iql_limits

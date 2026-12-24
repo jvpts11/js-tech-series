@@ -4,39 +4,48 @@ order: 288
 ---
 # Instalando o Fedora
 
-O Fedora tem seu próprio instalador, intitulado "Fedora installer". Ele não passa página por página. Ele mostra um hub: uma lista de todas as perguntas, cada uma marcada como respondida ou como pendente. Você responde às perguntas uma a uma, e volta ao hub depois de cada uma.
+O instalador do Fedora, o "instalador do Fedora", não vai página por página. Ele mostra um hub: uma lista com todas as perguntas, cada uma já com a resposta que tem até agora. As marcadas com [x] estão respondidas, e as com [!] ainda faltam. Você abre as que quer mudar e volta para o hub depois de cada uma.
 
-Abra uma pergunta pelo seu número, de 1 a 9, ou mova o cursor com UP e DOWN e pressione ENTER. Quando o hub não listar nada como pendente, pressione B para começar a instalação. O rodapé do hub diz isso: "Uma letra inicia a instalação quando nada mais é necessário."
+Ele abre pela mídia de instalação, do mesmo jeito que o do Ubuntu ([](jsc:install_ubuntu)). É preciso ter um computador Legacy ou mais novo, e um disco com 8.192 MB livres. O Fedora também tem uma versão para o processador Itanic.
+
+Para abrir uma pergunta, aperte o número dela, ou ande com CIMA e BAIXO e aperte ENTER. Quando não faltar nada, aperte B para começar. O próprio hub lembra disso embaixo: "B inicia a instalação quando não falta mais nada."
 
 Table: As perguntas do instalador do Fedora
 
-| Página | Título na página | O que você faz |
+| Página | Título na tela | O que você faz |
 | --- | --- | --- |
 | Hub | Instalação | Lista todas as perguntas. Abra uma, responda e volte. |
-| Disco | Destino da Instalação | Escolha o disco e depois pressione ENTER. |
-| Área de trabalho | Seleção de software | Escolha uma área de trabalho ou nenhuma. Só aparece quando um Mirror responde. |
-| Nome | Nome de host | Digite o nome do computador e depois pressione ENTER. |
-| Cópia | Progresso | Espere pelas etapas, do ambiente até o nome de host. |
-| Concluído | Concluído! | Retire a mídia de instalação e depois pressione ENTER para reiniciar. |
+| Disco | Destino da Instalação | Escolha o disco e aperte ENTER. |
+| Área de trabalho | Seleção de programas | Escolha uma área de trabalho, ou nenhuma, e aperte ENTER. |
+| Nome | Nome do host | Digite o nome do computador e aperte ENTER. |
+| Cópia | Progresso | Espere as etapas, do ambiente de instalação até o nome do host. |
+| Fim | Concluído! | Tire a mídia de instalação e aperte ENTER para reiniciar. |
 
-A dica na parte de baixo do hub diz "Faça uma escolha entre as opções acima ['b' para começar a instalação, 'q' para sair, 'r' para atualizar]:". O 'q' e o 'r' não fazem nada aqui. Para sair, pressione F3 antes que qualquer coisa seja gravada em um disco.
+O instalador já preenche o que consegue: o primeiro disco com espaço para o sistema, e o nome que o computador já tem. Por isso o hub pode não ter nada pendente, e aí só vale conferir a área de trabalho. Sem Mirror na rede, a única opção dela é "Nenhuma, somente o terminal".
 
-```drawing jsc:installer 97 O Installation Destination do Fedora, no terminal.
+A dica embaixo do hub diz "Faça uma escolha entre as opções acima ['b' para começar a instalação, 'q' para sair, 'r' para atualizar]:". O Q sai, como o F3, enquanto nada foi gravado no disco. O R não muda nada, porque a página já está sempre atualizada. Nas páginas do disco e da área de trabalho, o C volta para o hub, como o ENTER.
+
+```drawing jsc:installer 97 O Destino da Instalação do Fedora, no terminal.
 {"system":"jsc:fedora","page":"disk","zoom":2}
 ```
 
-1. Inicialize o computador a partir da mídia de instalação do Fedora.
-2. Pressione 1 para abrir a primeira pergunta.
-3. Responda e depois pressione ENTER.
-4. Abra cada pergunta que o hub ainda lista como pendente, e responda.
-5. Pressione B para começar a instalação.
+1. Inicie o computador pela mídia de instalação do Fedora.
+2. Aperte 1 para abrir a primeira pergunta, escolha o disco e aperte ENTER.
+3. Aperte 2 para a área de trabalho e 3 para o nome, e responda do mesmo jeito.
+4. Aperte B para começar a instalação.
+5. Quando aparecer Concluído!, tire a mídia de instalação e aperte ENTER.
+
+Deu certo quando o computador liga pelo próprio disco ([](jsc:first_boot)).
 
 ## Se algo der errado
 
-> [!PROBLEM] O hub ainda lista uma pergunta como pendente.
-> Abra essa pergunta pelo seu número, responda e depois pressione B.
+> [!PROBLEM] O B não faz nada.
+> Alguma pergunta ainda está com [!]. Abra ela pelo número, responda e aperte B de novo.
 
-> [!PROBLEM] A dica diz 'q' para sair, mas pressionar q não faz nada.
-> Pressione F3 para sair. Isso só funciona antes de qualquer coisa ser gravada em um disco.
+> [!PROBLEM] A página Seleção de programas não mostra nenhuma área de trabalho.
+> Nenhum Mirror responde. Instale sem, e depois da primeira inicialização coloque uma com dnf install gnome ([](jsc:dnf)).
+
+> [!PROBLEM] O Q não sai.
+> A cópia já começou, e não dá para largar no meio. Espere ela terminar.
 
 > [!SEE] jsc:installing_linux_keys, jsc:dnf

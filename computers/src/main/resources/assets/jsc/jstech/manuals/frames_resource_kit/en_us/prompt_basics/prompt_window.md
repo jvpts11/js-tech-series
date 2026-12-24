@@ -4,7 +4,7 @@ order: 233
 ---
 # The Command Prompt window and its keys
 
-The Command Prompt is the window where you type a command and read what the machine answers. A command is a word that names a program, followed by the words that say what it works on. You press [[Enter]] to run the line.
+The Command Prompt is the window where you type a command and read what the machine answers. It does what the windows of the desktop do, and much that they do not: a command can work on the network, on another computer or on a schedule. A command is a word that names a program, followed by the words that say what it works on. You press [[Enter]] to run the line.
 
 > [!DEFINE] Command
 > A program that you call by its name, with the words after the name that say what it works on.
@@ -12,18 +12,20 @@ The Command Prompt is the window where you type a command and read what the mach
 > [!DEFINE] Program
 > A set of instructions that the computer runs when you call it by name.
 
-A monitor opens the screen made for its system. A Frames monitor, or a monitor with no system, opens the Command Prompt screen. MC-DOS, the disk operating system (DOS), opens its own text screen, MC-NET opens the network terminal, and Linux and the other Unix systems open their own terminal.
+On Frames, open it from the Start menu ([](jsc:start_menus)) or from its icon on the desktop. It comes with every edition, so there is nothing to install. On MC-DOS, the disk operating system (DOS), there is no window: the prompt is the whole screen, and it takes the same commands and the same keys ([](jsc:dos_prompt)).
 
-On a Frames desktop, the Command Prompt is one of the desktop's apps, so you can open it from there too.
+Frames 7 and later have a second prompt beside it, Megashell, with commands of its own. Linux and the other Unix systems have their own terminal, and MC-NET its own prompt.
 
-Above the line you type, the window keeps what the machine has answered. That kept output is the scrollback, and the mouse wheel scrolls back through it. On a monitor, the scrollback holds 512 lines.
-
-> [!DEFINE] Scrollback
-> The output that the window keeps above the prompt, so that you can read back what has scrolled off the top.
+Try it with two lines. Type dir and press [[Enter]], and you see the files in the folder you are in. Type help, and you see every command the machine has ([](jsc:finding_a_command)).
 
 ```drawing jsc:desktop 97 The Command Prompt window on Frames 10.
 {"system":"jsc:frames_10","windows":[{"program":"jsc:command_prompt","x":30,"y":20,"w":300,"h":180}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
 ```
+
+Above the line you type, the window keeps what the machine has answered. That kept output is the scrollback, and the mouse wheel scrolls back through it: 256 lines in the window of Frames, and 512 on the screen of MC-DOS. While you are scrolled back, the window shows "scrolled +" and a number of lines.
+
+> [!DEFINE] Scrollback
+> The output that the window keeps above the prompt, so that you can read back what has scrolled off the top.
 
 ## The keys
 
@@ -32,42 +34,47 @@ Table: Keys at the prompt
 | Key | What it does |
 | --- | --- |
 | `Enter` | Runs the typed line. |
-| `Tab` | Fills in the rest of a command's name from the letters you typed. When several names fit, a second Tab in a row lists every candidate above the prompt. |
+| `Tab` | Finishes the word you are typing. When several names fit, each press goes to the next one, and Shift with Tab goes back. |
 | `Up` | Shows the line you typed before it, one step back. |
 | `Down` | Shows the line you typed after it, one step forward. |
-| `Esc` | Closes the window. An editor that is open takes the key first, when the editor uses it. |
-| `Ctrl+C` | Copies the text you have picked out. With nothing picked out, it interrupts a tool that is running. |
-| `Ctrl+V` | Pastes text: up to 16 lines, each cut to 512 characters. Every line but the last runs as it arrives. |
+| `Esc` | Puts back what you had typed, when Tab has just changed the line. Otherwise it leaves the monitor, and the window stays open for when you come back. |
+| `Ctrl+C` | Copies the text you have picked out with the mouse. With nothing picked out, it interrupts a tool that is running. |
+| `Ctrl+V` | Pastes text, up to 16 lines. Every line but the last runs as it arrives. |
 | Mouse wheel | Scrolls back through the output. |
 
 > [!DEFINE] Tab completion
-> Filling in the rest of a command's name from the letters you have typed, so that you need not type the whole name.
+> Having the prompt finish the word you have begun, so that you need not type the whole of it.
 
 > [!DEFINE] Interrupt
 > A signal that asks a running tool to stop.
 
-```text
-{"text": "While a tool runs, the window reads only Ctrl+C. Wait for the tool to finish, or press Ctrl+C to interrupt it. The bottom line of the window reminds you of the keys: while you type, it reads \"ENTER run    UP/DOWN history    wheel scroll    ESC close\", and while a tool runs, it reads \"CTRL+C interrupt    wheel scroll    ESC close\"."}
-```
+Some commands are tools that take a while or ask you questions, such as an install or a disk check. While one runs, the prompt is the tool's. Wait for it to finish, or press [[Ctrl]]+[[C]] to interrupt it.
 
-When you have scrolled back, the bottom line shows "scrolled +" and a number of lines. Once the first word is a command the machine knows, its usage appears dimmed on the right of your line, cut short with two dots if it does not fit.
+## Finishing a word with Tab
+
+The first word of the line is a command this machine has. After it, [[Tab]] offers what the command takes: a folder after cd, a file or a folder after type, a switch once you have typed its stroke, and the names of drives, packages, services and other computers where a command wants one. A name with a space in it goes in quotes. In the window on the desktop, run goes on to the programs it can open.
+
+When several names fit, the first press writes the letters they share, and the next ones go round the names one at a time. The prompt never lists them. Capitals and small letters are the same here, so cd doc finds Documents. Keep typing and the line goes on from the name you see. When nothing fits, the line stays as it is.
 
 ## Limits and history
 
-A line holds at most 256 characters. The window keeps the lines you type as history for this machine, so that the Up and Down keys bring them back. An empty line is never kept, and a line typed twice in a row is kept once. Opening the window starts an empty scrollback, but the line history stays.
+A line holds at most 256 characters. The machine keeps the lines you type as its history, so that the Up and Down keys bring them back. An empty line is never kept, and a line typed twice in a row is kept once. Opening the window starts an empty scrollback, but the line history stays.
 
 ## If something goes wrong
 
 > [!PROBLEM] The line is cut off.
-> A line holds at most 256 characters. Split it into two lines.
+> A line holds at most 256 characters. Split it into two lines, or put the long part in a file.
 
-> [!PROBLEM] Typing does nothing while a tool runs.
-> While a tool runs, the window reads only Ctrl+C. Wait for the tool to finish, or press Ctrl+C.
+> [!PROBLEM] What you type does nothing while a tool runs.
+> The tool has the prompt. Wait for it to finish, or press [[Ctrl]]+[[C]].
 
 > [!PROBLEM] Ctrl+C does not stop a tool.
-> The tool must be running in this window. A tool left running in the background does not answer Ctrl+C.
+> The tool must be running in this window. One left running in the background does not answer Ctrl+C: stop it with taskkill ([](jsc:tasks_and_jobs)).
 
-> [!PROBLEM] Esc does not close an editor.
-> An editor that uses Esc keeps the key. Leave the editor with its own exit key ([](jsc:editors_overview)), then press Esc.
+> [!PROBLEM] Ctrl+C stopped the tool when you wanted to copy.
+> Nothing was picked out. Drag the mouse over the text first, then press [[Ctrl]]+[[C]].
 
-> [!SEE] jsc:help_on_a_computer, jsc:the_systems
+> [!PROBLEM] Esc leaves the monitor, but the editor stays open.
+> An editor takes the whole prompt until you leave it with its own exit key ([](jsc:editors_overview)).
+
+> [!SEE] jsc:finding_a_command, jsc:help_on_a_computer, jsc:the_systems

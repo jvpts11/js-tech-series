@@ -4,4 +4,4 @@ chapter: jsc:automation
 order: 31
 icon: jsc:mainframe
 ---
-# Tarefas que a rede executa
+# O que a rede faz sozinha

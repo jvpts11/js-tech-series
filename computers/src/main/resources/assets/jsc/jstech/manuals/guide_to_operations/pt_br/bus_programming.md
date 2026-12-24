@@ -4,4 +4,4 @@ chapter: jsc:moving_items
 order: 28
 icon: jsc:export_bus
 ---
-# Barramentos em programas
+# Barramentos nos seus programas

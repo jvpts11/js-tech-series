@@ -5,39 +5,44 @@ icon: jsc:guide_to_operations
 ---
 # O comando listcmd
 
-listcmd lista tudo o que este computador pode executar: seus comandos, de qualquer sistema a que pertençam, e os programas instalados nele. Ele imprime uma única lista, e nada fica escondido dela.
+O listcmd lista tudo o que este computador sabe rodar: os comandos, seja qual for o sistema deles, e os programas instalados. É uma lista só, e nada fica de fora. E a palavra é a mesma em todos os sistemas, então você não precisa lembrar qual tem o help e qual tem o apropos.
 
-Normalmente o listcmd não existe, porque cada sistema ensina os próprios comandos do seu jeito. O dono do servidor pode ligá-lo para todos os computadores, se você preferir ler uma só lista.
+Normalmente o listcmd não existe, porque cada sistema ensina os comandos dele do seu jeito. Se você prefere ler uma lista só, o dono do servidor pode ligar ele para todos os computadores.
 
-## Ligando o comando
+## Ligando o listcmd
 
-1. Abra jscomputers-server.toml na pasta serverconfig do mundo.
-2. Defina prompt.list_commands como true.
-3. Salve o arquivo.
+Dentro do jogo, quem liga é um operador do servidor, pelo chat. No seu próprio mundo, dá para ligar se os cheats estiverem ativados:
 
-No modo single-player, é o mesmo arquivo, na pasta serverconfig do seu mundo.
+1. Aperte [[T]] para abrir o chat.
+2. Digite /jstech config set jscomputers-server prompt.list_commands true e aperte [[Enter]].
+3. No prompt de um computador, digite listcmd. Ele responde com a lista.
 
-A {{table}} mostra onde fica a opção:
+Também dá para escrever direto no arquivo de configurações. A {{table}} mostra onde:
 
 Table: Onde fica a opção
 
 | Configuração | Valor |
 | --- | --- |
 | Arquivo | `jscomputers-server.toml` |
-| Pasta | serverconfig, dentro da pasta do mundo |
-| Chave | `prompt.list_commands` |
+| Pasta | config, na pasta do jogo ou do servidor |
+| Seção | `[prompt]` |
+| Chave | `list_commands` |
 | Padrão | `false` |
+
+Uma cópia do arquivo na pasta serverconfig de um mundo vale só para esse mundo, no lugar da que está em config.
+
+## Lendo a lista
 
 A lista tem duas partes:
 
 Table: As duas partes da lista
 
-| Cabeçalho | O que lista |
+| Título | O que lista |
 | --- | --- |
-| `COMMANDS` | Uma linha por comando que este computador tem, com sua descrição de uma linha. |
-| `PROGRAMS` | Uma linha por programa instalado, com seu nome e seu id. |
+| `COMANDOS` | Uma linha para cada comando deste computador, com o resumo dele. |
+| `PROGRAMAS` | Uma linha para cada programa instalado, com o nome e o id. |
 
-Os comandos dependem do sistema do computador, e os programas dependem do que está instalado nele. Quando a opção está ligada, listcmd também aparece na lista que o help imprime, como qualquer outro comando.
+Os comandos dependem do sistema do computador, e os programas, do que está instalado nele. Com o listcmd ligado, ele também aparece na lista do help, como qualquer outro comando.
 
 ```command
 id: jsc:command/linux/listcmd
@@ -45,10 +50,10 @@ id: jsc:command/linux/listcmd
 
 ## Se algo der errado
 
-> [!PROBLEM] A resposta é "comando não encontrado: listcmd".
-> A opção está desligada neste servidor, então o comando não existe. Peça ao dono do servidor para definir prompt.list_commands como true.
+> [!PROBLEM] O shell não encontra o listcmd.
+> Ele está desligado neste servidor, então o comando não existe. Peça ao dono do servidor para ligar.
 
-> [!PROBLEM] A lista é mais curta em um computador do que em outro.
-> Cada computador lista apenas o que tem. Um programa aparece em PROGRAMS assim que estiver instalado naquele computador.
+> [!PROBLEM] A lista é mais curta num computador do que em outro.
+> Cada computador lista só o que ele tem. Um programa aparece em PROGRAMAS depois que você instala ele naquele computador.
 
 > [!SEE] jsc:help_command, jsc:programs

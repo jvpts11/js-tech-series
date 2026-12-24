@@ -3,28 +3,32 @@ section: engine_choice
 order: 403
 icon: jsc:mainframe
 ---
-# O Prophet Database: os seus recursos
+# Prophet Database: os recursos
 
-Além dos seus estados, o Prophet Database tem os recursos do motor empresarial em que se inspira, cada um a partir da versão em que veio. Um Mainframe cuja versão é mais antiga responde ORA-00439 e nomeia a versão de que um recurso precisa. SHOW FEATURES os lista para a versão que você roda.
+Além de manter níveis, o Prophet Database faz muita coisa que os outros motores não fazem: filas de mensagens, backups, um Mainframe reserva sempre em dia, tabelas que ninguém consegue falsificar. Cada recurso chegou numa versão, e quem decide a sua versão é a era do Mainframe ([](jsc:prophet_database)). Se ela for mais antiga que o recurso, a resposta é ORA-00439, com a versão que você precisaria ter.
 
 Table: Os recursos do Prophet Database por versão
 
-| Recurso | Desde | O que dá a você |
+| Recurso | Desde | O que você ganha |
 | --- | --- | --- |
-| PL/IQL | 7 | Procedimentos escritos como a Prophet os escreve. |
-| Partitioning | 8 | O catálogo dividido por mod; uma consulta sobre um mod lê só essa parte. |
+| PL/IQL | 7 | Procedimentos escritos do jeito da Prophet. |
+| Partitioning | 8 | O catálogo dividido por mod. Uma consulta sobre um mod só lê a parte dele. |
 | Materialized Views | 8i | As linhas de uma consulta guardadas como tabela e atualizadas de tempos em tempos. |
-| RMAN | 8i | Um banco de dados escrito inteiro num conjunto de backup, e lido de volta. |
+| RMAN | 8i | Um banco de dados inteiro gravado num conjunto de backup, que dá para ler de volta. |
 | Advanced Queuing | 8i | Filas de mensagens entre programas. |
-| RAC | 9i | Os Subframes leem as suas partes do índice sem salto. |
-| Data Guard | 9i | Um Mainframe standby mantido em dia, que assume com tudo. |
-| Flashback Query | 9i | O estoque lido como estava num momento passado. |
-| Smart Scan | 11g | A filtragem de uma consulta feita nos drives computacionais. |
+| RAC | 9i | Os Subframes leem a parte deles do índice sem espera extra. |
+| Data Guard | 9i | Um Mainframe reserva sempre em dia, que assume com tudo. |
+| Flashback Query | 9i | O estoque do jeito que estava num momento do passado. |
+| Smart Scan | 11g | Os filtros de uma consulta rodando nos drives computacionais ([](jsc:near_data)). |
 | GoldenGate | 11g | O catálogo copiado para outra rede da federação. |
-| Multitenant | 12c | Catálogos plugáveis, um por equipe. |
-| In-Memory | 12c | Itens escolhidos cujas leituras pulam a espera dos discos. |
-| Autonomous | 18c | De quanto em quanto tempo olha e quanto pede, ajustados por ele mesmo. |
-| Blockchain Tables | 21c | Tabelas cujas linhas ninguém pode mudar nem tirar. |
+| Multitenant | 12c | Catálogos plugáveis, um por equipe ([](jsc:prophet_catalogues)). |
+| In-Memory | 12c | Itens escolhidos por você que não esperam pelos discos. |
+| Autonomous | 18c | O motor ajusta sozinho de quanto em quanto tempo olha e quanto pede. |
+| Blockchain Tables | 21c | Tabelas com linhas que ninguém pode mudar nem apagar. |
+
+Nenhuma era tem as versões 8, 8i, 18c ou 21c. O que chegou na 8 ou na 8i começa num Mainframe Legacy, com a 9i, e o que chegou na 18c ou na 21c começa num Advanced, com a 23ai.
+
+Digite estas instruções na planilha do Prophet IQL Developer, num computador da rede com área de trabalho ([](jsc:prophet_developer)). Num prompt comum, o iql recusa quase todas. SHOW FEATURES funciona nos dois, e lista os recursos e quais deles a sua versão tem.
 
 ## PL/IQL
 
@@ -36,17 +40,19 @@ END restock;
 BEGIN restock('torch'); END;
 ```
 
-Um procedimento PL/IQL recebe os seus parâmetros entre parênteses, cada um um nome, IN e um tipo, e as suas instruções entre BEGIN e END. CREATE OR REPLACE descarta antes o de mesmo nome. Um bloco de instruções entre BEGIN e END as roda em ordem e para na primeira que falha, nomeando a sua linha.
+Um procedimento em PL/IQL traz os parâmetros entre parênteses, cada um com um nome, IN e um tipo. As instruções dele ficam entre BEGIN e END. CREATE OR REPLACE apaga antes o procedimento que já tiver esse nome. Um bloco de instruções entre BEGIN e END roda todas em ordem e para na primeira que falhar, dizendo em que linha foi.
+
+Digite o PL/IQL no prompt do Prophet Reactive Console, um pedaço por vez e cada um numa linha só: primeiro o procedimento, depois o bloco que roda ele. A planilha não consegue, porque para ela todo ponto e vírgula termina uma instrução. O CREATE PROCEDURE comum também funciona neste motor ([](jsc:databases_procedures)).
 
 ## Partitioning, In-Memory e Autonomous
 
-PARTITION ITEMS BY MOD divide o catálogo por mod, e UNPARTITION ITEMS o junta de novo. Uma consulta cujo WHERE nomeia os itens de um mod, como item LIKE 'create:%', lê só essa partição, e EXPLAIN PLAN mostra quantas ela pulou.
+PARTITION ITEMS BY MOD divide o catálogo por mod, e UNPARTITION ITEMS junta tudo de novo. Quando o WHERE de uma consulta fala dos itens de um mod só, como item LIKE 'create:%', ela lê só a parte desse mod. EXPLAIN PLAN FOR mostra quantas partes ela pulou.
 
-ALTER ITEM diamond INMEMORY mantém um item na memória: toda Operation que o move pula a espera dos discos em que ele está. ALTER ITEM diamond NO INMEMORY o solta, e SHOW INMEMORY lista o que está guardado, no máximo 256 tipos de item.
+ALTER ITEM diamond INMEMORY deixa um item na memória, e aí toda Operação que mexe nele pula a espera dos discos. Cada tipo de item assim ocupa 64 KB da memória do Mainframe, e cabem no máximo 256 tipos num motor. ALTER ITEM diamond NO INMEMORY tira o item de lá, e SHOW INMEMORY lista os que estão.
 
-ALTER SYSTEM SET AUTONOMOUS = ON faz o motor ajustar de quanto em quanto tempo olha e quanto pede de cada vez: ele olha a cada segundo e pede mais enquanto um estado está trabalhando ou não consegue se manter, e olha menos vezes enquanto todo estado se mantém. As suas Reações dizem cada vez que ele se ajusta.
+Com ALTER SYSTEM SET AUTONOMOUS = ON, o motor se ajusta sozinho. Enquanto algum estado está trabalhando ou não consegue se manter, ele olha a cada segundo e pede mais de cada vez. Quando está tudo na faixa, olha menos vezes. Cada ajuste aparece na aba Reações do console.
 
-## Visões materializadas
+## Views materializadas
 
 ```iql ores_view.iql
 CREATE MATERIALIZED VIEW ores REFRESH EVERY 5 MINUTES AS QUERY item, qty FROM items WHERE item LIKE '%ore%';
@@ -54,15 +60,17 @@ QUERY * FROM ores;
 REFRESH MATERIALIZED VIEW ores;
 ```
 
-Uma visão materializada guarda as linhas de uma consulta como uma tabela do banco de dados que você usa. Você a lê como qualquer tabela, e nada a escreve a não ser o motor, que roda a consulta dela de novo a cada tantos minutos, ou quando você faz REFRESH. DROP MATERIALIZED VIEW a descarta com a sua tabela.
+Uma view materializada guarda as linhas de uma consulta numa tabela do banco de dados que você está usando. Você lê como qualquer tabela, mas só o motor escreve nela. Ele roda a consulta de novo a cada tantos minutos, ou quando você dá REFRESH. DROP MATERIALIZED VIEW apaga a visão e a tabela dela. Um motor guarda no máximo 32, com até 4.096 linhas cada.
 
 ## Filas
 
-CREATE QUEUE orders faz uma fila. ENQUEUE orders 'craft 64 torches' põe uma mensagem nela, e DEQUEUE orders tira a mais antiga e responde com ela. Um programa escreve e lê uma fila do mesmo jeito, por Iql ou Iql.Connect, então dois programas passam trabalho um ao outro. Uma fila guarda no máximo 256 mensagens.
+Uma fila passa trabalho de um programa para outro, mesmo que o segundo ainda nem esteja rodando. CREATE QUEUE orders cria uma. ENQUEUE orders 'craft 64 torches' coloca uma mensagem nela, e DEQUEUE orders tira a mais antiga e responde com ela. Um programa escreve e lê a fila do mesmo jeito, pelo Iql ([](jsc:iql_library)). Um motor tem no máximo 16 filas, cada fila guarda no máximo 256 mensagens, e uma mensagem tem no máximo 1.024 caracteres.
 
-## Backups com o RMAN
+## Backups com RMAN
 
-BACKUP DATABASE shop escreve o banco de dados inteiro, as suas tabelas, linhas, índices e gatilhos, num conjunto de backup na pasta do motor no disco do Mainframe, onde o Backup Console e a biblioteca de fitas o pegam como qualquer arquivo. RESTORE DATABASE shop lê de volta o conjunto mais recente. Uma tabela de itens volta vazia: itens que saíram da rede nunca voltam de um backup. LIST BACKUP lista os conjuntos.
+BACKUP DATABASE shop grava o banco de dados inteiro num conjunto de backup: tabelas, linhas, índices e gatilhos. O conjunto é um arquivo na pasta do motor, no disco do Mainframe, e o Console de Backup e a biblioteca de fitas tratam ele como qualquer outro. O nome junta o do banco e o dia, como shop_12.bkp, então um segundo backup no mesmo dia fica no lugar do primeiro. Se o banco for grande demais para um arquivo, ele continua em outros do lado, com o mesmo nome e o número da parte no fim. Copie e mova todos juntos, porque a restauração lê um por um.
+
+RESTORE DATABASE shop lê de volta o conjunto mais novo, desde que o banco não tenha itens guardados. Uma tabela de itens volta vazia, porque o que saiu da rede nunca volta de um backup. LIST BACKUP lista os últimos 16 conjuntos do motor. Quando entra mais um, o mais antigo sai da lista, mas os arquivos dele ficam no disco até você apagar.
 
 ## Flashback Query
 
@@ -70,19 +78,21 @@ BACKUP DATABASE shop escreve o banco de dados inteiro, as suas tabelas, linhas, 
 QUERY item, qty FROM items AS OF 10 MINUTES AGO WHERE item = 'diamond'
 ```
 
-AS OF lê o estoque como estava 10 segundos, minutos ou horas atrás, calculado de volta a partir do registro das Operations. Só leitura: o próprio estoque nunca é rebobinado, pois isso faria itens duas vezes. Um momento mais antigo do que o registro alcança responde ORA-01555.
+AS OF lê o estoque de 10 segundos, minutos ou horas atrás, refazendo as contas pelo registro das Operações. Serve só para ler: o estoque nunca volta no tempo, senão os itens existiriam duas vezes. O registro guarda as últimas 256 Operações, então quanto mais movimentada a rede, menos para trás ele alcança. Se você pedir um momento de antes do começo dele, a resposta é ORA-01555, com quantos minutos dá para voltar.
 
 ## Data Guard e RAC
 
-Um Mainframe posto em failover na rede é o standby. Uma vez por segundo o Prophet Database o põe em dia: os seus estados, catálogos, filas, visões e procedimentos. Quando o primário cai, o standby assume como o Mainframe de failover faz, e mantém a rede nos mesmos estados.
+Um segundo Mainframe, com o failover ligado na mesma rede, é o reserva, que o motor chama de standby ([](jsc:failover)). Instale o Prophet Database nele também. Uma vez por segundo, o motor passa para ele os estados, os catálogos, as filas, as views e os procedimentos. Se o primário cair, o reserva assume e continua mantendo os mesmos estados.
 
-SWITCHOVER troca os dois assim que nenhuma Operation estiver em andamento. FAILOVER os troca na hora, e o que estava em andamento se perde. VALIDATE STANDBY diz a você se o standby está pronto, e SHOW DATA GUARD lista os dois com quão atrasado está o standby.
+SWITCHOVER troca os dois de lugar quando não tiver nenhuma Operação em andamento. FAILOVER troca na hora, e o que estava em andamento se perde. VALIDATE STANDBY diz se o reserva está pronto, e SHOW DATA GUARD mostra os dois e quanto o reserva está atrasado.
 
-A partir do 9i, os Subframes de uma rede que roda o Prophet Database são pares completos: uma consulta na parte do índice que um Subframe guarda não paga salto.
+A partir da 9i, os Subframes de uma rede com o Prophet Database trabalham de igual para igual com o Mainframe ([](jsc:subframes)). Ler a parte do índice que está num Subframe não custa nenhuma espera a mais.
 
 ## GoldenGate
 
-START REPLICATION TO 'north' copia o catálogo desta rede para a rede chamada north, a cada 10 segundos, quando a federação a alcança e ela roda o Prophet Database. Lá você o lê como uma tabela própria, items$ e o nome desta rede, sem atravessar a linha de longa distância. A cópia guarda contagens, nunca itens, e a sua coluna copied diz quantos segundos ela tem. STOP REPLICATION TO 'north' a para.
+START REPLICATION TO 'north' copia o catálogo desta rede para a rede chamada north, a cada 10 segundos. A federação precisa alcançar essa rede ([](jsc:wan_gateways)), ela precisa rodar o Prophet Database, e a sua precisa ter um nome próprio.
+
+Lá, você lê a cópia como uma tabela, com o nome items$ e o nome desta rede, sem passar pela linha de longa distância. A cópia tem as quantidades, nunca os itens, de até 4.096 tipos, e a coluna copied diz quantos segundos ela tem. STOP REPLICATION TO 'north' para a cópia. Um motor copia para no máximo 8 redes.
 
 ## Tabelas blockchain
 
@@ -91,6 +101,20 @@ CREATE BLOCKCHAIN TABLE ledger (who TEXT, amount INT);
 INSERT INTO ledger VALUES ('alice', 64);
 ```
 
-Uma tabela blockchain recebe linhas e nunca deixa uma mudar nem sair: UPDATE, DELETE, TRUNCATE e ALTER são recusados com ORA-05715. Cada linha ganha três colunas da cadeia: o dia em que foi escrita, o bloco mais novo da Teracoin naquele momento, e um hash dos seus valores com o hash da linha anterior. A tabela só pode ser descartada quando a sua linha mais nova tiver 16 dias.
+Uma tabela blockchain recebe linhas e nunca deixa nenhuma mudar ou sair, então ninguém discute depois com o que está escrito nela. UPDATE, DELETE, TRUNCATE e ALTER são recusados com ORA-05715. Cada linha ganha três colunas da corrente: o dia em que foi escrita, o bloco mais novo da Teracoin naquela hora, e um hash dos valores dela junto com o hash da linha anterior. Você só consegue apagar a tabela quando a linha mais nova já tiver 16 dias.
+
+## Se algo der errado
+
+> [!PROBLEM] A resposta começa com ORA-00439.
+> A versão do seu Mainframe é mais antiga que o recurso. A resposta diz de qual versão você precisa.
+
+> [!PROBLEM] Você roda um bloco de PL/IQL na planilha, e ela responde com uma mensagem de sintaxe.
+> Digite o bloco numa linha só, no prompt do Prophet Reactive Console.
+
+> [!PROBLEM] SWITCHOVER responde ORA-16766.
+> O reserva não tem o Prophet Database. Instale lá, e espere um segundo para ele ficar em dia.
+
+> [!PROBLEM] START REPLICATION responde OGG-00665.
+> A sua rede não tem um nome para a cópia levar. Dê um nome para ela primeiro ([](jsc:network_identity)).
 
 > [!SEE] jsc:prophet_database, jsc:prophet_catalogues, jsc:near_data, jsc:prophet_developer

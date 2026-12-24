@@ -5,42 +5,69 @@ icon: jsc:supercomputer_rack
 ---
 # Slurry, a fila de trabalhos
 
-Tudo em que um supercomputador trabalha é um trabalho na fila do Slurry: uma previsão do tempo, o LINPACK para o TOP500, a imagem de um levantamento sísmico, uma consulta grande. Cada trabalho pede alguns nós; o Slurry começa-o quando houver esses nós livres.
+Tudo o que um supercomputador faz é um trabalho na fila do Slurry: uma previsão do tempo, o LINPACK para o TOP500, a imagem de um levantamento sísmico, uma consulta gigante. Você manda o trabalho, e o Slurry cuida do resto: separa os nós, começa quando eles ficam livres e mostra o quanto já andou. Então, antes de tudo, você precisa de um supercomputador na rede, com os nós ligados ([](jsc:supercomputers)).
 
 > [!DEFINE] Trabalho
-> Uma porção de trabalho para um supercomputador: o seu tipo, os nós que ocupa e quanto há para fazer.
+> Uma tarefa para um supercomputador: o tipo dela, os nós que ela usa e quanto há para fazer.
 
-> [!DEFINE] Preenchimento
-> Começar um trabalho pequeno à frente de um grande que espera por nós, para nenhum nó ficar parado.
+> [!DEFINE] Preenchimento de lacunas
+> Começar um trabalho pequeno antes de um grande que ainda espera nós, para nenhum nó ficar parado.
 
-Os trabalhos começam pela ordem em que foram enviados. Um trabalho que não cabe deixa começar antes um menor que esteja atrás. O LINPACK ocupa a máquina toda: espera que todos os nós fiquem livres, e nada atrás dele começa até ele começar.
+## Mandando um trabalho
 
-Um trabalho corre tão rápido quanto os seus nós: a velocidade de cada nó pronto (o seu Rpeak, vezes 0,7 pelo que de fato alcança) vezes quantos ocupa. Os nós ocupados num trabalho são contados na HBW Interface; um nó que sai da máquina atrasa o trabalho. Os nós que um trabalho ocupa trabalham a todo o vapor, por isso os seus racks aquecem: sem a refrigeração líquida do Supercomputer Rack, um rack quente atrasa os seus nós, e um que superaquece os desliga até esfriar.
+Alguns programas mandam sozinhos: o Weather, a Estação de Levantamento Sísmico e as consultas gigantes colocam o trabalho na fila por você. Para mandar e acompanhar por conta própria, existem dois jeitos:
 
-Table: O que um trabalho pode ser
-
-| Tipo | O que faz | Nós |
-| --- | --- | --- |
-| WEATHER | Calcula o tempo vários dias à frente ([](jsc:weather_forecasts)) | os que forem pedidos |
-| HPL | O LINPACK, que põe a máquina no TOP500 ([](jsc:top500)) | a máquina toda |
-| SEISMIC | Faz a imagem de um levantamento sísmico, camada a camada ([](jsc:seismic_survey_station)) | pelo quadrado: 4 a 48 |
-| IQL | Uma consulta de um milhão de linhas ou mais, repartida pelos nós ([](jsc:parallel_queries)) | até 32 |
-
-Você envia e acompanha trabalhos de duas maneiras. No Gerenciador de Cluster, a aba Trabalhos lista a fila, retém, libera e cancela um trabalho, e envia um novo ([](jsc:server_groups)). Num prompt Linux com o pacote slurry instalado, os comandos abaixo fazem o mesmo.
+1. No Gerenciador de Cluster, em um Computador de Gerenciamento de Cluster ([](jsc:cluster_manager)). A aba Trabalhos mostra a fila, retém, libera e cancela um trabalho, e o botão Enviar trabalho... manda um novo.
+2. No prompt de qualquer computador da rede com Linux e com o pacote slurry instalado ([](jsc:programs)). Os comandos da {{table}} fazem a mesma coisa, menos reter um trabalho.
 
 Table: O Slurry no prompt
 
 | Comando | O que faz |
 | --- | --- |
-| sbatch weather [dias] [--on nome] | Envia uma previsão do tempo. |
-| sbatch hpl [--on nome] | Envia o LINPACK. |
-| sbatch seismic <levantamento> [--on nome] | Faz a imagem de um levantamento pelo seu número. |
-| squeue | Lista todos os trabalhos: o seu número, tipo, nós, estado, tempo e o que fazem. |
-| scancel <trabalho> | Cancela um trabalho. |
+| sbatch weather [dias] [--on nome] | Manda uma previsão do tempo para esse tanto de dias. Sem o número, são cinco dias, com 8 nós ([](jsc:weather_forecasts)). |
+| sbatch hpl [--on nome] | Manda o LINPACK. |
+| sbatch seismic <survey> [--on nome] | Faz a imagem de um levantamento, pelo número dele. |
+| sbatch train <model> <dataset> [nodes] [--on nome] | Treina um modelo com um dataset, pelos caminhos dos arquivos deles. Usa 16 nós, se você não disser outro número. |
+| squeue | Lista todos os trabalhos: o número, o tipo, os nós, o estado, o tempo e no que cada um trabalha. |
+| scancel <job> | Cancela um trabalho. |
 
-Um trabalho retido guarda o seu lugar e o seu progresso; liberado, continua de onde parou.
+O nome depois de --on é o do supercomputador, como SC-1. Sem ele, o trabalho vai para o primeiro da rede. O sbatch responde "Trabalho em lote" e o número do trabalho, e a partir daí ele aparece no squeue.
 
-> [!PROBLEM] O sbatch diz "o trabalho não foi aceite".
-> A máquina tem menos nós prontos do que o trabalho precisa, ou não há nada em que trabalhar (não existe esse levantamento).
+## Os tipos de trabalho
+
+Table: O que um trabalho pode ser
+
+| Tipo | O que faz | Nós |
+| --- | --- | --- |
+| WEATHER | Calcula o tempo dos próximos dias ([](jsc:weather_forecasts)) | quantos você pedir, até 48 |
+| HPL | O LINPACK, que põe a máquina no TOP500 ([](jsc:top500)) | a máquina toda |
+| SEISMIC | Faz a imagem de um levantamento sísmico, camada por camada ([](jsc:seismic_survey_station)) | conforme o quadrado: de 4 a 48 |
+| IQL | Uma consulta de um milhão de linhas ou mais, dividida entre os nós ([](jsc:parallel_queries)) | até 32 |
+| TRAIN | Treina um modelo de inteligência artificial nos nós e nas placas de vídeo deles ([](jsc:ai_datasets)) | quantos você pedir |
+
+## Como a fila anda
+
+Os trabalhos começam na ordem em que chegaram. Se um não cabe nos nós livres, um menor que esteja atrás dele pode passar na frente. A exceção é o LINPACK, que quer a máquina inteira: ele espera todos os nós ficarem livres, e ninguém que está atrás começa antes dele.
+
+Quem dá a velocidade de um trabalho são os nós: a de cada nó pronto (o Rpeak dele, vezes 0,7, que é o que ele alcança de verdade) vezes quantos ele usa. A Interface HBW mostra quantos nós estão ocupados, e um nó que sai da máquina deixa o trabalho mais lento. Os nós ocupados trabalham no máximo, então os racks esquentam. Sem a refrigeração líquida do Rack de Supercomputador, um rack quente deixa os nós mais lentos, e um que superaquece desliga eles até esfriar.
+
+Um trabalho retido guarda o lugar e o que já fez, e quando é liberado continua de onde parou. A fila fica salva com o mundo, e mostra também os últimos 20 trabalhos que terminaram.
+
+## Se algo der errado
+
+> [!PROBLEM] O sbatch diz que o trabalho não foi aceito, por falta de nós ou por não ter em que trabalhar.
+> A máquina tem menos nós do que o trabalho precisa, ou não existe um levantamento com esse número. Mande para uma máquina maior com --on, ou coloque mais nós.
+
+> [!PROBLEM] O sbatch diz que nenhum nó da máquina está no ar.
+> O LINPACK mede a máquina como ela está, e não há nada rodando nela. Ligue os nós, e confira se cada um tem um sistema.
+
+> [!PROBLEM] O comando não existe.
+> O computador não roda Linux, ou está sem o pacote slurry. Instale pelo Mirror, ou pelo pendrive dele ([](jsc:programs)).
+
+> [!PROBLEM] Um trabalho fica esperando, e o squeue diz quantos dos nós dele estão prontos.
+> Há menos nós ligados do que ele pediu. Ligue os outros, ou cancele e mande um menor.
+
+> [!PROBLEM] Um trabalho aparece como FALHOU.
+> A Interface HBW do supercomputador dele foi quebrada. Colocada de novo, ela vira outra máquina, então mande o trabalho mais uma vez.
 
 > [!SEE] jsc:supercomputers, jsc:hbw_interface, jsc:server_groups

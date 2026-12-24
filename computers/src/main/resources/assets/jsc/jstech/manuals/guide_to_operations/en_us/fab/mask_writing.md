@@ -6,19 +6,32 @@ covers: [jsc:mask_blank]
 ---
 # Writing a mask
 
-A Lithography Station exposes a wafer through a mask, and a mask is never used up: you write one mask and it serves every wafer of its chip. Every mask is written on a Mask Blank, a mask plate from the Optical Polisher with a chromium nugget laid on it in the Deposition Chamber.
+A mask is the drawing of one chip, in chromium on quartz, and a Lithography Station exposes its wafers through it. It is never used up: you write one mask and it serves every wafer of its chip. Every mask is written on a Mask Blank, a mask plate from the Optical Polisher with a chromium nugget laid on it in the Deposition Chamber.
 
-The Vintage station writes its masks by itself, with no computer, there being no era before the Vintage: put a Mask Blank in its mask slot, open its Masks tab, pick the chip, and press Write. It writes the mask by photo-reduction from the drawings it keeps, in one step's time. It also writes a mask from a blank and the chip's Layout put in it, the Layout used up; a Layout is the chip's drawing, printed on Blank Film by a computer's printer.
+## A Vintage mask, by the station itself
+
+The Vintage station writes its masks by itself, with no computer, there being no era before the Vintage:
+
+1. Put a Mask Blank in its mask slot.
+2. Open its Masks tab, the sixth.
+3. Choose the kind with the arrows and pick the chip in the list.
+4. Press Write. The station writes the mask by photo-reduction from the drawings it keeps, in 20 seconds, and the mask stands where the blank was.
+
+It also writes a mask from a blank and the chip's Layout put in it, the Layout used up. A Layout is the chip's drawing, printed on Blank Film by a computer's printer ([](jsc:film_printing)). That way is a recipe like any other, so the network's autocrafting can run it for you.
+
+## A later era's mask, from a computer
 
 From the Legacy on, you write the mask from the computer linked to the station, with Midsoft Lithography.
 
 > [!DEFINE] Midsoft Lithography
-> The program of a computer linked to a Lithography Station from the Legacy on: it shows the station and writes its masks. On MC-DOS and MC-NET it takes the whole screen; on a desktop it is a window.
+> The program of a computer linked to a Lithography Station from the Legacy on: it shows the station and writes its masks. At a prompt, such as MC-DOS's or MC-NET's, it takes the whole screen; on a desktop it is a window.
 
-1. Install Midsoft Lithography on the computer linked to the station, from its install disc.
-2. Put a Mask Blank in the station.
-3. Open the program: type litho at the prompt of MC-DOS or MC-NET, or open Lithography on the desktop.
-4. Pick the kind of chip, then the mask: with the arrow keys and [[Tab]] on the text screen, with the tabs and the list in the window.
+It is a program of the Vintage, so it comes on a floppy disk. Look for it in the abandoned buildings of that era, the Midsoft offices above all, or buy it from a Programmer ([](jsc:abandoned_buildings), [](jsc:computer_villagers)). It runs on every system and takes 2 MB of disk.
+
+1. Install Midsoft Lithography on the computer linked to the station ([](jsc:programs)).
+2. Put a Mask Blank in the station's mask slot.
+3. Open the program: type litho at the prompt, or open Lithography on the desktop.
+4. Pick the kind of chip, then the mask: with the arrow keys and [[Tab]] on the text screen, with the tabs and the list in the window. With several machines linked, [[S]] on the text screen or the Station menu in the window shows the next one.
 5. Press [[W]] on the text screen, or Write Mask in the window.
 
 The station writes the mask in one exposure's time, 20 seconds, and in half of it on a computer two eras newer than the one the station asks for. The computer holds the station's memory while it writes, as while it exposes. The mask then stands where the blank was, and the station exposes through it.
@@ -26,8 +39,10 @@ The station writes the mask in one exposure's time, 20 seconds, and in half of i
 A station writes no mask while it exposes a wafer: change its mask when the wafer leaves. It writes the masks of the eras it serves that its computer makes chips for, each era's chips being made by the computers of the era before. The ArF station writes the Transition's masks on a Legacy computer, and the Standard's too on a Transition or later one.
 
 ```table
-{"caption": "The program's lists", "heads": ["List", "Its masks"], "rows": [[{"words": "Processors"}, {"words": "a processor mask for each microarchitecture of the era"}], [{"words": "Graphics"}, {"words": "a graphics mask for each microarchitecture of the era"}], [{"words": "Memory"}, {"words": "the era's memory chip and controller chip"}], [{"words": "Portables"}, {"words": "the portables' families of the era"}], [{"words": "Hashing"}, {"words": "Blockwright's hashing chip, in the Standard and the Advanced"}], [{"words": "Light"}, {"words": "the laser diodes' mask, from the Legacy to the Standard, and the LEDs', in the Standard"}]]}
+{"caption": "The program's lists", "heads": ["List", "Its masks"], "rows": [[{"words": "Processors"}, {"words": "a processor mask for each microarchitecture of the era, and the quantum computer's qubit chip in the Exa"}], [{"words": "Graphics"}, {"words": "a graphics mask for each microarchitecture of the era"}], [{"words": "Memory"}, {"words": "the era's memory chip and controller chip"}], [{"words": "Portables"}, {"words": "the portables' families of the era, from the Legacy to the Advanced"}], [{"words": "Hashing"}, {"words": "Blockwright's hashing chip, from the Standard to the Exa"}], [{"words": "Light"}, {"words": "the laser diodes' mask, from the Legacy to the Standard, and the LEDs', in the Standard"}]]}
 ```
+
+The window has one tab more, Models: there an Exa station writes a trained AI model into the masks of a Tallas chip ([](jsc:tallas_hx1)).
 
 ```command
 id: jsc:command/mc_net/litho

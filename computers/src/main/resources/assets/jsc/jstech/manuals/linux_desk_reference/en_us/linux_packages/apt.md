@@ -4,7 +4,7 @@ order: 291
 ---
 # apt, verb by verb
 
-apt is the package manager of Ubuntu and Debian. You type apt, a verb such as install, then the name of what it works on, and it fetches from the Mirror. On Fedora the word is not a command: use dnf ([](jsc:dnf)).
+apt is the package manager of Ubuntu, Debian, Linux Mint and ChromoOS: the command that installs, removes and updates programs by their names. You type apt, a verb such as install, then the name of what it works on, and it fetches from the network's Mirror ([](jsc:mirror_and_packages)). On Fedora the word is not a command: use dnf ([](jsc:dnf)).
 
 Words that start with a dash are skipped, so apt install -y vim installs vim.
 
@@ -31,6 +31,8 @@ id: jsc:command/linux/apt
 3. Type apt install and the command name, then press ENTER.
 4. Wait until the progress bar of the install is full.
 
+That is all: type the program's name at the prompt, or open it from the menu if you have a desktop.
+
 An install prints these lines, in this order, before its progress bar ({{table}}).
 
 Table: What apt prints for an install
@@ -48,19 +50,19 @@ A remove prints the same first two lines. Then it prints "The following packages
 ## If something goes wrong
 
 > [!PROBLEM] command not found: apt
-> This is Fedora, which uses dnf. Type dnf in its place ([](jsc:dnf)).
+> This system uses another manager: dnf on Fedora ([](jsc:dnf)), pacman on Arch and CachyOS, emerge on Gentoo and nix-env on NixOS.
 
 > [!PROBLEM] E: could not resolve mirror:// - connect this computer to a network with a Mirror
-> The computer is not on a network with a Mirror. Connect it, as [](jsc:mirror_and_packages) explains.
+> The computer is not on a network with a Mirror that is on. Connect it, as [](jsc:mirror_and_packages) explains.
 
 > [!PROBLEM] E: unable to locate package <name>
-> The name is wrong, or the program is not offered on Linux. Find the right name with apt search.
+> The name is wrong, or the Mirror does not hold the program yet. Find the right name with apt search. If it is not listed, take the disc it comes on to the Mirror.
 
 > [!PROBLEM] E: <name>: unmet requirements (hardware or free disk space)
-> The window says how much disk is missing. Free up disk space, or use a bigger disk.
+> The disk has too little room, or the computer lacks a part the program needs. Free up disk space, or use a bigger disk.
 
 > [!PROBLEM] E: cinnamon needs Standard hardware or later
-> The computer is a Legacy machine. Use a Standard computer, or install KDE Plasma or GNOME.
+> The computer is older than the program. Use a Standard computer, or install KDE Plasma or GNOME.
 
 > [!PROBLEM] <name> is already the newest version
 > Nothing to do. To bring every installed package up to date, use apt upgrade.

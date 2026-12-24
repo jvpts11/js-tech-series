@@ -7,36 +7,66 @@ covers_family: jsc:server_router
 ---
 # Roteador de Servidores
 
-O Roteador de Servidores é como você organiza um datacenter. Ele agrupa os Racks de Servidores em seções, uma para cada uma das suas faces além da entrada ([](jsc:datacenters)). Cada era, do Legacy em diante, tem o seu, e as suas faces aceitam os cabos de dados da sua era e de todas as anteriores ([](jsc:data_cables)).
+É com o Roteador de Servidores que você organiza um datacenter. Ele separa os Racks de Servidores em seções, uma para cada face dele que não seja a entrada ([](jsc:datacenters)). Cada seção passa a trabalhar como uma coisa só: os itens novos são divididos entre os servidores dela, e o Gerenciador de Cluster instala em todos de uma vez.
 
-Ao ser colocado, a face de entrada fica virada para você: é por ela que a rede entra, e ela tem a etiqueta verde IN. Cada uma das outras cinco faces é de uma seção do datacenter, com etiqueta azul: DC1 à direita dele quando você olha de frente, DC2 atrás, DC3 à esquerda, DC4 em cima e DC5 embaixo. Todas as faces têm a porta de dados da série, com as luzes apontando para dentro na entrada e para fora nas seções. O roteador não precisa de energia própria.
-
-1. Ligue a face IN à rede.
-2. Ligue uma seção de racks a cada face DC que precisar.
-3. Abra-o para ver cada seção pela etiqueta e a sua contagem de racks.
-
-Um cabo na face IN nunca forma uma seção, e uma seção nunca se liga à rede pela sua face DC.
-
-Um Roteador de Servidores gerencia um número de Racks de Servidores no total, entre as seções, que a sua era define: 4 no Legacy, 8 no Transition, 16 no Standard, 32 no Advanced e 64 no Exa. A sua janela mostra a era no canto e a contagem de racks contra esse orçamento. Os racks além dele são contados como não gerenciados, e o roteador mostra a contagem de racks em vermelho.
+Cada era, da Legacy em diante, tem o seu, e as faces dele aceitam os cabos de dados da era dele e de todas as anteriores ([](jsc:data_cables)). Ele não gasta energia.
 
 ```scene
-{"blocks": [{"state": "jsc:server_router[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "Um Server Router. Arraste para girá-lo.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+{"blocks": [{"state": "jsc:server_router[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "Um Roteador de Servidores. Arraste para girar.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
 ```
 
-A {{table}} mostra a janela do Roteador de Servidores.
+## As faces dele
+
+Quando você coloca o roteador, a face de entrada fica virada para você. É por ela que a rede entra, e ela tem a etiqueta verde IN. Cada uma das outras cinco faces é de uma seção do datacenter, com etiqueta azul ({{table}}). Todas têm a porta de dados da série, com as luzes apontando para dentro na entrada e para fora nas seções.
+
+Table: As faces, com você de frente para a entrada
+
+| Etiqueta | Face |
+| --- | --- |
+| IN | A da frente, virada para você: a rede. |
+| DC1 | À sua esquerda |
+| DC2 | A de trás |
+| DC3 | À sua direita |
+| DC4 | A de cima |
+| DC5 | A de baixo |
+
+Um cabo na face IN nunca forma uma seção, e uma seção nunca se liga à rede pela face DC dela.
+
+## Como montar
+
+1. Coloque o roteador com a frente para o lado de onde vem o cabo da rede, e ligue a face IN à rede, no backbone do Mainframe ou por um roteador.
+2. Passe um cabo de backbone de uma face DC por trás dos racks que você quer naquela seção. A traseira de cada rack precisa encostar no cabo. Da Standard em diante, com cabo de fibra, cada rack precisa também de uma Interface de Fibra Óptica ([](jsc:rack_equipment)).
+3. Use outra face DC para cada outra seção.
+4. Abra o roteador. Em SEÇÕES ele lista cada uma pela etiqueta, com os racks e os servidores dela.
+
+## A janela dele
+
+A {{table}} mostra a janela do Roteador de Servidores. A era dele aparece no canto.
 
 Table: A janela do Roteador de Servidores
 
 | Parte | O que mostra |
 | --- | --- |
-| NOME | O nome do roteador. Clique no campo e digite para renomeá-lo; o nome padrão de uma seção começa por ele. |
-| ENTRADA | Para onde a face IN dele está virada, ou nenhum enquanto o roteador não está em nenhuma rede. |
-| RACKS | Os racks que ele gerencia, contra o orçamento da sua era, em vermelho quando passa dele. |
-| SEÇÕES | Cada seção pela etiqueta da sua face, de DC1 a DC5, os racks e os servidores dela, como 2R · 6S, e o modo de balanceamento dela. |
+| NOME | O nome do roteador. Clique no campo e digite para mudar. O nome padrão de uma seção começa por ele. |
+| ENTRADA | Para que lado a face IN está virada, ou nenhum quando o roteador não está em rede nenhuma. |
+| RACKS | Quantos racks ele gerencia, contra o orçamento da era dele, em vermelho quando passa. |
+| SEÇÕES | Cada seção pela etiqueta da face dela, de DC1 a DC5, com os racks e os servidores, como em 2R · 6S, e o modo de balanceamento. |
 
-Clique no modo de uma seção para passar essa seção ao modo seguinte ([](jsc:load_balancing)). Sem nenhuma seção, a janela diz "Nenhuma seção de datacenter".
+Clique no modo de uma seção para passar ela ao próximo modo ([](jsc:load_balancing)). Quando não tem seção nenhuma, a janela diz "Nenhuma seção de datacenter".
 
-O Gerenciador de Cluster executa cada seção como uma única máquina, na medida em que o seu cartão alcança ([](jsc:cluster_management_computers)).
+Um Roteador de Servidores gerencia um tanto de Racks de Servidores no total, somando todas as seções, e quem define isso é a era dele ({{table}}). Ele pega primeiro os mais próximos. Os que passam do orçamento ficam fora das seções e contam como não gerenciados, e a contagem fica vermelha. Mesmo assim eles continuam guardando itens, como um rack sem roteador nenhum.
+
+Table: Quantos racks cada roteador gerencia
+
+| Roteador de Servidores da | Racks, somando todas as seções |
+| --- | --- |
+| Legacy | 4 |
+| Transition | 8 |
+| Standard | 16 |
+| Advanced | 32 |
+| Exa | 64 |
+
+O Gerenciador de Cluster trata cada seção como uma máquina só, até onde a placa dele alcança ([](jsc:cluster_management_computers)).
 
 ## Como fazer
 
@@ -70,12 +100,15 @@ making: jsc:exa_server_router
 ## Se algo der errado
 
 > [!PROBLEM] A contagem de racks aparece em vermelho.
-> Há mais racks no roteador do que a sua era gerencia. Mova alguns para um segundo Roteador de Servidores, que tem orçamento próprio, ou use um roteador de uma era mais nova.
+> Tem mais racks no roteador do que a era dele gerencia. Passe alguns para um segundo Roteador de Servidores, que tem o próprio orçamento, ou use um de uma era mais nova.
 
 > [!PROBLEM] ENTRADA mostra nenhum.
-> O roteador não está em nenhuma rede. Ligue a face IN dele à sua rede com cabo de dados.
+> O roteador não está em rede nenhuma. Ligue a face IN dele à sua rede com cabo de dados.
 
 > [!PROBLEM] A janela diz "Nenhuma seção de datacenter".
-> Nenhuma face DC alcança um Rack de Servidores, ou o cabo de cada face DC leva de volta ao Mainframe. Ligue os seus racks a outra face ([](jsc:datacenters)).
+> Nenhuma face DC chega a um Rack de Servidores, ou o cabo de cada uma volta para o Mainframe. Ligue os racks em outra face ([](jsc:datacenters)).
 
-> [!SEE] jsc:datacenters, jsc:load_balancing
+> [!PROBLEM] Os racks ficaram do lado por onde a rede entra.
+> O roteador foi colocado ao contrário. Quebre ele e coloque de novo, ficando do lado do cabo da rede.
+
+> [!SEE] jsc:datacenters, jsc:load_balancing, jsc:cluster_manager

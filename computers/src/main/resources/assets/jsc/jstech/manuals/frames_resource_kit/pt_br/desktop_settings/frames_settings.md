@@ -3,17 +3,17 @@ section: desktop_settings
 order: 213
 icon: jsc:monitor
 ---
-# Configurações e o Painel de Controle
+# As Configurações e o Painel de Controle
 
-Configurações é onde você muda o funcionamento do seu Frames: sua aparência, seu som, sua rede e seus discos. Ele tem uma coluna à esquerda que lista suas páginas, e a página que você escolher aparece à direita. No Frames 95, no Frames XP, no Frames 10 e no Frames 11 o programa se chama Configurações. No Frames 7 o mesmo programa se chama Painel de Controle.
+É nas Configurações que você ajusta o Frames do seu jeito: a aparência, o som, a rede e os discos. À esquerda fica a lista de páginas, e a que você escolhe abre à direita. O programa se chama Configurações em todas as edições menos no Frames 7, onde o nome dele é Painel de Controle. Ele já vem com o sistema, e cada computador guarda os próprios ajustes.
 
-O Frames 7 e o Frames 10 abrem as Configurações em uma página inicial. No Frames 7 a página inicial é uma lista de categorias, e no Frames 10 é uma grade de blocos. As outras edições abrem na primeira página.
+O Frames 7 e o Frames 10 abrem numa página inicial: no 7 ela é uma lista de categorias, e no 10 é uma grade de blocos. As outras edições já abrem na primeira página da lista, Personalizar.
 
 ```drawing jsc:desktop 97 O Painel de Controle, a página inicial das Configurações no Frames 7.
 {"system":"jsc:frames_7","windows":[{"program":"jsc:settings","x":6,"y":6,"w":330,"h":210,"example":"machine"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
 ```
 
-```drawing jsc:desktop 97 As Configurações no Frames 11, abertas na página Personalizar.
+```drawing jsc:desktop 97 As Configurações no Frames 11, abertas em Personalizar.
 {"system":"jsc:frames_11","windows":[{"program":"jsc:settings","x":6,"y":6,"w":330,"h":210,"example":"machine"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
 ```
 
@@ -21,84 +21,87 @@ A {{table}} mostra as páginas das Configurações.
 
 Table: As páginas das Configurações
 
-| Página | O que você faz ali |
+| Página | O que você faz nela |
 | --- | --- |
-| Personalizar | Escolha o papel de parede e o relógio, e em algumas edições a cor de destaque, o tema e o visual claro ou escuro. |
-| Sistema | Dê um nome ao computador, leia o seu hardware e reinicie para o firmware. |
-| Rede | Veja a conexão do computador, compartilhe pastas e permita ou recuse programas remotos. |
-| Armazenamento | Veja cada disco e o seu tamanho. O disco do sistema fica marcado. |
-| Tela | Ajuste o brilho e a escala da tela em porcentagem. |
-| Programas | Veja os programas instalados e desinstale-os. |
-| Som | Ajuste o volume, silencie o som, escolha a saída e teste o som. |
-| Usuários | Ainda não feito. A página diz "Chegando em uma atualização futura". |
+| Personalizar | Escolhe o papel de parede e o relógio e, em algumas edições, a cor de destaque, o tema e a aparência clara ou escura. |
+| Sistema | Dá nome ao computador, vê o hardware dele e reinicia no firmware. |
+| Rede | Define o compartilhamento público, que é quanto dos itens do disco do sistema a rede pode usar ([](jsc:local_storage)). Também compartilha pastas, permite ou recusa programas remotos e, do Frames XP em diante, abre a Área de Trabalho Remota. |
+| Armazenamento | Vê cada disco, o tamanho dele e quanto já está cheio. O disco do sistema tem a marca [sis]. |
+| Tela | Ajusta o brilho, de 10 em 10 por cento, e a escala da área de trabalho, de 100 até 50 por cento: quanto menor, mais coisa cabe. |
+| Programas | Vê os programas instalados, desinstala e atualiza os que têm versão nova no Mirror ([](jsc:programs)). |
+| Som | Ajusta o volume, silencia, escolhe por onde o som sai e testa. |
+| Endereço | Mostra o nome e o endereço que o computador tem na rede, e é onde você dá um fixo para ele ([](jsc:addresses)). |
+| Usuários | Mostra quem está usando, as contas do computador, e quem pode usar a tela dele a partir de outro computador ou está usando agora. |
 
-A página [Personalizar](jsc:personalize) é explicada em uma página própria, e o mesmo vale para a página Efeitos, que se chega a partir de várias destas páginas.
+[Personalizar](jsc:personalize) tem uma página só para ela neste livro, e a [página de efeitos](jsc:effects), que cada edição guarda dentro de outra, também. O som tem a [dele](jsc:system_sounds), e o [compartilhamento de pastas](jsc:shared_folders) também.
 
-## As páginas de cada edição
+## As páginas em cada edição
 
-O Frames 95 lista suas oito páginas à esquerda, sem página inicial. Sua [página de efeitos](jsc:effects) é aberta a partir de Tela.
+O Frames 95 mostra as nove páginas à esquerda, sem página inicial. A página de efeitos dele fica dentro de Tela.
 
-O Frames XP lista as mesmas oito páginas. Sua página Efeitos, chamada Opções de desempenho, é aberta a partir de Sistema.
+O Frames XP mostra as mesmas nove páginas. A de efeitos se chama Opções de desempenho, e fica dentro de Sistema.
 
-O Frames 10 abre em uma página inicial: o título "Configurações do Frames" e oito blocos em duas linhas de quatro. Os blocos são Sistema, Tela, Som, Rede, Personalizar, Armazenamento, Programas e Usuários.
+O Frames 10 abre na página inicial, com o título "Configurações do Frames" e oito blocos em duas fileiras de quatro: Sistema, Tela, Som, Rede, Personalizar, Armazenamento, Programas e Usuários. A página Endereço fica na lista à esquerda, quando uma página está aberta.
 
-O Frames 11 lista as mesmas oito páginas, sem página inicial. Sua página Efeitos, chamada Efeitos visuais, é aberta a partir de Personalizar.
+O Frames 11 e o Frames 12 mostram as mesmas nove páginas, sem página inicial. A de efeitos se chama Efeitos visuais, e fica dentro de Personalizar.
 
 ## As categorias do Frames 7
 
-O Painel de Controle do Frames 7 tem sete categorias. Cada uma é um link, com uma linha de texto abaixo do nome.
+O Painel de Controle do Frames 7 tem sete categorias, embaixo do título "Ajuste as configurações do computador". O nome de cada uma é um link, e a linha de texto embaixo dele também.
 
 Table: As categorias do Painel de Controle
 
-| Categoria | Sua linha de texto | O que abre |
+| Categoria | A linha de texto dela | O que abre |
 | --- | --- | --- |
-| Sistema e Segurança | Cuidar dos discos | Sistema |
-| Contas de Usuário | As contas deste computador | Usuários, que ainda não foi feito |
+| Sistema e Segurança | Cuidar dos discos | Pelo nome, Sistema; pela linha de texto, Armazenamento |
+| Contas de Usuário | As contas neste computador | Usuários |
 | Rede e Internet | Compartilhar pastas, permitir programas remotos | Rede |
-| Aparência e Personalização | Mudar o tema | Personalizar |
-| Hardware e Sons | Ajustar a tela | Som, pelo seu título; Tela, pela sua linha de texto |
+| Aparência e Personalização | Alterar o tema | Personalizar |
+| Hardware e Sons | Ajustar a tela | Pelo nome, Som; pela linha de texto, Tela |
 | Programas | Desinstalar um programa | Programas |
-| Facilidade de Acesso | Otimizar a exibição visual | A página Efeitos, Opções de desempenho |
+| Facilidade de Acesso | Otimizar a exibição visual | A página de efeitos, Opções de desempenho |
 
 ## Abrindo uma página
 
-1. Abra as Configurações pelo menu Iniciar. No Frames 7, abra o Painel de Controle.
-2. Clique em uma página na lista à esquerda, ou em uma categoria ou bloco na página inicial.
-3. Altere a configuração que você quer nessa página.
+1. Abrir as Configurações pelo menu Iniciar. No Frames 7, abrir o Painel de Controle.
+2. Clicar numa página da lista à esquerda, ou numa categoria ou bloco da página inicial.
+3. Mudar o que você quer. Vale na hora, menos nas páginas de efeitos do Frames 95, do XP e do 7, que esperam o OK ou o Aplicar.
 
 ## A página Sistema
 
-A página Sistema tem uma caixa para o nome do computador. Ela mostra "(sem nome)" enquanto o nome estiver vazio. Abaixo estão os dados do hardware: o processador e sua velocidade em megahertz (MHz), a arquitetura, a memória em megabytes (MB), a memória gráfica, o sistema e a plataforma.
+A página Sistema tem uma caixa com o nome do computador. Enquanto ele não tem nome, aparece "(sem nome)": digite um e aperte [[Enter]]. Se o computador está numa rede, a página também mostra o nome completo pelo qual os outros chegam nele, e o botão "Renomear este PC" muda os dois.
 
-No Frames 7, a página também mostra o [índice de desempenho](jsc:effects), que é um conjunto de notas para as partes. O botão "Reiniciar para o firmware" reinicia o computador para a configuração do seu [firmware](jsc:firmware).
+Embaixo vêm os dados do hardware, em Especificações do dispositivo: a placa-mãe, o processador e a velocidade dele em megahertz (MHz), o tipo de sistema, a memória instalada em megabytes (MB), os gráficos, a fonte e os periféricos. Depois vêm as especificações do sistema, com a edição.
+
+No Frames 7 a página também traz a [classificação do computador](jsc:effects), com uma nota para cada parte. Já o botão "Reiniciar para o firmware" reinicia o computador direto na configuração do [firmware](jsc:firmware).
 
 ## Se algo der errado
 
-> [!PROBLEM] Uma página diz "Chegando em uma atualização futura".
-> A página Usuários ainda não foi feita, então o jogo mostra essa nota.
+> [!PROBLEM] A página Endereço diz "Fora de qualquer rede: sem endereço."
+> O computador não está em rede nenhuma. Ligue ele a uma, por cabo ou por Wi-Fi, primeiro ([](jsc:first_network)).
 
 > [!PROBLEM] O botão "Reiniciar para o firmware" não aparece.
-> O botão só aparece quando um monitor está conectado ao computador. Conecte um monitor e depois abra a página Sistema de novo.
+> Ele só aparece quando há um monitor ligado ao computador. Ligue um e abra a página Sistema de novo.
 
 > [!PROBLEM] A página Som diz "Nenhum alto-falante ligado".
-> Conecte alto-falantes à saída de som do computador e depois veja a página de novo.
+> Ligue alto-falantes ao computador ([](jsc:speakers)) e olhe a página de novo. Sem eles, o som sai pelo monitor.
 
-> [!PROBLEM] A página Som diz "Sem hardware de som".
-> O computador não tem placa de som nem som na placa-mãe. Veja [Placas de som](jsc:sound_cards).
+> [!PROBLEM] A página Som diz "PC speaker: só bipes", ou "Sem hardware de som".
+> O computador não tem placa de som, e a placa-mãe dele não tem som próprio. Veja [Placas de som](jsc:sound_cards).
 
 > [!PROBLEM] O botão Testar da página Som está cinza.
-> O computador não consegue tocar um som no momento, então Testar está desativado.
+> O computador não tem nada que toque uma gravação, só o alto-falante do gabinete. Coloque uma placa de som ([](jsc:sound_cards)).
 
 > [!DEFINE] página inicial
-> A primeira página das Configurações no Frames 7 e no Frames 10, que lista as categorias ou os blocos.
+> A primeira página das Configurações no Frames 7 e no Frames 10, com as categorias ou os blocos.
 
-> [!DEFINE] índice de desempenho
-> Cinco pontuações que avaliam o processador, a memória, os gráficos, os jogos e o disco do computador.
+> [!DEFINE] classificação do computador
+> Cinco notas para o processador, a memória, os gráficos, os jogos e o disco de um computador.
 
 > [!DEFINE] cor de destaque
-> A cor de realce da área de trabalho, usada nas seleções e nos botões.
+> A cor que a área de trabalho usa nas seleções e nos botões.
 
 > [!DEFINE] tema
-> Uma predefinição com nome que define ao mesmo tempo a cor de destaque e o papel de parede.
+> Um conjunto pronto, com nome, que muda a cor de destaque e o papel de parede de uma vez.
 
 > [!SEE] jsc:personalize, jsc:effects, jsc:system_sounds, jsc:shared_folders

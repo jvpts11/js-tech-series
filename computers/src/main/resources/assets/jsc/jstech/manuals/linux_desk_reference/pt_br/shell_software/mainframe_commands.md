@@ -4,30 +4,27 @@ order: 260
 ---
 # Cuidando da rede pelo prompt
 
-Alguns comandos atuam sobre a própria rede, então o prompt os oferece apenas no computador que mantém essa parte da rede. Digite um deles em outro lugar, e o prompt diz que não conhece o comando.
+Alguns comandos mexem na própria rede: no motor, no índice, no Mirror e nas linhas para outras redes. Com eles você toma conta de uma rede inteira por um terminal, ou por ssh, de outro cômodo ([](jsc:remote_access)). O prompt só oferece cada um no computador que cuida daquela parte da rede. Em qualquer outro, ele diz que não conhece o comando.
 
-A {{table}} mostra onde cada comando é oferecido.
+A {{table}} mostra onde cada comando existe.
 
-Table: Onde cada comando é oferecido
+Table: Onde cada comando existe
 
-| Comando | Oferecido em |
+| Comando | Onde existe |
 | --- | --- |
-| `iqlengine` | O Mainframe da rede |
-| `services` | O Mainframe da rede |
-| `analyze` | O Mainframe da rede |
-| `reindex` | O Mainframe da rede |
-| `vacuum` | O Mainframe da rede |
-| `mirror` | O Mainframe da rede |
-| `cluster` | Um Computador de Gerenciamento de Cluster |
-| `gateway` | Um computador com portas, para os seus Gateways de Rede |
-| `borderlink` | Um Computador Gateway WAN com o Nouvell BorderLink |
-| `msgsvc` | Um servidor que roda o Serviço de Mensagens |
+| `iqlengine`, `services` | No Mainframe da rede, com o Midsoft IQL Server instalado |
+| `analyze`, `reindex`, `vacuum` | No Mainframe da rede |
+| `mirror` | Em qualquer computador que roda o Mirror Server |
+| `cluster` | Num Computador de Gerenciamento de Cluster |
+| `gateway` | Num computador com portas, para os Gateways de Rede ligados nele |
+| `borderlink` | Num Computador Gateway WAN com o Nouvell BorderLink |
+| `msgsvc` | Num servidor que roda o Serviço de Mensagens |
 
-O Mainframe é o computador que coordena uma rede ([](jsc:mainframes)). Seus comandos existem apenas enquanto ele estiver em uma rede.
+O Mainframe é o computador que coordena a rede ([](jsc:mainframes)). Os comandos dele só existem enquanto ele está em uma.
 
 ## O motor e os serviços
 
-iqlengine inicia e para o Midsoft IQL Server, o motor que planeja o trabalho da rede ([](jsc:midsoft_iql_server)). Digite iqlengine start, iqlengine stop ou iqlengine status. No prompt do próprio Mainframe, iqlengine role subframe ou iqlengine role orchestrator dá esse papel ao seu motor ([](jsc:subframes)). services lista os serviços da rede, cada um com seu estado. O prompt oferece os dois somente enquanto o Midsoft IQL Server estiver instalado no Mainframe.
+O iqlengine inicia e para o Midsoft IQL Server, o motor que planeja o trabalho da rede ([](jsc:midsoft_iql_server)). Digite iqlengine start, iqlengine stop ou iqlengine status. No prompt do próprio Mainframe, iqlengine role subframe ou iqlengine role orchestrator dá esse papel ao motor dele ([](jsc:subframes)). O services lista os serviços da rede, cada um com o estado.
 
 ```command
 id: jsc:command/linux/iqlengine
@@ -39,25 +36,25 @@ id: jsc:command/linux/services
 
 ## O índice de armazenamento
 
-O Mainframe guarda o índice de armazenamento: sua lista de quais discos guardam quais itens, para que a rede encontre um item sem ler todos os discos. Três comandos cuidam dele.
+O Mainframe guarda o índice de armazenamento, que é a lista de quais discos têm quais itens. É graças a ele que a rede acha um item sem ler todos os discos. Três comandos cuidam dele.
 
 > [!DEFINE] Índice de armazenamento
-> A lista do Mainframe de quais discos da rede guardam quais itens.
+> A lista do Mainframe que diz quais discos da rede têm quais itens.
 
 > [!DEFINE] Entrada fantasma
-> Um item que o índice de armazenamento ainda lista, embora nenhum disco o guarde mais.
+> Um item que o índice de armazenamento ainda lista, mas que não está mais em disco nenhum.
 
-A {{table}} mostra como você cuida do índice.
+A {{table}} mostra como cuidar do índice.
 
 Table: Cuidando do índice
 
-| Comando | O que faz | O que diz |
+| Comando | O que faz | O que responde |
 | --- | --- | --- |
-| `analyze` | Confere o índice com os discos. | `ANALYZE complete - 12 types reconciled` |
-| `reindex` | Lê todos os discos de novo e reconstrói o índice. O novo índice assume um ou dois ticks depois. | `REINDEX started - rebuilding the catalog from disks` |
-| `vacuum` | Limpa as entradas fantasma. | `VACUUM freed 3 ghost entries` |
+| `analyze` | Confere o índice com os discos. | `ANALYZE concluído - 12 tipos reconciliados` |
+| `reindex` | Lê todos os discos de novo e refaz o índice. O novo entra em uso um ou dois ticks depois. | `REINDEX iniciado - reconstruindo o catálogo a partir dos discos` |
+| `vacuum` | Limpa as entradas fantasma. | `VACUUM liberou 3 entradas fantasmas` |
 
-Quando você tira uma unidade de uma baia em execução que não tem Monitor de Integridade, o índice deixa de confiar nessa baia até que você digite reindex ([](jsc:network_services)). Aprendendo IQL explica os mesmos três trabalhos como instruções ([](jsc:maintenance_analyze_vacuum_reindex)).
+Se você tira um disco de uma baia ligada que não tem o Monitor de Integridade, o índice deixa de confiar nessa baia até você digitar reindex ([](jsc:network_services)). O Aprendendo IQL explica esses três trabalhos como instruções ([](jsc:maintenance_analyze_vacuum_reindex)).
 
 ```command
 id: jsc:command/linux/analyze
@@ -73,7 +70,7 @@ id: jsc:command/linux/vacuum
 
 ## O Mirror
 
-mirror cuida do Mirror Server do computador em que você o digita, depois que o programa está instalado nele ([](jsc:mirror)). mirror sozinho mostra o que ele guarda, mirror upload lista o que o disco na unidade pode trazer, e mirror upload com um repositório traz.
+O mirror cuida do Mirror Server do computador em que você digita, depois que o programa está instalado nele ([](jsc:mirror)). Sozinho, ele mostra o que o Mirror guarda; mirror upload lista o que dá para trazer do disco que está na unidade, e com o nome de um repositório, como em mirror upload debian, traz.
 
 ```command
 id: jsc:command/linux/mirror
@@ -81,11 +78,11 @@ id: jsc:command/linux/mirror
 
 ## Clusters e gateways
 
-cluster faz no prompt o que o Gerenciador de Cluster faz na sua janela ([](jsc:cluster_management_computers)). Ele lista os supercomputadores e datacenters da rede, mostra os nós de um deles, liga ou desliga, e instala um sistema ou um programa neles.
+O cluster faz no prompt o que o Gerenciador de Cluster faz na janela dele ([](jsc:cluster_management_computers)). cluster list mostra os supercomputadores e datacenters da rede, cluster nodes com um nome mostra os servidores de um deles, cluster power liga e desliga, e cluster install coloca um sistema ou um programa neles.
 
-gateway faz o que o Gerenciador de Gateway faz pelos Gateways de Rede nas portas deste computador, a ponte para o ComputerCraft ([](jsc:network_gateway)). Ele os lista, mostra o status, as permissões, os computadores e o log de um deles, e altera suas configurações.
+O gateway faz o que o Gerenciador de Gateway faz com os Gateways de Rede ligados neste computador, que são a ponte para o ComputerCraft ([](jsc:network_gateway)). Ele lista todos, mostra o estado, as permissões, os computadores e o log de um, e muda as configurações dele.
 
-borderlink faz num Computador Gateway WAN o que o Nouvell BorderLink faz na sua janela ([](jsc:wan_gateways)). Lista as quatro portas, mostra uma delas, define o que a outra ponta pode fazer aqui, e mostra o log do gateway: borderlink port 2 relay on.
+O borderlink faz, num Computador Gateway WAN, o que o Nouvell BorderLink faz na janela dele ([](jsc:wan_gateways)). Ele lista as quatro portas, mostra uma, define o que o outro lado pode fazer aqui e mostra o log do gateway. Por exemplo, borderlink port 2 relay on deixa a rede da porta 2 passar pela sua para chegar às outras.
 
 ```command
 id: jsc:command/linux/cluster
@@ -101,7 +98,7 @@ id: jsc:command/linux/borderlink
 
 ## As conversas do Serviço de Mensagens
 
-msgsvc, no prompt do servidor que roda o Serviço de Mensagens, cuida das conversas que ele guarda ([](jsc:messenger)). msgsvc list as numera, msgsvc delete 2 apaga a segunda, msgsvc delete --all apaga todas, e msgsvc status diz o que o serviço guarda e quanto pesa. Uma conversa apagada sai de todos os Messengers na hora.
+O msgsvc cuida das conversas que o Serviço de Mensagens guarda, no prompt do servidor que roda ele ([](jsc:messenger)). msgsvc list numera todas, msgsvc delete 2 apaga a segunda, msgsvc delete --all apaga todas, e msgsvc status diz o que o serviço guarda e quanto isso pesa. Uma conversa apagada some de todos os Messengers na hora.
 
 ```command
 id: jsc:command/linux/msgsvc
@@ -110,15 +107,15 @@ id: jsc:command/linux/msgsvc
 ## Se algo der errado
 
 > [!PROBLEM] O prompt diz que não conhece o comando.
-> Digite no prompt do computador que a tabela indica para ele.
+> Digite no computador que a primeira tabela indica para ele. Se é o Mainframe, veja se ele está numa rede: digite net.
 
-> [!PROBLEM] iqlengine informa que o Midsoft IQL Server já está em execução.
-> Ele já está servindo. Digite iqlengine status para verificar.
+> [!PROBLEM] O Mainframe não encontra o iqlengine nem o services.
+> O motor dele é outro, ou ele não tem nenhum. Instale o Midsoft IQL Server nele ([](jsc:engines)).
 
-> [!PROBLEM] iqlengine informa que o Midsoft IQL Server já está parado.
-> Digite iqlengine start para iniciá-lo.
+> [!PROBLEM] O iqlengine diz que o Midsoft IQL Server já está em execução, ou já está parado.
+> Ele já está do jeito que você pediu. Digite iqlengine status para conferir.
 
-> [!PROBLEM] mirror diz que o Mirror Server não está servindo.
-> Ligue o computador a uma rede, ou inicie o serviço de novo se ele foi parado.
+> [!PROBLEM] O mirror diz que o Mirror Server não está servindo.
+> Coloque o computador numa rede, ou inicie o serviço de novo, se ele foi parado.
 
 > [!SEE] jsc:mainframes, jsc:engine_services, jsc:mirror

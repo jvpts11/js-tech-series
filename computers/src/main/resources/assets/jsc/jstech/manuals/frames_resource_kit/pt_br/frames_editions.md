@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Cada edição
 
-O que diferencia cada edição, do Frames 95 ao Frames 11.
+O que cada edição tem de próprio, do Frames 95 ao Frames 12, e as edições para servidores.

@@ -4,7 +4,11 @@ order: 184
 ---
 # System.Utils
 
-Every type of System.Utils and each of its calls, as you call them from Sigma#; Sigma has a part of the library, as the Book of Sigma says. Costs is what a call adds to the instruction that makes it, and Since is the version of the language it came in.
+System.Utils is the small tools you use in almost every program: Math, Convert, Random, Time, Calendar and Stopwatch. The Book of Sigma teaches it ([](jsc:numbers_and_time), [](jsc:calendar_library)).
+
+A Sigma# file that uses it starts with `using System.Utils.*;`. Sigma reaches a part of the library, with `use standard;` ([](jsc:library_overview)).
+
+In the table, Gives is what a call hands back to you. Costs is what it adds, in credits, to the instruction that makes it ([](jsc:call_costs)). Since is the version of the language it came in.
 
 ```table
 source: jsc:sigma_library_system_utils

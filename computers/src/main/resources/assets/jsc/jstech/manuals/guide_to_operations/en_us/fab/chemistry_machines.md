@@ -6,9 +6,13 @@ covers: [jsc:coke_oven_oven_chamber, jsc:coke_oven_oven_door, jsc:coke_oven_stan
 ---
 # Chemistry and gases
 
-The chemistry the chain asks for happens in these machines, and you feed them the liquids and gases they work with through their inlets.
+The acids, plastics, resins and gases the chain asks for come from three machines: the Coke Oven, the Chemical Reactor and the Air Separation Unit. You feed them the liquids and gases they work with through their inlets, and pipes carry what they make to the next machine ([](jscore:basic_pipes)).
 
-The Coke Oven bakes coal into coke and coal tar, and needs no energy. The Chemical Reactor is the chain's chemistry: the acids, the resins and the plastics, alumina from aluminium ore, photoresist, cultured quartz, ultrapure water and the two steps that make titanium among them ([](jsc:ore_and_metal_machines)), through its two liquid inlets and its two gas inlets. A step that makes two liquids gives each from an outlet of its own. The Air Separation Unit separates air into nitrogen, oxygen, argon, krypton and helium, out of its gas outlets. Krypton and helium, a millibucket of each a step, leave by the same one: a gas pipe takes from it only what a machine on it asks for.
+The Coke Oven bakes coal into coke and coal tar, and needs no energy. It takes coal only, not charcoal.
+
+The Chemical Reactor is the chain's chemistry, and most of what it makes is needed by the machines after it. It has two liquid inlets and two gas inlets, and one outlet for each state: a step that makes two liquids gives both by its one Liquid Outlet, and a pipe takes from it only what something on the pipe accepts.
+
+The Air Separation Unit separates air into nitrogen, oxygen, argon, krypton and helium, each out of its own gas outlet, which wears the formula of its gas. It needs nothing but energy. A step gives 780 mB of nitrogen, 210 mB of oxygen, 9 mB of argon and 1 mB each of krypton and helium. Those two leave by the same outlet: a gas pipe takes from it only what a machine on it asks for. It also fills the Nitrogen Dewar that cools an overclocked processor ([](jsc:overclocking)).
 
 ```table
 {"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Draw"], "rows": [[{"words": "Coke Oven"}, {"words": "3 × 3 × 3"}, {"amount": 30, "unit": "s"}, {"amount": 0, "unit": "W"}], [{"words": "Chemical Reactor"}, {"words": "3 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 2000, "unit": "W"}], [{"words": "Air Separation Unit"}, {"words": "3 × 3 × 4"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}]]}
@@ -40,5 +44,50 @@ id: jsc:chain/air_separation_unit
 caption: The Air Separation Unit, built
 height: 180
 ```
+
+## What the reactor makes
+
+{{table}} lists what the Chemical Reactor makes, from what, and what takes it. Your recipe viewer gives the amounts.
+
+Table: What the Chemical Reactor makes
+
+| It makes | From | It goes into |
+| --- | --- | --- |
+| Salt, and boron 1 time in 16 | water, 4,000 mB, in 60 seconds | caustic soda; boron dopes silicon |
+| Alumina | crushed aluminium, caustic soda | aluminium, ceramics |
+| Hydrogen chloride | hydrogen, chlorine | polysilicon, PVC, ferric chloride |
+| Ferric chloride | iron dust, hydrogen chloride | the Board Etcher |
+| Sulfuric acid | sulfur dust, water, oxygen | hydrofluoric acid, ultrapure water |
+| Hydrofluoric acid | fluorspar dust, sulfuric acid | the Plasma Etcher, up to the Legacy |
+| Phenol | coal tar | the resins, polycarbonate, liquid crystal |
+| Methanol | coke, water | phenolic resin, photoresist |
+| Phenolic resin | phenol, methanol | the Vintage's boards, photoresist |
+| Epoxy resin | phenol, caustic soda, chlorine | the later boards, the chips' packages |
+| Polycarbonate | phenol, coke, chlorine | blank discs, moulded parts |
+| Acetylene | calcium carbide, water | PVC |
+| PVC | acetylene, hydrogen chloride | moulded parts, cable jackets, films |
+| Photoresist | phenolic resin, methanol | the Lithography Stations |
+| Ultrapure water | water, sulfuric acid | the ArF Lithography Station |
+| Cultured quartz | sand, caustic soda, water, in 60 seconds | mask plates, oscillators |
+| Phosphorus | bone meal, coke, sand | doping silicon |
+| Zinc sulfide | zinc dust, sulfur dust | tube screens |
+| Liquid crystal | phenol, fluorspar dust | flat screens |
+| Thermal paste | silver dust, zinc dust | coolers |
+| Lithium hydroxide, battery electrolyte | crushed lithium, acids, phosphorus | batteries |
+| Titanium tetrachloride, titanium sponge | crushed ilmenite, coke, chlorine; magnesium, argon | titanium ([](jsc:ore_and_metal_machines)) |
+| Immersion Oil, Two-Phase Immersion Fluid | acetylene and hydrogen; hydrofluoric acid and methanol | the immersion tank ([](jsc:immersion_tank)) |
+
+Caustic soda and chlorine are not in the table: the Electrolytic Cell makes both at once, from salt and water ([](jsc:ore_and_metal_machines)).
+
+## If something goes wrong
+
+> [!PROBLEM] The Air Separation Unit stops after a while.
+> Its nitrogen, its oxygen or its argon has filled its tank, and it waits for room in all three. Give each a pipe to something that uses it, or a Gas Vent, which lets it out into the air ([](jscore:gas_vent)). Krypton and helium never hold it up.
+
+> [!PROBLEM] The Chemical Reactor does nothing with both its liquids in.
+> One of them may not be what the step takes, or a gas is missing. A liquid put in by mistake comes out again with an empty bucket on the inlet.
+
+> [!PROBLEM] The Coke Oven stops with coal in it.
+> Its coal tar has filled its tank, 250 mB with each coke. Pipe it to a tank, or to the Chemical Reactor that makes phenol of it.
 
 > [!SEE] jsc:building_chain_machines, jsc:silicon_machines

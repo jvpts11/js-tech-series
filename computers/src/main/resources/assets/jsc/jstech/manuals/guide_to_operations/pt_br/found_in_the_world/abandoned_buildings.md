@@ -4,48 +4,58 @@ order: 47
 ---
 # Construções abandonadas
 
-Vinte e um tipos de construção estão abandonados pelo Overworld, cada uma de uma era, e qualquer era pode aparecer em qualquer lugar: uma escola da Vintage ao lado do spawn, um datacenter da Advanced ao lado dela também. Uma casa com um computador velho no sótão, um depósito de máquinas quebradas, uma loja, uma escola, uma biblioteca, um banco com um Mainframe no cofre, uma fábrica com as máquinas da cadeia, um datacenter, um centro de supercomputação e a maior de todas, o campus de um datacenter de hiperescala.
+Na sobrevivência, o jeito mais rápido de entrar no mundo dos computadores é achar alguns. Pelo Overworld ficaram construções abandonadas da época deles, com peças e discos nos baús e, de vez em quando, uma máquina que ainda funciona. São vinte e um tipos, cada construção de uma era só, e qualquer era pode aparecer em qualquer lugar: uma escola da Vintage do lado do spawn, e um datacenter da Advanced do lado dela. Tem casa com computador velho no sótão, depósito de máquinas quebradas, loja, escola, biblioteca, banco com um Mainframe no cofre, fábrica com as máquinas da cadeia de produção, datacenter, centro de supercomputação, e a maior de todas, o campus de um datacenter de hiperescala.
 
-Cerca de uma em cinco ainda funciona: as máquinas inteiras, os sistemas instalados, prontas para ligar assim que você lhes der energia. As outras são ruínas, os computadores abertos com metade das peças nos encaixes, e você encontra o saque em baús e caixas de hardware.
+Mais ou menos uma em cada cinco ainda funciona: as máquinas estão inteiras, com os sistemas instalados, e ligam assim que você der energia para elas. O resto são ruínas, com os computadores abertos e metade das peças nos encaixes, e lá o que interessa está nos baús e nas caixas de hardware.
 
-Toda construção guarda no baú principal um caminho para um sistema gráfico: um sistema com desktop próprio, ou, na Vintage, o UNIX System V e o CDE para ele.
+E uma coisa é garantida: no baú principal de toda construção tem um sistema com janelas. É um sistema que já vem com área de trabalho, ou, na Vintage, o UNIX System V junto com o CDE, que é a área de trabalho dele.
 
 > [!DEFINE] Caixa de hardware
-> Uma caixa de papelão encontrada nas construções, impressa com a máquina da sua era: as peças de um computador, ou uma placa de vídeo. Abre uma vez e fica aberta.
+> Uma caixa de papelão achada nas construções, com o desenho da máquina da era dela: dentro vêm as peças de um computador, ou uma placa de vídeo. Ela abre uma vez, e fica aberta.
 
-## Qual construção fica onde
+## O que fazer quando achar uma
 
-Cada construção é de uma das eras que pode ter, sorteada quando é posta, cada uma tão provável quanto as outras; a distância ao spawn do mundo não conta. Onde quer que você se instale, as peças da Vintage com que um jogo de sobrevivência começa estão tão perto quanto as da Advanced. O espaçamento é a distância média entre duas construções do mesmo tipo.
+1. Abra primeiro o baú principal. É nele que está o disco do sistema com janelas, e é disso que você mais vai sentir falta ([](jsc:installing)).
+2. Abra os outros baús e as caixas de hardware, e leve as peças e os discos.
+3. Clique em cada computador para abrir a tela de montagem dele. Numa ruína, as peças que sobraram nos encaixes são suas ([](jsc:assembly_screen)).
+4. Se a construção ainda funciona, encoste nas máquinas um cabo que traga energia e ligue uma pelo botão dela ([](jsc:power_supplies)). O sistema dela inicia, com tudo o que estava instalado.
+5. Quebre o que quiser guardar e leve para casa. Os monitores, os racks e os cabos também vão com você.
+
+Se os cheats estiverem ligados, o próprio jogo acha uma para você: digite /locate structure jsc:abandoned/bank, por exemplo.
+
+## Onde fica cada uma
+
+Quando o mundo cria uma construção, ele sorteia a era dela entre as que aquele tipo pode ter, todas com a mesma chance. A distância até o spawn não conta nada. Então, onde quer que você more, as peças da Vintage, que são o começo de tudo na sobrevivência, estão tão perto quanto as da Advanced. O espaçamento da tabela é a distância média entre duas construções do mesmo tipo.
 
 Table: Os vinte e um tipos de construção
 
 | Construção | Eras que ela pode ter | Espaçamento |
 | --- | --- | --- |
 | Casa abandonada | Vintage, Legacy | 32 chunks |
-| Depósito de lixo eletrônico | as cinco eras | 32 chunks |
-| Van de entregas tombada | as cinco eras | 32 chunks |
-| Loja de computadores | as cinco eras | 48 chunks |
+| Depósito de lixo eletrônico | todas as cinco eras | 32 chunks |
+| Van de entregas tombada | todas as cinco eras | 32 chunks |
+| Loja de computadores | todas as cinco eras | 48 chunks |
 | LAN house | Legacy, Transition | 48 chunks |
-| Sala de computadores de escola | Vintage, Legacy, Transition | 48 chunks |
-| Biblioteca pública | as cinco eras | 48 chunks |
+| Sala de computadores de uma escola | Vintage, Legacy, Transition | 48 chunks |
+| Biblioteca pública | todas as cinco eras | 48 chunks |
 | Emissora de rádio e TV | Vintage, Legacy | 48 chunks |
-| Central telefônica | as cinco eras | 48 chunks |
-| Laboratório de universidade | as cinco eras | 72 chunks |
-| Banco | as cinco eras | 72 chunks |
-| Escritório da Midsoft | as cinco eras | 72 chunks |
-| Escritório de software house | as cinco eras | 72 chunks |
-| Prédio de startup | Transition, Standard, Advanced | 72 chunks |
-| Estúdio de jogos | Legacy a Advanced | 72 chunks |
-| Covil de hacker | Legacy a Advanced | 72 chunks |
-| Fábrica de eletrônicos | as cinco eras | 72 chunks |
+| Central telefônica | todas as cinco eras | 48 chunks |
+| Laboratório de universidade | todas as cinco eras | 72 chunks |
+| Banco | todas as cinco eras | 72 chunks |
+| Escritório da Midsoft | todas as cinco eras | 72 chunks |
+| Escritório de uma software house | todas as cinco eras | 72 chunks |
+| Prédio de uma startup | Transition, Standard, Advanced | 72 chunks |
+| Estúdio de jogos | da Legacy à Advanced | 72 chunks |
+| Covil de hacker | da Legacy à Advanced | 72 chunks |
+| Fábrica de eletrônicos | todas as cinco eras | 72 chunks |
 | Fazenda de mineração de cripto | Standard, Advanced | 72 chunks |
-| Datacenter | Legacy a Advanced | 112 chunks |
+| Datacenter | da Legacy à Advanced | 112 chunks |
 | Centro de supercomputação | Standard, Advanced | 160 chunks |
 | Datacenter de hiperescala | Standard, Advanced, Exa | 224 chunks |
 
-## Como é cada construção
+## Como é cada uma
 
-Cada construção aparece aqui como o jogo a põe, numa das suas eras, como uma que ainda funciona. Arraste-a para girá-la e esconda as camadas de cima para ver por dentro.
+Aqui está cada construção do jeito que o jogo coloca no mundo, em uma das eras dela, como uma que ainda funciona. Arraste para girar, e esconda as camadas de cima para ver por dentro.
 
 ```structure
 id: jsc:abandoned/abandoned_house/vintage_working
@@ -173,31 +183,41 @@ caption: Um datacenter de hiperescala da era Exa.
 height: 180
 ```
 
-## O que há dentro
+## O que tem dentro
 
-Cada baú sorteia de 4 a 8 itens da tabela da sua construção e da sua era. Todo bloco de toda construção é um que você pode recuperar ao quebrá-lo: as placas são as placas do jogo, as luzes lanternas marinhas e lanternas, os cabos os cabos de verdade do J's Computers.
+Cada baú sorteia de 4 a 8 itens da lista da construção e da era dele: peças, cabos, mídias em branco e programas daquela era, na caixa. Os manuais do J's Computers aparecem nas bibliotecas, nos laboratórios de universidade, nos escritórios de software house e nos da Midsoft. Já os sistemas sem janelas, como o MC-DOS e o MC-NET, não estão nos baús: quem vende é o Programador ([](jsc:computer_villagers)). E todos os blocos de todas as construções podem ser quebrados e levados: as placas são as do jogo, as luzes são lanternas marinhas e lampiões, e os cabos são os de verdade do J's Computers.
 
-A fábrica de eletrônicos guarda seis máquinas da cadeia, formadas e funcionando, ou desfeitas nos seus blocos numa ruína ([](jsc:fab_from_ore)). A fazenda de mineração de cripto guarda Computadores de Mineração, os rigs, minerando onde ela funciona. O covil de hacker fica no porão de uma casa comum, o escritório da Midsoft guarda software da Midsoft, ou já foi saqueado, e o estúdio de jogos guarda jogos e a melhor placa de vídeo da sua era. Um laboratório de universidade, um datacenter, uma startup ou um covil de hacker do Standard em diante às vezes guarda um pen drive USB com um modelo pré-treinado, cuja dica diz qual ([](jsc:tallas_hx1)).
+A fábrica de eletrônicos tem seis máquinas da cadeia de produção, montadas e funcionando, ou, numa ruína, desfeitas em blocos ([](jsc:fab_from_ore)). A fazenda de mineração de cripto tem Computadores de Mineração, os famosos rigs, e se ela ainda funciona eles estão minerando. O covil de hacker fica no porão de uma casa comum. O escritório da Midsoft tem os programas da Midsoft, isso se ninguém passou lá antes. E o estúdio de jogos tem jogos e a melhor placa de vídeo da era dele. Do Standard em diante, os laboratórios de universidade, os datacenters, as startups e os covis de hacker às vezes guardam um pen drive com um modelo de IA já treinado, e a dica do item diz qual é ([](jsc:tallas_hx1)).
 
-Do Standard em diante, um datacenter tem um par de fileiras de Racks de IA da sua era. Os baús de um datacenter também podem guardar a cópia de um espelho numa fita de backup da sua era, que uma Biblioteca de Fitas restaura num servidor ([](jsc:rack_equipment)), e um pen drive USB com uma licença comercial do TeamPeeker; um escritório também pode guardar uma dessas licenças. Os sites prontos para publicar aparecem em software houses, startups, estúdios de jogos, bibliotecas e covis de hacker ([](jsc:websites)).
+Também do Standard em diante, um datacenter tem duas fileiras de Racks de IA da era dele. Nos baús de um datacenter pode haver a cópia de um mirror em uma fita de backup da era, que uma Biblioteca de Fitas restaura em um servidor ([](jsc:rack_equipment)), e um pen drive com uma licença comercial do TeamPeeker, que um escritório também pode ter. E os sites prontos para publicar ficam em software houses, startups, estúdios de jogos, bibliotecas e covis de hacker ([](jsc:websites)).
 
 ## O datacenter de hiperescala
 
-Um datacenter de hiperescala é um campus inteiro, de 96 blocos de comprimento por 64 blocos de largura, atrás da sua cerca e do seu estacionamento. Ele pertence a uma das casas que alugam computadores aos milhares, Doodle, Amazone, Midsoft ou Metta, e na Exa às vezes a ClosedAI: o nome dela atravessa a fachada em letras de concreto e está na placa do saguão.
+Este é um campus inteiro, com 96 blocos de comprimento por 64 de largura, atrás de uma cerca e de um estacionamento. Ele é de uma das empresas que alugam computadores aos milhares: Doodle, Amazone, Midsoft ou Metta, e na Exa, às vezes, a ClosedAI. O nome dela está na fachada, em letras de concreto, e na placa do saguão.
 
-Dentro há uns duzentos racks em dois salões, cada um numa seção de um Roteador de Servidores: os Racks de Servidores e os servidores de armazenamento do Standard, os Racks de IA do Advanced e da Exa em água gelada, os tanques de imersão da Exa e uma fileira de backup de Bibliotecas de Fitas, algumas com uma fita esquecida dentro. Atrás deles ficam a central que os refrigera, o salão das baterias, um centro de operações com uma parede de 42 telas e a sala do Mainframe.
+Lá dentro há uns duzentos racks em dois salões, cada salão em uma seção de um Roteador de Servidores. Na Standard, são Racks de Servidores e servidores de armazenamento. Na Advanced e na Exa, são Racks de IA refrigerados a água gelada, e a Exa ainda tem os tanques de imersão. Uma fileira de Bibliotecas de Fitas cuida do backup, e algumas ainda têm uma fita esquecida dentro. Atrás dos salões ficam a central que refrigera tudo, o salão das baterias, um centro de operações com uma parede de 42 telas e a sala do Mainframe.
 
-No canto gradeado dessa sala fica o cofre. O baú dele guarda um ou dois dos maiores modelos da sua era, num disco que a entrada de mídia de um Servidor de IA aceita, com aceleradores, fitas e licenças ao lado. Nenhuma outra construção guarda modelos tão grandes.
+No canto gradeado dessa sala está o cofre. No baú dele há um ou dois dos maiores modelos de IA da era, em um disco que entra no slot de mídia de um Servidor de IA, junto com aceleradores, fitas e licenças. Nenhuma outra construção tem modelos desse tamanho.
 
 ## Configurações
 
-Um servidor ajusta as construções em `jscomputers-server.toml`, para os mundos feitos daí em diante:
+Um servidor ajusta as construções em `jscomputers-server.toml`, e o ajuste vale para os mundos criados dali em diante:
 
 Table: As configurações das construções
 
 | Configuração | O que faz | Padrão |
 | --- | --- | --- |
-| `survival.working_ruin_chance` | A parte das construções que ainda funcionam, de 0 a 1 | 0.2 |
-| `structures.<building>.enabled` | Se essa construção é posta | ligada |
-| `structures.<building>.spacing` | A quantos chunks uma da outra duas delas ficam, em média | a tabela acima |
-| `structures.<building>.eras` | As eras que ela pode ter, entre as que possui | todas as dela |
+| `survival.working_ruin_chance` | A parte das construções que ainda funciona, de 0 a 1 | 0.2 |
+| `structures.<building>.enabled` | Se essa construção aparece no mundo | ligada |
+| `structures.<building>.spacing` | A distância média entre duas delas, em chunks | a da tabela acima |
+| `structures.<building>.eras` | As eras que ela pode ter, entre as que são dela | todas as dela |
+
+## Se algo der errado
+
+> [!PROBLEM] Nenhuma máquina da construção liga.
+> Ou é uma ruína, e falta metade das peças nos computadores, ou as máquinas estão sem energia. Abra a tela de montagem de um computador para saber qual dos dois é ([](jsc:assembly_screen)).
+
+> [!PROBLEM] Não acho construção nenhuma.
+> Elas só aparecem em terreno que ainda não existia quando o mod foi colocado, então vá para uma parte do mundo que ninguém visitou. Num servidor, as configurações acima podem ter desligado elas.
+
+> [!SEE] jsc:computer_villagers, jsc:first_computer, jsc:installing

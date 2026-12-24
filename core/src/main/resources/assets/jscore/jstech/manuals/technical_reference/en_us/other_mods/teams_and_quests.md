@@ -13,6 +13,15 @@ How the series learns who your team is, and the three kinds of quest task it add
 
 What a team knows, the milestones it passes and the steps it reaches along a progression axis are kept for the team, not for one player. With FTB Teams, your party is that team. With FTB Quests, a quest can ask for any of them.
 
+> [!DEFINE] Knowledge
+> Something a team learns, all at once or bit by bit, and that opens something for it: a recipe, a machine.
+
+> [!DEFINE] Milestone
+> A thing a team does for the first time and the world remembers, such as the first landing on the Moon, in J's Space.
+
+> [!DEFINE] Progression axis
+> A ladder of steps a team climbs: the hardware eras from the Vintage up, or the industrial tiers.
+
 ## How to get it
 
 Install FTB Teams for the teams, and FTB Quests for the tasks. Without FTB Teams, the Core uses the game's own teams, and a player on none is a team of one.
@@ -21,11 +30,10 @@ Install FTB Teams for the teams, and FTB Quests for the tasks. Without FTB Teams
 
 1. Join a party or a server team in FTB Teams. You are on that team for the series too, and its name is the name FTB Teams gives it. A player on their own is on their own team of one.
 2. Wait a moment after the server starts. Until FTB Teams has read its teams, the game's own teams answer.
-3. In FTB Quests, add a task to a quest and pick one of the three kinds the Core adds: Knowledge, Milestone or Step Along an Axis.
-4. Fill in its fields from the table.
-5. Play on. Each task is checked once a second for every player of a team that has the quest open, and again as they log in.
-
-{{table}} shows the tasks of J's Core.
+3. If you make the quests, open FTB Quests in its editing mode, add a task to a quest and pick one of the three kinds the Core adds: Knowledge, Milestone or Step Along an Axis.
+4. Fill in its fields from {{table}}.
+5. Try it: as an operator, give your team what the task asks for with `/jstech knowledge <players> grant <id>`, `/jstech milestone <players> <id>` or `/jstech progress <players> <axis> <step>`, and see the task fill.
+6. Play on. Each task is checked once a second for every player of a team that has the quest open, and again as they log in.
 
 Table: The tasks of J's Core
 
@@ -40,7 +48,7 @@ A task with no title of its own is called "Know" and the knowledge's name, "Reac
 ## What can go wrong
 
 > [!PROBLEM] A quest task never fills.
-> Check that the piece of knowledge, the milestone, or the axis and step are written as their ids, and that your team is the team the quest follows. The task is checked once a second, so give it a moment.
+> Check that the piece of knowledge, the milestone, or the axis and step are written as their ids, and that your team is the team the quest follows. `/jstech knowledge <players>` shows what a team knows. The task is checked once a second, so give it a moment.
 
 > [!PROBLEM] A player is on a team of one though they joined a party.
 > The party belongs to FTB Teams. Check that FTB Teams is installed on the server and that the player joined while it was running.

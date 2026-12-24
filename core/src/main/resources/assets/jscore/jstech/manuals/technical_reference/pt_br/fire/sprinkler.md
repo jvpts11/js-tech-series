@@ -8,25 +8,33 @@ covers: [jscore:sprinkler]
 
 ## O que é
 
-Um bico de sprinkler pendurado sob um teto: a ampola de vidro vermelho estoura a 68 °C, o calor de um fogo embaixo, e ele molha o lugar abaixo.
+É aquele bico no teto que apaga incêndio sozinho: a ampola de vidro vermelho estoura a 68 °C, que é o calor de um fogo logo abaixo, e ele começa a jogar água no que está embaixo. Ele precisa de água, mas não gasta energia.
+
+![Sprinkler](item:jscore:sprinkler)
 
 ## Para que serve
 
-Apagar sozinho um fogo numa sala, mesmo sem ninguém lá.
+Para apagar o fogo de uma sala mesmo quando não tem ninguém lá.
 
 ## Como conseguir
 
-No criativo, pegue-o na aba J's Tech; os mods que precisam dele lhe dão as receitas.
+Ele não tem receita. Pegue na aba criativa J's Tech.
 
 ## Como usar
 
-1. Coloque-o sob um teto e leve um cano de água até ele, ou ponha um tanque ao lado: ele guarda um balde e puxa mais do cano.
-2. Ele molha cem milibaldes por segundo enquanto está aberto, e fecha meio minuto depois que o calor passa.
+1. Coloque o sprinkler embaixo de um bloco inteiro, a no máximo cinco blocos do chão: a água desce cinco blocos e, lá embaixo, alcança três blocos para cada lado.
+2. Leve um Cano de Cobre com água até ele, saindo de um tanque ou de uma bomba ([](jscore:basic_pipes)). Ele guarda 1.000 mB e puxa mais do cano.
+3. Numa sala grande, coloque um a cada seis blocos, mais ou menos, todos no mesmo cano.
+
+Aberto, ele gasta 100 mB de água por segundo, e fecha sozinho meio minuto depois que o calor passa. A ampola volta inteira, então você não precisa trocar nada.
 
 ## O que pode dar errado
 
-> [!PROBLEM] Ele abre mas não faz nada.
-> Ele está sem água: confira o cano.
+> [!PROBLEM] Ele abre, mas não sai água.
+> Ele está sem água. Confira o cano.
 
-> [!PROBLEM] O fogo que ele molha se alastra ou explode.
-> A água é errada para líquidos, óleos e metais em chamas: vigie esses com um detector.
+> [!PROBLEM] Tem fogo na sala, e ele continua fechado.
+> O fogo está longe dele. Um bloco só pegando fogo precisa estar a uns três blocos; um incêndio maior abre ele de mais longe. Coloque mais sprinklers.
+
+> [!PROBLEM] O fogo se alastra ou explode quando ele molha.
+> Água não serve para líquidos, óleos e metais pegando fogo ([](jscore:extinguishers)). Nesses lugares, use um detector ([](jscore:fire_detectors)).

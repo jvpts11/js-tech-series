@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # O prompt
 
-Quizkit: quem está frio, quem está ocupado, e com o quê.
+Quizkit: quem está gelado, quem está ocupado, e com quê.

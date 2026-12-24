@@ -2,36 +2,37 @@
 section: before_the_reboot
 order: 329
 ---
-# As recusas e as suas soluções
+# As recusas, e como resolver
 
-Uma recusa é o comando reboot avisando que não reiniciou a máquina. Nada se perde quando ele recusa: sua sessão ativa continua aberta. Digite a etapa que falta, depois rode reboot de novo.
+Uma recusa é o comando reboot dizendo que não reiniciou a máquina. Você não perde nada com isso, porque a sessão na mídia ao vivo continua aberta. É só fazer o passo que falta e digitar reboot de novo.
 
-As linhas aparecem no shell ativo depois que você digita reboot, cada uma exatamente como mostrada na tabela. A tabela diz o que cada linha significa e o que você faz a respeito.
+As mensagens aparecem no shell da mídia logo depois do reboot, escritas exatamente como na tabela.
 
-A {{table}} mostra as linhas que o comando reboot imprime.
+A {{table}} mostra o que cada uma quer dizer e o que fazer.
 
-Table: As linhas que o comando reboot imprime
+Table: As mensagens do comando reboot
 
-| A linha | O que significa | A solução |
+| A mensagem | O que quer dizer | O que fazer |
 | --- | --- | --- |
-| `reboot: you are inside the new system. exit first.` | Você ainda está dentro do novo sistema, entrou com chroot. | Digite exit para sair do novo sistema, depois rode reboot. |
-| `The new system will not boot:` | Ainda faltam itens da lista de verificação, um para cada linha abaixo dela. | Faça a etapa que cada linha aponta ([](jsc:reboot_checklist)), depois rode reboot de novo. |
-| `Rebooting into the new system ...` | Nada está faltando. A instalação é gravada no disco, e a máquina reinicia. | Nada: a máquina reinicia. |
-| `The installation could not be written to the disk (no space or no disk).` | Nenhum disco tem espaço para o sistema, ou não há disco para gravar. | Libere espaço no disco, ou coloque um disco no computador, depois rode reboot de novo. |
+| `reboot: você está dentro do sistema novo. saia primeiro.` | Você ainda está dentro do sistema novo, onde entrou com o chroot. | Digite exit para sair, e depois reboot. |
+| `O sistema novo não vai inicializar:` | Ainda faltam itens da lista, um em cada linha de baixo. | Faça o passo que cada linha diz ([](jsc:reboot_checklist)), e digite reboot de novo. |
+| `/etc/fstab diz:` | Só no Gentoo: são as linhas que ele achou na sua tabela, e nenhuma monta a raiz. | Corrija a linha da raiz, com a / sozinha no segundo campo ([](jsc:fstab_by_hand)). |
+| `A instalação não pôde ser gravada no disco (sem espaço ou sem disco).` | O disco da raiz não tem espaço para o sistema, ou não está mais no computador. | Libere 2.048 MB nele para o Arch Linux, ou 4.096 MB para o Gentoo, ou coloque o disco de volta, e digite reboot de novo. |
+| `Instalação concluída. Reiniciando no novo sistema ...` | Não falta nada. A instalação foi gravada no disco, e a máquina vai reiniciar. | Nada: ela reinicia sozinha. |
 
-## O reboot não verifica as montagens
+## O reboot não confere as montagens
 
-O comando reboot não verifica se o disco do novo sistema ainda está montado. Só a lista de verificação e a gravação no disco decidem. Os guias de Gentoo e Arch ainda mandam desmontar antes com umount -R, então faça isso antes de rodar reboot, como diz o guia.
+O comando reboot não olha se o disco do sistema novo ainda está montado. O que decide são só a lista e a gravação no disco. Mesmo assim, os guias do Gentoo e do Arch mandam desmontar antes, com umount -R, como em uma máquina de verdade, então faça isso antes do reboot.
 
-Um erro de chroot sobre uma pasta raiz que não existe vem do comando chroot. Não é uma recusa do reboot.
+Já um erro do chroot sobre uma pasta raiz que não existe é do próprio chroot. Não é o reboot recusando.
 
 ## Se algo der errado
 
-> [!PROBLEM] O reboot diz que você está dentro do novo sistema.
-> Digite exit, que sai do novo sistema, depois rode reboot.
+> [!PROBLEM] O reboot diz que você está dentro do sistema novo.
+> Digite exit para sair dele, e depois reboot.
 
-> [!PROBLEM] A mensagem do disco aparece, sem espaço ou sem disco.
-> Libere espaço no disco, ou coloque um disco no computador. Depois rode reboot de novo.
+> [!PROBLEM] Aparece a mensagem do disco, sem espaço ou sem disco.
+> Libere espaço no disco, ou coloque um disco no computador. Depois digite reboot de novo.
 
-> [!PROBLEM] A mesma lista aparece de novo depois que você fez os passos dela.
-> Rode essa etapa de novo, leia o que ela imprime, depois digite reboot de novo.
+> [!PROBLEM] A mesma lista volta depois que você fez os passos.
+> Faça de novo o passo que ela diz, espere o prompt voltar e leia o que apareceu. Uma ferramenta parada no meio não conta como feita. Depois digite reboot de novo.

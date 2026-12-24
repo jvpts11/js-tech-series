@@ -3,38 +3,42 @@ section: cde_desktop
 order: 269
 icon: jsc:monitor
 ---
-# O Front Panel e o EXIT
+# O Front Panel e o SAIR
 
-Cada controle do Front Panel mostra o seu nome quando você põe o ponteiro sobre ele, como "Gerenciador de Arquivos" ou "Lata de Lixo" ({{table}}).
+O Front Panel é a faixa embaixo da tela do CDE, e é por ele que você faz tudo. Pare o mouse em cima de um controle e o nome dele aparece, como "Gerenciador de Arquivos" ou "Lata de Lixo" ({{table}}). Os que têm uma setinha em cima guardam um subpainel: clique na setinha para subir, e de novo para descer.
 
 Table: Os controles
 
 | Controle | O que faz |
 | --- | --- |
-| Relógio | Mostra a hora, com os seus ponteiros |
-| Calendário | Mostra a data, com o dia na sua página |
-| Gerenciador de Arquivos | Abre Arquivos, com um subpainel de Início, Área de Trabalho e cada mídia em uma unidade |
-| Editor de Texto | Abre um subpainel com o título Aplicativos Pessoais: Editor de Texto, Prompt de Comando e Calculadora |
+| Relógio | Mostra a hora, com ponteiros |
+| Calendário | Mostra a data, com o dia na folhinha |
+| Gerenciador de Arquivos | Abre os arquivos, e o subpainel tem Pasta Pessoal, Área de Trabalho e cada mídia que está numa unidade |
+| Editor de Texto | Abre o subpainel Aplicativos Pessoais: Editor de Texto, Prompt de Comando e Calculadora |
 | Gerenciador de Estilos | Abre o Gerenciador de Estilos |
-| Aplicativos | Abre um subpainel com o título Aplicativos: o Gerenciador de Aplicativos, o Monitor do Sistema e as Informações da Estação de Trabalho |
-| Lata de Lixo | Abre a Lata de Lixo, e a sua imagem mostra se ela está vazia ou cheia |
-| Visualizador de Ajuda | Abre o Visualizador de Ajuda |
+| Aplicativos | Abre o subpainel Aplicativos: Gerenciador de Aplicativos, Monitor do Sistema e Informações da Estação de Trabalho |
+| Lata de Lixo | Abre o lixo, e o desenho mostra se ele está vazio ou cheio |
+| Visualizador de Ajuda | Abre a ajuda |
 
-O botão EXIT fica na extremidade direita da troca de espaço de trabalho, ao lado dos quatro espaços de trabalho. Não fica no canto direito do painel. Pressione-o para abrir a caixa de diálogo de saída, que tem três botões: Desligar, Reiniciar e Cancelar.
+No meio do painel ficam os quatro espaços de trabalho: Um, Dois, Três e Quatro. Clique em um para ir para ele.
 
-A caixa de diálogo diz quantos programas estão abertos. A contagem vem por extenso, então diz, por exemplo, "Três programas ainda estão abertos", seguido de "nesta estação de trabalho." A última linha avisa que o que não foi salvo será perdido.
+## Desligando o computador
 
-Table: A caixa de diálogo de saída
+O botão SAIR fica logo depois dos espaços de trabalho, e não na ponta do painel. Ele abre uma janela com três botões: Desligar, Reiniciar e Cancelar.
 
-| Palavras na caixa de diálogo | Quando ela as mostra |
+A janela diz quantos programas estão abertos, com o número por extenso: "Três programas ainda estão abertos nesta estação de trabalho.", por exemplo. A última linha avisa que o que não estiver salvo será perdido.
+
+Table: A janela Sair
+
+| O que ela diz | Quando |
 | --- | --- |
-| Nenhum programa está aberto | Nenhum programa roda |
-| Um programa ainda está aberto | Um programa roda |
-| Dois ou mais programas ainda estão abertos | Dois ou mais programas rodam, com o número por extenso |
+| Nenhum programa está aberto | Nenhum programa está rodando |
+| Um programa ainda está aberto | Um programa está rodando |
+| Dois ou mais programas ainda estão abertos | Dois ou mais estão rodando, com o número por extenso |
 
 ## Se algo der errado
 
-> [!PROBLEM] A caixa de diálogo diz que um programa ainda está aberto.
-> Feche esse programa primeiro, para que nada se perca, e depois pressione EXIT.
+> [!PROBLEM] A janela diz que um programa ainda está aberto.
+> Feche o programa primeiro, para não perder nada, e aperte SAIR de novo.
 
 > [!SEE] jsc:cde, jsc:cde_trash_can

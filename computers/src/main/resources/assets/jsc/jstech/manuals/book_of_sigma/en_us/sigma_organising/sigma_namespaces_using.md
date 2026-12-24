@@ -4,35 +4,11 @@ order: 421
 ---
 # Namespaces and using
 
-Every type of a program belongs to a namespace, which is a name that groups types. A file declares its namespace with one line before its types, such as namespace Shop;. Every type in the file then belongs to that namespace, so two programs can each have a type called Till without a clash. When you write a program, the first lines tell the compiler where the types it uses come from.
+Every type of a Sigma# program belongs to a namespace, which is a name that groups types. A file declares its namespace with one line before its types, such as namespace Shop;. Every type in the file then belongs to that namespace, so two programs can each have a type called Till without a clash. When you write a program, the first lines tell the compiler where the types it uses come from.
 
-The library is grouped into namespaces as well. A program that wants a library type writes a using line at the top of the file, before the namespace line. using System.IO.\*; brings in everything in System.IO, and using System.IO.Console; brings in one type only.
+A program written in Sigma has no namespaces or using lines: it writes use standard; to reach the library of Sigma ([](jsc:sigma_c_programs)).
 
-{{table}} shows the namespaces you will meet.
-
-Table: Namespaces you will meet
-
-| Namespace | Holds |
-| --- | --- |
-| `Standard` | The library of Sigma, which Sigma# also has: Console, File, Math, Script and more. |
-| `System` | Action, Func and IScript. |
-| `System.IO` | Console and File. |
-| `System.Utils` | Math and Random. |
-| `System.Collections` | List and Map. |
-| `System.Machine` | Other parts of the library. The [library chapter](jsc:sigma_library) describes them. |
-
-A using line for a whole namespace is written with a star, such as using System.IO.\*;. A line that names one type has no star. A program written in Sigma has no namespaces or using lines: it writes use standard; to reach the library of Sigma ([](jsc:sigma_c_programs)).
-
-A type that the program declares itself wins over a library type with the same name. A full name, such as System.IO.Console.PrintLine("hi"), works in Sigma# without a using line, and Sigma refuses full names.
-
-Table: The start of a new project
-
-| Project | Header lines |
-| --- | --- |
-| Sigma# console program | `using System.IO.*; then namespace, then the class` |
-| Sigma# script | `using System.*; and using System.IO.*; then namespace, then the class` |
-| Sigma console program | `use standard; then int main(void)` |
-| Sigma script | `use standard; then on_init and on_tick` |
+The library is grouped into namespaces as well. A program that wants a library type writes a using line at the top of the file, before the namespace line. A line for a whole namespace ends in a star, and one for a single type does not: using System.IO.\*; brings in everything in System.IO, and using System.IO.Console; brings in one type only. A star reaches the namespaces under it too, so using System.\*; alone brings in the whole of System.
 
 ```sgs Ping.sgs
 using System.IO.*;
@@ -45,6 +21,39 @@ class Ping
 }
 ```
 
+{{table}} shows the namespaces you will meet.
+
+Table: Namespaces you will meet
+
+| Namespace | Holds |
+| --- | --- |
+| `Standard` | The library of Sigma, which Sigma# also has: Console, File, Math, Script and more. |
+| `System` | Action, Func, IScript and the exceptions. |
+| `System.IO` | Console, File, Path and Directory. |
+| `System.Utils` | Math, Convert, Random, Time, Calendar and Stopwatch. |
+| `System.Text` | StringBuilder, Regex, Json and other tools for text. |
+| `System.Collections` | List, Map, Queue, Stack and Set. |
+| `System.Machine` | Computer, Redstone and what the machine reads of itself. |
+| `System.Network`, `System.Operations` | The network, its other computers, its buses and its Operations. |
+| `System.Execution`, `System.Threading` | Program, Process and Thread. |
+| `System.UI`, `System.Sound` | Windows and their widgets; beeps, tunes and songs. |
+| `External.Create` and the other `External` names | What other mods add, each only with its mod installed. |
+
+The [library chapter](jsc:sigma_library) describes them all. You need not learn them by heart: when a type is not brought in, the compiler names the line to add.
+
+A type that the program declares itself wins over a library type with the same name. A full name, such as System.IO.Console.PrintLine("hi"), works in Sigma# without a using line, and Sigma refuses full names.
+
+When your own program has several namespaces, a file brings in another one of yours with using as well, as in using Tools.\*;.
+
+Table: The start of a new project
+
+| Project | Header lines |
+| --- | --- |
+| Sigma# console program | `using System.IO.*; then namespace, then the class` |
+| Sigma# script | `using System.*; and using System.IO.*; then namespace, then the class` |
+| Sigma console program | `use standard; then int main(void)` |
+| Sigma script | `use standard; then on_init and on_tick` |
+
 ## If something goes wrong
 
 > [!PROBLEM] The compiler says 'Console' is in System.IO; add 'using System.IO.\*;' or 'using System.IO.Console;' at the top of the file.
@@ -53,10 +62,13 @@ class Ping
 > [!PROBLEM] The compiler says 'System.IO' names a namespace.
 > Write 'using System.IO.\*;' to bring in everything in it, or name one of its types.
 
+> [!PROBLEM] The compiler says every type is in a namespace.
+> Write a namespace line above your first type, such as namespace Shop;.
+
 > [!PROBLEM] The compiler says a using has to come before the namespace and the types.
 > Move the using line above the namespace line.
 
-> [!PROBLEM] The compiler refuses using in Sigma.
-> Write use standard; instead, which brings in everything that Sigma has.
+> [!PROBLEM] The compiler refuses using in Sigma, and calls the file the old Σ.
+> Write use standard; instead, which brings in everything that Sigma has. Or, if the file is written in classes, rename it to end in .sgs and build it with sgsc.
 
 > [!SEE] jsc:sigma_entry_points, jsc:sigma_library

@@ -4,7 +4,9 @@ order: 338
 ---
 # Building ports: make, and the 10% lighter build
 
-You build a port in its own folder, with the make command, which reads the port's recipe. The build compiles the program's source on this computer. It takes a while, and the result is made for this computer.
+Building a port gives you a program that asks 10% less of your computer than the ready package does. You build it in its own folder, with the make command, which reads the port's recipe. The build compiles the program's source on this computer, so it takes a while.
+
+You need the ports tree on the disk first ([](jsc:ports_tree)), and a Mirror on the network, which the source comes from.
 
 > [!DEFINE] Build
 > Compiling the program's source on this computer.
@@ -16,7 +18,9 @@ The usage line of make is: usage: make [build] [install | reinstall | deinstall]
 
 1. Type cd and the port's folder, such as /usr/ports/sysutils/screenfetch.
 2. Type make install clean to build, install and clean the port.
-3. Type make deinstall to take the program off the computer again.
+3. Wait: the terminal shows each step, and gives you the prompt back at the end.
+
+To take the program off the computer again, type make deinstall in the same folder.
 
 ```command
 id: jsc:command/freebsd/make

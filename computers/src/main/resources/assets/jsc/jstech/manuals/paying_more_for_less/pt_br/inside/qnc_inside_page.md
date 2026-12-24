@@ -4,10 +4,16 @@ order: 610
 ---
 # Hardware fechado
 
-Uma máquina Quince só aceita a sua própria Quince Logic Board, e essa placa não entra em nenhum outro gabinete. Cada máquina tem a sua placa, da do Russet 128K à do Studio, cada uma feita no seu próprio Board Jig; ponha outra placa e o gabinete a recusa, e uma máquina com a placa errada não liga.
+Uma máquina da Quince só aceita a Placa Lógica Quince dela, e essa placa não entra em nenhum outro gabinete. Cada máquina tem a sua, da placa do Russet 128K à do Studio, e cada placa é feita no seu próprio Suporte de Placa. Se você tentar colocar outra, o gabinete recusa, e uma máquina com a placa errada não liga.
 
-Os processadores também são da Quince, nos soquetes da Quince: o Motoroller 68000 no soquete DIP-64 do 128K, o PowerQ G3 e o G4 nos seus no Legacy, e o Quince Q1, Q2 e Q3 no soquete Quince Q no Advanced. As máquinas do Transition e do Standard rodam os chips x86-64 da Integra. Um chip Q leva a memória no próprio encapsulamento, dividida com os gráficos; as placas do Advanced mantêm também os slots de memória comuns. Módulos de memória, discos e placas de vídeo são os que todo computador aceita.
+Os processadores também são da Quince, em soquetes da Quince: o Motoroller 68000, no soquete DIP-64 do 128K; o PowerQ G3 e o G4, nos soquetes deles, na era Legacy; e o Quince Q1, o Q2 e o Q3, no soquete Quince Q, na era Advanced. As máquinas das eras Transition e Standard usam chips x86-64 da Integra, fase de que a Quince prefere não falar. Um chip Q leva a memória dentro do próprio encapsulamento, dividida com os gráficos, e as placas da era Advanced ainda têm os slots de memória comuns. Já os módulos de memória, os discos e as placas de vídeo são os mesmos de qualquer computador, então esses você ainda compra a preço de gente.
 
-As torres são as que dá para mexer: aceitam um Quince Heat Sink próprio, Russet Pro Transition ou Standard, e se desmontam. Os all-in-ones e o Studio não: o resfriamento é selado, então não há nada para encaixar nem para tirar pó.
+Nas torres dá para mexer: os dois Russet Pro aceitam um Dissipador Quince da era deles, e o gabinete abre. Os all-in-ones e o Studio, não: o resfriamento é selado, então não há nada para encaixar nem poeira para tirar.
 
-Se uma placa não entra, ela não é desta máquina. Se a Sad Quince aparece na partida, uma peça falhou.
+> [!PROBLEM] A placa não entra.
+> Ela não é dessa máquina. O nome da placa diz, entre parênteses, de qual máquina ela é.
+
+> [!PROBLEM] A Quince triste aparece quando a máquina liga.
+> As peças lá dentro não formam um computador. A linha embaixo da carinha diz o que falta, um processador ou a memória, por exemplo: desligue a máquina e coloque a peça.
+
+> [!SEE] jsc:quince_computers, jsc:motherboards

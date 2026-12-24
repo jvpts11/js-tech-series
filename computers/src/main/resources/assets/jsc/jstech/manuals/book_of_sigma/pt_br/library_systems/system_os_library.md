@@ -2,17 +2,19 @@
 section: library_systems
 order: 475
 ---
-# System.OS: um sistema operacional próprio
+# System.OS: um sistema operacional só seu
 
-Você pode escrever um sistema operacional próprio em Sigma#. Ele é uma classe que implementa ISystem, no namespace System.OS. A máquina o roda como o processo 1 dela, e desenha as páginas, os arquivos e as janelas dele por ele, então até uma máquina fraca dá conta.
+Dá para escrever um sistema operacional só seu em Sigma#, e dar boot nele em qualquer computador da era dele. Ele é uma classe que implementa ISystem, do namespace System.OS. A máquina roda essa classe como o processo 1, e cuida de desenhar as telas, os arquivos e as janelas por ela, então até uma máquina fraca dá conta.
 
-Esta página trata dessa classe. Você também pode fazer um sistema em partes, como um de verdade é feito: o modelo Operating System em Sigma escreve um setor de boot, um kernel, os drivers dele e o init em Sigma, um shell em Sigma#, uma pequena biblioteca padrão e um setup, com o nome, a versão e o autor do sistema no .osproj dele. O sigma build --os compila todas as partes, e o sistema dá boot do seu próprio setor.
+Esta página fala dessa classe. Também dá para fazer um sistema em partes, como um de verdade, com setor de boot, kernel e drivers em Sigma ([](jsc:player_os_parts)).
 
 > [!DEFINE] Sistema
-> A classe que implementa ISystem: ela declara o que o sistema é, e os eventos dela comandam a máquina.
+> A classe que implementa ISystem: ela diz o que o sistema é, e os eventos dela comandam a máquina.
 
 > [!DEFINE] Kernel
-> As regras pelas quais um sistema roda: como ele divide o processador, o sistema de arquivos, os drivers, o que faz quando a memória acaba, e o shell.
+> As regras do sistema: como ele divide o processador, o sistema de arquivos, os drivers, o que ele faz quando a memória acaba, e o shell.
+
+## O que um sistema declara
 
 A {{table}} mostra o que um sistema declara.
 
@@ -20,28 +22,28 @@ Table: O que um sistema declara
 
 | Propriedade | O que diz |
 | --- | --- |
-| `Name, Version, Author` | O nome do sistema, a versão e quem o escreveu, como texto. |
-| `Era` | A era de hardware mais antiga em que o sistema se instala. |
-| `Isa` | O conjunto de instruções para o qual o sistema é compilado. |
-| `MemoryMb` | A memória que o sistema guarda para si, em megabytes (MB). |
-| `Kernel` | Um dos kernels do mod, ou um próprio do sistema. |
+| `Name, Version, Author` | O nome do sistema, a versão e quem escreveu, em texto. |
+| `Era` | A era de hardware mais antiga em que ele instala. |
+| `Isa` | O conjunto de instruções para o qual ele é compilado. |
+| `MemoryMb` | A memória que ele reserva para si, em megabytes (MB). |
+| `Kernel` | Um dos kernels do mod, ou um só do sistema. |
 
-Você escreve cada uma delas com => e um valor que o compilador conhece: um escrito por extenso, ou um que a biblioteca nomeia. O compilador as lê para conhecer o sistema antes que ele rode.
+Cada uma é escrita com => e um valor que o compilador já conhece: um escrito ali mesmo, ou um que a biblioteca tem. É lendo esses valores que o compilador sabe o que é o sistema antes de ele rodar.
 
 A {{table}} mostra os eventos de um sistema:
 
-Table: Eventos de um sistema
+Table: Os eventos de um sistema
 
 | Evento | Quando roda |
 | --- | --- |
-| `OnBoot()` | Uma vez, quando a máquina inicia. |
-| `OnTick()` | A cada tick enquanto o sistema está no ar. |
-| `OnInput(InputEvent e)` | Quando uma tecla é pressionada ou o mouse é clicado na tela própria do sistema. |
+| `OnBoot()` | Uma vez, quando a máquina inicia. Ele precisa chamar Boot.Done, que avisa que o sistema está no ar. |
+| `OnTick()` | A cada tick, enquanto o sistema está no ar. |
+| `OnInput(InputEvent e)` | Quando alguém aperta uma tecla, digita uma letra, move o mouse ou clica na tela do próprio sistema. |
 | `OnShutdown()` | Uma vez, quando a máquina desliga. |
-| `int OnSchedule(List<int> ready)` | Opcional. Antes de cada fatia, com os números dos processos prontos para rodar, num kernel próprio. Ele dá o número do processo que roda em seguida. |
-| `int OnOutOfMemory(string asker, int mb)` | Opcional. Quando um programa pede mais memória do que a máquina tem, num kernel próprio. Ele dá Memory.Refuse, Memory.GoDown ou o número de um processo a encerrar. |
+| `int OnSchedule(List<int> ready)` | Opcional, em um kernel só do sistema. Roda antes de cada fatia, e recebe os números dos processos prontos para rodar. Devolve o número do próximo. |
+| `int OnOutOfMemory(string asker, int mb)` | Opcional, em um kernel só do sistema. Roda quando um programa pede mais memória do que a máquina tem. Devolve Memory.Refuse, Memory.GoDown ou o número de um processo para encerrar. |
 
-Um sistema diz a sua era e o seu conjunto de instruções com estes membros:
+Para escolher a era e o conjunto de instruções, use estes membros:
 
 Table: Membros de Era e Isa
 
@@ -49,28 +51,34 @@ Table: Membros de Era e Isa
 | --- | --- |
 | `Era.Vintage, Era.Legacy, Era.Transition, Era.Standard, Era.Advanced` | As eras de hardware. |
 | `Isa.IA16, Isa.IA32, Isa.X86_64, Isa.M68K, Isa.PowerPC, Isa.ARM64` | Os conjuntos de instruções. |
-| `Era.Name, Isa.Name` | A era ou o conjunto de instruções, como texto. |
+| `Era.Name, Isa.Name` | A era ou o conjunto de instruções, em texto. |
 
-Um sistema usa um dos kernels do mod, ou monta o seu próprio, com estes membros:
+E, para usar um dos kernels do mod ou montar o seu, use estes:
 
-Table: Membros de Kernel
+Table: Membros do Kernel
 
 | Membro | O que faz |
 | --- | --- |
-| `Kernel.Of(name)` | Um dos kernels do mod, com todas as regras dele: dos, win9x, nt, linux, freebsd, unix ou net_min. |
-| `Kernel.Own()` | Um kernel próprio do sistema, cujas regras você escolhe com os membros abaixo. |
-| `Kernel.Scheduler(kind), Kernel.Scheduler(kind, slice)` | Como o processador é dividido: none, cooperative ou preemptive, com uma fatia de 16 a 256 instruções. Uma fatia tem 64 instruções quando você não dá nenhuma. |
+| `Kernel.Of(name)` | Pega um dos kernels do mod, com todas as regras dele: dos, win9x, nt, linux, freebsd, unix ou net_min. |
+| `Kernel.Own()` | Cria um kernel só do sistema, com as regras que você escolher nos membros abaixo. |
+| `Kernel.Scheduler(kind), Kernel.Scheduler(kind, slice)` | Como o processador é dividido: none, cooperative ou preemptive, em fatias de 16 a 256 instruções. Se você não disser o tamanho, a fatia tem 64. |
 | `Kernel.FileSystem(kind)` | O sistema de arquivos: dos, posix ou flat. |
-| `Kernel.Drivers(classes)` | Os dispositivos que o sistema controla, nomeados num só texto com vírgulas: text, graphics, sound, network, disks, optical, usb e printer. |
-| `Kernel.MemoryRule(rule)` | O que acontece quando a memória acaba: refuse, end ou down. |
+| `Kernel.Drivers(classes)` | Os dispositivos que o sistema controla, em um texto só, separados por vírgulas: text, graphics, sound, network, disks, optical, usb e printer. |
+| `Kernel.MemoryRule(rule)` | O que acontece quando a memória acaba: refuse recusa, end encerra um processo e down derruba o sistema. |
 | `Kernel.Shell(family)` | O shell: dos, posix, mc-net, ou own para uma tela que o próprio sistema escreve. |
-| `Kernel.Name` | O nome do kernel, como texto. |
+| `Kernel.Name` | O nome do kernel, em texto. |
 
-## As regras de um kernel próprio
+E qual escolher? Um sistema em cima de um kernel do mod instala o mesmo que os sistemas daquele kernel, então um em cima do linux aceita os programas do Linux. Já um sistema com um kernel só dele roda apenas programas em Sigma e Sigma#, e pacotes de desktop. Por isso, comece com um dos kernels do mod, e deixe o seu próprio para quando quiser escrever as regras.
 
-Sem escalonador, só o sistema e o programa da frente rodam, e os outros esperam. Um programa cooperativo roda até chamar Processes.Yield, esperar ou terminar. Um kernel preemptivo divide o processador em fatias: um programa de prioridade alta ganha duas fatias por rodada, um de prioridade baixa fica de fora de uma rodada a cada duas, e um ocioso só roda quando todos os outros programas esperam.
+## As regras de um kernel só seu
 
-Um dispositivo sem driver não existe para o sistema: sem driver de som ele não toca nada, e sem driver de rede ele não está em rede nenhuma.
+Depois de Kernel.Own(), você escolhe cada regra, uma emendada na outra: Kernel.Own().Scheduler("preemptive", 32).Drivers("text, disks").Shell("own"). O que você não escolher fica assim: preemptive com fatias de 64 instruções, sistema de arquivos e shell posix, todos os drivers, e a regra de memória end, que encerra o processo que mais ocupa memória.
+
+Com none, só rodam o sistema e o programa que está na frente, e os outros esperam. Com cooperative, um programa roda até chamar Processes.Yield, esperar por alguma coisa ou terminar. Com preemptive, o processador é dividido em fatias: um programa de prioridade alta ganha duas por rodada, um de prioridade baixa fica de fora em uma rodada a cada duas, e um ocioso só roda quando todos os outros estão esperando.
+
+Para o sistema, um dispositivo sem driver não existe: sem o driver de som ele não toca nada, e sem o de rede ele não entra em rede nenhuma.
+
+Este sistema roda no kernel linux e abre um desktop só dele ([](jsc:system_desktop_library)):
 
 ```sgs LanternOs.sgs
 using System.OS.*;
@@ -96,14 +104,32 @@ class LanternOs : ISystem {
 }
 ```
 
-sigma build --os grava o sistema numa mídia virgem da era dele, numa das unidades da máquina, e sgpack --publish o coloca no Mirror da rede, de onde qualquer máquina da rede pode inicializar o instalador dele pelo firmware.
+## Do código até uma máquina rodando
+
+1. Coloque os arquivos do sistema em uma pasta só deles. O projeto Sistema operacional do Virtual Studio, em Sigma#, já cria uma, com um sistema que dá boot ([](jsc:virtual_studio)).
+2. Se quiser o instalador pronto na hora, coloque um disco ou um pendrive virgem, que aceite gravação, em uma unidade do computador.
+3. Digite sigma build --os e a pasta, como em sigma build --os Lantern. A compilação diz qual sistema ela leu, grava o instalador na mídia virgem e deixa a imagem do sistema e os arquivos de instalação na pasta out.
+4. Ligue outro computador por essa mídia e instale o sistema como qualquer outro ([](jsc:installing)).
+
+Tem mais dois jeitos de instalar. O Easy Disc Creator grava depois, em um disco, a imagem que ficou na pasta out ([](jsc:easy_disc_creator)). E sgpack --publish com o nome da pasta coloca o sistema no Mirror da rede, e aí qualquer máquina dela consegue abrir o instalador pelo firmware ([](jsc:network_boot)).
+
+Uma classe na pasta do sistema que implementa IScript é um serviço dele: a compilação grava o serviço ao lado do sistema, e Services.Start inicia ele pelo nome da classe ([](jsc:system_processes_library)).
 
 ## Se algo der errado
 
-> [!PROBLEM] A compilação para com S3062.
-> O sistema deixa de fora uma propriedade que tem de declarar. Acrescente-a, escrita com =>.
+> [!PROBLEM] A compilação para com o erro S3062.
+> Falta no sistema uma propriedade obrigatória. Acrescente ela, escrita com =>.
 
-> [!PROBLEM] O sistema cai na própria página logo que inicia.
-> A página nomeia o erro e a linha dele. Corrija essa linha, compile de novo e instale de novo.
+> [!PROBLEM] A compilação para com o erro S3065.
+> Você escolheu uma regra depois de Kernel.Of, que usa um kernel do mod do jeito que ele é. Para escolher as regras, comece com Kernel.Own().
+
+> [!PROBLEM] A compilação diz que é o sistema de outro jogador.
+> Alguém já compilou um sistema com o mesmo autor, nome e versão. Mude um dos três no seu.
+
+> [!PROBLEM] A máquina não sai da tela de inicialização.
+> Ninguém chamou o Boot.Done. Chame ele no fim do OnBoot.
+
+> [!PROBLEM] O sistema cai na tela de erro dele assim que inicia.
+> Essa tela diz qual foi o erro e em que linha. Corrija a linha, compile e instale de novo.
 
 > [!SEE] jsc:system_screen_library, jsc:system_processes_library, jsc:system_desktop_library

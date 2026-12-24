@@ -9,6 +9,8 @@ icon: jsspace:gui/guide/emblem
 ---
 # Manual de Missão
 
-Este manual traz o que uma tripulação precisa numa missão à Lua e a Marte: como se lança um foguete, como ele voa, como um traje mantém você vivo, e como é cada mundo.
+Aqui está tudo o que uma tripulação precisa saber para ir à Lua e a Marte: como montar e lançar um foguete, como ele voa, como o traje mantém você vivo, como pilotar a sua própria nave e o que esperar de cada mundo.
 
-Cada seção tem a sua aba na borda, com o seu código, e as suas páginas são numeradas por seção: LO 2-3 é a terceira página da seção 2. Segure a tecla do manual sobre um item para abrir a página dele.
+Se este é o seu primeiro foguete, leia a seção Operações de Lançamento em ordem, da primeira página, o Hangar de Foguetes, até a última, o Painel de Lançamento. Depois leia o Computador de Voo e a Descida, na seção Voo.
+
+Cada seção tem uma aba na borda do livro, com o código dela, e as páginas são numeradas por seção: LO 2-3 é a terceira página da seção 2. Para ir direto à página de um item, segure a tecla do manual (M, se você não mudou) com o mouse em cima dele.

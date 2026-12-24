@@ -2,67 +2,105 @@
 section: library_network
 order: 448
 ---
-# Outros computadores da rede
+# Os outros computadores da rede
 
-Um programa pode iniciar um programa em outro computador da mesma rede e perguntar a esse computador o que ele executa. O outro computador é um RemoteComputer, e você obtém um a partir de Network.Computer ou Network.Computers.
+Um programa pode trabalhar nos outros computadores da rede dele: iniciar um programa lá, digitar uma linha no prompt deles e ver o que eles estão rodando. Assim, um computador só toma conta de todos os seus. Cada um deles é um RemoteComputer, que você pega com Network.Computer(name), ou todos de uma vez com Network.Computers().
 
-O computador precisa estar na mesma rede. Um nome de host que corresponda a várias máquinas é recusado, então use o ID do nó ou o nome de host completo.
+O RemoteComputer fica em System.Network, e só existe no Sigma#. O outro computador precisa estar na mesma rede, ligado, e aceitar os outros. Isso ele já faz, a não ser que alguém tenha digitado config remote off nele ([](jsc:remote_access)).
 
-> [!DEFINE] Nome de host
-> O nome pelo qual uma máquina responde na rede.
+```sgs Rounds.sgs
+using System.*;
+using System.IO.*;
+using System.Network.*;
 
-> [!DEFINE] ID do nó
-> O identificador próprio da máquina. Use-o no lugar de um nome de host que corresponde a várias máquinas.
+namespace Garage;
 
-A {{table}} mostra os campos de RemoteComputer:
+class Rounds
+{
+    static void Main()
+    {
+        foreach (RemoteComputer one in Network.Computers())
+        {
+            Console.PrintLine(one.Host + ": " + one.Type + ", " + one.Os + ", on: " + one.Online);
+        }
+        RemoteComputer lab = Network.Computer("lab");
+        if (lab == null || !lab.Online)
+        {
+            Console.PrintLine("lab is not there");
+            return;
+        }
+        foreach (string line in lab.Shell("sigma ps"))
+        {
+            Console.PrintLine(line);
+        }
+    }
+}
+```
 
-Table: Campos de RemoteComputer
+Este programa lista todos os outros computadores da rede, e depois mostra os programas que estão rodando no que se chama lab.
 
-| Campo | O que guarda |
+> [!DEFINE] Hostname
+> O nome pelo qual uma máquina atende na rede. Para mudar, digite config hostname e o nome novo no prompt dela.
+
+> [!DEFINE] Id do nó
+> O identificador da própria máquina. Use ele quando várias máquinas têm o mesmo nome.
+
+A {{table}} mostra os campos de um RemoteComputer:
+
+Table: Os campos de um RemoteComputer
+
+| Campo | O que há nele |
 | --- | --- |
-| `RemoteComputer.Host` | O nome do host. |
-| `RemoteComputer.Name` | O nome do computador. |
-| `RemoteComputer.Type` | Mainframe, Computer, Computador de Fabricação, Computador Pessoal ou Computador de Gerenciamento de Cluster. |
-| `RemoteComputer.Os` | O sistema que o computador executa. |
-| `RemoteComputer.Online` | Sim quando o computador está ligado. |
+| `RemoteComputer.Host` | O hostname. |
+| `RemoteComputer.Name` | O nome que o dono deu, ou o hostname se ele não deu nenhum. |
+| `RemoteComputer.Type` | O tipo da máquina, em inglês: Mainframe, Computer, Crafting Computer, Personal Computer, Mining Computer, WAN Gateway Computer ou Cluster Management Computer. |
+| `RemoteComputer.Os` | O sistema que o computador roda. |
+| `RemoteComputer.Online` | Diz se o computador está ligado. |
 
-Depois que o seu programa tem um RemoteComputer, ele age naquele computador por estas chamadas:
+Os campos são uma foto do momento em que você perguntou. Para saber se o computador continua ligado, chame o Network.Computer de novo.
 
-Table: Chamadas em um RemoteComputer
+Com um RemoteComputer na mão, o seu programa mexe naquele computador por estas chamadas:
+
+Table: As chamadas de um RemoteComputer
 
 | Chamada | O que faz |
 | --- | --- |
-| `RemoteComputer.Start(path)` | Inicia um programa nesse computador, como faz Program.Start, e devolve um Process; Start também aceita (path, args) ou (path, args, priority). |
-| `RemoteComputer.Shell(line)` | Executa uma linha no prompt desse computador e devolve as linhas que ele imprimiu. |
-| `RemoteComputer.Send(id, text)` | Envia uma mensagem a um processo nesse computador. Devolve false quando não consegue. |
-| `RemoteComputer.Processes()` | Os processos desse computador, como uma lista de Process. |
+| `RemoteComputer.Start(path)` | Inicia um programa naquele computador, como o Program.Start, e devolve um Process. Também aceita (path, args) ou (path, args, priority). |
+| `RemoteComputer.Shell(line)` | Roda uma linha no prompt daquele computador, e devolve as linhas que ela escreveu. |
+| `RemoteComputer.Send(id, text)` | Manda uma mensagem para um processo daquele computador. Devolve falso se não deu. |
+| `RemoteComputer.Processes()` | Os processos daquele computador, em uma lista de Process. |
 
-Quando o outro computador não faz o que você pede, o seu programa recebe uma destas mensagens:
+O caminho é nos discos do outro computador, e o programa roda lá, com o processador e a memória de lá. E o Process que você recebe funciona como um dos seus: Wait, Running, ExitCode, Output e Kill perguntam tudo ao outro computador ([](jsc:programs_and_processes)). O Start e o Shell custam 200 instruções, o Send custa 10, e o Processes custa 50 e mais uma por linha.
 
-Table: Recusas de outro computador
+Quando o outro computador não faz o que você pediu, o seu programa para com uma destas mensagens:
+
+Table: As recusas de outro computador
 
 | Mensagem | O que significa |
 | --- | --- |
-| O computador não pode executar programas | Essa máquina não executa programas. |
-| O computador não aceita programas de outros computadores | Essa máquina recusa programas enviados por outras. |
-| O computador está desligado | Essa máquina está desligada. |
-| Nenhum computador assim nesta rede | Nenhuma máquina com esse nome está nesta rede. |
+| <nome> não pode executar programas | Aquela máquina não roda programas. |
+| <nome> não aceita programas de outros computadores | A opção remote dela está desligada, então ela recusa todos os outros. |
+| <nome> está desligado | Aquela máquina está desligada. |
+| <nome>: computador inexistente nesta rede | Nenhuma máquina desta rede tem esse nome, ou mais de uma tem. |
 
 ## Se algo der errado
 
 > [!PROBLEM] O programa para e diz que o computador está desligado.
-> Ligue o computador e chame-o de novo.
+> Ligue o computador e chame de novo. Confira o Online dele antes de chamar.
 
 > [!PROBLEM] O programa para e diz que o computador não pode executar programas.
-> Escolha outro computador da rede para o programa.
+> Escolha outro computador da rede para esse programa.
 
 > [!PROBLEM] O programa para e diz que o computador não aceita programas de outros computadores.
-> Inicie o programa em outro computador, ou execute-o nesse computador você mesmo.
+> Digite config remote on naquele computador, ou rode o programa você mesmo, lá.
 
-> [!PROBLEM] Network.Computer devolve null.
-> Nenhum computador com esse nome está na rede. Veja os nomes em Network.Computers.
+> [!PROBLEM] O programa para porque não achou o arquivo do outro programa.
+> O caminho é lido nos discos do outro computador, e não nos seus. Copie o arquivo para lá antes, por uma pasta compartilhada ([](jsc:shared_folders)).
 
-> [!PROBLEM] O nome do host corresponde a várias máquinas.
-> Use o ID do nó ou o nome completo do host.
+> [!PROBLEM] O Network.Computer devolve null.
+> Nenhum outro computador da rede tem esse nome, ou esse é o nome do computador em que o seu programa está rodando. Veja os nomes que o Network.Computers devolve.
 
-> [!SEE] jsc:remote_access, jsc:what_a_network_is
+> [!PROBLEM] Dois computadores têm o mesmo nome.
+> Dê outro hostname para um deles: no prompt dele, digite config hostname e o nome novo.
+
+> [!SEE] jsc:remote_access, jsc:program_messages, jsc:what_a_network_is

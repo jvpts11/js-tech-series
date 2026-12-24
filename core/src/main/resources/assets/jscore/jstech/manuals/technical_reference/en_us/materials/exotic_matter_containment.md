@@ -14,7 +14,7 @@ A heavy vessel whose field holds one exotic form of matter: neutronium, strange 
 
 ## What it is for
 
-Keeping the exotic matter the series' mods make or gather, which nothing else holds.
+Keeping exotic matter, which no tank and no pipe for liquids or gases holds. J's Core only stores it: the matter, and the line that carries it, come from a mod that makes or gathers it.
 
 Table: What it holds and spends
 
@@ -24,17 +24,22 @@ Table: What it holds and spends
 | Spends | 1 kW while it holds something |
 | Energy | J's Energy at low voltage, or FE while J's Energy is off |
 
+1 kW is 50 FE a tick. Empty, it spends nothing.
+
 ## How to get it
 
-The mods that keep exotic matter in it, J's Industrial and J's Space, give it their recipes; in creative, take it from the J's Tech tab.
+It has no recipe. Take it from the creative tab J's Tech.
 
 ## How to use it
 
-1. Lay a line to it and keep the energy coming: it spends it for as long as it holds something.
-2. Fill and empty it by a line of exotic matter, from any side.
-3. Broken, it keeps what it holds in the item it drops; placed again, it holds it again.
+1. Lay an Insulated Copper Cable to it and keep the energy coming ([](jscore:insulated_copper_cable)). It spends it for as long as it holds something; its own store lasts 100 seconds without the line.
+2. Fill and empty it by a line of exotic matter, from any side. Antimatter goes into the Antimatter Trap instead ([](jscore:antimatter_trap)).
+3. To move it, break it with a pickaxe. It keeps what it holds in the item it drops, and holds it again when you place it.
 
 ## What can go wrong
 
 > [!PROBLEM] It takes nothing and gives nothing.
 > It has no energy: sealed, it lets nothing out, and nothing is lost. Bring the energy back.
+
+> [!PROBLEM] It will not take a second material.
+> It holds one at a time. Empty it first, or place another containment.

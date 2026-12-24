@@ -2,10 +2,13 @@
 section: wifi_program_uses
 order: 526
 ---
-# Navios e engenhocas
+# Naves e engenhocas
 
-Com o Create instalado, uma engenhoca carrega um computador ligado, e uma rede inteira a bordo funciona enquanto ela se move. A sua Wi-Fi alcança a partir de onde a engenhoca está agora, então um computador que você carrega perto de um ponto de acesso se conecta a ele assim que entra no alcance.
+Com o Create instalado, uma engenhoca leva um computador ligado, e até uma rede inteira a bordo continua funcionando enquanto ela anda. O Wi-Fi dela conta a partir de onde a engenhoca está agora, então um computador que passa perto de um access point entra na rede dele assim que chega no alcance.
 
-Um navio do Create Aeronautics fala com o chão só por Wi-Fi: um computador a bordo com uma placa de Wi-Fi se conecta a um ponto de acesso no chão dentro do seu alcance, e um ponto de acesso a bordo alcança os computadores e os portáteis no chão. Um cabo de dados nunca passa entre eles.
+Uma nave do Create Aeronautics só conversa com o chão por Wi-Fi: um computador a bordo, com uma placa Wi-Fi, entra num access point do chão que esteja ao alcance, e um access point a bordo atende os computadores e os portáteis do chão. Já um cabo de dados nunca passa de um para o outro.
+
+> [!PROBLEM] O computador da nave sai da rede quando ela se afasta.
+> Ele saiu do alcance do access point. Use um de uma era mais nova, que alcança mais longe, ou coloque outros pelo caminho, cada um com o cabo dele.
 
 > [!SEE] jsc:create, jsc:wifi_reach_and_speed

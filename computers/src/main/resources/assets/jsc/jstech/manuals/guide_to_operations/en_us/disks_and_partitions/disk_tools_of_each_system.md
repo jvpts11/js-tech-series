@@ -5,7 +5,7 @@ icon: jsc:disk_vaultis_trench_20m
 ---
 # The disk tools
 
-Every system has its own tools to make, format, resize and delete partitions. They all read the same disks, so they never disagree about them.
+A disk tool makes, formats, resizes and deletes the partitions of a disk ([](jsc:partitions)). Most systems bring their own, already installed. They all read the same disks, so they never disagree about them. You need one only to change a disk yourself: an installer prepares the disk it uses ([](jsc:installing)).
 
 {{table}} shows the tools by system.
 
@@ -14,12 +14,17 @@ Table: The tools by system
 | System | In a window | At the prompt |
 | --- | --- | --- |
 | MC-DOS | \- | `FDISK` |
-| Frames XP to 11 | Disk Management | `diskpart` |
+| Frames 95 | \- | `diskpart` |
+| Frames XP to 12 | Disk Management | `diskpart` |
 | Linux with KDE | KDE Partition Manager | `fdisk -l, lsblk, mkfs` |
 | Other Linux desktops | Disks | `fdisk -l, lsblk, mkfs` |
 | UNIX System V | \- | `fdisk` |
 | FreeBSD | \- | `gpart show` |
 | OpenBSD | \- | `fdisk, disklabel -h` |
+| Solarix 10 and later | ZFS Administration, for ZFS pools alone | `zpool, zfs` |
+| Quince System and Quince OS 9 | Erase Disk, in the Special menu | \- |
+
+FreeBSD's gpart show and OpenBSD's tools only show the disks. On a system with no tool, change the disk from another system, on this computer or with the disk in another one.
 
 Disk Management shows each volume in a list and each disk as a bar. Right-click a volume to format, shrink, extend or delete it, and free space to make a new one. On Frames XP it cannot resize a volume, and it calls the new volume a New Partition.
 
@@ -29,6 +34,10 @@ New Simple Volume is a wizard of three pages. The first asks for the size, betwe
 
 The partition the running system runs from, and a swap it swaps to, are never deleted or formatted. A partition never shrinks below what it holds, and each file system resizes by its own rules, in the table on [](jsc:partitions): an ext4 partition in use only grows. A disk changes from MBR to GPT, or back, only when it is empty, and a new partition table erases the whole disk.
 
+> [!WARNING] Formatting a partition, deleting it or writing a new table erases what it holds, the items the network keeps there included.
+
+## Making room for a new volume
+
 1. Open Disk Management, or the tool of your system.
 2. Right-click the volume, and choose Shrink Volume.
 3. Type how many megabytes to free, read the total size after, and press Shrink.
@@ -36,7 +45,7 @@ The partition the running system runs from, and a swap it swaps to, are never de
 
 ## At the prompt
 
-FDISK on MC-DOS and fdisk on UNIX open a menu: make a partition, set the active one, delete one, or show them. diskpart on Frames takes commands at its own prompt: "list disk", "select disk 1", "list volume" for every volume of every disk, "select volume 0" and "detail volume" for the capacity and the free space of the one you picked, then "create partition primary", "format fs=ntfs quick", and "exit". On Linux, mkfs.ext4 /dev/sdb1 formats one partition, and refuses the one the system runs from.
+FDISK on MC-DOS and fdisk on UNIX open a menu: make a partition, set the active one, delete one, or show them. diskpart on Frames takes commands at its own prompt: "list disk", "select disk 1", "list volume" for every volume of every disk, "select volume 0" and "detail volume" for the capacity and the free space of the one you picked, then "create partition primary", "format fs=ntfs quick", and "exit". It also has "extend", "shrink", "active", "convert" and "delete partition". On Linux, mkfs.ext4 /dev/sdb1 formats one partition, and refuses the one the system runs from.
 
 ```session
 {"lines": [{"prompt": "player@pc:~$ ", "text": "mkfs.ext4 /dev/sda1", "typed": true}, {"text": "/dev/sda1 is mounted; will not make a filesystem here!"}], "look": "jsc:guide/terminal/bash", "title": "Ubuntu"}

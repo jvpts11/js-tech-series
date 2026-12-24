@@ -8,13 +8,13 @@ covers: [jscore:insulated_copper_cable]
 
 ## O que é
 
-O cabo básico: uma linha de baixa tensão da J's Energy, cobre em borracha preta, lançado como todo cabo da série no bloco de cabos compartilhado.
+É o cabo de energia básico: cobre coberto de borracha preta, que vai no mesmo bloco de cabos que todos os outros da série ([](jscore:cable_block)).
 
 ![Cabo de Cobre Isolado](item:jscore:insulated_copper_cable)
 
 ## Para que serve
 
-Levar energia do que a produz ou guarda até o que a gasta, bloco a bloco. Enquanto a J's Energy está desligada, como vem de fábrica, ele leva FE até a máquina de qualquer mod.
+Para levar energia de quem produz ou guarda até quem gasta, de bloco em bloco. Ele leva FE até a máquina de qualquer mod. Só que, num mundo em que o dono ligou a J's Energy, ele vira a linha de baixa tensão dela, e aí uma máquina que só aceita FE precisa de um conversor no meio ([](jscore:fe_converters)).
 
 Table: O que ele leva
 
@@ -24,9 +24,11 @@ Table: O que ele leva
 | O máximo que leva | 10 kW, 500 J por tick |
 | O que perde | Um décimo do que leva a cada cem blocos |
 
+Um joule é um FE, então isso dá 500 FE por tick: dois Geradores a Carvão do J's Industrial já enchem uma linha.
+
 ## Como conseguir
 
-Fabrique seis com uma fileira de barras de cobre entre duas fileiras de alga seca. Com o J's Industrial instalado, ele é o primeiro cabo desse mod, feito com a receita dele.
+Seis saem de uma vez na crafting table, com uma fileira de lingotes de cobre entre duas fileiras de algas secas.
 
 ```recipes
 type: minecraft:crafting
@@ -35,10 +37,16 @@ making: jscore:insulated_copper_cable
 
 ## Como usar
 
-1. Lance-o de um armazenamento ou de um gerador até uma máquina.
-2. Uma linha mais longa do que precisa perde mais no caminho: mantenha-a curta.
+1. Leve o cabo de um gerador ou de uma bateria até a máquina. Ele se encaixa sozinho em qualquer face que receba ou entregue energia.
+2. Deixe a linha curta: quanto mais longa, mais energia se perde no caminho.
+3. Para ver o que está passando, prenda o Alicate Amperímetro nele ([](jscore:clamp_meter)).
 
 ## O que pode dar errado
 
-> [!PROBLEM] A máquina na ponta recebe menos do que precisa.
-> A linha leva no máximo 10 kW e perde um pouco no caminho; lance uma segunda linha ou deixe-a mais curta.
+> [!PROBLEM] A máquina lá na ponta recebe menos do que precisa.
+> A linha leva no máximo 10 kW e ainda perde um pouco no caminho. Passe uma segunda linha, tingida de outra cor para que as duas não se liguem, ou encurte o trajeto.
+
+> [!PROBLEM] A máquina lá na ponta não recebe nada.
+> Olhe as duas pontas do cabo. Se ele não tem encaixe no bloco, ou está numa face que não recebe energia, ou aquela ponta foi deixada em Desligada com a chave ([](jscore:basic_wrench)).
+
+> [!SEE] jscore:lead_acid_battery_bank

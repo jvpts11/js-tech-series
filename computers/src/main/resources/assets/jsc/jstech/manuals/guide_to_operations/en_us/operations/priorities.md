@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # Priorities
 
-Every Operation has a priority, which decides which waiting Operation gets a free queue first. There are five levels, from the lowest to the highest. A new Operation starts at MEDIUM, unless you choose another level.
+Every Operation has a priority, which decides which waiting Operation gets a free queue first. It matters only when there is more work than queues ([](jsc:states_and_queues)): then the order you need now goes before a big one that can wait. There are five levels, from the lowest to the highest. A new Operation starts at MEDIUM, unless you choose another level.
 
 > [!DEFINE] priority
 > The level, from LOW to HIGH, that decides which waiting Operation gets a free queue first.
@@ -36,7 +36,9 @@ Aging does not change the level you chose. Each tick, the Mainframe works out th
 1. Open the Processes tab of the Network Manager, and click the row of the Operation.
 2. Press > to raise its level one step, or < to lower it.
 
-In IQL, end a statement with PRIORITY and a level, such as SELECT 64 iron_ingot PRIORITY HIGH. In the Network program, the popup of a request has a PRIORITY setting that raises or lowers the level one step at a time. A CRAFT takes its level from the statement or from its request ([](jsc:asking_for_a_craft)).
+That works on the Mainframe, where the Network Manager runs. On any other computer, type iql SET PRIORITY HIGH FOR OPERATION and the start of its id ([](jsc:operation_life)).
+
+You can also choose the level when you ask. In IQL, end a statement with PRIORITY and a level, such as SELECT 64 iron_ingot PRIORITY HIGH. In the Network program, the popup of a request has a PRIORITY setting that raises or lowers the level one step at a time. A CRAFT takes its level from the statement or from its request ([](jsc:asking_for_a_craft)).
 
 ## If something goes wrong
 
@@ -48,5 +50,8 @@ In IQL, end a statement with PRIORITY and a level, such as SELECT 64 iron_ingot 
 
 > [!PROBLEM] The result says unknown priority level, and lists the five names.
 > Write one of the five names from the table, such as HIGH.
+
+> [!PROBLEM] A big order is slow, and a higher priority does not speed it up.
+> Priority decides who starts first, not how fast anything runs. The speed comes from the Mainframe's hardware ([](jsc:states_and_queues)).
 
 > [!SEE] jsc:states_and_queues, jsc:iql

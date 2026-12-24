@@ -16,12 +16,6 @@ Everything electronic in a computer starts at an Electronics Workbench, one for 
 > [!DEFINE] Electronics Workbench
 > The bench of an era where the chain's parts are assembled by hand, from the ingredients laid in its nine trays.
 
-Lay each ingredient the part asks for in a tray of its own, in any tray and any order, with at least the count the part takes, and leave nothing else in the trays. A part that takes more of a thing than a stack asks for it in two trays: the biggest sockets take 64 copper foils in one and the rest in another. The part shows faded beside the trays once the bench knows it, and the groove fills in the colour of the era's tool as it comes.
-
-The bench works as a furnace does: each part takes its time, and you may close its window meanwhile. The finished part waits in the part's tray until you take it, and the bench starts the next while the trays still hold enough.
-
-It draws energy through the socket on its back and nowhere else, while it works. The power strip on its window has a lamp lit while energy reaches the bench, what it draws, and the energy it holds. Each era's parts are a kind of recipe of their own, which recipe viewers show with the benches that make them.
-
 {{table}} shows each bench, its draw while it works and where it is made.
 
 Table: Each bench, its draw while it works and where it is made
@@ -37,6 +31,22 @@ Table: Each bench, its draw while it works and where it is made
 
 ![The Vintage Electronics Workbench](item:jsc:vintage_electronics_workbench)
 
+## Assembling a part
+
+1. Place the bench, and bring a cable with energy to the socket on its back. It takes energy nowhere else ([](jscore:fe_energy)).
+2. Look up in your recipe viewer what the part takes ([](jsc:jei_and_emi)). Each era's parts are a kind of recipe of their own, shown with the benches that make them.
+3. Use the bench to open it, and lay each ingredient in a tray of its own, in any tray and any order, with at least the count the part takes. Leave nothing else in the trays.
+4. The part shows faded beside the trays once the bench knows it, and the groove fills in the colour of the era's tool as it comes.
+5. Take the finished part from its tray.
+
+The bench works as a furnace does: each part takes its time, and you may close its window meanwhile. The finished part waits in the part's tray until you take it, and the bench starts the next while the trays still hold enough.
+
+A part that takes more of a thing than a stack asks for it in two trays: the biggest sockets take 64 copper foils in one and the rest in another.
+
+The power strip on its window has a lamp lit while energy reaches the bench, what it draws, and the energy it holds. It draws only while it works.
+
+## What to make first
+
 At the Vintage bench, the first things to make are the cabinet of every chain machine's terminal and the electric motor:
 
 ```recipes
@@ -49,9 +59,13 @@ type: jsc:vintage_electronics
 making: jscore:electric_motor
 ```
 
+With them you build the Crusher, the first machine of the chain ([](jsc:building_chain_machines)).
+
 ## Jigs, bodies, frames, bezels and jackets
 
 A motherboard is assembled on the jig of its form factor, "Board Jig (ATX)": at the bench the jig stays in its tray and is never used up. A socket, a slot or a connector asks for its own plastic body, a case fan for its own frame, a case, a monitor or a rack for its own bezel and a cable for its own jacket. The Injection Moulder makes them from the moulds and dies you cut ([](jsc:board_machines), [](jsc:mould_cutting)).
+
+When a part is one you want many of, an Electronics Assembly Line works the same recipes with nobody at it ([](jsc:electronics_assembly_lines)).
 
 ## If something goes wrong
 
@@ -59,7 +73,7 @@ A motherboard is assembled on the jig of its form factor, "Board Jig (ATX)": at 
 > A tray holds something the part does not take, an ingredient is short of its count, the part is of a later era than the bench, or no energy reaches its back.
 
 > [!PROBLEM] The bench stopped with the part half done.
-> The part's tray is full: take the finished parts out.
+> The part's tray is full: take the finished parts out. Or the energy ran out: the bench keeps the part as it is and goes on when energy comes back.
 
 > [!PROBLEM] A hopper puts nothing in the bench.
 > It takes nothing through its sides: lay the ingredients in by hand.

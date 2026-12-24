@@ -5,28 +5,46 @@ icon: jsc:mainframe
 ---
 # O que é uma rede aqui
 
-J's Computers não tem canais nem subredes. Uma rede aqui funciona de forma bem parecida com uma rede de computadores real.
+Uma rede é o conjunto de todos os computadores e aparelhos ligados por cabo de dados a um Mainframe, que é o cérebro dela ([](jsc:mainframes)). É ela que guarda seus itens como dados nos discos dos servidores ([](jsc:items_as_data)), devolve esses itens quando você pede e crafta o que você precisa ([](jsc:how_autocrafting_works)). Cada uma dessas coisas é uma Operação, um trabalho que a rede faz ([](jsc:what_operations_are)).
 
-Uma rede é todo computador e dispositivo ligado por cabo de dados a um Mainframe, o seu cérebro ([](jsc:mainframes)). Os cabos vêm em linhas, conforme a tarefa que fazem: a linha de acesso liga os computadores pequenos a um roteador, a espinha dorsal liga os roteadores, o Mainframe e os racks, a linha de longa distância liga duas redes, gateway a gateway, e a linha de alta computação liga os nós de um supercomputador ([](jsc:data_cables)). Você instala a linha que a tarefa pede, e nunca conta o que um cabo comporta.
+Se você vem de outros mods de armazenamento, pode esquecer canais e subredes: o J's Computers não tem nada disso. Uma rede aqui funciona de um jeito bem parecido com uma rede de computadores de verdade.
 
-O que um cabo tem é uma velocidade e um alcance: quantos itens por tick uma Operação que o atravessa pode mover, e quantos cabos um trecho pode ter antes de um roteador ou repetidor o renovar. Assim, uma rede feita com os cabos certos nos lugares certos é uma rede rápida.
+## Do que uma rede é feita
 
-E o que a rede faz por você? Ela guarda seus itens como dados nos discos dos servidores ([](jsc:items_as_data)), devolve-os quando você pede e fabrica o que você precisa ([](jsc:how_autocrafting_works)). Cada uma dessas coisas é uma Operação ([](jsc:what_operations_are)).
+Para ter uma rede que sirva para alguma coisa, você precisa de cinco coisas:
+
+Table: As partes de uma rede
+
+| Parte | O que faz |
+| --- | --- |
+| Um Mainframe | Comanda a rede. Cada rede tem exatamente um, e ele precisa de um sistema instalado. |
+| Servidores em um Rack de Servidores | Guardam seus itens, nos discos que ficam nas baias deles ([](jsc:server_racks)). |
+| Um computador para você | É onde você guarda itens e pede eles de volta, pelo monitor ([](jsc:personal_computers)). |
+| Um roteador | Liga os computadores pequenos ao cabo do Mainframe ([](jsc:routers)). |
+| Cabos de dados | Ligam tudo isso ([](jsc:data_cables)). |
+
+Os cabos se dividem em linhas, e cada linha tem uma função. A de acesso leva os computadores pequenos até um roteador. O backbone liga os roteadores, o Mainframe e os racks. A de longa distância junta duas redes, de gateway a gateway, e a de alta computação liga os nós de um supercomputador. Você só precisa usar a linha certa para cada trabalho, e nunca precisa contar quanto cabe em um cabo.
+
+O que todo cabo tem é velocidade e alcance. A velocidade é quantos itens por tick uma Operação consegue mover ao passar por ele, e o alcance é quantos cabos um trecho pode ter antes de precisar de um roteador ou de um repetidor para continuar. Na prática, uma rede rápida é uma rede com os cabos certos nos lugares certos.
+
+E o cabo não é o único jeito de entrar. A partir da era Legacy, um computador pequeno pode entrar na rede por wi-fi ([](jsc:wireless)), e um celular no seu inventário leva a rede junto com você ([](jsc:portables)). Além disso, duas redes, cada uma com o seu Mainframe, podem trabalhar juntas pelos gateways delas ([](jsc:wan_gateways)).
+
+Quer montar a sua? As próximas páginas explicam quais blocos contam como membros da rede e depois montam a menor rede possível, passo a passo ([](jsc:first_network)).
 
 > [!DEFINE] Rede
-> Cada computador e dispositivo ligado por cabo de dados a um Mainframe, que executa a rede.
+> Todos os computadores e aparelhos ligados por cabo de dados a um Mainframe, que comanda a rede.
 
 > [!DEFINE] Cabo de dados
-> Um cabo que transporta os dados de uma rede, em uma das linhas de cabos de dados.
+> Um cabo que leva os dados de uma rede. Cada um pertence a uma das linhas de cabos de dados.
 
 > [!DEFINE] Roteador
-> Um bloco de seis faces que une a linha de acesso de uma era à sua espinha dorsal, e estende a rede da qual faz parte.
+> Um bloco de seis faces que junta a linha de acesso de uma era com o backbone dela, e que aumenta a rede de que faz parte.
 
 > [!DEFINE] Repetidor
-> Um bloco colocado em um trecho de cabo que renova o alcance do trecho e repassa cada linha adiante.
+> Um bloco que você coloca no meio de um trecho de cabo para o alcance começar de novo. Ele passa cada linha adiante.
 
 > [!DEFINE] Velocidade
-> O maior número de itens por tick que uma Operação atravessando um cabo pode mover.
+> O máximo de itens por tick que uma Operação consegue mover ao passar por um cabo.
 
 > [!DEFINE] Alcance
-> Quantos cabos um trecho pode ter antes que um roteador ou um repetidor o renove. Um trecho mais longo que o seu alcance não transporta nada.
+> Quantos cabos um trecho pode ter antes de precisar de um roteador ou de um repetidor. Um trecho mais longo que o alcance não leva nada.

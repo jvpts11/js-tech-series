@@ -4,11 +4,15 @@ order: 226
 ---
 # Virtual Studio
 
-Virtual Studio is the workshop for Sigma# programs, in one window. You open a solution or a folder, write the sources, build them, and start the program. The language itself is in the Book of Sigma ([](jsc:book_of_sigma)).
+Virtual Studio is the workshop for Sigma# programs, in one window. You open a solution or a folder, write the sources, build them, and start the program. It writes Sigma too. The languages themselves are in the Book of Sigma ([](jsc:book_of_sigma)).
 
-It is an installable program, for Frames XP or newer. Installing it needs 512 MB of free disk space, and it holds 256 MB of memory while it is open.
+It is an installable program, by Midsoft, for Frames XP or newer. It comes on a DVD: you find the disc in the abandoned buildings of the Standard era ([](jsc:abandoned_buildings)), or buy it from an Expert Programmer ([](jsc:computer_villagers)). With a Mirror that holds it, pckmgr install virtualstudio does as well ([](jsc:programs)). It needs 512 MB of free disk space, and on a Legacy computer it holds 256 MB of memory while it is open, and more on each newer era.
+
+It needs nothing else: it builds by itself, with no compiler installed, and a program it built runs by its name.
 
 ## Opening your work
+
+Virtual Studio opens on its Start Window. {{table}} shows its cards.
 
 Table: The Start Window cards
 
@@ -32,9 +36,12 @@ Table: The shapes of project
 | --- | --- |
 | Console App | A program with a Main that runs at the terminal it was started from, prints as it goes, and is gone when it returns. |
 | Script | A program that stays up: it is set up once, called every tick, and told when it is stopped. |
+| Blazar Web App | A site this computer serves, made of Sigma# components ([](jsc:blazar_sites)). |
+| Blazar Component Library | Components shared by Blazar sites. |
 | Class Library | Classes shared by other projects. It has no entry point of its own and compiles into theirs. |
 | Desktop App | A program with its own window, buttons and lists, started from the Start menu or the desktop. |
 | Service | A program that runs in the background from boot, with no window, started and stopped from Services. |
+| Phone App | An app for telephones and tablets, which you try here in an emulator ([](jsc:sigma_phone_apps)). |
 | Package | Wraps other projects into one package that the package manager installs, with its icon and shortcuts. |
 | Operating System | A system of your own: it builds a system image and the files that install it. |
 | Empty Project | A project with no files in it, for starting from nothing. |
@@ -87,7 +94,7 @@ The list of what can follow a name says what each call costs the program, before
 > It needs Frames XP or newer ([](jsc:frames_xp)).
 
 > [!PROBLEM] The disk has less than 512 MB of free space when you install it.
-> Free up 512 MB of disk space, then install it.
+> Free up room for 512 MB, or put in a bigger disk ([](jsc:disks)), then install it.
 
 > [!PROBLEM] A balloon says "Low on memory".
 > The memory is past nine tenths. Close other programs, or add memory, before the system runs out and goes down ([](jsc:frames_memory)).

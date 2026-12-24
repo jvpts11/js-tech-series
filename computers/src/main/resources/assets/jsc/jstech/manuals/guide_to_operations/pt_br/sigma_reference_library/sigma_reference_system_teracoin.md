@@ -4,7 +4,11 @@ order: 192
 ---
 # System.Teracoin
 
-Cada tipo de System.Teracoin e cada uma das suas chamadas, como você as chama do Sigma#; o Sigma tem uma parte da biblioteca, como diz o Livro do Sigma. Custa é o que uma chamada acrescenta à instrução que a faz, e Desde é a versão da linguagem em que ela chegou.
+O System.Teracoin é a criptomoeda do mundo dentro do seu programa: Wallet lê uma carteira e envia dela, Chain lê os blocos, Miner ajusta o minerador deste computador, e Pool lista os Pools de Mineração da rede. O Livro do Sigma ensina a usar ([](jsc:teracoin_library)).
+
+Um arquivo de Sigma# que usa ele começa com `using System.Teracoin.*;`. O Sigma alcança só uma parte da biblioteca, com `use standard;` ([](jsc:library_overview)).
+
+Na tabela, Devolve é o que a chamada entrega para você. Custa é quanto ela pesa, em créditos, além da instrução que faz a chamada ([](jsc:call_costs)). E Desde é a versão da linguagem em que ela apareceu.
 
 ```table
 source: jsc:sigma_library_system_teracoin

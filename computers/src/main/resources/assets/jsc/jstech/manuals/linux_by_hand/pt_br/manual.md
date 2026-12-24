@@ -7,8 +7,10 @@ priority: 50
 ---
 # Linux à Mão
 
-Este caderno guia você na instalação do Gentoo e do Arch Linux à mão, do jeito que eles são realmente instalados: você digita cada passo, e o livro explica o que cada um faz.
+Este caderno ensina a instalar o Arch Linux e o Gentoo à mão, como se faz de verdade: é você quem digita cada passo, e o livro explica para que serve cada um.
 
-Seus últimos capítulos são o shell, as áreas de trabalho, os editores e como encontrar ajuda, do mesmo jeito que nos outros livros desses sistemas.
+Você não precisa saber Linux para começar. Leia primeiro o capítulo Antes de começar, depois Os discos, e então o capítulo do sistema que você escolheu. Se o último passo for recusado, o capítulo Quando a reinicialização é recusada diz o motivo.
 
-Uma bandeira de papel na borda das páginas abre cada capítulo.
+Os últimos capítulos falam do shell, das áreas de trabalho, dos editores e de como achar ajuda, e são os mesmos dos outros livros desses sistemas.
+
+Cada capítulo tem uma bandeirinha de papel na borda das páginas, e é por ela que você abre ele.

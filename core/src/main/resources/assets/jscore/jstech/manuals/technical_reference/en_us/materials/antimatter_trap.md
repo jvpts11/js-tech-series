@@ -14,7 +14,7 @@ A Penning trap: a magnet's field and electrodes in a cold vacuum that hold antim
 
 ## What it is for
 
-Keeping antimatter, which annihilates with any matter it touches and so fits in no other vessel.
+Keeping antimatter, which annihilates with any matter it touches and so fits in no other vessel. J's Core only stores it: the antimatter, and the line that carries it, come from a mod that makes it.
 
 Table: What it holds and spends
 
@@ -24,15 +24,17 @@ Table: What it holds and spends
 | Spends | 2 kW while it holds something |
 | Energy | J's Energy at low voltage, or FE while J's Energy is off |
 
+2 kW is 100 FE a tick. Empty, it spends nothing.
+
 ## How to get it
 
-The mods that keep antimatter in it, J's Industrial and J's Space, give it their recipes; in creative, take it from the J's Tech tab.
+It has no recipe. Take it from the creative tab J's Tech.
 
 ## How to use it
 
-1. Lay a line to it and keep the energy coming: it spends it for as long as it holds antimatter.
-2. Fill and empty it by a line of exotic matter, from any side; it takes antimatter alone.
-3. Broken, it keeps what it holds in the item it drops; placed again, it holds it again.
+1. Lay an Insulated Copper Cable to it and keep the energy coming ([](jscore:insulated_copper_cable)). It spends it for as long as it holds antimatter; its own store lasts 50 seconds without the line.
+2. Fill and empty it by a line of exotic matter, from any side. It takes antimatter alone: every other exotic form goes into the Exotic Matter Containment ([](jscore:exotic_matter_containment)).
+3. To move it, break it with a pickaxe. It keeps what it holds in the item it drops, and holds it again when you place it.
 
 ## What can go wrong
 

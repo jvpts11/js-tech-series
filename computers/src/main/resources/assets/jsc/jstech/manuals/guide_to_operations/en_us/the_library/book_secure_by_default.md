@@ -10,11 +10,11 @@ Secure by Default is a yellow paperback for OpenBSD, with Puffy on its cover: sh
 
 Its chapters are the machine and the sets, the installer and the disk, the first boot, the daemons and the desktop, packages and ports, patches, pf and doas, the disks, swap and network, and ddb; then the four UNIX chapters it shares with the other books.
 
-Its help opens first on OpenBSD. Start with [OpenBSD on this computer](jsc:openbsd_overview).
+The help of OpenBSD opens this book first. Start with [OpenBSD on this computer](jsc:openbsd_overview).
 
 ## If something goes wrong
 
 > [!PROBLEM] You do not have this book.
-> Take it from the creative tab J's Computers, among the programs, beside the Guide.
+> Print it from a computer's help at the Large Scale Printer ([](jsc:large_scale_printer)), or take it from the creative tab J's Computers, among the programs, beside the Guide.
 
 > [!SEE] jsc:openbsd_overview, jsc:book_daemon_handbook, jsc:library

@@ -8,36 +8,54 @@ covers: [jsspace:bell_segment, jsspace:thrust_chamber, jsspace:ship_engine_mount
 
 ## O que é
 
-Os blocos dos motores de uma nave e do seu reator de fusão.
+São os blocos dos motores da nave e do reator de fusão que alimenta tudo. Uma nave tem motores para voar no ar, motores para o espaço, propulsores para se segurar e girar, e um reator só para todos eles.
 
-- Motores principais: os Sinos Gêmeos ou o Conjunto de Quatro Sinos na cauda, ou um Bocal Magnético em cada nacele. São feitos de Suporte de Motor da Nave, Alimentação de Propelente, Tanque de Combustível, Conjunto de Válvulas, Câmara de Empuxo e Segmento de Sino.
-- Motores de ar: as Entradas Laterais ao longo dos lados, ou uma Entrada na Nacele em cada nacele. São feitos de Borda da Entrada de Ar, Ventoinha de Entrada, Estágio do Compressor, Duto Giratório e Palheta do Bocal.
-- Propulsores: os Propulsores em Bolha ou os Propulsores Quádruplos no nariz e na cauda, de Blocos de Propulsores e Conjuntos de Válvulas.
-- O reator, uma seção da espinha: um Núcleo de Fusão dentro da Blindagem do Reator, com Bobinas Magnéticas, Bombas de Refrigerante e Painéis Radiadores, embutidos no casco ou em aletas.
+- Motores principais: os Sinos Gêmeos ou o Conjunto de Quatro Sinos, na cauda, ou um Bocal Magnético em cada nacele. São feitos de Suporte de Motor da Nave, Alimentação de Propelente, Tanque de Combustível, Conjunto de Válvulas, Câmara de Empuxo e Segmento de Sino.
+- Motores de ar: as Entradas Laterais, nos lados, ou uma Entrada na Nacele em cada nacele. São feitos de Borda da Entrada de Ar, Ventoinha de Entrada, Estágio do Compressor, Duto Giratório e Palheta do Bocal.
+- Propulsores: os Propulsores em Bolha ou os Propulsores Quádruplos, no nariz e na cauda. São feitos de Bloco de Propulsores e Conjunto de Válvulas.
+- O reator: uma seção da espinha com um Núcleo de Fusão dentro da Blindagem do Reator, mais Bobinas Magnéticas, Bombas de Refrigerante e Painéis Radiadores, que podem ficar rentes ao casco ou virar aletas.
 
 ## Para que serve
 
-Os motores de ar empurram no ar e viram os bocais para baixo para erguer a nave na vertical e pairar. Os motores principais empurram conforme o ar rareia, na subida e no espaço. O ACOPLA manobra a nave com os propulsores. O reator alimenta as peças da nave e o impulso. Ele queima deutério enquanto a nave voa: uma carga cheia dura quatro horas no ar.
+Cada motor trabalha num lugar. Os de ar empurram a nave onde tem ar, e ainda viram os bocais para baixo para ela subir reto e pairar. Os principais assumem quando o ar vai acabando, na subida e no espaço. Já os propulsores não precisam de ar nenhum: são eles que seguram a nave na Lua e no ar fraco de Marte, e que levam ela de mansinho até outra nave quando você usa ACOPLA. O reator dá energia para as peças e para o impulso, e gasta deutério enquanto a nave voa. Cheio, ele dura quatro horas no ar.
 
 ## Como conseguir
 
-No menu criativo, aba J's Space.
+No menu criativo, aba J's Space. O deutério já vem com a nave: o reator sai cheio da doca, e só uma doca enche ele de novo.
 
 ## Como usar
 
-1. No Projeto da Nave, ponha um reator na espinha e um motor principal no fim dela, ou nas naceles das Asas Curtas. A checagem de voo pede os dois.
-2. Acrescente motores de ar para decolar na vertical. Com o TWR VTOL, a sustentação deles contra o peso da nave, acima de um, eles a tiram do chão.
-3. Mantenha o que as peças consomem dentro do que o reator gera: o Projeto da Nave mostra isso em Energia.
-4. Construa as peças com o kit delas num [estaleiro](jsspace:shipyard).
-5. Em voo, leia POT e D2 no alto do HUD ([pilotar uma nave](jsspace:flying_a_ship)).
+1. No Projeto da Nave, ponha um reator na espinha e um motor principal no fim dela, ou nas naceles das Asas Curtas. A checagem de voo exige os dois.
+2. Se quiser decolar na vertical, coloque motores de ar. O TWR VTOL compara a força deles com o peso da nave: passando de um, ela sai do chão.
+3. Se você pretende pousar na Lua ou em Marte, coloque propulsores também, porque lá os bocais não têm ar para empurrar.
+4. Não deixe as peças gastarem mais do que o reator gera, que são 24 MW com os radiadores embutidos e 30 MW com as aletas. O Projeto da Nave mostra isso em Energia.
+5. Monte as peças num [estaleiro](jsspace:shipyard).
+6. No voo, acompanhe POT e D2 no alto do HUD ([pilotar uma nave](jsspace:flying_a_ship)).
+
+A {{table}} traz os números que o Projeto da Nave soma.
+
+Table: Os motores: o que cada um faz, a força em kN, e a energia que gasta em MW
+
+| Peça | Faz | kN | MW |
+| --- | --- | --- | --- |
+| Sinos Gêmeos | Empurra | 420 | 1 |
+| Conjunto de Quatro Sinos | Empurra | 520 | 1,2 |
+| Bocal Magnético | Empurra | 360 | 9 |
+| Entradas Laterais | Ergue | 420 | 12,8 |
+| Entrada na Nacele | Ergue | 480 | 14 |
+| Propulsores em Bolha | Segura | 240 | 1,4 |
+| Propulsores Quádruplos | Segura | 210 | 1,2 |
 
 ## O que pode dar errado
 
 > [!PROBLEM] A nave não decola na vertical.
-> Ela não tem motores de ar, ou é pesada demais para eles. Onde o ar é rarefeito, eles erguem menos.
+> Ou ela não tem motores de ar, ou é pesada demais para os que tem. E onde o ar é fraco, eles erguem menos ainda.
+
+> [!PROBLEM] "Ar de menos aqui para os bocais e nenhum propulsor que segure a nave: não dá para pousar"
+> O POUSO não desce uma nave que não consegue pairar ali. Volte para uma doca e coloque propulsores nela.
 
 > [!PROBLEM] A nave não dá impulso.
-> O deutério acabou, D2 em 0%. Uma doca reabastece o reator quando recebe a nave de volta.
+> O deutério acabou, e o D2 está em 0%. Leve a nave para uma doca, que enche o reator quando recolhe ela.
 
 > [!CAUTION]
-> Nenhum motor principal vai atrás de um Porão de Rampa na cauda: ponha um Bocal Magnético nas Asas Curtas.
+> Atrás de um Porão de Rampa não vai motor principal nenhum. Nesse caso, use um Bocal Magnético nas Asas Curtas.

@@ -5,28 +5,33 @@ icon: jsc:guide_to_operations
 ---
 # The listcmd command
 
-listcmd lists everything this computer can run: its commands, whichever system they belong to, and the programs installed on it. It prints one list, and nothing is hidden from it.
+listcmd lists everything this computer can run: its commands, whichever system they belong to, and the programs installed on it. It prints one list, and nothing is hidden from it. The word is the same on every system, so you need not remember which one has help and which has apropos.
 
 Normally listcmd does not exist, because each system teaches its own commands in its own way. The server owner can switch it on for every computer, if you would rather read one list.
 
 ## Turning it on
 
-1. Open jscomputers-server.toml in the serverconfig folder of the world.
-2. Set prompt.list_commands to true.
-3. Save the file.
+In the game, an operator of the server types this in the chat. In your own world, you can when cheats are on:
 
-In single-player, it is the same file, in the serverconfig folder of your world.
+1. Press [[T]] to open the chat.
+2. Type /jstech config set jscomputers-server prompt.list_commands true, and press [[Enter]].
+3. At a computer's prompt, type listcmd. It answers with the list.
 
-{{table}} shows where the switch is:
+You can write it in the settings file instead. {{table}} shows where:
 
 Table: Where the switch is
 
 | Setting | Value |
 | --- | --- |
 | File | `jscomputers-server.toml` |
-| Folder | serverconfig, inside the world's folder |
-| Key | `prompt.list_commands` |
+| Folder | config, in the folder of the game or of the server |
+| Section | `[prompt]` |
+| Key | `list_commands` |
 | Default | `false` |
+
+A copy of the file in the serverconfig folder of a world counts for that world alone, over the one in config.
+
+## Reading the list
 
 The list has two parts:
 
@@ -45,8 +50,8 @@ id: jsc:command/linux/listcmd
 
 ## If something goes wrong
 
-> [!PROBLEM] The reply is "command not found: listcmd".
-> The switch is off on this server, so the command does not exist. Ask the server owner to set prompt.list_commands to true.
+> [!PROBLEM] The shell does not find listcmd.
+> The switch is off on this server, so the command does not exist. Ask the server owner to turn it on.
 
 > [!PROBLEM] The list is shorter on one computer than on another.
 > Each computer lists only what it has. A program appears under PROGRAMS once it is installed on that computer.

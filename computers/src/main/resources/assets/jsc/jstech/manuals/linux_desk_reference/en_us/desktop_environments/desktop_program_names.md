@@ -23,11 +23,15 @@ Table: The names under each desktop
 | Calculator | KCalc | Calculator | Calculator | Calculator |
 | Network Manager | Network Manager | Network Manager | Network Manager | Network Manager |
 | Help | Help Center | Help | Help | Help Viewer |
+| Media Player | Dragon Player | Videos | Celluloid | Audio |
+| Disks | KDE Partition Manager | Disks | Disks | not bundled |
+| The browser | Fireferret | Fireferret | Fireferret | Netscope Navigator |
+| Another computer's screen | KRDC | Connections | not bundled | VNC Viewer |
 | Workstation Info | not bundled | not bundled | not bundled | Workstation Info |
 
 A product name, such as Dolphin, Kate or Nemo, reads the same in every language. A plain name, such as Text Editor or System Settings, is translated with the rest of the screen.
 
-A program keeps its own window whatever its launcher is called. So a renamed launcher still opens the same program.
+A program keeps its own window whatever its launcher is called. So a renamed launcher still opens the same program. The pages of this book and of the Guide to Operations call each one by the name in the first column.
 
 The Network Manager is bundled on every desktop, but it shows only on a Mainframe. On a computer that is not a Mainframe, you do not see it in any launcher.
 

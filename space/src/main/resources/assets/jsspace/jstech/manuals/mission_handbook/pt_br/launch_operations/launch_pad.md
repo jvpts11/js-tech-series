@@ -8,46 +8,51 @@ covers: [jsspace:flame_deflector, jsspace:pad_service_port, jsspace:trench_linin
 
 ## O que é
 
-O chão de onde um foguete parte, onde o [transportador](jsspace:crawler) assenta a sua plataforma. Embaixo da abertura da plataforma fica a vala de chamas: uma fileira de Defletores de Chamas no chão, entre duas paredes de Revestimento da Vala. Junto à base fica a Porta de Serviço da Plataforma, onde chegam as linhas da base.
+É o lugar de onde o foguete parte, e onde o [transportador](jsspace:crawler) deixa a plataforma dele. Bem embaixo da abertura da plataforma fica a vala de chamas, que é uma fileira de Defletores de Chamas dentro do chão, entre duas paredes de Revestimento da Vala. Do lado da base fica a Porta de Serviço da Base, que é onde você liga os canos e o cabo de energia.
 
 ## Para que serve
 
-Poupar a base e abastecer o foguete. Os defletores dividem o escape para os dois lados ao longo da vala, e na ignição a porta de serviço despeja o seu dilúvio de água sobre a base. A porta também abastece o foguete sobre a plataforma acima dela, tanque por tanque, e as suas bombas gastam energia a cada quilograma.
+Ela faz duas coisas: impede que o lançamento destrua tudo, e abastece o foguete. Os defletores jogam o fogo para os dois lados da vala, e na hora da ignição a porta de serviço despeja um dilúvio de água em cima da base. A porta também enche os tanques do foguete que está na plataforma, e as bombas dela gastam 20 J para cada quilo.
 
 ## Como conseguir
 
-No menu criativo, aba J's Space.
+No menu criativo, aba J's Space. O resto da base é concreto cinza-claro e cascalho, do próprio jogo.
 
 ## Como usar
 
 ```multiblock
 id: jsspace:launch_pad
-caption: A Base de Lançamento, construída, com a vala cavada no chão
+caption: A Base de Lançamento, pronta, com a vala cavada no chão
 height: 120
 ```
 
-1. Construa a base pelo fantasma de um Projetor de Estruturas, ou use um Construtor de Multiblocos no projetor: um quadrado de concreto cinza-claro com os cantos cortados; a vala de chamas cavada com cinco blocos de fundo ao longo do meio, revestida com Revestimento da Vala; uma faixa de Defletores de Chamas atravessando o fundo da vala sob o meio da base; as duas faixas de cascalho do transportador, da borda da base até três blocos depois do meio; e a Porta de Serviço da Plataforma junto à base.
-2. Leve o caminho do transportador em linha reta da porta do hangar até as faixas da base. O transportador para onde elas terminam e assenta a plataforma com a abertura sobre os defletores, seja qual for o foguete em cima dela. Você pode pôr ali uma coluna de três Pedestais da Plataforma embaixo de cada um dos seis da plataforma, como no hangar.
-3. Encha a porta de serviço por canos com água, e com oxigênio líquido e metano líquido do [depósito de propelente](jsspace:propellant_depot), e dê energia a ela.
+1. Monte a base seguindo o fantasma de um [Projetor de Estruturas](jscore:structure_projector), ou use um [Construtor de Multiblocos](jscore:multiblock_builder) no projetor. Ela é um quadrado de concreto cinza-claro com os cantos cortados. No meio passa a vala de chamas, com cinco blocos de profundidade e paredes de Revestimento da Vala, e no fundo dela, bem no centro, uma faixa de Defletores de Chamas. As duas faixas de cascalho do transportador vão da borda até três blocos depois do meio, e a Porta de Serviço da Base fica do lado.
+2. Leve o caminho do transportador em linha reta, da porta do hangar até as faixas da base. Ele para onde elas terminam, e a abertura da plataforma cai certinho em cima dos defletores, seja qual for o foguete. Se quiser, dá para pôr ali uma coluna de três Pedestais da Plataforma embaixo de cada um dos seis apoios, como no hangar.
+3. Ligue canos na porta de serviço, em qualquer face: um de água, e os de oxigênio líquido e metano líquido vindo de dois [depósitos de propelente](jsspace:propellant_depot). Esses dois são frios demais para o Cano de Cobre, que racha, então use o Cano com Camisa de Vácuo ([canos básicos](jscore:basic_pipes)), uma linha para cada, pintadas de cores diferentes para não se juntarem.
+4. Leve energia até a porta com um cabo ([](jscore:insulated_copper_cable)).
+5. Espere os tanques encherem. As bombas passam 10 kg de cada líquido por tick para cada tanque, então um tanque de 14 camadas, com três blocos de largura, leva mais de cinco minutos. Dá para acompanhar na linha PROPELENTE do [painel de lançamento](jsspace:launch_panel).
 
-Uma base construída à mão funciona do mesmo jeito: os defletores atravessando a vala, virados ao longo dela, no máximo oito blocos abaixo do chão e só com ar acima deles até a abertura, as pontas da fileira fechadas com Revestimento da Vala; e a porta de serviço no chão, a até dezesseis blocos do eixo do foguete.
+Você também pode fazer uma base do seu jeito, que funciona igual, se seguir estas regras: os defletores atravessam a vala e apontam no sentido dela, ficam no máximo oito blocos abaixo do chão, só com ar entre eles e a abertura, e as pontas da fileira encostam em Revestimento da Vala. Já a porta de serviço fica no chão, a até dezesseis blocos do centro do foguete.
 
-Table: O que a Porta de Serviço da Plataforma guarda
+Table: O que cabe na Porta de Serviço da Base
 
-| Linha | Guarda |
+| Linha | Cabe |
 | --- | --- |
-| Água, um dilúvio inteiro | 64.000 mB |
-| Oxigênio líquido | 32.000 mB |
-| Metano líquido | 32.000 mB |
-| Energia das bombas, um dilúvio inteiro | 400.000 J |
+| Água para um dilúvio inteiro, em mB | 64.000 |
+| Oxigênio líquido, em mB | 32.000 |
+| Metano líquido, em mB | 32.000 |
+| Energia das bombas para um dilúvio inteiro, em J | 400.000 |
 
 ## O que pode dar errado
 
 > [!WARNING]
-> Sem vala de chamas e sem dilúvio, o lançamento destrói a base e o que está ao redor dela, a não ser que o servidor desligue o dano do lançamento.
+> Sem vala de chamas e sem dilúvio, o lançamento explode a base e o que estiver em volta, a não ser que o servidor desligue esse dano. Ter um dos dois já basta.
 
 > [!PROBLEM] O DILÚVIO do painel de lançamento mostra NO-GO.
-> A porta de serviço guarda menos que um dilúvio inteiro. Complete a água e a energia dela.
+> A porta de serviço não tem um dilúvio inteiro. Complete a água e a energia dela.
 
 > [!PROBLEM] O foguete não enche.
-> A porta não acha plataforma a até dezesseis blocos ao redor dela e doze acima, as suas linhas estão vazias, ou as bombas estão sem energia. Nada sai de volta pelas suas linhas.
+> Ou a porta não achou nenhuma plataforma a até dezesseis blocos em volta e doce acima, ou os canos estão vazios, ou falta energia nas bombas. E o que entra nela não volta mais pelos canos.
+
+> [!PROBLEM] Usar um balde na porta não faz nada.
+> Ela só recebe líquido por cano. Esvazie o balde num tanque e puxe de lá.

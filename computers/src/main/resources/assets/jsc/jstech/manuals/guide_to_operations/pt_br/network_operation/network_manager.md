@@ -5,65 +5,85 @@ icon: jsc:monitor
 ---
 # O Gerenciador de Rede
 
-O Gerenciador de Rede é a sala de controle da rede. É um programa de área de trabalho, e só o Mainframe o roda: você o abre no Mainframe, e nenhum outro computador consegue.
+O Gerenciador de Rede é a sala de controle da rede: ele mostra todas as máquinas dela, o que a rede está fazendo e o que deu errado. É um programa de área de trabalho, e só roda no Mainframe, então é nele que você abre. Em nenhum outro computador ele funciona.
 
-Você não o instala: ele vem com as áreas de trabalho do Frames e do Linux. Dê ao Mainframe um desses sistemas, e clique no ícone do Gerenciador de Rede na área de trabalho do monitor ligado à placa de vídeo do Mainframe ([](jsc:monitors)).
+Não precisa instalar nada. Ele já vem no Frames, do XP em diante, nas áreas de trabalho do Linux (KDE Plasma, GNOME e Cinnamon), no CDE e no Quince OS X e nos sistemas depois dele. O MC-NET e os outros sistemas sem área de trabalho não têm. Coloque no Mainframe um dos que têm, e clique no ícone do Gerenciador de Rede no monitor ligado à placa de vídeo dele ([](jsc:monitors)).
 
-Suas oito abas mostram a rede por oito lados. Cada uma é uma forma de perguntar à rede o que ela guarda, o que está fazendo e quão bem está fazendo.
+Em cima das abas fica a linha da rede, com o nome, o id e quantos nós ela tem. Em Renomear... você escolhe o nome, que é como o Interator de Rede, o BorderLink e o Wi-Fi chamam ela. Digitar net name "um nome" no prompt do Mainframe dá no mesmo ([](jsc:network_identity)).
 
-Acima das abas fica a linha da rede: o seu nome, o seu id e quantos nós ela tem. Renomear... dá um nome à rede, pelo qual o Network Interactor, o BorderLink e o Wi-Fi a chamam; digitar net name "um nome" no shell do Mainframe faz o mesmo.
+A {{table}} mostra as nove abas. Se a janela for estreita demais para todas, as setas no fim da fileira trazem as outras.
 
-A {{table}} mostra as oito abas.
-
-Table: As oito abas
+Table: As nove abas
 
 | Aba | O que mostra |
 | --- | --- |
-| Dispositivos | Todo nó que a rede conhece, com o seu tipo, se está online ou offline e há quanto tempo está ligado. |
-| Processos | As Operações em andamento, uma linha cada. Um clique abre uma, com os botões Fechar e Cancelar. |
-| Hardware | A capacidade de orquestração, as filas paralelas, o buffer de RAM e o armazenamento da rede, e quantos computadores de cada tipo existem. |
-| Mapa | A rede desenhada: as máquinas como ícones em anéis pelo seu estado, os cabos por família com o seu tráfego, como Hierarquia ou como Planta. |
-| Log | Duas vistas no topo. Operations: as Operations registradas, filtradas por tipo, por quem pediu e por período. Eventos: o que aconteceu com cada máquina da rede, das mais recentes para as mais antigas. |
-| Estatísticas | Quantas Operations de cada tipo terminaram na última hora, no último dia ou nos últimos 7 dias, quanto tempo esperaram e correram, o pico do dia e a capacidade usada. |
-| Serviços | Os motores e serviços do Mainframe, e os passos para trocar um motor ([](jsc:mainframe_services)). |
-| Sem fio | O Wi-Fi da rede, o seu nome, a sua senha e se ele a pede, e cada access point da rede ([](jsc:wireless)). |
+| Dispositivos | Todos os nós que a rede conhece, com o tipo, a ligação, se estão online ou offline e há quanto tempo estão ligados. |
+| Endereçamento | Os endereços e hostnames dos computadores ([](jsc:addresses)), os nomes e domínios ([](jsc:names_and_domains)), as portas abertas para outras redes ([](jsc:ports_and_forwarding)) e os certificados ([](jsc:web_and_certificates)). |
+| Processos | As Operações em andamento, uma por linha. Clicar em uma abre os estágios dela, a prioridade, que você pode mudar, e os botões Fechar e Cancelar. |
+| Hardware | A capacidade de orquestração, as filas paralelas, o buffer de RAM e o armazenamento da rede; quantos computadores de cada tipo existem, contando os nós dos seus supercomputadores; e as ligações, com a mais lenta em uso. |
+| Mapa | A rede desenhada: as máquinas como ícones, com um anel que mostra o estado, e os cabos com o tráfego deles, em Hierarquia ou em Planta. |
+| Log | Duas visões, escolhidas no alto. Em Operations, as Operações registradas, com filtros por tipo, por quem pediu e por período. Em Eventos, o que aconteceu com cada máquina da rede, do mais novo para o mais antigo. |
+| Estatísticas | Quantas Operações de cada tipo terminaram na última hora, no último dia ou nos últimos 7 dias, quanto esperaram e quanto levaram, o pico do dia e a capacidade usada. |
+| Serviços | Os motores e serviços do Mainframe, e os passos para trocar de motor ([](jsc:mainframe_services)). |
+| Sem fio | O Wi-Fi da rede, com o nome, a senha e se ele pede a senha, e todos os access points dela ([](jsc:wireless)). |
 
-O Mapa desenha cada máquina como um ícone do seu tipo num anel pelo seu estado: verde no ar, âmbar ocupada, vermelho fora do ar, cinzento desligada, e um anel vermelho para um NAME CONFLICT. Cada uma pende pelo seu cabo daquilo por onde está ligada: o Mainframe, um roteador óptico ou a seção de datacenter onde está o seu rack. Os cabos mantêm a cor da sua família, e pontos correm por eles com o tráfego da máquina, do verde ao vermelho à medida que ela fica mais ocupada. **Hierarquia** dispõe a rede como uma árvore a partir do Mainframe; **Planta** põe cada máquina onde ela está no mundo, vista de cima. As seções de datacenter e os roteadores são grupos: clique num para abri-lo e de novo para fechá-lo. As redes federadas aparecem como nuvens depois dos seus WAN gateways. Arraste para deslocar, gire a roda para dar zoom e aperte **Enquadrar** para ver a rede inteira; o minimapa no canto mostra onde você está.
-
-Clique numa máquina para lê-la no painel lateral: o endereço, o estado, a carga do processador, a memória e a ligação. A caixa de busca escurece cada máquina cujo nome não bate. A legenda abaixo lista os cabos em uso e as cores do tráfego, e a linha de baixo conta as máquinas e os grupos fechados. Um Monitor Holográfico mostra o Mapa como um volume, e uma máquina peça por peça ([](jsc:monitors)).
-
-Pressione Índice sobre o Mapa para ver como o índice da rede está nos seus frames, quando os Subframes lhe emprestam a sua memória. Cada frame mostra a sequência de letras dos tipos de itens que guarda e quantas linhas, e cada ligação a partir do Mainframe o salto que uma consulta paga por ela, em milissegundos do mundo. Clique num frame para ler a parte dele à direita: as suas linhas, a sua memória, os núcleos que acrescenta, a sua ligação e a parte das consultas que caem nele. Um frame no cabo mais lento é nomeado em âmbar ([](jsc:databases_weight)).
-
-A aba Processos lista o trabalho que a rede está fazendo agora. Cada Operação tem a sua própria prioridade e o seu próprio registro de quanto já andou ([](jsc:what_operations_are)).
-
-```drawing jsc:desktop 97 O Network Manager na sua aba Wireless.
+```drawing jsc:desktop 97 O Gerenciador de Rede na aba Sem fio.
 {"system":"jsc:frames_10","windows":[{"program":"jsc:network_manager","x":6,"y":6,"w":360,"h":220,"example":"wireless"}],"zoom":1.25}
 ```
 
+## Quando uma máquina fica sem ligação
+
+Um nó que perdeu a ligação aparece destacado na aba Dispositivos, e a linha embaixo da lista explica o motivo: ou o trecho de cabo passou do alcance, e ela diz de quanto, ou a fibra dobra, e ela diz em que bloco. Para um computador no Wi-Fi, a mesma linha conta qual das duas pontas está segurando a velocidade. Sumiu uma máquina da rede? É aqui que você olha primeiro ([](jsc:data_cables)).
+
+## O Mapa
+
+No Mapa, cada máquina é um ícone com um anel em volta, e a cor do anel diz como ela está: verde no ar, âmbar ocupada, vermelho fora do ar, cinza desligada. Um anel vermelho com CONFLITO DE NOME avisa de dois computadores com o mesmo nome. Cada uma aparece pendurada, pelo cabo, no que liga ela à rede: o Mainframe, um roteador óptico ou a seção de datacenter do rack dela. Os cabos têm a cor da linha deles, e os pontinhos que andam por eles são o tráfego, que vai do verde ao vermelho conforme a máquina fica ocupada.
+
+Em Hierarquia, a rede vira uma árvore que começa no Mainframe. Em Planta, cada máquina fica onde ela está no mundo, vista de cima. As seções de datacenter e os roteadores são grupos: um clique abre, outro fecha. As redes federadas aparecem como nuvens, depois dos gateways WAN delas. Arraste para andar pelo Mapa, use a roda do mouse para o zoom e aperte Enquadrar para ver a rede inteira. O minimapa no canto mostra em que parte você está.
+
+Clique em uma máquina para ver os detalhes no painel do lado: endereço, estado, carga do processador, memória e ligação. Se você tiver óculos AR com você, a opção Levar meus óculos AR até aqui, logo abaixo, faz eles mostrarem o caminho até ela ([](jsc:ar_glasses)). A busca apaga um pouco as máquinas cujo nome não combina com o que você digitou, a legenda lista os cabos em uso e as cores do tráfego, e a linha de baixo conta as máquinas e os grupos fechados. Em um Monitor Holográfico, o Mapa vira um volume no ar, e uma máquina pode ser vista peça por peça.
+
+Quando há Subframes emprestando memória, o botão Índice, em cima do Mapa, mostra como o índice da rede está dividido entre eles e o Mainframe. Cada parte diz de que letra a que letra vão os tipos de item dela e quantas linhas tem, e cada ligação mostra o salto que uma consulta paga por ali, em milissegundos do mundo. Clique em uma parte para ver, à direita, as linhas, a memória, os núcleos que ela acrescenta, a ligação e a fatia das consultas que cai nela. Se alguma estiver no cabo mais lento, o nome aparece em âmbar ([](jsc:databases_weight)).
+
 ## Os eventos da rede
 
-A vista Eventos da aba Log é o log de eventos da rede, à parte das suas Operações. Cada linha tem a hora, um nível, a máquina e o que aconteceu. INFO é algo que aconteceu, como uma máquina ligada ou desligada. WARN é algo para olhar, como um evento do mundo previsto ou em curso. ERROR é algo que deu errado, como dois Mainframes numa mesma rede.
+A visão Eventos, na aba Log, é o diário da rede, separado das Operações. Cada linha traz a hora, um nível, a máquina e o que aconteceu.
 
-Três listas acima dela filtram o que ela mostra: o nível, a máquina (ou a própria rede) e até quando atrás, da última hora a tudo o que ela guarda. Imprimir manda o que ela mostra para a impressora do computador. Exportar grava tudo num arquivo de texto num disco do Mainframe, um evento por linha.
+Table: Os níveis do log de eventos
 
-A rede guarda os seus últimos sete dias, e no máximo 2.000 eventos. Os mais antigos dão lugar aos novos.
+| Nível | O que significa |
+| --- | --- |
+| `INFO` | Algo que aconteceu, como uma máquina ligada ou desligada. |
+| `WARN` | Algo que merece atenção, como um evento do mundo previsto ou em curso. |
+| `ERROR` | Algo que deu errado, como dois Mainframes na mesma rede ou uma máquina que ficou sem energia. |
 
-## As Operations e as estatísticas
+Você pode filtrar por três listas: o nível, a máquina (ou a própria rede) e o período, da última hora até tudo o que existe. Imprimir manda o que está na tela para a impressora do computador, e Exportar grava em um arquivo de texto em um disco do Mainframe, um evento por linha.
 
-A vista Operations da aba Log lista as Operations que o Mainframe registrou, com a hora em que cada uma terminou, o seu id, o que era, o seu estado e quem a pediu. Três listas acima dela filtram o que mostra: o tipo (com CRAFT, é o histórico das suas fabricações), quem pediu e até quando no passado. Imprimir manda o que ela mostra para a impressora do computador.
+Ficam guardados os últimos sete dias, até 2.000 eventos. Passando disso, os mais antigos dão lugar aos novos.
 
-A aba Stats cobre o período que você escolhe: a última hora, o último dia ou os últimos 7 dias do jogo. Cada tipo de Operation tem a sua contagem por hora, quanto tempo esperou e correu em média e quantas falharam. Abaixo da tabela ficam o máximo de Operations que correram ao mesmo tempo hoje, com a hora do dia, e um gráfico da capacidade de orquestração usada nas últimas 2 horas. A aba Dispositivos dá o tempo ligado de cada máquina em dias e horas do jogo.
+## As Operações e as estatísticas
+
+A aba Processos lista o que a rede está fazendo agora. Cada Operação tem a prioridade dela e mostra quanto já moveu ([](jsc:what_operations_are)).
+
+Na aba Log, a visão Operations lista as que o Mainframe já registrou, com a hora em que cada uma terminou, o id, o que era, o estado e quem pediu. Dá para filtrar pelo tipo (com CRAFT, você tem o histórico dos seus crafts), por quem pediu e pelo período, e Imprimir também funciona aqui.
+
+A aba Estatísticas mostra o período que você escolher: a última hora, o último dia ou os últimos 7 dias do jogo. Para cada tipo de Operação, ela traz quantas houve por hora, quanto esperaram e quanto levaram em média, e quantas falharam. Embaixo da tabela ficam o pico de Operações ao mesmo tempo hoje, com a hora em que foi, e um gráfico da capacidade de orquestração usada nas últimas 2 horas. Já o tempo que cada máquina está ligada, em dias e horas do jogo, você vê em Dispositivos.
 
 > [!DEFINE] Nó
 > Qualquer bloco que a rede conhece: um Mainframe, um servidor, um Subframe ou um computador.
 
 > [!DEFINE] Serviço
-> Um programa instalado em um servidor, ou no Mainframe, que dá à máquina a sua função. Você escolhe os serviços de cada máquina.
+> Um programa instalado em um servidor, ou no Mainframe, que dá uma função para aquela máquina. É você que escolhe os serviços de cada uma.
 
 ## Se algo der errado
 
-> [!PROBLEM] O Gerenciador de Rede não está nos seus programas.
-> Ele só roda no Mainframe. Abra o Mainframe, não um Computador Pessoal. Se o Mainframe não tem área de trabalho, dê a ele um sistema que tenha uma, como o Frames ou um Linux com área de trabalho.
+> [!PROBLEM] O Gerenciador de Rede não aparece nos seus programas.
+> Ele só roda no Mainframe, então procure lá, e não em um Computador Pessoal. Se o Mainframe não tem área de trabalho, instale nele um sistema que tenha, como o Frames XP ou um Linux com área de trabalho.
+
+> [!PROBLEM] O Mainframe roda o Frames 95, e o Gerenciador de Rede não está lá.
+> Ele precisa do Frames XP ou de um mais novo. Instale no Mainframe um Frames mais novo, ou um Linux com área de trabalho ([](jsc:installing)).
 
 > [!PROBLEM] Um nó aparece como offline na aba Dispositivos.
-> Ligue o nó e verifique se o trecho de cabos dele chega ao Mainframe ([](jsc:data_cables)).
+> Ligue ele, e confira se o trecho de cabo chega até o Mainframe ([](jsc:data_cables)).
+
+> [!SEE] jsc:network_identity, jsc:mainframe_services, jsc:addresses, jsc:cancelling_and_the_log

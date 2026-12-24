@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # As máquinas
 
-AI Servers, o Rack de IA e suas unidades, aceleradores, frameworks.
+AI Servers, o Rack de IA e as unidades dele, aceleradores e frameworks.

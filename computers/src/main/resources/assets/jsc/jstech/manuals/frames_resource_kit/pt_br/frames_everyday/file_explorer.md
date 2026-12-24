@@ -4,114 +4,128 @@ order: 220
 ---
 # Arquivos e o Explorador de Arquivos
 
-A janela Arquivos é onde você vê os arquivos dos seus discos e pode abrir, copiar, mover, renomear e excluir esses arquivos. No Frames 10, a mesma janela se chama Explorador de Arquivos. Nas outras edições, ela se chama Arquivos.
+A janela Arquivos é onde você vê o que tem nos seus discos, e abre, copia, move, renomeia e exclui arquivos. Do Frames 10 em diante ela se chama Explorador de Arquivos, e nas edições mais antigas, Arquivos. Já vem com o sistema.
 
-A árvore à esquerda agrupa os locais: Acesso rápido, Armazenamento, Rede e Compartilhamentos. O Acesso rápido guarda os atalhos. Os Compartilhamentos são as pastas de rede que você pode acessar a partir desta janela. A Lixeira também é um local: um arquivo solto nela é excluído.
+Em todas as edições ela tem três partes. Na esquerda ficam os lugares para onde você pode ir: as suas pastas, as unidades com as letras delas, e a Rede, com as pastas que os outros computadores compartilham ([](jsc:shared_folders)). No meio aparece o que tem no lugar em que você está. E a faixa de cima diz que lugar é esse, e leva para trás, para a frente e para a pasta de cima.
+
+Só não confunda arquivo com item. Os itens que a rede guarda num disco aparecem aqui só como arquivos .dat, que dá para ver mas não para mexer: quem tira os itens de lá é o Interator de Rede ([](jsc:interactor_screen)).
 
 ## Cada edição desenha a sua
 
-Cada edição desenha a janela de arquivos como o seu sistema a desenhava. Todas mostram os mesmos discos, e as chaves abaixo valem em todas.
+Cada edição do Frames desenha a janela de arquivos como o sistema da época fazia. Os discos são os mesmos, e as teclas lá embaixo funcionam em todas. A {{table}} mostra a diferença.
 
 Table: A janela de arquivos em cada edição
 
 | Edição | Nome | O que mostra |
 | --- | --- | --- |
-| Frames 95 | Arquivos | O seu local Computador é o Meu computador: uma janela de ícones grandes, um para cada unidade, com o espaço livre e a capacidade da unidade que você escolhe escritos na barra de status. O ícone Painel de controle abre as configurações. |
-| Frames XP | Arquivos | Uma barra de menus, uma barra de ferramentas e uma barra de endereço com um botão Ir. O painel de tarefas azul fica à esquerda. O Meu computador lista as unidades, e as pastas podem aparecer como Blocos. |
-| Frames 7 | Arquivos | O Computador, com as unidades agrupadas em unidades de disco rígido e dispositivos com armazenamento removível, e uma barra de comandos acima da lista. O painel de navegação guarda Favoritos, Bibliotecas, Computador e Rede, e um painel de detalhes corre ao longo do pé da janela. |
-| Frames 10 | Explorador de Arquivos | O Acesso rápido como início, uma árvore de navegação, uma faixa de opções com abas, um endereço de trechos clicáveis, botões de voltar e avançar, uma caixa de pesquisa e um painel de detalhes. |
-| Frames 11 | Explorador de Arquivos | O Início, com a sua Galeria, uma barra de comandos, e um Este Computador que lista só as unidades. |
+| Frames 95 | Arquivos | Meu computador: uma janela de ícones grandes, um para cada unidade, com o espaço livre e a capacidade da unidade escolhida na barra de baixo. O ícone Painel de controle abre as configurações. |
+| Frames XP | Arquivos | Uma barra de menus, uma barra de ferramentas e uma barra de endereço com o botão Ir. O painel azul de tarefas fica na esquerda. O Meu computador lista as unidades, e as pastas podem aparecer como blocos. |
+| Frames 7 | Arquivos | O Computador, com as unidades separadas em unidades de disco rígido e dispositivos com armazenamento removível, e uma barra de comandos em cima da lista. Na esquerda ficam Favoritos, Bibliotecas, Computador e Rede, e no pé da janela, os detalhes. |
+| Frames 10 | Explorador de Arquivos | Começa no Acesso rápido, e tem uma árvore na esquerda, uma faixa de opções com abas, um endereço em que cada parte é clicável, botões de voltar e avançar, uma caixa de pesquisa e um painel de detalhes. |
+| Frames 11 e 12 | Explorador de Arquivos | Começa no Início, com a Galeria, e tem uma barra de comandos. O Este Computador mostra só as unidades. |
 
 ### Frames 10
 
-O Explorador de Arquivos abre no Acesso rápido: as suas pastas fixas e frequentes, acima dos arquivos que você abriu por último. A árvore à esquerda lista Acesso rápido, Este Computador e Rede. O Este Computador mostra as suas pastas, depois as unidades como blocos com uma barra que diz o quanto cada uma está cheia, depois os locais de rede. A barra fica vermelha quando a unidade está quase cheia.
+O Explorador de Arquivos abre no Acesso rápido: em cima as pastas fixadas e as que você mais usa, embaixo os últimos arquivos abertos. A árvore da esquerda tem Acesso rápido, Este Computador e Rede. O Este Computador mostra as suas pastas, depois as unidades em blocos, cada uma com uma barra de quanto já está cheia, e por fim os locais de rede. Quando a unidade está quase cheia, a barra dela fica vermelha.
 
-A janela leva como título o local em que você está. Os trechos do endereço mostram o caminho que você fez: clique num trecho para voltar àquela pasta, ou clique depois do último trecho para digitar um caminho. Os botões de voltar e avançar percorrem os locais que você visitou. A caixa de pesquisa procura na pasta em que você está.
+O título da janela é o lugar em que você está. O endereço mostra o caminho até ele: clique numa das partes para voltar àquela pasta, ou depois da última para digitar um caminho. Voltar e avançar passam pelos lugares que você já visitou, e a caixa de pesquisa procura na pasta aberta.
 
-A faixa de opções muda com o local:
+A faixa de opções muda conforme o lugar:
 
 Table: A faixa de opções do Frames 10
 
-| Local | Abas | O que as abas guardam |
+| Lugar | Abas | O que tem nas abas |
 | --- | --- | --- |
-| Este Computador | Computador, Exibir | Computador tem Abrir e Renomear para a unidade que você escolheu, e Abrir Configurações, Desinstalar ou alterar um programa e Propriedades do sistema. |
-| Uma pasta | Início, Compartilhar, Exibir | Início tem Recortar, Copiar, Colar, Excluir, Renomear, Nova pasta, Abrir (ou Executar) e Propriedades. Compartilhar entrega a pasta à rede para ler, ou para ler e alterar. |
-| Qualquer local | Exibir | O grupo Layout escolhe entre Ícones grandes e Detalhes. |
+| Este Computador | Computador, Exibir | Computador tem Abrir e Renomear, para a unidade escolhida, e também Abrir Configurações, Desinstalar ou alterar um programa e Propriedades do sistema. |
+| Uma pasta | Início, Compartilhar, Exibir | Início tem Recortar, Copiar, Colar, Excluir, Renomear, Nova pasta, Abrir (ou Executar) e Propriedades. Compartilhar libera a pasta para a rede, só para ler ou também para gravar. |
+| Qualquer lugar | Exibir | O grupo Layout escolhe entre Ícones grandes e Detalhes. |
 
-A aba Arquivo vem primeiro quando a máquina tem um terminal para ela abrir. Pressione [[Esc]] para fechar uma faixa de opções aberta.
+A aba Arquivo só aparece, na frente das outras, quando a máquina tem um terminal para ela abrir. O [[Esc]] fecha uma faixa aberta.
 
-Enquanto um arquivo ou uma pasta está escolhido, o painel de detalhes ao lado da lista mostra a imagem, o nome, o tipo e as propriedades dele, se a janela for larga o bastante.
+Com um arquivo ou uma pasta escolhida, o painel ao lado da lista mostra a figura, o nome, o tipo e as propriedades, se a janela tiver largura para isso.
 
-### Frames 11
+### Frames 11 e 12
 
-O Explorador de Arquivos do Frames 11 tem uma barra de comandos no lugar da faixa de opções. Ela tem Novo, com um menu do que você pode criar; imagens para Recortar, Copiar, Colar, Renomear, Compartilhar e Excluir; depois Ordenar, Exibir e Filtro, cada um com o seu menu; e um botão para mais comandos. Um botão na ponta direita da barra mostra ou esconde o painel de detalhes. Os comandos que não podem funcionar agora ficam apagados.
+No Frames 11 e no Frames 12, o Explorador de Arquivos troca a faixa por uma barra de comandos. Ela tem Novo, com um menu do que dá para criar; figuras para Recortar, Copiar, Colar, Renomear, Compartilhar e Excluir; depois Ordenar, Exibir e Filtro, cada um com o seu menu; e um botão com mais comandos. O botão na ponta direita mostra e esconde os detalhes. O que não dá para usar naquele momento fica apagado.
 
-O início dele se chama Início, com uma Galeria e uma lista de Favoritos. O Este Computador mostra as unidades e os locais de rede, e nenhuma pasta.
+A primeira página se chama Início, e tem a Galeria e uma lista de Favoritos. O Este Computador mostra as unidades e os locais de rede, sem pasta nenhuma.
 
 ### Frames 7
 
-O Computador mostra as unidades em dois grupos, as unidades de disco rígido e os dispositivos com armazenamento removível, depois o local de rede. A barra de comandos guarda Organizar primeiro. No Computador ela também tem Propriedades do sistema, Desinstalar ou alterar um programa e Mapear unidade de rede. Numa pasta ela tem Abrir enquanto algo está escolhido, Compartilhar com onde a pasta pode ser compartilhada, e Nova pasta. Os Favoritos são o início desta edição, e as Bibliotecas reúnem os seus documentos, músicas, imagens e vídeos. O painel de detalhes ao longo do pé mostra a imagem e os fatos do que você escolheu.
+O Computador mostra as unidades em dois grupos, os discos rígidos e os dispositivos com armazenamento removível, e depois o local de rede. A barra de comandos começa com Organizar. No Computador ela tem também Propriedades do sistema, Desinstalar ou alterar um programa e Mapear unidade de rede. Numa pasta, tem Abrir quando algo está escolhido, Compartilhar com onde dá para compartilhar, e Nova pasta. Nesta edição a janela começa em Favoritos, e as Bibliotecas juntam os seus documentos, músicas, imagens e vídeos. O painel de baixo mostra a figura e os dados do que você escolheu.
 
 ### Frames XP e Frames 95
 
-O Frames XP mostra uma barra de menus (Arquivo, Editar, Exibir, Favoritos, Ferramentas e Ajuda), uma barra de ferramentas com voltar, avançar e subir, depois Pesquisar, Pastas e Modos de exibição, e uma barra de endereço com um botão Ir. O painel de tarefas à esquerda é uma coluna azul de caixas: Tarefas do sistema no Meu computador, ou Tarefas de arquivo e pasta numa pasta, depois Outros locais, depois Detalhes do que você escolheu. Tarefas do sistema tem Exibir informações do sistema, que abre as Propriedades do sistema ([](jsc:system_properties)). O Frames 95 desenha uma janela mais simples, com a mesma barra de menus, sem Favoritos, e uma barra de ferramentas com voltar, avançar, subir e Modos de exibição.
+O Frames XP tem uma barra de menus (Arquivo, Editar, Exibir, Favoritos, Ferramentas e Ajuda), uma barra de ferramentas com voltar, avançar e subir, mais Pesquisar, Pastas e Modos de exibição, e uma barra de endereço com o botão Ir. O painel da esquerda é uma coluna azul de caixas. A primeira é Tarefas do sistema, no Meu computador, ou Tarefas de arquivo e pasta, dentro de uma pasta. Depois vêm Outros locais e os Detalhes do que você escolheu. Em Tarefas do sistema fica Exibir informações do sistema, que abre as Propriedades do Sistema ([](jsc:system_properties)). O Frames 95 é mais simples: a mesma barra de menus, sem Favoritos, e uma barra com voltar, avançar, subir e Modos de exibição.
 
-## A barra acima da lista
+## Teclas
 
-O Frames 7 mostra uma barra de comandos acima da lista. O Frames 10 mostra uma faixa de opções, e o Frames 11 uma barra de comandos própria. O grupo Layout da faixa escolhe entre Detalhes e Ícones grandes. O Frames 95 e o Frames XP mostram uma barra de menus e uma barra de ferramentas no lugar. Pressione [[Esc]] para fechar uma faixa de opções aberta.
+Table: As teclas da janela Arquivos
 
-## Chaves
-
-Table: Chaves na janela Arquivos
-
-| Chave | O que faz |
+| Tecla | O que faz |
 | --- | --- |
-| `Backspace` | Sobe uma pasta. |
-| `Enter` | Abre a linha selecionada. |
-| `Up, Down` | Move a seleção. |
-| `Delete` | Exclui a linha selecionada, ou todas as linhas que você selecionou arrastando. |
-| `F2` | Renomeia a linha selecionada. |
-| `Ctrl+C` | Copia a linha selecionada. |
-| `Ctrl+X` | Recorta a linha selecionada, a menos que ela esteja em uma mídia somente leitura. |
+| `Backspace` | Vai para a pasta de cima. |
+| `Enter` | Abre a linha escolhida. |
+| `Cima, Baixo` | Mudam a linha escolhida. |
+| `Delete` | Exclui a linha escolhida, ou todas as que você marcou arrastando. |
+| `F2` | Renomeia a linha escolhida. |
+| `Ctrl+C` | Copia a linha escolhida. |
+| `Ctrl+X` | Recorta a linha escolhida, a não ser numa mídia somente leitura. |
 | `Ctrl+V` | Cola o que você copiou ou recortou. |
-| `Ctrl+A` | Seleciona todos os arquivos e pastas da listagem. |
-| `Esc` | Fecha a faixa de opções, se houver uma aberta. |
+| `Ctrl+A` | Seleciona tudo o que está na lista. |
+| `Esc` | Fecha a faixa de opções, se ela estiver aberta. |
 
 ## Movendo um arquivo
 
-1. Clique no arquivo para selecioná-lo.
-2. Pressione [[Ctrl]]+[[X]] para recortá-lo, ou [[Ctrl]]+[[C]] para copiá-lo.
-3. Abra a pasta desejada e pressione [[Ctrl]]+[[V]].
+1. Clicar no arquivo para escolher ele.
+2. Apertar [[Ctrl]]+[[X]] para recortar, ou [[Ctrl]]+[[C]] para copiar.
+3. Abrir a pasta de destino e apertar [[Ctrl]]+[[V]].
 
-Clique com o botão direito em uma linha para ver o menu dela: Abrir, Executar, Abrir com, Escolher outro programa, Recortar, Copiar, Colar, Renomear, Excluir, Novo, Ejetar, Atualizar, Extrair aqui e Compactar para, com o nome do arquivo compactado.
+Também dá para arrastar o arquivo até uma pasta, ou até outra janela de arquivos. Se no destino já tiver um com o mesmo nome, aparece uma pergunta se é para substituir.
 
-## Excluindo e locais somente leitura
+## Os menus do botão direito
 
-No disco do sistema, Excluir move o arquivo para a Lixeira. Em uma mídia ou em um compartilhamento de rede, Excluir remove o arquivo de vez, depois que você confirmar. Uma mídia somente leitura recusa Recortar e Excluir, e a barra diz "mídia somente leitura".
+O botão direito mostra só o que dá para fazer naquele lugar, e o que não dá para fazer agora fica cinza. A {{table}} mostra cada caso.
 
-Um arquivo .dat é diferente: é uma lista somente leitura dos itens guardados em um disco. Você pode lê-la, mas ninguém pode alterá-la à mão. A janela diz que, para alterar esses itens, você usa o Interator de Rede ([](jsc:interactor_screen)).
+Table: Os menus do botão direito
+
+| Você clica em | O menu tem |
+| --- | --- |
+| Um arquivo ou uma pasta | Abrir, ou Executar num programa; Abrir com; Recortar, Copiar, Colar, Renomear, Excluir, Propriedades e Atualizar. Uma pasta também tem Reproduzir, que toca as músicas dela. Com o 67ark instalado, Compactar para cria um arquivo compactado e Extrair aqui abre um ([](jsc:archiver)). |
+| A parte vazia de uma pasta | Colar; Novo, com uma pasta e os tipos de arquivo que dá para criar; uma linha que abre o prompt nessa pasta; Ejetar, numa mídia; e Atualizar. |
+| Uma unidade | Abrir, Abrir em nova janela, Ejetar numa mídia, Formatar... num disco, Renomear e Propriedades. |
+
+> [!WARNING] Formatar... apaga tudo o que está na unidade, inclusive os itens que a rede guarda nela. A unidade em que o Frames está rodando é recusada.
+
+## Excluir, e lugares só de leitura
+
+No disco do sistema, Excluir manda o arquivo para a Lixeira, que tem um ícone na área de trabalho: abra ela e restaure o arquivo se quiser ele de volta. Numa mídia, ou numa pasta compartilhada da rede, Excluir apaga de vez, depois que você confirma. Uma mídia somente leitura não aceita Recortar nem Excluir, e a barra diz "mídia somente leitura".
+
+Um arquivo .dat é diferente: ele é uma lista dos itens guardados num disco, só para leitura. Você pode abrir para ver, mas ninguém muda ele na mão.
+
+Os arquivos do próprio sistema, na pasta Frames, também podem ser excluídos, depois que você confirma o aviso. Só que sem alguns deles o Frames não liga mais, então é melhor não mexer.
 
 > [!DEFINE] Seleção por arrasto
-> Arrastar um retângulo de seleção sobre várias linhas para selecionar todas de uma vez.
+> Arrastar um retângulo por cima de várias linhas para escolher todas de uma vez.
 
 > [!DEFINE] Arquivo .dat
-> Um arquivo somente leitura que lista os itens guardados em um disco. Você pode lê-lo, mas não pode alterá-lo à mão.
+> Um arquivo só de leitura com a lista dos itens guardados num disco. Dá para ler, mas não para mudar na mão.
 
 ## Se algo der errado
 
-> [!PROBLEM] Um arquivo em uma mídia sumiu, e não há Lixeira para trazê-lo de volta.
-> Excluir em uma mídia é definitivo. Copie o arquivo para o disco do sistema antes, se você puder precisar dele.
+> [!PROBLEM] Um arquivo sumiu de uma mídia, e ele não está na Lixeira.
+> Excluir numa mídia é definitivo. Se você acha que ainda vai precisar do arquivo, copie ele antes para o disco do sistema.
 
-> [!PROBLEM] A janela diz "Este arquivo faz parte do instalador e não pode ser alterado, copiado nem excluído."
-> Execute o programa de instalação para instalá-lo, como diz a mensagem.
+> [!PROBLEM] A janela diz "Este arquivo faz parte do instalador e não pode ser alterado, copiado ou excluído."
+> Esse arquivo está num disco de instalação. Execute o programa de instalação que está nele, como a mensagem diz.
 
-> [!PROBLEM] A janela diz "Este arquivo é impossível de modificar, criar, excluir ou alterar manualmente; use o Interactor de Rede para isso."
-> Leia o arquivo. Para alterar os itens dele, use o Interator de Rede ([](jsc:interactor_screen)).
+> [!PROBLEM] A janela diz "Este arquivo é impossível de modificar, criar, excluir ou alterar manualmente; use o Interator de Rede para isso."
+> Ele é um arquivo .dat, só para ler. Para mexer nos itens dele, use o Interator de Rede ([](jsc:interactor_screen)).
 
-> [!PROBLEM] Recortar e Excluir são recusados em uma mídia somente leitura.
-> Copie o arquivo com [[Ctrl]]+[[C]] e cole-o em um disco que você possa alterar.
+> [!PROBLEM] Recortar e Excluir não funcionam numa mídia somente leitura.
+> Copie o arquivo com [[Ctrl]]+[[C]] e cole num disco em que dê para gravar.
 
-> [!PROBLEM] Abre uma caixa de diálogo com o título "Não foi possível fazer isso".
-> Leia a mensagem na caixa de diálogo: ela diz o que foi recusado.
+> [!PROBLEM] Abriu uma caixa com o título "Não foi possível fazer isso".
+> Leia o que ela diz: é ali que está o motivo.
 
 > [!SEE] jsc:drives, jsc:interactor_screen

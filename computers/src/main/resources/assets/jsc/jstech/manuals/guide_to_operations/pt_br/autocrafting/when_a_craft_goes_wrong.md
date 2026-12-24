@@ -2,76 +2,100 @@
 section: autocrafting
 order: 151
 ---
-# Quando uma fabricação dá errado
+# Quando um craft dá errado
 
-Uma fabricação pode falhar antes de começar, ou enquanto roda. A rede aponta a etapa que deu errado, e as mensagens abaixo dizem o que cada uma significa e como corrigi-la.
+Um craft pode falhar antes de começar ou no meio do caminho, e ele sempre diz o motivo. Abra ele na aba Operations da janela Rede ([](jsc:network_interactor)) e leia a linha embaixo do estado. Esta página lista tudo o que essa linha pode dizer e o que você faz em cada caso.
 
-Table: Antes de uma fabricação começar
+Nas mensagens, `<item>` é o que estava sendo feito, `<máquina>` é o nome de uma máquina, e N e M são números.
 
-| O que você vê | O que significa | A solução |
+Table: Antes de o craft começar
+
+| O que você vê | O que isso quer dizer | Como resolver |
 | --- | --- | --- |
-| Nenhuma fabricação começa. | Uma fabricação só começa enquanto o Mainframe estiver rodando e tiver um sistema operacional. | Ligue o Mainframe e instale o sistema operacional dele. |
-| O texto "nada na rede sabe fabricar", seguido do item. | Nenhum padrão na rede fabrica o item. | Adicione uma bancada, máquina ou padrão de várias etapas para ele ([](jsc:patterns)). |
-| O texto "nenhum computador de fabricação estava livre para fabricar", seguido do item. | Nenhum Computador de Fabricação está ligado com uma Placa de Fabricação, ou todos estão ocupados. | Ligue um Computador de Fabricação, dê a ele uma Placa de Fabricação, ou espere até que um fique livre. |
-| A receita não aparece no plano. | A receita está na ROM de um Computador de Fabricação que não está rodando. | Ligue esse Computador de Fabricação. |
+| Nenhum craft começa. | Um craft só começa com o Mainframe ligado e com um sistema operacional. | Ligue o Mainframe e instale um sistema nele. |
+| O craft fica esperando. | Todos os Computadores de Crafting estão ocupados, já que cada um faz um craft por vez, ou outra Operação está segurando o que este precisa. | Deixe ele esperar a vez. Com mais Computadores de Crafting, ou um Supercomputador, mais crafts rodam ao mesmo tempo. |
+| `nada na rede sabe fazer <item>` | Nenhum padrão da rede faz o item. | Escreva um padrão para ele, de crafting table, de máquina ou de múltiplos estágios ([](jsc:patterns)). |
+| `faltam N de <item>, que nada na rede faz` | O craft depende de uma matéria-prima que a rede não tem, e nenhum padrão faz ela. | Coloque essa quantidade no armazenamento, ou dê à rede um padrão que faça. |
+| `o Mainframe desligou antes de conseguir fazer <item>` | O Mainframe parou enquanto calculava o plano. | Ligue ele e peça de novo. |
+| A receita não aparece no plano. | Quem guarda a receita é um Computador de Crafting que está desligado. | Ligue esse Computador de Crafting. |
 
-## Enquanto uma fabricação roda
+## Enquanto o craft roda
 
-Table: Enquanto uma fabricação roda
+A {{table}} mostra o que um craft diz quando para no meio. Em um craft de muitas etapas, ele fala qual foi a máquina e qual foi o passo, na ordem em que os detalhes listam.
 
-| O que você vê | O que significa | A solução |
+Table: Enquanto o craft roda
+
+| O que você vê | O que isso quer dizer | Como resolver |
 | --- | --- | --- |
-| O texto "a máquina fabricando", seguido do item, e "parou de receber qualquer coisa". | Uma tarefa de máquina desistiu depois do tempo limite, enquanto nada se movia na interface dela. | Verifique a energia da máquina e a saída dela. Um Barramento de Recepção de Fabricação precisa estar voltado para a saída. |
-| O texto "nenhuma Interface de Fabricação tem a receita de", seguido do item. | Nenhuma interface tem o padrão da máquina, e ele não foi colocado a tempo. | Coloque o padrão da máquina em uma Interface de Fabricação que um Computador de Fabricação comande. |
-| O texto "os ingredientes para", seguido do item, e "acabaram". | A fabricação na bancada ficou sem ingredientes no armazenamento. | Armazene mais desse ingrediente. |
-| O texto "o padrão não tem estágios". | Um padrão de várias etapas não tem nenhuma etapa. | Adicione etapas ao pipeline ([](jsc:patterns)). |
-| O texto "etapa", seguido de um número, "de", uma contagem, e "não pôde ser iniciada". | A máquina ou a interface daquela etapa não está pronta. | Verifique a máquina daquela etapa e a interface dela, como para uma máquina que parou. |
-| O texto "etapa", seguido de um número, "de", uma contagem, e "falhou". | A etapa atingiu o tempo limite. | Verifique a energia e o espaço da máquina da etapa, e se a saída dela está voltada para um Barramento de Recepção de Fabricação. |
+| `<máquina> parou de aceitar no passo N de M` | A máquina não pegou nem devolveu nada durante todo o tempo de espera do padrão dela. | Olhe a máquina: abra espaço nela e coloque um Barramento de Recepção de Crafting na saída. |
+| `<máquina> está sem energia, então parou no passo N de M` | A máquina usa energia e não tem nenhuma. | Leve energia até ela. |
+| `nenhuma Interface de Crafting guardava o passo N de M` | Nenhuma interface tem o padrão dessa etapa de máquina. | Coloque o padrão da máquina em uma Interface de Crafting que um Computador de Crafting comande. |
+| `os ingredientes para <item> acabaram` | O craft gastou um ingrediente que não existe mais no armazenamento. | Guarde mais desse ingrediente. |
+| `a rede não tem armazenamento ligado para <item>: os servidores dela estão apagados ou saíram` | Nenhum servidor nem disco da rede responde. | Ligue os servidores e os racks deles, e confira os cabos. |
+| `outra Operação estava segurando o <item> de que ela precisava` | Ele esperou um minuto sem nada andar, e desistiu. | Peça de novo quando a outra Operação terminar. |
+| `não deu para planejar <item> de novo quando o mundo carregou: nada faz isso agora` | O jogo foi reiniciado no meio do craft, e o padrão não está mais lá. | Carregue o padrão de novo e peça outra vez. |
 
-## Como uma fabricação termina
+Já uma receita de máquina sozinha, ou um estágio de um padrão de múltiplos estágios, fala do próprio jeito:
 
-Uma fabricação que produz parte do que foi pedido é parcial, e a parte produzida é mantida. Uma fabricação que não produz nada falhou. Se uma etapa falha, a fabricação inteira falha: as etapas em bancada devolvem os itens que pegaram, e as etapas em máquina mantêm o que colocaram nas máquinas.
+Table: O que uma receita de máquina ou um pipeline diz
 
-Os oito estados de uma operação estão listados em [](jsc:operation_states).
-
-Table: Como uma fabricação termina
-
-| O resultado | O que significa | A solução |
+| O que você vê | O que isso quer dizer | Como resolver |
 | --- | --- | --- |
-| O texto "entregue", com duas quantidades. | Uma fabricação parcial: parte da quantidade foi produzida. | Peça o restante depois que os itens que faltam estiverem no armazenamento. |
-| O texto "tempo esgotado esperando por um recurso bloqueado". | Outra operação estava com o que esta fabricação precisava. | Peça de novo depois que essa outra operação terminar. |
-| O texto "falhou". | A fabricação não produziu nada. | Leia a etapa que falhou acima e corrija-a primeiro. |
+| `a máquina que fazia <item> parou de aceitar qualquer coisa` | Nada se moveu na interface dela durante todo o tempo de espera. | Confira o espaço dentro da máquina e a saída dela, que precisa de um Barramento de Recepção de Crafting. |
+| `a máquina que fazia <item> parou:`, e um motivo | Uma máquina desta série diz o que está errado com ela, como a lâmpada dela também mostra. | Resolva o que ela diz. |
+| `a máquina que fazia <item> está sem energia` | A máquina usa energia e não tem nenhuma. | Leve energia até ela. |
+| `a máquina que fazia <item> não recebeu mais`, e um ingrediente | A máquina tinha espaço, mas esse ingrediente acabou na rede. | Guarde mais dele. |
+| `nenhuma Interface de Crafting guarda a receita de <item>` | Nenhuma interface tem o padrão da máquina. | Coloque o padrão em uma Interface de Crafting que um Computador de Crafting comande. |
+| `a Interface de Crafting que guarda a receita de <item> não alimenta nenhuma máquina` | A interface que tem o padrão não está de frente para nada que ela possa alimentar. | Encoste ela na máquina, ou coloque roteadores no cabo dela ([](jsc:crafting_interfaces)). |
+| `o padrão não tem estágios` | É um padrão de múltiplos estágios vazio. | Adicione estágios ao pipeline. |
+| `o estágio N de M não pôde ser iniciado` | Um estágio de crafting table não tinha com o que começar. | Guarde os ingredientes dele e peça de novo. |
+| `o estágio N de M falhou` | O estágio acabou sem fazer nada. | Confira a energia e o espaço da máquina desse estágio, e se a saída dela tem um Barramento de Recepção de Crafting. |
 
-## Tempos limite
+## Como um craft termina
 
-Uma tarefa de máquina espera pelas saídas dela, e o relógio dela só conta enquanto nada se move na interface. Quando o tempo limite passa, a tarefa desiste. O tempo limite de um padrão de máquina é 200 ticks por padrão, o que equivale a 10 segundos ([](jsc:patterns)).
+Se o craft fez só uma parte do que você pediu, ele é parcial, e essa parte fica com você. Se não fez nada, ele falhou. Nos dois casos nada se perde: o que ele tinha separado, ou feito pela metade, volta para o armazenamento da rede.
 
-Saídas que chegam atrasadas ainda são creditadas por um curto período depois que uma tarefa termina. Depois disso, elas vão para a rede como inesperadas.
+O que já tinha entrado em uma máquina é outra história. As máquinas desta série devolvem o que nenhuma receita usou. A máquina de outro mod fica com o que recebeu, então olhe dentro dela antes do próximo craft e tire o que não devia estar lá.
 
-Uma interface espera até que as saídas devidas estejam dentro antes que uma nova receita entre. O log dela mostra esvaziando até lá ([](jsc:crafting_interfaces)).
+Os oito estados de uma operação estão em [](jsc:operation_states).
+
+Table: Como um craft termina
+
+| O resultado | O que isso quer dizer | Como resolver |
+| --- | --- | --- |
+| `entregou N de M` | Um craft parcial: só uma parte foi feita. | Peça o resto quando o que falta estiver no armazenamento. |
+| `tempo esgotado esperando por um recurso travado` | Outra operação estava segurando o que este craft precisava. | Peça de novo quando a outra operação terminar. |
+| `falhou` | O craft não fez nada. | Veja qual etapa falhou e resolva ela primeiro. |
+
+## O tempo de espera
+
+Um job de máquina espera pelas saídas dele, mas o relógio só anda quando nada se move na interface. E uma máquina desta série que diz que está trabalhando nunca é abandonada, por mais demorada que seja a receita. Se o tempo acaba, o job desiste. Em um padrão de máquina, esse tempo começa em 200 ticks, que são 10 segundos. Então, se a máquina de outro mod demora mais do que isso para fazer uma peça, coloque um tempo maior no padrão ([](jsc:patterns)).
+
+O que sai atrasado ainda conta para o job por alguns segundos depois que ele acaba. Passou disso, vai para a rede como inesperado.
+
+Antes de colocar outra receita, a interface espera chegar tudo o que a máquina ainda deve. Enquanto isso, o histórico dela mostra "esvaziando".
 
 ## As interfaces e os cabos
 
 Table: Interfaces e cabos
 
-| O que você vê | O que significa | A solução |
+| O que você vê | O que isso quer dizer | Como resolver |
 | --- | --- | --- |
-| A tela diz "Comandada por nenhum Computador de Fabricação". | A interface não está em um cabo que um Computador de Fabricação comande, ou as placas comandam menos interfaces do que o cabo alcança. | Coloque-a em um cabo que um Computador de Fabricação comande, ligue o computador, ou dê ao computador outra placa. |
-| A tela diz "nenhum roteador do cabo aceita: este padrão não pode correr". | Nenhum roteador no cabo da interface aceita uma das entradas. | Coloque um Roteador de Entrada de Fabricação nesse cabo, com um filtro que aceite a entrada ([](jsc:input_routers_and_receiving_buses)). |
-| A tela diz "Nenhum Computador de Fabricação neste cabo de fabricação: nada a comanda." | Nenhum Computador de Fabricação encosta no cabo de fabricação em que a interface está. | Passe o cabo de fabricação de modo que ele encoste em um Computador de Fabricação. |
+| A tela diz "Comandada por nenhum Computador de Crafting". | A interface não está no cabo de um Computador de Crafting, ou as placas comandam menos interfaces do que as que o cabo tem. | Coloque ela no cabo de um Computador de Crafting, ligue o computador, ou dê mais uma placa a ele. |
+| A tela diz "nenhum roteador do cabo aceita: este padrão não pode rodar". | Nenhum roteador do cabo da interface aceita uma das entradas. | Coloque um Roteador de Entrada de Crafting nesse cabo, com a entrada listada no filtro ([](jsc:input_routers_and_receiving_buses)). |
+| A tela diz "Nenhum Computador de Crafting neste cabo de crafting: nada a comanda." | Nenhum Computador de Crafting encosta no cabo em que a interface está. | Leve o Cabo de Crafting até encostar em um. |
 
-As outras mensagens dos roteadores e dos barramentos estão listadas em [](jsc:input_routers_and_receiving_buses). As caixas vermelhas na própria janela de uma interface, e como você corrige cada uma, estão em [](jsc:crafting_interfaces).
-
-## Limites do planejador
-
-O planejador para em 16 níveis de receitas, e corta uma receita que depende de si mesma ([](jsc:craft_planner)).
+As outras mensagens dos roteadores e dos barramentos estão em [](jsc:input_routers_and_receiving_buses). As caixas vermelhas da janela da interface, e como resolver cada uma, estão em [](jsc:crafting_interfaces).
 
 ## Se algo der errado
 
-> [!PROBLEM] Uma fabricação nem começa.
-> Verifique se o Mainframe está rodando com um sistema operacional, e se um Computador de Fabricação está ligado com uma placa.
+> [!PROBLEM] Um craft nem começa.
+> Veja se o Mainframe está ligado e com um sistema operacional, e se existe um Computador de Crafting ligado, com uma placa.
 
-> [!PROBLEM] Uma fabricação produz menos do que você pediu.
-> A fabricação terminou como parcial. Peça o restante depois que os itens que faltam estiverem no armazenamento.
+> [!PROBLEM] O Mainframe está ligado, mas recusa qualquer craft.
+> O motor IQL, que é quem planeja os crafts, está parado ou sendo trocado. Ligue ele de novo ([](jsc:engines)).
+
+> [!PROBLEM] Um craft faz menos do que você pediu.
+> Ele terminou como parcial. Peça o resto quando o que falta estiver no armazenamento, ou veja o plano antes no Planejador de Crafting ([](jsc:craft_planner)).
 
 > [!SEE] jsc:asking_for_a_craft, jsc:crafting_interfaces, jsc:input_routers_and_receiving_buses, jsc:craft_planner, jsc:operation_states, jsc:network_manager

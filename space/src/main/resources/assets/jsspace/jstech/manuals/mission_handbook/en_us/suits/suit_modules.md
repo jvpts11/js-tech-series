@@ -8,13 +8,13 @@ covers: [jsspace:extra_oxygen, jsspace:gold_visor, jsspace:radiation_vest, jsspa
 
 ## What it is
 
-Parts fitted to a suit's pieces so you can stay longer where a world is against you. Two fit the Lunar Suit and two fit the Lunar Helmet.
+Parts fitted to the pieces of a [Lunar Suit](jsspace:lunar_suit) so you can stay longer where a world is against you. Two fit the Lunar Suit and two fit the Lunar Helmet.
 
 Table: The modules
 
 | Module | Fits | What it does |
 | --- | --- | --- |
-| Extra Oxygen | Lunar Suit | A second bottle for the pack: its tanks hold half as much air again. |
+| Extra Oxygen | Lunar Suit | A second bottle for the pack: its tanks hold half as much air again, 45 minutes instead of 30. |
 | Radiation Vest | Lunar Suit | A vest worn under the suit that stops half the sky's radiation. |
 | Suit Lamps | Lunar Helmet | Two lamps on the helmet's sides that light the way ahead. |
 | Gold Visor | Lunar Helmet | The gold-coated visor of Apollo's helmets, lowered over the helmet's own: the view through it is a little gold. |
@@ -33,7 +33,7 @@ From the creative menu, J's Space tab.
 2. Pick the module up and right-click it onto the piece it fits. It is fitted, and goes from your hand.
 3. Wear the piece. A fitted Gold Visor shows lowered over the helmet, and the view through it is a little gold.
 
-A piece keeps its modules wherever it goes. To take one off, right-click the piece in your inventory with nothing in your hand: the module fitted last comes back into your hand. Taking the Extra Oxygen off leaves the tanks no more air than they hold without it.
+A piece takes one module of each kind and keeps them wherever it goes, so the Lunar Suit can hold both of its modules, and the helmet both of its own. To take one off, right-click the piece in your inventory with nothing in your hand: the module fitted last comes back into your hand. Taking the Extra Oxygen off leaves the tanks no more air than they hold without it.
 
 ## What can go wrong
 

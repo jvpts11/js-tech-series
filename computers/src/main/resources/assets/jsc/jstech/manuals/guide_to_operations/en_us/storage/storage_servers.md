@@ -6,7 +6,7 @@ shows: [jsc:storage_server]
 ---
 # Storage servers
 
-The network's room for items is on disks, and the disks sit in servers. A server lives in a Server Rack, a cabinet with slots called rack units (U), and each rack unit is one slot of height. A storage server is the server built for disks: it is 2 rack units tall and has more disk bays than any other server of its era. Every era has one, from the Vintage's five bays to the Standard's and the Advanced's ten.
+The network's room for items is on disks, and the disks sit in servers. A server lives in a Server Rack, a cabinet with slots called rack units (U), and each rack unit is one slot of height. A storage server is the server built for disks: it is 2 rack units tall and has more disk bays than any other server of its era. Every era has one, from the Vintage's five bays to the ten of the Standard, the Advanced and the Exa.
 
 > [!DEFINE] Storage server
 > A server built for disks, with the most disk bays in 2 rack units (U). Its disks give the network room for items.
@@ -28,9 +28,14 @@ The network counts the room of every disk in every server of a rack. A server wi
 
 ## Putting it to work
 
-1. Hold the storage server and click the front of a Server Rack of its era or a newer one. It goes into the row under your crosshair, or, aimed elsewhere, into the first row that fits ([](jsc:server_racks)).
-2. Click the rack with an empty hand to open the rack screen, and put disks into the server's drive bays there ([](jsc:rack_drive_bays)).
-3. Bring energy to any block of the rack, and join the rack's back to the Mainframe's backbone cable ([](jsc:server_racks)).
+You need a network whose Mainframe runs ([](jsc:first_network)), a Server Rack, the storage server with its parts, and disks.
+
+1. Build the server first, as you build any computer: hold it, right-click the air to open its Server Assembly window, and fit its board, processor, memory and power supply ([](jsc:assembly_screen)).
+2. Hold the storage server and click the front of a Server Rack of its era or a newer one. It goes into the row under your crosshair, or, aimed elsewhere, into the first row that fits ([](jsc:server_racks)).
+3. Click the rack with an empty hand to open the rack screen, and put disks into the server's drive bays there ([](jsc:rack_drive_bays)).
+4. Bring energy to any block of the rack, and join the rack's back to the Mainframe's backbone cable ([](jsc:server_racks)).
+
+It worked when the STORAGE gauge of the Network program grows by the room of your disks ([](jsc:network_interactor)). A server needs no system to keep items.
 
 Each disk's tooltip says how much it holds, in items or in millibuckets of fluid. How many items that is depends on the disk's era as well as its size ([](jsc:items_as_data)).
 
@@ -69,6 +74,9 @@ making: jsc:exa_storage_server
 ```
 
 ## If something goes wrong
+
+> [!PROBLEM] The disks are in, and the network has no more room than before.
+> The server is not on the network. Check that it has all its parts, that its bay is switched on, that the rack has energy, and that its back is joined to the backbone ([](jsc:server_racks)).
 
 > [!PROBLEM] A slot says "Blocked - the chassis does not cable this slot".
 > That slot cannot hold a disk. Use another slot.

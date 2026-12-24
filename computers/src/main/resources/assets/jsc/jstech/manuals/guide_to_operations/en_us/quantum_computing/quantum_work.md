@@ -5,7 +5,7 @@ icon: jsc:qpu_chandelier
 ---
 # What a network asks of it
 
-You never write a program for a quantum computer. Join one to your network, get it cold, and the Mainframe sends it the searches too big for its own planners, by itself. Each is an **OPTIMIZE** Operation: you see it in the log and in the terminal like any other, and it holds none of the Mainframe's queues.
+You never write a program for a quantum computer. Join one to your network, get it cold ([](jsc:quantum_computer)), and the Mainframe sends it the searches too big for its own planners, by itself. Each is an **OPTIMIZE** Operation: you see it in the log and in the terminal like any other, and it holds none of the Mainframe's queues.
 
 > [!DEFINE] OPTIMIZE
 > An Operation a quantum computer answers: out of many choices, the best one.
@@ -28,12 +28,14 @@ Table: What it is asked
 
 ## What it costs you
 
-A search takes the processor two to ten seconds, by its size, and the craft starts after it. A problem that does not fit the processor stays with the Mainframe's planner, as it always did.
+A search takes the processor three to eight seconds, by its size, and the craft starts after it. A problem that does not fit the processor stays with the Mainframe's planner, as it always did.
 
 If the machine warms in the middle, the search waits for it 20 seconds. Then the craft goes on without the answer, with the plan the network makes alone. A quantum computer never stops a craft.
 
 > [!TIP]
 > Give the network the recipes. A quantum computer only chooses among the patterns your Crafting Computers hold: with one pattern for each thing there is nothing to choose.
+
+To see it at work, ask for a craft with many recipes in its way, such as one of sticks with a pattern for each kind of planks, and open the Operations tab of the Network window: an OPTIMIZE shows there beside the CRAFT ([](jsc:network_interactor)).
 
 ## If something goes wrong
 

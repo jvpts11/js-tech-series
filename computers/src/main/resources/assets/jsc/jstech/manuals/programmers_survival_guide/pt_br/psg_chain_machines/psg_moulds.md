@@ -3,23 +3,23 @@ section: psg_chain_machines
 order: 4
 icon: jsc:mould_blank
 ---
-# Moldes e corpos de plástico
+# Moldes e partes de plástico
 
-Os soquetes, os slots e os conectores de uma placa, as molduras de gabinetes e monitores, as estruturas dos ventiladores e as capas dos cabos são moldados em plástico, cada um no seu próprio molde de aço, pela Injetora.
+Os soquetes, slots e conectores de uma placa, as molduras dos gabinetes e monitores, a armação das ventoinhas e a capa dos cabos são todos de plástico, e cada um sai do seu próprio molde de aço, na Injetora. O seu primeiro computador usa vários deles, então corte os moldes antes de partir para as peças.
 
-## Cortar um molde Vintage
+## Cortando um molde Vintage
 
-1. Faça um Bloco de Molde Virgem na sua bancada.
-2. Ponha-o no slot de molde da injetora.
-3. Abra a aba Pantógrafo da injetora, escolha a família com as setas e escolha a ferramenta.
-4. Aperte Cortar. A injetora o corta em dez segundos, como um pantógrafo copia um modelo.
+1. Faça um Bloco de Molde Virgem na sua bancada, com placas de aço e uma pepita de cromo.
+2. Coloque ele no slot de molde da Injetora.
+3. Abra a aba Pantógrafo dela, escolha a família com as setas e depois o molde que você quer.
+4. Aperte Cortar. Em dez segundos o molde está pronto, copiado de um modelo como um pantógrafo faz.
 
 ```recipes
 type: jsc:vintage_electronics
 making: jsc:mould_blank
 ```
 
-Um molde nunca se gasta: um molde serve a todo corpo da sua peça. Os gabaritos de placa, nos quais as placas são montadas, e as matrizes de extrusão das capas dos cabos se cortam do mesmo jeito. Da Legacy em diante, um computador ligado à injetora corta os moldes das eras seguintes.
+Um molde nunca se gasta: basta um de cada para fazer quantas peças daquela você quiser. Com o molde no slot, a Injetora recebe o plástico que a receita pede e devolve a peça moldada. Os gabaritos, em que as placas são montadas, e as matrizes de extrusão, que fazem a capa dos cabos, são cortados do mesmo jeito. Da era Legacy em diante, quem corta os moldes das eras seguintes é um computador ligado à Injetora.
 
 ```multiblock
 id: jsc:chain/injection_moulder

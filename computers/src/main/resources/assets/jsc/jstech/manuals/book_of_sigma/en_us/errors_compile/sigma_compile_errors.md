@@ -4,32 +4,32 @@ order: 487
 ---
 # How the compiler reads a file
 
-The compiler does not check a file all at once. It goes through a few steps in order, and each step can find mistakes. A mistake in one step can hide the mistakes of the steps after it, so the list can change as you fix things.
+The compiler does not check a file all at once. It goes through a few steps in order, and each step can find mistakes. A mistake in one step can hide the mistakes of the steps after it, so the list can change as you fix things. That is normal, and it does not mean you broke something.
 
 {{table}} shows the steps of a build.
 
 Table: The steps of a build
 
-| Step | What it checks |
-| --- | --- |
-| Reading the text | The characters and the words of each file, one piece at a time. |
-| Grammar | The shape of each line: its brackets, its keywords and its punctuation. |
-| Language rules | Whether every feature the file uses exists in its language level. |
-| Meaning | What the names and the types in the file stand for. |
-| Listing | The listing is written only when no step found a mistake. |
+| Step | What it checks | Its codes |
+| --- | --- | --- |
+| Reading the text | The characters and the words of each file, one piece at a time, and the lines that start with #. | `S1001 to S1012` |
+| Grammar | The shape of each line: its brackets, its keywords and its punctuation. | `S2001 to S2015` |
+| Language rules | Whether the language and the version of the project have every feature the file uses. | `S3052, S3057, S3202` |
+| Meaning | What the names and the types in the file stand for. | `S3001 to S3211` |
+| Listing | Nothing is left to check: the listing is written, unless the program uses a form that is not built yet. | `S4011` |
 
-The compiler checks meaning only when the earlier steps found no mistake at all. So a file with a syntax error shows its syntax errors first, and its meaning errors appear after you have fixed them. The editor checks a file while you type, and it is looser: it can report meaning errors while a line is still broken. Treat those as less certain, and check them again once the syntax errors are gone.
+The compiler checks meaning only when the earlier steps found no mistake at all, in any file of the program. So a file with a syntax error shows its syntax errors first, and its meaning errors appear after you have fixed them. The editors run this same compiler as you type, so they do the same: one missing semicolon hides the meaning errors until you put it back.
 
 {{table}} shows the two language levels.
 
 Table: The two language levels
 
-| Level | Mark | Source file ends in | What it has |
-| --- | --- | --- | --- |
-| Sigma | Σ | `sg` | The smaller language, written in functions and structs, which the oldest machines take. |
-| Sigma# | Σ# | `sgs` | Everything the language has. |
+| Level | Mark | Source file ends in | Compiler | What it has |
+| --- | --- | --- | --- | --- |
+| Sigma | Σ | `sg` | `scc` | The smaller language, written in functions and structs, which the oldest machines take. |
+| Sigma# | Σ# | `sgs` | `sgsc` | Everything the language has. |
 
-The compiler builds a program for the oldest instruction set that runs every instruction the program uses. If you ask for a newer instruction set, the compiler keeps your choice.
+The compiler also builds for one kind of processor. Unless you choose another, a Sigma program is built for IA-16 and a Sigma# program for x86, the oldest instruction set each one can use, so it runs on as many computers as it can. You choose with --arch, or with --isa in sigma build ([](jsc:sigma_compile)).
 
 The compiler reads at most 128 levels of nesting, which means blocks inside blocks inside blocks. Deeper than that, it reports code S2013 and does not read the rest of the file.
 

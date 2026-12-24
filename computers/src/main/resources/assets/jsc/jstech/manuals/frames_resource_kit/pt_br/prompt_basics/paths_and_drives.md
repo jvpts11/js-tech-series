@@ -2,64 +2,66 @@
 section: prompt_basics
 order: 234
 ---
-# Caminhos, unidades e as opções
+# Caminhos, unidades e as opções dos comandos
 
-Um caminho é o endereço de um arquivo ou de uma pasta: os nomes das pastas, com uma barra invertida entre eles, começando por uma letra de unidade. C:\\DOS é a pasta que o MC-DOS procura os seus programas por padrão. As regras dos caminhos estão em [o prompt, as unidades e os caminhos](jsc:dos_prompt); esta página mostra as formas que o prompt entende.
+Quase todo comando precisa saber de qual arquivo ou pasta você está falando, e é o caminho que diz isso. Um caminho é o endereço de um arquivo ou de uma pasta: os nomes das pastas separados por barras invertidas, começando pela letra da unidade, como em C:\\DOS\\README.TXT. O que cada letra quer dizer está em [o prompt, as unidades e os caminhos](jsc:dos_prompt); aqui você vê as formas que o prompt entende, no MC-DOS e em todo Frames.
 
 > [!DEFINE] Pasta
-> Um lugar com nome em um disco, que guarda arquivos e outros lugares do mesmo tipo.
+> Um lugar com nome dentro de um disco, que guarda arquivos e outras pastas.
 
 > [!DEFINE] Unidade
-> Um disco que o computador consegue ler, identificado por uma letra. C: é o disco do sistema.
+> Um disco que o computador consegue ler, chamado por uma letra. C: é o disco do sistema.
 
-Leia um caminho da esquerda para a direita. As formas abaixo são as que o prompt entende.
+Leia um caminho da esquerda para a direita. Quando ele não diz a unidade, começa na pasta em que você está: em C:\\WORK, o nome NOTES.TXT quer dizer C:\\WORK\\NOTES.TXT.
 
 A {{table}} mostra as formas de um caminho.
 
 Table: Formas de um caminho
 
-| Forma | O que significa |
+| Forma | O que quer dizer |
 | --- | --- |
 | `..` | Sobe uma pasta. |
-| `\DOS` | Começa na raiz da unidade atual, a pasta de cima, e não na pasta em que você está. |
-| `D:\WORK` | Começa na raiz da unidade D:, qualquer que seja a pasta em que você estava. |
-| `D:` | Vai para a raiz da unidade D:, e não para a pasta que você usou ali antes. |
-| `.` | É ignorado, então não acrescenta nada ao caminho. |
+| `\DOS` | Começa na raiz da unidade atual, que é a pasta do topo, e não na pasta em que você está. |
+| `D:\WORK` | Começa na raiz da unidade D:, não importa a pasta em que você estava. |
+| `D:` | Vai para a raiz da unidade D:, e não para a última pasta que você usou lá. |
+| `.` | É ignorado, então não muda nada no caminho. |
 
-O prompt mostra onde você está: a pasta atual, depois um sinal de maior. No topo da unidade C: ele mostra C:\\>. Depois que você digitar cd C:\\DOS, ele mostra C:\\DOS>.
+O prompt mostra onde você está: a pasta atual e um sinal de maior. No topo da unidade C: aparece C:\\>. Depois de digitar cd C:\\DOS, aparece C:\\DOS>.
 
 ## Trocando de unidade
 
-Digite uma letra de unidade e dois-pontos, e nada mais, e o prompt vai para essa unidade. Digite D: para ir à unidade D:. As unidades que você pode usar são as conectadas ao computador.
+Digite a letra da unidade e dois-pontos, mais nada, e o prompt vai para ela. D: leva para a unidade D:, por exemplo. Você pode usar os discos que estão no computador e as unidades ligadas a ele ([](jsc:drives)).
 
 ```session
 {"lines": [{"prompt": "C:\\DOS> ", "text": "cd", "typed": true}, {"text": "C:\\DOS"}], "look": "jsc:guide/terminal/dos", "title": "MC-DOS"}
 ```
 
-Sem palavras depois dele, cd imprime a pasta em que você está, como C:\\DOS.
+Sozinho, o cd mostra a pasta em que você está, como C:\\DOS.
 
-## Opções
+## As opções
 
-Uma opção muda o que o comando faz. Você a escreve do jeito que aquele comando a recebe, como /y. Cada comando lê apenas as opções que declara; o próprio shell não conhece nenhuma delas.
+Uma opção muda o que o comando faz. Cada comando tem o seu jeito de receber as dele, como o /y, e só lê as que são dele mesmo; o shell não conhece nenhuma.
 
 > [!DEFINE] Opção
-> Uma palavra de opção depois do nome de um comando, escrita do jeito que aquele comando a recebe.
+> Uma palavra depois do nome do comando que muda o que ele faz, escrita do jeito que aquele comando pede.
 
 A {{table}} mostra as opções da família DOS.
 
 Table: Opções da família DOS
 
-| Opção | Comando e o que ele faz |
+| Opção | Comando, e o que ela faz |
 | --- | --- |
-| `/y` | format: confirma que você quer apagar a unidade. |
-| `/PID` | taskkill: informa a tarefa a parar, pelo número dela. |
-| `/EVERY:` | at: executa a tarefa somente nos dias nomeados depois dela. |
+| `/y` | format: confirma que você quer mesmo apagar a unidade. |
+| `/s` | rmdir: remove a pasta com tudo que está dentro dela. |
+| `/PID` | taskkill: diz qual tarefa parar, pelo número. |
+| `/IM` | taskkill: diz qual tarefa parar, pelo nome. |
+| `/EVERY:` | at: roda a tarefa só nos dias que vêm depois dela. |
 | `/DELETE` | at: tira uma tarefa da lista. |
-| `/I` | find: ignora letras maiúsculas. |
-| `/V` | find: mostra as linhas que não contêm o texto. |
+| `/I` | find: não liga para maiúscula e minúscula. |
+| `/V` | find: mostra as linhas que não têm o texto. |
 | `/R` | sort: inverte a ordem das linhas. |
 | `/LOCAL` | interac: deixa o que ele pega neste computador, e não nas suas mãos. |
-| `/S:COUNT` | interac: ordena uma listagem pela quantidade que há. |
+| `/S:COUNT` | interac: ordena a lista pela quantidade. |
 
 ## Pedindo ajuda
 
@@ -67,39 +69,41 @@ Table: Dois jeitos de pedir ajuda
 
 | Forma | Onde funciona |
 | --- | --- |
-| `--help` | Depois do nome do comando, em todas as famílias: MC-DOS, MC-NET, Frames e os sistemas Unix. |
-| `/?` | Depois do nome do comando, somente na família DOS: MC-DOS e as edições do Frames. |
+| `--help` | Depois do nome do comando, em qualquer família: MC-DOS, MC-NET, Frames e os sistemas Unix. |
+| `/?` | Depois do nome do comando, só na família DOS: o MC-DOS e as edições do Frames. |
 
-As duas formas mostram a página do comando, o mesmo texto que help <command> mostra. Você pode ler a mesma página aqui, nas páginas de comandos deste livro.
+As duas mostram ali no prompt a página do comando, que é a mesma do help <comando>. Ela também está neste livro, nas páginas de comandos.
 
-## Aspas e nomes
+## Aspas, nomes e asteriscos
 
-Palavras entre aspas duplas ficam juntas como uma só palavra. O comando find recebe o seu texto desse jeito, então find "oak log" procura a frase inteira.
+O que está entre aspas duplas vale como uma palavra só. Um arquivo com espaço no nome vai entre aspas, então type "lista de compras.txt" mostra esse arquivo. O find recebe o texto do mesmo jeito: find "oak log" procura a frase inteira.
 
-Na família DOS, um nome entre sinais de porcentagem, como %USERNAME%, é substituído pelo seu valor antes de o comando ser executado. Os nomes embutidos são HOSTNAME, COMPUTERNAME, USER, USERNAME, OS, CD (o prompt) e PATH. Você dá um valor a um nome com set ([](jsc:shell_verbs)).
+Na família DOS, um nome entre sinais de porcentagem, como %USERNAME%, é trocado pelo valor dele antes de o comando rodar. Os que já existem são HOSTNAME, COMPUTERNAME, USER, USERNAME, OS, CD (o prompt) e PATH. Para dar valor a um nome, use o set ([](jsc:shell_verbs)).
 
-Um asterisco (\*) em um nome é passado ao comando do jeito que está. O comando decide o que o asterisco vai corresponder.
+Um asterisco (\*) vale por quaisquer letras, e um ponto de interrogação por uma só, na hora de listar arquivos: dir \*.txt lista os arquivos de texto da pasta. Os outros comandos trabalham com um arquivo por vez, então del \*.txt não apaga nada.
 
-Se a palavra que você digitar não for um comando, o shell procura um programa com esse nome no PATH. O PATH é a lista de pastas em que ele procura. No MC-DOS ele vem da linha PATH de C:\\AUTOEXEC.BAT, e C:\\DOS é o padrão.
+## Uma palavra que não é comando
+
+Se a palavra que você digitou não é um comando, o shell procura um arquivo com esse nome que ele consiga rodar: primeiro um arquivo em lotes (.bat ou .cmd) na pasta em que você está, depois um programa que você construiu, ali ou nas pastas do PATH. O PATH é a lista das pastas em que ele procura, separadas por ponto e vírgula. No MC-DOS ela vem da linha PATH do C:\\AUTOEXEC.BAT, e sem essa linha vale C:\\DOS. No Frames ela começa vazia, até você dar um valor, como em set PATH=C:\\TOOLS.
 
 ## Se algo der errado
 
 > [!PROBLEM] O sistema não pode encontrar o caminho especificado.
-> Confira o nome da pasta com dir. Uma letra de unidade sozinha, como C:, leva à raiz daquela unidade, e não à pasta em que você estava.
+> Confira o nome da pasta com o dir. E lembre que a letra da unidade sozinha, como C:, leva para a raiz dela, e não para a pasta em que você estava.
 
 > [!PROBLEM] O sistema não pode encontrar o arquivo especificado.
-> O arquivo não está na pasta em que você está. Digite o caminho completo, como C:\\DOS\\NAME, ou vá até a pasta dele primeiro com cd.
+> O arquivo não está na pasta em que você está. Digite o caminho completo, como C:\\DOS\\NAME, ou vá antes até a pasta dele com o cd.
 
 > [!PROBLEM] MYFILE.TXT: arquivo não encontrado
-> O nome do arquivo está errado, ou o arquivo está em outra pasta. Confira o nome com dir.
+> O nome está errado, ou o arquivo está em outra pasta. Confira com o dir, e coloque o nome entre aspas se ele tem espaço.
 
 > [!PROBLEM] D:\\ O sistema não pode encontrar a unidade especificada.
-> Nenhuma unidade D: está conectada a este computador. Escolha uma unidade que o computador tenha, ou conecte uma unidade a ele.
+> Não tem nenhuma unidade D: neste computador. Use uma que ele tenha, ou ligue uma a ele ([](jsc:drives)).
 
 > [!PROBLEM] D:\\ O dispositivo não está pronto.
-> A unidade está sem disco. Coloque um disco na unidade e tente de novo.
+> A unidade está vazia. Coloque um disco nela e tente de novo.
 
-> [!PROBLEM] Um comando digitado com /? no MC-NET ou em um sistema Unix não mostra a sua ajuda.
-> Digite --help depois do nome do comando nesses sistemas.
+> [!PROBLEM] Um comando com /? no MC-NET ou num sistema Unix não mostra a ajuda.
+> Nesses sistemas, digite --help depois do nome do comando.
 
-> [!SEE] jsc:dos_prompt, jsc:finding_a_command
+> [!SEE] jsc:dos_prompt, jsc:working_with_files, jsc:finding_a_command

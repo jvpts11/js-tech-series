@@ -14,13 +14,15 @@ There is nothing to set: install the pool and it works. The Mining Pool is a pro
 ## Step by step
 
 1. Build a Server Rack and mount a server in it ([](jsc:server_racks)), on the network your miners are on.
-2. Install a system on the server, and then the Mining Pool, as you install any program ([](jsc:network_services)).
+2. Sit at that server, through the monitor joined to its rack ([](jsc:kvm_switch)). Install a system on it, and then the Mining Pool, as you install any program ([](jsc:network_services)).
 3. That is all: the pool runs whenever the server is on. Miners that name no pool mine for it straight away; a miner given miner --pool and another pool's name mines for that one instead.
+
+How do you know it works? Type miner status on one of your miners: its first line names the pool, the server it runs on and its fee. The Mining Panel shows every miner of the pool at once ([](jsc:larper_mining_panel)).
 
 When the pool finds a block, it shares the reward by the work each miner gave since its last block, each miner's hashrate times the time it mined, less the pool's fee. A miner's share goes to its own address; the fee goes to the address of the pool's owner.
 
 ## Changing what it does
 
-Everything a pool's owner may change is on the Settings tab of the Mining Panel, opened on the pool's own server ([](jsc:larper_mining_panel)): its name, its fee from 0 to 100%, the owner's address the fee is paid to, and who may join. Until an owner's address is set, the pool takes no fee at all, and its miners share each whole reward.
+Everything a pool's owner may change is on the Settings tab of the Mining Panel, opened on the pool's own server ([](jsc:larper_mining_panel)): its name, its fee from 0 to 100%, the owner's address the fee is paid to, and who may join. A new pool goes by its server's name until you give it another. Until an owner's address is set, the pool takes no fee at all, and its miners share each whole reward.
 
 > [!SEE] jsc:larper_mining_panel, jsc:mining_pools, jsc:server_racks

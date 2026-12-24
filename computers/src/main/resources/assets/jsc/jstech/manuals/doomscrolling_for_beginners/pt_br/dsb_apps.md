@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Os apps
 
-O que veio nele, e o que você vai instalar de qualquer jeito.
+Os que vieram de fábrica, e os que você vai instalar de qualquer jeito.

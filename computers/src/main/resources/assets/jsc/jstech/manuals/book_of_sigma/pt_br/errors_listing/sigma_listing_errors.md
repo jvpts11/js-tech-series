@@ -4,75 +4,75 @@ order: 491
 ---
 # Erros de listagem
 
-Uma listagem é o arquivo de texto que o compilador escreve para um programa. A máquina lê a listagem quando o programa começa, e um problema de listagem é uma linha que ela não consegue ler. Um problema de listagem impede o programa de começar, e a máquina mostra só o primeiro problema.
+A listagem é o arquivo de texto que o compilador grava a partir do seu programa, e é ela que a máquina lê quando o programa vai começar. Um erro de listagem é uma linha que a máquina não conseguiu ler. Quando isso acontece, o programa nem começa, e a máquina mostra só o primeiro erro, então corrija ele e tente de novo para ver se tem mais algum.
 
-A máquina mostra o nome do programa, dois-pontos e depois a linha com o problema. Por exemplo: “<program>: (4,1): erro A4003: 'nonsense' não é uma instrução”. Um problema de listagem sempre mostra a coluna 1.
+A mensagem traz o nome do programa, dois-pontos e a linha com o erro, assim: "hello.asm: (4,1): erro A4003: 'nonsense' não é uma instrução". O primeiro número entre parênteses é a linha da listagem, e não a do seu código-fonte. O segundo, a coluna, em uma listagem é sempre 1.
 
-Problemas de listagem vêm de três causas: uma listagem editada à mão, uma listagem feita por outra versão do compilador e uma máquina que não roda o conjunto de instruções para o qual o programa foi compilado. Uma listagem que o editor compila sem erros não mostra nenhum problema de listagem.
+Quase ninguém vê um erro desses, porque uma listagem que o compilador gravou, e em que ninguém mexeu, não tem nenhum. Eles aparecem por três motivos: a listagem foi editada à mão, foi gravada por outra versão do mod, ou foi compilada para um processador que não é o desta máquina. E a solução quase sempre é a mesma: volte ao código-fonte e compile de novo, no computador que vai rodar o programa.
 
-O runtime lê as listagens nas versões 2, 3 e 4. Uma listagem sem linha de versão dá A4001, e o leitor para ali. Uma linha de versão sem número é lida como a versão mais nova. Depois de um problema de versão, o leitor não lê mais nada, então esse problema é o único mostrado.
+Toda listagem começa com uma linha de versão, como ".asm 4", que diz em qual versão do formato ela está escrita. O runtime lê as versões 2, 3 e 4. Se essa linha não existe, ele dá A4001 e não lê mais nada, e faz a mesma coisa quando a versão é uma que ele não lê. Por isso, nesses casos, só aparece esse erro.
 
 > [!DEFINE] rótulo
-> Um nome escrito antes de uma linha de um método, para o qual um salto pode apontar.
+> Um nome escrito antes de uma linha de um método, para onde um salto pode ir.
 
 > [!DEFINE] diretiva
-> Uma linha que começa com ponto, como .arch, .field ou .method, e nomeia uma parte do programa.
+> Uma linha que começa com ponto, como .arch, .field ou .method, e que dá nome a uma parte do programa.
 
 > [!DEFINE] operando
 > O que vem escrito depois do nome de uma instrução, como um número ou um nome.
 
-> [!DEFINE] posição
-> Uma posição numerada em um método, onde ele guarda um valor enquanto roda.
+> [!DEFINE] lugar
+> Um espaço numerado dentro de um método, em que ele guarda um valor enquanto roda.
 
-> [!DEFINE] linha de posições
-> A linha que diz quantas posições um método tem.
+> [!DEFINE] linha de slots
+> O fim da primeira linha de um método, como "slots 3", que diz quantos lugares o método tem.
 
-A {{table}} mostra os problemas no texto da listagem:
+A {{table}} mostra os erros no texto da listagem:
 
-Table: Problemas no texto da listagem
+Table: Erros no texto da listagem
 
-| Código | Mensagem | O que significa e a solução |
+| Código | Mensagem | O que quer dizer e como corrigir |
 | --- | --- | --- |
-| `A4001` | a listagem precisa começar com uma linha de versão | A primeira linha não é uma linha de versão. Compile o código-fonte de novo. |
-| `A4002` | este runtime lê a versão de montagem <version>, e esta listagem é a versão <version> | A listagem veio de um compilador mais novo do que este runtime lê, então ela precisa de um runtime que leia a sua versão. |
-| `A4003` | '<name>' não é uma instrução | O nome não é uma instrução do formato da listagem. Verifique a grafia ou compile o código-fonte de novo. |
-| `A4004` | '<name>' precisa de algo depois dele | Uma instrução precisa de um operando e não tem nenhum. Escreva o operando ou compile o código-fonte de novo. |
-| `A4005` | '<name>' não aceita nada depois dele | Uma instrução tem um operando que não aceita. Remova o operando. |
-| `A4006` | '<text>' não é o que '<name>' aceita | O operando é o tipo de valor errado para aquela instrução ou diretiva. |
-| `A4007` | '<name>' não é uma linha que este formato tem | Uma linha começa com ponto e não nomeia nenhuma linha que o formato tenha. Verifique a grafia. |
-| `A4008` | uma instrução precisa estar dentro de um método | Uma linha de instrução fica fora de qualquer método. Coloque-a dentro de um método. |
-| `A4009` | '<name>' precisa estar dentro de um tipo | Uma diretiva fica fora de qualquer tipo. Coloque-a dentro de um tipo. |
-| `A4010` | nada neste método está marcado com '<name>' | Um salto aponta para um rótulo que o método não tem. Verifique a grafia ou acrescente o rótulo. |
-| `A4012` | esta listagem é a versão de montagem <version> e este runtime lê a versão <version> em diante: compile o código-fonte dela de novo | A listagem é mais antiga do que o runtime lê. Compile o código-fonte de novo com o compilador atual. |
-| `A4016` | este método não tem linha de posições, então não tem corpo | O método não diz quantas posições tem. Compile o código-fonte de novo. |
-| `A4017` | a posição <place> não existe: este método tem <count> | Uma instrução usa uma posição que o método não tem. Use uma posição dentro da contagem que a mensagem dá. |
-| `A4018` | '<name>' marca mais de uma linha deste método | Duas linhas de um método têm o mesmo rótulo. Mantenha um rótulo para cada linha. |
-| `A4019` | '<nome>' veio na versão <versão> do formato, e esta listagem está escrita na versão <versão> | Uma listagem tem uma instrução ou uma linha de um formato mais novo do que a sua linha de versão diz. Compile o código-fonte de novo, o que escreve a versão de que ele precisa. |
+| `A4001` | a listagem precisa começar com uma linha de versão | A primeira linha não é a de versão, ou não diz qual é a versão. Compile o código-fonte de novo. |
+| `A4002` | este runtime lê a versão <versão> do assembly, e esta listagem é a versão <versão> | A listagem foi gravada por uma versão do mod mais nova que esta. Compile o código-fonte de novo aqui. |
+| `A4003` | '<nome>' não é uma instrução | Esse nome não é uma instrução do formato da listagem. Confira se está escrito certo, ou compile o código-fonte de novo. |
+| `A4004` | '<nome>' precisa de algo depois dele | A instrução precisa de um operando e está sem nenhum. Escreva ele, ou compile o código-fonte de novo. |
+| `A4005` | '<nome>' não aceita nada depois dele | A instrução tem um operando que ela não aceita. Apague ele. |
+| `A4006` | '<texto>' não é o que '<nome>' espera | O operando não serve para essa instrução ou diretiva, como uma palavra no lugar de um número inteiro. |
+| `A4007` | '<nome>' não é uma linha que este formato tenha | A linha começa com ponto, mas não é nenhuma das que o formato tem. Confira se está escrita certo. |
+| `A4008` | uma instrução precisa estar dentro de um método | Tem uma instrução fora de qualquer método. Coloque ela embaixo de uma linha .method. |
+| `A4009` | '<nome>' precisa estar dentro de um tipo | A diretiva está fora de qualquer tipo, ou é uma das que ficam dentro de um método e está fora dele. Coloque ela embaixo da linha .class ou .method dela. |
+| `A4010` | nada neste método está rotulado como '<nome>' | Um salto vai para um rótulo que o método não tem. Confira se está escrito certo, ou coloque o rótulo. |
+| `A4012` | esta listagem é a versão <versão> do assembly e este runtime lê a versão <versão> em diante: compile o código-fonte novamente | A listagem foi gravada por uma versão antiga do mod. Compile o código-fonte de novo. |
+| `A4016` | este método não tem linha de slots, então não tem corpo | O método não diz quantos lugares tem. Compile o código-fonte de novo. |
+| `A4017` | o lugar <lugar> não existe: este método tem <quantidade> | A instrução usa um lugar que o método não tem. Os lugares são contados a partir de 0, então, com 3 deles, o último é o 2. |
+| `A4018` | '<nome>' rotula mais de uma linha deste método | Duas linhas do mesmo método têm o mesmo rótulo. Deixe um rótulo para cada linha. |
+| `A4019` | '<nome>' veio na versão <versão> do formato, e esta listagem está escrita na versão <versão> | A listagem tem uma instrução ou uma linha de um formato mais novo que o da linha de versão dela. Compile o código-fonte de novo, que ele grava a versão certa. |
 
-Uma listagem cujo texto se lê sem problemas ainda pode chamar o que a máquina não tem, ou ter sido feita para outra máquina, e dá estes códigos:
+Mesmo com o texto todo certo, a listagem ainda pode chamar algo que a máquina não tem, ou ter sido compilada para outra máquina. Aí os códigos são estes:
 
-Table: Problemas com o programa e a máquina
+Table: Erros do programa e da máquina
 
-| Código | Mensagem | O que significa e a solução |
+| Código | Mensagem | O que quer dizer e como corrigir |
 | --- | --- | --- |
-| `A4013` | nada responde a '<name>' | Uma chamada, um novo objeto ou um campo nomeia algo que a máquina não tem. Verifique a grafia do nome. |
-| `A4014` | '<name>' pode ser lido mas não escrito | O programa escreve em uma propriedade que só pode ser lida. Leia o seu valor e não escreva nela. |
-| `A4015` | compilado para <instruction set>; esta máquina é <instruction set> | O programa foi compilado para outro conjunto de instruções do que esta máquina roda, então compile-o para o conjunto de instruções desta máquina, ou execute-o em uma máquina que roda esse conjunto. |
+| `A4013` | nada responde por '<nome>' | Uma chamada, um objeto novo ou um campo usa um nome que a máquina não tem. Confira se está escrito certo. Se ninguém editou a listagem, foi outra versão do mod que gravou ela, então compile o código-fonte de novo. |
+| `A4014` | '<nome>' pode ser lido mas não escrito | O programa escreve em uma propriedade que só dá para ler. Leia o valor dela, sem escrever nela. |
+| `A4015` | compilado para <conjunto de instruções>; esta máquina é <conjunto de instruções> | O programa foi compilado para outra linha de processadores, ou para um mais novo que o deste computador. Compile de novo neste computador, ou para o conjunto de instruções dele. |
 
-O problema com A4015 é outro. A listagem está certa, e a máquina é a errada. Os nomes a que A4013 se refere são os descritos em [a biblioteca](jsc:sigma_library).
+O A4015 é diferente dos outros: a listagem está certa, e a máquina é que não é a dela. Para um programa só rodar em vários tipos de computador, faça um build universal, que leva uma listagem para cada um ([](jsc:sigma_compile)). E os nomes de que o A4013 fala são os que estão descritos [na biblioteca](jsc:sigma_library).
 
 ## Se algo der errado
 
-> [!PROBLEM] A máquina mostra um problema A4001, uma linha de versão ausente.
-> Uma listagem editada à mão pode perder a linha de versão. Compile o código-fonte de novo.
+> [!PROBLEM] Aparece o erro A4001, de linha de versão que falta.
+> Uma listagem editada à mão pode ter perdido a linha de versão. Compile o código-fonte de novo.
 
-> [!PROBLEM] A máquina mostra um problema A4002, uma listagem mais nova do que o runtime lê.
-> A listagem precisa de um runtime que leia a sua versão. Use um runtime que a leia.
+> [!PROBLEM] Aparece o erro A4002, de listagem mais nova do que o runtime lê.
+> Ela veio de uma versão do mod mais nova. Compile o código-fonte de novo neste computador.
 
-> [!PROBLEM] A máquina mostra um problema A4012, uma listagem mais antiga do que o runtime lê.
-> Compile o código-fonte de novo com o compilador atual.
+> [!PROBLEM] Aparece o erro A4012, de listagem mais antiga do que o runtime lê.
+> Ela veio de uma versão antiga do mod. Compile o código-fonte de novo neste computador.
 
-> [!PROBLEM] A máquina mostra um problema A4015, que diz que o programa foi compilado para outro conjunto de instruções.
-> Compile o programa para o conjunto de instruções desta máquina, ou rode-o em uma máquina que o execute.
+> [!PROBLEM] Aparece o erro A4015, dizendo que o programa foi compilado para outro conjunto de instruções.
+> Compile o programa para o conjunto de instruções desta máquina, ou rode ele em uma que tenha o dele. Para saber qual é, passe o mouse no processador do computador: a descrição dele diz ([](jsc:processors)).
 
 > [!SEE] jsc:sigma_runtime_stops

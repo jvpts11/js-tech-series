@@ -5,17 +5,17 @@ icon: jsc:monitor
 ---
 # Installing a desktop
 
-On Linux and FreeBSD you have two ways to get a desktop. You can choose one while the system installs, or add one afterwards from the terminal. Both ways read the Mirror, the network's package shelf ([](jsc:mirror)).
+A system that starts at a prompt becomes one with windows once you give it a desktop. On Linux and the BSDs you have two ways to get one: choose it while the system installs, or add it afterwards from the terminal. Both ways read the Mirror, the network's package shelf ([](jsc:mirror)).
 
-A Mirror answers when a data cable joins your computer to a network that has one. A Mirror Server offers only the desktops it holds ([](jsc:mirror_servers)). The Mirror stops answering when the cable is cut.
+A Mirror answers when your computer is on a network that has one, by a data cable or by Wi-Fi. A Mirror Server offers only the desktops it holds: the disc of a system brings all of that system's desktops to it ([](jsc:mirror_servers)). Which desktop to take, and what each one needs, is on its own page ([](jsc:desktops)).
 
 ## At install time
 
-The installer of Ubuntu, Debian, Fedora and FreeBSD has a Desktop page. Gentoo, Arch Linux, UNIX System V and MC-DOS have none. The Desktop page appears only when a Mirror answers.
+The installers of Ubuntu, Debian, Fedora, FreeBSD, NixOS and CachyOS have a page for the desktop. With no Mirror, FreeBSD skips it, and the others offer only what the system comes with. Gentoo, Arch Linux and UNIX System V have no such page.
 
 1. Connect the computer to a network with a Mirror.
-2. Start the installer of Ubuntu, Debian, Fedora or FreeBSD.
-3. On the Desktop page, pick a desktop, or the terminal only.
+2. Start the installer of the system.
+3. On the page for the desktop, pick one, or the terminal only.
 4. Let the installer finish. A desktop you chose is installed as a step of its own.
 5. Restart the computer, so the desktop starts.
 
@@ -29,32 +29,36 @@ Table: The install forms
 
 | Package manager | Systems | Form |
 | --- | --- | --- |
-| apt | Debian, Ubuntu | `apt install <name>` |
+| apt | Debian, Ubuntu, Linux Mint | `apt install <name>` |
 | dnf | Fedora | `dnf install <name>` |
-| pacman | Arch Linux | `pacman -S <name>` |
+| pacman | Arch Linux, CachyOS | `pacman -S <name>` |
 | emerge | Gentoo | `emerge <name>` |
+| nix-env | NixOS | `nix-env -iA nixos.<name>` |
 | pkg | FreeBSD | `pkg install <name>` |
+| pkg_add | OpenBSD | `pkg_add <name>` |
 
 The name is the desktop's command name: kde-plasma, gnome, cinnamon or cde. The id works too, as kde_plasma. Capitals do not matter.
 
+When it is installed, type reboot: the desktop starts with the computer. OpenBSD asks for one thing more before it does ([](jsc:openbsd_desktop)).
+
 Gentoo builds a desktop from source in the terminal, and the terminal waits until the build is done.
 
-Which desktops the installer offers depends on the system and on your computer's era.
+Your computer's era decides which desktops you can take: KDE Plasma, GNOME and CDE from the Legacy on, and Cinnamon from the Standard on. A Vintage computer takes none of them.
 
-On a Legacy computer it offers KDE Plasma, GNOME and CDE, where the system runs them. A Standard computer is also offered Cinnamon. A Vintage computer is offered none.
+UNIX System V installs its programs from media, and has no package manager. Its one desktop, CDE, comes on a disc of its own ([](jsc:cde_on_system_v)).
 
-UNIX System V installs its programs from its install media, and has no package manager. A desktop is not added from the Mirror on UNIX.
+It worked when the computer comes up at windows and a panel, and no longer at a prompt. The prompt is still there, in the desktop's terminal.
 
 ## If something goes wrong
 
-> [!PROBLEM] The Desktop page does not appear.
-> No Mirror answers, or the installer offers no desktop. Connect to a network with a Mirror, or add a desktop after the install.
+> [!PROBLEM] The installer offers no desktop.
+> No Mirror answers, or it holds none for this system. Connect to a network with a Mirror, upload the system's disc to it, or add a desktop after the install.
 
 > [!PROBLEM] could not resolve mirror:// - connect this computer to a network with a Mirror
 > Connect the computer to a network with a Mirror, then try again.
 
 > [!PROBLEM] The package manager says "unable to locate package" and the name.
-> The name is not a package this system is offered. Check the name: kde-plasma, gnome, cinnamon or cde.
+> The name is wrong, or the Mirror does not hold that desktop yet. The names are kde-plasma, gnome, cinnamon and cde. Upload the disc of your system to the Mirror: its desktops come with it.
 
 > [!PROBLEM] cinnamon needs Standard hardware or later
 > The computer is older than the desktop. Use a computer of that era or a newer one.

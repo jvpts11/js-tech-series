@@ -4,111 +4,185 @@ order: 449
 ---
 # Operações em um programa
 
-Uma Operação ([](jsc:what_operations_are)) é um trabalho que a rede faz. Um SELECT traz um item da rede para esta máquina, um INSERT envia itens no sentido contrário, e um CRAFT pede à rede que fabrique um item. Operations é o tipo que um programa usa para pedir esses trabalhos e para olhar os trabalhos em andamento.
+Uma Operação ([](jsc:what_operations_are)) é um trabalho que a rede faz. O SELECT traz um item da rede para esta máquina, o INSERT leva itens no sentido contrário, e o CRAFT pede para a rede craftar um item. O Operations é o tipo que o seu programa usa para pedir esses trabalhos, e para ver os que estão em andamento. Com ele, um programa pode craftar sozinho o que está acabando, ou esvaziar um computador para a rede.
 
-Toda chamada de Operations precisa de uma rede, então confira primeiro o Network.Online quando não tiver certeza. Um pedido que a rede não consegue aceitar não para o programa: Ok fica falso, e a mensagem diz o motivo. Os tipos de Operação estão em [](jsc:operations_catalogue).
+O Operations fica em System.Operations, e só existe no Sigma#. O computador precisa estar em uma rede com um Mainframe ligado ([](jsc:first_network)). Fora de uma rede, qualquer chamada para o programa, então, na dúvida, confira o Network.Online antes. Já qualquer outra recusa não para nada: o Ok vem falso, e a mensagem diz o motivo. Os tipos de Operação estão em [](jsc:operations_catalogue).
 
-A {{table}} mostra os membros de Operations.
+```sgs Torches.sgs
+using System.*;
+using System.IO.*;
+using System.Network.*;
+using System.Operations.*;
+using System.Execution.*;
 
-Table: Membros de Operations
+namespace Garage;
+
+class Torches : IScript
+{
+    public void OnInit()
+    {
+        if (!Network.Online)
+        {
+            Console.PrintLine("This computer is on no network");
+            Program.Exit(1);
+            return;
+        }
+        AskResult asked = Operations.Craft("torch", 64);
+        if (!asked.Ok)
+        {
+            Console.PrintLine(asked.Message);
+            Program.Exit(1);
+            return;
+        }
+        Operations.OnSettled(asked.Id, Done);
+    }
+
+    void Done(OperationInfo operation)
+    {
+        Console.PrintLine("Torches: " + operation.Status + ", " + operation.Moved);
+        Program.Exit(0);
+    }
+
+    public void OnTick() { }
+
+    public void OnDestroy() { }
+}
+```
+
+Este programa pede 64 tochas, espera o craft acabar sem gastar nada, mostra como terminou e para. O que um craft faz fica guardado na rede: para trazer para este computador, use o Pull.
+
+Um item se escreve como nos comandos do jogo: iron_ingot para os do próprio Minecraft, e com o mod na frente para os outros, como mymod:steel_ingot. Estas chamadas também aceitam o nome em inglês que o jogo mostra, como "Iron Ingot".
+
+A {{table}} mostra os membros do Operations.
+
+Table: Os membros do Operations
 
 | Membro | O que faz |
 | --- | --- |
-| `Operations.Pull(item, amount)` | Pede à rede que traga o item para o armazenamento desta máquina (SELECT). |
-| `Operations.Push(item, amount)` | Envia itens do armazenamento desta máquina para a rede (INSERT). |
-| `Operations.Craft(item, amount)` | Pede à rede que fabrique o item (CRAFT). |
+| `Operations.Pull(item, amount)` | Pede para a rede trazer o item para o armazenamento desta máquina (SELECT). |
+| `Operations.Push(item, amount)` | Leva itens do armazenamento desta máquina para a rede (INSERT). |
+| `Operations.Craft(item, amount)` | Pede para a rede craftar o item (CRAFT). |
 | `Operations.Cancel(id)` | Cancela a Operação com esse id. |
-| `Operations.Reprioritise(id, priority)` | Altera a urgência com que a Operação é executada. |
-| `Operations.Update(item, action, amount)` | Pede um UPDATE com a ação, como SMELT. Adicionado na versão 2. |
-| `Operations.Get(id)` | O OperationInfo da Operação com esse id, ou nada quando ela não está mais em andamento. |
-| `Operations.List()` | Cada Operação em andamento, como uma lista de OperationInfo. |
-| `Operations.OnSettled(handler)` | Chama o manipulador com o OperationInfo de cada Operação da rede que termina. Adicionado na versão 3. |
-| `Operations.OnSettled(id, handler)` | Chama o manipulador uma vez, quando a Operação com esse id termina. Adicionado na versão 3. |
-| `Operations.Sample(item, amount, path)` | Pega essa quantidade do item para um dataset no caminho (SAMPLE); os itens são gastos. Adicionado na versão 3. |
-| `Operations.Train(model, dataset)` | Ensina ao modelo no seu caminho o dataset, no treinador mais rápido da rede (TRAIN). Adicionado na versão 3. |
-| `Operations.Infer(item, amount)` | Gera essa quantidade do item com um modelo carregado (INFER). Adicionado na versão 3. |
-| `Operations.Load(model, machine)` | Carrega o modelo na memória da máquina nomeada (LOAD). Adicionado na versão 3. |
-| `Operations.Unload(model, machine)` | Tira o modelo da memória dessa máquina (UNLOAD). Adicionado na versão 3. |
-| `Operations.Send(network, item, amount)` | Envia essa quantidade do item para a rede federada (SEND). Adicionado na versão 3. |
-| `Operations.Receive(network, item, amount)` | Pede essa quantidade do item à rede federada (RECEIVE); uma rede vazia é a primeira que tiver o item. Adicionado na versão 3. |
-| `Operations.Lock(item, amount, name)` | Retém essa quantidade do item, com o nome, ou sem nome quando ele está vazio (LOCK). Adicionado na versão 3. |
-| `Operations.Unlock(name)` | Solta a trava com esse nome, ou todas as travas de um item (UNLOCK). Adicionado na versão 3. |
-| `Operations.Pause(id)` | Pausa a Operação com esse id. Adicionado na versão 3. |
-| `Operations.Resume(id)` | Deixa uma Operação pausada seguir. Adicionado na versão 3. |
-| `Operations.Retry(id)` | Roda de novo uma Operação que não foi feita por inteiro (RETRY). Adicionado na versão 3. |
-| `Operations.Compose(statement)` | Pede uma Operação composta, escrita como o IQL a escreve, como "LOCK FETCH CRAFT 64 torch". Adicionado na versão 3. |
+| `Operations.Reprioritise(id, priority)` | Muda a prioridade da Operação. |
+| `Operations.Update(item, action, amount)` | Pede um UPDATE com essa ação, como SMELT. Chegou na versão 2. |
+| `Operations.Get(id)` | O OperationInfo da Operação com esse id, ou null se ela não está mais em andamento. |
+| `Operations.List()` | Todas as Operações em andamento, em uma lista de OperationInfo. |
+| `Operations.OnSettled(handler)` | Chama o manipulador com o OperationInfo de cada Operação da rede que termina. Chegou na versão 3. |
+| `Operations.OnSettled(id, handler)` | Chama o manipulador uma vez, quando a Operação com esse id termina. Chegou na versão 3. |
+| `Operations.Sample(item, amount, path)` | Leva essa quantidade do item para um dataset nesse caminho (SAMPLE); os itens são gastos. Chegou na versão 3. |
+| `Operations.Train(model, dataset)` | Ensina o dataset ao modelo que está nesse caminho, no treinador mais rápido da rede (TRAIN). Chegou na versão 3. |
+| `Operations.Infer(item, amount)` | Gera essa quantidade do item com um modelo carregado (INFER). Chegou na versão 3. |
+| `Operations.Load(model, machine)` | Carrega o modelo na memória da máquina com esse nome (LOAD). Chegou na versão 3. |
+| `Operations.Unload(model, machine)` | Tira o modelo da memória dessa máquina (UNLOAD). Chegou na versão 3. |
+| `Operations.Send(network, item, amount)` | Manda essa quantidade do item para a rede federada (SEND). Chegou na versão 3. |
+| `Operations.Receive(network, item, amount)` | Pede essa quantidade do item à rede federada (RECEIVE); com o nome da rede vazio, vale a primeira que tiver. Chegou na versão 3. |
+| `Operations.Lock(item, amount, name)` | Reserva essa quantidade do item, com esse nome, ou sem nome se ele vier vazio (LOCK). Chegou na versão 3. |
+| `Operations.Unlock(name)` | Solta a reserva com esse nome, ou todas as reservas de um item (UNLOCK). Chegou na versão 3. |
+| `Operations.Pause(id)` | Pausa a Operação com esse id. Chegou na versão 3. |
+| `Operations.Resume(id)` | Faz uma Operação pausada continuar. Chegou na versão 3. |
+| `Operations.Retry(id)` | Roda de novo uma Operação que não terminou inteira (RETRY). Chegou na versão 3. |
+| `Operations.Compose(statement)` | Pede uma Operação composta, escrita como no IQL, como "LOCK FETCH CRAFT 64 torch". Chegou na versão 3. |
 
-Pull, Push, Craft, Cancel, Reprioritise, Update, os cinco da IA e os oito depois deles devolvem um AskResult. Uma quantidade 0 em Send, Receive ou Lock quer dizer tudo. Get e List devolvem OperationInfo. Cancel aceita o início de um id, desde que esse início tenha pelo menos o tamanho da forma curta do id. Get precisa do id inteiro e ignora maiúsculas e minúsculas.
+O Get devolve um OperationInfo, o List devolve uma lista deles, e o OnSettled não devolve nada. Todos os outros devolvem um AskResult. Um pedido custa 200 instruções. O Get custa 50, e o List custa o mesmo e mais uma por linha ([](jsc:call_costs)).
 
-## O que os resultados guardam
+Uma quantidade 0 quer dizer tudo o que houver, menos no Update, no Sample e no Infer, que precisam de um número de verdade. O id é o curto, que o AskResult.Id devolve e que toda lista mostra. O Update usa uma placa de uso pessoal deste computador ([](jsc:workshop)), e a ação se escreve como no IQL, depois do SET, como em "ENCHANT OFFER 2". Os cinco da IA precisam de modelos e de máquinas próprias ([](jsc:ai_statements)). E Send, Receive, Lock e Compose estão explicados nas páginas das instruções deles: [](jsc:send_receive), [](jsc:lock_unlock) e [](jsc:composed_operations).
 
-Table: Registros de Operações
+## O que há em cada resposta
 
-| Registro | Campos | O que cada campo guarda |
+Table: Os records do Operations
+
+| Record | Campos | O que há em cada campo |
 | --- | --- | --- |
-| `AskResult` | `AskResult.Ok, AskResult.Message` | Ok: sim quando a rede aceitou o pedido. Message: a resposta da rede, em inglês. |
-| `OperationInfo` | `OperationInfo.Id, OperationInfo.Type, OperationInfo.Item, OperationInfo.Moved, OperationInfo.Requested, OperationInfo.Status, OperationInfo.Priority, OperationInfo.Cause, OperationInfo.Waited, OperationInfo.Ran, OperationInfo.Settled, OperationInfo.By` | Id: o id a usar. Type e Status: texto em letras minúsculas. Item: o item. Moved e Requested: quanto foi movido e quanto foi pedido. Cause: por que ficou aquém ou está parada, vazio quando nada diz. Waited e Ran: os ticks que passou esperando e rodando. Settled: o tick do jogo em que terminou, -1 enquanto roda. By: quem a pediu. Os cinco últimos chegaram na versão 3. |
-| `AskResult` | `AskResult.Id` | O id curto da Operação que o pedido pôs em andamento, que Operations.OnSettled pode esperar; vazio quando ele não pôs nenhuma em andamento. Adicionado na versão 3. |
+| `AskResult` | `AskResult.Ok, AskResult.Message` | Ok: verdadeiro se a rede aceitou o pedido. Message: a resposta da rede, em inglês. |
+| `OperationInfo` | `OperationInfo.Id, OperationInfo.Type, OperationInfo.Item, OperationInfo.Moved, OperationInfo.Requested, OperationInfo.Status, OperationInfo.Priority, OperationInfo.Cause, OperationInfo.Waited, OperationInfo.Ran, OperationInfo.Settled, OperationInfo.By` | Id: o id para usar nas outras chamadas. Type: o verbo dela, como select ou craft. Item: o nome do item, como o jogo mostra. Moved e Requested: quanto já foi, e quanto foi pedido. Status: uma das palavras da tabela abaixo. Priority: low, med-, med, med+ ou high. Cause: por que faltou alguma coisa ou por que ela está parada, vazio se não há motivo. Waited e Ran: quantos ticks ela passou esperando e rodando. Settled: o tick do jogo em que ela terminou, ou -1 enquanto não termina. By: quem pediu. Os cinco últimos chegaram na versão 3. |
+| `AskResult` | `AskResult.Id` | O id curto da Operação que o pedido começou, que o Operations.OnSettled pode esperar. Vazio se nenhuma começou. Chegou na versão 3. |
 
-Um pedido diz a sua prioridade de uma destas formas:
+O Ok só diz que a rede aceitou o trabalho, e não que ele acabou. Para saber isso, espere a Operação terminar, como o programa lá de cima faz.
 
-Table: Prioridades de uma Operação
+A {{table}} mostra o que o Status pode dizer.
 
-| Nível | Formas de escrever |
+Table: As palavras do OperationInfo.Status
+
+| Status | O que significa |
+| --- | --- |
+| `pending` | Está esperando na fila. |
+| `running` | Está trabalhando. |
+| `waiting` | Está esperando alguma coisa, como uma máquina ou um item a caminho. |
+| `locked` | O que ela precisa está preso por outra Operação. |
+| `done` | Moveu ou craftou tudo o que foi pedido. |
+| `partial` | Terminou com menos do que foi pedido. O Cause diz por quê. |
+| `failed` | Terminou sem nada. O Cause diz por quê. |
+| `discarded` | Foi cancelada. |
+
+As quatro primeiras são de Operações em andamento, e as quatro últimas, de Operações que já terminaram ([](jsc:operation_states)).
+
+A prioridade de um pedido se escreve de um destes jeitos:
+
+Table: As prioridades de uma Operação
+
+| Nível | Como escrever |
 | --- | --- |
 | Baixa | `low` |
 | Média baixa | `medium_low` |
-| Média | `medium, or normal` |
+| Média | `medium, ou normal` |
 | Média alta | `medium_high` |
 | Alta | `high` |
 
-Os cinco níveis de Operação na tabela não estão na mesma escala da prioridade de um programa, que é escrita como low, medium ou high.
+Não confunda com a prioridade de um programa, que é outra escala: low, medium, high ou idle ([](jsc:programs_and_processes)).
 
-## Mensagens que a rede responde
+## As mensagens da rede
 
-Table: Mensagens de um AskResult
+A mensagem de um AskResult vem sempre em inglês, em qualquer idioma do jogo.
+
+Table: As mensagens de um AskResult
 
 | Mensagem | O que significa |
 | --- | --- |
-| item desconhecido: <item> | A rede não conhece o item. |
-| a rede não tem um Mainframe em execução | Nenhum Mainframe está em execução na rede. |
-| este computador não tem <item> | Um envio de um item que esta máquina não tem. |
-| nada para enviar | O envio não tem itens para mandar. |
-| nenhum padrão fabrica <item> | Nenhum padrão fabrica esse item. |
-| a rede não tem espaço para <item> | O armazenamento da rede não tem espaço para o item. |
-| nenhuma operação <id> em andamento (veja 'ops') | Nenhuma Operação com esse id está em execução. |
-| prioridade inexistente: <name> | O nome da prioridade não é um dos níveis acima. |
+| unknown item: <item> | Não existe item com esse nome. O item de outro mod precisa do mod na frente. |
+| the network has no running Mainframe | Não há nenhum Mainframe ligado na rede. |
+| Network Operations Service unavailable | Não há nenhum motor rodando no Mainframe, então ele não consegue planejar um craft ([](jsc:iql_engines_overview)). |
+| this computer holds no <item> | Você pediu um push de um item que esta máquina não tem. |
+| nothing to push | O push não tem nada para levar. |
+| no pattern crafts <item> | Nenhum padrão faz esse item. |
+| no operation <id> in flight (see 'ops') | Não há Operação em andamento com esse id, então não há o que cancelar. |
+| no operation <id> is still running | A mesma coisa, no Reprioritise. |
+| no such priority: <name> | Esse nome não é de nenhuma das prioridades acima. |
 
 ## Ser avisado quando uma Operação termina
 
-Operations.OnSettled avisa o seu programa quando uma Operação da rede termina, concluída ou não: o seu Status diz concluída, parcial, falhou ou descartada. Com um id, ele espera aquela única Operação e avisa uma vez; Pull, Push e Craft respondem com o id em AskResult.Id, então um programa pode pedir uma fabricação e ser avisado quando ela estiver pronta. Ouvir não custa nada, e os manipuladores são mantidos quando o mundo é salvo.
+O Operations.OnSettled avisa o seu programa quando uma Operação da rede termina, dando certo ou não: o Status dela diz done, partial, failed ou discarded. Se você passar um id, ele espera só essa Operação, e avisa uma vez. Pull, Push e Craft devolvem esse id em AskResult.Id, então dá para pedir um craft e ser avisado quando ele ficar pronto. Ficar ouvindo não custa nada, e os manipuladores continuam lá depois que o mundo é salvo.
 
-## Enviar para uma rede federada
+Um manipulador só roda quando a thread principal do programa está livre, então faça isso em um programa residente, como o do exemplo ([](jsc:sigma_entry_points)).
 
-Um programa pode enviar o que a sua rede guarda para uma rede com que ela está federada ([](jsc:wan_gateways)). Chame a rede como a aba Federated do Interator de Rede a chama. Cada chamada pede o que a instrução de IQL MOVE ... TO NETWORK pede, e dá um AskResult. As duas foram adicionadas na versão 3.
+## Mandar para uma rede federada
 
-Table: Enviar através de uma federação
+Um programa também pode mandar o que a rede guarda para uma rede federada com ela ([](jsc:wan_gateways)). O nome da outra rede é o que aparece na aba Federated do programa Rede. As duas chamadas pedem o mesmo que a instrução MOVE ... TO NETWORK do IQL, e devolvem um AskResult, só que sem id para esperar. Elas chegaram na versão 3. Se você quer saber como terminou, use o Operations.Send.
+
+Table: Mandar para outra rede
 
 | Membro | O que faz |
 | --- | --- |
-| `Network.SendTo(network, item, amount)` | Envia essa quantidade do item para a rede. |
-| `Network.SendAllTo(network)` | Envia tudo o que a rede guarda para a rede. |
+| `Network.SendTo(network, item, amount)` | Manda essa quantidade do item para a outra rede. |
+| `Network.SendAllTo(network)` | Manda tudo o que a sua rede guarda para a outra. |
 
 ## Se algo der errado
 
 > [!PROBLEM] O programa para e diz que este computador não está em uma rede.
-> Confira primeiro o Network.Online.
+> Confira o Network.Online antes.
 
-> [!PROBLEM] AskResult diz que nenhum padrão fabrica o item.
-> Adicione um padrão para o item no Pattern Studio ([](jsc:pattern_studio)).
+> [!PROBLEM] O AskResult diz que nenhum padrão faz o item.
+> Crie um padrão para ele no Estúdio de Patterns ([](jsc:pattern_studio)).
 
-> [!PROBLEM] AskResult diz que a rede não tem um Mainframe em execução.
-> Inicie um Mainframe na rede e depois pergunte de novo.
+> [!PROBLEM] O AskResult diz que a rede não tem nenhum Mainframe ligado.
+> Ligue um Mainframe na rede e peça de novo.
 
-> [!PROBLEM] AskResult diz que a rede não tem espaço para o item.
-> Adicione armazenamento à rede, como um servidor de armazenamento ([](jsc:storage_servers)).
+> [!PROBLEM] O Ok vem verdadeiro, mas nada chega.
+> O trabalho só entrou na fila. Espere por ele com o OnSettled, e leia o Status e o Cause. Um disco cheio neste computador, ou uma rede sem espaço, faz ele terminar como partial ou failed: aumente o armazenamento, com um servidor de armazenamento, por exemplo ([](jsc:storage_servers)).
 
-> [!PROBLEM] Operations.Get não devolve nada.
-> A Operação terminou ou foi cancelada. Use Operations.List para ver o que está em execução.
+> [!PROBLEM] O Operations.Get devolve null.
+> A Operação já terminou ou foi cancelada. Use o Operations.List para ver o que está rodando.
 
-> [!SEE] jsc:what_operations_are, jsc:operations_catalogue, jsc:states_and_queues
+> [!PROBLEM] O programa fica pedindo o mesmo craft sem parar.
+> O OnTick roda 20 vezes por segundo, então um pedido escrito nele é feito 20 vezes por segundo. Peça uma vez só, e só peça de novo depois que o OnSettled avisar que o primeiro acabou.
+
+> [!SEE] jsc:what_operations_are, jsc:operations_catalogue, jsc:network_watches

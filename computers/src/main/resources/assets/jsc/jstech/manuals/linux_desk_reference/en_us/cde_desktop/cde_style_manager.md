@@ -5,15 +5,15 @@ icon: jsc:monitor
 ---
 # The Style Manager
 
-The Style Manager is the settings window of CDE. Press its control on the Front Panel to open it. Its window is called Style Manager - Color, Style Manager - Backdrop or Style Manager - Audio, depending on the page.
+The Style Manager is the settings window of CDE: the colours, the pattern behind the windows and the sound. Press its control on the Front Panel to open it. Its window is called Style Manager - Color, Style Manager - Backdrop or Style Manager - Audio, depending on the page.
 
 It has three pages in a strip, and a click on one opens it. Color is the palette the whole desktop is drawn from. Backdrop is the pattern each workspace wears. Audio sets the system's volume and where its sound goes.
 
-Everything else the machine keeps about itself is still set at its prompt, with the config command.
+Everything else the machine keeps about itself is still set at its prompt, with the config command ([](jsc:system_commands)).
 
 ## Color
 
-Color has eight palettes, under the names they have: Default, Alpine, Broica, Charcoal, Desert, Neptune, SeaFoam and Urchin. The whole desktop changes to a palette as soon as you pick it, so you see it before you keep it.
+Color has nine palettes, under the names they have: Default, Alpine, Broica, Charcoal, Desert, Neptune, SeaFoam, Urchin and Pakard, the one PK-UX starts with. The whole desktop changes to a palette as soon as you pick it, so you see it before you keep it.
 
 1. Open the Color page.
 2. Pick a palette. The desktop changes to show it.

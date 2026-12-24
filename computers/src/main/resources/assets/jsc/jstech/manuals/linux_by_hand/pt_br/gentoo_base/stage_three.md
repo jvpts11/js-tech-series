@@ -2,43 +2,49 @@
 section: gentoo_base
 order: 319
 ---
-# O arquivo do estágio 3
+# O arquivo do stage 3
 
-Um estágio 3 é um arquivo pronto de um sistema Gentoo base: os arquivos básicos, as ferramentas e as bibliotecas, antes do kernel e antes de qualquer programa que você escolheu. Ele está no CD de instalação, e você o descompacta no disco do novo sistema, assim não precisa compilar a base a partir do código-fonte por conta própria.
+O stage 3 é um arquivo com uma base do Gentoo já pronta: os arquivos básicos, as ferramentas e as bibliotecas, ainda sem kernel e sem nenhum programa seu. Ele vem no CD de instalação, e você descompacta ele no disco do sistema novo. Com isso, a base é a única parte que você não precisa compilar.
 
-> [!DEFINE] estágio 3
-> Um arquivo tar de um sistema Gentoo base, pronto para ser descompactado no lugar de ser construído.
+> [!DEFINE] Stage 3
+> Um arquivo tar com um sistema Gentoo básico, que você descompacta em vez de compilar.
 
 > [!DEFINE] make.conf
-> O arquivo de configurações de compilação que o Portage lê antes de compilar um programa.
+> O arquivo com as opções de compilação, que o Portage lê antes de compilar qualquer programa.
 
-O nome diz o que ele contém. Em stage3-vel64-openrc.tar.xz, vel64 é a arquitetura do processador, e openrc é o sistema de inicialização (init), o programa que inicia os serviços no boot.
+O nome dele diz o que tem dentro. Em stage3-vel64-openrc.tar.xz, vel64 é a arquitetura do processador, e openrc é o sistema de init, o programa que inicia os serviços quando a máquina liga.
 
-O disco precisa estar montado antes ([](jsc:mounts_and_chroot)). O CD está montado em /mnt/cdrom, e o arquivo está na pasta stages dele. O arquivo é descompactado na pasta em que você está, e a mídia ao vivo começa você em /root, então vá antes para /mnt/gentoo.
+Antes, a raiz tem que estar montada em /mnt/gentoo ([](jsc:mounting)), com pelo menos 1.024 MB. O CD fica montado em /mnt/cdrom, e o arquivo está na pasta stages dele. O tar descompacta na pasta em que você está, e a mídia começa em /root, então primeiro você vai para /mnt/gentoo.
 
-## Descompactando
+## Como descompactar
 
-1. Digite cd /mnt/gentoo e pressione [[Enter]].
-2. Digite tar xpvf /mnt/cdrom/stages/stage3-\*.tar.xz --xattrs-include='\*.\*' e pressione [[Enter]].
-3. Aguarde o prompt voltar. A descompactação demora mais em disco lento.
+1. Digite cd /mnt/gentoo e aperte [[Enter]].
+2. Digite tar xpvf /mnt/cdrom/stages/stage3-\*.tar.xz --xattrs-include='\*.\*' e aperte [[Enter]].
+3. Espere o prompt voltar. Em um disco lento, demora mais.
+4. Digite ls e aperte [[Enter]]. Deu certo se aparecem as pastas de um sistema, como etc, boot e usr.
 
 ```session
 {"lines": [{"prompt": "livecd /mnt/gentoo # ", "text": "ls /mnt/cdrom/stages", "typed": true}, {"text": "stage3-vel64-openrc.tar.xz"}, {"prompt": "livecd /mnt/gentoo # ", "text": "tar xpvf /mnt/cdrom/stages/stage3-*.tar.xz --xattrs-include='*.*'", "typed": true}, {"text": "./"}], "look": "jsc:guide/terminal/bash", "title": "Gentoo"}
 ```
 
-As letras depois de tar importam. x descompacta o arquivo, p mantém as permissões de arquivo, e f indica o arquivo compactado que vem a seguir. A letra v imprime cada caminho conforme ele é descompactado. Sem v, a tela fica quieta até o fim da descompactação. --xattrs-include mantém as informações extras de arquivo de que alguns programas precisam.
+As letras depois do tar têm função. O x descompacta, o p mantém as permissões dos arquivos, e o f diz qual é o arquivo. O v mostra cada caminho conforme ele sai. Sem o v, a tela fica parada até o fim. Já o --xattrs-include guarda umas informações extras que alguns programas usam.
 
-Quando a descompactação termina, o novo sistema tem as suas pastas, entre elas /etc, /boot, /usr e /var. Ele também tem dois arquivos iniciais: /etc/portage/make.conf, e um /etc/fstab que contém apenas um cabeçalho. Em /var/cache/distfiles estão a árvore de pacotes e o código-fonte do kernel e do gerenciador de inicialização, que o CD também traz, então esses passos não baixam nada. Descompactar o arquivo de novo desfaz todos os passos seguintes, por isso a lista de verificação os pede de novo.
+No final, o sistema novo tem as pastas dele, como /etc, /boot, /usr e /var, e dois arquivos para começar: o /etc/portage/make.conf, e um /etc/fstab que só tem o cabeçalho. Em /var/cache/distfiles ficam a árvore de pacotes e o código-fonte do kernel e do bootloader, que também vieram do CD, então esses passos não baixam nada. Se você descompactar o stage 3 outra vez, tudo o que fez depois dele é desfeito, e a lista cobra de novo.
+
+Se a sua rede tem um Mirror, dá para pegar o arquivo de lá, como o manual do Gentoo ensina: em /mnt/gentoo, digite wget mirror://network/gentoo/stage3-vel64-openrc.tar.xz, e depois tar xpvf stage3-\*.tar.xz. Nesse caso a raiz guarda também o arquivo, então ela precisa de 1.280 MB.
 
 ## Se algo der errado
 
-> [!PROBLEM] O tar diz "Recusando covardemente a criar um arquivo vazio".
-> O comando não cita nenhum arquivo do estágio 3. Digite o comando inteiro, com stage3 no nome do arquivo.
+> [!PROBLEM] O tar diz "Recusando-se covardemente a criar um arquivo vazio".
+> O comando não fala de nenhum stage 3. Digite ele inteiro, com stage3 no nome do arquivo.
 
-> [!PROBLEM] O tar diz "Não é possível abrir: Arquivo ou diretório inexistente".
-> O comando cita o arquivo sem a pasta dele. Digite o caminho inteiro, /mnt/cdrom/stages/stage3-\*.tar.xz.
+> [!PROBLEM] O tar diz "Não foi possível abrir: Arquivo ou diretório inexistente".
+> Faltou a pasta do arquivo. Digite o caminho inteiro, /mnt/cdrom/stages/stage3-\*.tar.xz.
 
-> [!PROBLEM] O tar diz "recusando descompactar um sistema inteiro sobre a mídia ao vivo".
-> O disco não está montado em /mnt/gentoo, ou você não está nessa pasta. Monte-o ([](jsc:mounts_and_chroot)), e depois digite cd /mnt/gentoo.
+> [!PROBLEM] O tar diz "recusando-se a descompactar um sistema inteiro sobre a mídia live".
+> O disco não está montado em /mnt/gentoo, ou você não está nessa pasta. Monte ele ([](jsc:mounting)), e digite cd /mnt/gentoo.
+
+> [!PROBLEM] O tar diz "Não foi possível escrever: Não há espaço disponível no dispositivo".
+> A partição raiz é pequena demais para a base. Crie uma maior ([](jsc:partitioning_with_fdisk)), ou use um disco maior.
 
 > [!SEE] jsc:mounts_and_chroot, jsc:make_conf, jsc:installing

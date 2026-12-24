@@ -4,67 +4,69 @@ order: 142
 ---
 # Padrões
 
-Um padrão é uma receita que a rede pode usar, e há três tipos. Cada tipo serve a um trabalho diferente, e você escreve cada um na sua própria aba do Pattern Studio ([](jsc:pattern_studio)).
+Um padrão é uma receita escrita para a rede, para ela conseguir fazer a coisa sem você. Existem três tipos, cada um para um trabalho, e cada um tem a própria aba no Estúdio de Patterns, que é onde você escreve eles ([](jsc:pattern_studio)).
 
-## Padrões de bancada
+Só que escrever não basta, o padrão precisa ser carregado para valer. O de crafting table vai para a ROM de uma Placa de Crafting ([](jsc:crafting_cards)), e os de máquina e de múltiplos estágios vão para uma Interface de Crafting ([](jsc:crafting_interfaces)). Até lá ele é só um arquivo, com .craft no fim do nome, em um disco ou em uma mídia.
 
-Um padrão de bancada é uma grade 3x3 de nove células e um resultado. Uma célula que a receita deixa vazia continua vazia. Você pode dar ao padrão um nome de até 64 caracteres e uma nota de até 256 caracteres, ou deixar os dois de fora: um padrão sem nome fica com o nome do seu resultado.
+## Padrões de crafting table
 
-Uma célula pode aceitar uma tag de item, como qualquer tipo de tábua, em vez de um item exato. Quando uma fabricação é planejada, a rede usa o que tiver dessa tag em estoque. A dica "Clique com o botão direito em uma célula: a tag que ela aceita" mostra o que uma célula recebe.
+É a grade 3x3 que você já conhece, com nove células e um resultado. A grade tem que formar uma receita que funcione em uma crafting table do jogo, e o que a receita deixa vazio continua vazio. Se quiser, dê um nome ao padrão, de até 64 caracteres, e uma nota, de até 256. Sem nome, ele aparece com o nome do resultado.
 
-Um padrão de bancada guarda somente itens. Você coloca fluidos e substâncias químicas nos padrões de máquina.
+Uma célula pode aceitar uma tag no lugar de um item exato, como "qualquer tábua". Aí, na hora de planejar o craft, a rede usa o item daquela tag que ela mais tem guardado, e se não tiver nenhum, volta para o item que você desenhou. Para escolher a tag, clique com o botão direito na célula, no Estúdio de Patterns, como diz a dica "Clique com o botão direito em uma célula: a tag que ela aceita".
+
+Esse tipo de padrão só trabalha com itens. Fluidos e químicos entram nos padrões de máquina.
 
 ## Padrões de máquina
 
-Um padrão de máquina diz o que entra em uma máquina e o que sai dela. Você escreve as suas entradas e as suas saídas, e cada uma tem uma quantidade por execução: uma entrada de 1 significa um desse item a cada vez que a máquina roda.
+Um padrão de máquina diz o que entra em uma máquina e o que sai dela. Você preenche as entradas e as saídas, cada uma com a quantidade por execução, ou seja, por vez que a máquina trabalha. O padrão não diz qual é a máquina: ele roda onde estiver a Interface de Crafting que guarda ele.
 
 A {{table}} mostra as partes de um padrão de máquina.
 
-Table: Partes de um padrão de máquina
+Table: As partes de um padrão de máquina
 
-| Parte | O que guarda |
+| Parte | O que vai nela |
 | --- | --- |
-| Entrada | Um item, um fluido ou uma substância química, com a quantidade que consome por execução (no mínimo 1). |
-| Saída | Um item, um fluido ou uma substância química, com a quantidade que ele entrega por execução e uma chance em porcentagem. |
-| Tempo limite | Por quanto tempo a fabricação espera enquanto nada se move na interface, em ticks (o padrão é 200, o que equivale a 10 segundos). |
+| Entrada | Um item, um fluido ou um químico, com a quantidade gasta por execução (no mínimo 1). |
+| Saída | Um item, um fluido ou um químico, com a quantidade que sai por execução e a chance, em porcentagem. A primeira saída é o que o padrão serve para fazer. |
+| Tempo esgotado | Quanto tempo o craft espera quando nada se move na interface, em ticks (o normal é 200, que dá 10 segundos). |
 
-A chance de uma saída fica entre 1 e 100 por cento. Uma saída de 100 sempre sai. Uma chance menor cria um subproduto que pode ou não sair. A rede conta um subproduto pela quantidade esperada quando planeja a fabricação, mas um subproduto nunca bloqueia uma fabricação: a quantidade real é contada quando a máquina roda.
+A chance de uma saída vai de 1 a 100 por cento. Com 100, ela sempre sai. Com menos, é um subproduto, que pode sair ou não. No plano, a rede conta com a média do subproduto, mas ele nunca trava um craft: o que vale é a quantidade que sair de verdade quando a máquina trabalhar.
 
-Qualquer outra coisa que sai da máquina é uma saída inesperada. Ela vai para a rede, e nunca faz uma fabricação falhar.
+E se sair da máquina uma coisa que não está no padrão? É uma saída inesperada, vai para a rede, e nenhum craft falha por causa disso.
 
-Uma entrada pode ser marcada como estimada quando a sua quantidade veio de um medidor que mede por tick, e não do autor do padrão. O Pattern Studio então mostra "por execução (estimada)" depois da quantidade, e a receita continua rodando.
+Uma entrada pode aparecer como estimada. Isso acontece quando a quantidade veio de uma receita que mede o gasto por tick, e não de quem escreveu o padrão. O Estúdio de Patterns mostra "por execução (estimado)" depois da quantidade, e a receita roda mesmo assim. Vale conferir com o que a máquina gasta de verdade e digitar o número certo.
 
-Uma entrada também pode durar várias execuções. A ferramenta de uma receita, como a máscara de uma Lithography Station, é uma delas: um padrão feito da receita a mantém na máquina em todas as execuções. Dê Shift-clique em qualquer entrada e escolha "Uma dura quantas execuções": com 8 execuções, a célula passa a mostrar "/8" no canto de cima, à esquerda, como uma saída mostra a sua chance. Uma entrada assim é mantida na máquina. Enquanto um trabalho roda, a Interface de Fabricação só põe mais quando a máquina tem menos do que a quantidade, então uma posta à mão também é usada. Quando a rede planeja uma fabricação, conta uma a cada oito execuções em todas as etapas que a usam.
+Uma entrada também pode durar várias execuções. É o caso da ferramenta de uma receita, como a máscara de uma Estação de Litografia: um padrão feito a partir da receita deixa ela na máquina o tempo todo. Para marcar uma entrada assim, dê Shift-clique nela e preencha "Cada uma dura quantas execuções". Com 8, por exemplo, a célula mostra "/8" no canto de cima, à esquerda, no mesmo lugar em que uma saída mostra a chance. Daí em diante a entrada fica dentro da máquina, e a Interface de Crafting só coloca mais quando a máquina tem menos do que a quantidade, então a que você colocou à mão também serve. No plano, a rede conta uma a cada oito execuções, somando todas as etapas que usam ela.
 
 > [!DEFINE] Entrada mantida
-> Uma entrada de um padrão de máquina que dura várias execuções: a interface a mantém na máquina e repõe quando a máquina fica sem.
+> Uma entrada de um padrão de máquina que dura várias execuções: a interface deixa ela na máquina e repõe quando acaba.
 
-Um padrão de máquina só funciona a partir de uma Interface de Fabricação que o contenha. A interface é descrita em [](jsc:crafting_interfaces).
+## Padrões de múltiplos estágios
 
-## Padrões multietapas
-
-Um padrão multietapas é um pipeline: uma lista ordenada de etapas, e cada etapa é exatamente um padrão de bancada ou um padrão de máquina. A etapa 1 pega as suas entradas da rede. Cada etapa seguinte pega a saída da etapa anterior, e só começa quando essa etapa tiver feito o seu resultado.
+Um padrão de múltiplos estágios é um pipeline: uma lista de estágios em ordem, em que cada estágio é um padrão de crafting table ou um padrão de máquina. O estágio 1 pega as entradas dele da rede. Cada estágio seguinte pega o que o anterior fez, e só começa quando o anterior termina.
 
 > [!DEFINE] Pipeline
-> Um padrão multietapas: uma lista ordenada de etapas que a rede executa uma após a outra.
+> Um padrão de múltiplos estágios: uma lista de estágios que a rede faz em ordem, um depois do outro.
 
-Fluidos funcionam somente dentro de etapas de máquina. Um pipeline não pode conter outro pipeline, e comporta até 16 etapas.
+Na maioria das vezes você nem precisa de um: com um padrão para cada passo, a rede já monta sozinha a sequência de receitas. O pipeline serve para quando você quer uma linha sempre na mesma ordem. E os estágios não precisam ser carregados à parte, porque o pipeline já leva as receitas deles. Carregue o pipeline na interface da máquina que faz os estágios de máquina dele: é essa interface que fica com todos eles, então todos têm que servir para essa mesma máquina. Se os passos pedem máquinas diferentes, escreva um padrão para cada máquina e deixe a rede juntar tudo.
 
-A rede calcula quanto cada etapa precisa produzir, começando pela última e voltando. Por exemplo, uma etapa que faz um bloco de ferro precisa de nove lingotes da etapa anterior, e uma etapa que faz um lingote precisa de nove pepitas da etapa anterior.
+Fluidos só funcionam dentro de estágios de máquina. Um pipeline não pode ter outro pipeline dentro, e cabem até 16 estágios nele.
 
-## Pedir pelo nome de um padrão
+Quem calcula quanto cada estágio precisa fazer é a rede, do último para o primeiro. Por exemplo, um estágio que faz um bloco de ferro precisa de nove lingotes do estágio anterior, e um estágio que faz um lingote precisa de nove pepitas.
 
-O nome de um padrão também é um jeito de pedi-lo. `CRAFT n PATTERN 'name'` no IQL pede o que o padrão da rede com esse nome fabrica, que é como você pede um tipo de um item quando o id dele nomeia vários. O nome vale com qualquer caixa de letras. É recusado quando nenhum padrão tem esse nome, ou quando padrões com esse nome fabricam coisas diferentes ([](jsc:iql_craft)).
+## Pedir pelo nome do padrão
+
+O nome também serve para pedir. No IQL, `CRAFT n PATTERN 'name'` pede o que o padrão com aquele nome faz, o que ajuda quando vários itens diferentes têm o mesmo id e você quer um deles em especial. Maiúsculas e minúsculas não fazem diferença. O pedido é recusado se nenhum padrão tiver esse nome, ou se padrões com o mesmo nome fizerem coisas diferentes ([](jsc:iql_craft)).
 
 ## Se algo der errado
 
 > [!PROBLEM] O pipeline não tem estágios.
-> Adicione um padrão de bancada ou de máquina como etapa.
+> Adicione um padrão de crafting table ou de máquina como estágio.
 
 > [!PROBLEM] A tela diz "Um pipeline não pode conter outro pipeline".
-> Coloque as etapas do pipeline interno diretamente, um padrão de bancada ou de máquina cada.
+> Coloque os estágios do pipeline de dentro direto no seu, um padrão de crafting table ou de máquina por vez.
 
-> [!PROBLEM] Um pipeline com 16 etapas recusa outra.
-> Remova uma etapa antes de adicionar outra: um pipeline comporta no máximo 16 etapas.
+> [!PROBLEM] A tela diz "Um pipeline tem no máximo 16 estágios".
+> Remova um estágio antes de adicionar outro, ou divida o trabalho em dois padrões.
 
 > [!SEE] jsc:pattern_studio, jsc:pattern_encoders, jsc:crafting_interfaces, jsc:fluids, jsc:when_a_craft_goes_wrong

@@ -4,13 +4,49 @@ order: 455
 ---
 # Create's blocks from a program
 
-With Create installed, J's Computers has blocks for it, and your program reaches four of them: Rotation for a Rotational Interface, Scanner for a Rotational Scanner, Train for a train a Station Monitor watches, and Uplink for a Logistics Uplink. The blocks themselves are explained in [](jsc:create).
+With the mod Create installed, J's Computers has blocks for it ([](jsc:create)), and your program reaches four of them: Rotation for a Rotational Interface, Scanner for a Rotational Scanner, Train for a train a Station Monitor watches, and Uplink for a Logistics Uplink. So a program can stop a mill when its chest is full, warn you before a kinetic network is overstressed, or hold a train until it is loaded.
 
-They live in the namespace External.Create, so a file that uses them starts with `using External.Create.*;`. `Create.Present` says whether Create is installed in this world: ask it first, because reaching for a block of a mod that is not there stops the program.
+They came in version 3, in the namespace External.Create, so a file that uses them starts with `using External.Create.*;`. In Sigma, the line is use create;. `Create.Present` says whether Create is installed in this world: ask it first, because reaching for a block of a mod that is not there stops the program.
 
-Rotation, Scanner, Train and Uplink used to be in System. They moved to External.Create, so a program written before that needs the `using` line of its namespace added.
+A Rotational Interface, a Rotational Scanner and a Station Monitor are linked by peripheral cable to the computer the program runs on, as a Redstone Interface is ([](jsc:peripheral_cables)). A Logistics Uplink belongs to the whole network. Each is found by the name typed into its window, and a train by its own name, ignoring capitals. A program on a server in a rack reaches none of them.
 
-A Rotational Interface, a Rotational Scanner and a Station Monitor are linked to the machine by cable, as a Redstone Interface is. A Logistics Uplink belongs to the whole network. Each is found by the name typed into its window, ignoring capitals.
+```sgs Mill.sgs
+using System.*;
+using System.IO.*;
+using System.Execution.*;
+using External.Create.*;
+
+namespace Garage;
+
+class Mill : IScript
+{
+    int ticks = 0;
+
+    public void OnInit()
+    {
+        if (!Create.Present || Scanner.Named("Mill") == null)
+        {
+            Console.PrintLine("There is no scanner called Mill");
+            Program.Exit(1);
+        }
+    }
+
+    public void OnTick()
+    {
+        ticks++;
+        if (ticks % 100 != 0) { return; }
+        Scanner mill = Scanner.Named("Mill");
+        if (mill != null && mill.Stress * 10 > mill.Capacity * 9)
+        {
+            Console.PrintLine("The mill is close to its limit: " + mill.Stress + " of " + mill.Capacity);
+        }
+    }
+
+    public void OnDestroy() { }
+}
+```
+
+This program looks at the kinetic network of the scanner called Mill every 5 seconds, and warns you when it carries more than nine tenths of its capacity.
 
 > [!DEFINE] su
 > Stress units: what Create's machines take from a kinetic network, and what the network can give, its capacity.
@@ -81,6 +117,8 @@ An item is named by its id, such as copper_ingot, or by the name the game shows 
 
 An interface with no name of its own answers to Rotational Interface, a scanner to Rotational Scanner and an uplink to Logistics Uplink.
 
+The old names find the blocks in one word: rotation("North lift"), scanner("Mill"), train("Ore Express") and uplink("Depot uplink"). An order costs 100 instructions, and every other member costs 5 instructions.
+
 ## If something goes wrong
 
 > [!PROBLEM] The program stops and says the number is not a speed a shaft turns at.
@@ -95,7 +133,13 @@ An interface with no name of its own answers to Rotational Interface, a scanner 
 > [!PROBLEM] Named gives null.
 > No block of the machine has that name. Check the name in the block's window.
 
+> [!PROBLEM] Drive runs, but the shaft does not turn.
+> The computer is off, or the network is overstressed. Read Overstressed, and give Drive a greater capacity.
+
 > [!PROBLEM] Uplink.Order gives false.
 > The uplink has no Packager with a Stock Link against it, the order asks for none of the item, or the item is not one Create's logistics network can send.
+
+> [!PROBLEM] The compiler says 'Rotation' is in External.Create.
+> The file is an older one, from when these types were in System. Add using External.Create.\*; at the top.
 
 > [!SEE] jsc:create, jsc:redstone_interfaces

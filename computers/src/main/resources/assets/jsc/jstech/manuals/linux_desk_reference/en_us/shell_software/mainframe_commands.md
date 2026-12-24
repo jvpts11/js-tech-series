@@ -4,7 +4,7 @@ order: 260
 ---
 # Looking after the network from the prompt
 
-A few commands work on the network itself, so the prompt offers them only on the computer that keeps that part of the network. Type one anywhere else, and the prompt says it does not know the command.
+A few commands work on the network itself: its engine, its index, its Mirror and its lines to other networks. With them you run a network from a terminal, or over ssh from another room ([](jsc:remote_access)). The prompt offers each one only on the computer that keeps that part of the network. Type one anywhere else, and the prompt says it does not know the command.
 
 {{table}} shows where each command is offered.
 
@@ -12,12 +12,9 @@ Table: Where each command is offered
 
 | Command | Offered on |
 | --- | --- |
-| `iqlengine` | The network's Mainframe |
-| `services` | The network's Mainframe |
-| `analyze` | The network's Mainframe |
-| `reindex` | The network's Mainframe |
-| `vacuum` | The network's Mainframe |
-| `mirror` | The network's Mainframe |
+| `iqlengine`, `services` | The network's Mainframe, with the Midsoft IQL Server installed |
+| `analyze`, `reindex`, `vacuum` | The network's Mainframe |
+| `mirror` | Any computer that runs the Mirror Server |
 | `cluster` | A Cluster Management Computer |
 | `gateway` | A computer with ports, for its Network Gateways |
 | `borderlink` | A WAN Gateway Computer with Nouvell BorderLink |
@@ -27,7 +24,7 @@ The Mainframe is the computer that coordinates a network ([](jsc:mainframes)). I
 
 ## The engine and the services
 
-iqlengine starts and stops the Midsoft IQL Server, the engine that plans the network's work ([](jsc:midsoft_iql_server)). Type iqlengine start, iqlengine stop or iqlengine status. At a Mainframe's own prompt, iqlengine role subframe or iqlengine role orchestrator gives its engine that role ([](jsc:subframes)). services lists the network's services, each with its state. The prompt offers both only while the Midsoft IQL Server is installed on the Mainframe.
+iqlengine starts and stops the Midsoft IQL Server, the engine that plans the network's work ([](jsc:midsoft_iql_server)). Type iqlengine start, iqlengine stop or iqlengine status. At a Mainframe's own prompt, iqlengine role subframe or iqlengine role orchestrator gives its engine that role ([](jsc:subframes)). services lists the network's services, each with its state.
 
 ```command
 id: jsc:command/linux/iqlengine
@@ -73,7 +70,7 @@ id: jsc:command/linux/vacuum
 
 ## The Mirror
 
-mirror looks after the Mirror Server of the computer you type it on, once the program is installed there ([](jsc:mirror)). mirror alone shows what it holds, mirror upload lists what the disc in the drive can bring, and mirror upload with a repository brings it.
+mirror looks after the Mirror Server of the computer you type it on, once the program is installed there ([](jsc:mirror)). mirror alone shows what it holds, mirror upload lists what the disc in the drive can bring, and mirror upload with a repository, such as mirror upload debian, brings it.
 
 ```command
 id: jsc:command/linux/mirror
@@ -81,11 +78,11 @@ id: jsc:command/linux/mirror
 
 ## Clusters and gateways
 
-cluster does at the prompt what the Cluster Manager does in its window ([](jsc:cluster_management_computers)). It lists the network's supercomputers and datacenters, shows the nodes of one, turns them on or off, and installs a system or a program on them.
+cluster does at the prompt what the Cluster Manager does in its window ([](jsc:cluster_management_computers)). cluster list names the network's supercomputers and datacenters, cluster nodes and a name shows the servers of one, cluster power turns them on or off, and cluster install puts a system or a program on them.
 
 gateway does what the Gateway Manager does for the Network Gateways on this computer's ports, the bridge to ComputerCraft ([](jsc:network_gateway)). It lists them, shows the status, permissions, computers and log of one, and changes its settings.
 
-borderlink does on a WAN Gateway Computer what Nouvell BorderLink does in its window ([](jsc:wan_gateways)). It lists the four ports, shows one, sets what the far side may do here, and shows the gateway's log: borderlink port 2 relay on.
+borderlink does on a WAN Gateway Computer what Nouvell BorderLink does in its window ([](jsc:wan_gateways)). It lists the four ports, shows one, sets what the far side may do here, and shows the gateway's log: borderlink port 2 relay on, for example, lets the network at port 2 pass through yours to the others.
 
 ```command
 id: jsc:command/linux/cluster
@@ -110,13 +107,13 @@ id: jsc:command/linux/msgsvc
 ## If something goes wrong
 
 > [!PROBLEM] The prompt says it does not know the command.
-> Type it at the prompt of the computer the table names for it.
+> Type it at the prompt of the computer the first table names for it. On a Mainframe, check that it is on a network: type net.
 
-> [!PROBLEM] iqlengine says the Midsoft IQL Server is already running.
-> It is serving already. Type iqlengine status to check it.
+> [!PROBLEM] iqlengine and services are not found on the Mainframe.
+> Its engine is another one, or it has none. Install the Midsoft IQL Server there ([](jsc:engines)).
 
-> [!PROBLEM] iqlengine says the Midsoft IQL Server is already stopped.
-> Type iqlengine start to start it.
+> [!PROBLEM] iqlengine says the Midsoft IQL Server is already running, or already stopped.
+> It is the way you asked for. Type iqlengine status to check it.
 
 > [!PROBLEM] mirror says the Mirror Server is not serving.
 > Join the computer to a network, or start the service again if it was stopped.

@@ -15,10 +15,10 @@ Table: The groups
 | --- | --- |
 | Desktop_Apps | Files, Editor, Command Prompt, Calculator and Settings |
 | Desktop_Tools | Every program named in no other group, such as one someone else wrote. |
-| Network | Network, Network Manager, ISMS, NextGre Studio, Prophet Console, Gateway Manager, Remote Control, Cluster Manager, Crafting Manager, Storage Insights, Craft Planner, Automation Manager and Pattern Studio |
+| Network | Network, Network Manager, IQL Server Management Studio, Nextgre Planner Studio, Prophet Reactive Console, Gateway Manager, Nouvell BorderLink, Remote Control, Cluster Manager, Crafting Manager, Storage Insights, Craft Planner, Automation Manager and Pattern Studio |
 | Games | Minesweeper |
 
-A group is drawn only when it holds a program. Its status line says how many programs it holds, such as "Games, 1 program". A double click on a group opens it in its own window, and a double click on a program starts it.
+The groups are named in English in every language, as folders are. A group is drawn only when it holds a program. Its status line says how many programs it holds, such as "Games, 1 program". A double click on a group opens it in its own window, and a double click on a program starts it.
 
 The window reads the desktop each time it draws, so a program you install while the window is open appears at once, without a refresh.
 

@@ -7,7 +7,7 @@ covers_family: jsc:peripheral_cables
 ---
 # Peripheral cables and hubs
 
-A peripheral cable joins a computer to its devices: monitors, speakers, drives, printers and Redstone Interfaces. It is not a data cable, and it carries no network. A device placed right against its computer needs no cable at all.
+A peripheral cable joins a computer to its devices: monitors, speakers, drives, printers, scanners and Redstone Interfaces. It is not a data cable, and it carries no network and no energy. A device placed right against its computer needs no cable at all, and a hub gives a computer more places to plug devices into.
 
 ```scene
 {"balloons": [{"number": 1, "part": {"x": 9, "y": 0, "z": 11}, "text": "The computer"}, {"detail": "It joins the computer to its devices and carries no network.", "number": 2, "part": {"x": 10, "y": 0, "z": 11}, "text": "The Peripheral Cable"}, {"detail": "Join speakers to the computer's own cable, before the Hub: they do not pass through a Hub.", "number": 3, "part": {"x": 11, "y": 0, "z": 12}, "text": "A speaker"}, {"detail": "It takes one port of the computer and offers more ports of its own.", "number": 4, "part": {"x": 13, "y": 0, "z": 11}, "text": "The Hub"}, {"number": 5, "part": {"x": 13, "y": 0, "z": 12}, "text": "A Floppy Drive"}, {"detail": "Press the eject button beside a drive to bring its tray out.", "number": 6, "part": {"x": 14, "y": 0, "z": 12}, "text": "A CD Drive"}, {"number": 7, "part": {"x": 15, "y": 0, "z": 12}, "text": "The Printer"}], "blocks": [{"state": "jsc:personal_computer[facing=south]", "x": 9, "y": 0, "z": 11}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,4144,0,0,0,0,0]}", "state": "jscore:cable", "x": 10, "y": 0, "z": 11}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,2104,0,0,0,0,0]}", "state": "jscore:cable", "x": 11, "y": 0, "z": 11}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,10296,0,0,0,0,0]}", "state": "jscore:cable", "x": 12, "y": 0, "z": 11}, {"data": "{LinkedOwner:2473901207552L}", "state": "jsc:standard_hub", "x": 13, "y": 0, "z": 11}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,6200,0,0,0,0,0]}", "state": "jscore:cable", "x": 14, "y": 0, "z": 11}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,2072,0,0,0,0,0]}", "state": "jscore:cable", "x": 15, "y": 0, "z": 11}, {"data": "{LinkedOwner:2473901207552L,Powered:1b}", "state": "jsc:speaker[facing=south,lit=true]", "x": 11, "y": 0, "z": 12}, {"data": "{LinkedOwner:2473901207552L,Powered:1b}", "state": "jsc:speaker[facing=south,lit=true]", "x": 12, "y": 0, "z": 12}, {"data": "{LinkedOwner:2473901207552L,MediaSlot:{Size:1,Items:[{Slot:0,id:\"jsc:floppy_disk\",count:1}]}}", "state": "jsc:floppy_drive[facing=south,loaded=true]", "x": 13, "y": 0, "z": 12}, {"data": "{LinkedOwner:2473901207552L,TrayOpen:1b,MediaSlot:{Size:1,Items:[{Slot:0,id:\"jsc:cd_rom\",count:1}]}}", "state": "jsc:cd_drive[facing=south,loaded=true]", "x": 14, "y": 0, "z": 12}, {"data": "{LinkedOwner:2473901207552L}", "state": "jsc:printer[facing=south]", "x": 15, "y": 0, "z": 12}], "caption": "A Personal Computer with its devices on a Peripheral Cable: two speakers, a Hub, a Floppy Drive, a CD Drive and a Printer. Drag the scene to see the back.", "height": 130, "view": {"zoom": 1.35}}
@@ -44,7 +44,7 @@ A device turns its front to you as you place it, so its back faces away from you
 
 When a device finds its computer, the line over your hotbar says so: the device, the computer, where the computer stands, and how many blocks of cable lie between them, or that the device stands against it. A device loses its link the moment you cut its cable, and finds its computer again once you lay the cable back.
 
-Each kind of port takes its own kind of device. A drive, a printer, a Redstone Interface or a hub takes a device port. A monitor takes a video output of a graphics card. A speaker takes an audio output, and each audio output drives two speakers. The number of ports depends on the era of the board and of the card.
+Each kind of port takes its own kind of device. A drive, a printer, a Redstone Interface or a hub takes a device port. A monitor takes a video output of a graphics card. A speaker takes an audio output, and each audio output drives two speakers. The number of ports depends on the era of the board and of the card. The ports come with the board, so a computer whose parts do not yet make a computer has none, and no device links to it.
 
 {{table}} shows the device ports of each board era:
 
@@ -72,7 +72,7 @@ Table: Video outputs by graphics card era
 | Advanced | 4 outputs |
 | Exa | 4 outputs |
 
-A server board adds one console output of its own. A processor with built-in graphics adds one output to the board. The audio outputs come from the sound card, and from the board itself from the Transition on ([](jsc:sound_cards)).
+A compute card, made only to calculate, has no output. A server board adds one console output of its own. A processor with built-in graphics adds one output to the board. The audio outputs come from the sound card, and from the board itself from the Transition on ([](jsc:sound_cards)).
 
 When the board runs out of device ports, a hub takes one port and offers ports of its own. A hub is a device, and each device cabled to it takes one of the hub's ports.
 
@@ -98,7 +98,7 @@ The Device Manager, the Frames tool that lists the hardware, shows what is on ev
 
 ## How to make it
 
-The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+The bench of each era assembles its own cable, and its own hub by another recipe ([](jsc:electronics_workbench)). Here is the cable of each era, oldest first.
 
 ```recipes
 type: jsc:vintage_electronics
@@ -134,6 +134,9 @@ making: jsc:exa_peripheral_cable
 
 > [!PROBLEM] The device is not seen.
 > Check that the cable is within the reach of its era, and that it is not newer than the computer.
+
+> [!PROBLEM] The cable is right, and the device still does not link.
+> Every port of its kind is taken, or the computer's parts do not make a computer yet. Add a hub, or take a device away: the Device Manager counts the ports in use.
 
 > [!PROBLEM] A monitor joined through a hub stays dark.
 > Screens and speakers do not pass through a hub. Join them to the computer.

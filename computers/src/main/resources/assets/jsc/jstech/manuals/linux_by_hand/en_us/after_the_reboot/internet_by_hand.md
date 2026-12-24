@@ -4,9 +4,9 @@ order: 332
 ---
 # The internet on a system built by hand
 
-A system installed by hand joins its network like any other: on a data cable it has an address and a hostname, and the network's DNS answers for it ([](jsc:addresses)). The tools you use are the ones every Linux has.
+A system installed by hand joins its network like any other: on a data cable it has an address and a hostname, and the network's DNS answers for it ([](jsc:addresses)). There is nothing to set up, and the tools below come with the system. They are the ones every Linux has, and they tell you why two computers do not hear each other ([](jsc:internet_tools)).
 
-ip addr and ip route show the address and the gateway; ping asks a computer whether it answers; nslookup and dig ask the DNS; traceroute shows the way to another network.
+ip addr and ip route show the address and the gateway; ping asks a computer whether it answers; nslookup and dig ask the DNS; traceroute shows the way to another network. Start with ip addr: a computer with no address is on no network.
 
 ```command
 id: jsc:command/linux/ip

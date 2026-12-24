@@ -4,24 +4,35 @@ order: 241
 ---
 # A máquina: status, config, devices, reboot, date e mem
 
-Estes verbos perguntam à máquina sobre si mesma. status mostra se ela está ligada, sua taxa e seu link. config mostra e altera suas configurações. devices lista os dispositivos ligados, reboot reinicia o computador, date informa o dia e a hora, e mem mostra a memória.
+Estes comandos perguntam coisas para a própria máquina e mudam o jeito dela. O status, o config, o devices e o reboot existem em todos os sistemas, então o que você aprende aqui vale em qualquer prompt. O date e o mem são do MC-DOS e das edições do Frames.
+
+Table: Os comandos da máquina
+
+| Comando | O que faz |
+| --- | --- |
+| `status` | Mostra se o computador está rodando, quanto trabalho ele dá conta e a rede dele. |
+| `config` | Mostra e muda as configurações dele. |
+| `devices (dev, peripherals)` | Lista os aparelhos ligados a ele. |
+| `reboot (restart)` | Reinicia ele. |
+| `date (time)` | Diz o dia e a hora do mundo. |
+| `mem` | Mostra a memória dele. |
 
 ## status
 
-status mostra se o computador está online, sua taxa de processamento, seu buffer de memória e seu link de rede. A primeira linha mostra ONLINE em verde, ou OFFLINE em vermelho. Depois vêm três linhas.
+A primeira linha do status diz ONLINE em verde, ou OFFLINE em vermelho. Depois vêm três linhas.
 
 > [!DEFINE] Tick
-> A batida do jogo. Um segundo tem 20 deles.
+> A batida do jogo. Um segundo tem 20.
 
-A {{table}} mostra as linhas de status.
+A {{table}} mostra as linhas do status.
 
-Table: As linhas de status
+Table: As linhas do status
 
 | Linha | O que mostra |
 | --- | --- |
-| `cpu` | A taxa de processamento, em it/t (itens por tick). |
-| `ram` | O buffer de memória, em it, a unidade que o mod usa para itens. |
-| `network` | linked, com o id da rede entre colchetes, ou -- quando não há link. |
+| `cpu` | A velocidade do processamento, em it/t (itens por tick). |
+| `ram` | O buffer de memória, em it: quantos itens ele segura no caminho. |
+| `rede` | vinculado, com o id da rede entre parênteses, ou -- quando não tem rede. |
 
 ```command
 id: jsc:command/mc_dos/status
@@ -29,21 +40,24 @@ id: jsc:command/mc_dos/status
 
 ## config
 
-config sem palavras lista as configurações deste computador sob o título settings, e informa como alterar uma delas. Com uma chave e um valor depois dela, config key value altera uma configuração.
+Sozinho, o config lista as configurações deste computador, cada uma com a chave e o valor. Com uma chave e um valor depois dele, ele muda uma delas e responde com a chave e "definido". Quase todas também estão na janela de Configurações de uma área de trabalho; já no MC-DOS, o config é o único lugar.
 
-A {{table}} mostra as configurações com regras próprias.
+A {{table}} mostra as que você mais vai querer mudar.
 
-Table: Configurações com regras próprias
+Table: Configurações da máquina
 
 | Chave | O que faz |
 | --- | --- |
-| `name` | O nome do computador, que o whoami mostra. |
-| `theme` | Aplica um predefinido de cor de destaque e papel de parede. |
-| `netshare` | Quanto do disco a rede pode ler, em permille (partes por mil), de 0 a 1000. |
-| `share FOLDER [read or write]` | Abre uma pasta para a rede. Uma pasta compartilhada aparece como \\\\<host>\\<name>. |
-| `unshare NAME` | Fecha uma pasta compartilhada. |
+| `name` | O nome do computador, que o whoami mostra e a janela dele também. |
+| `hostname` | O nome pelo qual a rede conhece ele. |
+| `remote on ou off` | Se outros computadores podem abrir um shell aqui com ssh e rodar programas aqui. Vem ligado. |
+| `netshare` | Quanto dos itens do disco do sistema a rede pode pegar, em milésimos, de 0 a 1000 ([](jsc:local_storage)). |
+| `share PASTA [read ou write]` | Abre uma pasta para a rede. Uma pasta compartilhada aparece como \\\\<host>\\<nome>. |
+| `unshare NOME` | Fecha uma pasta compartilhada. |
+| `volume` | O volume do som do computador, de 0 a 100. |
+| `theme` | Aplica numa área de trabalho um conjunto pronto de cor de destaque e papel de parede. |
 
-Outras chaves vão para o armazenamento de configurações da máquina. Uma máquina sem esse armazenamento diz que não tem um. Por exemplo, config netshare 500 define que a rede pode ler metade do disco.
+Por exemplo, config netshare 500 deixa a rede pegar metade dos itens do disco, e config share C:\\WORK write abre a pasta WORK para os outros computadores gravarem nela ([](jsc:shared_folders)).
 
 ```session
 {"lines": [{"prompt": "C:\\> ", "text": "config netshare 500", "typed": true}, {"text": "netshare set"}], "look": "jsc:guide/terminal/dos", "title": "MC-DOS"}
@@ -53,49 +67,51 @@ Outras chaves vão para o armazenamento de configurações da máquina. Uma máq
 id: jsc:command/mc_dos/config
 ```
 
-## devices and reboot
+## devices e reboot
 
 > [!DEFINE] Periférico
-> Um dispositivo ligado a uma porta de um computador, como um monitor, uma unidade ou uma impressora.
+> Um aparelho ligado a um computador, como um monitor, uma unidade ou uma impressora.
 
-devices lista os periféricos ligados a este computador. Apenas um computador com portas para periféricos tem este verbo.
+O devices lista os periféricos ligados a este computador. Só um computador com portas para eles tem esse comando, então um servidor de rack não tem.
 
 ```command
 id: jsc:command/mc_dos/devices
 ```
 
-reboot reinicia o computador na hora. reboot --firmware o reinicia para a configuração do firmware, o programa que roda antes do sistema ([](jsc:firmware)). O prompt diz "O sistema está sendo desligado para reiniciar AGORA!" e então reinicia.
+O reboot reinicia o computador na hora. Já o reboot --firmware reinicia direto no Setup do firmware, sem você precisar acertar a hora de apertar uma tecla ([](jsc:setup_utility)). O prompt diz "O sistema está sendo desligado para reiniciar AGORA!" e reinicia.
 
-> [!WARNING] reboot começa na hora, sem pergunta antes. Salve seu trabalho antes de digitá-lo.
+> [!WARNING] O reboot começa na hora, sem perguntar nada. Salve o seu trabalho antes de digitar.
 
 ```command
 id: jsc:command/mc_dos/reboot
 ```
 
-## date and mem
+## date e mem
 
-date imprime o dia e a hora pelo relógio do mundo. O primeiro dia é o dia 0, como todos os relógios das máquinas o contam. Um dia começa às 06:00 nesse relógio, então as horas de um dia vão das seis da manhã em diante.
+O date mostra o dia e a hora do relógio do mundo. O primeiro dia é o dia 0. Nesse relógio, o dia começa às 06:00, quando o sol nasce.
 
 > [!DEFINE] Relógio do mundo
-> O único relógio que o mundo inteiro usa. Os trabalhos, e os horários dos arquivos, são lidos dele.
+> O único relógio que o mundo inteiro usa. É por ele que rodam as tarefas agendadas e que se marca a hora dos arquivos.
 
 ```command
 id: jsc:command/mc_dos/date
 ```
 
-mem mostra quanta memória o computador tem, quanta está retida agora e quanta está prometida ao que roda. Livre é o que sobra depois de tirar a memória prometida, então indica se mais um programa cabe.
+O mem mostra quanta memória o computador tem, quanta está em uso agora e quanta já foi prometida para o que está rodando. Livre é o que sobra depois de tirar a prometida, e é ela que diz se ainda cabe mais um programa.
 
 > [!DEFINE] Memória comprometida
-> Memória prometida aos programas em execução. Pode ser mais do que a memória em uso neste momento.
+> A memória prometida aos programas que estão rodando. Pode ser mais do que a que está em uso neste momento.
 
-Table: As linhas de mem
+Table: As linhas do mem
 
 | Linha | O que mostra |
 | --- | --- |
-| Memória total | Toda a memória que o computador tem, em MB. |
-| Em uso | A memória retida neste momento. |
-| Comprometida | A memória prometida aos programas em execução, em MB. |
-| Livre | Memória total menos a memória comprometida, nunca abaixo de zero, em MB. |
+| Memória total | Toda a memória do computador, em MB. |
+| Em uso | A memória ocupada neste momento. |
+| Comprometida | A memória prometida aos programas que estão rodando, em MB. |
+| Livre | A total menos a comprometida, em MB. Nunca fica abaixo de zero. |
+
+No Frames, um programa ainda pode abrir com 0 MB livres, usando o arquivo de paginação ([](jsc:frames_memory)).
 
 ```command
 id: jsc:command/mc_dos/mem
@@ -103,22 +119,22 @@ id: jsc:command/mc_dos/mem
 
 ## Se algo der errado
 
-> [!PROBLEM] config informa: configuração desconhecida: NAME
-> A máquina não tem nenhuma configuração com essa chave. Digite config sozinho para listar as configurações.
+> [!PROBLEM] configuração desconhecida: NOME
+> A máquina não tem uma configuração com essa chave. Digite config sozinho para ver quais existem.
 
-> [!PROBLEM] config informa que netshare precisa de um número de 0 a 1000
-> Informe um número inteiro de 0 a 1000.
+> [!PROBLEM] netshare precisa de um número de 0 a 1000
+> Coloque um número inteiro de 0 a 1000. O 1000 é tudo que está no disco, e o 0 é nada.
 
-> [!PROBLEM] config share recusa: este computador já tem todas as pastas que pode compartilhar.
-> Deixe de compartilhar uma pasta com config unshare NAME, e então compartilhe a nova.
+> [!PROBLEM] O config share diz que este computador já compartilha todas as pastas que pode.
+> Feche uma com config unshare NOME, e aí compartilhe a nova.
 
-> [!PROBLEM] config share informa que outra pasta já está compartilhada como NAME
-> Escolha outro nome para o compartilhamento, ou deixe de compartilhar a pasta antiga primeiro.
+> [!PROBLEM] outra pasta já está compartilhada como NOME
+> Duas pastas com o mesmo nome não podem ser compartilhadas juntas. Renomeie uma, ou pare de compartilhar a antiga antes.
 
-> [!PROBLEM] config unshare informa que nada está compartilhado como NAME
-> Confira o nome. config unshare usa o nome que o compartilhamento recebeu.
+> [!PROBLEM] nada está compartilhado como NOME
+> Confira o nome. O config unshare recebe o nome do compartilhamento, que o config mostra na linha shares.
 
-> [!PROBLEM] devices não aparece na ajuda.
-> Este computador não tem portas para periféricos, então não tem o verbo devices. Use um computador com porta, ou leia [](jsc:peripheral_cables).
+> [!PROBLEM] O devices não aparece no help.
+> Este computador não tem portas para periféricos, então não tem esse comando. Use um que tenha, ou leia [](jsc:peripheral_cables).
 
-> [!SEE] jsc:firmware, jsc:peripheral_cables
+> [!SEE] jsc:setup_utility, jsc:shared_folders, jsc:peripheral_cables

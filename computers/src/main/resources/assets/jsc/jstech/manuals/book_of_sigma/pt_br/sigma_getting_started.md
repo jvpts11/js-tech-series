@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Primeiros passos
 
-As duas linguagens e qual escolher, a instalação das suas ferramentas, e o seu primeiro programa, da digitação à execução.
+O que são as duas linguagens e qual escolher, como instalar as ferramentas, e o seu primeiro programa, da primeira linha até ele rodar.

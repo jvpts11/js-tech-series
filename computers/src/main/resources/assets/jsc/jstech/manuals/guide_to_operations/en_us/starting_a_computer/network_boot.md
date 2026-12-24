@@ -5,7 +5,9 @@ icon: jsc:mainframe
 ---
 # Starting through the network
 
-From the Legacy era on, the firmware can start the installer of a system through the network, from the network's Mirror, which starts the systems whose boot images it holds ([](jsc:mirror)). You need no medium in a drive: the installer comes over the cable, and the install runs as it does from a medium.
+From the Legacy era on, the firmware can start the installer of a system through the network. You need no medium in a drive: the installer comes over the cable, and the install runs as it does from a medium. It saves you from carrying a stick from computer to computer.
+
+What it needs is a Mirror on the network with the boot images of the systems you want ([](jsc:mirror)). A Mirror has a system's boot image once you have uploaded that system's disc to it.
 
 {{table}} shows the network boot of each era.
 
@@ -14,10 +16,18 @@ Table: Network boot in each era
 | Era | Where you find it | What it opens |
 | --- | --- | --- |
 | Vintage | Nowhere | A Vintage board has no network boot. |
-| Legacy and Transition | Network (PXE), on the Boot page of the Setup | The network card's agent, then the Mirror's menu in the BIOS's blue. |
-| Standard and Advanced | HTTP Boot, in the Boot Manager | The Mirror's list on the firmware's own page, with INSTALL and BACK. |
+| Legacy | Boot From the Network, on the Setup's menu, or Network (PXE), the last of its Boot Devices | The network card's agent, then the Mirror's menu in the BIOS's blue. |
+| Transition | Network (PXE), the last of the devices on the Setup's Boot tab | The same agent and menu. |
+| Standard, Advanced and Exa | HTTP Boot, the last of the devices the Setup starts from | The Mirror's list on the firmware's own page, with INSTALL and BACK. |
+
+1. Join the computer to a network with a Mirror, and switch it on.
+2. Press [[DEL]] during the self-test to open the Setup ([](jsc:setup_utility)).
+3. Choose Network (PXE) or HTTP Boot, and press [[Enter]].
+4. Choose a system with the arrow keys, and press [[Enter]]. The computer restarts into its installer ([](jsc:installing)).
 
 The menu lists only the systems this machine runs, for its era and its processor, each with its house. A system a player wrote shows its author and the word community. Boot from the local disk is always the last entry.
+
+Quince's computers start their own way, and have no network boot ([](jsc:quince_computers)).
 
 > [!DEFINE] PXE
 > Preboot Execution Environment: the way a BIOS starts a program it gets from the network.

@@ -3,6 +3,6 @@ kind: chapter
 order: 21
 tab: "#FF39D6C4"
 ---
-# Montando computadores
+# Como montar computadores
 
-O gabinete e cada peça que entra nele: o que cada peça faz, o que os seus números significam, como escolher peças que funcionem juntas, e as bancadas e as máquinas em que se fazem as peças da cadeia.
+O gabinete e cada peça que vai dentro dele: para que ela serve, o que os números dela querem dizer e como escolher peças que funcionam juntas. Depois, as Bancadas de Eletrônica e as máquinas que fazem as peças a partir do minério, e os lugares do mundo onde elas já aparecem prontas.

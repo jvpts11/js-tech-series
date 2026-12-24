@@ -7,13 +7,14 @@ icon: jsc:cd_rom
 
 A system must know which disk to mount, and where, every time it starts. That list lives in one file, /etc/fstab, the file system table. The tool genfstab writes that file for you, from the disks you mounted.
 
-Most lines name a partition by its universally unique identifier (UUID), which the file system carries on its disk. The UUID stays the same when the disk gets another letter, so a renamed disk still boots. Here the same disk always gives the same UUID.
+The table names the root partition by its universally unique identifier (UUID), which the file system carries on its disk. The UUID stays the same when the disk gets another letter, so a renamed disk still boots. Here the same disk always gives the same UUID.
 
-1. Make sure the base system is installed.
+1. Make sure the base system is installed, and that both partitions are mounted.
 2. Type genfstab -U /mnt and press [[Enter]]. The table is printed, and nothing is written.
-3. Type genfstab -U /mnt >> /mnt/etc/fstab and press [[Enter]]. The table is written into the file.
+3. Type genfstab -U /mnt >> /mnt/etc/fstab and press [[Enter]]. The table is written into the file, and nothing is printed.
+4. Type cat /mnt/etc/fstab and press [[Enter]], to see that it is there.
 
-Print the table first if you want to check it. The printed table is the same text the redirection writes, so what you see is what the file gets.
+Print the table first if you want to check it. The printed table is the same text the redirection writes, so what you see is what the file gets. You may write it again after you mount something else: the new table takes the place of the old one.
 
 {{table}} shows the lines of the printed table.
 
@@ -42,5 +43,8 @@ If you mounted the boot partition, a second line follows after a blank line. It 
 
 > [!PROBLEM] The screen says "==> ERROR: /mnt/etc does not exist".
 > Pacstrap has not run yet. Install the base system first ([](jsc:arch_base_system)).
+
+> [!PROBLEM] The reboot still asks for the file system table.
+> You printed the table and did not write it, or you ran pacstrap again after it. Type the line of step 3 again, with the >> in it.
 
 > [!SEE] jsc:arch_chroot

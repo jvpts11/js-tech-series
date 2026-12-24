@@ -5,120 +5,136 @@ icon: jsc:mainframe
 ---
 # O Motor de Automação e os jobs
 
-Algum trabalho deveria acontecer sozinho, para que você não precise vigiá-lo: repor um item quando a rede fica em falta, ou mover itens a cada hora. Um job é uma instrução salva em IQL, a linguagem de consulta da rede, com um gatilho que diz quando a instrução roda. O Motor de Automação é o serviço que mantém os jobs da rede e os dispara na hora certa, ou quando uma condição se verifica.
+Tem trabalho que devia acontecer sozinho, sem você ficar vigiando: craftar mais de um item quando ele está acabando, ou mover coisas de hora em hora. É para isso que existem os jobs. Um job é uma instrução de IQL, a linguagem de consulta da rede, salva junto com um gatilho, que diz quando ela deve rodar. Quem guarda os jobs e dispara cada um na hora certa é um serviço, o Motor de Automação.
 
 > [!DEFINE] Job
-> Uma instrução IQL salva que a rede executa sozinha, em um horário definido ou quando uma condição se verifica.
+> Uma instrução de IQL salva, que a rede roda sozinha em um horário ou quando uma condição acontece.
 
 > [!DEFINE] Motor de Automação
-> Serviço do Mainframe que guarda os jobs e os dispara. Ele não tem janela própria.
+> O serviço do Mainframe que guarda os jobs e dispara eles. Ele não tem janela própria.
 
-Instale o Motor de Automação no Mainframe, como você instala qualquer serviço ([](jsc:mainframe_services)). Ele não tem opção de ligar e desligar própria. Ele dispara jobs enquanto estiver instalado e o Mainframe estiver rodando, com uma compilação válida e energia ligada.
+Você precisa de três coisas: um Mainframe com sistema, um motor de IQL rodando nele, que todo Mainframe novo já tem ([](jsc:engines)), e o Motor de Automação. O Motor de Automação é da Red Cap e vem em CD: procure nos baús das construções abandonadas da era Legacy ([](jsc:abandoned_buildings)), ou compre de um Programador ([](jsc:computer_villagers)).
 
-Se o Mainframe estiver desligado, os jobs continuam na lista e nenhum deles dispara. Ligue o Mainframe de novo, e eles voltam a disparar.
+Instale o Motor de Automação no Mainframe, como qualquer serviço ([](jsc:mainframe_services)). Ele não tem botão de ligar e desligar: estando instalado, dispara os jobs enquanto o Mainframe estiver montado direito e ligado. Se você prefere uma janela a um prompt, o Gerenciador de Automação escreve os jobs para você ([](jsc:automation_manager)).
+
+Com o Mainframe desligado, os jobs continuam na lista, mas nenhum dispara. É só ligar de novo que eles voltam a trabalhar.
 
 ## Gatilhos
 
-Você dá um gatilho depois de EVERY, com um intervalo, ou depois de WHEN, com uma condição. O Motor de Automação verifica as tarefas a cada 10 ticks, o que equivale a meio segundo.
+O gatilho vem no fim da linha: EVERY e um intervalo, ou WHEN e uma condição. O Motor de Automação olha os jobs a cada 10 ticks, ou seja, duas vezes por segundo.
 
 > [!DEFINE] Gatilho
-> A parte de um job que diz quando ele dispara: um intervalo depois de EVERY, ou uma condição depois de WHEN.
+> A parte do job que diz quando ele dispara: um intervalo depois de EVERY, ou uma condição depois de WHEN.
 
-EVERY dispara o job de novo depois de cada intervalo. A primeira verificação apenas inicia a contagem, então um job EVERY novo espera um intervalo completo antes da primeira execução.
+Com EVERY, o job dispara de tempos em tempos. A primeira olhada só começa a contar, então um job novo espera um intervalo inteiro antes de rodar pela primeira vez.
 
-WHEN dispara o job na borda de subida da sua condição: o momento em que a condição passa de falsa para verdadeira. Ele não dispara de novo enquanto a condição continuar verdadeira. Uma condição que já é verdadeira na primeira verificação dispara o job uma vez, nessa verificação.
+Com WHEN, o job dispara no momento em que a condição deixa de ser falsa e passa a ser verdadeira. Enquanto ela continuar verdadeira, ele não dispara de novo. E se a condição já for verdadeira na primeira olhada, ele dispara ali mesmo, uma vez.
 
 > [!DEFINE] Borda de subida
-> O momento em que uma condição passa de falsa para verdadeira. Um job WHEN dispara uma vez a cada um desses momentos.
+> O momento em que uma condição passa de falsa para verdadeira. Um job com WHEN dispara uma vez a cada momento desses.
 
-Uma condição WHEN testa o estoque de um item da rede, com qty(<item>), contra um número, ou o relógio do mundo, com clock = '02:00' e weekday = 'Sunday'. Os operadores são =, ==, !=, <, >, <= e >=. Um nome de item sem dois-pontos significa minecraft:, então iron_ingot é minecraft:iron_ingot. Um item de mod precisa do nome completo, com o nome do mod antes dos dois-pontos.
+A {{table}} mostra o que uma condição de WHEN pode olhar.
 
-WHEN EVENT espera por um evento do mundo que a rede vê: WHEN EVENT mymod:solar_storm COMING dispara quando a rede o vê a caminho pela primeira vez, o que pede uma máquina na rede que seja o instrumento do evento; UNDER WAY dispara quando ele começa onde a rede está; ENDED dispara quando ele termina. Nomeie o evento pelo id, ou pela parte depois dos dois-pontos.
+Table: O que um WHEN pode olhar
+
+| Condição | É verdadeira enquanto |
+| --- | --- |
+| `qty(iron_ingot) < 64` | A rede tem menos de 64 do item. |
+| `clock = '02:00'` | O relógio do mundo marca esse minuto, então o job roda uma vez por dia. |
+| `weekday = 'Sunday'` | É esse dia da semana no mundo. Junte com um horário usando AND. |
+| `forecast(iron_ingot, 2) < 64` | Um modelo de previsão carregado calcula que, daqui a esse tanto de dias, vai haver menos de 64 do item ([](jsc:ai_forecasts)). |
+
+Os operadores são =, ==, !=, <, >, <= e >=. Um nome sem dois-pontos é do Minecraft, então iron_ingot é minecraft:iron_ingot. Um item de outro mod precisa do nome completo, com o nome do mod antes dos dois-pontos.
+
+O WHEN EVENT espera um evento do mundo que a rede consiga ver. WHEN EVENT mymod:solar_storm COMING dispara quando a rede percebe que ele está vindo, e para isso ela precisa de uma máquina que sirva de instrumento para aquele evento. UNDER WAY dispara quando ele começa no lugar onde a rede está, e ENDED, quando ele acaba. Escreva o evento pelo id, ou só pela parte depois dos dois-pontos. E WHEN ERA standard REACHED e WHEN TIER t3 REACHED disparam uma vez, quando o time dono da rede chega naquela era de hardware ou naquele tier industrial.
 
 ```iql storm_shelter.iql
 CREATE JOB shelter AS SET BUS 'Ore in' OFF WHEN EVENT mymod:solar_storm COMING
 ```
 
-Table: Formas de duração
+Table: Como escrever uma duração
 
-| Forma | Significado | Ticks |
+| Escrito assim | Significa | Ticks |
 | --- | --- | --- |
 | `30s` | 30 segundos | 600 |
 | `5m` | 5 minutos | 6.000 |
 | `1h` | 1 hora | 72.000 |
 | `100t` | 100 ticks | 100 |
-| `30` | 30 segundos, um número sem unidade | 600 |
+| `30` | 30 segundos, sem letra nenhuma | 600 |
 
-As letras de unidade são s para segundos, m para minutos, h para horas e t para ticks. Um número sem letra conta segundos. Há 20 ticks em um segundo.
+As letras são s para segundos, m para minutos, h para horas e t para ticks. Um número sem letra conta em segundos, e cada segundo tem 20 ticks.
 
 ## Escrevendo um job
 
 1. Instale o Motor de Automação no Mainframe.
-2. No prompt de um computador da rede, digite uma linha CREATE JOB, como mostra a listagem.
-3. Aperte [[Enter]]. A resposta termina com "criado" e cita o nome do job.
-4. Confira o job na aba Processos ou no Gerenciador de Automação.
+2. No prompt de um computador da rede, digite uma linha CREATE JOB, como a do exemplo.
+3. Aperte [[Enter]]. A resposta cita o nome do job e termina com "criado".
+4. Confira o job no Gerenciador de Automação, ou no título Programas de um Mainframe com MC-NET.
 
 ```iql keep_iron.iql
 CREATE JOB keep_iron AS CRAFT 64 iron_ingot EVERY 5m
 ```
 
-Escreva o nome, depois AS e a instrução que o job executa, depois EVERY com uma duração ou WHEN com uma condição. Os nomes podem ter até 64 caracteres. DROP JOB seguido do nome remove um job. O livro de IQL explica as instruções de job por completo ([](jsc:iql_jobs)).
+A ordem é: o nome, depois AS e a instrução que o job vai rodar, e no fim EVERY com uma duração ou WHEN com uma condição. O nome tem até 64 caracteres. Uma dica: antes, digite só a instrução, depois de iql. Se ela fizer o que você quer na mão, o job também vai fazer. Para apagar um job, use DROP JOB e o nome dele. O livro de IQL explica tudo sobre as instruções de job ([](jsc:iql_jobs)).
 
 ## Acompanhando os jobs
 
-A aba Processos do Gerenciador de Tarefas ([](jsc:system_monitor_and_task_manager)) lista primeiro o motor da rede e depois cada job com o seu estado ({{table}}).
+Em um computador com área de trabalho, o Gerenciador de Automação lista os jobs, e é nele que você pausa e retoma cada um ([](jsc:automation_manager)). Já em um Mainframe com MC-NET, o título Programas da tela mostra primeiro o motor da rede, e depois cada job, com o gatilho e o estado ([](jsc:interactor_screen)). A {{table}} mostra os estados.
 
-Table: Estados de um job
+Table: Os estados de um job
 
 | Estado | O que significa |
 | --- | --- |
-| `ACTIVE` | O Motor de Automação está rodando, então o job pode disparar. |
-| `IDLE` | O Motor de Automação não está rodando, então o job não dispara. |
-| `PAUSED` | O job está pausado, e não dispara até ser reiniciado. |
+| `ativo` | O Motor de Automação está rodando, então o job pode disparar. |
+| `ocioso` | O Motor de Automação não está rodando, então o job não dispara. |
+| `pausado` | O job está pausado, e só volta a disparar quando for reiniciado. |
 
-O detalhe ao lado de um job mostra o seu gatilho, como "every 5m" ou "when qty(iron_ingot) < 64". Nessa aba, Iniciar e Parar agem sobre o motor da rede, não sobre os jobs.
+Nesse título, selecione uma linha e use os botões em cima da lista. Parar e Iniciar são para o motor da rede. Num job, Encerrar pausa ele, e Reiniciar faz ele voltar a funcionar.
 
 ## Pausando e reiniciando
 
-Pausar um job o mantém na lista e impede que ele dispare. Reiniciar um job o retoma, e um job EVERY conta o seu intervalo de novo a partir de agora. DROP JOB remove o job e a pausa junto com ele.
+Um job pausado continua na lista, só não dispara. Quando você reinicia, ele volta, e um job com EVERY começa a contar o intervalo de novo a partir dali. O DROP JOB apaga o job, com pausa e tudo.
 
-## Backups com hora
+## Backups com hora marcada
 
-Um backup a que você dá uma hora no Console de Backup também é uma tarefa aqui, chamada backup_ e o nome do backup, como backup_Nightly: ela executa BACKUP Nightly WHEN clock = '02:00'. O console a cria, a altera e a remove junto com o backup, por isso mude a hora no console e não aqui ([](jsc:backups)).
+Se você marca uma hora para um backup no Console de Backup, isso também vira um job aqui, com o nome backup_ e o nome do backup, como backup_Nightly. Ele roda BACKUP Nightly WHEN clock = '02:00'. Quem cria, muda e apaga esse job é o console, junto com o backup, então mude a hora lá, e não aqui ([](jsc:backups)).
 
 ## Se algo der errado
 
 > [!PROBLEM] Aparece "os jobs ficam com o Motor de Automação; instale-o primeiro no Mainframe".
 > Instale o Motor de Automação no Mainframe e digite o job de novo.
 
-> [!PROBLEM] Aparece "o engine da rede não guarda views, procedimentos nem jobs".
-> Use um motor que mantenha objetos salvos, como o Midsoft IQL Server ([](jsc:engines)).
+> [!PROBLEM] O job está ativo, e nada acontece na hora em que ele devia disparar.
+> O Mainframe não tem nenhum motor de IQL rodando para executar a instrução. Inicie um na aba Serviços do Gerenciador de Rede ([](jsc:engine_services)). Se já houver um rodando, digite você mesmo a instrução do job, depois de iql: o prompt diz o que há de errado com ela.
 
 > [!PROBLEM] Aparece "CREATE JOB precisa de um gatilho: EVERY <duração> ou WHEN <condição>".
-> Acrescente EVERY com uma duração, ou WHEN com uma condição, no fim da linha.
+> Coloque EVERY com uma duração, ou WHEN com uma condição, no fim da linha.
 
 > [!PROBLEM] Aparece "CREATE JOB precisa de um corpo antes do seu gatilho".
-> Escreva a instrução entre AS e EVERY ou WHEN.
+> Faltou a instrução. Ela vai entre AS e o EVERY ou o WHEN.
 
 > [!PROBLEM] Aparece "o gatilho do CREATE JOB precisa de um valor".
-> Escreva a duração ou a condição depois de EVERY ou WHEN.
+> Escreva a duração ou a condição depois de EVERY ou de WHEN.
 
 > [!PROBLEM] Aparece "CREATE espera VIEW, PROCEDURE ou JOB".
-> Escreva VIEW, PROCEDURE ou JOB depois de CREATE.
+> Depois de CREATE vai uma dessas três palavras.
 
-> [!PROBLEM] Aparece que o CREATE precisa de um nome e de um corpo AS, ou que o AS deve vir depois do nome.
-> Escreva CREATE JOB, o nome, depois AS e a instrução.
+> [!PROBLEM] Aparece que CREATE JOB precisa de um nome e de um corpo AS, ou "esperava AS depois do nome de job".
+> Escreva CREATE JOB, o nome, depois AS e a instrução. O nome é uma palavra só.
 
 > [!PROBLEM] Aparece "um nome tem no máximo 64 caracteres".
-> Escolha um nome mais curto, de no máximo 64 caracteres.
+> Escolha um nome mais curto.
 
-> [!PROBLEM] Um job feito em IQL com um intervalo ruim nunca dispara.
-> O IQL não verifica a duração do EVERY quando você digita a tarefa, então uma duração inválida nunca dispara. Escreva um número com uma unidade opcional: s, m, h ou t, como 30s ou 100t.
+> [!PROBLEM] Um job feito em IQL nunca dispara, porque o intervalo está errado.
+> O IQL não confere a duração do EVERY quando você cria o job, então uma errada passa, e o job nunca dispara. Escreva um número com uma das letras, s, m, h ou t, como 30s ou 100t.
 
-> [!PROBLEM] Um job aparece como PAUSED.
-> Reinicie-o com o controle > no Gerenciador de Automação.
+> [!PROBLEM] Um job aparece como pausado.
+> Reinicie ele com o > no Gerenciador de Automação, ou com Reiniciar no título Programas do MC-NET.
+
+> [!PROBLEM] Um job com WHEN disparou uma vez e nunca mais.
+> Ele só dispara quando a condição passa a ser verdadeira. Se o job não mudou isso, como um craft em que faltaram ingredientes, a condição continua verdadeira, e nada mais dispara. Use EVERY para o que precisa ser tentado várias vezes.
 
 > [!PROBLEM] O job dispara, mas nada se move.
-> O job executa como Operações comuns. Veja as Operações que ele iniciou ([](jsc:operations)), onde cada uma mostra o seu estado.
+> O que ele faz são Operações comuns. Procure as que ele começou ([](jsc:operations)): cada uma mostra o estado e o motivo.
 
 > [!SEE] jsc:automation_manager, jsc:engines, jsc:operations

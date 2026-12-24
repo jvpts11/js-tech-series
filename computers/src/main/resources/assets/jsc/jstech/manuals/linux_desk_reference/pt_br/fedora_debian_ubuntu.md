@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Fedora, Debian e Ubuntu
 
-O que é uma distribuição e qual escolher, como cada uma se instala, a sua primeira inicialização, e as ferramentas de pacotes que baixam os seus programas: apt e dnf.
+O que é uma distribuição e qual escolher, como instalar cada uma, o que aparece na primeira vez que o sistema liga, e os gerenciadores de pacotes que baixam os programas: o apt e o dnf. O ChromoOS, o NixOS e o CachyOS também estão aqui.

@@ -5,41 +5,47 @@ covers_family: jsc:ae2_and_refined_storage
 ---
 # AE2 e Refined Storage
 
-O Applied Energistics 2 e o Refined Storage têm as suas próprias redes de armazenamento. Um bloco de interface une uma delas à sua: a Interface Computacional ME para o AE2, e a Interface Computacional Refined para o Refined Storage. Cada uma só entra na aba criativa quando o mod dela está instalado, da era Vintage em diante. Você faz cada uma na Electronics Workbench Vintage ([](jsc:electronics_workbench)), com a interface do próprio mod (a ME Interface do AE2, a Interface do Refined Storage), uma chapa de aço, uma placa gravada e um chip controlador.
+O Applied Energistics 2 e o Refined Storage têm as próprias redes de armazenamento. Se você joga com um deles, não precisa escolher entre a rede dele e a sua: um bloco de interface junta as duas, e aí cada uma lista o que a outra tem e pede para ela craftar coisas. Para o AE2, o bloco é a Interface Computacional ME, e para o Refined Storage, a Interface Computacional Refined. Cada um só existe no jogo se o mod dele estiver instalado.
 
-## Colocando uma
+Os dois são feitos na Bancada de Eletrônica Vintage ([](jsc:electronics_workbench)), com a interface do próprio mod (a ME Interface do AE2 ou a Interface do Refined Storage), uma chapa de aço, uma placa gravada e um chip controlador.
 
-Uma face da interface pertence ao outro mod: o cabo dele encosta ali. A face oposta é uma porta de dados, onde encosta um cabo de dados da sua rede. As outras quatro faces têm as lâmpadas da interface. Coloque-a encostada no cabo do outro mod e essa face se liga na hora. Se a colocar encostada num cabo da sua própria rede, é a porta de dados que encosta nesse cabo, e a face do outro mod fica virada para o lado oposto.
+## Juntando as duas redes
 
-No AE2 a interface ocupa um canal e um pouco de energia, como uma ME Interface. No Refined Storage ela ocupa um pouco de energia, como os aparelhos dele.
+1. Colocar a interface encostada em um cabo do outro mod. A face que toca nele é a face daquele mod, e já fica ligada na hora.
+2. Levar um cabo de dados da sua rede até a face oposta, que é uma porta de dados. Ela aceita cabos de acesso e de backbone de qualquer era ([](jsc:data_cables)).
+3. Abrir um terminal do outro mod, ou a janela Rede da sua ([](jsc:network_interactor)): o que a outra rede tem já aparece na lista.
+
+Também dá para fazer ao contrário. Se você colocar a interface encostada no cabo da sua rede, é a porta de dados que vira para ele, e a face do outro mod fica do lado oposto. Nas outras quatro faces ficam as lâmpadas da interface, e nenhum cabo entra por elas.
+
+No AE2, ela ocupa um canal e gasta um pouco de energia, como uma ME Interface. No Refined Storage, gasta um pouco de energia, como os aparelhos dele.
 
 ## Nos dois sentidos
 
-As duas redes compartilham o armazenamento e os crafts.
+As duas redes dividem o armazenamento e os crafts.
 
-- Armazenamento: os terminais do outro mod listam o que a sua rede tem, tiram coisas dela e guardam coisas nela. A sua rede lista o que o outro mod tem, e as Operations dela tiram dele e guardam nele depois do seu próprio armazenamento. Cada rede enche primeiro o próprio armazenamento, e só usa o da outra quando o dela fica cheio.
-- Crafts: o outro mod pode pedir à sua rede tudo o que os seus padrões e receitas de máquina fazem. A sua rede, quando falta algo para um pedido, pede ao outro mod que o faça. Você também pode pedir à sua rede algo que só o outro mod faz: ele é feito lá e trazido para o armazenamento da sua rede.
+- Armazenamento: os terminais do outro mod listam o que a sua rede tem, tiram e colocam coisas nela. A sua rede também lista o que o outro mod tem, e as Operações dela tiram e guardam coisas lá, depois do seu próprio armazenamento. Cada rede enche primeiro o que é dela, e só usa o da outra quando o dela está cheio. Na hora de tirar, o AE2 gasta primeiro o que está na sua rede, e o Refined Storage gasta primeiro o que é dele.
+- Crafts: o outro mod pode pedir para a sua rede tudo o que os seus padrões e as suas receitas de máquina fazem. E a sua rede, quando falta alguma coisa para um pedido, manda o outro mod fazer. Você também pode pedir na sua rede algo que só o outro mod sabe fazer: ele faz, e o item vem para o seu armazenamento.
 
-Cada rede vê só o que a outra tem de seu, então nada é contado duas vezes. Itens e fluidos passam. Os químicos do Mekanism, os gases entre eles, passam também quando os dois lados os guardam: o AE2 com o Applied Mekanistics, o Refined Storage com a integração com o Mekanism dele.
+Cada rede só enxerga o que é da outra mesmo, então nada é contado duas vezes. Itens e fluidos passam de uma para a outra. Os químicos do Mekanism, inclusive os gases, também passam, se os dois lados souberem guardar: o AE2 com o Applied Mekanistics, e o Refined Storage com a integração dele com o Mekanism.
 
 ## Por um programa
 
-Os dois blocos de interface são a Network Bridge que um programa alcança: a Interface Computacional ME para o AE2, e a Interface Computacional Refined para o Refined Storage. As páginas de programação chamam o par de Network Bridge, e `MeNetwork.Nearest()` e `RsNetwork.Nearest()` acham a mais próxima da máquina ([](jsc:storage_mods_library)).
+As páginas de programação chamam os dois blocos de Network Bridge, e `MeNetwork.Nearest()` e `RsNetwork.Nearest()` acham o que estiver mais perto da máquina ([](jsc:storage_mods_library)).
 
-Um programa pergunta à ponte o que a outra rede tem, e move itens entre as duas redes. Para obter o que só o outro mod faz, um programa chama `MeNetwork.Craft` ou `RsNetwork.Craft`: o outro mod o faz, e ele chega ao armazenamento da sua rede, como chega quando você mesmo o pede. As chamadas ficam em `External.AE2` e `External.RefinedStorage`, e `MeNetwork.Present` e `RsNetwork.Present` dizem se o mod está instalado.
+Por ele, um programa pergunta o que a outra rede tem e move itens entre as duas. Para conseguir algo que só o outro mod faz, o programa chama `MeNetwork.Craft` ou `RsNetwork.Craft`: o outro mod faz, e o item vem para o armazenamento da sua rede, igual a quando é você que pede. As chamadas ficam em `External.AE2` e `External.RefinedStorage`, e `MeNetwork.Present` e `RsNetwork.Present` dizem se o mod está instalado.
 
 > [!DEFINE] Rede ME
-> A rede de armazenamento do AE2: os drives, os terminais e as CPUs de crafting dele, unidos pelos cabos dele.
+> A rede de armazenamento do AE2: os drives, os terminais e as CPUs de crafting dele, ligados pelos cabos dele.
 
 ## Se algo der errado
 
-> [!PROBLEM] Os terminais do AE2 não mostram nada da sua rede.
-> A interface precisa de um canal e de energia da rede ME, e de um cabo de dados de uma rede com Mainframe nas costas.
+> [!PROBLEM] Os terminais do outro mod não mostram nada da sua rede.
+> No AE2, a interface precisa de um canal e de energia da rede ME. Nos dois mods, ela precisa de um cabo de dados atrás, de uma rede com um Mainframe ligado.
 
-> [!PROBLEM] Um pedido da sua rede espera por algo que o outro mod faz.
-> O outro mod está fazendo, ou falta algo para fazer. As telas de crafting dele dizem qual.
+> [!PROBLEM] Um pedido da sua rede fica esperando algo que o outro mod faz.
+> Ou ele ainda está fazendo, ou falta alguma coisa para ele conseguir. As telas de crafting dele dizem qual é o caso.
 
-> [!PROBLEM] Um pedido falha dizendo que o Refined Storage não tem espaço próprio.
-> O que o Refined Storage faz para a sua rede fica primeiro nos discos dele. Dê a ele um disco com espaço e peça de novo.
+> [!PROBLEM] Um pedido falha e diz que o Refined Storage não tem espaço próprio.
+> O que o Refined Storage faz para a sua rede passa primeiro pelos discos dele. Coloque um disco com espaço lá e peça de novo.
 
 > [!SEE] jsc:create, jsc:mekanism

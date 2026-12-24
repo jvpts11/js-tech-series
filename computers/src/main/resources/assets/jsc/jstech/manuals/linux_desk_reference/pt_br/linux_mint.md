@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # Linux Mint
 
-A distribuição que sobe na sua área de trabalho: a sua sessão ao vivo, o seu instalador, e o seu Software Manager e Update Manager.
+A distribuição que já abre com janelas: como testar ela pela mídia, como instalar, e os dois programas que cuidam do resto, o Software Manager e o Update Manager.

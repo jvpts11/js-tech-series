@@ -5,26 +5,26 @@ icon: jsc:monitor
 ---
 # GNOME
 
-O GNOME é uma área de trabalho que roda no Linux e no FreeBSD, a partir do hardware Legacy. Seu pacote se chama gnome. Sua empresa é a GNOME Trust, uma software house do mundo do mod.
+O GNOME tem uma barra em cima e nenhum menu iniciar: os programas ficam numa visão de tela cheia, que você abre pela barra. Ele roda no Linux e nos BSDs, em hardware Legacy ou mais novo, e já vem com o NixOS e com o Solarix 10 em diante. O pacote se chama gnome, e quem faz é o GNOME Trust.
 
-O GNOME também muda de aparência conforme a era. No hardware Legacy você vê o GNOME 1: uma moldura grossa em relevo, um título centralizado em roxo discreto, cinzas quentes e botões chanfrados e grossos. Na era Transition você vê o GNOME 2. A partir da era Standard você vê o próprio GNOME.
+A cara dele também muda com a era. Num computador Legacy é o GNOME 1, com moldura grossa em relevo, título no meio em roxo apagado, cinzas quentes e botões salientes. Num Transition é o GNOME 2, e da Standard em diante é o GNOME de hoje.
 
-> [!DEFINE] Visão geral de atividades
-> A visão em tela cheia da área de trabalho do GNOME, com um campo de busca, os espaços de trabalho e uma grade de todos os programas.
+> [!DEFINE] Visão geral de Atividades
+> A visão de tela cheia do GNOME, com um campo de busca, os espaços de trabalho e uma grade com todos os programas.
 
-O GNOME não tem um menu Iniciar como tal. Seu painel é uma barra no topo da tela, com a Visão geral de atividades. Abra-a, e a visão geral cobre a área de trabalho com um campo de busca, a faixa de espaços de trabalho e uma grade de todos os programas.
+Para abrir um programa, clique em Atividades, na esquerda da barra. A visão geral cobre a tela com o campo de busca, a faixa de espaços de trabalho e a grade de programas. Digite um nome ou clique no programa que quer. Clicar no vazio fecha ela.
 
-Na era Transition, o GNOME 2 tem seu próprio menu, com seções chamadas Locais, Sistema, Preferências, Acessórios, Jogos, Internet e Ferramentas de sistema.
+No GNOME 2, dos computadores Transition, o menu é outro, com as seções Locais, Sistema, Preferências, Acessórios, Jogos, Internet e Ferramentas de sistema.
 
-O GNOME dá aos seus programas nomes próprios, como mostra a tabela. Este Computador se chama Sobre.
+O GNOME chama os programas do jeito dele. Este Computador, por exemplo, vira Sobre.
 
 ```drawing jsc:desktop 97 O GNOME no Fedora.
 {"system":"jsc:fedora","desktop":"jsc:gnome"}
 ```
 
-A {{table}} mostra os nomes próprios do GNOME.
+A {{table}} mostra os nomes dele.
 
-Table: Nomes próprios do GNOME
+Table: Os nomes do GNOME
 
 | Programa | Nome no GNOME |
 | --- | --- |
@@ -36,22 +36,26 @@ Table: Nomes próprios do GNOME
 | Configurações | Configurações |
 | Este Computador | Sobre |
 | Ajuda | Ajuda |
+| Reprodutor de Mídia | Vídeos |
+| Discos | Discos |
 
-Para instalá-lo, use a forma do seu sistema em [](jsc:install_a_desktop). No Fedora, é dnf install gnome. As linhas de inicialização mostram como "Iniciando o gerenciador de exibição do gnome".
+Em hardware Standard ou mais novo ele também traz as Conexões, que mostram a tela de outro computador ([](jsc:remote_desktop)).
 
-## O Files, o gerenciador de arquivos
+Para instalar, use o comando do seu sistema, em [](jsc:install_a_desktop). No Fedora é dnf install gnome. Nas linhas de boot ele aparece como "Starting gnome Display Manager...".
 
-O caminho da pasta em que você está é uma fileira de botões: clique num para voltar àquela pasta. A barra lateral lista Recentes, a sua pasta pessoal e as pastas dela, e a Lixeira; depois todas as unidades, cada uma removível com um botão de ejetar; depois Outros locais. O que você escolheu é dito num status flutuante no canto da visão, no lugar de uma barra de status.
+## Arquivos, o gerenciador de arquivos
 
-Outros locais lista Neste computador, com o quanto de cada unidade está disponível, e Redes. No pé, Conectar ao servidor recebe um endereço de servidor, e o botão Conectar o abre.
+O caminho da pasta é uma fila de botões, e clicar num deles volta para aquela pasta. Na lateral ficam Recentes, a sua pasta pessoal com as pastas dela e o lixo; depois as unidades, com um botão de ejetar nas que saem; e por fim Outros locais. O que você selecionou aparece num aviso flutuante no canto, no lugar da barra de status.
+
+Outros locais mostra o que tem Neste computador, com o espaço livre de cada unidade, e as Redes. Embaixo, Conectar ao servidor recebe o endereço de um servidor, e o botão Conectar abre ele.
 
 
 ## Se algo der errado
 
-> [!PROBLEM] O gerenciador de pacotes diz "gnome precisa de hardware Legacy ou mais recente".
-> O computador é da era Vintage. Use um computador Legacy ou um mais novo.
+> [!PROBLEM] O gerenciador de pacotes diz "gnome precisa de hardware Legacy ou posterior".
+> O computador é Vintage. Use um Legacy ou mais novo.
 
-> [!PROBLEM] O gerenciador de pacotes diz "gnome já está na versão mais recente".
-> Já está instalado. Uma área de trabalho instalada inicia na próxima inicialização, então reinicie o computador.
+> [!PROBLEM] O gerenciador de pacotes diz "gnome já é a versão mais recente".
+> Ele já está instalado. Como a área de trabalho só abre na próxima inicialização, reinicie o computador.
 
 > [!SEE] jsc:install_a_desktop, jsc:desktop_program_names, jsc:eras

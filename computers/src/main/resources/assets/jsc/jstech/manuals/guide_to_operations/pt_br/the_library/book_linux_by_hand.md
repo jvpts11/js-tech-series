@@ -6,15 +6,15 @@ covers: [jsc:linux_by_hand]
 ---
 # Linux à Mão
 
-Linux à Mão é um caderno de laboratório. Ele leva você por um passo de cada vez: o que digitar, o que a máquina responde e o que cada passo faz e por quê. Ele cobre os dois sistemas que você instala à mão, Arch Linux pela mídia ao vivo e Gentoo a partir do código-fonte.
+Linux à Mão é um caderno de laboratório. Ele leva você um passo de cada vez: o que digitar, o que a máquina responde, e o que cada passo faz e por quê. O assunto dele são os dois sistemas que você instala na mão: o Arch Linux, pela mídia ao vivo, e o Gentoo, compilado do código-fonte.
 
-Seus capítulos são Antes de começar, Os discos, Arch, Gentoo, Quando a reinicialização recusa, e os quatro capítulos de UNIX que ele compartilha com os outros livros.
+Os capítulos dele falam do que fazer antes de começar, dos discos, do Arch, do Gentoo e de quando a reinicialização é recusada, e ainda tem os quatro capítulos de UNIX que ele divide com os outros livros.
 
-A ajuda dele abre primeiro para Arch Linux e para Gentoo. Comece por [Instalando à mão](jsc:installing_by_hand).
+A ajuda do Arch Linux e a do Gentoo abrem este livro primeiro. Comece por [Instalando manualmente](jsc:installing_by_hand).
 
 ## Se algo der errado
 
 > [!PROBLEM] Você não tem este livro.
-> Pegue-o na aba criativa J's Computers, entre os programas, ao lado do Guia.
+> Imprima ele pela ajuda de um computador, numa Impressora de Grande Escala ([](jsc:large_scale_printer)), ou pegue na aba criativa J's Computers, no meio dos programas, ao lado do Guia.
 
 > [!SEE] jsc:installing_by_hand, jsc:library

@@ -4,16 +4,40 @@ order: 437
 ---
 # A biblioteca e as duas linguagens
 
-Um programa alcança a máquina pela biblioteca. A biblioteca é um conjunto de tipos com nome, e cada tipo tem membros que você chama, como o terminal, os arquivos, o relógio e a rede.
+É pela biblioteca que um programa mexe com a máquina. Ela é um conjunto de tipos com nome, e cada tipo tem membros que você chama ou lê: o Console escreve no terminal, o File trabalha com os discos, o Time diz que horas são no mundo, e o Network lê o que a sua rede tem guardado. Você não instala nada para ter ela: a biblioteca já vem com a linguagem, e este capítulo explica tudo, página por página.
 
-Sigma e Sigma# usam ambos a biblioteca, mas não alcançam a mesma parte dela. O Sigma é a linguagem menor, e alcança apenas o namespace Standard da biblioteca, quase todo ele como funções de nomes curtos. O Sigma# é a linguagem inteira, e alcança todos os namespaces System, como System.IO e System.Sound.
+O Sigma e o Sigma# usam a mesma biblioteca, só que cada um alcança uma parte dela. O Sigma# alcança tudo, separado em namespaces como System.IO e System.Sound, que você traz com uma linha using ([](jsc:sigma_namespaces_using)). Já o Sigma alcança uma parte menor, chamada Standard, que você traz com a linha use standard;. Quase tudo que há no Standard se chama por funções de nome curto, como printf e fopen ([](jsc:standard_functions)).
 
-Todo tipo em Standard é um que o Sigma# também tem, sob o namespace que sempre teve. Uma linha using, explicada em [](jsc:sigma_namespaces_using), traz um namespace para dentro; no Sigma, a linha use standard; traz o Standard.
+Todo tipo do Standard também existe no Sigma#, no namespace dele. Por isso Console.PrintLine("hi") é a mesma chamada nas duas linguagens.
 
-## Trazendo nomes para dentro de um programa
+## Como chamar um membro
+
+Quase todos os tipos são usados pelo próprio nome: você escreve o tipo, um ponto e o membro, como em Console.PrintLine("hi") ou Time.Tick. Se o membro tem parênteses, ele é uma chamada, e faz alguma coisa. Se não tem, ele é um valor, e você só lê.
+
+Outros membros são de um objeto, como um arquivo que você abriu ou um barramento que você achou. Nesse caso, no lugar do nome do tipo vai o nome da sua variável: file.Close() fecha o arquivo que está na variável file. Nas tabelas deste capítulo, um membro assim aparece com o nome do tipo na frente, como FILE.Close().
+
+A {{table}} mostra onde ler sobre cada parte da biblioteca.
+
+Table: O que há na biblioteca
+
+| Para mexer com | Tipos | Leia |
+| --- | --- | --- |
+| O terminal | `Console` | [](jsc:sigma_console) |
+| Arquivos e pastas | `File, FILE, Path, Directory` | [](jsc:files_and_file_handles), [](jsc:folders_library) |
+| Números, sorteios e tempo | `Math, Convert, Random, Time, Calendar, Stopwatch` | [](jsc:numbers_and_time), [](jsc:calendar_library) |
+| Texto e dados | `StringBuilder, Regex, Json, Csv, Hash, Base64` | [](jsc:text_tools_library), [](jsc:data_library) |
+| Coleções | `List, Map, Queue, Stack, Set` | [](jsc:sigma_list_map), [](jsc:more_collections_library) |
+| O próprio computador | `Computer, Power, Thermal, Settings e outros` | [](jsc:computer_info), [](jsc:library_readings) |
+| Outros programas, e threads | `Program, Process, Thread` | [](jsc:programs_and_processes), [](jsc:threads_and_locks) |
+| A rede | `Network, Operations, Iql, Mainframe, RemoteComputer, Port, Http` | [](jsc:library_network) |
+| Dispositivos e outros mods | `Redstone, Speaker, Bus, CraftInterface, Gateway e outros` | [](jsc:library_machine) |
+| Janelas | `Window, Button, Table e outros` | [](jsc:library_windows) |
+| Mensagens, voo e Teracoin | `EventLog, Channel, Navigation, Wallet, Miner` | [](jsc:library_reach) |
+
+## Como trazer os nomes para um programa
 
 1. No Sigma, escreva use standard; no topo do arquivo. No Sigma#, escreva uma linha using para cada namespace, como using System.IO.\*;.
-2. No Sigma#, abaixo das linhas using, escreva namespace, depois um nome seu e um ponto e vírgula, como namespace MyProgram;.
+2. No Sigma#, embaixo das linhas using, escreva namespace, depois um nome seu e um ponto e vírgula, como namespace MyProgram;.
 3. Escreva o ponto de entrada do seu tipo de programa, como mostra a {{table}}.
 
 A {{table}} mostra onde um programa começa:
@@ -23,68 +47,74 @@ Table: Onde um programa começa
 | Tipo de programa | No Sigma | No Sigma# |
 | --- | --- | --- |
 | Um programa de console | `int main(void)` | `static void Main()` |
-| Um script | As funções on_init, on_tick e on_stop | Uma classe que implementa IScript, com OnInit, OnTick e OnDestroy. |
+| Um programa residente | As funções on_init, on_tick e on_stop | Uma classe que implementa IScript, com OnInit, OnTick e OnDestroy. |
 
-As duas linguagens alcançam nomes diferentes e usam compiladores diferentes:
+Se você não sabe qual dos dois quer, leia [](jsc:sigma_entry_points). E cada linguagem alcança os próprios nomes e tem o próprio compilador:
 
 Table: As duas linguagens
 
 | Linguagem | Nomes que alcança | Compilador | Arquivo-fonte |
 | --- | --- | --- | --- |
 | Sigma | Standard | `scc` | `.sg` |
-| Sigma# | Todo namespace System, como System.IO | `sgsc` | `.sgs` |
+| Sigma# | Todos os namespaces System e External | `sgsc` | `.sgs` |
 
-A versão é o nível da linguagem que uma compilação deve seguir. Há duas versões, 1 e 2, e a versão 2 é a mais recente. Uma compilação que não pede versão segue a mais recente.
+Além do Standard, o Sigma tem uma biblioteca para cada mod que ele alcança, que você traz com use create;, use ae2;, use refined; e use cc;. E tem mais uma, para quem quer escrever o próprio sistema operacional: use kernel; ([](jsc:sigma_c_programs)). No Sigma#, esses mods ficam nos namespaces External.
 
-Este livro marca cada nome que entrou na versão 2. Uma compilação da versão 1 recusa esses nomes, então um programa que os usa precisa da versão mais recente.
+## Versões
+
+A versão é o nível da linguagem que uma compilação segue. São três, 1, 2 e 3, e a 3 é a mais nova. Se você não pedir nenhuma, vale a do compilador instalado, que é a mais nova, a não ser que o seu compilador seja antigo.
+
+A biblioteca foi crescendo junto com as versões, então este capítulo diz quais nomes chegaram na versão 2 e quais chegaram na 3. Um nome sem nenhum aviso existe desde a versão 1. Se a compilação estiver presa a uma versão antiga, ela recusa um nome mais novo bem na linha em que ele está. Para escolher a versão de um projeto, veja [](jsc:sigma_projects).
 
 ## Nomes que o Sigma recusa
 
-O Sigma recusa alguns nomes que o Sigma# tem. O compilador indica o substituto que espera que você use.
+O Sigma recusa alguns nomes que o Sigma# tem, e o compilador já diz o que escrever no lugar.
 
 Table: Nomes que o Sigma recusa
 
 | Nome | O que usar no lugar |
 | --- | --- |
-| `List` | Um array, e um contador próprio ao lado dele. |
-| `Map` | Dois arrays, ou um array no qual você procura pela chave. |
-| `Thread` | Nada: essas máquinas executam uma coisa de cada vez. |
+| `List` | Um array, e uma contagem sua ao lado dele. |
+| `Map` | Dois arrays, ou um só, em que você procura a chave. |
+| `Thread` | Nada: essas máquinas rodam uma coisa de cada vez. |
 
-Um membro que o Sigma não oferece também é recusado. O compilador lista os membros que o tipo tem, em ordem alfabética, para que você possa escolher um deles.
+Ele também recusa um membro que não tem. Nesse caso, o compilador lista os membros que o tipo tem no Sigma, em ordem alfabética, e aí é só escolher um deles.
+
+Um membro que preenche uma variável sua se escreve com a palavra out, como em Convert.TryInt(text, out n). Só o Sigma# tem essa palavra, então nenhum membro que precise dela pode ser chamado no Sigma.
 
 > [!DEFINE] Namespace
-> Um grupo de tipos com um nome com pontos, como System.IO. Uma linha using traz o grupo para o programa, e então os tipos podem ser escritos só pelo nome simples.
+> Um grupo de tipos com um nome separado por pontos, como System.IO. Uma linha using traz ele para o programa, e aí você escreve os tipos dele só pelo nome.
 
 > [!DEFINE] Biblioteca
-> O conjunto de tipos e de seus membros que um programa pode chamar, como Console, File e Network.
+> O conjunto de tipos, com os membros deles, que um programa pode chamar, como Console, File e Network.
 
 > [!DEFINE] Membro
-> Um método, valor ou evento que pertence a um tipo.
+> Um método, valor ou evento que faz parte de um tipo.
 
 > [!DEFINE] Versão
-> O nível da linguagem que uma compilação deve seguir: 1 é o primeiro nível, e 2 é o mais recente.
+> O nível da linguagem que uma compilação segue: 1 é o primeiro, e 3 é o mais novo.
 
 > [!DEFINE] Standard
-> A parte da biblioteca que o Sigma alcança, que oferece menos nomes do que o Sigma# tem.
+> A parte da biblioteca que o Sigma alcança. Ela tem menos nomes do que o Sigma# tem.
 
 ## Se algo der errado
 
 > [!PROBLEM] O compilador diz que um nome está em um namespace que você não trouxe, e pede uma linha using.
-> Adicione no topo do arquivo a linha using que o nome indica: using System.IO.\*; para tudo do namespace, ou using System.IO.<name>; para um só tipo.
+> Coloque no topo do arquivo a linha que ele indica: using System.IO.\*; para trazer tudo do namespace, ou using System.IO.Console; para um tipo só. Se o arquivo for em Sigma, esse tipo só existe no Sigma#.
 
-> [!PROBLEM] O compilador diz que um nome é um namespace e recusa usá-lo sozinho.
-> Escreva .\* depois do namespace para trazer tudo que há nele.
+> [!PROBLEM] O compilador diz que 'System.IO' nomeia um namespace.
+> Escreva .\* depois do namespace, para trazer tudo que há nele.
 
-> [!PROBLEM] O compilador diz que o Sigma não tem a biblioteca System, e que tudo o que o Sigma tem está em Standard.
-> Escreva use standard; e use os nomes que ele contém, ou escreva o programa em Sigma#.
+> [!PROBLEM] O compilador diz que Sigma não tem a biblioteca 'System', e que tudo o que Sigma tem está em Standard.
+> Escreva o tipo só pelo nome, como em Console.PrintLine("hi"), com use standard; no topo. Ou escreva o programa em Sigma#.
 
 > [!PROBLEM] O compilador recusa List, Map ou Thread.
-> Use a substituição da tabela de nomes que o Sigma recusa, ou escreva o programa em Sigma#, que tem todos eles. Threads têm a sua própria página ([](jsc:threads_and_locks)).
+> Use o que a {{table:-1}} indica no lugar, ou escreva o programa em Sigma#, que tem os três. As threads têm uma página só delas ([](jsc:threads_and_locks)).
 
-> [!PROBLEM] O compilador recusa um membro que o Sigma não oferece.
-> Use um dos membros que o compilador lista na mensagem.
+> [!PROBLEM] O compilador recusa um membro que o Sigma não tem.
+> Use um dos membros que ele lista na própria mensagem.
 
-> [!PROBLEM] Uma compilação da versão 1 recusa um nome que entrou na versão 2.
-> Use a versão mais recente do compilador, ou escreva o programa sem esse nome.
+> [!PROBLEM] O compilador diz que um nome precisa do Σ# 2, ou do Σ# 3, e que este projeto é de uma versão mais antiga.
+> Coloque o projeto na versão mais nova, nas configurações dele, ou escreva o programa sem esse nome. Se o próprio compilador for antigo, atualize o pacote dele ([](jsc:sigma_installing)).
 
 > [!SEE] jsc:sigma_first_program, jsc:sigma_reading_an_error

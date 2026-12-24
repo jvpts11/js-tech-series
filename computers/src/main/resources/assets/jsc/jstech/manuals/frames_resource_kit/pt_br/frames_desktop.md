@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # A área de trabalho
 
-O Menu Iniciar, a barra de tarefas e as janelas de cada edição, as configurações de cada uma, e como desligá-la.
+O menu Iniciar, a barra de tarefas e as janelas de cada edição, as configurações, e como desligar o computador.

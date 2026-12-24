@@ -7,72 +7,81 @@ icon: minecraft:comparator
 
 ## O que é
 
-O modo como a série pergunta antes de uma máquina, um robô, um líquido, um projétil ou uma estrutura móvel mudar o mundo, e os nós de permissão que o dono de um servidor distribui. O FTB Chunks e o Open Parties and Claims dão os claims, e o LuckPerms e o FTB Ranks dão as permissões. Os quatro são opcionais.
+Esta página é sobre quem pode usar as suas coisas, e quem pode mexer no seu terreno, num servidor com outros jogadores. Um claim é um pedaço de terra que uma equipe marca como dela, com um mod como o FTB Chunks ou o Open Parties and Claims. Já uma permissão é o que o dono do servidor deixa cada jogador fazer, com um mod como o LuckPerms ou o FTB Ranks. Os quatro são opcionais.
 
-Antes de agir, todo mod da série faz ao Core uma só pergunta: este ator pode fazer isto neste lugar? As ações são quebrar, colocar, usar, explodir, queimar, escorrer, entrar em e atirar. Toda proteção instalada responde: a proteção de spawn do jogo, o FTB Chunks, o Open Parties and Claims e qualquer uma que um mod registre.
+Antes de uma máquina, um robô, um líquido, um projétil ou uma estrutura móvel da série mudar o mundo, ela pergunta: este jogador pode fazer isto aqui? As ações são quebrar, colocar, usar, explodir, queimar, escorrer, entrar e atirar. Quem responde são todas as proteções instaladas: a proteção do spawn do jogo, o FTB Chunks, o Open Parties and Claims e qualquer outra que um mod traga.
 
 ## Para que serve
 
-Manter o que é seu seu, num servidor com claims. Uma máquina, um robô ou uma estrutura móvel é pesada como o seu dono, esteja ele conectado ou não, nunca como um estranho. O trabalho do próprio mundo fica dentro do claim de onde vem. Os líquidos do Core perguntam antes de escorrer para um claim, os projéteis dele antes de acertar ali, os robôs antes de quebrar um bloco, e uma estrutura móvel que bate num claim quebra só o que o seu criador pode quebrar.
+Para que o que é seu continue seu num servidor com claims. Uma máquina, um robô ou uma estrutura móvel vale como se fosse o dono dela, esteja ele online ou não, e nunca como um estranho. O que é do próprio mundo não sai do claim em que está. Os líquidos da série perguntam antes de escorrer para dentro de um claim, os projéteis antes de acertar ali, os robôs antes de quebrar um bloco, e uma estrutura móvel que bate num claim só quebra o que quem fez ela pode quebrar.
 
 A {{table}} mostra o que cada mod de claims decide.
 
 Table: O que cada mod de claims decide
 
-| Mod | O que decide |
+| Mod | O que ele decide |
 | --- | --- |
-| FTB Chunks | Um jogador é perguntado como o FTB Chunks pergunta aos seus próprios jogadores. Uma máquina que age pelo seu dono segue o modo de edição ou de interação de blocos do time que reivindicou (os membros, os aliados também, ou todo mundo) e o bypass do dono. Uma explosão só vai onde o time deixa entrar explosões. O dano entre jogadores segue a configuração de PvP do time. |
-| Open Parties and Claims | Quem o claim dá acesso ao chunk, um jogador ou o dono por quem uma máquina age, pode mudá-lo e usá-lo. O dano entre jogadores fica com a proteção própria dele. |
+| FTB Chunks | O jogador passa pela mesma regra que o FTB Chunks usa com todo mundo. A máquina que age pelo dono segue o modo de editar ou de interagir com blocos da equipe do claim (só os membros, os aliados também, ou qualquer um) e o bypass do dono. Uma explosão só entra onde a equipe deixa. O dano entre jogadores segue o PvP da equipe. |
+| Open Parties and Claims | Quem tem acesso ao chunk, seja o jogador ou o dono de uma máquina, pode mexer e usar. O dano entre jogadores fica com a proteção do próprio mod. |
 
 ## Como conseguir
 
-Instale o FTB Chunks ou o Open Parties and Claims para os claims, e o LuckPerms ou o FTB Ranks para as permissões. Sem um mod de claims, nada é reivindicado. Sem um mod de permissões, vale o nível de operador com que cada permissão foi declarada.
+O que você coloca já é seu, sem mod nenhum. Para os claims, instale o FTB Chunks ou o Open Parties and Claims, e para as permissões, o LuckPerms ou o FTB Ranks. Sem mod de claims, nenhum terreno tem dono. Sem mod de permissões, vale o nível de operador que cada permissão pede.
 
 ## Como usar
 
-1. Confie em jogadores pelo nome. O dono de um bloco ou de uma entidade nomeia jogadores e dá a cada um um nível de confiança. Cada nível inclui os de cima na tabela.
-2. Rode `/jstech dump permissions` como operador. Ele escreve a pasta `jstech-permissions` na pasta do jogo com dois arquivos: `nodes.md`, uma tabela com todos os nós, com quem os tem por padrão e o que cada um permite a um jogador, e `luckperms.txt`, os comandos de console que criam dois grupos do LuckPerms, `jstech-players` e `jstech-admins`, o segundo montado sobre o primeiro. Cole-os no console do servidor com o LuckPerms instalado.
-3. Conceda ou negue um nó no LuckPerms ou no FTB Ranks. Um nó pode ser concedido numa dimensão ou num claim e não em outro: o mod de permissões recebe o contexto `jscore:dimension` e o contexto `jscore:claim`, que guarda o dono do claim, ou `none` fora de todo claim.
-4. Quando o servidor guarda o registro de auditoria, leia-o com `/jstech audit`, ou `/jstech audit player <nome>` para um jogador, ou `/jstech audit at <posição>` para um lugar. Ele lista quem usou, mudou ou quebrou o que é de outro jogador.
+Se você é jogador, escolha quem pode usar uma máquina sua:
 
-A {{table}} mostra os níveis de confiança:
+1. Abra a máquina e vá na aba Proteção.
+2. Gire a chave ACESSO para uma das três posições (a {{table}}). Só o dono consegue girar.
 
-Table: Níveis de confiança
+Table: A chave ACESSO
 
-| Nível | O que o jogador pode fazer |
+| Posição | Quem pode usar a máquina |
 | --- | --- |
-| Usar | Abri-lo, pôr coisas nele e tirá-las. |
-| Usar e configurar | Usá-lo, e mudar as configurações dele, os lados dele e quem mais pode usá-lo. |
-| Usar, configurar e quebrar | Usá-lo, configurá-lo e quebrá-lo. |
+| Só o dono | Só você. A máquina já vem assim quando você coloca. |
+| A equipe do dono | Você e quem for da sua equipe ([](jscore:teams_and_quests)). |
+| Todos | Qualquer jogador. |
 
-Os nós que você concede ou nega num mod de permissões são estes:
+Seja qual for a posição, só você muda as configurações da máquina e leva ela embora. Os operadores também podem, a não ser que um mod de permissões diga outra coisa.
+
+Se você é dono do servidor, distribua as permissões:
+
+1. Rode `/jstech dump permissions` como operador. Ele cria a pasta `jstech-permissions` na pasta do jogo, com dois arquivos: `nodes.md`, uma tabela com todos os nós, quem tem cada um por padrão e o que ele permite, e `luckperms.txt`, com os comandos que criam dois grupos no LuckPerms, `jstech-players` e `jstech-admins`, o segundo feito em cima do primeiro. Com o LuckPerms instalado, cole esses comandos no console do servidor.
+2. Dê ou negue um nó no LuckPerms ou no FTB Ranks. Um nó pode valer numa dimensão ou num claim e não valer em outro: o mod de permissões recebe o contexto `jscore:dimension` e o contexto `jscore:claim`, que é o dono do claim, ou `none` fora de qualquer claim.
+3. Para saber quem mexeu em quê, ligue "Manter o registro de auditoria", em Proteção, nas configurações do J's Core, porque ele vem desligado. Dali em diante, leia com `/jstech audit`, com `/jstech audit player <nome>` para um jogador, ou com `/jstech audit at <posição>` para um lugar. Ele mostra quem usou, mudou ou quebrou uma coisa que é de outro jogador.
+
+Os nós que você dá ou nega num mod de permissões são estes:
 
 Table: Nós de permissão do J's Core
 
-| Nó | Quem tem por padrão | O que permite a um jogador |
+| Nó | Quem tem por padrão | O que ele permite |
 | --- | --- | --- |
-| `jscore.owned.use_others` | Operadores de nível 2 | Usar o que é de outros jogadores, seja qual for o acesso. |
-| `jscore.owned.open_others` | Operadores de nível 2 | Abrir as máquinas que são de outros jogadores. |
-| `jscore.owned.set_up_others` | Operadores de nível 2 | Mudar como as máquinas de outros jogadores são configuradas. |
-| `jscore.owned.break_others` | Operadores de nível 2 | Quebrar o que é de outros jogadores. |
-| `jscore.config.edit` | Operadores de nível 2 | Mudar as configurações de um servidor pela tela de configurações. |
-| `jscore.multiblock.build` | Todo jogador | Construir estruturas multibloco. |
+| `jscore.owned.use_others` | Operadores de nível 2 | Usar as coisas de outros jogadores, seja qual for o acesso. |
+| `jscore.owned.open_others` | Operadores de nível 2 | Abrir as máquinas de outros jogadores. |
+| `jscore.owned.set_up_others` | Operadores de nível 2 | Mudar a configuração das máquinas de outros jogadores. |
+| `jscore.owned.break_others` | Operadores de nível 2 | Quebrar as coisas de outros jogadores. |
+| `jscore.config.edit` | Operadores de nível 2 | Mudar as configurações do servidor pela tela de configurações. |
+| `jscore.multiblock.build` | Todos os jogadores | Construir multiblocos. |
 | `jscore.limits.bypass` | Operadores de nível 2 | Passar dos limites de cada jogador: robôs, estruturas móveis, edições grandes. |
-| `jscore.diagnostics.warnings` | Operadores de nível 2 | Ser avisado no chat quando uma parte da série trava ou se retarda. |
-| `jscore.developer.tools` | Operadores de nível 2 | Usar as ferramentas de desenvolvedor que leem ou mudam o mundo, enquanto o modo de desenvolvedor do servidor está ligado. |
-| `<mod>.command.<nome>` | Operadores de nível 3 | Rodar o comando `/jstech <nome>` desse mod. |
+| `jscore.diagnostics.warnings` | Operadores de nível 2 | Receber um aviso no chat quando uma parte da série trava ou fica mais lenta de propósito. |
+| `jscore.developer.tools` | Operadores de nível 2 | Usar as ferramentas de desenvolvedor que leem ou mudam o mundo, com o modo de desenvolvedor do servidor ligado. |
+| `<mod>.command.<nome>` | Operadores de nível 3 | Rodar o comando `/jstech <nome>` daquele mod. |
 
-Os mods feitos sobre o Core acrescentam nós próprios, e o dump lista todos.
+Os mods feitos em cima do Core têm os nós deles, e o dump lista todos.
 
 ## O que pode dar errado
 
-> [!PROBLEM] Uma máquina não faz nada dentro de um claim.
-> A máquina age como o seu dono, e o claim não deixa o dono entrar. Mude o modo de edição ou de interação de blocos do claim, ou faça o dono entrar no time que o reivindicou.
+> [!PROBLEM] A máquina não faz nada dentro de um claim.
+> Ela age como o dono dela, e o claim não deixa esse dono mexer ali. Mude o modo de editar ou de interagir com blocos do claim, ou coloque o dono na equipe.
 
-> [!PROBLEM] Um jogador é recusado com "Isto pertence a" e um nome.
-> O bloco ou a entidade tem um dono que não confiou nesse jogador. Peça ao dono um nível de confiança, ou dê a um operador o nó `jscore.owned.use_others` ou `jscore.owned.break_others`.
+> [!PROBLEM] Um jogador vê "Isto pertence a" e um nome.
+> Aquilo tem dono, e a chave ACESSO não deixa esse jogador usar. Peça para o dono girar a chave, ou dê a um operador o nó `jscore.owned.use_others` ou `jscore.owned.break_others`.
 
-> [!PROBLEM] Um nó não tem efeito.
-> Sem um mod de permissões, só vale o nível de operador do nó. Com o LuckPerms, rode `/jstech dump permissions` e cole `luckperms.txt` no console, depois dê aos seus jogadores o grupo `jstech-players`.
+> [!PROBLEM] As máquinas de quem saiu do servidor continuam trancadas.
+> Um operador ainda pode abrir, configurar e quebrar todas elas.
+
+> [!PROBLEM] Um nó não faz efeito.
+> Sem um mod de permissões, só conta o nível de operador do nó. Com o LuckPerms, rode `/jstech dump permissions`, cole o `luckperms.txt` no console e coloque os seus jogadores no grupo `jstech-players`.
 
 > [!SEE] jscore:teams_and_quests, jscore:modpack_scripts

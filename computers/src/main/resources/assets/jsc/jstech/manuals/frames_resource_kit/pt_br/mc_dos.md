@@ -5,4 +5,4 @@ own_books_only: true
 ---
 # MC-DOS
 
-O primeiro dos sistemas da Midsoft: o seu prompt, as suas unidades e caminhos, a instalação, e os programas que vieram com ele.
+O primeiro sistema da Midsoft: o prompt, as unidades e os caminhos, como instalar, e os programas que rodam nele.
