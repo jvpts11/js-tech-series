@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -67,6 +68,9 @@ public final class FramesAutopilot {
     private static final int SCROLL_STEP = 24;
     private static final int CARET_TICKS = 10;
     private static final int MOST_MESSAGES = 24;
+    /* How long an answer is waited for: the machine's comes at once, another mod's model may think for a while. */
+    private static final long MACHINE_PATIENCE_MS = 10_000L;
+    private static final long ANSWERER_PATIENCE_MS = 120_000L;
     private static final ResourceLocation FRAMES_12 = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
             "frames_12");
 
@@ -80,11 +84,18 @@ public final class FramesAutopilot {
     private static final TextKey SHOW_FIRST = TextKey.of("jsc.autopilot.pane.show_first", "Show first");
     private static final TextKey ON_NPU = TextKey.of("jsc.autopilot.pane.on_npu", "On this PC's NPU, %s TOPS");
     private static final TextKey ANSWERS = TextKey.of("jsc.autopilot.pane.answers", "Also answering: %s");
+    private static final TextKey NO_ANSWER = TextKey.of("jsc.autopilot.pane.no_answer",
+            "Autopilot did not answer. Ask again.");
 
     /* Each machine's Autopilot as this client has it: whether it runs there, the conversation, and the box typed in. */
     private static final Map<IHostAddress, Pane> PANES = new HashMap<>();
 
     private FramesAutopilot() {
+    }
+
+    /** Forgets every machine's pane, as the player leaves a world, so the next one's machines are asked afresh. */
+    static void forgetAll() {
+        PANES.clear();
     }
 
     /** What the machine answered, put in its pane: whether it runs there, and the answer to what was asked. */
@@ -173,6 +184,7 @@ public final class FramesAutopilot {
         if (!pane.open || !on(desktop)) {
             return;
         }
+        pane.expire();
         pane.hits.clear();
         final AutopilotArt.Colours c = AutopilotArt.colours();
         final int x0 = sw - PANE_W - 6;
@@ -257,6 +269,7 @@ public final class FramesAutopilot {
 
     private static void send(final DesktopState desktop, final Pane pane) {
         final String request = pane.typing.trim();
+        pane.expire();
         if (request.isEmpty() || pane.waiting) {
             return;
         }
@@ -264,22 +277,23 @@ public final class FramesAutopilot {
         pane.typing = "";
         pane.plan = List.of();
         pane.asks = false;
-        pane.waiting = true;
         pane.up = 0;
         // What asks for nothing the small model does goes to whatever another mod answers questions with, if anything.
         final IAutopilotAnswerer answerer = AutopilotIntents.asksNothingKnown(request)
                 ? AutopilotAnswerers.readyOn(desktop.host()).orElse(null) : null;
         if (answerer == null) {
+            pane.waitFor(MACHINE_PATIENCE_MS);
             PacketDistributor.sendToServer(new AskAutopilotPayload(desktop.host(), request, false));
         } else {
-            answerer.answer(desktop.host(), request, new Reply(pane, new AtomicBoolean()));
+            pane.waitFor(ANSWERER_PATIENCE_MS);
+            answerer.answer(desktop.host(), request, new Reply(pane, pane.question, new AtomicBoolean()));
         }
     }
 
     /* The player's yes to what it planned: the same request again, confirmed. */
     private static void confirm(final DesktopState desktop, final Pane pane) {
         pane.asks = false;
-        pane.waiting = true;
+        pane.waitFor(MACHINE_PATIENCE_MS);
         PacketDistributor.sendToServer(new AskAutopilotPayload(desktop.host(), pane.request, true));
     }
 
@@ -481,6 +495,9 @@ public final class FramesAutopilot {
         private int tops;
         private boolean open;
         private boolean waiting;
+        /* Until when an answer is waited for, and which question it is to, counted from the first. */
+        private long patientUntil;
+        private int question;
         private boolean asks;
         /** How far up from its end the conversation is turned, in pixels. */
         private int up;
@@ -495,15 +512,34 @@ public final class FramesAutopilot {
                 this.messages.removeFirst();
             }
         }
+
+        /* Another question asked, whose answer is waited for that long. */
+        private void waitFor(final long patienceMs) {
+            this.question++;
+            this.waiting = true;
+            this.patientUntil = Util.getMillis() + patienceMs;
+        }
+
+        /*
+         * Stops waiting for an answer that is never coming: a machine broken or gone out of reach meanwhile answers
+         * nothing, and the pane would take no other question.
+         */
+        private void expire() {
+            if (this.waiting && Util.getMillis() >= this.patientUntil) {
+                this.waiting = false;
+                add(new Message(false, NO_ANSWER.text()));
+            }
+        }
     }
 
     /**
      * An answer another mod writes into the pane, from whatever thread it works on: the last message, put again as it
      * grows.
      *
-     * @param begun whether anything was shown of it yet, so the first piece adds a message and the rest replace it
+     * @param question which question of the pane it answers: one given up on is not shown under the next
+     * @param begun    whether anything was shown of it yet, so the first piece adds a message and the rest replace it
      */
-    private record Reply(Pane pane, AtomicBoolean begun) implements IAutopilotAnswerer.IReply {
+    private record Reply(Pane pane, int question, AtomicBoolean begun) implements IAutopilotAnswerer.IReply {
 
         @Override
         public void soFar(final String text) {
@@ -522,9 +558,11 @@ public final class FramesAutopilot {
 
         private void show(final String text, final boolean over) {
             Minecraft.getInstance().execute(() -> {
-                if (!pane.waiting) {
+                if (!pane.waiting || pane.question != question) {
                     return;
                 }
+                // Words still coming are an answer on its way, waited for as long again.
+                pane.patientUntil = Util.getMillis() + ANSWERER_PATIENCE_MS;
                 final Message message = new Message(false, Text.literal(text));
                 if (begun.getAndSet(true) && !pane.messages.isEmpty()) {
                     pane.messages.set(pane.messages.size() - 1, message);

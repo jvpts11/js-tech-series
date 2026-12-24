@@ -18,5 +18,6 @@
       "count": 32,
       "id": "jscore:led"
     }
-  ]
+  ],
+  "ticks": 400
 }

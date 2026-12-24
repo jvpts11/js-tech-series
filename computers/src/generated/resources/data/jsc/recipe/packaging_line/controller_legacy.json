@@ -70,5 +70,6 @@
       "count": 8,
       "id": "jsc:controller_chip_legacy"
     }
-  ]
+  ],
+  "ticks": 400
 }

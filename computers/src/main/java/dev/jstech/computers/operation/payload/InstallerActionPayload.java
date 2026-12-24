@@ -117,6 +117,9 @@ public record InstallerActionPayload(IHostAddress hostPos, IHostAddress monitorP
     /** Reads the machine's disks again, as Setup's Refresh does, so a disk put in since shows. */
     public static final int ACTION_REFRESH_DISKS = 26;
 
+    /** ChromoOS Flex's Try it first: the system run from its medium, with nothing written to any disk. */
+    public static final int ACTION_TRY_FIRST = 27;
+
     public static final CustomPacketPayload.Type<InstallerActionPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "installer_action"));
 

@@ -32,5 +32,6 @@
       "count": 1,
       "id": "jsc:lcd_screen"
     }
-  ]
+  ],
+  "ticks": 600
 }

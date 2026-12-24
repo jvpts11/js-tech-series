@@ -60,5 +60,6 @@
       "count": 4,
       "id": "jsc:processor_chip_legacy_k8"
     }
-  ]
+  ],
+  "ticks": 400
 }

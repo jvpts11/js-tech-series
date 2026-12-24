@@ -248,7 +248,8 @@ public final class NeuralStates {
                     NeuralFiles.stem(entry.path()), entry.path(), model.icon(), model.tile(),
                     model.architecture().serializedName(), model.parameters(), model.bytes(), model.syntheticBp(),
                     model.collapsed(), writing.getOrDefault(entry.path(), model.writtenPermille()), known,
-                    String.join(", ", loadedOn), lineage(entry, byPath), !model.architecture().generates()));
+                    String.join(", ", loadedOn), lineage(entry, byPath), !model.architecture().generates(),
+                    model.speaks()));
         }
         return out;
     }
@@ -360,12 +361,14 @@ public final class NeuralStates {
     /* The synthetic counts of the network's servers, item by item, and the servers that hold too many. */
     private static void stores(final ServerLevel level, final NetworkUuid network,
                                final Map<StorageKey, long[]> synthetic, final List<Text> needs) {
+        final List<Map<StorageKey, Long>> views = new ArrayList<>();
         for (final ServerNode server : NetworkSystem.get(level).serversOf(network)) {
             final ServerStore store = NetworkIndex.storeOf(level, server.nodeUuid());
             if (store == null) {
                 continue;
             }
             final Map<StorageKey, Long> view = store.view();
+            views.add(view);
             for (final Map.Entry<StorageKey, Long> entry : store.synthetic().entrySet()) {
                 final long held = view.getOrDefault(entry.getKey(), 0L);
                 final long[] counts = synthetic.computeIfAbsent(entry.getKey(), any -> new long[2]);
@@ -378,7 +381,10 @@ public final class NeuralStates {
                             SyntheticFlow.nameOf(entry.getKey())));
                 }
             }
-            for (final Map.Entry<StorageKey, long[]> entry : synthetic.entrySet()) {
+        }
+        // Counted once every server was seen: one before the first with a synthetic copy holds of that item as well.
+        for (final Map.Entry<StorageKey, long[]> entry : synthetic.entrySet()) {
+            for (final Map<StorageKey, Long> view : views) {
                 entry.getValue()[1] += view.getOrDefault(entry.getKey(), 0L);
             }
         }

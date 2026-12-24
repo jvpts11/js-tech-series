@@ -26,12 +26,12 @@ import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.util.BlockDrops;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -101,7 +101,8 @@ public final class BackupPayloads {
         if (taken != null && taken != before) {
             return BackupTexts.NAME_TAKEN.with(name);
         }
-        final BackupJob after = new BackupJob(name, parts, payload.target(), payload.when(),
+        final BackupJob.Target where = BackupService.whereNow(level, network, payload.target().place());
+        final BackupJob after = new BackupJob(name, parts, where, payload.when(),
                 before == null ? -1L : before.lastRun(), before == null ? BackupJob.RunState.NEVER : before.result());
         if (before != null) {
             jobs.remove(before.name());
@@ -129,7 +130,8 @@ public final class BackupPayloads {
 
     /*
      * A tape labelled, erased or taken out of its library. The tape in the drive is left alone while the drive works
-     * on it; an erased tape lets the backups on it go, and an ejected one drops out in front of its rack.
+     * on it; an erased tape has nothing on it any more, though another that held the same backups still restores them,
+     * and an ejected one drops out in front of its rack.
      */
     private static Text tape(final ServerLevel level, final NetworkUuid network, final BackupActionPayload payload) {
         final TapeLibrary library = TapeLibrary.find(level, network, payload.target().rack(), payload.target().row());
@@ -149,13 +151,12 @@ public final class BackupPayloads {
             }
             case BackupActionPayload.ERASE -> {
                 library.write(n, on.erased());
-                BackupHolders.forgetUnheld(level, network, on.spots().stream().map(TapeContents.Spot::backup)
-                        .toList());
+                BackupHolders.erased(level, network, on.spots());
                 yield BackupTexts.ERASED.with(n + 1);
             }
             default -> {
                 final ItemStack taken = library.take(n);
-                Block.popResource(level, library.host().tapeHostPos(), taken);
+                BlockDrops.drop(level, library.host().tapeHostPos(), taken);
                 yield BackupTexts.EJECTED.with(n + 1);
             }
         };

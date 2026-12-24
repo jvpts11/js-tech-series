@@ -8,6 +8,7 @@
 package dev.jstech.computers.internet;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -22,6 +23,8 @@ import java.util.Set;
 public final class PfRules {
 
     private static final String ANY = "any";
+    /* The addresses that are every one there is. */
+    private static final Set<String> EVERYONE = Set.of(ANY, "0.0.0.0/0", "::/0");
     /** The most ports one range of a rule names, as a firewall keeps a rule a port. */
     private static final int MOST_RANGE = 32;
     /** The first words of lines pf and ipf read that neither let packets through nor stop them. */
@@ -31,8 +34,11 @@ public final class PfRules {
     private PfRules() {
     }
 
-    /** What reading a file of rules came to: the firewall, and the lines it could not read, by their number. */
-    public record Read(Firewall firewall, List<Integer> unread) {
+    /**
+     * What reading a file of rules came to: the firewall, the lines it could not read, by their number, and how many
+     * rules past the most a firewall holds were left out of it.
+     */
+    public record Read(Firewall firewall, List<Integer> unread, int left) {
 
         public Read {
             unread = List.copyOf(unread);
@@ -74,7 +80,8 @@ public final class PfRules {
         for (int i = lastFirst.size() - 1; i >= 0; i--) {
             firstFirst.add(lastFirst.get(i));
         }
-        return new Read(new Firewall(true, inbound, outbound, firstFirst), unread);
+        return new Read(new Firewall(true, inbound, outbound, firstFirst), unread,
+                Math.max(0, firstFirst.size() - Firewall.MOST_RULES));
     }
 
     /**
@@ -115,7 +122,7 @@ public final class PfRules {
     /* One line of rules, or null when it is not one this reader knows. */
     private static Parsed parse(final String line, final String ownRange, final String name) {
         final List<String> words = new ArrayList<>(List.of(line.replace("{", " { ").replace("}", " } ")
-                .replace(",", " ").toLowerCase(Locale.ROOT).split("\\s+")));
+                .replace("!", " ! ").replace(",", " ").toLowerCase(Locale.ROOT).split("\\s+")));
         // Options, tables and the like are lines pf reads that let nothing through nor stop it here.
         if (UNFILTERING.contains(words.getFirst())) {
             return new Parsed(false, Firewall.Action.ALLOW, null, List.of());
@@ -151,36 +158,58 @@ public final class PfRules {
                 }
                 case "proto" -> {
                     final Taken named = take(words, i + 1);
-                    if (named.items().size() == 1) {
-                        protocol = PortProtocol.byId(named.items().getFirst()).orElse(null);
-                        anyProtocol = protocol == null;
+                    final Set<PortProtocol> known = EnumSet.noneOf(PortProtocol.class);
+                    for (final String one : named.items()) {
+                        // ipf writes both in one word, tcp/udp.
+                        for (final String each : one.split("/")) {
+                            PortProtocol.byId(each).ifPresent(known::add);
+                        }
                     }
+                    if (known.isEmpty()) {
+                        // A rule for icmp or the like alone: no such packet crosses a network here.
+                        return new Parsed(false, action, null, List.of());
+                    }
+                    protocol = known.size() == 1 ? known.iterator().next() : null;
+                    anyProtocol = protocol == null;
                     i = named.next();
                 }
                 case "from" -> {
-                    final boolean not = i + 1 < words.size() && words.get(i + 1).equals("!");
-                    final int at = not ? i + 2 : i + 1;
-                    if (at < words.size() && words.get(at).equals(ownRange)) {
-                        profile = not ? Firewall.Profile.PUBLIC : Firewall.Profile.PRIVATE;
+                    profile = whom(words, i + 1, ownRange);
+                    if (profile == null) {
+                        return null;
                     }
-                    i = at + 1;
+                    i = afterAddress(words, i + 1);
                 }
                 case "to" -> {
                     toPart = true;
                     i++;
+                    final boolean named = i < words.size() && !words.get(i).equals("port");
+                    // What comes in comes to this computer; what goes out goes to whom the rule names.
+                    if (named && direction != Firewall.Direction.IN) {
+                        final Firewall.Profile whom = whom(words, i, ownRange);
+                        if (whom == null) {
+                            return null;
+                        }
+                        profile = whom == Firewall.Profile.ALL ? profile : whom;
+                    }
+                    i = named ? afterAddress(words, i) : i;
                 }
                 case "port" -> {
                     final int at = i + 1 < words.size() && words.get(i + 1).equals("=") ? i + 2 : i + 1;
                     final Taken named = take(words, at);
+                    /*
+                     * A port on the from part is where packets come from, which these rules do not keep: left out of
+                     * the rule, the rest of it would be for far more than the line says, so the line is not read.
+                     */
+                    if (!toPart || named.items().isEmpty()) {
+                        return null;
+                    }
                     for (final String one : named.items()) {
                         final List<Integer> range = portsOf(one);
                         if (range.isEmpty()) {
                             return null;
                         }
-                        // A port on the from part is where packets come from, which these rules do not keep.
-                        if (toPart) {
-                            ports.addAll(range);
-                        }
+                        ports.addAll(range);
                     }
                     i = named.next();
                 }
@@ -203,6 +232,26 @@ public final class PfRules {
             }
         }
         return new Parsed(false, action, direction, rules);
+    }
+
+    /*
+     * Whom the address at {@code at} means, all but it after an exclamation mark: this network, the others, or
+     * everyone. Null for any other address: these rules keep none, and one for a single computer, kept without its
+     * address, would let in or keep out everybody.
+     */
+    private static Firewall.Profile whom(final List<String> words, final int at, final String ownRange) {
+        final boolean not = at < words.size() && words.get(at).equals("!");
+        final int stands = not ? at + 1 : at;
+        final String address = stands < words.size() ? words.get(stands) : "";
+        if (!address.isEmpty() && address.equals(ownRange)) {
+            return not ? Firewall.Profile.PUBLIC : Firewall.Profile.PRIVATE;
+        }
+        return !not && EVERYONE.contains(address) ? Firewall.Profile.ALL : null;
+    }
+
+    /* Where a line goes on after the address at {@code at}, with its exclamation mark or the braces it is in. */
+    private static int afterAddress(final List<String> words, final int at) {
+        return take(words, at < words.size() && words.get(at).equals("!") ? at + 1 : at).next();
     }
 
     /* Words taken from a line, and where the line goes on after them. */

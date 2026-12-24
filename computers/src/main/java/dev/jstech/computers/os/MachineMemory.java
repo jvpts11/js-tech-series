@@ -14,6 +14,7 @@ import dev.jstech.computers.monitor.VideoMemory;
 import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.harbor.Container;
 import dev.jstech.computers.os.harbor.Harbor;
+import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.os.virt.GuestVm;
 import dev.jstech.computers.os.virt.Hypervisor;
 import dev.jstech.computers.os.virt.VirtualHosts;
@@ -49,8 +50,20 @@ public final class MachineMemory {
     private MachineMemory() {
     }
 
+    /**
+     * The memory that machine has for what runs on it, in megabytes: its own, or, while it answers as one of its
+     * guests, what that guest was given (computers/docs/design/virtual-machines.md).
+     */
+    public static int totalMb(final IOsHost host) {
+        final int given = host.guestMemoryMb();
+        return given > 0 ? Math.min(host.ramTotalMb(), given) : host.ramTotalMb();
+    }
+
     /** That machine's ledger. A machine that is off or has no system holds nothing. */
     public static RamLedger ledgerOf(final IOsHost host) {
+        if (host.guestRoot() != null) {
+            return guestLedgerOf(host);
+        }
         // Behind the memory, the swap its system keeps (computers/docs/design/hardware.md).
         final MachineSwap.Swap swap = MachineSwap.of(host);
         // MC-DOS without its memory manager reaches only the memory below the first megabyte.
@@ -75,35 +88,7 @@ public final class MachineMemory {
                         pack.ramMbOn(era, builtHere(console, pack)), RamLedger.Kind.DESKTOP);
             }
         }
-        if (console != null) {
-            for (final ProgramSpec spec : OsRegistry.programs()) {
-                /*
-                 * By the whole id, which is how every install path writes it down. Asking by the path alone
-                 * matched nothing, so no service ever weighed anything here and none of them was listed as
-                 * running, whatever the player had installed.
-                 */
-                /*
-                 * What the machine came with (a Mainframe's engine) is there with no package written down, and
-                 * weighs what it holds whenever it runs all the same.
-                 */
-                if (spec.kind().runsInBackground()
-                        && (console.isInstalled(spec.id().toString()) || host.cameWith(spec))
-                        && host.serviceRunning(spec)) {
-                    ledger.add(spec.displayName(), spec.ramMbOn(era, builtHere(console, spec))
-                            + host.serviceLoadMb(spec), RamLedger.Kind.SERVICE, spec.id().toString());
-                }
-            }
-        }
-        final MachinePrograms scripts = host.programs();
-        if (scripts != null) {
-            // Each holds its heap and what a process of this era takes besides (MachinePrograms.processMb).
-            final int perProcess = MachinePrograms.processMb(era);
-            for (final var one : scripts.view()) {
-                // A Blazar site holds its base, its cached pages and its browsers' sessions instead.
-                ledger.add(one.name(), BlazarSites.memoryMb(scripts, one.id(), one.heapMb() + perProcess),
-                        one.heldBytes(), RamLedger.Kind.PROCESS, one.id());
-            }
-        }
+        addServicesAndPrograms(host, ledger, era);
         if (host instanceof BlockEntity be && be.getLevel() instanceof ServerLevel level) {
             // What it runs for the devices linked to it, each a process of its own.
             for (final RamLedger.Entry work : host.hostedWork(level.getGameTime())) {
@@ -130,9 +115,84 @@ public final class MachineMemory {
             final OpenWindow window = windows.get(at);
             ledger.add(window.key(), weights != null ? weights.get(at)
                     : windowRamMb(window.key(), era, spec -> builtHere(console, spec)),
-                    RamLedger.Kind.WINDOW, window.key());
+                    RamLedger.Kind.WINDOW, numberOf(console, windows, at), window.key());
         }
         return ledger;
+    }
+
+    /*
+     * The ledger of the guest that machine is answering as: the guest's own system, services, programs and containers
+     * against the memory it was given, or against its machine's when nothing holds it. Its machine's windows, devices
+     * and swap are none of its own. A guest is given less than its system asks for on a desk often enough, as servers'
+     * images are made for, so its system never holds more than half of what the guest has.
+     */
+    private static RamLedger guestLedgerOf(final IOsHost host) {
+        final RamLedger ledger = new RamLedger(totalMb(host));
+        final OsDef os = host.installedOs();
+        if (os == null || !host.isRunning()) {
+            return ledger;
+        }
+        ledger.add(os.displayName(), Math.max(1, Math.min(os.ramMb(), ledger.totalMb() / 2)), RamLedger.Kind.SYSTEM);
+        addServicesAndPrograms(host, ledger, host.displayEra());
+        addContainers(host, ledger);
+        return ledger;
+    }
+
+    /* The services that machine is running and its programs, each with what it holds on a machine of {@code era}. */
+    private static void addServicesAndPrograms(final IOsHost host, final RamLedger ledger, @Nullable final Era era) {
+        final ComputerConsoleState console = host.console();
+        if (console != null) {
+            for (final ProgramSpec spec : OsRegistry.programs()) {
+                /*
+                 * By the whole id, which is how every install path writes it down. Asking by the path alone
+                 * matched nothing, so no service ever weighed anything here and none of them was listed as
+                 * running, whatever the player had installed.
+                 */
+                /*
+                 * What the machine came with (a Mainframe's engine) is there with no package written down, and
+                 * weighs what it holds whenever it runs all the same. It is the machine's, never a guest's.
+                 */
+                if (spec.kind().runsInBackground()
+                        && (console.isInstalled(spec.id().toString())
+                                || host.guestRoot() == null && host.cameWith(spec))
+                        && host.serviceRunning(spec)) {
+                    ledger.add(spec.displayName(), spec.ramMbOn(era, builtHere(console, spec))
+                            + host.serviceLoadMb(spec), RamLedger.Kind.SERVICE, spec.id().toString());
+                }
+            }
+        }
+        final MachinePrograms scripts = host.programs();
+        if (scripts != null) {
+            // Each holds its heap and what a process of this era takes besides (MachinePrograms.processMb).
+            final int perProcess = MachinePrograms.processMb(era);
+            for (final var one : scripts.view()) {
+                // A Blazar site holds its base, its cached pages and its browsers' sessions instead.
+                ledger.add(one.name(), BlazarSites.memoryMb(scripts, one.id(), one.heapMb() + perProcess),
+                        one.heldBytes(), RamLedger.Kind.PROCESS, one.id());
+            }
+        }
+    }
+
+    /*
+     * The number the window at {@code at} goes by on the machine, which a process list gives its program: the same for
+     * as long as the machine runs, whatever else opens and closes. Two windows of one program are told apart by which
+     * was opened first.
+     */
+    private static int numberOf(@Nullable final ComputerConsoleState console, final List<OpenWindow> windows,
+                                final int at) {
+        if (console == null) {
+            return at;
+        }
+        final OpenWindow window = windows.get(at);
+        int before = 0;
+        for (int i = 0; i < windows.size(); i++) {
+            final OpenWindow other = windows.get(i);
+            if (i != at && other.key().equals(window.key())
+                    && (other.opened() < window.opened() || other.opened() == window.opened() && i < at)) {
+                before++;
+            }
+        }
+        return console.windowNumber(window.key(), before);
     }
 
     /**
@@ -194,23 +254,18 @@ public final class MachineMemory {
 
     /* The memory a server's virtual machines take: the hypervisor's share while any runs, each running guest's own. */
     private static void addGuests(final IOsHost host, final RamLedger ledger) {
-        // A Solarix server's running zones each hold their services' memory.
+        /*
+         * A Solarix server's running zones each hold their services' memory and their programs', which run in the
+         * server's own memory: a zone has a ceiling at most, never memory set aside for it.
+         */
         for (final ZoneDef zone : Zones.of(host)) {
             if (zone.state() == ZoneDef.State.RUNNING) {
-                ledger.add("zsched:" + zone.name(), ZoneDef.RUNNING_MB, RamLedger.Kind.PROCESS);
+                ledger.add("zsched:" + zone.name(), ZoneDef.RUNNING_MB
+                        + host.asGuest(GuestKey.zone(zone.number()), () -> heldInGuest(host)),
+                        RamLedger.Kind.PROCESS, HeldGuests.zone(zone.name()));
             }
         }
-        // Harborer's running containers each hold their program's memory, and the engine its own.
-        boolean engine = false;
-        for (final Container container : Harbor.containers(host)) {
-            if (container.running()) {
-                ledger.add(Harbor.SHIM + ":" + container.name(), Harbor.heldMb(container), RamLedger.Kind.PROCESS);
-                engine = true;
-            }
-        }
-        if (engine) {
-            ledger.add(Harbor.ENGINE, Harbor.ENGINE_MB, RamLedger.Kind.PROCESS);
-        }
+        addContainers(host, ledger);
         final Hypervisor hypervisor = VirtualHosts.hypervisorOf(host).orElse(null);
         if (hypervisor == null) {
             return;
@@ -218,12 +273,38 @@ public final class MachineMemory {
         boolean any = false;
         for (final GuestVm guest : VirtualHosts.guests(host)) {
             if (guest.running()) {
-                ledger.add(hypervisor.process() + ":" + guest.name(), guest.memoryMb(), RamLedger.Kind.PROCESS);
+                ledger.add(hypervisor.process() + ":" + guest.name(), guest.memoryMb(), RamLedger.Kind.PROCESS,
+                        HeldGuests.guest(guest.name()));
                 any = true;
             }
         }
         if (any) {
             ledger.add(hypervisor.shown(), hypervisor.keptMb(), RamLedger.Kind.PROCESS);
+        }
+    }
+
+    /* What the services and programs of the guest that machine is answering as hold; nothing when it is none. */
+    private static int heldInGuest(final IOsHost host) {
+        if (host.guestRoot() == null) {
+            return 0;
+        }
+        final RamLedger held = new RamLedger(host.ramTotalMb());
+        addServicesAndPrograms(host, held, host.displayEra());
+        return held.usedMb();
+    }
+
+    /* Harborer's running containers each hold their program's memory, and the engine its own. */
+    private static void addContainers(final IOsHost host, final RamLedger ledger) {
+        boolean engine = false;
+        for (final Container container : Harbor.containers(host)) {
+            if (container.running()) {
+                ledger.add(Harbor.SHIM + ":" + container.name(), Harbor.heldMb(container), RamLedger.Kind.PROCESS,
+                        HeldGuests.container(container.name()));
+                engine = true;
+            }
+        }
+        if (engine) {
+            ledger.add(Harbor.ENGINE, Harbor.ENGINE_MB, RamLedger.Kind.PROCESS);
         }
     }
 

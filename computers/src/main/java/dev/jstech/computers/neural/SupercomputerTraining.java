@@ -12,15 +12,20 @@ import dev.jstech.computers.ai.DatasetFile;
 import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.ai.TrainWork;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
+import dev.jstech.computers.eventlog.EventLevel;
+import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.slurry.ISlurryWork;
 import dev.jstech.computers.slurry.JobKind;
 import dev.jstech.computers.slurry.JobWork;
 import dev.jstech.computers.slurry.Slurry;
 import dev.jstech.computers.slurry.SlurryJob;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,6 +44,11 @@ public final class SupercomputerTraining {
     public static final ISlurryWork WORK = SupercomputerTraining::finished;
 
     private static final String SEPARATOR = "|";
+    /*
+     * A job's detail read back: the model's computer and path, then the dataset's. A file's name may hold the
+     * separator itself, so the two computers' ids, whose shape no path has, say where each path ends.
+     */
+    private static final Pattern DETAIL = Pattern.compile("([0-9a-fA-F-]{36})\\|(.*?)\\|([0-9a-fA-F-]{36})\\|(.*)");
 
     private SupercomputerTraining() {
     }
@@ -69,42 +79,56 @@ public final class SupercomputerTraining {
         final int used = Math.max(1, nodes);
         final double seconds = (double) TrainWork.work(unseen, tokensPerItem) / (TOKENS_PER_NODE_SECOND * used);
         final String detail = String.join(SEPARATOR, model.get().via().value().toString(), model.get().path(),
-                via.value().toString(), datasetPath);
+                via.value().toString(), dataset.get().path());
         return Slurry.submit(level, network, hub, JobKind.TRAIN, model.get().model().name(), used,
                 JobWork.of(used, Math.max(1.0, seconds)), detail, owner);
     }
 
     private static void finished(final ServerLevel level, final NetworkUuid network, final SlurryJob job) {
-        final String[] parts = job.detail().split("\\|", -1);
-        if (parts.length != 4) {
+        final Matcher files = DETAIL.matcher(job.detail());
+        if (!files.matches()) {
             return;
         }
         final NodeUuid modelVia;
         final NodeUuid datasetVia;
         try {
-            modelVia = new NodeUuid(UUID.fromString(parts[0]));
-            datasetVia = new NodeUuid(UUID.fromString(parts[2]));
+            modelVia = new NodeUuid(UUID.fromString(files.group(1)));
+            datasetVia = new NodeUuid(UUID.fromString(files.group(3)));
         } catch (final IllegalArgumentException unreadable) {
             return;
         }
-        final ModelFile model = NeuralFiles.read(level, network, modelVia, parts[1]).map(ModelFile::read)
+        final String modelPath = files.group(2);
+        final String datasetPath = files.group(4);
+        final ModelFile model = NeuralFiles.read(level, network, modelVia, modelPath).map(ModelFile::read)
                 .orElse(null);
-        final DatasetFile dataset = NeuralFiles.read(level, network, datasetVia, parts[3]).map(DatasetFile::read)
+        final DatasetFile dataset = NeuralFiles.read(level, network, datasetVia, datasetPath).map(DatasetFile::read)
                 .orElse(null);
-        if (model == null || dataset == null) {
+        // The machine's time is spent whatever happens, so what came of it for nothing is said in the network's log.
+        if (model == null) {
+            warn(level, network, NeuralTexts.FILE_GONE.with(modelPath));
+            return;
+        }
+        if (dataset == null) {
+            warn(level, network, NeuralTexts.NO_SUCH_DATASET.with(datasetPath));
             return;
         }
         final ModelFile trained = model.trainedOn(dataset, model.parent());
-        if (NeuralFiles.write(level, network, modelVia, parts[1], trained.write())) {
-            NeuralState.of(level.getServer()).seeModel(network, modelVia, parts[1], trained);
-            if (trained.collapsed()) {
-                // Whoever sent the job watched the model collapse.
-                if (job.owner().isPresent()) {
-                    JscEvents.award(level.getServer(), job.owner().get(), JscEvents.MODEL_COLLAPSE, null);
-                } else {
-                    JscEvents.awardActing(level, JscEvents.MODEL_COLLAPSE, null);
-                }
+        if (!NeuralFiles.write(level, network, modelVia, modelPath, trained.write())) {
+            warn(level, network, NeuralTexts.NOT_WRITTEN.with(modelPath));
+            return;
+        }
+        NeuralState.of(level.getServer()).seeModel(network, modelVia, modelPath, trained);
+        if (trained.collapsed()) {
+            // Whoever sent the job watched the model collapse.
+            if (job.owner().isPresent()) {
+                JscEvents.award(level.getServer(), job.owner().get(), JscEvents.MODEL_COLLAPSE, null);
+            } else {
+                JscEvents.awardActing(level, JscEvents.MODEL_COLLAPSE, null);
             }
         }
+    }
+
+    private static void warn(final ServerLevel level, final NetworkUuid network, final Text why) {
+        NetworkEvents.record(level, network, EventLevel.WARN, null, "", why);
     }
 }

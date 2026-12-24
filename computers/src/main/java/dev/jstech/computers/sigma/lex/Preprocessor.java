@@ -194,7 +194,11 @@ public final class Preprocessor {
 
         private final String text;
         private int at;
+        private int depth;
         private boolean broken;
+
+        /* How many brackets may stand open at once: more than anybody writes, and far less than the stack holds. */
+        private static final int DEEPEST = 128;
 
         Condition(final String text) {
             this.text = text;
@@ -237,11 +241,24 @@ public final class Preprocessor {
         }
 
         private boolean unary() {
-            if (this.take("!")) {
-                return !this.unary();
+            boolean turned = false;
+            while (this.take("!")) {
+                turned = !turned;
+            }
+            return turned != this.operand();
+        }
+
+        private boolean operand() {
+            if (this.broken) {
+                return false;
             }
             if (this.take("(")) {
+                if (++this.depth > DEEPEST) {
+                    this.broken = true;
+                    return false;
+                }
                 final boolean value = this.or();
+                this.depth--;
                 if (!this.take(")")) {
                     this.broken = true;
                 }

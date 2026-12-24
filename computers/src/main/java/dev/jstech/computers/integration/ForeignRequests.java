@@ -106,7 +106,7 @@ public final class ForeignRequests {
             return ICliComputer.OpResult.fail(NOT_INTO_A_SERVER);
         }
         if (place.kind() == IqlPlace.Kind.CREATE) {
-            return order(level, home, network, place, item, amount);
+            return order(level, home, network, place, item, amount, all);
         }
         final IForeignGrid grid = grid(level, home, place);
         final StorageKey key = StorageKey.byName(item);
@@ -151,9 +151,10 @@ public final class ForeignRequests {
         };
     }
 
+    /* A RECEIVE from Create: an order placed through the uplink, for all its logistics hold with {@code all}. */
     private static ICliComputer.OpResult order(final ServerLevel level, final MainframeBlockEntity home,
                                                final NetworkUuid network, final IqlPlace place, final String item,
-                                               final long amount) {
+                                               final long amount, final boolean all) {
         final LogisticsUplinkBlockEntity uplink = uplink(level, network, place);
         if (uplink == null) {
             return ICliComputer.OpResult.fail(place.via().isEmpty() ? NOT_JOINED.with(shown(place))
@@ -163,9 +164,9 @@ public final class ForeignRequests {
         if (key == null) {
             return ICliComputer.OpResult.fail(NOT_ORDERED.with(item, uplink.answersTo()));
         }
-        final long asked = Math.max(1L, amount);
+        final long asked = all ? uplink.createStock().getOrDefault(key, 0L) : Math.max(1L, amount);
         final String shown = key.displayName().getString();
-        if (!uplink.order(key, asked)) {
+        if (asked <= 0L || !uplink.order(key, asked)) {
             return ICliComputer.OpResult.fail(NOT_ORDERED.with(shown, uplink.answersTo()));
         }
         record(home, OperationRecord.TYPE_RECEIVE, key, asked, 0L, shown(place),

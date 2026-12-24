@@ -92,6 +92,30 @@ public final class FramesServices {
         actOnOwn(machine, verb, name, arg);
     }
 
+    /**
+     * Whether {@code name} is already a service of the system's own or of an installed package, so none put in can be
+     * called that: the window and what it asks for know a service by its name alone. Frames tells names apart by their
+     * letters, not by their case.
+     */
+    public static boolean taken(final ComputerConsoleState console, final String name) {
+        for (final SystemService one : SystemService.values()) {
+            if (one.name.equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        for (final ProgramSpec spec : OpenBsdServices.installedServices(console)) {
+            if (spec.commandName().equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code one} can be stopped, and so restarted: every service but the system's own print spooler. */
+    public static boolean stoppable(final ServicesPayload.Service one) {
+        return !one.fixed() || !SystemService.SPOOLER_SERVICE.name.equals(one.name());
+    }
+
     private static ServicesPayload.Service systemRow(final SystemService one, final ComputerConsoleState console) {
         return new ServicesPayload.Service(one.name, one.shown.text(), one.about.text(), "",
                 one.running.test(console) ? ServicesPayload.Service.RUNNING : ServicesPayload.Service.STOPPED,

@@ -26,6 +26,13 @@ final class ServerRackTexts {
     static final TextKey LIQUID_WATTS = TextKey.of("jsc.rack.liquid_watts", "%s W of %s W");
     static final TextKey LIQUID_FLOW = TextKey.of("jsc.rack.liquid_flow", "%s mB/s of cold water");
     static final TextKey LIQUID_SHORT = TextKey.of("jsc.rack.liquid_short", "short of cold water");
+    /* Short of water: where it goes in, and the bucket that starts it. */
+    static final TextKey LIQUID_INLET = TextKey.of("jsc.rack.liquid_inlet",
+            "Bring Cold Water, or plain water, to the top block at its back right");
+    static final TextKey LIQUID_BUCKET = TextKey.of("jsc.rack.liquid_bucket",
+            "Or use a bucket of water on the rack");
+    /* The header of a rack hotter than its air sheds with no water coming. */
+    static final TextKey NO_WATER = TextKey.of("jsc.rack.no_water", "%s/%sU  %s°C  NO WATER");
     static final TextKey OFFLINE = TextKey.of("jsc.rack.offline", "%s/%sU  OFFLINE");
     static final TextKey UNIT = TextKey.of("jsc.rack.unit", "%sU");
     static final TextKey INCOMPLETE = TextKey.of("jsc.rack.incomplete", "INCOMPLETE");

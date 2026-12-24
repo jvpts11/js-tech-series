@@ -53,10 +53,15 @@ public record AutodeckReplyPayload(int window, int action, boolean ok, Text mess
     public static final StreamCodec<RegistryFriendlyByteBuf, AutodeckReplyPayload> STREAM_CODEC =
             StreamCodec.of(AutodeckReplyPayload::write, AutodeckReplyPayload::read);
 
+    /*
+     * Held to what the packet carries, which past its caps would throw as it is written and drop the player. A word too
+     * long is cut and not left out, since each row's word and number are matched by their place.
+     */
     public AutodeckReplyPayload {
         network = TextBounds.clip(network, MAX_NETWORK);
-        words = List.copyOf(words.size() > MAX_ROWS ? words.subList(0, MAX_ROWS) : words);
-        numbers = List.copyOf(numbers.size() > MAX_ROWS ? numbers.subList(0, MAX_ROWS) : numbers);
+        words = PayloadCodecs.first(words.stream().map(word -> TextBounds.clip(word, StoredFile.MOST_CHARS)).toList(),
+                MAX_ROWS);
+        numbers = PayloadCodecs.first(numbers, MAX_ROWS);
     }
 
     /** The same answer, telling the network {@code name}. */

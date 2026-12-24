@@ -465,7 +465,7 @@ final class QuinceShell {
             final int picked = desktop.iconGrid().picked();
             items.add(Item.of(GameText.resolve(OPEN), picked >= 0, () -> desktop.openSlot(picked)));
         }
-        items.add(Item.of(GameText.resolve(CLOSE_WINDOW), front != null, () -> desktop.wm().close(front)));
+        items.add(Item.of(GameText.resolve(CLOSE_WINDOW), front != null, () -> desktop.wm().askClose(front)));
         items.add(Item.RULE);
         items.add(Item.of(GameText.resolve(GET_INFO), look.classic() && front != null
                 && WindowKeys.program(front.appKey()) != null, this::getInfo));

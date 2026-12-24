@@ -8,6 +8,7 @@
 package dev.jstech.computers.engine.prophet;
 
 import com.google.common.base.Suppliers;
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.NetworkCraftOperation;
@@ -17,6 +18,7 @@ import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.engine.EngineDef;
 import dev.jstech.computers.engine.INetworkEngine;
 import dev.jstech.computers.engine.NetworkEngines;
+import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.program.IqlEngine;
@@ -182,12 +184,49 @@ public final class ProphetEngine implements INetworkEngine {
                         : fail(ProphetTexts.NO_WATCH.with(forget.number()));
             }
             case IProphetStatement.ShowStates show -> listed(mind);
-            case IProphetStatement.Malformed bad -> fail(switch (bad.what()) {
-                case IProphetStatement.BAD_WATCH -> ProphetTexts.USAGE_WATCH.text();
-                case IProphetStatement.BAD_FORGET -> ProphetTexts.USAGE_FORGET.text();
-                default -> ProphetTexts.USAGE_KEEP.text();
-            });
+            case IProphetStatement.Malformed bad -> fail(usageOf(bad));
         };
+    }
+
+    /**
+     * Its PL/IQL, its own statements and its states read first, each as {@link #query} would take it; the rest is the
+     * core's. A block reads when every statement in it does.
+     */
+    @Override
+    @Nullable
+    public Text unreadable(final String statement) {
+        final PlIql.Translated pl;
+        try {
+            pl = PlIql.translate(statement);
+        } catch (final IllegalArgumentException unread) {
+            return ProphetDbTexts.PLIQL_BAD.with(unread.getMessage());
+        }
+        if (pl != null) {
+            for (final String one : pl.statements()) {
+                final Text wrong = pl.kind() == PlIql.Translated.Kind.PROCEDURE ? INetworkEngine.super.unreadable(one)
+                        : unreadable(one);
+                if (wrong != null) {
+                    return wrong;
+                }
+            }
+            return null;
+        }
+        final ProphetFlashback.Rewritten past = ProphetFlashback.rewrite(statement);
+        if (past != null) {
+            return INetworkEngine.super.unreadable(past.statement());
+        }
+        final IProphetCommand command = IProphetCommand.parse(statement);
+        if (command != null) {
+            return command instanceof IProphetCommand.Malformed bad ? ProphetEnterprise.usageOf(bad) : null;
+        }
+        if (ProphetVectors.isShow(statement)) {
+            return null;
+        }
+        final IProphetStatement own = IProphetStatement.parse(statement);
+        if (own != null) {
+            return own instanceof IProphetStatement.Malformed bad ? usageOf(bad) : null;
+        }
+        return INetworkEngine.super.unreadable(statement);
     }
 
     @Override
@@ -212,7 +251,17 @@ public final class ProphetEngine implements INetworkEngine {
             if (reaction.kind() == ProphetStates.Reaction.CRAFT) {
                 keepUp(core, mind, reaction.item(), reaction.amount(), now);
             } else {
-                fire(core, level, mind, reaction, now);
+                try {
+                    fire(core, level, mind, reaction, now);
+                } catch (final RuntimeException | StackOverflowError broken) {
+                    /*
+                     * A watch is kept with the world and fires at every start: one whose statement breaks is refused
+                     * and logged, never let stop the server, or that world would not load again.
+                     */
+                    JsComputers.LOGGER.error("The watch \"{}\" broke as it fired", reaction.action(), broken);
+                    mind.reacted(now, "", ProphetTexts.WATCH_REFUSED.with((int) reaction.amount(),
+                            Text.literal(String.valueOf(broken.getMessage()))));
+                }
             }
         }
         if (landed || !reactions.isEmpty()) {
@@ -293,7 +342,7 @@ public final class ProphetEngine implements INetworkEngine {
     /** Keeps on {@code target} the copy of the network {@code from}'s catalogue that network sent. */
     void received(final MainframeBlockEntity target, final String from, final ProphetEstate.Copy copy) {
         final ProphetMind mind = mind(target);
-        mind.estate().copies().put(from, copy);
+        mind.estate().received(from, copy);
         save(target, mind);
     }
 
@@ -395,14 +444,12 @@ public final class ProphetEngine implements INetworkEngine {
     }
 
     /*
-     * PL/IQL run: a procedure made, the one it replaces dropped first; a block's statements or a call run in order,
-     * stopping at the first that fails.
+     * PL/IQL run: a procedure made, in the place of one of its name only once the new one is taken, so a refused or
+     * misread one leaves the old as it was; a block's statements or a call run in order, stopping at the first that
+     * fails.
      */
     private IqlEngine.Outcome plIql(final ProphetContext ctx, final PlIql.Translated pl) {
         if (pl.kind() == PlIql.Translated.Kind.PROCEDURE) {
-            if (!pl.replaces().isEmpty()) {
-                ctx.core().iqlCatalog().remove(IqlDefinition.ObjectType.PROCEDURE, pl.replaces());
-            }
             return core(ctx, pl.statements().getFirst());
         }
         IqlEngine.Outcome last = ok(ProphetDbTexts.PLIQL_DONE.text());
@@ -563,8 +610,7 @@ public final class ProphetEngine implements INetworkEngine {
             return false;
         }
         for (final INetworkOperation operation : core.liveOperations()) {
-            if (operation instanceof NetworkCraftOperation craft && ASKER.equals(craft.requesterLabel())
-                    && !operation.isDone() && key.equals(operation.liveRecord().key())) {
+            if (itsCraft(operation, key)) {
                 return true;
             }
         }
@@ -575,12 +621,23 @@ public final class ProphetEngine implements INetworkEngine {
     private static long onItsWay(final MainframeBlockEntity core, final StorageKey key) {
         long coming = 0L;
         for (final INetworkOperation operation : core.liveOperations()) {
-            if (operation instanceof NetworkCraftOperation craft && ASKER.equals(craft.requesterLabel())
-                    && !operation.isDone() && key.equals(operation.liveRecord().key())) {
-                coming += Math.max(0L, operation.liveRecord().requested() - craft.delivered());
+            if (itsCraft(operation, key)) {
+                final OperationRecord live = operation.liveRecord();
+                coming += Math.max(0L, live.requested() - (operation instanceof NetworkCraftOperation craft
+                        ? craft.delivered() : live.moved()));
             }
         }
         return coming;
+    }
+
+    /*
+     * Whether {@code operation} is a craft of {@code key} it asked for that is under way: at work, still being planned,
+     * or read back from the save and waiting to be planned again. Taken for gone while it was planned, what it is to
+     * bring would be asked for a second time.
+     */
+    private static boolean itsCraft(final INetworkOperation operation, final StorageKey key) {
+        return ComputingOperations.CRAFT.equals(operation.typeId()) && ASKER.equals(operation.askedBy())
+                && !operation.isDone() && key.equals(operation.liveRecord().key());
     }
 
     /* Runs what a watch says: CRAFT item TO n makes up to that level; anything else is a statement. */
@@ -686,6 +743,15 @@ public final class ProphetEngine implements INetworkEngine {
 
     private static IqlEngine.Outcome fail(final Text said) {
         return new IqlEngine.Outcome(false, said, List.of());
+    }
+
+    /* How the state statement that begins as {@code bad} does is written. */
+    private static Text usageOf(final IProphetStatement.Malformed bad) {
+        return (switch (bad.what()) {
+            case IProphetStatement.BAD_WATCH -> ProphetTexts.USAGE_WATCH;
+            case IProphetStatement.BAD_FORGET -> ProphetTexts.USAGE_FORGET;
+            default -> ProphetTexts.USAGE_KEEP;
+        }).text();
     }
 
     /* A name that stands for nothing known, or for several things, which are named for the player to pick from. */

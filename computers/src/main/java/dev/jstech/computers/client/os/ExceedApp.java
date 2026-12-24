@@ -31,7 +31,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -69,6 +71,8 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
     private static final String PROGRAM = "jsc:exceed";
     /** The longest name a cell may ask about, which is what the request payload carries. */
     private static final int MAX_ITEM_NAME = 120;
+    /** The longest a cell is edited at: a file's cells come from anywhere, and one past it would lose its end. */
+    private static final int MOST_CELL = 4_096;
 
     /** The one window whose asking cells the machine's answers belong to. */
     @Nullable
@@ -78,7 +82,7 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
     private final IHostAddress monitorPos;
     private final FileDialog dialog;
     private final Panel root = new Panel();
-    private final TextField formula = new TextField(160);
+    private final TextField formula = new TextField(MOST_CELL);
     private final Button openButton;
     private final Button saveButton;
     private final Button saveAsButton;
@@ -93,6 +97,10 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
     private String path = "";
     private Text status = Text.EMPTY;
     private boolean dirty;
+    /* What the formula bar held when it was last filled from its cell: anything else in it was typed by the player. */
+    private String barFilled = "";
+    /* The sheets sent to be saved and not yet answered, the oldest first, as they were sent. */
+    private final Deque<String> saving = new ArrayDeque<>();
     private int cursorRow;
     private int cursorColumn;
     private int scrollRow;
@@ -228,7 +236,9 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
         if (target == null || target.isEmpty()) {
             return;
         }
-        // Opening replaces the whole sheet, so cells not yet saved are only thrown away when the player says so.
+        // Opening replaces the whole sheet, so cells not yet saved, the one still being typed among them, are only
+        // thrown away when the player says so.
+        commit();
         if (this.dirty) {
             ActiveDesktop.ask(GameText.resolve(ExceedTexts.OPEN_SHEET),
                     GameText.resolve(ExceedTexts.DISCARD_CHANGES.with(leaf(target))), () -> request(target));
@@ -247,6 +257,12 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
         sheet.fromCsv(exists ? content : "");
         this.path = target;
         this.dirty = false;
+        // A sheet opens on its first cell, with that cell in the bar: what the last sheet had there is not its own.
+        this.cursorRow = 0;
+        this.cursorColumn = 0;
+        this.scrollRow = 0;
+        this.scrollColumn = 0;
+        fillBar();
         this.status = exists ? EditorTexts.OPENED.with(leaf(target)) : ExceedTexts.NEW_SHEET.text();
         ask();
     }
@@ -255,6 +271,8 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
         dialog.saveAs(ExceedTexts.SAVE_SHEET.text(), "", path.isEmpty() ? "sheet.csv" : leaf(path),
                 List.of(FileDialog.Filter.of(ExceedTexts.SHEETS, "csv")), target -> {
                     this.path = target;
+                    // Under its new name the sheet is on no disk until the machine says it is.
+                    this.dirty = true;
                     save();
                 });
     }
@@ -308,8 +326,11 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
             this.status = ExceedTexts.TOO_LARGE_TO_SAVE.text();
             return;
         }
-        CodeFileReplies.expectSaved(this);
-        PacketDistributor.sendToServer(new SaveFilePayload(host, path, csv));
+        if (!FileSaves.send(host, path, csv, this)) {
+            this.status = FileSaves.tooLong(path, csv);
+            return;
+        }
+        saving.add(csv);
         FilesApps.diskChanged();
         this.status = ExceedTexts.SAVING.text();
     }
@@ -322,7 +343,9 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
     @Override
     public void onSaved(final boolean ok, final Text message) {
         this.status = message;
-        if (ok) {
+        final String sent = saving.poll();
+        // A cell changed after the sheet was sent is not in the file, so the sheet stays marked as changed.
+        if (ok && sheet.toCsv().equals(sent)) {
             this.dirty = false;
         }
     }
@@ -333,6 +356,11 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
         if (open == this) {
             open = null;
         }
+    }
+
+    @Override
+    public boolean unsavedWork() {
+        return dirty;
     }
 
     @Override
@@ -552,7 +580,7 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
         commit();
         this.cursorRow = scrollRow + r;
         this.cursorColumn = scrollColumn + c;
-        formula.set(sheet.raw(cursorRow, cursorColumn));
+        fillBar();
         root.focus(formula);
     }
 
@@ -598,14 +626,21 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
     /** Writes what is in the bar into the cell it belongs to, which is what leaving that cell does. */
     private void commit() {
         final String typed = formula.edit();
-        if (!typed.equals(sheet.raw(cursorRow, cursorColumn))) {
+        if (!typed.equals(barFilled)) {
             sheet.set(cursorRow, cursorColumn, typed);
+            this.barFilled = typed;
             this.dirty = true;
             // A formula that names a new thing has to be asked about before it can say anything.
             if (typed.toUpperCase(Locale.ROOT).contains("QTY(\"")) {
                 ask();
             }
         }
+    }
+
+    /* Puts what the cell under the cursor holds in the bar, to be read and edited there. */
+    private void fillBar() {
+        formula.set(sheet.raw(cursorRow, cursorColumn));
+        this.barFilled = formula.edit();
     }
 
     @Override
@@ -631,7 +666,7 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
             commit();
             this.cursorRow = Math.max(0, Math.min(Spreadsheet.ROWS - 1, cursorRow + dr));
             this.cursorColumn = Math.max(0, Math.min(Spreadsheet.COLUMNS - 1, cursorColumn + dc));
-            formula.set(sheet.raw(cursorRow, cursorColumn));
+            fillBar();
             follow();
             return true;
         }

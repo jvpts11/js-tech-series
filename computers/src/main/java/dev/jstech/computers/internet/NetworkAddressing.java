@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * One network's addresses as the server keeps them: the public IPv4 and the IPv6 prefix it was handed, and the leases
@@ -73,6 +74,15 @@ public record NetworkAddressing(int publicIndex, int prefixIndex, Map<NodeUuid, 
      * one address never come to be.
      */
     public Leased lease(final NodeUuid node, final long now) {
+        return lease(node, now, other -> false);
+    }
+
+    /**
+     * The same, where {@code stands} says which machines are still in the world: a lease is renewed only as somebody
+     * asks for its machine's address, so one that ran out while its machine stands keeps its host, and a machine that
+     * has just joined is never given the address another goes by.
+     */
+    public Leased lease(final NodeUuid node, final long now, final Predicate<NodeUuid> stands) {
         final Lease held = leases.get(node);
         if (held != null) {
             if (held.fixed() || held.until() - now > LEASE_TICKS / 2) {
@@ -83,11 +93,11 @@ public record NetworkAddressing(int publicIndex, int prefixIndex, Map<NodeUuid, 
             }
         }
         final Set<Integer> taken = new HashSet<>();
-        for (final Lease lease : leases.values()) {
-            if (lease.live(now)) {
+        leases.forEach((holder, lease) -> {
+            if (lease.live(now) || !holder.equals(node) && stands.test(holder)) {
                 taken.add(lease.host());
             }
-        }
+        });
         int host = AddressPlan.FIRST_LEASE;
         while (host <= AddressPlan.LAST_HOST && (taken.contains(host) || !AddressPlan.leasable(host))) {
             host = AddressPlan.nextLeasable(host);
@@ -104,9 +114,18 @@ public record NetworkAddressing(int publicIndex, int prefixIndex, Map<NodeUuid, 
      * machine is given a free host the next time it asks.
      */
     public Fixed fix(final NodeUuid node, final int host, final long now) {
-        final Optional<NodeUuid> holder = heldByAnother(node, host, now);
-        if (holder.isPresent()) {
-            return new Fixed(this, holder);
+        return fix(node, host, other -> leases.get(other).live(now));
+    }
+
+    /**
+     * The same, where {@code stands} says which machines are still in the world: one that stands holds its host even
+     * with its lease run out, and the address of one that is gone, broken or picked up, is free to be set again.
+     */
+    public Fixed fix(final NodeUuid node, final int host, final Predicate<NodeUuid> stands) {
+        for (final Map.Entry<NodeUuid, Lease> entry : leases.entrySet()) {
+            if (!entry.getKey().equals(node) && entry.getValue().host() == host && stands.test(entry.getKey())) {
+                return new Fixed(this, Optional.of(entry.getKey()));
+            }
         }
         final Map<NodeUuid, Lease> out = new LinkedHashMap<>(leases);
         out.entrySet().removeIf(entry -> !entry.getKey().equals(node) && entry.getValue().host() == host);

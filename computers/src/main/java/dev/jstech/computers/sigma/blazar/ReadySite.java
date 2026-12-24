@@ -56,6 +56,9 @@ public enum ReadySite {
     private static final List<String> POSTS = List.of("Third level reached", "Why copper goes green",
             "A week at the northern camp");
     private static final List<String> WIKI_PAGES = List.of("Main Page", "Ores", "Smelting", "Rail network");
+    /* The most threads a board takes, and the most posts or comments a site keeps, the oldest going first. */
+    private static final int MOST_THREADS = 200;
+    private static final int MOST_POSTS = 500;
     private static final String TEMPLATE = """
             using System.*;
             using System.Execution.*;
@@ -159,10 +162,13 @@ public enum ReadySite {
                         + "    public static List<string> Posts = new List<string>();\n"
                         + "    public static List<int> PostThread = new List<int>();\n"
                         + "    public static void Start(int forum, string title, string first) {\n"
-                        + "        Threads.Add(title);\n        ThreadForum.Add(forum);\n"
+                        + "        if (Threads.Count >= " + MOST_THREADS + ") { return; }\n"
+                        + "        Threads.Add(Read.Short(title, 80));\n        ThreadForum.Add(forum);\n"
                         + "        Reply(Threads.Count - 1, first);\n    }\n"
                         + "    public static void Reply(int thread, string text) {\n"
-                        + "        Posts.Add(text);\n        PostThread.Add(thread);\n    }\n"
+                        + "        Posts.Add(Read.Short(text, 500));\n        PostThread.Add(thread);\n"
+                        + "        if (Posts.Count > " + MOST_POSTS + ") {\n"
+                        + "            Posts.RemoveAt(0);\n            PostThread.RemoveAt(0);\n        }\n    }\n"
                         + "    public static List<int> ThreadsOf(int forum) {\n"
                         + "        List<int> found = new List<int>();\n"
                         + "        for (int i = 0; i < Threads.Count; i++) {\n"
@@ -183,6 +189,10 @@ public enum ReadySite {
                         + "    public static List<string> Bodies = new List<string>();\n"
                         + "    public static List<string> Comments = new List<string>();\n"
                         + "    public static List<int> CommentPost = new List<int>();\n"
+                        + "    public static void Say(int post, string text) {\n"
+                        + "        Comments.Add(Read.Short(text, 500));\n        CommentPost.Add(post);\n"
+                        + "        if (Comments.Count > " + MOST_POSTS + ") {\n"
+                        + "            Comments.RemoveAt(0);\n            CommentPost.RemoveAt(0);\n        }\n    }\n"
                         + "    public static List<string> CommentsOf(int post) {\n"
                         + "        List<string> found = new List<string>();\n"
                         + "        for (int i = 0; i < Comments.Count; i++) {\n"
@@ -236,7 +246,8 @@ public enum ReadySite {
                         }
                     """;
         };
-        return "using System.*; using System.IO.*; using System.Collections.*;\n\nnamespace " + space + ";\n\nclass "
+        return "using System.*; using System.IO.*; using System.Collections.*; using Blazar.*;\n\nnamespace " + space
+                + ";\n\nclass "
                 + data + " {\n"
                 + fields + "    public static bool Filled = false;\n"
                 + "    public static void Fill(bool sample) {\n        if (Filled) { return; }\n"
@@ -263,7 +274,7 @@ public enum ReadySite {
                         public override void OnInitialized() { Home.Hits++; }
                         void Sign() {
                             if (name != "" && words != "") {
-                                Home.Entries.Add(name + " wrote: " + words);
+                                Read.Keep(Home.Entries, name + " wrote: " + words, 200);
                                 words = "";
                             }
                         }
@@ -310,7 +321,7 @@ public enum ReadySite {
                     """, "Forum", """
                     @page "/forum"
                     <title>Miners Board</title>
-                    <h1>@Board.Forums.Get(Forum())</h1>
+                    <h1>@Read.At(Board.Forums, Forum())</h1>
                     <ul>@foreach (int t in Board.ThreadsOf(Forum())) {
                     <li><a href="/thread?t=@t">@Board.Threads.Get(t)</a></li>
                     }</ul>
@@ -320,9 +331,9 @@ public enum ReadySite {
                     @code {
                         string title = "";
                         string first = "";
-                        int Forum() { return Read.Int(Param("f")); }
+                        int Forum() { return Read.Place(Param("f"), Board.Forums.Count); }
                         void Start() {
-                            if (title != "" && first != "") {
+                            if (Forum() >= 0 && title != "" && first != "") {
                                 Board.Start(Forum(), title, first);
                                 title = "";
                                 first = "";
@@ -332,15 +343,15 @@ public enum ReadySite {
                     """, "Thread", """
                     @page "/thread"
                     <title>Miners Board</title>
-                    <h1>@Board.Threads.Get(Thread())</h1>
+                    <h1>@Read.At(Board.Threads, Thread())</h1>
                     <ul>@foreach (string post in Board.PostsOf(Thread())) {<li>@post</li>}</ul>
                     <p>Reply: <input @bind="reply"></p>
                     <button @onclick="Send">Reply</button>
                     @code {
                         string reply = "";
-                        int Thread() { return Read.Int(Param("t")); }
+                        int Thread() { return Read.Place(Param("t"), Board.Threads.Count); }
                         void Send() {
-                            if (reply != "") {
+                            if (Thread() >= 0 && reply != "") {
                                 Board.Reply(Thread(), reply);
                                 reply = "";
                             }
@@ -366,19 +377,18 @@ public enum ReadySite {
                     """, "Post", """
                     @page "/post"
                     <title>Mining Log</title>
-                    <h1>@Blog.Titles.Get(Post())</h1>
-                    <p>@Blog.Bodies.Get(Post())</p>
+                    <h1>@Read.At(Blog.Titles, Post())</h1>
+                    <p>@Read.At(Blog.Bodies, Post())</p>
                     <h2>Comments</h2>
                     <ul>@foreach (string comment in Blog.CommentsOf(Post())) {<li>@comment</li>}</ul>
                     <p><input @bind="comment"> <button @onclick="Say">Comment</button></p>
                     <p><a href="/">All posts</a></p>
                     @code {
                         string comment = "";
-                        int Post() { return Read.Int(Param("p")); }
+                        int Post() { return Read.Place(Param("p"), Blog.Titles.Count); }
                         void Say() {
-                            if (comment != "") {
-                                Blog.Comments.Add(comment);
-                                Blog.CommentPost.Add(Post());
+                            if (Post() >= 0 && comment != "") {
+                                Blog.Say(Post(), comment);
                                 comment = "";
                             }
                         }
@@ -402,8 +412,8 @@ public enum ReadySite {
                     """, "Page", """
                     @page "/page"
                     <title>OresWiki</title>
-                    <h1>@Wiki.Titles.Get(Number())</h1>
-                    <p>@Wiki.Texts.Get(Number())</p>
+                    <h1>@Read.At(Wiki.Titles, Number())</h1>
+                    <p>@Read.At(Wiki.Texts, Number())</p>
                     <p>Edit: <input @bind="text"> <button @onclick="Save">Save</button></p>
                     <h2>Talk</h2>
                     <ul>@foreach (string said in Wiki.Talk) {<li>@said</li>}</ul>
@@ -411,17 +421,17 @@ public enum ReadySite {
                     @code {
                         string text = "";
                         string talk = "";
-                        int Number() { return Read.Int(Param("p")); }
+                        int Number() { return Read.Place(Param("p"), Wiki.Titles.Count); }
                         void Save() {
-                            if (text != "") {
-                                Wiki.Texts.Set(Number(), text);
-                                Wiki.History.Add(Wiki.Titles.Get(Number()) + " edited");
+                            if (Number() >= 0 && text != "") {
+                                Wiki.Texts.Set(Number(), Read.Short(text, 4000));
+                                Read.Keep(Wiki.History, Wiki.Titles.Get(Number()) + " edited", 200);
                                 text = "";
                             }
                         }
                         void Say() {
-                            if (talk != "") {
-                                Wiki.Talk.Add(Wiki.Titles.Get(Number()) + ": " + talk);
+                            if (Number() >= 0 && talk != "") {
+                                Read.Keep(Wiki.Talk, Wiki.Titles.Get(Number()) + ": " + talk, 200);
                                 talk = "";
                             }
                         }
@@ -450,7 +460,7 @@ public enum ReadySite {
                         void Order(string item) {
                             AskResult asked = Operations.Pull(item, 16);
                             if (asked.Ok) {
-                                Supply.Orders.Add("16 " + item + ", Operation " + asked.Id);
+                                Read.Keep(Supply.Orders, "16 " + item + ", Operation " + asked.Id, 200);
                                 said = "Ordered 16 " + item + ".";
                             } else {
                                 said = asked.Message;

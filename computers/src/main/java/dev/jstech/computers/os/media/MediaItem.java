@@ -7,11 +7,15 @@
  */
 package dev.jstech.computers.os.media;
 
+import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.ServerStorageContents;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -37,8 +41,20 @@ public class MediaItem extends Item {
     /** Default capacity in item-equivalents for a DATA medium when no component is set. */
     public static final int DEFAULT_CAPACITY = 64;
 
+    /* How often a carried medium is looked at for a copy of it beside it, in ticks: once a second. */
+    private static final int COPY_LOOK_TICKS = 20;
+
     public MediaItem(final Properties properties) {
         super(properties);
+    }
+
+    /** Carried by a player beside a copy of itself, it becomes a medium of its own, with files of its own. */
+    @Override
+    public void inventoryTick(final ItemStack stack, final Level level, final Entity entity, final int slot,
+                              final boolean selected) {
+        if (!level.isClientSide() && entity.tickCount % COPY_LOOK_TICKS == 0 && entity instanceof Player player) {
+            MachineIdentities.tellApart(player.getInventory(), stack);
+        }
     }
 
     // ─── Kind ────────────────────────────────────────────────────────────────

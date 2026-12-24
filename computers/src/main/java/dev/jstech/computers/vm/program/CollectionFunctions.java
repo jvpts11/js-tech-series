@@ -38,6 +38,8 @@ final class CollectionFunctions {
     private static final String QUEUE = "Queue";
     private static final String STACK = "Stack";
     private static final String SET = "Set";
+    /* How many places of a queue move along, when its front is taken, for the work of reading one letter. */
+    private static final int MOVED_A_LOOK = 8;
 
     private CollectionFunctions() {
     }
@@ -48,23 +50,30 @@ final class CollectionFunctions {
             return null;
         }), "T");
         registry.onObject(LIST, "Insert", NOTHING, onList((context, held, arguments, line) -> {
+            context.worked(held.size(), line);
             held.insert(Numbers.toInt(arguments[0]), arguments[1], line);
             return null;
         }), WHOLE, "T");
         registry.onObject(LIST, "RemoveAt", NOTHING, onList((context, held, arguments, line) -> {
+            context.worked(held.size(), line);
             held.removeAt(Numbers.toInt(arguments[0]), line);
             return null;
         }), WHOLE);
-        registry.onObject(LIST, "Remove", FLAG, onList((context, held, arguments, line) ->
-                held.items().remove(arguments[0])), "T");
+        registry.onObject(LIST, "Remove", FLAG, onList((context, held, arguments, line) -> {
+            final int at = placeOf(context, held, arguments[0], line);
+            if (at >= 0) {
+                held.items().remove(at);
+            }
+            return at >= 0;
+        }), "T");
         registry.onObject(LIST, "Clear", NOTHING, onList((context, held, arguments, line) -> {
             held.items().clear();
             return null;
         }));
         registry.onObject(LIST, "Contains", FLAG, onList((context, held, arguments, line) ->
-                held.items().contains(arguments[0])), "T");
+                placeOf(context, held, arguments[0], line) >= 0), "T");
         registry.onObject(LIST, "IndexOf", WHOLE, onList((context, held, arguments, line) ->
-                held.items().indexOf(arguments[0])), "T");
+                placeOf(context, held, arguments[0], line)), "T");
         registry.onObject(LIST, "Get", "T", onList((context, held, arguments, line) ->
                 held.get(Numbers.toInt(arguments[0]), line)), WHOLE);
         registry.onObject(LIST, "Set", NOTHING, onList((context, held, arguments, line) -> {
@@ -72,7 +81,12 @@ final class CollectionFunctions {
             return null;
         }), WHOLE, "T");
         registry.onObject(LIST, "Sort", NOTHING, onList((context, held, arguments, line) -> {
-            held.items().sort(CollectionFunctions::compare);
+            context.worked(held.size(), line);
+            held.items().sort((left, right) -> {
+                context.worked(left instanceof String one && right instanceof String other
+                        ? Math.min(one.length(), other.length()) + 1L : 1L, line);
+                return compare(left, right);
+            });
             return null;
         }));
 
@@ -115,8 +129,10 @@ final class CollectionFunctions {
             held.items().add(arguments[0]);
             return null;
         }), "T");
-        registry.onObject(QUEUE, "Dequeue", "T", onList((context, held, arguments, line) ->
-                held.items().remove(first(held, EMPTY_QUEUE, line))));
+        registry.onObject(QUEUE, "Dequeue", "T", onList((context, held, arguments, line) -> {
+            context.worked(held.size() / MOVED_A_LOOK, line);
+            return held.items().remove(first(held, EMPTY_QUEUE, line));
+        }));
         registry.onObject(QUEUE, "Peek", "T", onList((context, held, arguments, line) ->
                 held.items().get(first(held, EMPTY_QUEUE, line))));
         registry.onObject(STACK, "Push", NOTHING, onList((context, held, arguments, line) -> {
@@ -133,7 +149,7 @@ final class CollectionFunctions {
                 return null;
             }));
             registry.onObject(type, "Contains", FLAG, onList((context, held, arguments, line) ->
-                    held.items().contains(arguments[0])), "T");
+                    placeOf(context, held, arguments[0], line) >= 0), "T");
         }
     }
 
@@ -151,6 +167,32 @@ final class CollectionFunctions {
         }));
         registry.onObject(SET, "Items", "List<T>", onMap((context, held, arguments, line) ->
                 listOf(context, held.entries().keySet(), line)));
+    }
+
+    /*
+     * Where a value first is in a list, or -1. Every look is paid for, and a text as long as the one looked for by its
+     * length too, before the two are compared: the same long text may be in a list any number of times.
+     */
+    private static int placeOf(final IPureContext context, final Values.ListValue held, final Object wanted,
+                               final int line) {
+        final List<Object> items = held.items();
+        context.worked(items.size(), line);
+        for (int at = 0; at < items.size(); at++) {
+            final Object one = items.get(at);
+            if (one == wanted) {
+                return at;
+            }
+            if (one instanceof String text && wanted instanceof String other) {
+                if (text.length() != other.length()) {
+                    continue;
+                }
+                context.worked(text.length(), line);
+            }
+            if (one != null && one.equals(wanted)) {
+                return at;
+            }
+        }
+        return -1;
     }
 
     /* Where the front of a queue is, or a halt when there is nothing in it. */
@@ -199,6 +241,7 @@ final class CollectionFunctions {
         for (final Object value : values) {
             made.items().add(value);
         }
+        context.worked(made.size(), line);
         context.resize(made, made.bytes(), line);
         return made;
     }

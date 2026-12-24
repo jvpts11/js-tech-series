@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/ceramic_kiln_kiln_chamber"
+    "front": "jsc:block/chain/machine/ceramic_kiln_kiln_chamber_front",
+    "side": "jsc:block/chain/machine/ceramic_kiln_kiln_chamber_side",
+    "top": "jsc:block/chain/machine/ceramic_kiln_kiln_chamber_top"
   }
 }

@@ -42,8 +42,10 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.RegistryOps;
@@ -66,7 +68,7 @@ import org.jetbrains.annotations.Nullable;
 public final class NetworkProcessingOperation implements IPersistentOperation {
 
     /* The ingredients' synthetic share, which the machine's products carry (computers/docs/design/ai.md). */
-    private final SyntheticFlow.CraftShare synthetic = new SyntheticFlow.CraftShare();
+    private SyntheticFlow.CraftShare synthetic = new SyntheticFlow.CraftShare();
     private final ServerLevel level;
     private final NetworkUuid network;
     private final ProcessingPattern pattern;
@@ -86,9 +88,20 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
      * machine step run inside a recursive craft, so concurrent steps pipeline without racing on network stock.
      */
     private ICraftIo io;
+    /*
+     * Whether {@code io} is a pool this step keeps for itself, restored without its craft: a pipeline's step makes into
+     * the pipeline's own pool, which the pipeline saves, and saved here as well it would come back twice.
+     */
+    private boolean ownPool;
     /* The interface the dispatcher gave this job, kept over a reload so the job goes on where it was. */
     @Nullable
     private UUID interfaceId;
+    /*
+     * Where that interface was when the job was given it, kept over a reload with its id: a crafting line copied with
+     * its data carries the ids of the first, and only the place tells whose machine holds what this job fed.
+     */
+    @Nullable
+    private CraftingFloor.Site home;
     /* Where that interface is and the network it is on, as the dispatcher read them this tick. */
     @Nullable
     private CraftingFloor floor;
@@ -108,6 +121,8 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     private boolean blocked;
     private boolean placed;
     private int idleTicks;
+    /* How long nothing came back from the machine it fed while its interface was paused, switched off or gone. */
+    private int restTicks;
     private int settleTicks;
     private int feedCooldown;
     /* Paused with the order it is a step of: it feeds its machine nothing new, and never times out. */
@@ -233,6 +248,9 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
              * a timeout; when none holds the recipe at all, it times out like a machine that never answers.
              */
             waiting = true;
+            if (blocked && fedAny() && (part == null || floor == null || !machineWorking())) {
+                restTicks++;
+            }
             if (!placed && part == null && ++idleTicks > pattern.timeoutTicks()) {
                 cause = OperationFailure.of(NO_INTERFACE, resultName());
                 status = produced > 0 ? OperationRecord.STATUS_PARTIAL : OperationRecord.STATUS_FAILED;
@@ -246,7 +264,8 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         /*
          * Feed when the cooldown elapses, as many lots as the machine takes and the request needs: lots still inside
          * the machine are expected to yield their share, so nothing beyond what the request needs leaves the network.
-         * A lot whose chance-based output fell short is simply fed again. A lot is only ever committed whole: what the
+         * A lot whose chance-based output fell short is simply fed again, once the machine is through with those it
+         * holds. A lot is only ever committed whole: what the
          * machine could not take at once stays owed and is topped up as it consumes. What leaves the network for the
          * machine in one tick is bounded by its Crafting Computer's crafting throughput.
          */
@@ -255,9 +274,11 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
             final IDataPort[] ports = inputPorts(part, now);
             if (ports != null) {
                 long budgetLeft = Math.max(0L, throughputBudget) * StorageKey.MB_EQ_PER_ITEM;
+                // Worked out once a feed: counted again after each lot, a chance would always be worth one more.
+                final long mostLots = lotsToFeed(ports);
                 for (int lot = 0; lot < MOST_LOTS && budgetLeft > 0L; lot++) {
                     if (fullyDelivered()) {
-                        if (lotsFed >= lotsNeeded()) {
+                        if (lotsFed >= mostLots) {
                             if (deliverOwed(ports, budgetLeft) > 0) {
                                 progressed = true;
                             }
@@ -318,6 +339,12 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         return site;
     }
 
+    /** Where the interface it was given stood when it was given it, or null before it was given any. */
+    @Nullable
+    public CraftingFloor.Site home() {
+        return home;
+    }
+
     /**
      * The machine it is fed through its interface, as every window names it (a formed machine by its own name), or
      * empty while it has no interface: what a craft says when this, one of its steps, falls short.
@@ -345,11 +372,15 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
                       @Nullable final BlockPos by, final long order) {
         if (interfaceId == null || seq == 0L) {
             seq = order;
+        } else if (!interfaceId.equals(id)) {
+            startOver();
         }
         floor = where;
         site = at;
+        home = at;
         interfaceId = id;
         executor = by;
+        restTicks = 0;
         blocked = false;
         placed = true;
         if (cause.key().equals(FEEDS_NO_MACHINE.key())) {
@@ -375,6 +406,34 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         }
     }
 
+    /**
+     * The dispatcher leaves the job with the interface it was fed through, at {@code at} on {@code where}, which feeds
+     * it nothing more for now: it was paused, its computer is off or its recipe was taken out. What the machine makes
+     * of what it holds is still credited to the job. Both are null while the interface is out of sight.
+     */
+    public void rest(@Nullable final CraftingFloor where, @Nullable final CraftingFloor.Site at) {
+        unplace(true, false);
+        floor = where;
+        site = at;
+    }
+
+    /**
+     * Whether the machine it was fed to still has some of it to give back, so that another interface must not take
+     * the job up: until everything it was fed for came back, or the machine stood still, its interface resting, for
+     * as long as the recipe lets one.
+     */
+    public boolean awaitsItsMachine() {
+        if (done || interfaceId == null || restTicks > pattern.timeoutTicks()) {
+            return false;
+        }
+        for (int i = 0; i < credited.length; i++) {
+            if (cap(i) > credited[i]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The Crafting Computer driving this job's interface, whose card sets its feed rate; null without one. */
     @Nullable
     public BlockPos executorComputer() {
@@ -394,6 +453,7 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     /** {@code amount} of output {@code index} came back to this job and went to {@link #io()}. */
     public void credit(final int index, final long amount) {
         credited[index] += amount;
+        restTicks = 0;
         if (pattern.outputs().get(index).key().equals(resultKey)) {
             produced += amount;
         }
@@ -453,6 +513,7 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
             held.flush();
         }
         io = Objects.requireNonNull(parent, "parent");
+        ownPool = false;
     }
 
     public NetworkProcessingOperation onSettle(final Runnable callback) {
@@ -554,6 +615,15 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         if (interfaceId != null) {
             tag.putUUID("Interface", interfaceId);
         }
+        if (home != null) {
+            tag.putLong("InterfacePos", home.cable().asLong());
+            tag.putInt("InterfaceFace", home.face().get3DDataValue());
+        }
+        // What a step already restored once holds apart: it was taken out of its machine and is nowhere else.
+        if (ownPool && io instanceof HeldIo held) {
+            tag.put("Held", held.save(registries));
+        }
+        NetworkCraftOperation.saveShare(tag, synthetic);
         return tag;
     }
 
@@ -572,7 +642,14 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
                 ? SavedValue.readOr(ProcessingPattern.CODEC.parse(ops, tag.get("Pattern")),
                         JsComputers.LOGGER, "the recipe a saved machine run was working through", null)
                 : null;
+        final ListTag held = tag.getList("Held", Tag.TAG_COMPOUND);
         if (pattern == null) {
+            // The run cannot go on, but what it held is still the network's.
+            final BlockPos at = candidateComputers.isEmpty() ? null : candidateComputers.getFirst();
+            SyntheticFlow.crafting(NetworkCraftOperation.savedShare(tag), () -> {
+                HeldIo.handBack(level, network, held, registries, at);
+                return null;
+            });
             return null;
         }
         // What it counted, the output by chance a craft ran it for; its primary one when the save names none.
@@ -597,6 +674,16 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         op.seq = tag.getLong("Seq");
         op.paused = tag.getBoolean("Paused");
         op.interfaceId = tag.hasUUID("Interface") ? tag.getUUID("Interface") : null;
+        op.home = tag.contains("InterfacePos") ? new CraftingFloor.Site(BlockPos.of(tag.getLong("InterfacePos")),
+                Direction.from3DDataValue(tag.getInt("InterfaceFace"))) : null;
+        op.synthetic = NetworkCraftOperation.savedShare(tag);
+        if (op.io instanceof HeldIo pool) {
+            op.ownPool = true;
+            pool.load(held, registries);
+            if (op.done) {
+                pool.flush();
+            }
+        }
         return op;
     }
 
@@ -776,7 +863,9 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
             return;
         }
         final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
-        if (mainframe != null && mainframe.craftJobsOn(interfaceId).stream().anyMatch(other -> other != this)) {
+        // A copied interface goes by the same id: a job known to be at another place is not on this one.
+        if (mainframe != null && mainframe.craftJobsOn(interfaceId).stream().anyMatch(other -> other != this
+                && (other.site() == null || other.site().equals(site)))) {
             return;
         }
         final List<ProcessingPattern.ProcessingInput> inputs = pattern.inputs();
@@ -903,6 +992,63 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         return produced >= requested ? lotsFed : lotsFed + 1;
     }
 
+    /*
+     * How many lots may have been fed by the end of this feed. Of an output that comes by chance, as many as the
+     * request still needs were every one of them to give it, beside those the machine is through with: the lots
+     * standing in it untouched may give it yet, so a request of one item never fills the machine.
+     */
+    private long lotsToFeed(final IDataPort[] ports) {
+        final ProcessingPattern.ProcessingOutput counted = outputOf(pattern, resultKey);
+        if (!counted.probabilistic()) {
+            return lotsNeeded();
+        }
+        final long wanted = Sizes.ceilDiv(Math.max(0L, requested - produced), Math.max(1L, counted.amount()));
+        return lotsFed + Math.max(0L, wanted - lotsStanding(ports));
+    }
+
+    /* How many whole lots stand in the machine waiting to be worked, as far as it shows its inputs. */
+    private long lotsStanding(final IDataPort[] ports) {
+        final List<ProcessingPattern.ProcessingInput> inputs = pattern.inputs();
+        long standing = Long.MAX_VALUE;
+        for (int i = 0; i < inputs.size(); i++) {
+            final ProcessingPattern.ProcessingInput in = inputs.get(i);
+            if (!in.kept()) {
+                standing = Math.min(standing, ports[i].count(in.key()) / Math.max(1L, in.amount()));
+            }
+        }
+        return standing == Long.MAX_VALUE ? 0L : standing;
+    }
+
+    /*
+     * How many of the lots it fed really went into the machine and stayed there: what was taken back out of it, or
+     * never reached it, makes nothing.
+     */
+    private long lotsKept() {
+        final List<ProcessingPattern.ProcessingInput> inputs = pattern.inputs();
+        long kept = lotsFed;
+        for (int i = 0; i < inputs.size(); i++) {
+            if (!inputs.get(i).kept()) {
+                kept = Math.min(kept, delivered[i] / Math.max(1L, inputs.get(i).amount()));
+            }
+        }
+        return kept;
+    }
+
+    /*
+     * Another interface takes the job up: the lots its first machine never answered are fed again there, and only
+     * those that gave something count as fed.
+     */
+    private void startOver() {
+        long answered = 0L;
+        for (int i = 0; i < credited.length; i++) {
+            answered = Math.max(answered, Sizes.ceilDiv(credited[i], Math.max(1L, pattern.outputs().get(i).amount())));
+        }
+        lotsFed = Math.min(lotsFed, answered);
+        for (int i = 0; i < delivered.length; i++) {
+            delivered[i] = Math.min(delivered[i], lotsFed * pattern.inputs().get(i).amount());
+        }
+    }
+
     /* The output of {@code pattern} that gives {@code key}, the first; null for none. */
     @Nullable
     private static ProcessingPattern.ProcessingOutput outputOf(final ProcessingPattern pattern,
@@ -941,11 +1087,13 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
             };
             if (status != OperationRecord.STATUS_DISCARDED || produced > 0) {
                 part.log().add(new CraftingLog.Entry(level.getGameTime(), resultKey == null ? "" : resultKey.id(),
-                        produced, requested, kind, ""));
+                        produced, requested, kind, ""), level.getDayTime());
             }
             final int window = Math.min(pattern.timeoutTicks(), CraftingInterfacePart.QUIET_TICKS);
+            // Only of the lots that stayed in the machine: the next job's products must not pay for the others.
+            final long lotsKept = lotsKept();
             for (int i = 0; i < credited.length; i++) {
-                final long remaining = cap(i) - credited[i];
+                final long remaining = lotsKept * pattern.outputs().get(i).amount() - credited[i];
                 if (remaining > 0) {
                     part.owed().add(new CraftingInterfacePart.Owed(pattern.outputs().get(i).key(), remaining, window,
                             seq, pattern.identity(), io instanceof HeldIo ? null : io));

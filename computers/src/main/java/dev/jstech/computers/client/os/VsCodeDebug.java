@@ -218,19 +218,11 @@ final class VsCodeDebug {
         if (path == null) {
             return;
         }
-        this.workspace.open(path);
-        final CodeWorkspace.Doc doc = this.workspace.current();
-        if (doc != null && StudioDebug.sameFile(doc.path(), frame.file())) {
-            doc.area().document().setCursor(Math.max(0, frame.line() - 1), Math.max(0, frame.column() - 1));
-        }
+        this.workspace.openAt(path, frame.line() - 1, frame.column() - 1);
     }
 
     private void showBreakpoint(final Map.Entry<String, Integer> at) {
-        this.workspace.open(at.getKey());
-        final CodeWorkspace.Doc doc = this.workspace.current();
-        if (doc != null) {
-            doc.area().document().setCursor(Math.max(0, at.getValue() - 1), 0);
-        }
+        this.workspace.openAt(at.getKey(), at.getValue() - 1, 0);
     }
 
     private void drawRow(final GuiGraphics g, final UiContext ctx, final Row row, final int index, final int x,

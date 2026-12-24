@@ -20,8 +20,12 @@ import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.remote.ServerControllers;
 import dev.jstech.computers.vm.program.HttpRoutes;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -110,13 +114,102 @@ public final class BrowsePayloads {
                 answer.body(), answer.refusal().serializedName(), answer.error(), secure, took);
     }
 
-    /* One page asked for: its request, and the next for each redirect, until an answer that is not one. */
-    private record Visit(Consumer<BrowsePayload> to, BrowsePayload.Fetch fetch, IHttpRequester http,
-                         MinecraftServer server, int started) {
+    /* The host of {@code url} in small letters, or empty when it is none. */
+    private static String hostOf(final String url) {
+        return HttpUrl.parse(url).map(at -> at.host().toLowerCase(Locale.ROOT)).orElse("");
+    }
+
+    /*
+     * One page asked for: its request, and the next for each redirect, until an answer that is not one. A cookie an
+     * answer on the way sets is kept for its host, as a browser keeps it: it goes with the next request there, and to
+     * the window with the page, without which a login that answers with a redirect would never be remembered.
+     */
+    private static final class Visit {
+
+        private final Consumer<BrowsePayload> to;
+        private final BrowsePayload.Fetch fetch;
+        private final IHttpRequester http;
+        private final MinecraftServer server;
+        private final int started;
+        /* The Set-Cookie line each cookie last came in, by its host and its name. */
+        private final Map<String, Map<String, String>> cookies = new HashMap<>();
+
+        private static final String COOKIE = "cookie";
+        private static final String SET_COOKIE = "set-cookie";
+
+        private Visit(final Consumer<BrowsePayload> to, final BrowsePayload.Fetch fetch, final IHttpRequester http,
+                      final MinecraftServer server, final int started) {
+            this.to = to;
+            this.fetch = fetch;
+            this.http = http;
+            this.server = server;
+            this.started = started;
+        }
 
         private void go(final String method, final String url, final String body, final int redirects) {
             http.requestFor(answer -> arrived(method, url, answer, redirects), method, url, body,
-                    redirects == 0 ? fetch.headers() : List.of(), fetch.verify());
+                    redirects == 0 ? fetch.headers() : headersTo(url, !body.isEmpty()), fetch.verify());
+        }
+
+        /*
+         * What goes with a request a redirect led to: what the window sent, but for what was the first host's alone or
+         * described a body no longer sent, and the cookies that host has now.
+         */
+        private List<String> headersTo(final String url, final boolean sendsBody) {
+            final String host = hostOf(url);
+            final boolean home = host.equals(hostOf(fetch.url()));
+            final Map<String, String> sent = new LinkedHashMap<>();
+            final List<String> out = new ArrayList<>();
+            for (final String header : fetch.headers()) {
+                final String name = nameOf(header);
+                if (name.equals(COOKIE)) {
+                    if (home) {
+                        for (final String pair : header.substring(header.indexOf(':') + 1).split(";")) {
+                            sent.put(pair.split("=", 2)[0].strip(), pair.strip());
+                        }
+                    }
+                } else if ((sendsBody || !name.startsWith("content-")) && (home || !name.equals("authorization"))
+                        && !name.equals("host")) {
+                    out.add(header);
+                }
+            }
+            cookies.getOrDefault(host, Map.of()).forEach((name, line) -> sent.put(name, pairOf(line)));
+            if (!sent.isEmpty()) {
+                out.add("Cookie: " + String.join("; ", sent.values()));
+            }
+            return out;
+        }
+
+        /* The page as the window gets it, the cookies its host set on the way before the answer's own headers. */
+        private HttpAnswer withCookies(final String url, final HttpAnswer answer) {
+            final Map<String, String> lines = new LinkedHashMap<>(cookies.getOrDefault(hostOf(url), Map.of()));
+            for (final String header : answer.headers()) {
+                if (nameOf(header).equals(SET_COOKIE)) {
+                    lines.remove(cookieOf(header));
+                }
+            }
+            if (lines.isEmpty()) {
+                return answer;
+            }
+            final List<String> headers = new ArrayList<>(lines.values());
+            headers.addAll(answer.headers());
+            return new HttpAnswer(answer.status(), headers, answer.body(), answer.refusal(), answer.error());
+        }
+
+        /* A header's name in small letters, or empty for a line that is none. */
+        private static String nameOf(final String header) {
+            final int colon = header.indexOf(':');
+            return colon <= 0 ? "" : header.substring(0, colon).strip().toLowerCase(Locale.ROOT);
+        }
+
+        /* The {@code name=value} a Set-Cookie line sets. */
+        private static String pairOf(final String line) {
+            return line.substring(line.indexOf(':') + 1).split(";", 2)[0].strip();
+        }
+
+        /* The name of the cookie a Set-Cookie line sets. */
+        private static String cookieOf(final String line) {
+            return pairOf(line).split("=", 2)[0].strip();
         }
 
         private void arrived(final String method, final String url, final HttpAnswer answer, final int redirects) {
@@ -125,12 +218,18 @@ public final class BrowsePayloads {
                     && !location.isBlank() ? HttpUrl.parse(url).flatMap(at -> at.resolve(location))
                     : Optional.empty();
             if (next.isPresent()) {
+                for (final String header : answer.headers()) {
+                    if (nameOf(header).equals(SET_COOKIE) && !cookieOf(header).isEmpty()) {
+                        cookies.computeIfAbsent(hostOf(url), host -> new LinkedHashMap<>())
+                                .put(cookieOf(header), header);
+                    }
+                }
                 // a 303, and a 301 or 302 after a POST, are followed with a GET, as browsers do
                 final boolean keep = answer.status() == 307 || answer.status() == 308 || GET.equals(method);
                 go(keep ? method : GET, next.get().text(), keep ? fetch.body() : "", redirects + 1);
                 return;
             }
-            to.accept(pageOf(fetch, url, answer, server.getTickCount() - started));
+            to.accept(pageOf(fetch, url, withCookies(url, answer), server.getTickCount() - started));
         }
     }
 }

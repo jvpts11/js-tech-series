@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload.crafting;
 
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.crafting.BenchRecipes;
 import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftingPattern;
@@ -94,10 +95,9 @@ public final class CraftPlanMath {
                 final CraftingPattern bench = recipe.bench().get();
                 final long runs = Sizes.ceilDiv(quantity, Math.max(1, bench.result().getCount()));
                 rows = new ArrayList<>();
-                for (final var in : bench.ingredientTotals().entrySet()) {
-                    final long need = Sizes.times(in.getValue(), runs);
-                    rows.add(new CraftPlanPayload.Row(in.getKey(), need,
-                            Math.min(stock.getOrDefault(in.getKey(), 0L), need)));
+                for (final var in : BenchRecipes.needed(bench, runs).entrySet()) {
+                    rows.add(new CraftPlanPayload.Row(in.getKey(), in.getValue(),
+                            Math.min(stock.getOrDefault(in.getKey(), 0L), in.getValue())));
                 }
                 // Planned the way a craft of this card is, with this pattern the only one making the result.
                 final var plan = planner.plan(key, quantity,
@@ -263,10 +263,13 @@ public final class CraftPlanMath {
                 final long runs = Sizes.ceilDiv(firstDemand, Math.max(1, bench.result().getCount()));
                 final List<CraftPlanPayload.Row> rows = new ArrayList<>();
                 long maxRuns = Long.MAX_VALUE;
+                final Map<StorageKey, Long> needed = BenchRecipes.needed(bench, runs);
                 for (final var in : bench.ingredientTotals().entrySet()) {
-                    final long need = Sizes.times(in.getValue(), runs);
+                    final long need = needed.get(in.getKey());
                     final long have = stock.getOrDefault(in.getKey(), 0L);
-                    maxRuns = Math.min(maxRuns, have / Math.max(1, in.getValue()));
+                    final long covered = have / Math.max(1, in.getValue());
+                    // A mould that stays in the grid is good for every run once there is one.
+                    maxRuns = Math.min(maxRuns, have >= need ? Math.max(runs, covered) : covered);
                     rows.add(new CraftPlanPayload.Row(in.getKey(), need, Math.min(have, need)));
                 }
                 final long maxFirst = maxRuns == Long.MAX_VALUE ? 0 : maxRuns * bench.result().getCount();

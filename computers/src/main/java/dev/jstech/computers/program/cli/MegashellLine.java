@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What a line typed at Megashell, the Frames' second shell, comes to on the machine underneath it.
@@ -53,6 +54,22 @@ public final class MegashellLine {
             Map.entry("get-command", "help"), Map.entry("gcm", "help"),
             Map.entry("start-process", "start"), Map.entry("saps", "start"), Map.entry("start", "start"),
             Map.entry("get-date", "date"), Map.entry("date", "date"));
+    /* The cmdlets as Megashell itself writes them, which is how a half-typed one is finished. */
+    private static final List<String> CMDLETS = List.of("Get-ChildItem", "Set-Location", "Get-Location",
+            "Get-Content", "Copy-Item", "Move-Item", "Remove-Item", "Rename-Item", "Get-Process", "Stop-Process",
+            "Write-Output", "Write-Host", "Clear-Host", "Get-Help", "Get-Command", "Start-Process", "Get-Date");
+    /* The parameters each command's cmdlet takes. */
+    private static final Map<String, List<String>> PARAMETERS = Map.of(
+            "dir", List.of("-Path", "-LiteralPath", "-Recurse", "-Force"),
+            "cd", List.of("-Path", "-LiteralPath"),
+            "type", List.of("-Path", "-LiteralPath"),
+            "copy", List.of("-Path", "-LiteralPath", "-Destination", "-Force"),
+            "move", List.of("-Path", "-LiteralPath", "-Destination", "-Force"),
+            "del", List.of("-Path", "-LiteralPath", "-Recurse", "-Force"),
+            "rmdir", List.of("-Path", "-LiteralPath", "-Recurse", "-Force"),
+            "ren", List.of("-Path", "-LiteralPath", "-NewName"),
+            "taskkill", List.of("-Id", "-Name"),
+            "start", List.of("-FilePath"));
     /* The parameters that only say what the next word is, which the prompt reads from its place instead. */
     private static final Set<String> PLACE_PARAMETERS = Set.of("-path", "-literalpath", "-destination", "-force",
             "-filepath", "-newname");
@@ -97,6 +114,29 @@ public final class MegashellLine {
         final List<String> rest = new ArrayList<>(words);
         rest.set(0, bare);
         return new Turn(Kind.COMMAND, String.join(" ", rest));
+    }
+
+    /** Every word Megashell has a command for, the cmdlets written as it writes them and the short names after them. */
+    public static List<String> words() {
+        final List<String> out = new ArrayList<>(CMDLETS);
+        VERBS.keySet().stream().filter(word -> word.indexOf('-') < 0).sorted().forEach(out::add);
+        return out;
+    }
+
+    /** The prompt's command a cmdlet or a short name is, or null for a word that is neither. */
+    @Nullable
+    public static String promptVerb(final String word) {
+        return VERBS.get(word.toLowerCase(Locale.ROOT));
+    }
+
+    /** The parameters the cmdlets of the prompt's command {@code verb} take, or none. */
+    public static List<String> parameters(final String verb) {
+        return PARAMETERS.getOrDefault(verb, List.of());
+    }
+
+    /** The words after a cmdlet as the prompt's command {@code verb} is given them. */
+    public static List<String> promptArguments(final String verb, final List<String> words) {
+        return arguments(verb, words);
     }
 
     /** The words of a line, a quoted stretch kept whole with its quotes. */

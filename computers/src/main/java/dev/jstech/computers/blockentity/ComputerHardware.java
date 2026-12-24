@@ -14,18 +14,23 @@ import dev.jstech.computers.hardware.CoolerSpec;
 import dev.jstech.computers.hardware.CoolingFit;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.ExpansionSlotGroup;
 import dev.jstech.computers.hardware.GpuBridgeSpec;
+import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
+import dev.jstech.computers.hardware.MachinePorts;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.item.GpuBridgeItem;
 import dev.jstech.computers.os.BoardFirmware;
+import dev.jstech.computers.os.raid.MdArrays;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.tier.Era;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
@@ -61,8 +66,17 @@ final class ComputerHardware {
      */
     private boolean powered;
     private boolean dirty = true;
+    /*
+     * Whether its parts were put in under an earlier version's rules, which let any seat hold any card its board took
+     * and a Personal Computer take a workstation's board: they go on running as they did until its board is changed.
+     */
+    private boolean older;
     /** The part each slot held when it last changed, so the one that comes out can be named after it has gone. */
     private final ItemStack[] seated;
+
+    /* The rules its parts were put in under, kept with them; a save from before there was more than one says none. */
+    private static final String RULES = "Rules";
+    private static final int RULES_TODAY = 1;
 
     ComputerHardware(final AbstractComputerBlockEntity machine, final ComputerHardwareLayout layout) {
         this.machine = machine;
@@ -78,9 +92,26 @@ final class ComputerHardware {
                 ComputerHardware.this.seated[slot] = now.copy();
                 // A part out of its slot, or swapped for another, is a part taken out of the machine.
                 if (!before.isEmpty() && (now.isEmpty() || !ItemStack.isSameItem(before, now))) {
+                    if (slot == layout.motherboardSlot()) {
+                        ComputerHardware.this.older = false;
+                    }
                     ComputerHardware.this.machine.partTaken(slot, before);
                 }
                 ComputerHardware.this.machine.hardwareChanged();
+            }
+
+            @Override
+            public ItemStack extractItem(final int slot, final int amount, final boolean simulate) {
+                if (!simulate && amount > 0) {
+                    ComputerHardware.this.diskLeaves(slot, ItemStack.EMPTY);
+                }
+                return super.extractItem(slot, amount, simulate);
+            }
+
+            @Override
+            public void setStackInSlot(final int slot, final ItemStack stack) {
+                ComputerHardware.this.diskLeaves(slot, stack);
+                super.setStackInSlot(slot, stack);
             }
 
             @Override
@@ -159,8 +190,57 @@ final class ComputerHardware {
         return this.handler.getStackInSlot(this.layout.psuSlot());
     }
 
+    /**
+     * Whether it runs on a board its case takes no more, put in it by an earlier version: a workstation's, in a
+     * Personal Computer.
+     */
+    boolean keepsOlderBoard() {
+        final ItemStack board = this.handler.getStackInSlot(this.layout.motherboardSlot());
+        return this.older && !this.machine.isAcceptedBoard(board) && this.machine.tookBoardBefore(board);
+    }
+
+    /**
+     * Whether the second row of a workstation's board has anything to show in a case that takes none: such a board,
+     * kept from an earlier version, or what is left in the row once the board is out.
+     */
+    boolean keepsSecondRow() {
+        if (keepsOlderBoard()) {
+            return true;
+        }
+        for (int i = 1; i < this.layout.cpuCount(); i++) {
+            if (!this.handler.getStackInSlot(this.layout.cpuSlot(i)).isEmpty()) {
+                return true;
+            }
+        }
+        for (int i = this.layout.ramFor(1); i < this.layout.ramCount(); i++) {
+            if (!this.handler.getStackInSlot(this.layout.ramSlot(i)).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Its parts came with an assembled computer, which may have been put together by an earlier version: they are
+     * judged as that one did when today's rules would leave it dark, or with no picture.
+     */
+    void placedWithItsParts() {
+        this.older = false;
+        this.dirty = true;
+        if (!valid() || MachinePorts.videoOutputs(current()) == 0) {
+            this.older = true;
+            this.dirty = true;
+            this.older = valid();
+            this.dirty = true;
+        }
+    }
+
     void save(final CompoundTag tag, final HolderLookup.Provider registries, final String key) {
-        tag.put(key, this.handler.serializeNBT(registries));
+        final CompoundTag saved = this.handler.serializeNBT(registries);
+        if (!this.older) {
+            saved.putInt(RULES, RULES_TODAY);
+        }
+        tag.put(key, saved);
     }
 
     void load(final CompoundTag tag, final HolderLookup.Provider registries, final String key) {
@@ -176,6 +256,8 @@ final class ComputerHardware {
             for (int slot = 0; slot < this.seated.length; slot++) {
                 this.seated[slot] = this.handler.getStackInSlot(slot).copy();
             }
+            this.older = saved.getInt(RULES) < RULES_TODAY
+                    && !this.handler.getStackInSlot(this.layout.motherboardSlot()).isEmpty();
         }
     }
 
@@ -299,7 +381,7 @@ final class ComputerHardware {
         }
         final ItemStack boardStack = this.handler.getStackInSlot(this.layout.motherboardSlot());
         final MotherboardSpec motherboard = HardwareRegistry.board(boardStack);
-        if (motherboard == null || !this.machine.isAcceptedBoard(boardStack)) {
+        if (motherboard == null || !this.machine.isAcceptedBoard(boardStack) && !keepsOlderBoard()) {
             /*
              * A board this computer does not accept (wrong form factor or wrong era) yields no build, so a
              * direct setStackInSlot or a board installed before an era gate existed can never run the machine.
@@ -316,21 +398,35 @@ final class ComputerHardware {
          */
         // A processor soldered on the board is the machine's, whatever its seat holds.
         final List<CpuSpec> cpus = motherboard.soldered() != null ? List.of(motherboard.soldered())
-                : seated(boardCpuSlots(), this.layout::cpuSlot, HardwareRegistry::cpu);
+                : seated(boardCpuSlots(), this.layout::cpuSlot, stack -> {
+                    final CpuSpec cpu = HardwareRegistry.cpu(stack);
+                    return cpu == null ? null : this.machine.tuned(stack, cpu);
+                });
         final List<RamSpec> rams = seated(boardRamSlots(), this.layout::ramSlot, HardwareRegistry::ram);
         final List<IExpansionCardSpec> pcieCards = new ArrayList<>();
         // Each card keeps the seat it was put in, whose slot of the board it sits in.
         final List<Integer> cardSeats = new ArrayList<>();
+        // The cards behind a module's switch sit past the board's own slots, each at the board's best of its bus.
+        int behindSwitch = motherboard.pcieSlots();
         for (int i = 0; i < Math.min(this.layout.pcieCount(), motherboard.pcieSlots()); i++) {
             final IExpansionCardSpec card = HardwareRegistry.card(this.handler.getStackInSlot(
                     this.layout.pcieStart() + i));
-            if (card != null) {
+            if (card == null) {
+                continue;
+            }
+            final ExpansionSlotGroup slot = motherboard.slotAt(i);
+            if (!this.older) {
                 pcieCards.add(card);
                 cardSeats.add(i);
+            } else if (slot == null || slot.takes(card)) {
+                pcieCards.add(asItWas(card));
+                cardSeats.add(i);
+            } else if (card.fits(motherboard.slotFor(card.bus()))) {
+                // Judged by the whole board, as it was when it was put in; one no slot of it takes is left out.
+                pcieCards.add(asItWas(card));
+                cardSeats.add(behindSwitch++);
             }
         }
-        // The cards behind a module's switch sit past the board's own slots, each at the board's best of its bus.
-        int behindSwitch = motherboard.pcieSlots();
         for (final ItemStack stack : this.machine.moduleCards()) {
             final IExpansionCardSpec card = HardwareRegistry.card(stack);
             if (card != null) {
@@ -376,6 +472,14 @@ final class ComputerHardware {
         }
         return new ComputerBuild(motherboard, builtIn.cpus(), cards, rams, builtIn.psu(), disks, List.of(),
                 cardSeats, null);
+    }
+
+    /*
+     * {@code card} as it was in an earlier version: every graphics card lit a monitor then, and a computer whose only
+     * one is a compute card today would have lost its picture.
+     */
+    private static IExpansionCardSpec asItWas(final IExpansionCardSpec card) {
+        return card instanceof GpuSpec gpu ? gpu.withOutputs() : card;
     }
 
     /* The disks in the disk seats, as many as both the case and {@code board} have. */
@@ -434,6 +538,13 @@ final class ComputerHardware {
         // What its modules carry away from outside the case adds to what the case, the coolers and the fans do.
         return new CoolingFit(cooling.budgetWatts(coolers, fans) + this.machine.moduleCoolingWatts(), turning,
                 seats - radiators.size(), bare);
+    }
+
+    /* A disk about to come out of its slot, {@code coming} in its place: a software array it is in keeps its items. */
+    private void diskLeaves(final int slot, final ItemStack coming) {
+        if (this.layout.isDisk(slot) && this.machine.getLevel() instanceof ServerLevel) {
+            MdArrays.diskLeaves(this.machine, this.handler.getStackInSlot(slot), coming);
+        }
     }
 
     private static <S> void add(final List<S> into, final @Nullable S part) {

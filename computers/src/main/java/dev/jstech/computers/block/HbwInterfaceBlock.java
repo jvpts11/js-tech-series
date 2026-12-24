@@ -11,6 +11,8 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
+import dev.jstech.computers.slurry.Slurry;
+import dev.jstech.computers.supercomputer.SupercomputerNumbers;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.IFaceConnector;
 import dev.jstech.core.jstechseries.network.DataLine;
@@ -91,6 +93,11 @@ public class HbwInterfaceBlock extends Block implements EntityBlock, IFaceConnec
                 && level instanceof ServerLevel serverLevel
                 && level.getBlockEntity(pos) instanceof HbwInterfaceBlockEntity be) {
             be.onBroken(serverLevel);
+            // Placed again it is another machine: the jobs sent to this one would wait for ever. One moved keeps them.
+            if (!movedByPiston) {
+                Slurry.gone(serverLevel, be.nodeUuid());
+                SupercomputerNumbers.gone(serverLevel.getServer(), be.nodeUuid());
+            }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

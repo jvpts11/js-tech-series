@@ -34,6 +34,8 @@ final class PatternCalls {
     private static final long READS_AT_LEAST = 65_536L;
     /* However long the text, one call reads no more than this, so it never holds the server's tick for long. */
     private static final long READS_AT_MOST = 16L * 1024L * 1024L;
+    /* The most digits a group's number is written with in a replacement; more than these is no group's number. */
+    private static final int MOST_GROUP_DIGITS = 4;
 
     private static final TextKey NOT_A_PATTERN = TextKey.of("jsc.vm.pattern.not_a_pattern",
             "'%s' is not a pattern: %s");
@@ -69,12 +71,12 @@ final class PatternCalls {
                 }), TEXT, TEXT);
         ProcessCalls.bind(bindings, OWNER, "Replace", null, (process, target, arguments, line) ->
                 matched(process, arguments, line, matcher -> {
-                    final String replacement = Matcher.quoteReplacement((String) process.heap().alive(arguments[2],
-                            line)).replace("\\$", "$");
+                    final String replacement = (String) process.heap().alive(arguments[2], line);
                     // Built a match at a time, each asked to fit, so a long replacement stops the program in time.
                     final StringBuilder out = new StringBuilder();
                     while (matcher.find()) {
-                        matcher.appendReplacement(out, replacement);
+                        matcher.appendReplacement(out, "");
+                        put(out, matcher, replacement);
                         process.heap().fitsText(out.length(), line);
                     }
                     matcher.appendTail(out);
@@ -92,6 +94,63 @@ final class PatternCalls {
                     parts.items().add(process.heap().text(text.substring(from), line));
                     return process.heap().allocate(parts, parts.bytes(), line);
                 }), TEXT, TEXT);
+    }
+
+    /*
+     * Puts what a match is replaced with, as C# reads it: $1 and ${name} are what that group of the pattern found,
+     * nothing for one that took no part, $$ is a dollar sign, and so is any other, a group the pattern lacks included.
+     */
+    private static void put(final StringBuilder out, final Matcher matcher, final String replacement) {
+        int at = 0;
+        while (at < replacement.length()) {
+            final char letter = replacement.charAt(at);
+            if (letter != '$' || at + 1 == replacement.length()) {
+                out.append(letter);
+                at++;
+                continue;
+            }
+            if (replacement.charAt(at + 1) == '$') {
+                out.append('$');
+                at += 2;
+                continue;
+            }
+            final boolean braced = replacement.charAt(at + 1) == '{';
+            final int from = at + (braced ? 2 : 1);
+            int to = from;
+            while (to < replacement.length() && (braced ? replacement.charAt(to) != '}'
+                    : Character.isDigit(replacement.charAt(to)))) {
+                to++;
+            }
+            final String found = to == from || braced && to == replacement.length() ? null
+                    : group(matcher, replacement.substring(from, to));
+            if (found == null) {
+                out.append('$');
+                at++;
+            } else {
+                out.append(found);
+                at = braced ? to + 1 : to;
+            }
+        }
+    }
+
+    /* What the group of that number or name found, empty for one that took no part; null for one there is none of. */
+    private static String group(final Matcher matcher, final String named) {
+        final boolean number = named.length() <= MOST_GROUP_DIGITS && named.chars().allMatch(Character::isDigit);
+        final String found;
+        if (number) {
+            final int group = Integer.parseInt(named);
+            if (group > matcher.groupCount()) {
+                return null;
+            }
+            found = matcher.group(group);
+        } else {
+            final Integer group = matcher.pattern().namedGroups().get(named);
+            if (group == null) {
+                return null;
+            }
+            found = matcher.group(group);
+        }
+        return found == null ? "" : found;
     }
 
     /*

@@ -33,6 +33,7 @@ public record PortablePicture(int number, MediaId media, Take take, boolean like
     public static final int THUMBNAIL_WIDTH = 72;
     /** How tall. */
     public static final int THUMBNAIL_HEIGHT = 54;
+    private static final long DAY_TICKS = 24_000L;
 
     public PortablePicture {
         Objects.requireNonNull(media, "media");
@@ -45,8 +46,10 @@ public record PortablePicture(int number, MediaId media, Take take, boolean like
     public static PortablePicture read(final CompoundTag tag) {
         try {
             final MediaId media = new MediaId(tag.getString("Hash"), tag.getString("Format"), tag.getLong("Bytes"));
+            // One saved by an earlier version says only the day it was taken.
+            final long taken = tag.contains("Taken") ? tag.getLong("Taken") : tag.getLong("Day") * DAY_TICKS;
             return new PortablePicture(tag.getInt("Number"), media, new Take(tag.getInt("Width"),
-                    tag.getInt("Height"), tag.getInt("Millis"), tag.getInt("Rate"), tag.getLong("Taken")),
+                    tag.getInt("Height"), tag.getInt("Millis"), tag.getInt("Rate"), taken),
                     tag.getBoolean("Liked"), tag.getByteArray("Thumbnail"));
         } catch (final IllegalArgumentException malformed) {
             return null;

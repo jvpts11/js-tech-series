@@ -16,9 +16,9 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * Frames 11 and the modern Linux desktops: flat fills, hairlines, a thin accent, gently rounded corners. It comes
- * light and dark, each with its colours, {@code jsc:chrome/flat} and {@code jsc:chrome/flat_dark}; the accent and
- * the window's ground are the skin's.
+ * Frames 11, the modern Linux desktops and ChromoOS: flat fills, hairlines, a thin accent, gently rounded corners. It
+ * comes light and dark, each with its colours, {@code jsc:chrome/flat} and {@code jsc:chrome/flat_dark}, and in
+ * ChromoOS's own of both; the accent and the window's ground are the skin's.
  */
 @PaletteHolder
 final class FlatChrome implements IFormChrome {
@@ -35,6 +35,16 @@ final class FlatChrome implements IFormChrome {
             new Colours(0xFF333A48, 0xFF242833, 0xFF1B2029, 0xFF3A4150, 0xFF2C3340, 0xFFC5341A, 0xFFE5413A,
                     0xFFC4CAD6, 0xFFFFFFFF, 0xFF2C3340, 0xFF262B36, 0xFF3A4150, 0xFFFFFFFF, 0xFF3E4653,
                     0xFF242833)), true);
+
+    /** ChromoOS's two, in Doodle's greys and, on the Exa, in its navy; {@code jsc:chrome/flat_chromo} and its dark. */
+    static final FlatChrome CHROMO = new FlatChrome(Palettes.declare(JsComputers.MODID, "chrome/flat_chromo",
+            new Colours(0xFFE0E3E7, 0xFFFFFFFF, 0xFFF1F3F4, 0xFFDADCE0, 0xFFE3E6EA, 0xFFB3261E, 0xFFC5221F,
+                    0xFF3C4043, 0xFFFFFFFF, 0xFFE8F0FE, 0xFFFFFFFF, 0xFFDADCE0, 0xFFFFFFFF, 0xFFBDC1C6,
+                    0xFFF8F9FA)), false);
+    static final FlatChrome CHROMO_DARK = new FlatChrome(Palettes.declare(JsComputers.MODID,
+            "chrome/flat_chromo_exa", new Colours(0xFF22324C, 0xFF0D1626, 0xFF101B2E, 0xFF2B3B58, 0xFF1F3055,
+                    0xFFB3261E, 0xFFC5221F, 0xFFE8EAED, 0xFFFFFFFF, 0xFF1F3A5F, 0xFF152238, 0xFF2B3B58,
+                    0xFF0D1626, 0xFF36487A, 0xFF101B2E)), true);
 
     private FlatChrome(final Palette<Colours> palette, final boolean dark) {
         this.palette = palette;

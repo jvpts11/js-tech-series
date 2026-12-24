@@ -13,6 +13,7 @@ import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.os.boot.SystemIntegrity;
 import dev.jstech.computers.os.boot.SystemWelcome;
+import dev.jstech.computers.os.disk.DiskMarks;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.disk.DiskSnapshots;
 import dev.jstech.computers.os.disk.PartitionEntry;
@@ -38,8 +39,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.IntFunction;
 import java.util.function.ObjIntConsumer;
@@ -56,6 +59,8 @@ public final class OsDisks {
 
     /** Answered by the slot search when a disk already carries the system and nothing has to be written. */
     private static final int ALREADY_THERE = -2;
+    /* Where a partitioned disk says which partition it starts by itself. */
+    private static final String BOOTS = "JscBoots";
 
     private OsDisks() {
     }
@@ -193,14 +198,15 @@ public final class OsDisks {
     }
 
     /**
-     * The slot that system would go onto: the one asked for when it holds a disk, else a disk already carrying
-     * it ({@link #ALREADY_THERE}), else the default target, and {@code -1} when there is no disk at all.
+     * The slot that system would go onto: the one asked for, and with none asked for ({@code -1}) a disk already
+     * carrying it ({@link #ALREADY_THERE}), else the default target. {@code -1} when there is no disk there, or no disk
+     * at all: a system asked onto one disk never lands on another because that one is gone.
      */
     private static int targetFor(final int diskCount, final IntFunction<ItemStack> diskInSlot,
                                  final ResourceLocation osId, final int preferredSlot) {
-        if (preferredSlot >= 0 && preferredSlot < diskCount
-                && DriveVolumes.isDisk(diskInSlot.apply(preferredSlot))) {
-            return preferredSlot;
+        if (preferredSlot >= 0) {
+            return preferredSlot < diskCount && DriveVolumes.isDisk(diskInSlot.apply(preferredSlot))
+                    ? preferredSlot : -1;
         }
         for (int i = 0; i < diskCount; i++) {
             final ItemStack stack = diskInSlot.apply(i);
@@ -240,6 +246,7 @@ public final class OsDisks {
                 final ItemStack carrying = diskInSlot.apply(slot);
                 if (systemsOn(carrying).has(osId)) {
                     final ItemStack repaired = carrying.copy();
+                    restoreDeleted(repaired, def, true);
                     writeLoader(repaired, def);
                     setDiskInSlot.accept(repaired, slot);
                     break;
@@ -277,9 +284,11 @@ public final class OsDisks {
             }
             DiskFiles.set(updated, fs);
         }
+        restoreDeleted(updated, def, systemsOn(disk).has(osId));
         writeLoader(updated, def);
         shipPackages(updated, def);
         layPlayerFiles(updated, def);
+        startBy(updated, DiskPartitions.table(updated).open());
         setDiskInSlot.accept(updated, targetSlot);
         return true;
     }
@@ -354,6 +363,61 @@ public final class OsDisks {
     }
 
     /**
+     * Puts on an installed system the programs it comes with that its disk lacks, for one installed by a version whose
+     * system came with fewer; whether any was put. Only those no package manager installs: another it lacks is one its
+     * player took off.
+     */
+    public static boolean completeShipped(@Nullable final OsDef os, @Nullable final ComputerConsoleState console) {
+        if (os == null || console == null) {
+            return false;
+        }
+        boolean put = false;
+        for (final ResourceLocation shipped : os.packages()) {
+            final ProgramSpec spec = OsRegistry.getProgram(shipped);
+            final String id = shipped.toString();
+            if (spec != null && !spec.installable() && console.install(id)) {
+                console.setInstalledVersion(id, ProgramVersions.of(id));
+                put = true;
+            }
+        }
+        return put;
+    }
+
+    /*
+     * Puts back what a player deleted, or corruption took, of the files {@code def} makes itself, as its install lays
+     * them down again; installed {@code again} over itself, a repair, its programs' files come back too. What the
+     * other systems on the disk miss stays gone: their own repair is what puts it back. A system alone on its disk has
+     * all of it.
+     */
+    private static void restoreDeleted(final ItemStack disk, final OsDef def, final boolean again) {
+        final Set<String> others = new HashSet<>();
+        boolean alone = true;
+        for (final ResourceLocation id : systemsOn(disk).ids()) {
+            final OsDef other = OsRegistry.getOs(id);
+            if (other != null && !other.id().equals(def.id())) {
+                alone = false;
+                others.addAll(ownFiles(other));
+            }
+        }
+        if (alone) {
+            RemovedFiles.restoreAll(disk);
+            return;
+        }
+        final Set<String> own = ownFiles(def);
+        RemovedFiles.restoreWhere(disk, key -> own.contains(key) || again && !others.contains(key));
+    }
+
+    /* The files a system makes itself, as the deleted ones are written down. */
+    private static Set<String> ownFiles(final OsDef os) {
+        final Set<String> keys = new HashSet<>();
+        for (final SystemTree.SystemFile file : SystemTree.files(os.platform(),
+                QuinceFamily.classic(os.familyRank()))) {
+            keys.add(SystemTree.key(file.path()));
+        }
+        return keys;
+    }
+
+    /**
      * Writes the one file that starts the system, and the folder it sits in.
      *
      * <p>A system is a real thing on a real disk here, which is what makes deleting it mean something: a
@@ -361,8 +425,6 @@ public final class OsDisks {
      * nothing at all. Installing again writes this back, which is how such a machine is repaired.
      */
     private static void writeLoader(final ItemStack disk, final OsDef def) {
-        // Whatever the player deleted of the system and its programs comes back with it, as a repair does.
-        RemovedFiles.restoreAll(disk);
         final String loader = SystemIntegrity.loaderOf(def);
         final String folder = SystemIntegrity.folderOf(def);
         if (loader.isEmpty()) {
@@ -403,8 +465,9 @@ public final class OsDisks {
         }
         final boolean hadSystem = hasSystem(disk) || anyPartitionHasSystem(disk);
         final ItemStack updated = disk.copy();
-        // Every partition goes with the whole disk, what each held and the table with them.
+        // Every partition goes with the whole disk, what each held and the table with them, and which one it started.
         DiskPartitions.unpartition(updated);
+        DiskMarks.write(updated, BOOTS, "");
         /*
          * Every system on it, and with them every greeting each of them remembered: installing again on this
          * disk is a first meeting again, which is what a format means.
@@ -608,7 +671,8 @@ public final class OsDisks {
     /**
      * Opens the partition a disk starts by itself (computers/docs/design/storage-devices.md): on a Master Boot Record
      * the active one when it carries a system, which is how MC-DOS and UNIX System V share a disk with no boot manager;
-     * otherwise the one it has open when that carries a system, and the first that does when it does not.
+     * otherwise the one its last install made its default ({@link #startBy}), whatever was chosen for one start
+     * since; else the one it has open when that carries a system, and the first that does when it does not.
      *
      * @return whether another partition was opened
      */
@@ -623,6 +687,10 @@ public final class OsDisks {
                 return opened(disk, table, active.number());
             }
         }
+        final int boots = startsBy(disk);
+        if (boots > 0 && table.layout().find(boots) != null && hasSystem(DiskPartitions.view(disk, boots))) {
+            return opened(disk, table, boots);
+        }
         if (table.open() != 0 && hasSystem(disk)) {
             return false;
         }
@@ -632,6 +700,36 @@ public final class OsDisks {
             }
         }
         return false;
+    }
+
+    /**
+     * Makes partition {@code number} the one a partitioned disk starts by itself, as the firmware's boot entry of a
+     * GUID Partition Table's disk names one: what an install does with its own.
+     */
+    public static void startBy(final ItemStack disk, final int number) {
+        if (DiskPartitions.written(disk) && number > 0) {
+            DiskMarks.write(disk, BOOTS, String.valueOf(number));
+        }
+    }
+
+    /**
+     * Keeps the partition the disk has open as the one it starts by itself, when nothing says which that is yet and
+     * another is about to be opened for one start alone: a disk installed on before its default was written down.
+     */
+    public static void keepStart(final ItemStack disk) {
+        if (startsBy(disk) == 0 && hasSystem(disk)) {
+            startBy(disk, DiskPartitions.table(disk).open());
+        }
+    }
+
+    /* The partition the disk starts by itself, or 0 while nothing says. */
+    private static int startsBy(final ItemStack disk) {
+        final String written = DiskMarks.read(disk, BOOTS);
+        try {
+            return written.isEmpty() ? 0 : Integer.parseInt(written);
+        } catch (final NumberFormatException notANumber) {
+            return 0;
+        }
     }
 
     /* Opens partition {@code number} when it is not the open one already; whether it opened it. */

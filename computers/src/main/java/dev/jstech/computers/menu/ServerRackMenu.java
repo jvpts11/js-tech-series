@@ -25,6 +25,7 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.power.UpsRating;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.rack.IMountableRackUnit;
+import dev.jstech.computers.rack.NodeState;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.rack.RackThermals;
@@ -126,6 +127,11 @@ public class ServerRackMenu extends CoreMenu {
     /** Whether this cabinet is a compute one, which its screen says instead of calling everything a rack. */
     public RackChassis.RackType rackType() {
         return rack.rackType();
+    }
+
+    /** How the supercomputer's node topped at {@code topRow} stands, as the rack last told the screen. */
+    public NodeState nodeState(final int topRow) {
+        return rack.nodeStateShown(topRow);
     }
 
     public boolean bayPowerOn(final int slot) {
@@ -489,8 +495,8 @@ public class ServerRackMenu extends CoreMenu {
         @Override
         public boolean isActive() {
             final RackLayout.SlotRole role = frontSlotRole(getSlotIndex());
-            return hasItem() || role == RackLayout.SlotRole.DRIVE || role == RackLayout.SlotRole.TAPE
-                    || role == RackLayout.SlotRole.MEDIA;
+            return hasItem() || role != RackLayout.SlotRole.BLOCKED_NO_UNIT
+                    && role != RackLayout.SlotRole.BLOCKED_BUDGET;
         }
     }
 }

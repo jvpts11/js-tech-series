@@ -45,9 +45,12 @@ public final class ServerConsoles extends SavedData {
 
     public static final String DATA_NAME = "jsc_server_consoles";
     /** The layout the file is saved in. */
-    public static final SaveLayout LAYOUT = SaveLayout.of(JsComputers.MODID + ":server_consoles");
+    public static final SaveLayout LAYOUT = SaveLayout.builder(JsComputers.MODID + ":server_consoles").version(2)
+            .build();
     /* The key the disk a machine boots from is kept under in its session, as the rack writes it. */
     private static final String BOOT_DISK = "BootDiskSlot";
+    /* And the one its system's name is, as the system writes it. */
+    private static final String COMPUTER_NAME = "ComputerName";
 
     public ServerConsoles() {
     }
@@ -107,6 +110,39 @@ public final class ServerConsoles extends SavedData {
         if (!console.equals(store.consoles.put(id, console))) {
             store.setDirty();
         }
+    }
+
+    /**
+     * The machine of the Server item {@code server} was named {@code name} on the bench, or its name taken off: its
+     * system goes by the same, or the name it kept would come back with it.
+     */
+    public static void renamed(final ItemStack server, final String name) {
+        final CompoundTag kept = of(server);
+        if (kept == null || kept.getString(COMPUTER_NAME).equals(name)) {
+            return;
+        }
+        final CompoundTag session = kept.copy();
+        session.putString(COMPUTER_NAME, name);
+        write(server, session);
+    }
+
+    /**
+     * Gives the machine of the Server item {@code server}, a copy of another, a session of its own that starts as the
+     * one the two shared is now. Nothing for a machine that keeps none yet.
+     */
+    public static void separate(final ItemStack server) {
+        final ServerConsoles store = store();
+        final UUID shared = server.get(ComputingComponents.SERVER_CONSOLE_ID.get());
+        if (store == null || shared == null) {
+            return;
+        }
+        final UUID own = UUID.randomUUID();
+        final CompoundTag session = store.consoles.get(shared);
+        if (session != null) {
+            store.consoles.put(own, session.copy());
+            store.setDirty();
+        }
+        server.set(ComputingComponents.SERVER_CONSOLE_ID.get(), own);
     }
 
     /**

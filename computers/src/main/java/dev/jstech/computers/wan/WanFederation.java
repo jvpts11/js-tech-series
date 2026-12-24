@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.wan;
 
+import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.util.Loaded;
@@ -145,7 +146,12 @@ public final class WanFederation {
             // A call ends in a modem, not a gateway: the network is known by its own name.
             return NetworkNames.of(level.getServer(), path.target()).orElse("");
         }
-        return gatewayName(level, last.farGateway());
+        return farGatewayName(level, last);
+    }
+
+    /** The name of the gateway at the far end of {@code edge}, in whichever dimension its network stands. */
+    public static String farGatewayName(final ServerLevel level, final FederationEdge edge) {
+        return gatewayName(DataWires.homeOf(level, edge.to()), edge.farGateway());
     }
 
     /** The name of the WAN Gateway Computer at {@code pos}, or empty when none is loaded there. */

@@ -17,6 +17,9 @@ import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.PayloadNumbers;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
@@ -29,8 +32,11 @@ import org.jetbrains.annotations.Nullable;
  * The Frames Firewall window's payloads (computers/docs/design/internet.md): its firewall asked for and sent, and what
  * is done in it applied to the firewall the computer's system keeps, the same one netsh sets.
  */
+@TextHolder
 public final class FirewallPayloads {
 
+    private static final TextKey TOO_MANY = TextKey.of("jsc.firewall.too_many_rules",
+            "The rule was not added: a firewall holds at most %s rules");
     /** How many words putting a rule in place takes: its place and its seven fields. */
     private static final int RULE_ARGS = 8;
 
@@ -53,6 +59,11 @@ public final class FirewallPayloads {
         final ComputerConsoleState console = consoleAt(level, payload.hostPos());
         if (console == null) {
             return;
+        }
+        if ("put".equals(payload.verb()) && !payload.args().isEmpty() && number(payload.args().getFirst(), -1) < 0
+                && !console.firewall().hasRoomFor(1)) {
+            // A new rule with no room for it would be dropped without a word, its owner thinking the port closed.
+            player.displayClientMessage(GameText.component(TOO_MANY.with(Firewall.MOST_RULES)), false);
         }
         act(console.firewall(), payload.verb(), payload.args()).ifPresent(now -> {
             console.setFirewall(now);

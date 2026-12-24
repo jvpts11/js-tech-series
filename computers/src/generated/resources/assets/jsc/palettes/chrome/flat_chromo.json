@@ -1,0 +1,17 @@
+{
+  "button": "#FFFFFFFF",
+  "buttonHover": "#FFE8F0FE",
+  "closeGlyph": "#FFFFFFFF",
+  "closeHover": "#FFC5221F",
+  "closePressed": "#FFB3261E",
+  "controlHover": "#FFE3E6EA",
+  "edge": "#FFE0E3E7",
+  "glyph": "#FF3C4043",
+  "idleTitle": "#FFF1F3F4",
+  "panel": "#FFFFFFFF",
+  "pressed": "#FFDADCE0",
+  "primaryText": "#FFFFFFFF",
+  "rim": "#FFDADCE0",
+  "statusBar": "#FFF8F9FA",
+  "thumb": "#FFBDC1C6"
+}

@@ -44,6 +44,11 @@ public final class Architecture implements IStableName {
 
     /** A GAN's accuracy swings this many basis points either way from batch to batch. */
     public static final int GAN_SWING_BP = 1_500;
+    /*
+     * The most a token of a context window costs, in bytes, however many parameters the model has: 4 MB. A real model's
+     * keys and values follow its width and its layers, not its parameters, and the largest share them between heads.
+     */
+    private static final long MOST_PER_TOKEN = 4L << 20;
 
     /* Every one, by the name it is saved under, in the order declared; before the constants, which join it. */
     private static final Map<String, Architecture> BY_NAME = new LinkedHashMap<>();
@@ -166,13 +171,13 @@ public final class Architecture implements IStableName {
     /**
      * What a context window of {@code window} tokens costs in video memory on a model of {@code parameters}, in
      * bytes: the real KV cache, nothing on the smallest architectures, very much on a Transformer, which grows with
-     * the model's size, and little on an SSM.
+     * the model's size up to 4 MB a token, and little on an SSM.
      */
     public long windowBytes(final long window, final long parameters) {
         if (windowDivisor <= 0L || window <= 0L || parameters <= 0L) {
             return 0L;
         }
-        final long perToken = Math.max(1L, parameters / windowDivisor);
+        final long perToken = Math.max(1L, Math.min(MOST_PER_TOKEN, parameters / windowDivisor));
         final long bytes = window * perToken;
         return Math.multiplyHigh(window, perToken) != 0L || bytes < 0L ? Long.MAX_VALUE : bytes;
     }

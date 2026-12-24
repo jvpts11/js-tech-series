@@ -26,5 +26,6 @@
       "count": 4,
       "id": "jsc:processor_chip_advanced_kaby_lake"
     }
-  ]
+  ],
+  "ticks": 400
 }

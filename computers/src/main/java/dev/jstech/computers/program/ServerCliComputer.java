@@ -8,6 +8,7 @@
 package dev.jstech.computers.program;
 
 import dev.jstech.computers.advancement.JscEvents;
+import dev.jstech.computers.advancement.MachineOperators;
 import dev.jstech.computers.advancement.ProgramTravels;
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
@@ -19,6 +20,7 @@ import dev.jstech.computers.dialup.DialUpState;
 import dev.jstech.computers.dialup.InstalledModem;
 import dev.jstech.computers.dialup.ModemReading;
 import dev.jstech.computers.internet.Firewall;
+import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.internet.NameConflicts;
 import dev.jstech.computers.machine.DebugSession;
 import dev.jstech.computers.machine.DiskTools;
@@ -54,6 +56,7 @@ import dev.jstech.computers.teracoin.MinerConsole;
 import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.install.InstallerFlow;
+import dev.jstech.computers.os.install.JumpStart;
 import dev.jstech.computers.os.proc.LiveProcess;
 import dev.jstech.computers.os.proc.ProcessActions;
 import dev.jstech.computers.os.proc.ProcessDef;
@@ -88,6 +91,7 @@ import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.program.install.LiveTurn;
 import dev.jstech.computers.program.job.JobWhen;
 import dev.jstech.computers.program.job.MachineJobs;
+import dev.jstech.computers.sigma.pack.Packed;
 import dev.jstech.computers.quantum.QuizkitConsole;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.Text;
@@ -99,6 +103,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -132,6 +137,8 @@ public final class ServerCliComputer extends ServerCliNetwork {
             "A cluster holds at most %s nodes.");
     private static final TextKey TOO_MANY_PACKAGES = TextKey.of("jsc.cli.cluster.too_many_packages",
             "A cluster holds at most %s packages.");
+    private static final TextKey NO_SUCH_SERVICE = TextKey.of("jsc.cli.cluster.no_such_service",
+            "%s: no service is called that; give its name at the prompt, as loadbal, or its id");
     private static final TextKey TOO_MANY_CLIENTS = TextKey.of("jsc.cli.jumpstart.too_many_clients",
             "An install server names at most %s clients.");
     /* What a cluster and an install server keep, so a typed list cannot grow the machine's save without end. */
@@ -182,12 +189,14 @@ public final class ServerCliComputer extends ServerCliNetwork {
 
     @Override
     public String defrag(final String request) {
-        return host instanceof IOsHost machine ? DefragRunner.reply(machine, level, request) : "";
+        final IOsHost machine = machineWithDisks();
+        return machine != null ? DefragRunner.reply(machine, level, request) : "";
     }
 
     @Override
     public String disks(final String request) {
-        return host instanceof IOsHost machine ? DiskTools.reply(machine, level, request) : "";
+        final IOsHost machine = machineWithDisks();
+        return machine != null ? DiskTools.reply(machine, level, request) : "";
     }
 
     @Override
@@ -207,7 +216,7 @@ public final class ServerCliComputer extends ServerCliNetwork {
     @Override
     @Nullable
     public QuizkitConsole quizkit() {
-        return host instanceof IOsHost machine ? new QuizkitConsole(machine, hostBlock, level, hostname()) : null;
+        return host instanceof IOsHost machine ? new QuizkitConsole(machine, level, hostname()) : null;
     }
 
     @Override
@@ -297,7 +306,7 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     @Override
-    public List<String> drainNotices() {
+    public List<Text> drainNotices() {
         return packages().notices();
     }
 
@@ -324,12 +333,12 @@ public final class ServerCliComputer extends ServerCliNetwork {
     @Override
     public Kept keepSystem(final SystemFacts facts, final String folder, final Map<String, String> files) {
         return host instanceof IOsHost machine ? PlayerBuilds.keepSystem(machine, level, facts, wholeFolder(folder),
-                files) : Kept.refused(KEEPS_NOTHING.text());
+                files, builder()) : Kept.refused(KEEPS_NOTHING.text());
     }
 
     @Override
     public Kept keepDesktop(final DesktopFacts facts, final String folder, final Map<String, String> files) {
-        return PlayerBuilds.keepDesktop(level, facts, wholeFolder(folder), files);
+        return PlayerBuilds.keepDesktop(level, facts, wholeFolder(folder), files, builder());
     }
 
     @Override
@@ -340,6 +349,10 @@ public final class ServerCliComputer extends ServerCliNetwork {
 
     @Override
     public Installing packageInstall(final String name, final boolean ask) {
+        // A package built here is a file, installed by naming it as pkgmgr, dpkg and pacman -U take one.
+        if (name != null && name.trim().toLowerCase(Locale.ROOT).endsWith(Packed.EXTENSION)) {
+            return packages().installFile(PosixPath.typed(this, name.trim()));
+        }
         return packages().install(name, ask);
     }
 
@@ -504,20 +517,25 @@ public final class ServerCliComputer extends ServerCliNetwork {
             return OpResult.fail(CliTexts.NOT_FOUND.with(verb));
         }
         final ComputerSettings settings = machine.console().settings();
-        for (final String word : words) {
-            if (!GuestVm.validName(pathOf(word))) {
-                return OpResult.fail(BAD_NAME.with(word));
-            }
-        }
         if (verb.equals("apply") && !words.isEmpty()) {
+            for (final String word : words) {
+                if (!GuestVm.validName(pathOf(word))) {
+                    return OpResult.fail(BAD_NAME.with(word));
+                }
+            }
             if (words.size() - 1 > MOST_CLUSTER_NODES) {
                 return OpResult.fail(TOO_MANY_NODES.with(MOST_CLUSTER_NODES));
             }
             settings.setClusterName(words.getFirst());
             settings.setClusterNodes(words.subList(1, words.size()));
         } else if (verb.equals("package") && !words.isEmpty()) {
+            // Kept by its id, which is what a node is asked whether it has installed.
+            final ProgramSpec service = Programs.named(words.getFirst());
+            if (service == null) {
+                return OpResult.fail(NO_SUCH_SERVICE.with(words.getFirst()));
+            }
             final List<String> packages = new ArrayList<>(settings.clusterPackages());
-            final String id = words.getFirst().contains(":") ? words.getFirst() : "jsc:" + words.getFirst();
+            final String id = service.id().toString();
             if (!packages.contains(id)) {
                 if (packages.size() >= MOST_CLUSTER_PACKAGES) {
                     return OpResult.fail(TOO_MANY_PACKAGES.with(MOST_CLUSTER_PACKAGES));
@@ -568,16 +586,17 @@ public final class ServerCliComputer extends ServerCliNetwork {
         final List<String> clients = new ArrayList<>(settings.jumpStartClients());
         if (verb.equals("setup")) {
             settings.setJumpStartSystem(machine.installedOs().id().toString());
-        } else if (verb.equals("add") && !clients.contains(client)) {
-            if (!GuestVm.validName(client)) {
+        } else if (verb.equals("add") && !JumpStart.names(clients, Hostnames.normalize(client))) {
+            if (!GuestVm.validName(client) || Hostnames.normalize(client).isEmpty()) {
                 return OpResult.fail(BAD_NAME.with(client));
             }
             if (clients.size() >= MOST_INSTALL_CLIENTS) {
                 return OpResult.fail(TOO_MANY_CLIENTS.with(MOST_INSTALL_CLIENTS));
             }
-            clients.add(client);
+            // Kept as the machine's own hostname is, which is what the machine asks for itself by.
+            clients.add(Hostnames.normalize(client));
         } else if (verb.equals("remove")) {
-            clients.remove(client);
+            clients.removeIf(named -> Hostnames.normalize(named).equals(Hostnames.normalize(client)));
         }
         settings.setJumpStartClients(clients);
         machine.setChanged();
@@ -617,13 +636,13 @@ public final class ServerCliComputer extends ServerCliNetwork {
 
     @Override
     public List<MdArrays.View> mdArrays() {
-        final IOsHost machine = machineWithOwnProcesses();
+        final IOsHost machine = machineWithDisks() == null ? null : machineWithOwnProcesses();
         return machine == null ? List.of() : MdArrays.views(machine, level.getGameTime());
     }
 
     @Override
     public OpResult md(final String verb, final String name, final List<String> devices) {
-        final IOsHost machine = machineWithOwnProcesses();
+        final IOsHost machine = machineWithDisks() == null ? null : machineWithOwnProcesses();
         final MdVerb work = machine == null ? null : MD_VERBS.get(verb);
         if (work == null) {
             return OpResult.fail(VirtualWords.NONE.text());
@@ -672,6 +691,9 @@ public final class ServerCliComputer extends ServerCliNetwork {
         if (host.console() == null) {
             return OpResult.fail(ICliMachine.MachineWords.NO_NAMES);
         }
+        if (value != null && value.length() > ComputerSettings.MOST_VARIABLE_LETTERS) {
+            return OpResult.fail(ICliMachine.MachineWords.VALUE_TOO_LONG.with(ComputerSettings.MOST_VARIABLE_LETTERS));
+        }
         host.console().settings().setVariable(name, value);
         hostBlock.setChanged();
         final String upper = name.toUpperCase(Locale.ROOT);
@@ -682,6 +704,9 @@ public final class ServerCliComputer extends ServerCliNetwork {
 
     @Override
     public List<MachineJobs.Job> jobs() {
+        if (hostBlock instanceof AbstractComputerBlockEntity machine) {
+            return machine.listedJobs();
+        }
         return host.console() == null ? List.of() : host.console().jobs().all();
     }
 
@@ -697,6 +722,9 @@ public final class ServerCliComputer extends ServerCliNetwork {
 
     @Override
     public boolean stopJob(final int id) {
+        if (hostBlock instanceof AbstractComputerBlockEntity machine) {
+            return machine.stopJob(id);
+        }
         if (host.console() == null || !host.console().jobs().remove(id)) {
             return false;
         }
@@ -921,7 +949,8 @@ public final class ServerCliComputer extends ServerCliNetwork {
                 front.holdPrompt(promptLine());
             }
             if (typist != null) {
-                ProgramTravels.ran(typist, FsPaths.fileName(path), hostBlock.getBlockPos().asLong());
+                ProgramTravels.ran(typist, FsPaths.fileName(path.replace('\\', '/')),
+                        hostBlock.getBlockPos().asLong());
             }
         }
         return started;
@@ -1126,6 +1155,15 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     /*
+     * This machine, when its own disks are this shell's to work on; null inside one of its guests, a virtual machine or
+     * a zone, which is kept in its folder and never sees the disks under it.
+     */
+    @Nullable
+    private IOsHost machineWithDisks() {
+        return host instanceof IOsHost machine && machine.guestRoot() == null ? machine : null;
+    }
+
+    /*
      * This machine, when it is a computer or a server running a system whose own processes a prompt lists and reaches:
      * a Unix or Frames. Null otherwise.
      */
@@ -1145,6 +1183,15 @@ public final class ServerCliComputer extends ServerCliNetwork {
      */
     private String wholeFolder(final String folder) {
         return DosPath.resolve(currentLocation(), folder).storagePath();
+    }
+
+    /*
+     * Whose build this is: whoever is typing, or, for a job, a script or a remote shell, which have nobody at them,
+     * whoever works the machine it runs on. Null when nobody ever did.
+     */
+    @Nullable
+    private UUID builder() {
+        return typist != null ? typist.getUUID() : MachineOperators.idOf(hostBlock).orElse(null);
     }
 
     /* The service a ledger entry is the running process of, or null for anything else or a language's runtime. */

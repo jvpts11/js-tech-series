@@ -87,37 +87,41 @@ final class PrebuilderJob {
         return cues;
     }
 
-    /**
-     * The job of building the computer whose parts are {@code parts}, each to be brought to its seat in {@code seats}
-     * (by its hardware slot's key, from the corner of the computer's block facing north).
-     */
-    static PrebuilderJob of(final PrebuilderRig rig, final ItemContainerContents parts,
-                            final Map<String, Matrix4f> seats) {
-        final Matrix4f caseCorner = new Matrix4f().translation(rig.caseAt()).rotate(rig.caseTurn())
-                .translate(-0.5F, 0, -0.5F);
-        final List<Integer> order = new ArrayList<>();
+    /** The pieces a small computer's item carries its parts as, each drawn as the item it is. */
+    static List<Piece> pieces(final ItemContainerContents parts) {
+        final List<Piece> pieces = new ArrayList<>();
         for (int slot = 0; slot < parts.getSlots(); slot++) {
-            if (!parts.getStackInSlot(slot).isEmpty()) {
-                order.add(slot);
+            final ItemStack part = parts.getStackInSlot(slot);
+            if (!part.isEmpty()) {
+                pieces.add(new Piece(slot, ComputerKit.rank(part), BuiltInRegistries.ITEM.getKey(part.getItem())));
             }
         }
-        order.sort(Comparator.comparingInt(slot -> ComputerKit.rank(parts.getStackInSlot(slot))));
+        return pieces;
+    }
+
+    /**
+     * The job of building the computer whose parts are {@code pieces}, each to be brought to its seat in {@code seats}
+     * (by its hardware slot's key, from the corner of the computer's block facing north).
+     */
+    static PrebuilderJob of(final PrebuilderRig rig, final List<Piece> pieces, final Map<String, Matrix4f> seats) {
+        final Matrix4f caseCorner = new Matrix4f().translation(rig.caseAt()).rotate(rig.caseTurn())
+                .translate(-0.5F, 0, -0.5F);
+        final List<Piece> order = new ArrayList<>(pieces);
+        order.sort(Comparator.comparingInt(Piece::rank).thenComparingInt(Piece::slot));
         final Shelf[] shelves = {new Shelf(rig.trays()[0]), new Shelf(rig.trays()[1])};
         final float[] armFree = {Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY};
         final List<Trip> trips = new ArrayList<>();
         float lastStart = rig.first() - rig.spacing();
         int preferred = 0;
-        for (final int slot : order) {
-            final ItemStack part = parts.getStackInSlot(slot);
-            final ResourceLocation item = BuiltInRegistries.ITEM.getKey(part.getItem());
-            final Matrix4f seat = seats.get(PartModels.Drawer.key(slot));
-            final float[] reach = PartModels.reach(item);
+        for (final Piece piece : order) {
+            final Matrix4f seat = seats.get(PartModels.Drawer.key(piece.slot()));
+            final float[] reach = PartModels.reach(piece.drawn());
             if (seat == null || reach == null) {
                 continue;
             }
             // The arm is the one whose tray the part goes in; its trip starts once that arm is free.
-            final Trip trip = Trip.plan(rig, slot, item, new Matrix4f(caseCorner).mul(seat), reach, shelves,
-                    preferred);
+            final Trip trip = Trip.plan(rig, piece.slot(), piece.drawn(), new Matrix4f(caseCorner).mul(seat), reach,
+                    shelves, preferred);
             final float t0 = Math.max(lastStart + rig.spacing(), armFree[trip.arm()]);
             final Trip timed = trip.at(t0);
             trips.add(timed);
@@ -125,7 +129,7 @@ final class PrebuilderJob {
             armFree[timed.arm()] = t0 + rig.each();
             preferred = 1 - timed.arm();
         }
-        return new PrebuilderJob(rig, trips, parts.getSlots());
+        return new PrebuilderJob(rig, trips, 1 + order.stream().mapToInt(Piece::slot).max().orElse(-1));
     }
 
     /** How far into the job's loop it is when {@code done} of the computer is done. */
@@ -325,6 +329,16 @@ final class PrebuilderJob {
         final Quaternionf a = new Quaternionf().setFromUnnormalized(from);
         final Quaternionf b = new Quaternionf().setFromUnnormalized(to);
         return new Matrix3f().set(a.slerp(b, x));
+    }
+
+    /**
+     * A part of the computer it builds.
+     *
+     * @param slot  the hardware slot it goes into
+     * @param rank  where it comes in the order parts go in
+     * @param drawn the part model it is drawn by
+     */
+    record Piece(int slot, int rank, ResourceLocation drawn) {
     }
 
     /**

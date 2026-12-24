@@ -9,12 +9,14 @@ package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.ai.WaferScale;
 import dev.jstech.computers.audio.ComputingSounds;
+import dev.jstech.computers.backup.BackupArchive;
 import dev.jstech.computers.backup.BackupJobs;
 import dev.jstech.computers.backup.LossCause;
 import dev.jstech.computers.backup.NetworkLosses;
 import dev.jstech.computers.backup.TapeDrive;
 import dev.jstech.computers.backup.TapeFormat;
 import dev.jstech.computers.backup.TapeWork;
+import dev.jstech.computers.backup.TapeWorkNbt;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.block.FibreReach;
@@ -45,6 +47,7 @@ import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.computers.internet.HostIdentities;
 import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.item.BroughtRackUnitItem;
@@ -59,6 +62,7 @@ import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.machine.ServiceRunner;
 import dev.jstech.computers.monitor.VideoMemory;
 import dev.jstech.computers.os.HostScope;
+import dev.jstech.computers.plant.PlantTexts;
 import dev.jstech.computers.plant.RackCoolant;
 import dev.jstech.computers.portable.AlertKind;
 import dev.jstech.computers.power.UpsRating;
@@ -94,6 +98,7 @@ import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.os.player.SystemRun;
+import dev.jstech.computers.os.raid.MdArrays;
 import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.KnotRepository;
@@ -104,6 +109,7 @@ import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.rack.CxlLending;
 import dev.jstech.computers.rack.IMountableRackUnit;
 import dev.jstech.computers.rack.NeverstopFacts;
+import dev.jstech.computers.rack.NodeState;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.rack.RackThermals;
@@ -111,6 +117,7 @@ import dev.jstech.computers.rack.RaidMode;
 import dev.jstech.computers.rack.ServerConsoles;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.Corruption;
+import dev.jstech.computers.storage.DataCompression;
 import dev.jstech.computers.storage.DiskCorruption;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.IDataSink;
@@ -132,6 +139,7 @@ import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.energy.IEnergyPort;
 import dev.jstech.core.grid.GridKind;
 import dev.jstech.core.grid.GridMemo;
+import dev.jstech.core.jstechseries.network.ClusterNode;
 import dev.jstech.core.jstechseries.network.DataLine;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
@@ -143,6 +151,10 @@ import dev.jstech.core.jstechseries.peripheral.PortKind;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.jstechseries.tier.EraTable;
+import dev.jstech.core.moving.BlockMove;
+import dev.jstech.core.persistence.HeldIdentities;
+import dev.jstech.core.persistence.IIdentified;
+import dev.jstech.core.persistence.IIdentityHolder;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
@@ -159,6 +171,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -184,6 +197,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
 
@@ -208,7 +222,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         IKernelHost,
         IComputerTerminalHost,
         IWatchedConsole,
-        IServerHost {
+        IServerHost,
+        IIdentityHolder {
 
     // the cabinet as one model: what the renderer needs to know about every row
 
@@ -283,6 +298,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     public static final int UNIT_CEREBRUM_CS3 = 90;
     /** The most a Tape Library's drive keeps queued for the Backup Service, the one at the drive among them. */
     public static final int MOST_TAPE_WORK = 8;
+    /* Where what waits at the Tape Libraries' drives is saved, a list for each row that has any. */
+    private static final String TAPE_WORK = "TapeWork";
     /* Where a server's Mining Pool rides on its item. */
     private static final String MINING_POOL_TAG = "MiningPool";
     /** The kind a server's automatic hostname is made of: srv- and six characters of its node. */
@@ -532,6 +549,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     private final boolean[] seated = new boolean[CAPACITY_U];
     /** Whether the rack is being emptied because it is coming down, which its rails do not sound. */
     private boolean quiet;
+    /* Whether drives are moving between the bays and a machine's item, or are written over where they stand. */
+    private boolean drivesMoving;
     /** Whether the cabinet's rear cable (or fabric uplink) sits on a network; set once each server tick. */
     private boolean linked;
     /*
@@ -559,14 +578,21 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     private final DerivedInt[][] poolShown = new DerivedInt[POOL_FIGURES][CAPACITY_U];
     private final DerivedInt[][] cxlShown = new DerivedInt[CXL_FIGURES][CAPACITY_U];
     private final DerivedInt[][] neverstopShown = new DerivedInt[NeverstopPair.FIGURES][CAPACITY_U];
+    /* How each node of a supercomputer stands, by the row it is topped at: why one is not online, in its tooltip. */
+    private final DerivedInt[] nodeStateShown = new DerivedInt[CAPACITY_U];
     /*
-     * What the Backup Service queued at each Tape Library's drive, by the row it is topped at, the first at the drive;
-     * kept only while the world runs, as the service writes down a job cut short. The count spares the tick a look.
+     * What the Backup Service queued at each Tape Library's drive, by the row it is topped at, the first at the drive.
+     * The count spares the tick a look. A save's queues wait as they were read until the first tick, which reads them
+     * with the world's backups at hand; null once it has.
      */
     private final List<ArrayDeque<TapeWork>> tapeQueues = new ArrayList<>();
     private int tapeJobs;
+    @Nullable
+    private CompoundTag savedTapeWork;
     /** The row a linked monitor shows, plus one so that nothing shown travels as 0: what the unit card's KVM line reads. */
     private final DerivedInt screenShown = fields().derived("Screen", () -> soleComputerSlot() + 1).toMenu();
+    /** Which of its servers and its drives are their own, and not copies of another's, by the world's book. */
+    private final HeldIdentities<AbstractServerHostBlockEntity> identities = new HeldIdentities<>(this);
 
     private final ItemStackHandler servers = new ItemStackHandler(CAPACITY_U) {
         @Override
@@ -590,30 +616,17 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
         @Override
         public ItemStack extractItem(final int slot, final int amount, final boolean simulate) {
-            if (!simulate) {
-                /*
-                 * The software state goes with the item: write the running console back as the session the
-                 * item names before it leaves, so the machine's history travels between racks with it. A
-                 * server pulled out loses its power, so the programs it was running end first.
-                 */
-                final UnitState leaving = unitStates.get(slot);
-                if (leaving != null) {
-                    leaving.host.programs().stopAll();
-                }
-                flushConsole(slot);
-                if (amount > 0) {
-                    packDrives(slot, getStackInSlot(slot));
-                }
+            if (!simulate && amount > 0) {
+                machineLeaves(slot);
             }
             return super.extractItem(slot, amount, simulate);
         }
 
-        /* A machine replaced by another takes its drives with it, as one pulled out does. */
+        /* A machine swapped for another, or for nothing, leaves as one pulled out does, whatever the hand's gesture. */
         @Override
         public void setStackInSlot(final int slot, final ItemStack stack) {
-            final ItemStack old = getStackInSlot(slot);
-            if (!old.isEmpty() && old != stack) {
-                packDrives(slot, old);
+            if (getStackInSlot(slot) != stack) {
+                machineLeaves(slot);
             }
             super.setStackInSlot(slot, stack);
         }
@@ -627,6 +640,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
         @Override
         protected void onContentsChanged(final int slot) {
+            identities.changed();
             unpackDrives(slot);
             railsMoved(slot, !getStackInSlot(slot).isEmpty());
             /*
@@ -813,6 +827,10 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                     if (copying.getBoolean("Found")) {
                         state.installing.markFound();
                     }
+                    // One saved before a copy marked its disk marks it as it goes on.
+                    if (copying.getBoolean("Aimed")) {
+                        state.installing.aim();
+                    }
                 }
                 state.installerMemo = saved.contains("Installer") ? saved.getCompound("Installer") : null;
                 ServiceStateNbt.loadMessenger(saved, state.messenger);
@@ -985,9 +1003,23 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         if (state != null) {
             state.host.programs().stopAll();
             state.guests.clear();
+            // Its name is the item's, given or taken off there: the one its system kept would come back with it.
+            state.console.setComputerName(ServerItem.customName(servers.getStackInSlot(slot)));
         }
         flushConsole(slot);
         servers.setStackInSlot(slot, servers.getStackInSlot(slot));
+    }
+
+    /**
+     * The machine at {@code slot} loses its power for good where it stands: the programs it runs end and its session is
+     * written onto its item. Its drives stay in their bays.
+     */
+    protected void writeLastSession(final int slot) {
+        final UnitState state = unitStates.get(slot);
+        if (state != null) {
+            state.host.programs().stopAll();
+        }
+        flushConsole(slot);
     }
 
     /** Lets go of whatever the service taken off the machine at {@code slot} was keeping. */
@@ -1043,6 +1075,9 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             copying.putInt("Left", state.installing.ticksLeft());
             if (state.installing.found()) {
                 copying.putBoolean("Found", true);
+            }
+            if (state.installing.aimed()) {
+                copying.putBoolean("Aimed", true);
             }
             tag.put("Installing", copying);
         }
@@ -1127,14 +1162,34 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
         @Override
         public ItemStack extractItem(final int slot, final int amount, final boolean simulate) {
-            if (!simulate && DriveVolumes.isDisk(getStackInSlot(slot))) {
-                /*
-                 * Pulling a member out of an array is the moment the array's promise is tested:
-                 * a redundant array keeps its data (and hands back a blank drive), a stripe dies.
-                 */
-                arrays.onMemberRemoved(slot);
+            if (!simulate && amount > 0) {
+                driveLeaves(slot, ItemStack.EMPTY);
             }
             return super.extractItem(slot, amount, simulate);
+        }
+
+        /* A drive swapped for another, or for nothing, leaves its array as one pulled out does. */
+        @Override
+        public void setStackInSlot(final int slot, final ItemStack stack) {
+            if (getStackInSlot(slot) != stack) {
+                driveLeaves(slot, stack);
+            }
+            super.setStackInSlot(slot, stack);
+        }
+
+        /*
+         * Pulling a member out of an array is the moment the array's promise is tested: a redundant array keeps its
+         * data (and hands back a blank drive), a stripe dies. A software array of the server's own keeps it too.
+         */
+        private void driveLeaves(final int slot, final ItemStack coming) {
+            if (!drivesMoving && level != null && !level.isClientSide()
+                    && DriveVolumes.isDisk(getStackInSlot(slot))) {
+                final RackLayout.Unit unit = RackLayout.ownerOfRow(slot / RackLayout.SLOTS_PER_U, mountedUnits());
+                if (unit != null) {
+                    MdArrays.diskLeaves(unitHost(unit.topU()), getStackInSlot(slot), coming);
+                }
+                arrays.onMemberRemoved(slot);
+            }
         }
 
         @Override
@@ -1144,6 +1199,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
         @Override
         protected void onContentsChanged(final int slot) {
+            identities.changed();
             /*
              * Storage lives on the drives, so a hotswap is a storage change of the owning unit: the row's own, or the
              * server a drive shelf extends.
@@ -1153,33 +1209,68 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             markStorageChanged(top);
             // A replacement drive completing a degraded array starts the rebuild.
             arrays.maybeStartRebuild(top);
+            // A pool's card or module is part of the build of whichever server borrows it, by what it is now.
+            Arrays.fill(buildCached, false);
             setChanged();
         }
     };
 
     /*
+     * The machine at {@code slot} is about to leave its row, by whatever gesture took it: the programs it runs end, as
+     * it loses its power, its running session is written onto its item, and its drives go in it. The client's copy of
+     * the rack only follows what the server says of its slots.
+     */
+    private void machineLeaves(final int slot) {
+        final ItemStack stack = servers.getStackInSlot(slot);
+        if (stack.isEmpty() || level == null || level.isClientSide()) {
+            return;
+        }
+        writeLastSession(slot);
+        packDrives(slot, stack);
+    }
+
+    /*
      * A machine's drives go with it (computers/docs/design/servers-and-racks.md): the drives of the bays its own rows
      * cable, in their order, are written into {@code stack}, the machine at {@code slot} leaving, and its bays are
      * emptied without the array's pulled-member test, since the array leaves whole with its controller. A shelf's
-     * bays are the shelf's and stay.
+     * bays are the shelf's and stay. So does what stands in the bay of a drive the machine still carries, which was
+     * there before it came and never was its own, and whatever is no drive.
      */
     private void packDrives(final int slot, final ItemStack stack) {
         final List<Integer> bays = ownBays(slot, stack);
         if (bays.isEmpty()) {
             return;
         }
+        final ItemContainerContents carried = stack.getOrDefault(ComputingComponents.SERVER_DRIVES.get(),
+                ItemContainerContents.EMPTY);
         final List<ItemStack> drives = new ArrayList<>(bays.size());
         boolean any = false;
-        for (final int bay : bays) {
-            final ItemStack drive = frontSlots.getStackInSlot(bay);
-            drives.add(drive.copy());
-            any |= !drive.isEmpty();
-            if (!drive.isEmpty()) {
-                frontSlots.setStackInSlot(bay, ItemStack.EMPTY);
+        for (int i = 0; i < Math.max(bays.size(), carried.getSlots()); i++) {
+            final ItemStack kept = i < carried.getSlots() ? carried.getStackInSlot(i) : ItemStack.EMPTY;
+            final ItemStack seated = i < bays.size() ? frontSlots.getStackInSlot(bays.get(i)) : ItemStack.EMPTY;
+            if (!kept.isEmpty() || !DriveVolumes.isDisk(seated)) {
+                drives.add(kept.copy());
+                any |= !kept.isEmpty();
+                continue;
             }
+            drives.add(seated.copy());
+            any = true;
+            final int bay = bays.get(i);
+            reseating(() -> frontSlots.setStackInSlot(bay, ItemStack.EMPTY));
         }
         if (any) {
             stack.set(ComputingComponents.SERVER_DRIVES.get(), ItemContainerContents.fromItems(drives));
+        }
+    }
+
+    /** Moves drives between the bays and what they are kept in, which no array takes for a member pulled out of it. */
+    protected void reseating(final Runnable moving) {
+        final boolean was = drivesMoving;
+        drivesMoving = true;
+        try {
+            moving.run();
+        } finally {
+            drivesMoving = was;
         }
     }
 
@@ -1190,7 +1281,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     private void unpackDrives(final int slot) {
         final ItemStack stack = servers.getStackInSlot(slot);
         final ItemContainerContents carried = stack.get(ComputingComponents.SERVER_DRIVES.get());
-        if (carried == null) {
+        if (carried == null || level != null && level.isClientSide()) {
             return;
         }
         final List<Integer> bays = ownBays(slot, stack);
@@ -1237,7 +1328,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         if (level == null || level.isClientSide() || !(getBlockState().getBlock() instanceof ServerRackBlock block)) {
             return;
         }
-        FibreReach reach = FibreReach.NONE;
+        FibreReach reach = ownFibre();
         for (int slot = 0; slot < servers.getSlots(); slot++) {
             final FibreReach unit = RackUnitItem.fibreReachOf(servers.getStackInSlot(slot));
             if (unit.compareTo(reach) > 0) {
@@ -1330,11 +1421,12 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     /*
      * The bay capacity each unit registers, kept until its storage mod count moves (a drive or the machine
      * itself went in or out): the tick asks for it for every unit, every tick, and computing it walks the
-     * chassis, the mounted units and the whole front panel.
+     * chassis, the mounted units and the whole front panel. The room a drive had then, in hundredths, goes with it: 0
+     * where nothing was worked out yet.
      */
     private final long[] bayItemsCache = new long[CAPACITY_U];
     private final long[] bayItemsMod = new long[CAPACITY_U];
-    private final boolean[] bayItemsCached = new boolean[CAPACITY_U];
+    private final int[] bayItemsRoom = new int[CAPACITY_U];
 
     /** The build of the machine mounted at {@code slot} (null for none, or an invalid one), parsed once per mount. */
     @Nullable
@@ -1395,12 +1487,17 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             final Map<StorageKey, Long> held = new HashMap<>(volume.items());
             volume.corrupted().forEach((key, count) -> held.merge(key, count, Long::sum));
             final boolean alive = !volume.dead();
+            // A drive the server's own software array has a copy of loses nothing the other one has room for.
+            final MdArrays.Copied copied =
+                    alive ? MdArrays.copied(unitHost(slot), drive) : MdArrays.Copied.NONE;
             if (DiskCorruption.corrupt(drive, share, null, true, random)) {
                 hit++;
                 if (alive && volume.dead() && level instanceof ServerLevel server) {
                     final int disk = index + 1;
+                    final Map<StorageKey, Long> lost = copied.isEmpty() ? held
+                            : MdArrays.outlive(unitHost(slot), drive, copied);
                     asUnit(slot, () -> {
-                        NetworkLosses.lost(server, this, held, LossCause.DEAD_DISK, disk);
+                        NetworkLosses.lost(server, this, lost, LossCause.DEAD_DISK, disk);
                         return null;
                     });
                 }
@@ -1438,6 +1535,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     private final ComputerHeat heat = new ComputerHeat();
     /* A Supercomputer or AI rack's liquid cooling: cold water in at one top port, hot water out at the other. */
     private final RackCoolant coolant = new RackCoolant();
+    /* What the HBW Interface at the end of a compute cabinet's fabric told it: the network, and its nodes' slots. */
+    private final RackFabric fabric = new RackFabric();
     /*
      * Whether an AI Server drove the rack's CS-3s this tick, and whether one did the tick before: what their wafers
      * draw and shed is read from the last whole tick, whichever order the work and the cabinet tick in.
@@ -1548,6 +1647,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         fields().part("Coolant", IFieldPart.of(coolant::save, coolant::load)).save();
         fields().part("Neverstop", IFieldPart.of((tag, registries) -> neverstop.save(tag),
                 (tag, registries) -> neverstop.load(tag))).save();
+        fields().part(TAPE_WORK, IFieldPart.of((tag, registries) -> tag.put(TAPE_WORK, tapeWorkSaved()),
+                (tag, registries) -> savedTapeWork = tag.getCompound(TAPE_WORK))).save();
         fields().part("Cabinet", new CabinetPart()).toClient();
         for (int slot = 0; slot < CAPACITY_U; slot++) {
             final int row = slot;
@@ -1571,6 +1672,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                 neverstopShown[figure][slot] = fields().derived("Pair" + which + "_" + row,
                         () -> neverstop.figure(row, which, level == null ? 0L : level.getGameTime())).toMenu();
             }
+            nodeStateShown[slot] = fields().derived("Node" + row, () -> level == null ? NodeState.NONE.id()
+                    : fabric.stateOf(this, row, level.getGameTime()).id()).toMenu();
         }
     }
 
@@ -1660,6 +1763,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         }
         tapeQueues.get(row).addLast(work);
         tapeJobs++;
+        setChanged();
         return true;
     }
 
@@ -1670,6 +1774,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     public void continueTapeWork(final int row, final TapeWork next) {
         if (row >= 0 && row < CAPACITY_U && tapeQueues.get(row).pollFirst() != null) {
             tapeQueues.get(row).addFirst(next);
+            setChanged();
         }
     }
 
@@ -1677,6 +1782,36 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     public void tapeWorkDone(final int row) {
         if (row >= 0 && row < CAPACITY_U && tapeQueues.get(row).pollFirst() != null) {
             tapeJobs--;
+            setChanged();
+        }
+    }
+
+    /* The queues as they are saved, by the row each library is topped at. */
+    private CompoundTag tapeWorkSaved() {
+        if (savedTapeWork != null) {
+            return savedTapeWork;
+        }
+        final CompoundTag tag = new CompoundTag();
+        for (int row = 0; tapeJobs > 0 && row < CAPACITY_U; row++) {
+            if (!tapeQueues.get(row).isEmpty()) {
+                tag.put(Integer.toString(row), TapeWorkNbt.save(tapeQueues.get(row)));
+            }
+        }
+        return tag;
+    }
+
+    /* Reads the queues a save left, now that the world's backups can be asked for: each drive takes its first again. */
+    private void readTapeWork(final ServerLevel level, final CompoundTag saved) {
+        savedTapeWork = null;
+        tapeJobs = 0;
+        for (int row = 0; row < CAPACITY_U; row++) {
+            final ArrayDeque<TapeWork> queue = tapeQueues.get(row);
+            queue.clear();
+            final ListTag waiting = saved.getList(Integer.toString(row), Tag.TAG_COMPOUND);
+            if (!waiting.isEmpty()) {
+                queue.addAll(TapeWorkNbt.load(waiting, BackupArchive.of(level)));
+                tapeJobs += queue.size();
+            }
         }
     }
 
@@ -1699,12 +1834,12 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     }
 
     /**
-     * Puts each mounted machine's drives into its item, as when it is pulled out: called as the host breaks, so the
-     * machines fall out with their drives inside, and the drives a shelf holds fall out on their own.
+     * Writes each mounted machine's session onto its item and puts its drives in it, as when it is pulled out: called
+     * as the host breaks, so the machines fall out whole, and the drives a shelf holds fall out on their own.
      */
     public void packDrivesIntoMachines() {
         for (int slot = 0; slot < servers.getSlots(); slot++) {
-            packDrives(slot, servers.getStackInSlot(slot));
+            machineLeaves(slot);
         }
     }
 
@@ -1931,19 +2066,16 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     /** The bay-backed storage capacity of the unit at {@code serverSlot}, in items: what the network registers. */
     public long bayStorageItems(final int serverSlot) {
-        if (bayItemsCached[serverSlot] && bayItemsMod[serverSlot] == storageModCounts[serverSlot]) {
+        // The Data Compressor makes the same drives hold more while it runs, and touches none of them as it starts.
+        final int room = DataCompression.roomPercent(this, serverSlot);
+        if (bayItemsRoom[serverSlot] == room && bayItemsMod[serverSlot] == storageModCounts[serverSlot]) {
             return bayItemsCache[serverSlot];
         }
-        long items = 0L;
-        for (final ItemStack drive : claimedDriveStacks(serverSlot)) {
-            final DiskSpec disk = HardwareRegistry.disk(drive);
-            if (disk != null) {
-                items += DriveVolumes.usableCapacity(drive, disk.capacityItems());
-            }
-        }
+        // What its store takes, and not its drives added up: an array is one volume, the size its mode makes it.
+        final long items = getServerStorage(serverSlot).capacity();
         bayItemsCache[serverSlot] = items;
         bayItemsMod[serverSlot] = storageModCounts[serverSlot];
-        bayItemsCached[serverSlot] = true;
+        bayItemsRoom[serverSlot] = room;
         return items;
     }
 
@@ -2016,7 +2148,31 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                 ? ComputerEnergy.lineWatts(build.powerDraw(), build.psu()) : 0.0;
     }
 
+    /** What the cabinet holds with an identity: each server, and each drive, disc or stick in its front bays. */
+    @Override
+    public Map<Integer, IIdentified> identified() {
+        final Map<Integer, IIdentified> out = new TreeMap<>();
+        for (int row = 0; row < CAPACITY_U; row++) {
+            final ItemStack stack = servers.getStackInSlot(row);
+            if (stack.getItem() instanceof ServerItem) {
+                out.put(row, MachineIdentities.server(stack, this::setChanged));
+            }
+        }
+        for (int bay = 0; bay < frontSlots.getSlots(); bay++) {
+            final ItemStack stack = frontSlots.getStackInSlot(bay);
+            if (MachineIdentities.isWrittenDisk(stack)) {
+                out.put(MachineIdentities.DISKS + bay, MachineIdentities.disk(stack, this::setChanged));
+            }
+        }
+        return out;
+    }
+
     private void tick(final ServerLevel level) {
+        /*
+         * Before anything reads a session, a drive or a node: a server or a drive copied with its data (a creative
+         * player's middle click) carries the ids of the one it was copied from, and becomes its own here.
+         */
+        identities.tick(level);
         tickHost(level);
         // Who borrows what of the CXL pools, each second; a server's memory follows its loans.
         if (neverstop.tick(level)) {
@@ -2039,8 +2195,12 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         final NetworkUuid network = adjacentNetwork(level, system);
         cableNetwork = network;
         // Cached rather than worked out on every menu poll: the network lookup above bridges cable segments.
-        linked = network != null || fabricLinked;
+        linked = network != null;
+        final boolean wasOn = !registered.isEmpty();
         arrays.tick();
+        if (savedTapeWork != null) {
+            readTapeWork(level, savedTapeWork);
+        }
         if (tapeJobs > 0) {
             tickTapeWork(level);
         }
@@ -2104,28 +2264,30 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             if (network == null) {
                 // No cable / not networked: the Server is inert, drop its registration.
                 if (previous != null) {
-                    system.unregisterServer(previous, new NodeUuid(node));
+                    leaves(system, new NodeUuid(node), previous);
                     registered.remove(node);
                 }
                 continue;
             }
             if (previous != null && !previous.equals(network)) {
-                system.unregisterServer(previous, new NodeUuid(node));
+                leaves(system, new NodeUuid(node), previous);
             }
-            // Storage capacity comes from the bay drives this unit claims, not from the item.
-            system.registerServer(new ServerNode(new NodeUuid(node), network, bayStorageItems(i)),
-                    worldPosition.asLong(), i);
+            joins(system, new NodeUuid(node), network, i);
             registered.put(node, network);
         }
 
         // Unregister Servers that have left the Rack since the last tick.
         registered.entrySet().removeIf(entry -> {
             if (!present.contains(entry.getKey())) {
-                system.unregisterServer(entry.getValue(), new NodeUuid(entry.getKey()));
+                leaves(system, new NodeUuid(entry.getKey()), entry.getValue());
                 return true;
             }
             return false;
         });
+        if (wasOn == registered.isEmpty()) {
+            // The desktops of its machines show whether they are on a network, which the players' games are told.
+            fields().syncToClients();
+        }
         // The farthest anchor card of a running server keeps the chunks round the cabinet loaded.
         final ChunkAnchor.Refusal refused =
                 anchor.tick(level, worldPosition, MachineOperators.idOf(this).orElse(null), anchorReach);
@@ -2146,32 +2308,46 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         if (node == null) {
             node = UUID.randomUUID();
             stack.set(ComputingComponents.SERVER_NODE_UUID.get(), node);
+            // Written down at once: a copy made before it was would pass for the first, and the first for the copy.
+            identities.changed();
             setChanged();
         }
         return node;
     }
 
     /*
-     * A compute cabinet's link state: its fabric reaches an HBW Interface that is on a network. The
-     * interface reports it as it surveys the fabric; the cabinet only remembers when and what it said.
+     * Puts the machine {@code node} in {@code slot} on {@code network}: as a server with the room of the drives its
+     * unit claims (never the item's), or, in a compute cabinet, as a supercomputer's node, which keeps none of the
+     * network's items.
      */
-    private boolean fabricLinked;
-    private long fabricSeenAt = Long.MIN_VALUE;
-    private boolean fabricNetworked;
+    private void joins(final NetworkSystem system, final NodeUuid node, final NetworkUuid network, final int slot) {
+        if (seatsServers()) {
+            system.registerServer(new ServerNode(node, network, bayStorageItems(slot)), worldPosition.asLong(), slot);
+        } else {
+            system.registerClusterNode(new ClusterNode(node, network, worldPosition.asLong(), slot));
+        }
+    }
+
+    /* Takes the machine {@code node} off {@code network}, whichever of the two it was there as. */
+    private void leaves(final NetworkSystem system, final NodeUuid node, final NetworkUuid network) {
+        if (seatsServers()) {
+            system.unregisterServer(network, node);
+        } else {
+            system.unregisterClusterNode(network, node);
+        }
+    }
 
     @Nullable
     private NetworkUuid adjacentNetwork(final ServerLevel level, final NetworkSystem system) {
-        if (rackType() == RackChassis.RackType.SUPERCOMPUTER) {
+        if (!seatsServers()) {
             /*
              * A compute cabinet sits on the high-compute fabric and answers to nothing else: a data cable
-             * on it is ignored, whatever the face. Its nodes are reached through the HBW Interface at the
-             * end of the fabric and are never servers on the data network. The link light is what the
-             * interface's survey said as it walked the fabric (every tick, any face of the cabinet).
+             * on it is ignored, whatever the face, and it hands no network on from one cable to another. Its
+             * nodes are computers of the network its fabric's HBW Interface is on, as a real cluster's are,
+             * told of it by the interface's survey as it walks the fabric (every tick, any face of the cabinet).
              */
-            fabricLinked = fabricNetworked && level.getGameTime() - fabricSeenAt <= 2L;
-            return null;
+            return fabric.networkAt(level.getGameTime());
         }
-        fabricLinked = false;
         for (final long cable : wiring.get(level, () -> bridgeWiring(level, system))) {
             final Optional<NetworkUuid> net = system.connectivity().networkOf(cable);
             if (net.isPresent()) {
@@ -2219,17 +2395,38 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     }
 
     /**
-     * An HBW Interface surveying its fabric found this cabinet on it. Called every tick the cabinet is on
-     * a fabric; a cabinet not told for a couple of ticks has come off it.
+     * An HBW Interface surveying its fabric found this cabinet on it, the interface on {@code network}, or on none.
+     * Called every tick the cabinet is on a fabric; a cabinet not told for a couple of ticks has come off it.
      */
-    public void noteFabricUplink(final long gameTime, final boolean networked) {
-        fabricSeenAt = gameTime;
-        fabricNetworked = networked;
+    public void noteFabricUplink(final long gameTime, @Nullable final NetworkUuid network) {
+        fabric.told(gameTime, network);
+    }
+
+    /**
+     * The same survey gave the node topped at {@code row} the interface's slot of that code, or
+     * {@link RackFabric#PAST_THE_SLOTS} for one past the rated ones; said right after {@link #noteFabricUplink}.
+     */
+    void noteFabricSlot(final int row, final int code) {
+        fabric.slot(row, code);
+    }
+
+    /**
+     * Whether the machines seated here are servers of their network, whose drives are room of its storage. A
+     * supercomputer's nodes are computers of the network and nothing more
+     * (computers/docs/design/servers-and-racks.md).
+     */
+    public boolean seatsServers() {
+        return rackType() != RackChassis.RackType.SUPERCOMPUTER;
+    }
+
+    /** How the supercomputer's node topped at {@code row} stands, as last shown to the open menu. */
+    public NodeState nodeStateShown(final int row) {
+        return NodeState.byId(row >= 0 && row < CAPACITY_U ? nodeStateShown[row].getAsInt() : 0);
     }
 
     public void onBroken(final ServerLevel level) {
         final NetworkSystem system = NetworkSystem.get(level);
-        registered.forEach((node, network) -> system.unregisterServer(network, new NodeUuid(node)));
+        registered.forEach((node, network) -> leaves(system, new NodeUuid(node), network));
         registered.clear();
         system.connectivity().forgetBridge(worldPosition.asLong());
     }
@@ -2243,8 +2440,15 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     }
 
     @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        identities.unloading();
+    }
+
+    @Override
     public void setRemoved() {
         super.setRemoved();
+        identities.removed();
         /*
          * Unregister the housed Servers on chunk unload too, not just on destruction (the block's
          * onRemove), so they never linger in the still-loaded per-level network. onBroken is idempotent.
@@ -2253,6 +2457,20 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             onBroken(serverLevel);
         } else if (level != null && level.isClientSide()) {
             sounds.untrack();
+        }
+    }
+
+    /** Moved with a structure: each server's copy of a system goes on from its reader, which moved with the rack. */
+    @Override
+    public void moved(final BlockPos was, final BlockMove move) {
+        super.moved(was, move);
+        for (final int row : computerSlots()) {
+            final OsInstallJob job = unitState(row).installing;
+            if (job != null && job.hasReader()) {
+                unitState(row).installing = job.readAt(move.where(BlockPos.of(job.readerPos())).asLong());
+                flushConsole(row);
+                setChanged();
+            }
         }
     }
 
@@ -2300,6 +2518,23 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     /** Whether the cabinet takes cold water at its top, as the Supercomputer Rack and the AI Rack do. */
     public boolean liquidCooled() {
         return rackType() == RackChassis.RackType.SUPERCOMPUTER || rackType() == RackChassis.RackType.AI;
+    }
+
+    /**
+     * Where a bucket of water used on the cabinet goes, its COLD inlet: any of its blocks takes it, since a player
+     * holds the bucket to the cabinet and only a pipe has to meet the port; none on a cabinet cooled by air only.
+     */
+    public @Nullable IFluidHandler waterInlet() {
+        return liquidCooled() ? coolant.inlet() : null;
+    }
+
+    /** What the water port at {@code part}, one of its own blocks, is to a player who looks at it; null for no port. */
+    public @Nullable TextKey waterPortName(final BlockPos part) {
+        final IFluidHandler port = coolantPort(part, null);
+        if (port == null) {
+            return null;
+        }
+        return port == waterInlet() ? PlantTexts.COLD_INLET : PlantTexts.HOT_OUTLET;
     }
 
     /** The water's part of this rack's budget in the last second, in watts; nothing for a rack cooled by air only. */
@@ -2493,6 +2728,11 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     /** Every cell the host stands in when its origin is at {@code origin} and it faces {@code facing}. */
     protected abstract List<BlockPos> footprint(BlockPos origin, Direction facing);
+
+    /** How much of the fibre its back takes with no Fibre Optic Interface mounted: a rack none. */
+    protected FibreReach ownFibre() {
+        return FibreReach.NONE;
+    }
 
     /** Works the drives of the host's Tape Libraries for a tick; only a rack holds any, so nothing by default. */
     protected void tickTapeWork(final ServerLevel level) {
@@ -2891,11 +3131,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             final OsDef system = OsRegistry.getOs(
                     ResourceLocation.tryParse(memo.getString("Os")));
             if (system != null) {
-                state.installer = Installers.restored(unitHost(slot), level,
-                        system, memo.getInt("Copy"), memo.getInt("Stage"), memo.getInt("Slot"),
-                        memo.getString("Name"), memo.getString("Desktop"), memo.getInt("Erase"),
-                        memo.getBoolean("Ports"), memo.getBoolean("UseMirror"), memo.getBoolean("Cron"),
-                        memo.getBoolean("Sshd"), memo.getInt("Options"));
+                state.installer = Installers.restored(unitHost(slot), level, system, memo);
                 Installers.restorePlacement(memo, state.installer);
             }
         }
@@ -2928,6 +3164,13 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     @Override
     public void markChanged() {
+        setChanged();
+    }
+
+    /** What the server the rack is addressing stores changed: the network's index reads its bay again. */
+    @Override
+    public void storageChanged() {
+        markStorageChanged(soleComputerSlot());
         setChanged();
     }
 
@@ -3176,6 +3419,13 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return guest == null ? null : guest.root();
     }
 
+    /** The memory the guest in focus of the server the rack is addressing was given, 0 for none. */
+    @Override
+    public int guestMemoryMb() {
+        final GuestSpaces.Space guest = focusedGuest();
+        return guest == null ? 0 : guest.memoryMb();
+    }
+
     /* The guest in focus of the server the rack is addressing, null while it answers as itself. */
     @Nullable
     private GuestSpaces.Space focusedGuest() {
@@ -3394,7 +3644,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         final int top = soleComputerSlot();
         final int index = top < 0 ? -1 : driveSlotIndex(top, slot);
         if (index >= 0) {
-            frontSlots.setStackInSlot(index, stack);
+            // The drive stands where it stood, written over: nothing left its bay.
+            reseating(() -> frontSlots.setStackInSlot(index, stack));
         }
     }
 
@@ -3427,6 +3678,12 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     @Override
     public boolean formatDisk(final int slot) {
+        // Asked before the format, after which the machine's system disk is another one.
+        final boolean running = slot >= 0 && !diskInSlot(slot).isEmpty() && diskInSlot(slot) == systemDisk();
+        // A disk of a software array leaves it as it is formatted, and the array goes on from the other one.
+        if (slot >= 0) {
+            MdArrays.diskLeaves(this, diskInSlot(slot), ItemStack.EMPTY);
+        }
         final OsDisks.FormatResult result =
                 OsDisks.formatDisk(
                         diskSlots(), this::diskInSlot, this::setDiskInSlot, slot);
@@ -3437,8 +3694,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         if (top >= 0 && unitState(top).bootDiskSlot == slot) {
             unitState(top).bootDiskSlot = -1;
         }
-        if (result == OsDisks.FormatResult.ERASED_SYSTEM
-                && console() != null) {
+        // Only the system it runs takes its programs with it: another disk's old system is just erased.
+        if (result == OsDisks.FormatResult.ERASED_SYSTEM && running && console() != null) {
             console().wipeSoftware();
         }
         setChanged();
@@ -4005,11 +4262,13 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         }
         // A Rack UPS charges its battery from the line too, a tick of it on top of what the machines take.
         final UpsRating rating = upsRating();
+        // With no supply in it the cabinet kept nothing, so its first one is not judged before the line had a tick.
+        final boolean firstSupply = energy.store().capacity() <= 0L;
         energy.sizeFor(supplies, rating == null ? 0L : rating.chargePerTick());
         final double drawn = drawnWatts();
         final UpsReading.Mode was = ups.mode();
         final UpsReading.Mode mode = ups.carry(rating, energy, drawn);
-        if (drawn > 0.0 && !energy.draw(drawn)) {
+        if (drawn > 0.0 && !energy.draw(drawn) && !firstSupply) {
             // A battery that ran out took the power with it, which no wavering line did.
             final boolean wavering = mode != UpsReading.Mode.ON_BATTERY && energy.wavering();
             for (int slot = 0; slot < CAPACITY_U; slot++) {
@@ -4142,7 +4401,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         }
         bayDark(slot);
         // What it stored left the network with it, and the orders that need it wait: the log says so.
-        if (level instanceof ServerLevel server && bayStorageMb(slot) > 0L) {
+        if (seatsServers() && level instanceof ServerLevel server && bayStorageMb(slot) > 0L) {
             logBay(server, slot, EventLevel.WARN, NetworkEvents.STORAGE_DARK.text());
         }
     }
@@ -4331,7 +4590,9 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         waferWorking = false;
         final int load = thermalLoadWatts();
         if (liquidCooled()) {
-            coolant.tick(load - airBudgetWatts(), waterPerSecond());
+            // As much as holds its machines at their full clock where it stands, which a warm place takes more of.
+            coolant.tick((int) Math.min(Integer.MAX_VALUE / 2, ThermalModel.fullClockBudget(heat.ambient(), load))
+                    - airBudgetWatts(), waterPerSecond());
         }
         if (!heat.tick(level, worldPosition, level.getGameTime(), load > 0, load, thermalBudgetWatts())) {
             return;

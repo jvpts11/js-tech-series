@@ -13,7 +13,7 @@ import dev.jstech.computers.client.os.CraftPlannerApp;
 import dev.jstech.computers.client.os.NetworkCraftables;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
 import dev.jstech.computers.client.portable.PortableApps;
-import dev.jstech.computers.crafting.AnyTagResolver;
+import dev.jstech.computers.crafting.BenchRecipes;
 import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftingPattern;
@@ -83,6 +83,8 @@ public final class CraftingPayloads {
 
     /** How long a built catalog is reused at most, in ticks, however still the network looks. */
     static final long CATALOG_MAX_AGE_TICKS = 20L;
+    /* How many results of a catalog are planned whole for their dot; past them, what is in stock says it. */
+    private static final int MOST_PLANNED = 512;
 
     /* One network's catalog and what it was built from; reused while all of that is unchanged and it is fresh. */
     private record CachedCatalog(ServerLevel level, long builtAt, long indexVersion, List<CraftingPattern> patterns,
@@ -176,8 +178,7 @@ public final class CraftingPayloads {
         final FederatedSupply.Offer offer = FederatedSupply.offer(mainframe);
         final var stock = FederatedSupply.withHoldings(NetworkStorage.of(level, net).query(), offer);
         // "Any" cells are judged against what the network holds, the way a craft would resolve them.
-        final var patterns = AnyTagResolver
-                .resolveAll(mainframe.networkPatterns(), stock);
+        final var patterns = BenchRecipes.resolveAll(level, mainframe.networkPatterns(), stock);
         // The machines' recipes too, as the plan the dot promises makes what the bench cannot with them.
         final var machines = mainframe.networkProcessingPatterns();
         final Map<StorageKey, CraftCatalogPayload.Entry> entries = new LinkedHashMap<>();
@@ -186,17 +187,19 @@ public final class CraftingPayloads {
             if (entries.containsKey(key)) {
                 continue;
             }
+            boolean any = false;
+            boolean all = true;
+            for (final var ingredient : pattern.ingredientTotals().entrySet()) {
+                final long held = stock.getOrDefault(ingredient.getKey(), 0L);
+                any |= held > 0L;
+                all &= held >= ingredient.getValue();
+            }
+            // Planned whole only where its own ingredients do not say it already, and for so many of a long catalog.
             final byte dot;
-            if (planner.plan(key, 1, patterns, machines, stock).feasible()) {
+            if (all || entries.size() < MOST_PLANNED
+                    && planner.plan(key, 1, patterns, machines, stock).feasible()) {
                 dot = CraftCatalogPayload.DOT_GREEN;
             } else {
-                boolean any = false;
-                for (final StorageKey ingredient : pattern.ingredientTotals().keySet()) {
-                    if (stock.getOrDefault(ingredient, 0L) > 0L) {
-                        any = true;
-                        break;
-                    }
-                }
                 dot = any ? CraftCatalogPayload.DOT_AMBER : CraftCatalogPayload.DOT_RED;
             }
             entries.put(key, new CraftCatalogPayload.Entry(key, dot,
@@ -261,17 +264,18 @@ public final class CraftingPayloads {
             return;
         }
         sendPlan(player, level, host.networkUuid(), payload.result(), payload.quantity(), payload.recipe(),
-                count -> rememberedRecipe(host, payload.result(), count));
+                count -> rememberedRecipe(host, payload.result(), count), payload.hostPos());
     }
 
     /**
      * Sends {@code player} how the network {@code network} would craft {@code quantity} of {@code result}: with the
      * recipe {@code asked}, or when that is none of them, the one {@code remembered} says out of how many there
-     * are. A machine's dialog and a portable's network app ask it alike.
+     * are. A machine's dialog and a portable's network app ask it alike; {@code asking} is the computer whose dialog
+     * the answer is for, {@link IHostAddress#NOWHERE} for a portable's.
      */
     public static void sendPlan(final ServerPlayer player, final ServerLevel level, final NetworkUuid network,
                                 final StorageKey result, final long quantity, final int asked,
-                                final IntUnaryOperator remembered) {
+                                final IntUnaryOperator remembered, final IHostAddress asking) {
         final MainframeBlockEntity mainframe = quantity <= 0L ? null : resolveMainframe(level, network);
         if (mainframe == null) {
             return;
@@ -281,7 +285,7 @@ public final class CraftingPayloads {
         final ICraftPlanning planner = mainframe.networkOperations().planner();
         if (planner == null) {
             PacketDistributor.sendToPlayer(player, new CraftPlanPayload(result, quantity, List.of(), false, 0L, 0,
-                    0, List.of(), List.of(NetworkOperationsService.UNAVAILABLE.text()), 1));
+                    0, List.of(), List.of(NetworkOperationsService.UNAVAILABLE.text()), 1, asking));
             return;
         }
         final var machines = mainframe.networkProcessingPatterns();
@@ -305,7 +309,8 @@ public final class CraftingPayloads {
         }
         final List<RecipeChoice> options = recipes.size() > 1
                 ? recipeChoices(level, mainframe, planner, recipes, key, quantity, machines, stock) : List.of();
-        if (chosen < 0 || chosen >= recipes.size()) {
+        // Planned only with a recipe the dialog is sent: one past the cards could not be shown as the one picked.
+        if (chosen < 0 || chosen >= (options.isEmpty() ? recipes.size() : options.size())) {
             chosen = firstFeasible(options);
         }
         final NetworkRecipe recipe = recipes.isEmpty() ? null : recipes.get(chosen);
@@ -334,7 +339,7 @@ public final class CraftingPayloads {
             PacketDistributor.sendToPlayer(player, new CraftPlanPayload(
                     result, quantity, machinePlan.rows(), feasible,
                     feasible ? quantity : machinePlan.maxFeasible(), estimate,
-                    recipeIndex, options, cover.lines(), machinePlan.stages()));
+                    recipeIndex, options, cover.lines(), machinePlan.stages(), asking));
             return;
         }
         /*
@@ -347,7 +352,8 @@ public final class CraftingPayloads {
         final Consumer<PlanPreview> reply = made ->
                 PacketDistributor.sendToPlayer(player, new CraftPlanPayload(result, quantity, made.rows(),
                         made.feasible(), made.maxFeasible(), estimateTicks(level, mainframe, made.plan()),
-                        recipeIndex, options, unmakeableLines(made.plan()), Math.max(1, made.plan().steps().size())));
+                        recipeIndex, options, unmakeableLines(made.plan()), Math.max(1, made.plan().steps().size()),
+                        asking));
         final boolean queued = mainframe.submitOperation(task -> {
             final PlanPreview made = preview.get();
             task.onMainThread(() -> reply.accept(made));

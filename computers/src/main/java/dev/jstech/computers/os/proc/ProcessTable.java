@@ -19,18 +19,21 @@ import dev.jstech.computers.os.SystemProcesses;
 import dev.jstech.computers.os.work.Workload;
 import dev.jstech.computers.os.work.Workloads;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.remote.RemoteProtocol;
+import dev.jstech.computers.remote.RemoteSessions;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
 /**
  * Every process a machine runs at this moment, as a task manager, {@code top} or {@code htop} lists them: the system's
  * crowd (its roster, less what was ended this run), its first process, its desktop's shell, the windows the player
- * opened, and the Teracoin miner while it mines, which fills the graphics chip. Worked out only when something asks,
- * which is when one of those is open.
+ * opened, a server for each remote session on its screen, and the Teracoin miner while it mines, which fills the
+ * graphics chip. Worked out only when something asks, which is when one of those is open.
  */
 public final class ProcessTable {
 
@@ -42,16 +45,23 @@ public final class ProcessTable {
     private static final int MINER_MB = 96;
     private static final int MINER_GPU = 971;
     private static final int MINER_NET = 100;
-    private static final int MINER_PID_FRAMES = 7_124;
-    private static final int MINER_PID_UNIX = 4_242;
+    private static final int MINER_PID_FRAMES = ProcessFigures.FRAMES_KEPT_TO;
+    private static final int MINER_PID_UNIX = ProcessFigures.UNIX_KEPT_TO;
+    /* A Linux desktop's shell. */
+    private static final int SHELL_PID_UNIX = ProcessFigures.UNIX_KEPT_FROM;
     /* Where the windows' numbers start. */
-    private static final int WINDOW_PID_FRAMES = 4_800;
+    private static final int WINDOW_PID_FRAMES = ProcessFigures.FRAMES_KEPT_FROM;
     private static final int WINDOW_PID_UNIX = 2_100;
     /* The PowerPC sockets whose processors carry AltiVec: Quince's G4 on (the G3 had none). */
     private static final Set<CpuSocketId> ALTIVEC_SOCKETS = Set.of(CpuSocketId.POWERQ_G4);
     /* Where the numbers of the work run for devices start. */
     private static final int HOSTED_PID_FRAMES = 6_200;
     private static final int HOSTED_PID_UNIX = 3_300;
+    /* Where the numbers of the remote sessions' servers start, one a session, and what each holds. */
+    private static final int REMOTE_PID_FRAMES = 7_000;
+    private static final int REMOTE_PID_UNIX = 4_100;
+    private static final int REMOTE_MB = 6;
+    private static final int FRAMES_STEP = 4;
     /* Each desktop's shell process, by the desktop's id: its name and the file it runs from. */
     private static final Map<String, String[]> SHELLS = Map.of("jsc:gnome", new String[] {"gnome-shell",
             "/usr/bin/gnome-shell"}, "jsc:kde_plasma", new String[] {"plasmashell", "/usr/bin/plasmashell"},
@@ -111,6 +121,7 @@ public final class ProcessTable {
         addShell(machine, out, frames, second, pidOf);
         addWindows(machine, out, frames, second, console);
         addHosted(machine, out, frames, second, console);
+        addRemote(machine, out, platform, second, console);
         addMiner(out, frames, second, gameTime, console);
         return fitToMachine(out);
     }
@@ -150,6 +161,22 @@ public final class ProcessTable {
         return frames ? offset / 4 : offset;
     }
 
+    /** The remote session on {@code machine}'s screen the process numbered {@code pid} serves, if it serves one. */
+    public static Optional<RemoteSessions.Session> remoteSession(final IOsHost machine, final int pid,
+                                                                 final boolean frames) {
+        final List<RemoteSessions.Session> sessions = RemoteSessions.watching(machine);
+        for (int i = 0; i < sessions.size(); i++) {
+            if (remotePid(i, frames) == pid) {
+                return Optional.of(sessions.get(i));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static int remotePid(final int place, final boolean frames) {
+        return frames ? REMOTE_PID_FRAMES + FRAMES_STEP * place : REMOTE_PID_UNIX + place;
+    }
+
     /* Whether a roster entry is the system's init, the process every other descends from. */
     private static boolean isInit(final ProcessDef def) {
         return def.image().endsWith("/init") || def.name().equals("systemd");
@@ -163,7 +190,7 @@ public final class ProcessTable {
         if (shell == null || machine.console() != null && machine.console().processEnded(shell[1])) {
             return;
         }
-        final int pid = WINDOW_PID_UNIX - 7;
+        final int pid = SHELL_PID_UNIX;
         out.add(new LiveProcess(pid, pidOf.getOrDefault("systemd --user", SystemProcesses.INIT_PID), shell[0],
                 shell[1], ProcessDef.PLAYER, "the desktop's shell", ProcessDef.Group.BACKGROUND,
                 ProcessFigures.cpu(SHELL_CPU, pid, second), SHELL_MB * KB_PER_MB, 0, 0, 24, "3D", 0,
@@ -210,6 +237,37 @@ public final class ProcessTable {
                     frames ? "SYSTEM" : "root", entry.name(), ProcessDef.Group.BACKGROUND, cpu,
                     entry.heldBytes() / KB_PER_MB, 0, 0, 0, "", 0, ProcessDef.Role.NONE));
         }
+    }
+
+    /*
+     * The server behind each remote session on the machine's screen (computers/docs/design/programs.md): it draws the
+     * screen again for whoever is on it, about 4% of a core a session.
+     */
+    private static void addRemote(final IOsHost machine, final List<LiveProcess> out, final Platform platform,
+                                  final long second, final ComputerConsoleState console) {
+        final boolean frames = platform == Platform.FRAMES;
+        final int share = Math.max(1, Workloads.REMOTE_SESSION.cpuPermille() / Math.max(1, machine.cpuCores()));
+        final List<RemoteSessions.Session> sessions = RemoteSessions.watching(machine);
+        for (int i = 0; i < sessions.size(); i++) {
+            final int pid = remotePid(i, frames);
+            final String image = remoteImage(sessions.get(i).protocol(), platform);
+            final int cpu = ProcessFigures.withPriority(ProcessFigures.cpu(share, pid, second),
+                    console.priorityOf(pid));
+            out.add(new LiveProcess(pid, 0, image, image, frames ? "SYSTEM" : "root",
+                    "a remote session's server", ProcessDef.Group.BACKGROUND, cpu, REMOTE_MB * KB_PER_MB, 0, 0, 0, "",
+                    0, ProcessDef.Role.NONE));
+        }
+    }
+
+    /* The file a session's server runs from, by how the session comes and the system it comes to. */
+    private static String remoteImage(final RemoteProtocol protocol, final Platform platform) {
+        final boolean frames = platform == Platform.FRAMES;
+        return switch (protocol) {
+            case RDP -> frames ? "rdpclip.exe" : "xrdp";
+            case VNC -> frames ? "winvnc.exe" : platform == Platform.QUINCE ? "screensharingd" : "Xvnc";
+            case PC_ELSEWHERE -> frames ? "awhost32.exe" : "awhost";
+            case TEAMPEEKER -> frames ? "TeamPeeker.exe" : "teampeekerd";
+        };
     }
 
     /** Whether the machine's processor has AltiVec: a PowerPC from the G4 on, as Quince's later PowerPC machines. */

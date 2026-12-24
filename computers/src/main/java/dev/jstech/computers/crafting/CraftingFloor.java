@@ -54,6 +54,8 @@ public final class CraftingFloor {
     private final Set<BlockPos> cables;
     private final List<BlockPos> computers;
     private final boolean cut;
+    /* Whether all of its cable could be followed: not cut, and no wire running into a part that is not loaded. */
+    private final boolean whole;
     private final List<Site> interfaces = new ArrayList<>();
     private final List<Site> receivers = new ArrayList<>();
     private final List<Site> looseRouters = new ArrayList<>();
@@ -72,11 +74,12 @@ public final class CraftingFloor {
     public static final int MOST_OWN_BLOCKS = 128;
 
     private CraftingFloor(final ServerLevel level, final Set<BlockPos> cables, final List<BlockPos> computers,
-                          final boolean cut) {
+                          final boolean cut, final boolean whole) {
         this.level = level;
         this.cables = cables;
         this.computers = computers;
         this.cut = cut;
+        this.whole = whole;
     }
 
     /** The crafting network the crafting cable beside {@code device} (a Crafting Computer) belongs to. */
@@ -144,16 +147,21 @@ public final class CraftingFloor {
         return out;
     }
 
-    /** The interface on the network with {@code id}, or null. */
+    /**
+     * The interface on the network with {@code id}, or null: of the ones a copied crafting line shares an id with, the
+     * nearest to {@code near}, the part of the same line that asks.
+     */
     @Nullable
-    public Site interfaceById(final UUID id) {
+    public Site interfaceById(final UUID id, final Site near) {
+        Site found = null;
         for (final Site site : interfaces) {
             final CraftingInterfacePart part = site.part(level, CraftingInterfacePart.class);
-            if (part != null && part.id().equals(id)) {
-                return site;
+            if (part != null && part.id().equals(id)
+                    && (found == null || site.cable().distSqr(near.cable()) < found.cable().distSqr(near.cable()))) {
+                found = site;
             }
         }
-        return null;
+        return found;
     }
 
     /**
@@ -169,6 +177,20 @@ public final class CraftingFloor {
         final List<Site> found = List.copyOf(readTies(site));
         ties.put(site, found);
         return found;
+    }
+
+    /**
+     * The interfaces the Receiving Bus at {@code site} is tied to by hand, by id, without those taken down since: with
+     * all of the cable there to read, one that is not on it is gone, and one put in its place is another. A bus none
+     * of whose ties is left is tied by none, so it ties itself again to those of the machine it faces.
+     */
+    public List<UUID> handTies(final Site site) {
+        final ReceivingBusPart bus = site.part(level, ReceivingBusPart.class);
+        if (bus == null) {
+            return List.of();
+        }
+        return whole ? bus.tiedByHand().stream().filter(id -> interfaceById(id, site) != null).toList()
+                : bus.tiedByHand();
     }
 
     /** The Receiving Buses that credit the interface at {@code site}. */
@@ -211,7 +233,8 @@ public final class CraftingFloor {
         final List<BlockPos> computers = new ArrayList<>(found.computers());
         computers.sort(Comparator.comparingLong(BlockPos::asLong));
         final Followed ordered = computers.isEmpty() ? found : follow(level, cablesBeside(level, computers));
-        final CraftingFloor floor = new CraftingFloor(level, ordered.cables(), computers, ordered.cut());
+        final CraftingFloor floor = new CraftingFloor(level, ordered.cables(), computers, ordered.cut(),
+                ordered.whole());
         floor.gatherParts();
         floor.drive();
         return floor;
@@ -232,12 +255,17 @@ public final class CraftingFloor {
             }
         }
         final Set<BlockPos> computers = new LinkedHashSet<>();
+        boolean unread = false;
         while (!queue.isEmpty() && visited.size() <= MOST_BLOCKS) {
             final BlockPos current = queue.poll();
             final CableBlockEntity cable = Cables.at(level, current);
             if (cable == null) {
                 for (final Direction d : Direction.values()) {
                     final BlockPos next = current.relative(d);
+                    if (!level.isLoaded(next)) {
+                        unread = true;
+                        continue;
+                    }
                     final CableBlockEntity beyond = Cables.at(level, next);
                     if (beyond != null && beyond.crosses(crafting, d.getOpposite()) && visited.add(next)) {
                         queue.add(next);
@@ -247,6 +275,7 @@ public final class CraftingFloor {
             }
             for (final Direction d : Direction.values()) {
                 final BlockPos next = current.relative(d);
+                unread |= cable.crosses(crafting, d) && !level.isLoaded(next);
                 if (cable.crosses(crafting, d) && (holdsCrafting(level, next) || repeats(level, next))
                         && visited.add(next)) {
                     queue.add(next);
@@ -257,7 +286,7 @@ public final class CraftingFloor {
                 }
             }
         }
-        return new Followed(visited, computers, !queue.isEmpty());
+        return new Followed(visited, computers, !queue.isEmpty(), queue.isEmpty() && !unread);
     }
 
     /* The crafting cable blocks beside each of {@code devices}, in their order and then the game's order of faces. */
@@ -280,10 +309,10 @@ public final class CraftingFloor {
     }
 
     /*
-     * The cable blocks followed, in the order reached (a Repeater passed through among them), the computers, and
-     * whether the cable ran on past the most blocks followed.
+     * The cable blocks followed, in the order reached (a Repeater passed through among them), the computers, whether
+     * the cable ran on past the most blocks followed, and whether all of it was there to follow.
      */
-    private record Followed(Set<BlockPos> cables, Set<BlockPos> computers, boolean cut) {
+    private record Followed(Set<BlockPos> cables, Set<BlockPos> computers, boolean cut, boolean whole) {
     }
 
     private void gatherParts() {
@@ -392,9 +421,10 @@ public final class CraftingFloor {
             return List.of();
         }
         final List<Site> out = new ArrayList<>();
-        if (!bus.tiedByHand().isEmpty()) {
-            for (final UUID id : bus.tiedByHand()) {
-                final Site tied = interfaceById(id);
+        final List<UUID> byHand = handTies(site);
+        if (!byHand.isEmpty()) {
+            for (final UUID id : byHand) {
+                final Site tied = interfaceById(id, site);
                 if (tied != null) {
                     out.add(tied);
                 }

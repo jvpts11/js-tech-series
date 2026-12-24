@@ -257,18 +257,23 @@ public final class ProgramImage {
         for (int i = 0; i < defaults.length; i++) {
             final String written = parameters.get(i);
             if (written.startsWith("out ")) {
-                defaults[i] = switch (written.substring("out ".length())) {
-                    case "int" -> 0;
-                    case "long" -> 0L;
-                    case "float" -> 0.0f;
-                    case "double" -> 0.0d;
-                    case "bool" -> false;
-                    case "char" -> '\0';
-                    default -> null;
-                };
+                defaults[i] = defaultOf(written.substring("out ".length()));
             }
         }
         return defaults;
+    }
+
+    /** What a place of that type holds before anything is put in it; nothing for a type that is no plain value. */
+    static Object defaultOf(final String type) {
+        return switch (type) {
+            case "byte", "int" -> 0;
+            case "long" -> 0L;
+            case "float" -> 0.0f;
+            case "double" -> 0.0d;
+            case "bool" -> false;
+            case "char" -> '\0';
+            default -> null;
+        };
     }
 
     Creation creation(final IOperand.Constructor made) {
@@ -285,7 +290,7 @@ public final class ProgramImage {
                 handled = WidgetObjects.find(made.owner().value());
             }
         }
-        return new Creation(made, type, type == null ? null : type.constructor(made.parameters().size()),
+        return new Creation(made, type, type == null ? null : type.constructor(made.parameters()),
                 MethodImage.outsOf(made.parameters()), declared, handled);
     }
 
@@ -335,7 +340,7 @@ public final class ProgramImage {
         for (int i = 0; i < method.length(); i++) {
             final Instruction instruction = method.instruction(i);
             final ListingError error = switch (instruction.opcode()) {
-                case CALL -> answered(method.call(i)) ? null : ListingError.UNKNOWN_MEMBER;
+                case CALL, CALLBASE -> answered(method.call(i)) ? null : ListingError.UNKNOWN_MEMBER;
                 case NEWOBJ -> made(method.creation(i)) ? null : ListingError.UNKNOWN_MEMBER;
                 case LDFLD, STFLD, LDSFLD, STSFLD -> this.valueProblem(instruction.opcode(),
                         (IOperand.Field) instruction.operand());

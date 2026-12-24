@@ -26,5 +26,6 @@
       "count": 1,
       "id": "jscore:electric_motor"
     }
-  ]
+  ],
+  "ticks": 80
 }

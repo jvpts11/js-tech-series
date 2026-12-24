@@ -29,8 +29,13 @@ final class CallDispatch {
 
     /** The most calls one thread may have in progress at once; one call more halts the program. */
     static final int DEEPEST = 1_024;
-    /** The most places one thread's calls may hold together, about four megabytes of the server's memory. */
+    /**
+     * The most places one thread's calls may hold together, about four megabytes of the server's memory; with more
+     * threads each may hold its share of as many, so a program does not get another four megabytes with every one.
+     */
     static final long STACK_PLACES = 1L << 20;
+    /** The most threads a program may have at once, its main one among them. */
+    static final int MOST_THREADS = 64;
 
     private static final TextKey NOT_ANSWERED = TextKey.of("jsc.vm.call_dispatch.not_answered",
             "the runtime does not answer for %s");
@@ -97,6 +102,20 @@ final class CallDispatch {
         final List<Object> arguments = take(frame, site.outs());
         final Object self = direct.isStatic() ? null : this.heap.alive(frame.pop(), line);
         this.enter(this.onItsOwnType(site, self), self, arguments, line);
+    }
+
+    /**
+     * Makes the call an override makes to what it overrides: to the method the line names, whatever type the object is
+     * of, where any other call would land on the override again and call itself without end.
+     */
+    void callBase(final Frame frame, final ProgramImage.CallSite site, final int line) {
+        if (site.direct() == null) {
+            // What the system brings has no override of the program's to come back to.
+            this.call(frame, site, false, line);
+            return;
+        }
+        final List<Object> arguments = take(frame, site.outs());
+        this.enter(site.direct(), this.heap.alive(frame.pop(), line), arguments, line);
     }
 
     /**
@@ -247,7 +266,8 @@ final class CallDispatch {
      */
     private void pushCall(final Frame frame, final int line) {
         final Deque<Frame> frames = this.process.current().frames;
-        if (frames.size() >= DEEPEST || (long) (frames.size() + 1) * frame.slots.length > STACK_PLACES) {
+        if (frames.size() >= DEEPEST || (long) (frames.size() + 1) * frame.slots.length
+                > STACK_PLACES / this.process.scheduler().threads().size()) {
             throw new Halt(Halt.Reason.STACK_DEPTH, line, TOO_DEEP.with(frames.size(), frame.method.describe()));
         }
         frames.push(frame);

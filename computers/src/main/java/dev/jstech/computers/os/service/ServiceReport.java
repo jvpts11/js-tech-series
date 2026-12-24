@@ -51,6 +51,8 @@ public record ServiceReport(ServiceUnit unit, ServiceRun run, long forTicks, int
         NOT_STARTED,
         /** The system already keeps as many services as it can. */
         FULL,
+        /** The name is one of the system's own services, or of a package's. */
+        TAKEN,
         /** The system has nowhere to keep services. */
         NO_SYSTEM
     }

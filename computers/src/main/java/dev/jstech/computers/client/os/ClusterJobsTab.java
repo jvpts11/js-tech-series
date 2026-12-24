@@ -33,6 +33,7 @@ import dev.jstech.computers.slurry.JobKind;
 import dev.jstech.computers.slurry.JobState;
 import dev.jstech.computers.slurry.SlurryJob;
 import dev.jstech.computers.supercomputer.SupercomputerTexts;
+import dev.jstech.computers.weather.WeatherReach;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
@@ -64,6 +65,8 @@ final class ClusterJobsTab implements IClusterTab {
     private static final List<JobKind> SENT = List.of(JobKind.WEATHER, JobKind.HPL, JobKind.SEISMIC);
     private static final List<TextKey> SENT_WORDS = List.of(ClusterSectionTexts.WEATHER_JOB,
             ClusterSectionTexts.HPL_JOB, ClusterSectionTexts.SEISMIC_JOB);
+    /* The days a forecast sees ahead when the field says none. */
+    private static final String USUAL_DAYS = Integer.toString(WeatherReach.EIGHT_NODES / WeatherReach.DAY);
     private static final int TICKS_PER_SECOND = 20;
     private static final int FACT_PITCH = 20;
     /* The job row's words, as the computer writes them. */
@@ -84,13 +87,18 @@ final class ClusterJobsTab implements IClusterTab {
 
     ClusterJobsTab(final ClusterSections window) {
         this.window = window;
-        this.machine = window.field(32);
-        this.amount = window.field(8);
+        this.machine = window.nameField(32);
+        this.amount = window.nameField(8);
     }
 
     @Override
     public TextKey name() {
         return ClusterSectionTexts.JOBS;
+    }
+
+    @Override
+    public void opened() {
+        refused = false;
     }
 
     @Override
@@ -139,7 +147,10 @@ final class ClusterJobsTab implements IClusterTab {
                 kit.chosen(LEFT, r, y);
                 picked = job;
             }
-            kit.row(LEFT, r, y, () -> chosen = id);
+            kit.row(LEFT, r, y, () -> {
+                chosen = id;
+                refused = false;
+            });
             final JobState state = state(ClusterRows.word(job, STATE));
             kit.text(Integer.toString(id), JOBS_COLUMNS[0], y, c.ink());
             kit.text(ClusterRows.word(job, KIND), JOBS_COLUMNS[1], y, c.ink());
@@ -240,6 +251,7 @@ final class ClusterJobsTab implements IClusterTab {
     }
 
     private void openSubmit() {
+        refused = false;
         machine.set("");
         amount.set("");
         machine.setPlaceholder(firstMachine());
@@ -248,6 +260,8 @@ final class ClusterJobsTab implements IClusterTab {
 
     /* The dialog again with the kind chosen, its second field named for that kind. */
     private void showSubmit() {
+        // What an empty field sends: a forecast's usual days; the other kinds have no usual one.
+        amount.setPlaceholder(SENT.get(submitKind) == JobKind.WEATHER ? USUAL_DAYS : "");
         window.open(new ClusterDialog(GameText.resolve(ClusterSectionTexts.SUBMIT_TITLE), window::closeDialog)
                 .choices(SENT_WORDS.stream().map(GameText::resolve).toList(), i -> i == submitKind, i -> {
                     submitKind = i;

@@ -28,8 +28,8 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The Research tab, there only with J's Industrial installed: its Research Router's groups, the discovery each works
- * on, and the supercomputer that simulates its experiments.
+ * The Research tab, there only with J's Industrial installed and a research group of its on the network: its Research
+ * Router's groups, the discovery each works on, and the supercomputer that simulates its experiments.
  */
 final class ClusterResearchTab implements IClusterTab {
 
@@ -94,6 +94,11 @@ final class ClusterResearchTab implements IClusterTab {
                 c.ink());
         kit.paragraph(GameText.resolve(ClusterSectionTexts.RESEARCH_ONLY), LEFT, top + lines * LINE + len(10), WRAP,
                 LINE, c.dim());
+    }
+
+    /** Whether the last answer had a group to show. */
+    boolean hasGroups() {
+        return !ClusterRows.of(reply, "R").isEmpty();
     }
 
     @Override

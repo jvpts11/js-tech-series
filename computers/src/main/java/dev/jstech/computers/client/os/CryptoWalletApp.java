@@ -89,6 +89,8 @@ public final class CryptoWalletApp implements IDesktopApp {
     private long noteUntil;
     private long copiedUntil;
     private long lastRequestMillis;
+    /* When what the player pressed last is taken as never answered, or 0 once it was. */
+    private long answerDueBy;
     private boolean offeredNew;
     private boolean copyChosen = true;
     private boolean safeChosen = true;
@@ -182,10 +184,12 @@ public final class CryptoWalletApp implements IDesktopApp {
     private static final int NOTE_MILLIS = 6000;
     private static final int COPIED_MILLIS = 2000;
     private static final long REFRESH_MILLIS = 2000L;
+    private static final long ANSWER_MILLIS = 3000L;
     private static final float BIG = 1.75f;
     private static final int PLACES = 8;
 
-    private static CryptoWalletApp active;
+    /* The wallet that last asked each computer for something, which its answer is for. */
+    private static final Map<IHostAddress, CryptoWalletApp> ASKING = new HashMap<>();
 
     /** The wallet of the computer at {@code host}; its monitor shows it as any window. */
     public CryptoWalletApp(final IHostAddress host) {
@@ -238,15 +242,13 @@ public final class CryptoWalletApp implements IDesktopApp {
                 .setPrimary(true));
         cancel = newPopup.add(new Button(GameText.resolve(CryptoWalletTexts.CANCEL), newPopup::close));
         printTab = new CryptoWalletPrint(root, host, () -> state, () -> wallet, this::freshNote,
-                () -> colours().gold(), () -> lastRequestMillis = Util.getMillis());
-        stakingTab = new CryptoWalletStaking(root, host, () -> state, () -> wallet,
-                () -> lastRequestMillis = Util.getMillis());
+                () -> colours().gold(), this::ask);
+        stakingTab = new CryptoWalletStaking(root, host, () -> state, () -> wallet, this::ask);
         coldkey = new CryptoWalletColdkey(this::coldkeyAnswered);
-        payWindow = new CryptoWalletPay(host);
+        payWindow = new CryptoWalletPay(host, this::ask);
         trcButton = root.add(new Button(GameText.resolve(CryptoWalletEtheraTexts.TRC), () -> showCoin(0)));
         etaButton = root.add(new Button(GameText.resolve(CryptoWalletEtheraTexts.ETA), () -> showCoin(ETA)));
 
-        active = this;
         request();
         final SoukPayload.PayOpen waiting = PAYING.remove(host);
         if (waiting != null) {
@@ -256,10 +258,10 @@ public final class CryptoWalletApp implements IDesktopApp {
 
     /** Routes the computer's answer to the open wallet of that computer. */
     public static void accept(final WalletStatePayload payload) {
-        if (active == null || !payload.hostPos().equals(active.host)) {
-            return;
+        final CryptoWalletApp asked = ASKING.get(payload.hostPos());
+        if (asked != null) {
+            asked.take(payload);
         }
-        active.take(payload);
     }
 
     /**
@@ -267,8 +269,11 @@ public final class CryptoWalletApp implements IDesktopApp {
      * opens, or comes forward, on the wallet that pays, its Pay window asking to confirm.
      */
     public static void askToPay(final SoukPayload.PayOpen payment) {
-        if (active != null && active.host.equals(payment.host())) {
-            active.startPay(payment);
+        // The window that comes forward is the one that asks, and only when it is that computer's.
+        final DesktopState desktop = DesktopScreen.current();
+        final DesktopWindow window = desktop == null ? null : desktop.windowFor(WindowKeys.of(Programs.CRYPTO_WALLET));
+        if (window != null && window.app() instanceof CryptoWalletApp open && open.host.equals(payment.host())) {
+            open.startPay(payment);
         } else {
             PAYING.put(payment.host(), payment);
         }
@@ -288,15 +293,12 @@ public final class CryptoWalletApp implements IDesktopApp {
 
     @Override
     public void onRestored() {
-        active = this;
         request();
     }
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        ASKING.remove(host, this);
     }
 
     @Override
@@ -639,11 +641,12 @@ public final class CryptoWalletApp implements IDesktopApp {
         if (payload.current().note() != WalletStatePayload.NOTE_NONE) {
             note = payload.current().note();
             noteUntil = Util.getMillis() + NOTE_MILLIS;
+            answerDueBy = 0L;
             payWindow.answered(note);
             if (note == WalletStatePayload.NOTE_SENT) {
                 clearSend();
             }
-            if (note == WalletStatePayload.NOTE_CREATED) {
+            if (note == WalletStatePayload.NOTE_CREATED || note == WalletStatePayload.NOTE_NOT_COPIED) {
                 newPopup.close();
             }
         }
@@ -654,6 +657,7 @@ public final class CryptoWalletApp implements IDesktopApp {
     }
 
     private void request() {
+        ASKING.put(host, this);
         lastRequestMillis = Util.getMillis();
         PacketDistributor.sendToServer(WalletRequestPayload.look(host, wallet, coin));
     }
@@ -671,9 +675,20 @@ public final class CryptoWalletApp implements IDesktopApp {
     /* The send as the form has it, {@code signed} saying how the Coldkey answered, 0 for a wallet's file. */
     private void sendSigned(final int signed) {
         final long amount = Trc.parse(sendAmount.edit());
-        PacketDistributor.sendToServer(new WalletRequestPayload(host, WalletRequestPayload.SEND, wallet,
-                payTo.edit().trim(), sendLabel.edit().trim(), Math.max(0L, amount), 0L, signed, coin));
-        lastRequestMillis = Util.getMillis();
+        ask(new WalletRequestPayload(host, WalletRequestPayload.SEND, wallet, payTo.edit().trim(),
+                sendLabel.edit().trim(), Math.max(0L, amount), 0L, signed, coin));
+    }
+
+    /* Asks the computer for what the player pressed, once: a second press waits for the first to be answered. */
+    private void ask(final WalletRequestPayload asked) {
+        final long now = Util.getMillis();
+        if (now < answerDueBy) {
+            return;
+        }
+        ASKING.put(host, this);
+        answerDueBy = now + ANSWER_MILLIS;
+        lastRequestMillis = now;
+        PacketDistributor.sendToServer(asked);
     }
 
     /* The Coldkey's button was pressed: the right signs and the send goes, the left rejects it. */
@@ -775,10 +790,9 @@ public final class CryptoWalletApp implements IDesktopApp {
 
     private void createWallet() {
         final boolean copyIt = copyChosen && state != null && state.current().copyDrive() != 0;
-        PacketDistributor.sendToServer(new WalletRequestPayload(host, WalletRequestPayload.CREATE, "",
-                nameField.edit().trim(), folderField.edit().trim(), copyIt ? 1L : 0L, 0L,
+        ask(new WalletRequestPayload(host, WalletRequestPayload.CREATE, "", nameField.edit().trim(),
+                folderField.edit().trim(), copyIt ? 1L : 0L, 0L,
                 offersQuantumSafe() && safeChosen ? WalletPayloads.QUANTUM_SAFE : 0));
-        lastRequestMillis = Util.getMillis();
     }
 
     /* Whether this computer makes wallets that sign with ML-DSA. */
@@ -1233,6 +1247,7 @@ public final class CryptoWalletApp implements IDesktopApp {
             case WalletStatePayload.NOTE_NOTHING -> CryptoWalletTexts.NOTE_NOTHING;
             case WalletStatePayload.NOTE_TOO_MUCH -> CryptoWalletTexts.NOTE_TOO_MUCH;
             case WalletStatePayload.NOTE_CREATED -> CryptoWalletTexts.NOTE_CREATED;
+            case WalletStatePayload.NOTE_NOT_COPIED -> CryptoWalletTexts.NOTE_NOT_COPIED;
             case WalletStatePayload.NOTE_NAME_TAKEN -> CryptoWalletTexts.NOTE_NAME_TAKEN;
             case WalletStatePayload.NOTE_NOT_WRITTEN -> CryptoWalletTexts.NOTE_NOT_WRITTEN;
             case WalletStatePayload.NOTE_NO_NAME -> CryptoWalletTexts.NOTE_NO_NAME;
@@ -1250,6 +1265,7 @@ public final class CryptoWalletApp implements IDesktopApp {
             case WalletStatePayload.NOTE_NO_POOL -> CryptoWalletEtheraTexts.NOTE_NO_POOL;
             case WalletStatePayload.NOTE_SIGN_ON_COLDKEY -> CryptoWalletColdkeyTexts.NOTE_SIGN;
             case WalletStatePayload.NOTE_REJECTED -> CryptoWalletColdkeyTexts.NOTE_REJECTED;
+            case WalletStatePayload.NOTE_COLDKEY_NO_PRINTS -> CryptoWalletColdkeyTexts.NOTE_NO_PRINTS;
             case WalletStatePayload.NOTE_PAID -> CryptoWalletPayTexts.NOTE_PAID;
             case WalletStatePayload.NOTE_WRONG_PIN -> CryptoWalletPayTexts.NOTE_WRONG_PIN;
             case WalletStatePayload.NOTE_PAY_GONE -> CryptoWalletPayTexts.NOTE_PAY_GONE;

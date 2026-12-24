@@ -48,6 +48,8 @@ final class IqlReach {
 
     private static final TextKey NO_SERVER = TextKey.of("jsc.iql.reach.no_server",
             "this network has no server called %s to receive into");
+    private static final TextKey SERVER_AWAY = TextKey.of("jsc.iql.reach.server_away",
+            "the server %s cannot be reached now: the place its rack stands in is not loaded");
     private static final TextKey MEMORY_HERE = TextKey.of("jsc.iql.reach.memory_here",
             "a LOCK IN MEMORY is taken on this network: its copy lies in a machine of the network holding the items");
 
@@ -102,7 +104,15 @@ final class IqlReach {
             if (server == null) {
                 return ICliComputer.OpResult.fail(NO_SERVER.with(op.to()));
             }
-            into = this.serverSink.apply(server);
+            // Said before anything leaves the other network, which would only take the whole trip to come back.
+            if (this.serverSink.apply(server) == null) {
+                return ICliComputer.OpResult.fail(SERVER_AWAY.with(op.to()));
+            }
+            // Found again at every delivery: a server pulled from its rack part way takes nothing more.
+            into = (kind, amount, simulate) -> {
+                final IDataSink now = this.serverSink.apply(server);
+                return now == null ? 0L : now.insert(kind, amount, simulate);
+            };
         }
         return FederatedRequests.receive(mainframe, place.kind() == IqlPlace.Kind.ANY_NETWORK ? null : place.name(),
                 key, all ? FederatedSends.ALL : Math.max(1L, op.quantity()), into, op.options().usingLock(),

@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/lithography_euv_source",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/lithography_euv_source"
+    },
+    "facing=south": {
+      "model": "jsc:block/lithography_euv_source",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/lithography_euv_source",
+      "y": 270
     }
   }
 }

@@ -36,8 +36,10 @@ public record WorkshopCardSpec(WorkshopCard card, int tdpWatts) implements IExpa
         return ExpansionCardKind.WORKSHOP;
     }
 
+    /* The buses it is made for, named one by one: a bus of one maker's machines, as Sun's SBus, takes its own cards. */
     @Override
     public boolean fits(final PcieGeneration slot) {
-        return slot.busFamily() != ExpansionBus.ISA;
+        final ExpansionBus family = slot.busFamily();
+        return family == ExpansionBus.PCI || family == ExpansionBus.AGP || family == ExpansionBus.PCIE;
     }
 }

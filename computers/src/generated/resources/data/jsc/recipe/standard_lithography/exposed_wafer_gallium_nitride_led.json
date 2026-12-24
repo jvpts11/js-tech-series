@@ -41,5 +41,6 @@
       "count": 1,
       "id": "jsc:exposed_wafer_gallium_nitride_led"
     }
-  ]
+  ],
+  "ticks": 400
 }

@@ -102,7 +102,19 @@ public class ExtendedCdDriveBlock extends DeviceBlock {
         level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
     }
 
-    /* Each half goes when the other does, so a broken tower drops once. */
+    /* Broken at its top in creative, the tower goes whole and drops nothing, as a door does. */
+    @Override
+    public BlockState playerWillDestroy(final Level level, final BlockPos pos, final BlockState state,
+                                        final Player player) {
+        if (!level.isClientSide() && player.isCreative() && state.getValue(HALF) == DoubleBlockHalf.UPPER
+                && level.getBlockState(pos.below()).is(this)) {
+            level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(),
+                    Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+        }
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    /* Each half goes when the other does; its loot table drops the tower from the lower half alone, so once. */
     @Override
     protected BlockState updateShape(final BlockState state, final Direction direction, final BlockState neighbour,
                                      final LevelAccessor level, final BlockPos pos, final BlockPos neighbourPos) {

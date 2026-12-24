@@ -28,9 +28,12 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.FormattedText;
@@ -109,7 +112,8 @@ public final class FramesFirewallApp implements IDesktopApp {
             FramesFirewallTexts.ALL, Firewall.Profile.PRIVATE, FramesFirewallTexts.PRIVATE, Firewall.Profile.PUBLIC,
             FramesFirewallTexts.PUBLIC);
 
-    private static FramesFirewallApp active;
+    /* Every Firewall window open, each answered for its own computer: a second window never starves the first. */
+    private static final Set<FramesFirewallApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
 
     public FramesFirewallApp(final IHostAddress host) {
         this.host = host;
@@ -133,17 +137,19 @@ public final class FramesFirewallApp implements IDesktopApp {
                 .setPrimary(true));
         final Button cancel = dialog.add(new Button(GameText.resolve(FramesFirewallTexts.CANCEL), dialog::close));
         dialog.setLayouter(p -> layoutDialog(p, okButton, cancel));
-        active = this;
+        OPEN.add(this);
         request();
     }
 
-    /** Takes the firewall the server sent, if it is this window's computer's. */
+    /** Takes the firewall the server sent, into every window open on that computer. */
     public static void accept(final FirewallPayload payload) {
-        if (active != null && active.host.equals(payload.hostPos())) {
-            active.data = payload;
-            active.refilter();
-            if (active.selected >= active.shown.size()) {
-                active.selected = -1;
+        for (final FramesFirewallApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.hostPos())) {
+                app.data = payload;
+                app.refilter();
+                if (app.selected >= app.shown.size()) {
+                    app.selected = -1;
+                }
             }
         }
     }
@@ -261,9 +267,7 @@ public final class FramesFirewallApp implements IDesktopApp {
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        OPEN.remove(this);
     }
 
     // what the client tests read and click

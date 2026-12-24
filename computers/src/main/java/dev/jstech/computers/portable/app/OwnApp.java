@@ -37,7 +37,7 @@ public final class OwnApp {
     /** The app {@code tag} keeps, or null when its package cannot be read any more. */
     @Nullable
     static OwnApp read(final CompoundTag tag) {
-        final AppPackage packed = AppPackage.read(LongTexts.get(tag, "Package")).orElse(null);
+        final AppPackage packed = AppPackage.kept(LongTexts.get(tag, "Package")).orElse(null);
         if (packed == null) {
             return null;
         }
@@ -67,6 +67,19 @@ public final class OwnApp {
 
     public AppFacts facts() {
         return installed.facts();
+    }
+
+    /**
+     * Whether {@code newer}, an app of its name, is a newer version of it and not another maker's app: two go by one
+     * name when their titles are the same, and what its player let it do and what it kept are for its own maker's
+     * alone, as a telephone tells them by their signatures. Another mod's app goes by its id, whoever it says made it.
+     */
+    public boolean takes(final AppPackage newer) {
+        if (installed.brought().isPresent()) {
+            return installed.brought().equals(newer.brought());
+        }
+        final String maker = facts().maker();
+        return newer.brought().isEmpty() && (maker.isBlank() || maker.equalsIgnoreCase(newer.facts().maker()));
     }
 
     /** What its player said to its asking for {@code permission}, or null when it was never asked. */

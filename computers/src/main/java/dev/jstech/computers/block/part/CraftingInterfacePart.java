@@ -16,6 +16,7 @@ import dev.jstech.computers.crafting.MultiStagePattern;
 import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.menu.CraftingInterfaceMenu;
+import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.CableType;
@@ -79,6 +80,9 @@ public final class CraftingInterfacePart implements IFacePart {
     /* Whether the lamps blink, and when the interface last fed or was credited; neither is saved. */
     private boolean busy;
     private long workedAt = Long.MIN_VALUE;
+    /* What its item carries of it, written once and forgotten at each change: windows ask for the item's name often. */
+    @Nullable
+    private CompoundTag setup;
 
     /** The longest name an interface may carry. */
     public static final int MAX_NAME_LENGTH = 32;
@@ -90,6 +94,7 @@ public final class CraftingInterfacePart implements IFacePart {
     public static final String JOBS = "JOBS";
     public static final String ROUTES = "ROUTES";
     private static final long BUSY_FOR = 60L;
+    private static final String PATTERNS = "Patterns";
 
     public CraftingInterfacePart(final Era era) {
         this.era = era;
@@ -131,9 +136,40 @@ public final class CraftingInterfacePart implements IFacePart {
         return true;
     }
 
+    /** Its item, which carries the patterns it held and how it was set, so one taken off its cable loses none. */
     @Override
     public ItemStack partItem() {
-        return ComputingParts.craftingInterfaceItem(era);
+        final ItemStack item = ComputingParts.craftingInterfaceItem(era);
+        final boolean asMade = patterns.isEmpty() && name.isEmpty() && exclusive == null && !paused && maxJobs == 0;
+        final ServerLevel level = asMade || host == null ? null : host.partServerLevel();
+        if (level != null) {
+            if (setup == null) {
+                final CompoundTag written = new CompoundTag();
+                writeSetup(written, level.registryAccess());
+                setup = written;
+            }
+            item.set(ComputingComponents.INTERFACE_SETUP.get(), setup);
+        }
+        return item;
+    }
+
+    /**
+     * Takes back what {@code item}, the one it is being mounted from, carries of the interface it was: its patterns
+     * and how it was set. It is a new interface with an id of its own, so a bus tied to the old one by hand is tied
+     * again.
+     */
+    public void mountedFrom(final ItemStack item, final HolderLookup.Provider registries) {
+        final CompoundTag carried = item.get(ComputingComponents.INTERFACE_SETUP.get());
+        if (carried != null) {
+            readSetup(carried, registries);
+            markChanged();
+        }
+    }
+
+    /** How many patterns {@code item}, an interface's, carries from where it was; 0 for a new one. */
+    public static int patternsIn(final ItemStack item) {
+        final CompoundTag carried = item.get(ComputingComponents.INTERFACE_SETUP.get());
+        return carried == null ? 0 : carried.getList(PATTERNS, Tag.TAG_COMPOUND).size();
     }
 
     @Override
@@ -350,20 +386,8 @@ public final class CraftingInterfacePart implements IFacePart {
     @Override
     public void save(final CompoundTag tag, final HolderLookup.Provider registries) {
         tag.putUUID("Id", id);
-        if (!name.isEmpty()) {
-            tag.putString("Name", name);
-        }
-        if (exclusive != null) {
-            tag.putBoolean("Exclusive", exclusive);
-        }
-        tag.putBoolean("Paused", paused);
-        tag.putInt("MaxJobs", maxJobs);
+        writeSetup(tag, registries);
         final RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, registries);
-        SavedValue.written(HeldPattern.CODEC.listOf().encodeStart(ops, patterns), JsComputers.LOGGER,
-                "an interface's patterns").ifPresent(encoded -> tag.put("Patterns", encoded));
-        final CompoundTag marks = new CompoundTag();
-        setBy.forEach(marks::putString);
-        tag.put("SetBy", marks);
         final ListTag lines = new ListTag();
         for (final CraftingLog.Entry entry : log.entries().reversed()) {
             lines.add(saveEntry(entry));
@@ -389,21 +413,8 @@ public final class CraftingInterfacePart implements IFacePart {
         if (tag.hasUUID("Id")) {
             id = tag.getUUID("Id");
         }
-        name = tag.getString("Name");
-        exclusive = tag.contains("Exclusive") ? tag.getBoolean("Exclusive") : null;
-        paused = tag.getBoolean("Paused");
-        maxJobs = tag.getInt("MaxJobs");
-        patterns.clear();
+        readSetup(tag, registries);
         final RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, registries);
-        if (tag.contains("Patterns")) {
-            SavedValue.read(HeldPattern.CODEC.listOf().parse(ops, tag.get("Patterns")), JsComputers.LOGGER,
-                    "an interface's patterns").ifPresent(patterns::addAll);
-        }
-        setBy.clear();
-        final CompoundTag marks = tag.getCompound("SetBy");
-        for (final String setting : marks.getAllKeys()) {
-            setBy.put(setting, marks.getString(setting));
-        }
         final List<CraftingLog.Entry> lines = new ArrayList<>();
         for (final Tag one : tag.getList("Log", Tag.TAG_COMPOUND)) {
             lines.add(loadEntry((CompoundTag) one));
@@ -430,13 +441,15 @@ public final class CraftingInterfacePart implements IFacePart {
         line.putLong("Total", entry.total());
         line.putByte("Kind", entry.kind());
         line.putString("Note", entry.note());
+        line.putLong("DayTime", entry.dayTime());
         return line;
     }
 
-    /** A line of a crafting part's activity read back from a save. */
+    /** A line of a crafting part's activity read back from a save; one saved before its time of day was has none. */
     public static CraftingLog.Entry loadEntry(final CompoundTag line) {
         return new CraftingLog.Entry(line.getLong("Time"), line.getString("What"), line.getLong("Amount"),
-                line.getLong("Total"), line.getByte("Kind"), line.getString("Note"));
+                line.getLong("Total"), line.getByte("Kind"), line.getString("Note"),
+                line.contains("DayTime") ? line.getLong("DayTime") : CraftingLog.UNKNOWN);
     }
 
     private boolean changed(final String setting, final String by) {
@@ -449,7 +462,46 @@ public final class CraftingInterfacePart implements IFacePart {
         return true;
     }
 
+    /* Its patterns, its name and how it was set, which its save and the item of one taken off keep alike. */
+    private void writeSetup(final CompoundTag tag, final HolderLookup.Provider registries) {
+        if (!name.isEmpty()) {
+            tag.putString("Name", name);
+        }
+        if (exclusive != null) {
+            tag.putBoolean("Exclusive", exclusive);
+        }
+        tag.putBoolean("Paused", paused);
+        tag.putInt("MaxJobs", maxJobs);
+        final RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, registries);
+        SavedValue.written(HeldPattern.CODEC.listOf().encodeStart(ops, patterns), JsComputers.LOGGER,
+                "an interface's patterns").ifPresent(encoded -> tag.put(PATTERNS, encoded));
+        final CompoundTag marks = new CompoundTag();
+        setBy.forEach(marks::putString);
+        tag.put("SetBy", marks);
+    }
+
+    /* What {@link #writeSetup} wrote, in place of what it had. */
+    private void readSetup(final CompoundTag tag, final HolderLookup.Provider registries) {
+        setup = null;
+        name = tag.getString("Name");
+        exclusive = tag.contains("Exclusive") ? tag.getBoolean("Exclusive") : null;
+        paused = tag.getBoolean("Paused");
+        maxJobs = tag.getInt("MaxJobs");
+        patterns.clear();
+        final RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, registries);
+        if (tag.contains(PATTERNS)) {
+            SavedValue.read(HeldPattern.CODEC.listOf().parse(ops, tag.get(PATTERNS)), JsComputers.LOGGER,
+                    "an interface's patterns").ifPresent(patterns::addAll);
+        }
+        setBy.clear();
+        final CompoundTag marks = tag.getCompound("SetBy");
+        for (final String setting : marks.getAllKeys()) {
+            setBy.put(setting, marks.getString(setting));
+        }
+    }
+
     private void markChanged() {
+        setup = null;
         if (host != null) {
             host.setChanged();
         }

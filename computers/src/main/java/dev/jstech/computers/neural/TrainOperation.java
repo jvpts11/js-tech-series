@@ -12,6 +12,7 @@ import dev.jstech.computers.ai.CheckpointFile;
 import dev.jstech.computers.ai.CheckpointInterval;
 import dev.jstech.computers.ai.DatasetFile;
 import dev.jstech.computers.ai.ModelFile;
+import dev.jstech.computers.ai.TokenShares;
 import dev.jstech.computers.ai.TrainWork;
 import dev.jstech.computers.ai.WeightWriting;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
@@ -28,6 +29,7 @@ import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.math.BigInteger;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -37,11 +39,12 @@ import org.jetbrains.annotations.Nullable;
 /**
  * TRAIN (computers/docs/design/ai.md): teaches a model a dataset's item on an AI Server or on a computer with an AI
  * framework. The work is the samples times the item's tokens times three (training goes forward and back); each tick
- * the machine's graphics and compute cards take their tokens off it (neural processors do not train). It only moves
- * with its machine loaded and on. At every interval the player chose it writes a checkpoint beside the model, which
- * stops training for the time the disk takes; a sudden power loss goes back to the last checkpoint, a heat trip can
- * corrupt it, and a clean shutdown writes one first and loses nothing. At the end the model is written as its next
- * generation, every item's accuracy worked out again.
+ * the machine's graphics and compute cards take their tokens off it (neural processors do not train), shared by
+ * priority with whatever else the machine works on. It only moves with its machine loaded and on. At every interval the
+ * player chose it writes a checkpoint beside the model, which stops training for the time the disk takes; a sudden
+ * power loss goes back to the last checkpoint, a heat trip can corrupt it, and a clean shutdown writes one first and
+ * loses nothing. At the end the model is written as its next generation, every item's accuracy worked out again; while
+ * its file cannot be written, the training waits with all of its work done.
  */
 public final class TrainOperation implements IMachineWork, IPersistentOperation {
 
@@ -61,6 +64,8 @@ public final class TrainOperation implements IMachineWork, IPersistentOperation 
     private long sinceCheckpoint;
     private long writingLeft;
     private long ticks;
+    /* The tokens it had of its machine the last tick it worked; 0 before it has worked. */
+    private long rate;
     @Nullable
     private NeuralMachines.Found found;
     private boolean off;
@@ -134,6 +139,7 @@ public final class TrainOperation implements IMachineWork, IPersistentOperation 
         training.checkpointWork = Math.max(0L, Math.min(training.workDone, tag.getLong("Checkpoint")));
         training.sinceCheckpoint = Math.max(0L, tag.getLong("Since"));
         training.priority = OperationPriority.byId(tag.getByte("Priority"));
+        training.paused = tag.getBoolean("Paused");
         return training;
     }
 
@@ -158,6 +164,7 @@ public final class TrainOperation implements IMachineWork, IPersistentOperation 
         tag.putLong("Checkpoint", workDone);
         tag.putLong("Since", sinceCheckpoint);
         tag.putByte("Priority", (byte) priority.id());
+        tag.putBoolean("Paused", paused);
         return tag;
     }
 
@@ -177,6 +184,13 @@ public final class TrainOperation implements IMachineWork, IPersistentOperation 
             return;
         }
         status = OperationRecord.STATUS_PROCESSING;
+        if (workDone >= workTotal) {
+            // All of it is done and only the file is left to write, which needs the machine no more.
+            if (ticks++ % LOOK_EVERY == 0) {
+                finish();
+            }
+            return;
+        }
         if (ticks++ % LOOK_EVERY == 0) {
             final NeuralMachines.Found now = NeuralMachines.at(level, network, machine).orElse(null);
             // Gone from the network still in the world and no longer running: its power lost, not merely unloaded.
@@ -211,12 +225,22 @@ public final class TrainOperation implements IMachineWork, IPersistentOperation 
             }
             return;
         }
-        final long tokens = found.machine().trainTokens(model.model().bytes());
-        if (tokens <= 0L) {
+        final long full = found.machine().trainTokens(model.model().bytes());
+        if (full <= 0L) {
             waiting = true;
             note(NeuralTexts.NO_MACHINE);
             return;
         }
+        // The machine's accelerators are shared with the other TRAINs and the INFERs on it, after its conversations.
+        final long now = level.getGameTime();
+        NeuralMachines.SHARES.ask(machine, this, priority.id(), now);
+        final long tokens = BigInteger.valueOf(Math.max(0L, full - TokenLeases.heldOn(machine)))
+                .multiply(BigInteger.valueOf(NeuralMachines.SHARES.shareOf(machine, this, now)))
+                .divide(BigInteger.valueOf(TokenShares.WHOLE)).longValue();
+        if (tokens <= 0L) {
+            return; // the tick it asks on, before its share, or a machine its conversations hold whole
+        }
+        rate = tokens;
         workDone = workDone > Long.MAX_VALUE - tokens ? Long.MAX_VALUE : workDone + tokens;
         if (workDone >= workTotal) {
             finish();
@@ -304,10 +328,10 @@ public final class TrainOperation implements IMachineWork, IPersistentOperation 
         return checkpointEvery;
     }
 
-    /** How long it has to go at its machine's speed now, in ticks; -1 while its machine is off or away. */
+    /** How long it has to go at the share of its machine it has now, in ticks; -1 while its machine is off or away. */
     public long ticksLeft() {
-        final long tokens = found == null ? 0L : found.machine().trainTokens(model.model().bytes());
-        return tokens <= 0L ? -1L : TrainWork.ticks(workLeft(), tokens);
+        final long full = found == null ? 0L : found.machine().trainTokens(model.model().bytes());
+        return full <= 0L ? -1L : TrainWork.ticks(workLeft(), rate > 0L ? rate : full);
     }
 
     /** Why it waits or what went wrong last, or none. */
@@ -383,16 +407,28 @@ public final class TrainOperation implements IMachineWork, IPersistentOperation 
             if (corrupt) {
                 note(NeuralTexts.CORRUPT_CHECKPOINT, machineName);
             }
+        } else {
+            note(NeuralTexts.NOT_WRITTEN, checkpointPath());
         }
     }
 
     /* Writes the model's next generation, as its file holds it now with the dataset's item learned. */
     private void finish() {
-        final ModelFile now = NeuralFiles.read(level, network, model.via(), model.path()).map(ModelFile::read)
-                .filter(read -> read.id().equals(model.model().id())).orElse(model.model());
+        final Optional<ModelFile> there = NeuralFiles.read(level, network, model.via(), model.path())
+                .map(ModelFile::read);
+        if (there.isEmpty() && !NeuralFiles.answers(level, network, model.via(), model.path())) {
+            waitToWrite(); // the computer that keeps it is off or away, which says nothing of the file
+            return;
+        }
+        final ModelFile now = there.filter(read -> read.id().equals(model.model().id())).orElse(null);
+        if (now == null) {
+            // Deleted, or another model written in its place, while it was trained: there is nothing to teach.
+            settle(OperationRecord.STATUS_FAILED, OperationFailure.of(NeuralTexts.FILE_GONE, model.path()));
+            return;
+        }
         final ModelFile trained = now.trainedOn(dataset.dataset(), now.parent());
         if (!NeuralFiles.write(level, network, model.via(), model.path(), trained.write())) {
-            settle(OperationRecord.STATUS_FAILED, OperationFailure.of(NeuralTexts.NOT_WRITTEN, model.path()));
+            waitToWrite();
             return;
         }
         NeuralState.of(level.getServer()).seeModel(network, model.via(), model.path(), trained);
@@ -409,6 +445,15 @@ public final class TrainOperation implements IMachineWork, IPersistentOperation 
             return;
         }
         settle(OperationRecord.STATUS_COMPLETED, OperationFailure.NONE);
+    }
+
+    /*
+     * Keeps what it learned until the model's file can be written: hours of work are not thrown away because a computer
+     * is off or its disk is full for now. Whoever does not want to wait stops it.
+     */
+    private void waitToWrite() {
+        waiting = true;
+        note(NeuralTexts.WAITS_TO_WRITE, model.path());
     }
 
     /* Notes why it waits or what went wrong, for the log and for a player alike. */

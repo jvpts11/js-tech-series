@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.crafting.RecipeChoice;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
@@ -29,15 +30,18 @@ import java.util.List;
  * vs have, red when short), with whether it is fully feasible, the largest feasible amount for the PARTIAL
  * button, and a time estimate. When more than one recipe on the network makes the result, {@code options}
  * lists them all and {@code recipe} says which one the rows were planned with; {@code cover} says, per row
- * that is short, what the network would craft to cover it (or that nothing can).
+ * that is short, what the network would craft to cover it (or that nothing can). {@code host} is the computer whose
+ * window asked, {@link IHostAddress#NOWHERE} for a portable, and the plan is for no other's.
  */
 public record CraftPlanPayload(StorageKey result, long quantity, List<Row> rows,
                                boolean feasible, long maxFeasible, int estimateTicks,
-                               int recipe, List<RecipeChoice> options, List<Text> cover, int stages)
+                               int recipe, List<RecipeChoice> options, List<Text> cover, int stages,
+                               IHostAddress host)
         implements CustomPacketPayload {
 
     public static final int MAX_ROWS = 64;
-    public static final int MAX_OPTIONS = 8;
+    /** The most recipes a result offers, as many as the details panel lists of the ways to make a thing. */
+    public static final int MAX_OPTIONS = ItemRecipesPayload.MAX_LINES;
     public static final int MAX_INPUTS = 12;
     public static final int MAX_MACHINES = 8;
     public static final int MAX_COVER = 6;
@@ -48,10 +52,11 @@ public record CraftPlanPayload(StorageKey result, long quantity, List<Row> rows,
     private static final StreamCodec<ByteBuf, List<Text>> COVER_CODEC =
             TextCodecs.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_COVER));
 
-    /** A plan with no choice of recipe: what a result with a single recipe gets. */
+    /** A plan with no choice of recipe, for no computer's window: what a result with a single recipe gets. */
     public CraftPlanPayload(final StorageKey result, final long quantity, final List<Row> rows,
                             final boolean feasible, final long maxFeasible, final int estimateTicks) {
-        this(result, quantity, rows, feasible, maxFeasible, estimateTicks, 0, List.of(), List.of(), 1);
+        this(result, quantity, rows, feasible, maxFeasible, estimateTicks, 0, List.of(), List.of(), 1,
+                IHostAddress.NOWHERE);
     }
 
     /**
@@ -129,7 +134,7 @@ public record CraftPlanPayload(StorageKey result, long quantity, List<Row> rows,
     public static final CustomPacketPayload.Type<CraftPlanPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "craft_plan"));
 
-    // Ten things to carry, so the codec is written out rather than composed.
+    // Eleven things to carry, so the codec is written out rather than composed.
     public static final StreamCodec<RegistryFriendlyByteBuf, CraftPlanPayload> STREAM_CODEC =
             StreamCodec.of(CraftPlanPayload::encode, CraftPlanPayload::decode);
 
@@ -144,6 +149,7 @@ public record CraftPlanPayload(StorageKey result, long quantity, List<Row> rows,
         CHOICE_CODEC.apply(ByteBufCodecs.list(MAX_OPTIONS)).encode(buf, first(p.options, MAX_OPTIONS));
         COVER_CODEC.encode(buf, first(p.cover, MAX_COVER));
         buf.writeVarInt(p.stages);
+        IHostAddress.write(buf, p.host);
     }
 
     private static CraftPlanPayload decode(final RegistryFriendlyByteBuf buf) {
@@ -157,7 +163,8 @@ public record CraftPlanPayload(StorageKey result, long quantity, List<Row> rows,
         final List<RecipeChoice> options = CHOICE_CODEC.apply(ByteBufCodecs.list(MAX_OPTIONS)).decode(buf);
         final List<Text> cover = COVER_CODEC.decode(buf);
         final int stages = buf.readVarInt();
-        return new CraftPlanPayload(result, quantity, rows, feasible, maxFeasible, estimate, recipe, options, cover, stages);
+        return new CraftPlanPayload(result, quantity, rows, feasible, maxFeasible, estimate, recipe, options, cover,
+                stages, IHostAddress.read(buf));
     }
 
     /** Whether the player has a choice of recipe to make: more than one option came back. */

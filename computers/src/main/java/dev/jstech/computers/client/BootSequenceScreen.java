@@ -125,6 +125,8 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
     private final boolean halted;
     /** What a machine of Quince's puts on the glass instead: its start, its start-up choices, its Sad Quince. */
     private final QuincePost quince;
+    /** The id of the system found damaged, for the one that says so on a page of its own; empty for none. */
+    private final String damaged;
     /* Open Firmware's page as the player has typed it: what came back from each word, and the word being typed. */
     private final List<String> openFirmwareLog = new ArrayList<>();
     private final StringBuilder openFirmwareInput = new StringBuilder();
@@ -157,7 +159,7 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
         this.monitorPos = session.screenAddress();
         final Testing testing = forFace != null ? forFace : pending != null ? pending
                 : new Testing(FirmwareKind.forEra(HardwareEra.STANDARD), "", FALLBACK_TICKS, false, "",
-                        QuincePost.NONE);
+                        QuincePost.NONE, "");
         // A face is handed the parts the machine reads, since it asks the machine nothing itself.
         this.state = forFace != null ? forFaceState : null;
         forFace = null;
@@ -167,6 +169,7 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
         this.complaint = testing.complaint();
         this.halted = testing.halted();
         this.quince = testing.quince();
+        this.damaged = testing.damaged();
         this.postTicks = testing.remainingTicks() > 0 ? testing.remainingTicks() : FALLBACK_TICKS;
         /*
          * A machine standing at a self-test that found nothing to boot opens at the end of that test rather
@@ -180,24 +183,26 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
 
     /** The self-test the machine is in, said before the session that shows it is opened. */
     public static void expect(final FirmwareKind kind, final String machineName, final int remainingTicks,
-                              final boolean halted, final String complaint, final QuincePost quince) {
-        pending = new Testing(kind, machineName, remainingTicks, halted, complaint, quince);
+                              final boolean halted, final String complaint, final QuincePost quince,
+                              final String damaged) {
+        pending = new Testing(kind, machineName, remainingTicks, halted, complaint, quince, damaged);
     }
 
     /** The same, for the next screen built to draw a monitor's face, with the parts the machine reads. */
     public static void faceWith(final FirmwareKind kind, final String machineName, final int remainingTicks,
                                 final boolean halted, final String complaint, final QuincePost quince,
-                                @Nullable final FirmwareStatePayload state) {
-        forFace = new Testing(kind, machineName, remainingTicks, halted, complaint, quince);
+                                final String damaged, @Nullable final FirmwareStatePayload state) {
+        forFace = new Testing(kind, machineName, remainingTicks, halted, complaint, quince, damaged);
         forFaceState = state;
     }
 
     /**
      * One machine testing itself: which firmware it wears, what it is called, where it has got to, what it found
-     * wrong with the system on its disk, if the disk had one at all, and what a machine of Quince's shows instead.
+     * wrong with the system on its disk, if the disk had one at all, what a machine of Quince's shows instead, and
+     * which system the fault is with.
      */
     private record Testing(FirmwareKind kind, String machineName, int remainingTicks, boolean halted,
-                           String complaint, QuincePost quince) {
+                           String complaint, QuincePost quince, String damaged) {
     }
 
     /** The machine's own generation, so the bezel is the monitor that machine would really have. */
@@ -361,6 +366,14 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
         final int accent = look.accent();
         g.fill(x, y, x + W, y + H, bg);
 
+        if (this.halted && ChromoRecoveryPage.draws(this.damaged)) {
+            // ChromoOS says it on a page of its own; F12's menu still opens over it.
+            ChromoRecoveryPage.draw(g, font, x, y, this.complaint, machineTitle());
+            if (bootMenu) {
+                FirmwareBootMenus.draw(g, font, kind, bootable(), menuAt, x, y, W, H, text, dim, accent);
+            }
+            return;
+        }
         if (kind == FirmwareKind.UEFI) {
             renderUefi(g, x, y, text, dim, accent);
         } else {

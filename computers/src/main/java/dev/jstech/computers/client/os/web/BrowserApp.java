@@ -37,7 +37,8 @@ import org.lwjgl.glfw.GLFW;
 public final class BrowserApp implements IDesktopApp {
 
     private final BrowserKind kind;
-    private final int window;
+    /* The number the page asked for last was asked under; each has one of its own. */
+    private int window;
     private final BrowserEngine engine;
     private final IHostAddress machine;
     private IBrowserChrome chrome;
@@ -70,8 +71,11 @@ public final class BrowserApp implements IDesktopApp {
         this.machine = host;
         this.chrome = BrowserChromes.of(kind.look(""));
         this.window = BrowserWindows.open(this::accept);
-        this.engine = new BrowserEngine((method, url, body, headers, verify) -> PacketDistributor.sendToServer(
-                new BrowsePayload.Fetch(host, window, method, url, body, headers, verify)), kind.speaksHttps());
+        this.engine = new BrowserEngine((method, url, body, headers, verify) -> {
+            // A site slow to answer must not come in over the page asked for after it, so its number is let go.
+            window = BrowserWindows.renew(window);
+            PacketDistributor.sendToServer(new BrowsePayload.Fetch(host, window, method, url, body, headers, verify));
+        }, kind.speaksHttps());
     }
 
     @Override
@@ -195,6 +199,8 @@ public final class BrowserApp implements IDesktopApp {
         final BrowserLayout.Parts parts = parts(font);
         final BrowserLayout.Box box = parts.page().moved(x, y);
         final BrowserView view = view(box);
+        // Only what this frame draws can be clicked: the buttons of an error page go with it.
+        pageButtons = List.of();
         switch (engine.phase()) {
             case PAGE -> {
                 final ControllerPage shown = controllerFor(engine.host());
@@ -296,6 +302,10 @@ public final class BrowserApp implements IDesktopApp {
     }
 
     private void clickPage(final int mx, final int my, final BrowserLayout.Parts parts) {
+        if (engine.phase() == BrowserView.Phase.LOADING) {
+            // A page on its way has nothing to click, whatever the one before it left on the glass.
+            return;
+        }
         if (engine.phase() != BrowserView.Phase.PAGE) {
             for (final PageButton button : pageButtons) {
                 if (button.box().contains(mx, my)) {
@@ -377,9 +387,9 @@ public final class BrowserApp implements IDesktopApp {
     private BrowserView view(final BrowserLayout.Box box) {
         final BrowserView.Phase phase = engine.phase();
         return new BrowserView(engine.shownAddress(), engine.typingAddress(),
-                phase == BrowserView.Phase.PAGE ? pageTitle() : "", phase, engine.refusal(), engine.host(),
-                engine.security(), engine.canGoBack(), engine.canGoForward(), status(box), focused, pressedControl,
-                mouseX, mouseY);
+                phase == BrowserView.Phase.PAGE ? pageTitle() : "", phase, engine.refusal(), engine.details(),
+                engine.host(), engine.security(), engine.canGoBack(), engine.canGoForward(), status(box), focused,
+                pressedControl, mouseX, mouseY);
     }
 
     /* The status line: the link under the cursor, what is asked for, or done. */

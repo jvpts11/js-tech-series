@@ -26,12 +26,21 @@ import java.util.List;
  * <p>With {@code removeOriginals} the files that went in are deleted once the archive is safely written,
  * which is the whole point of archiving on a disk that is short of room. It is refused rather than done
  * halfway: nothing is deleted unless the archive was written.
+ *
+ * <p>With {@code replace} a file of that name already there gives way to the archive, the player having been asked.
+ * Without it the archive takes the first free name after it, "notes (2).ark", and the other file stays as it was.
  */
 public record ArchiveFilesPayload(IHostAddress hostPos, String archivePath, List<String> paths,
-                                  boolean removeOriginals) implements CustomPacketPayload {
+                                  boolean removeOriginals, boolean replace) implements CustomPacketPayload {
 
     public ArchiveFilesPayload {
         paths = List.copyOf(paths);
+    }
+
+    /** Packs into a name nobody chose, so nothing gives way to it. */
+    public ArchiveFilesPayload(final IHostAddress hostPos, final String archivePath, final List<String> paths,
+                               final boolean removeOriginals) {
+        this(hostPos, archivePath, paths, removeOriginals, false);
     }
 
     /** How many files one request may name, which is what the archive format holds anyway. */
@@ -47,6 +56,7 @@ public record ArchiveFilesPayload(IHostAddress hostPos, String archivePath, List
                     PayloadCodecs.PATH.apply(ByteBufCodecs.list(MAX_PATHS)),
                     ArchiveFilesPayload::paths,
                     ByteBufCodecs.BOOL, ArchiveFilesPayload::removeOriginals,
+                    ByteBufCodecs.BOOL, ArchiveFilesPayload::replace,
                     ArchiveFilesPayload::new);
 
     @Override

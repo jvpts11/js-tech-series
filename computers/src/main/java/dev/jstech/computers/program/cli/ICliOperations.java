@@ -180,7 +180,15 @@ public interface ICliOperations {
         return new ICliComputer.StatementResult(false, Refusals.UNREACHABLE.text(), List.of());
     }
 
-    /** Controls the network's IQL Engine service: {@code install}/{@code start}/{@code stop}/{@code status}. */
+    /**
+     * Runs {@code text}, however many statements of the language it holds, each read as {@link #runStatement} reads one
+     * and answered in order, up to the first that is refused; empty for a text with no statement in it.
+     */
+    default List<ICliComputer.StatementResult> runStatements(final String text, final int rowLimit) {
+        return List.of(runStatement(text, rowLimit));
+    }
+
+    /** Controls the network's IQL Engine service: {@code start}/{@code stop}/{@code status}. */
     default ICliComputer.OpResult engineControl(final String action) {
         return ICliComputer.OpResult.fail(Refusals.ENGINE_OFF_NETWORK);
     }

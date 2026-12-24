@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/prebuilder_case_lift",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/prebuilder_case_lift"
+    },
+    "facing=south": {
+      "model": "jsc:block/prebuilder_case_lift",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/prebuilder_case_lift",
+      "y": 270
     }
   }
 }

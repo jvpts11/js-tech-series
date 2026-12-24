@@ -23,5 +23,6 @@
       "count": 1,
       "id": "jsc:microled_screen"
     }
-  ]
+  ],
+  "ticks": 600
 }

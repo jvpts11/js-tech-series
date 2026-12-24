@@ -51,6 +51,14 @@ public interface ICliRemote {
         return "";
     }
 
+    /**
+     * Whether the line about to be run was typed into a remote shell whose far end has just gone away, so it is not
+     * this machine's to run; asking takes the word back, so it holds for the one line.
+     */
+    default boolean takeLostSession() {
+        return false;
+    }
+
     /** What a computer that cannot open a remote shell answers. */
     @TextHolder
     final class RemoteWords {

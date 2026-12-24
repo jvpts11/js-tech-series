@@ -12,7 +12,6 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.ProphetConsoleApp;
 import dev.jstech.computers.engine.EngineRequirements;
 import dev.jstech.computers.engine.INetworkEngine;
-import dev.jstech.computers.engine.prophet.IProphetStatement;
 import dev.jstech.computers.engine.prophet.ProphetEngine;
 import dev.jstech.computers.engine.prophet.ProphetTexts;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
@@ -24,8 +23,6 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
-import dev.jstech.computers.program.iql.IqlParseResult;
-import dev.jstech.computers.program.iql.IqlParser;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
@@ -90,7 +87,7 @@ public final class ProphetPayloads {
                 message = outcome.said();
             }
             case ProphetActionPayload.CHECK -> {
-                final Text refused = check(payload.arg());
+                final Text refused = prophet.unreadable(payload.arg());
                 ok = refused == null;
                 message = refused == null ? ProphetTexts.READS_WELL.text() : refused;
             }
@@ -113,24 +110,6 @@ public final class ProphetPayloads {
         Acting.as(player, () -> outcome.set(mainframe.networkOperations().query(IqlEngine.viewOf(computer),
                 statement, IqlResultPayload.MAX_ROWS)));
         return outcome.get();
-    }
-
-    /* Why {@code statement} does not read, or null when it reads well, in the engine's own words or the core's. */
-    @Nullable
-    private static Text check(final String statement) {
-        final IProphetStatement parsed = IProphetStatement.parse(statement);
-        if (parsed instanceof IProphetStatement.Malformed bad) {
-            return switch (bad.what()) {
-                case IProphetStatement.BAD_WATCH -> ProphetTexts.USAGE_WATCH.text();
-                case IProphetStatement.BAD_FORGET -> ProphetTexts.USAGE_FORGET.text();
-                default -> ProphetTexts.USAGE_KEEP.text();
-            };
-        }
-        if (parsed != null) {
-            return null;
-        }
-        final IqlParseResult core = IqlParser.tryParse(statement);
-        return core.ok() ? null : core.error();
     }
 
     /* Settings written as interval;batch;reacting, any part that does not read left at its default. */

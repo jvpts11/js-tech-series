@@ -89,6 +89,7 @@ import dev.jstech.computers.operation.payload.printer.PrintPayloads;
 import dev.jstech.computers.operation.payload.program.ConsolePayloads;
 import dev.jstech.computers.operation.payload.program.DebugPayloads;
 import dev.jstech.computers.operation.payload.program.DesktopShellPayloads;
+import dev.jstech.computers.operation.payload.program.LineChoicePayloads;
 import dev.jstech.computers.operation.payload.program.ProgramPayloads;
 import dev.jstech.computers.operation.payload.terminal.TerminalLocalPayloads;
 import dev.jstech.computers.operation.payload.terminal.TerminalPayloads;
@@ -118,6 +119,7 @@ public final class ComputingPayloads {
         DebugPayloads.register(registrar);
         StudioPhones.register(registrar);
         DesktopShellPayloads.register(registrar);
+        LineChoicePayloads.register(registrar);
         FilePayloads.register(registrar);
         FileEditPayloads.register(registrar);
         ArchivePayloads.register(registrar);

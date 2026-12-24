@@ -13,18 +13,24 @@ import dev.jstech.computers.os.fs.PixImage;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The pictures programs' image widgets show, read from the machine's disk once and kept: a picture is drawn every
- * frame, and asking the machine for its file that often would be absurd. A path that names no picture is remembered
- * as none, so it is not asked for again.
+ * frame, and asking the machine for its file that often would be absurd. A path that names no picture is asked for
+ * again only every so often, for a file put there meanwhile.
  */
 public final class SigmaImages {
 
-    /** The pictures asked for, by path: empty while one is on its way, or when the path names no picture. */
-    private static final Map<String, Optional<PixImage>> PICTURES = new HashMap<>();
+    /* How long a picture that is not there is left before the machine is asked for it again, in milliseconds. */
+    private static final long ASK_AGAIN_MS = 15_000L;
+    /**
+     * The pictures asked for, by the machine and the path, since two machines may each keep one under the same path:
+     * empty while one is on its way, or when the path names no picture.
+     */
+    private static final Map<Asked, Held> PICTURES = new HashMap<>();
 
     private SigmaImages() {
     }
@@ -34,20 +40,21 @@ public final class SigmaImages {
         if (path.isEmpty()) {
             return Optional.empty();
         }
-        final Optional<PixImage> held = PICTURES.get(path);
-        if (held != null) {
-            return held;
+        final Asked asked = new Asked(host, path);
+        final Held held = PICTURES.get(asked);
+        final long now = Util.getMillis();
+        if (held != null && (held.image().isPresent() || now - held.askedAt() < ASK_AGAIN_MS)) {
+            return held.image();
         }
-        PICTURES.put(path, Optional.empty());
+        PICTURES.put(asked, new Held(Optional.empty(), now));
         PacketDistributor.sendToServer(new RequestWallpaperImagePayload(host, path));
         return Optional.empty();
     }
 
-    /** Takes a picture the machine sent back, when one of the widgets asked for it. */
-    public static void accept(final String path, final String content) {
-        if (PICTURES.containsKey(path)) {
-            PICTURES.put(path, content.isEmpty() ? Optional.empty() : Optional.ofNullable(PixImage.decode(content)));
-        }
+    /** Takes a picture the machine at {@code host} sent back, when one of the widgets asked it for it. */
+    public static void accept(final IHostAddress host, final String path, final String content) {
+        PICTURES.computeIfPresent(new Asked(host, path), (asked, held) -> new Held(content.isEmpty()
+                ? Optional.empty() : Optional.ofNullable(PixImage.decode(content)), held.askedAt()));
     }
 
     /** Forgets every picture, for a world being left. */
@@ -82,5 +89,13 @@ public final class SigmaImages {
                 runColour = colour;
             }
         }
+    }
+
+    /** A picture asked for: the machine it is on and where on its disk. */
+    private record Asked(IHostAddress host, String path) {
+    }
+
+    /** What is held of a picture asked for: itself, or nothing yet, and when the machine was asked. */
+    private record Held(Optional<PixImage> image, long askedAt) {
     }
 }

@@ -14,6 +14,7 @@ import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import net.minecraft.resources.ResourceLocation;
@@ -37,10 +38,12 @@ import org.jetbrains.annotations.Nullable;
  *                         hangs no picture at all)
  * @param earlyWallpaper   the wallpaper it shipped with on hardware up to the Transition, when it wore another face
  *                         there and a picture with it (Quince OS X's Pulp), or null when the picture never changed
+ * @param later            the faces it went on to on newer hardware than the ones above are for, oldest first; empty
+ *                         for a desktop that has kept its face since (every one but ChromoOS's)
  */
 public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable OsSkin transitionSkin,
                           DesktopTheme theme, IWallpaper wallpaper, @Nullable IWallpaper freeBsdWallpaper,
-                          @Nullable IWallpaper earlyWallpaper) {
+                          @Nullable IWallpaper earlyWallpaper, List<Later> later) {
 
     /** What a desktop nobody registered a look for is drawn as: the first Frames edition, the plainest. */
     private static final DesktopLook FALLBACK =
@@ -80,6 +83,11 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
                 WallpaperStyle.MINT_Y, WallpaperStyle.FREEBSD_CINNAMON, null));
         register("cde", new DesktopLook(OsSkin.CDE, null, DesktopTheme.CDE_DEFAULT, WallpaperStyle.MOTIF));
         register("droidix", new DesktopLook(OsSkin.DROIDIX, null, DesktopTheme.GNOME, WallpaperStyle.DROIDIX));
+        // ChromoOS wears one face an age, each with its own hills: the Standard's, the Advanced's and the Exa's.
+        register("chromo_os", new DesktopLook(OsSkin.CHROMO_STANDARD, null, null, DesktopTheme.CHROMO,
+                WallpaperStyle.CHROMO_STANDARD, null, null, List.of(
+                new Later(HardwareEra.ADVANCED, OsSkin.CHROMO_ADVANCED, WallpaperStyle.CHROMO_ADVANCED),
+                new Later(HardwareEra.EXA, OsSkin.CHROMO_EXA, WallpaperStyle.CHROMO_EXA))));
         register("openwindows", new DesktopLook(OsSkin.OPEN_LOOK, null, DesktopTheme.CDE_DEFAULT,
                 WallpaperStyle.OPEN_LOOK));
         register("ctwm", new DesktopLook(OsSkin.CTWM, null, DesktopTheme.CDE_DEFAULT, WallpaperStyle.CTWM));
@@ -99,6 +107,17 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
                 WallpaperStyle.QUINCE_HILLS));
         register("quinceos_30", new DesktopLook(OsSkin.QUINCE_GLASS, null, DesktopTheme.QUINCE_X,
                 WallpaperStyle.QUINCE_GLASS));
+    }
+
+    public DesktopLook {
+        later = List.copyOf(later);
+    }
+
+    /** The same look, with no newer face than the one it has (every desktop but ChromoOS's). */
+    public DesktopLook(final OsSkin skin, @Nullable final OsSkin periodSkin, @Nullable final OsSkin transitionSkin,
+                       final DesktopTheme theme, final IWallpaper wallpaper,
+                       @Nullable final IWallpaper freeBsdWallpaper, @Nullable final IWallpaper earlyWallpaper) {
+        this(skin, periodSkin, transitionSkin, theme, wallpaper, freeBsdWallpaper, earlyWallpaper, List.of());
     }
 
     /** The same look, with no FreeBSD wallpaper of its own and no Transition face (a Frames edition, or CDE). */
@@ -125,11 +144,16 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
     /**
      * The skin for hardware of {@code era}. The Frames editions already are their era (95 is Legacy, 7 is
      * Transition, 11 is Advanced), so only a desktop that outlived its first faces has others to wear: its period
-     * one up to the Legacy, its Transition one there, and today's from the Standard on.
+     * one up to the Legacy, its Transition one there, and today's from the Standard on, but for a desktop whose face
+     * changed again after it.
      */
     public OsSkin skinOn(@Nullable final Era era) {
         if (era == null) {
             return this.skin;
+        }
+        final Later newer = this.laterOn(era);
+        if (newer != null) {
+            return newer.skin();
         }
         if (this.periodSkin != null && era.isAtMost(HardwareEra.LEGACY)) {
             return this.periodSkin;
@@ -155,13 +179,39 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
         if (family != null && this.wallpaper != WallpaperStyle.MOTIF && this.wallpaper != WallpaperStyle.OPEN_LOOK) {
             return family.apply(era);
         }
+        final Later newer = era == null ? null : this.laterOn(era);
+        if (newer != null) {
+            return newer.wallpaper();
+        }
         if (this.earlyWallpaper != null && era != null && era.isAtMost(HardwareEra.TRANSITION)) {
             return this.earlyWallpaper;
         }
         return platform == Platform.FREEBSD && this.freeBsdWallpaper != null ? this.freeBsdWallpaper : this.wallpaper;
     }
 
+    /* The newest face it went on to that hardware of {@code era} reaches, or null when it reaches none. */
+    @Nullable
+    private Later laterOn(final Era era) {
+        Later reached = null;
+        for (final Later one : this.later) {
+            if (era.isAtLeast(one.from())) {
+                reached = one;
+            }
+        }
+        return reached;
+    }
+
     private static void register(final String path, final DesktopLook look) {
         BY_DESKTOP.put(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, path), look);
+    }
+
+    /**
+     * A face a desktop went on to.
+     *
+     * @param from      the first era it wears it on
+     * @param skin      the skin its windows are drawn in from there
+     * @param wallpaper the wallpaper it ships with from there
+     */
+    public record Later(Era from, OsSkin skin, IWallpaper wallpaper) {
     }
 }

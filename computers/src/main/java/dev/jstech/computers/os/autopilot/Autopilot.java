@@ -11,12 +11,14 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.machine.DriveTable;
+import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.FramesTree;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.fs.DiskFilesystem;
+import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.StorageKey;
@@ -30,6 +32,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -57,6 +60,9 @@ public final class Autopilot {
             "documents", FramesTree::documents, "my documents", FramesTree::documents,
             "desktop", FramesTree::desktop, "downloads", FramesTree::downloads);
 
+    /* What is said around a program's name: "the calculator", "the calculator app.". */
+    private static final Pattern SAID_AROUND = Pattern.compile("^the\\s+|(\\s+(app|program))?\\.?$");
+
     private static final TextKey NOT_HERE = TextKey.of("jsc.autopilot.not_here",
             "Autopilot is Frames 12's, and needs a neural processor of %s TOPS or more; this PC's gives %s.");
     private static final TextKey DARK_ON = TextKey.of("jsc.autopilot.dark_on", "Dark mode is on.");
@@ -75,6 +81,8 @@ public final class Autopilot {
     private static final TextKey OPENING = TextKey.of("jsc.autopilot.opening", "Opening %s.");
     private static final TextKey NO_PROGRAM = TextKey.of("jsc.autopilot.no_program",
             "I can't find a program called %s.");
+    private static final TextKey NOT_INSTALLED = TextKey.of("jsc.autopilot.not_installed",
+            "%s isn't installed on this PC.");
     private static final TextKey HELP = TextKey.of("jsc.autopilot.help", "I can turn dark mode on or off, put your"
             + " screenshots in a folder, open a program, and tell you about this PC and its disk.");
 
@@ -139,9 +147,11 @@ public final class Autopilot {
                 case FREE_SPACE -> said.add(SPACE.with(freeSpace(machine)));
                 case ABOUT_PC -> said.add(about(machine));
                 case OPEN -> {
-                    final ProgramSpec program = programNamed(intent.argument());
+                    final ProgramSpec program = programNamed(machine, intent.argument());
                     if (program == null) {
                         said.add(NO_PROGRAM.with(intent.argument()));
+                    } else if (!opensHere(machine, program)) {
+                        said.add(NOT_INSTALLED.with(program.displayName()));
                     } else {
                         said.add(OPENING.with(program.displayName()));
                         open = program.id().toString();
@@ -241,15 +251,33 @@ public final class Autopilot {
         return ABOUT.with(model, cpu == null ? 0 : cpu.cores(), gb + " GB", cpu == null ? 0 : cpu.npuTops());
     }
 
+    /* Whether that program has a window to open on this machine's desktop: the desktop's own, or one installed. */
+    private static boolean opensHere(final IOsHost machine, final ProgramSpec program) {
+        final DesktopEnvironmentDef desktop = OsRegistry.getDesktop(machine.installedDesktopId());
+        final ComputerConsoleState console = machine.console();
+        return program.kind().launchedFromDesktop() && (desktop != null && desktop.bundles(program.id())
+                || console != null && console.isInstalled(program.id().toString()));
+    }
+
+    /*
+     * The program a request names, by the name the desktop shows it under first, "File Explorer", then by its own
+     * name or its command's; "the" before it and "app" or "program" after it are only how it is said.
+     */
     @Nullable
-    private static ProgramSpec programNamed(final String name) {
-        final String wanted = name.trim().toLowerCase(Locale.ROOT);
+    private static ProgramSpec programNamed(final IOsHost machine, final String name) {
+        final String wanted = SAID_AROUND.matcher(name.trim().toLowerCase(Locale.ROOT)).replaceAll("");
+        final DesktopEnvironmentDef desktop = OsRegistry.getDesktop(machine.installedDesktopId());
+        ProgramSpec named = null;
         for (final ProgramSpec program : OsRegistry.programs()) {
-            if (program.displayName().toLowerCase(Locale.ROOT).equals(wanted)
-                    || program.commandName().toLowerCase(Locale.ROOT).equals(wanted)) {
+            if (desktop != null && desktop.nameOf(program).text().english().equalsIgnoreCase(wanted)
+                    && opensHere(machine, program)) {
                 return program;
             }
+            if (named == null && (program.displayName().equalsIgnoreCase(wanted)
+                    || program.commandName().equalsIgnoreCase(wanted))) {
+                named = program;
+            }
         }
-        return null;
+        return named;
     }
 }

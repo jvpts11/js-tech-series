@@ -467,15 +467,15 @@ public final class VimKeys implements TtyEditor.IKeys {
             return;
         }
         if (asked.write()) {
-            editor.save();
             /*
-             * The generic message editor.save() just wrote is the modern clone's own; a system's own
-             * vi says what it always says after a write, so its dialect has the last word here.
+             * The words an editor says when it is told none are the modern clone's own; a system's own vi says
+             * what it always says after a write. A write that ends in leaving leaves only once the text is on the
+             * disk, bang or no bang: one the machine refused keeps the file open, as the real one does.
              */
-            if (this.dialect != null) {
-                editor.say(this.dialect.written(editor.name(), TtyLineCount.of(editor.document()),
-                        editor.text().length()));
-            }
+            final Text written = this.dialect == null ? null : this.dialect.written(editor.name(),
+                    TtyLineCount.of(editor.document()), editor.text().length());
+            editor.save(written, asked.quit() ? editor::quit : () -> { });
+            return;
         }
         if (!asked.quit()) {
             return;

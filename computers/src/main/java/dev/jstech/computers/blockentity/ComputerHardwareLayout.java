@@ -100,6 +100,15 @@ public record ComputerHardwareLayout(
         return index < firstRam ? ramStart + index : laterStart + (cpuCount - firstCpus) + index - firstRam;
     }
 
+    /** Which memory module, from 0, the slot holds; -1 for a slot that holds none. */
+    public int ramIndex(final int slot) {
+        if (slot >= ramStart && slot < ramStart + firstRam) {
+            return slot - ramStart;
+        }
+        final int laterRam = laterStart + cpuCount - firstCpus;
+        return slot >= laterRam && slot < laterRam + ramCount - firstRam ? firstRam + slot - laterRam : -1;
+    }
+
     /** How many of its modules the case uses beside {@code processors} processors on its board. */
     public int ramFor(final int processors) {
         return ramPerCpu == 0 ? ramCount : Math.min(ramCount, ramPerCpu * Math.max(1, processors));

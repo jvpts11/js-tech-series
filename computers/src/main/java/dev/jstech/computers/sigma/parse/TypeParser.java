@@ -41,6 +41,8 @@ final class TypeParser {
 
     /** The words C writes before a type that change nothing here: unsigned, signed, volatile, register. */
     private static final Set<String> C_QUALIFIERS = Set.of("unsigned", "signed", "volatile", "register");
+    /** Those of them that say a type by themselves, an int, when none is written after them. */
+    private static final Set<String> C_SIGNS = Set.of("unsigned", "signed");
 
     private static final Set<TokenKind> BUILT_IN_TYPES = EnumSet.of(
             TokenKind.INT, TokenKind.LONG, TokenKind.FLOAT, TokenKind.DOUBLE,
@@ -49,6 +51,8 @@ final class TypeParser {
     private static final String PARAMS = "params";
     /** How many tuples inside each other a look ahead goes into before it takes what is there for no type. */
     private static final int MAX_SCANNED_TUPLES = 32;
+    /** How many stars, and how many pairs of brackets, one type may have after it. */
+    private static final int MOST_MARKS = 8;
 
     TypeParser(final TokenCursor cursor, final DiagnosticBag diagnostics) {
         this.cursor = cursor;
@@ -154,9 +158,10 @@ final class TypeParser {
      */
     private TypeRef cTypeRef() {
         boolean qualified = false;
+        boolean signed = false;
         while (this.cursor.check(TokenKind.CONST) || this.cursor.check(TokenKind.IDENTIFIER)
                 && C_QUALIFIERS.contains(this.cursor.peek().text())) {
-            this.cursor.advance();
+            signed |= C_SIGNS.contains(this.cursor.advance().text());
             qualified = true;
         }
         final Token start = this.cursor.peek();
@@ -174,20 +179,42 @@ final class TypeParser {
             return this.pointedAt(new TypeRef(meant.name(), meant.arguments(), meant.arrayRank(), meant.names(),
                     start.line(), start.column()));
         }
-        if (qualified && !this.isBuiltIn(start.kind()) && !start.is(TokenKind.IDENTIFIER)) {
+        if (qualified && !this.isBuiltIn(start.kind()) && !(start.is(TokenKind.IDENTIFIER)
+                && (!signed || isTypeBeforeAName(this.cursor.kindAhead(1))))) {
             return this.pointedAt(TypeRef.named("int", start.line(), start.column()));
         }
         return null;
     }
 
+    /*
+     * Whether the word after an unsigned is a type, by what comes after that word: another name, or a star before one.
+     * "unsigned byte b" is a byte called b, and "unsigned n" an int called n.
+     */
+    private static boolean isTypeBeforeAName(final TokenKind after) {
+        return after == TokenKind.IDENTIFIER || after == TokenKind.STAR;
+    }
+
     /* A type with the stars after it, each a pointer to what came before, and then the pairs of brackets. */
     private TypeRef pointedAt(final TypeRef base) {
+        return this.pastStars(base).withArrayRank(this.arrayRank());
+    }
+
+    /**
+     * {@code base} with the stars written here after it, each a pointer to what came before. A type holds what it
+     * points at inside it, and is walked by every stage after this one, so a run of stars too long to mean anything
+     * is refused once and passed over.
+     */
+    TypeRef pastStars(final TypeRef base) {
         TypeRef type = base;
-        while (this.cursor.check(TokenKind.STAR)) {
-            this.cursor.advance();
-            type = TypeRef.pointer(type, 0, base.line(), base.column());
+        for (int stars = 0; this.cursor.check(TokenKind.STAR); stars++) {
+            final Token star = this.cursor.advance();
+            if (stars < MOST_MARKS) {
+                type = TypeRef.pointer(type, 0, base.line(), base.column());
+            } else if (stars == MOST_MARKS) {
+                this.diagnostics.error(star.line(), star.column(), SigmaError.NESTING_TOO_DEEP, MOST_MARKS);
+            }
         }
-        return type.withArrayRank(this.arrayRank());
+        return type;
     }
 
     /* "(int count, string name)": places each with a type and, when it is called something, a name. */
@@ -211,11 +238,13 @@ final class TypeParser {
     private int arrayRank() {
         int arrayRank = 0;
         while (this.cursor.check(TokenKind.LEFT_BRACKET) && this.cursor.kindAhead(1) == TokenKind.RIGHT_BRACKET) {
+            final Token bracket = this.cursor.advance();
             this.cursor.advance();
-            this.cursor.advance();
-            arrayRank++;
+            if (++arrayRank == MOST_MARKS + 1) {
+                this.diagnostics.error(bracket.line(), bracket.column(), SigmaError.NESTING_TOO_DEEP, MOST_MARKS);
+            }
         }
-        return arrayRank;
+        return Math.min(MOST_MARKS, arrayRank);
     }
 
     /**
@@ -289,11 +318,17 @@ final class TypeParser {
     private int scanType(final int from, final int tuples) {
         int at = from;
         if (this.c) {
+            boolean signed = false;
             while (this.cursor.kindAt(at) == TokenKind.CONST || this.cursor.kindAt(at) == TokenKind.IDENTIFIER
                     && C_QUALIFIERS.contains(this.cursor.tokenAt(at).text())) {
+                signed |= C_SIGNS.contains(this.cursor.tokenAt(at).text());
                 at++;
             }
             final TokenKind first = this.cursor.kindAt(at);
+            if (signed && !this.isBuiltIn(first) && !(first == TokenKind.IDENTIFIER
+                    && isTypeBeforeAName(this.cursor.kindAt(at + 1)))) {
+                return this.pastStarsAndBrackets(at);
+            }
             if ((first == TokenKind.STRUCT || first == TokenKind.ENUM)
                     && this.cursor.kindAt(at + 1) == TokenKind.IDENTIFIER) {
                 return this.pastStarsAndBrackets(at + 2);

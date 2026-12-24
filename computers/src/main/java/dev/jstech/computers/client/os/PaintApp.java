@@ -117,7 +117,12 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     private PixImage image = new PixImage(64, 48);
     private final Deque<PixImage> undo = new ArrayDeque<>();
     /* The pictures sent to be saved and not yet answered, the oldest first, as they were written. */
-    private final Deque<String> saving = new ArrayDeque<>();
+    private final Deque<Saving> saving = new ArrayDeque<>();
+    /* Which picture is on the canvas, counted from the first: a save's answer is only about the one it was of. */
+    private int picture;
+    /* The scanned map the canvas shows as it was opened, its file's name and what it holds; empty for none. */
+    private String mapName = "";
+    private String mapContent = "";
     private String path = "";
     private Text status = PaintTexts.NEW_PICTURE.text();
     private boolean dirty;
@@ -163,8 +168,16 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
         wallpaperButton = root.add(new Button(GameText.resolve(PaintTexts.WALLPAPER), this::setAsWallpaper));
     }
 
-    /* The picture, one to a page and fitted to the sheet, to the printer, which puts it on paper its own way. */
+    /*
+     * The picture, one to a page and fitted to the sheet, to the printer, which puts it on paper its own way. A
+     * scanned map nobody has drawn on goes with its file, so the printer copies the map itself onto an empty one.
+     */
     private void print() {
+        if (!mapContent.isEmpty() && !dirty && path.isEmpty()) {
+            printDialog.show(PrintDialog.Document.map(mapName, ActiveDesktop.windowName(PROGRAM), mapContent,
+                    image.encode()));
+            return;
+        }
         final String name = path.isEmpty() ? UNTITLED : path.substring(path.lastIndexOf('/') + 1);
         printDialog.show(PrintDialog.Document.picture(name, ActiveDesktop.windowName(PROGRAM), image.encode()));
     }
@@ -174,6 +187,8 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     private void newPicture() {
         pushUndo();
         this.image = new PixImage(64, 48);
+        this.picture++;
+        this.mapContent = "";
         this.path = "";
         this.dirty = false;
         this.status = PaintTexts.NEW_PICTURE.text();
@@ -261,7 +276,14 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
         // A scanned map holds its picture under the map it names, and a photo names the one its telephone took: each
         // opens as a new picture, saved as one of Paint's.
         switch (FileType.ofPath(target)) {
-            case MAP -> show(target, "", PixImage.decode(ScanFile.pictureOf(content)));
+            case MAP -> {
+                final PixImage map = PixImage.decode(ScanFile.pictureOf(content));
+                show(target, "", map);
+                if (map != null) {
+                    this.mapName = target.substring(target.lastIndexOf('/') + 1);
+                    this.mapContent = content;
+                }
+            }
             case PNG -> PhotoToPaint.open(content, photo -> show(target, "", photo));
             default -> show(target, target, PixImage.decode(content));
         }
@@ -276,6 +298,8 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
         }
         pushUndo();
         this.image = loaded;
+        this.picture++;
+        this.mapContent = "";
         this.path = saved;
         this.dirty = false;
         this.status = EditorTexts.OPENED.with(file);
@@ -299,12 +323,11 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
             this.status = PaintTexts.TOO_LARGE_TO_SAVE.text();
             return;
         }
-        this.path = target;
-        this.saving.addLast(written);
+        this.saving.addLast(new Saving(target, written, picture));
         CodeFileReplies.expectSaved(this);
         PacketDistributor.sendToServer(new SaveFilePayload(host, target, written));
         FilesApps.diskChanged();
-        this.status = PaintTexts.SAVING.with(name());
+        this.status = PaintTexts.SAVING.with(target.substring(target.lastIndexOf('/') + 1));
     }
 
     @Override
@@ -315,9 +338,14 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     @Override
     public void onSaved(final boolean ok, final Text message) {
         this.status = message;
-        final String written = saving.pollFirst();
+        final Saving saved = saving.pollFirst();
+        if (!ok || saved == null || saved.picture() != picture) {
+            return;
+        }
+        // The picture goes by its new name only once a file of that name is there, or the wallpaper hung nothing.
+        this.path = saved.target();
         // Strokes drawn after the save was sent are not in the file, so a picture changed since stays unsaved.
-        if (ok && written != null && image.encode().equals(written)) {
+        if (image.encode().equals(saved.written())) {
             this.dirty = false;
         }
     }
@@ -325,6 +353,11 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     @Override
     public void onClosed() {
         CodeFileReplies.forget(this);
+    }
+
+    @Override
+    public boolean unsavedWork() {
+        return dirty;
     }
 
     /** Hangs this picture on the desktop, which is what the program is for beyond the drawing of it. */
@@ -766,6 +799,10 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
             return true;
         }
         return false;
+    }
+
+    /** A save on its way: the file it goes to, what was written, and which picture it is of. */
+    private record Saving(String target, String written, int picture) {
     }
 
     /** The chequer under a transparent pixel, and the canvas edge. */

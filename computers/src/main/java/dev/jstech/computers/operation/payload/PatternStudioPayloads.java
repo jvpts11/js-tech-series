@@ -54,6 +54,7 @@ import dev.jstech.computers.blockentity.PatternEncoderBlockEntity;
 import dev.jstech.computers.client.ComputerTerminalScreen;
 import dev.jstech.computers.client.os.PatternStudioApp;
 import dev.jstech.computers.crafting.AnyTagResolver;
+import dev.jstech.computers.crafting.BenchRecipes;
 import dev.jstech.computers.crafting.CraftingFloor;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.MultiStagePattern;
@@ -366,7 +367,8 @@ public final class PatternStudioPayloads {
                 tab[0] = 1;
             }
             case "multi" -> {
-                final Optional<MultiStagePattern> p = CraftFile.parseMultiStage(content.get(), registries);
+                final Optional<MultiStagePattern> p = CraftFile.parseMultiStage(content.get(), registries)
+                        .map(pipeline -> BenchRecipes.real(level, pipeline));
                 if (p.isEmpty()) {
                     return NOT_PIPELINE.with(fileName);
                 }
@@ -374,7 +376,8 @@ public final class PatternStudioPayloads {
                 tab[0] = 2;
             }
             default -> {
-                final Optional<CraftingPattern> p = CraftFile.parse(content.get(), registries);
+                final Optional<CraftingPattern> p = CraftFile.parse(content.get(), registries)
+                        .map(pattern -> BenchRecipes.real(level, pattern));
                 if (p.isEmpty()) {
                     return NOT_RECIPE_FILE.with(fileName);
                 }
@@ -399,7 +402,7 @@ public final class PatternStudioPayloads {
                             : COULD_NOT_ADD.with(fileName))
                     .orElse(NOT_MACHINE_RECIPE.with(fileName));
             case "multi" -> PIPELINE_IN_PIPELINE.text();
-            default -> CraftFile.parse(content.get(), registries)
+            default -> CraftFile.parse(content.get(), registries).map(p -> BenchRecipes.real(level, p))
                     .map(p -> studio.addStage(MultiStagePattern.Stage.bench(p)) ? STAGE_ADDED.with(p.displayName())
                             : COULD_NOT_ADD.with(fileName))
                     .orElse(NOT_RECIPE_FILE.with(fileName));

@@ -177,11 +177,30 @@ public final class Printers {
         return out;
     }
 
-    /** The printer of {@code host} at {@code pos}, the first one when {@code pos} is -1, or null. */
+    /**
+     * The printer {@code host} prints on when it is not told which: the one its Printers folder has as the default,
+     * while it is still linked, else its first; null when it has none.
+     */
+    @Nullable
+    public static PrinterBlockEntity defaultOf(final ServerLevel level, final IOsHost host) {
+        final List<PrinterBlockEntity> printers = of(level, host);
+        final long chosen = host.console() == null ? 0L : host.console().settings().defaultPrinter();
+        for (final PrinterBlockEntity printer : printers) {
+            if (printer.getBlockPos().asLong() == chosen) {
+                return printer;
+            }
+        }
+        return printers.isEmpty() ? null : printers.getFirst();
+    }
+
+    /** The printer of {@code host} at {@code pos}, its default one when {@code pos} is -1, or null. */
     @Nullable
     public static PrinterBlockEntity at(final ServerLevel level, final IOsHost host, final long pos) {
+        if (pos == -1L) {
+            return defaultOf(level, host);
+        }
         for (final PrinterBlockEntity printer : of(level, host)) {
-            if (pos == -1L || printer.getBlockPos().asLong() == pos) {
+            if (printer.getBlockPos().asLong() == pos) {
                 return printer;
             }
         }

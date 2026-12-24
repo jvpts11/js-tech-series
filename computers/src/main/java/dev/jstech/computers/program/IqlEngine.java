@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program;
 
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.advancement.Acting;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.advancement.MachineOperators;
@@ -16,6 +17,8 @@ import dev.jstech.computers.database.EngineMessages;
 import dev.jstech.computers.database.ItemTableVerbs;
 import dev.jstech.computers.database.RowRunner;
 import dev.jstech.computers.engine.INetworkEngine;
+import dev.jstech.computers.machine.IqlTables;
+import dev.jstech.computers.machine.ItemNames;
 import dev.jstech.computers.operation.MemberRuns;
 import dev.jstech.computers.operation.OperationStatements;
 import dev.jstech.computers.neural.IqlAiRunner;
@@ -35,6 +38,7 @@ import dev.jstech.computers.program.iql.IqlParseResult;
 import dev.jstech.computers.program.iql.IqlParser;
 import dev.jstech.computers.program.iql.IqlPlace;
 import dev.jstech.computers.program.iql.IqlRedstoneStatement;
+import dev.jstech.computers.program.iql.IqlRowCount;
 import dev.jstech.computers.program.iql.IqlSavedObject;
 import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.program.iql.IqlVerb;
@@ -66,7 +70,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.server.level.ServerLevel;
@@ -84,7 +91,8 @@ public final class IqlEngine {
 
     private final MainframeBlockEntity mainframe;
     private final IIqlView computer;
-    private final int queryRowLimit;
+    /** The most rows a read with no LIMIT of its own answers; none for a view whose rows are narrowed after it. */
+    private int queryRowLimit;
     /** Whether the engine running this keeps views and procedures; one that does not refuses Layer 2. */
     private final boolean savedObjects;
     /** How many more statements the request being run may run, its procedures' and views' included. */
@@ -103,6 +111,13 @@ public final class IqlEngine {
     private static final int MOST_STATEMENTS = 4_096;
     /* The column the network's tables name their items in. */
     private static final String ITEM_COLUMN = "item";
+    /* The columns a COUNT of an item answers in, as the items table names them. */
+    private static final List<String> COUNT_COLUMNS = List.of(ITEM_COLUMN, "qty");
+    /* The columns the items of a network beyond this one are read in: by the name shown, and how many. */
+    private static final List<String> ELSEWHERE_COLUMNS = List.of("name", "qty");
+    /* The columns of those tables that hold what something is called, which is text even when it reads as a number. */
+    private static final Set<String> NAME_COLUMNS = Set.of("name", "server", "owner", "where", "machine", "disk",
+            "recipe", "event", "database", "team", "con_name", "mainframe", "network", "id", "tag");
 
     private static final TextKey TOO_DEEP = TextKey.of("jsc.service.iql.too_deep",
             "IQL recursion too deep (a procedure or view referencing itself?)");
@@ -125,12 +140,12 @@ public final class IqlEngine {
     private static final TextKey NO_PROCEDURE = TextKey.of("jsc.service.iql.no_procedure", "no procedure named %s");
     private static final TextKey PROCEDURE_STOPPED = TextKey.of("jsc.service.iql.procedure_stopped",
             "procedure %s stopped at statement %s: %s");
+    private static final TextKey JOB_STOPPED = TextKey.of("jsc.service.iql.job_stopped",
+            "the job %s stopped at statement %s: %s");
     private static final TextKey PROCEDURE_RAN_ONE =
             TextKey.of("jsc.service.iql.procedure_ran_one", "procedure %s ran %s statement");
     private static final TextKey PROCEDURE_RAN_MANY =
             TextKey.of("jsc.service.iql.procedure_ran_many", "procedure %s ran %s statements");
-    private static final TextKey ROWS_ONE = TextKey.of("jsc.service.iql.rows_one", "%s row");
-    private static final TextKey ROWS_MANY = TextKey.of("jsc.service.iql.rows_many", "%s rows");
     private static final TextKey UNKNOWN_THING = TextKey.of("jsc.service.iql.unknown_thing",
             "nothing is called %s");
     private static final TextKey PROCEDURE_WAITING = TextKey.of("jsc.service.iql.procedure_waiting",
@@ -139,7 +154,8 @@ public final class IqlEngine {
             "procedure %s ran %s statements and waits for its WAIT before the rest");
     private static final TextKey TOO_MANY_WAITING = TextKey.of("jsc.service.iql.too_many_waiting",
             "too many procedures are waiting on this Mainframe already");
-    private static final TextKey WAIT_ONLY_IN_BODIES = TextKey.of("jsc.service.iql.wait_only_in_bodies",
+    /** What a WAIT outside a body answers. */
+    public static final TextKey WAIT_ONLY_IN_BODIES = TextKey.of("jsc.service.iql.wait_only_in_bodies",
             "WAIT pauses a procedure, a trigger or a job: here it has nothing to pause");
     /* Who a statement of a job is run for, before the job's name. */
     private static final String JOB_ACTOR = "job:";
@@ -149,6 +165,15 @@ public final class IqlEngine {
 
     /* The job whose body is running now, on the server's thread, so what it sets on a bus is marked with its name. */
     private static final ThreadLocal<String> RUNNING_JOB = new ThreadLocal<>();
+    /* The session of its own a program types in, on the server's thread; none for a player at a terminal. */
+    private static final ThreadLocal<String> SESSION = new ThreadLocal<>();
+    /*
+     * The last Operation the body running now started, on the server's thread, which {@code @last} names inside it;
+     * empty while it has started none, and none set outside a body.
+     */
+    private static final ThreadLocal<String> BODY_LAST = new ThreadLocal<>();
+    /* What stands between who a statement is run for and the session it is run in. */
+    private static final char IN_SESSION = '#';
 
     public IqlEngine(final MainframeBlockEntity mainframe, final IIqlView computer, final int queryRowLimit,
                      final boolean savedObjects) {
@@ -180,9 +205,8 @@ public final class IqlEngine {
             final IqlSelect query = QueryParser.parse(statement, dialect());
             final QueryTable answer = QueryEvaluator.searchingBy(vectorsNow(), () -> new QueryEvaluator(tablesNow(),
                     Map.of(), this.queryRowLimit, this::furthestScan).run(query, reads));
-            final int count = answer.rows().size();
-            return new Measured(new Outcome(true, (count == 1 ? ROWS_ONE : ROWS_MANY).with(count), List.of(),
-                    tableOf(answer)), reads, answer);
+            return new Measured(new Outcome(true, IqlRowCount.of(answer.rows().size()), List.of(), tableOf(answer)),
+                    reads, answer);
         } catch (final QueryError wrong) {
             return new Measured(Outcome.fail(SYNTAX.with(wrong.said())), null, null);
         }
@@ -277,12 +301,13 @@ public final class IqlEngine {
             return new Outcome(false, message, List.of());
         }
 
-        static Outcome rows(final List<ICliComputer.StoredItem> rows) {
-            return new Outcome(true, (rows.size() == 1 ? ROWS_ONE : ROWS_MANY).with(rows.size()), rows);
+        /* A query's own table, with no item in it to list by itself. */
+        static Outcome table(final IqlTable table, final long scanned) {
+            return new Outcome(true, IqlRowCount.of(table.rows().size()), List.of(), table, scanned);
         }
 
         static Outcome read(final List<ICliComputer.StoredItem> rows, final IqlTable table) {
-            return new Outcome(true, (rows.size() == 1 ? ROWS_ONE : ROWS_MANY).with(rows.size()), rows, table);
+            return new Outcome(true, IqlRowCount.of(rows.size()), rows, table);
         }
     }
 
@@ -298,6 +323,34 @@ public final class IqlEngine {
             } else {
                 RUNNING_JOB.set(outer);
             }
+        }
+    }
+
+    /**
+     * Runs {@code body} in the session {@code session} of whoever is acting: the database a USE in it chooses and the
+     * transaction a BEGIN in it opens are its own, apart from what the same player does at a terminal.
+     */
+    public static void inSession(final String session, final Runnable body) {
+        final String outer = SESSION.get();
+        SESSION.set(session);
+        try {
+            body.run();
+        } finally {
+            if (outer == null) {
+                SESSION.remove();
+            } else {
+                SESSION.set(outer);
+            }
+        }
+    }
+
+    /** The player {@code actor} says a statement is run for, whatever session of theirs; empty for a job or nobody. */
+    public static Optional<UUID> playerOf(final String actor) {
+        final int at = actor.indexOf(IN_SESSION);
+        try {
+            return Optional.of(UUID.fromString(at < 0 ? actor : actor.substring(0, at)));
+        } catch (final IllegalArgumentException notAPlayer) {
+            return Optional.empty();
         }
     }
 
@@ -419,9 +472,7 @@ public final class IqlEngine {
             final QueryReads reads = new QueryReads();
             final QueryTable answer = QueryEvaluator.searchingBy(vectorsNow(), () -> new QueryEvaluator(tablesNow(),
                     Map.of(), this.queryRowLimit, this::furthestScan).run(query, reads));
-            final int count = answer.rows().size();
-            return new Outcome(true, (count == 1 ? ROWS_ONE : ROWS_MANY).with(count), List.of(), tableOf(answer),
-                    reads.scannedRows());
+            return Outcome.table(tableOf(answer), reads.scannedRows());
         } catch (final QueryError wrong) {
             return Outcome.fail(SYNTAX.with(wrong.said()));
         }
@@ -514,7 +565,11 @@ public final class IqlEngine {
     /* Who a statement is run for: a job by its name, else the player acting, whose USE and transaction it reads. */
     private static String actor() {
         final String job = RUNNING_JOB.get();
-        return job != null ? JOB_ACTOR + job : Acting.current().map(UUID::toString).orElse("");
+        if (job != null) {
+            return JOB_ACTOR + job;
+        }
+        final String session = SESSION.get();
+        return Acting.current().map(UUID::toString).orElse("") + (session == null ? "" : IN_SESSION + session);
     }
 
     /* The network engine's touch of dialect: Midsoft's TOP, the Prophet Database's FETCH FIRST. */
@@ -528,10 +583,14 @@ public final class IqlEngine {
         return engine == null ? IqlDialect.MIDSOFT : IqlDialect.of(engine.def().dialect());
     }
 
-    /* A table a QUERY names, as the network keeps it; null when it keeps none by that name. */
+    /*
+     * A table a QUERY names, as the network keeps it; null when it keeps none by that name. It is read whole: a WHERE,
+     * a sum and an order are over every row of it, and only what comes of them is cut to the rows the asker is shown.
+     * A table past what one query may read is the evaluator's to refuse, which says so.
+     */
     @Nullable
     private QueryTable tableOf(@Nullable final String database, final String name) {
-        final IqlTable table = computer.queryTable(name.toLowerCase(Locale.ROOT), null, "", this.queryRowLimit, "",
+        final IqlTable table = computer.queryTable(name.toLowerCase(Locale.ROOT), null, "", Integer.MAX_VALUE, "",
                 false);
         if (table.columns().isEmpty()) {
             return null;
@@ -544,7 +603,7 @@ public final class IqlEngine {
             }
             cells.add(cellsOfRow);
         }
-        return itemsTyped(QueryTable.fromText(table.columns(), cells));
+        return itemsTyped(QueryTable.fromText(table.columns(), cells, NAME_COLUMNS));
     }
 
     /*
@@ -685,18 +744,36 @@ public final class IqlEngine {
     }
 
     /**
+     * Runs the body of the job {@code job} as that job, through {@code view}: its statements one after another, as a
+     * procedure's are, whether they were written in the job or read from a file, a WAIT among them leaving the rest to
+     * go on in the world's time.
+     *
+     * @param rowLimit how many rows a read in it may bring back when it sets no limit of its own
+     */
+    static Outcome runJob(final MainframeBlockEntity mainframe, final IIqlView view, final String job,
+                          final String body, final int rowLimit) {
+        final List<String> statements =
+                mainframe.networkOperations().statementsOf(IqlDefinitionParser.unbraced(body));
+        return asJob(job, () -> runBody(mainframe, job, statements,
+                statement -> mainframe.networkOperations().query(view, statement, rowLimit), "", JOB_STOPPED));
+    }
+
+    /**
      * A body's statements one after another, through {@code one}, stopping at the first that fails; at a WAIT the
      * rest is left to {@code mainframe}, to go on when its time comes.
      */
     static Outcome runBody(final MainframeBlockEntity mainframe, final String name, final List<String> statements,
                            final Function<String, Outcome> one) {
-        return runBody(mainframe, name, statements, one, "");
+        return runBody(mainframe, name, statements, one, "", PROCEDURE_STOPPED);
     }
 
-    /* The same, {@code last} the id of the last Operation the body started before it was left waiting. */
+    /*
+     * The same, {@code startedLast} the id of the last Operation the body started before it was left waiting, and
+     * {@code stopped} how it says that it stopped: its name, the statement and why.
+     */
     private static Outcome runBody(final MainframeBlockEntity mainframe, final String name,
                                    final List<String> statements, final Function<String, Outcome> one,
-                                   final String startedLast) {
+                                   final String startedLast, final TextKey stopped) {
         int ran = 0;
         String last = startedLast;
         for (int i = 0; i < statements.size(); i++) {
@@ -704,7 +781,7 @@ public final class IqlEngine {
             try {
                 wait = IqlWait.read(statements.get(i));
             } catch (final IqlError wrong) {
-                return Outcome.fail(PROCEDURE_STOPPED.with(name, ran + 1, wrong.text()));
+                return Outcome.fail(stopped.with(name, ran + 1, wrong.text()));
             }
             if (wait != null) {
                 final List<String> rest = statements.subList(i + 1, statements.size());
@@ -718,15 +795,17 @@ public final class IqlEngine {
                 final long due = until == null ? now + wait.ticks()
                         : wait.ticks() == IqlWait.NO_TIMEOUT ? Long.MAX_VALUE : now + wait.ticks();
                 if (!mainframe.waitBody(new IqlWait.Paused(due, name, rest, actor(), until, last))) {
-                    return Outcome.fail(PROCEDURE_STOPPED.with(name, ran + 1, TOO_MANY_WAITING.text()));
+                    return Outcome.fail(stopped.with(name, ran + 1, TOO_MANY_WAITING.text()));
                 }
                 return Outcome.ok(until == null ? PROCEDURE_WAITING.with(name, ran, wait.ticks() / TICKS_PER_SECOND)
                         : PROCEDURE_WAITING_ON.with(name, ran));
             }
             final String statement = statements.get(i);
-            final MainframeBlockEntity.Started<Outcome> result = mainframe.capturingStarted(() -> one.apply(statement));
+            final String before = last;
+            final MainframeBlockEntity.Started<Outcome> result = mainframe.capturingStarted(
+                    () -> withLast(before, () -> one.apply(statement)));
             if (!result.answer().ok()) {
-                return Outcome.fail(PROCEDURE_STOPPED.with(name, ran + 1, result.answer().said()));
+                return Outcome.fail(stopped.with(name, ran + 1, result.answer().said()));
             }
             if (!result.operations().isEmpty()) {
                 last = result.operations().getLast().toString();
@@ -738,22 +817,75 @@ public final class IqlEngine {
 
     /**
      * Runs on what {@code paused} left at a WAIT, through {@code view}, as whoever it ran for: a job by its name, a
-     * player as them, so what it does is theirs as it was before the wait.
+     * player as them, so what it does is theirs as it was before the wait. What it came to.
      */
-    public static void goOn(final MainframeBlockEntity mainframe, final IIqlView view, final IqlWait.Paused paused) {
-        final Supplier<Outcome> rest = () -> runBody(mainframe, paused.name(), paused.statements(),
-                statement -> mainframe.networkOperations().query(view, statement, GO_ON_ROWS), paused.last());
+    public static Outcome goOn(final MainframeBlockEntity mainframe, final IIqlView view,
+                               final IqlWait.Paused paused) {
+        final TextKey stopped = paused.actor().equals(jobActor(paused.name())) ? JOB_STOPPED : PROCEDURE_STOPPED;
+        final Supplier<Outcome> rest = () -> {
+            try {
+                return runBody(mainframe, paused.name(), paused.statements(),
+                        statement -> mainframe.networkOperations().query(view, statement, GO_ON_ROWS), paused.last(),
+                        stopped);
+            } catch (final RuntimeException | StackOverflowError broken) {
+                // What waits is kept with the world: a body that breaks is let go, or that world would never load.
+                JsComputers.LOGGER.error("The body \"{}\" broke going on after its WAIT", paused.name(), broken);
+                return Outcome.fail(Text.literal(String.valueOf(broken.getMessage())));
+            }
+        };
         if (paused.actor().startsWith(JOB_ACTOR)) {
-            asJob(paused.actor().substring(JOB_ACTOR.length()), rest);
-            return;
+            final Outcome outcome = asJob(paused.actor().substring(JOB_ACTOR.length()), rest);
+            ended(mainframe, paused.actor());
+            return outcome;
         }
-        UUID player = null;
+        final AtomicReference<Outcome> outcome = new AtomicReference<>();
+        final Runnable goes = () -> outcome.set(rest.get());
+        final int at = paused.actor().indexOf(IN_SESSION);
+        final Runnable going = at < 0 ? goes : () -> inSession(paused.actor().substring(at + 1), goes);
+        Acting.as(playerOf(paused.actor()).orElse(null), going);
+        return outcome.get();
+    }
+
+    /** Who the statements of the job {@code job} are run for, as the databases and the bodies left waiting know it. */
+    public static String jobActor(final String job) {
+        return JOB_ACTOR + job;
+    }
+
+    /**
+     * What {@code @last} names in a statement of the body running now: the id of the last Operation that body started,
+     * empty when it has started none, and null when no body is running.
+     */
+    @Nullable
+    public static String bodyLast() {
+        return BODY_LAST.get();
+    }
+
+    /** Ends the run of the job {@code job}: a transaction it left open is undone, unless the rest of its body waits. */
+    public static void jobEnded(final MainframeBlockEntity mainframe, final String job) {
+        ended(mainframe, jobActor(job));
+    }
+
+    /** The same for whoever a body ran for, once it runs no more; a player's transaction is theirs to end. */
+    public static void ended(final MainframeBlockEntity mainframe, final String actor) {
+        if (actor.startsWith(JOB_ACTOR) && mainframe.networkUuid() != null
+                && mainframe.getLevel() instanceof ServerLevel level && !mainframe.waitsFor(actor)) {
+            RowRunner.rollBack(level.getServer(), mainframe.networkUuid(), actor);
+        }
+    }
+
+    /* Runs a statement of a body with {@code last} as the Operation the body started last. */
+    private static Outcome withLast(final String last, final Supplier<Outcome> statement) {
+        final String outer = BODY_LAST.get();
+        BODY_LAST.set(last);
         try {
-            player = paused.actor().isEmpty() ? null : UUID.fromString(paused.actor());
-        } catch (final IllegalArgumentException notAPlayer) {
-            player = null;
+            return statement.get();
+        } finally {
+            if (outer == null) {
+                BODY_LAST.remove();
+            } else {
+                BODY_LAST.set(outer);
+            }
         }
-        Acting.as(player, rest::get);
     }
 
     /* Whether {@code statement} quotes its texts with single quotes: a QUERY in full and a statement on rows. */
@@ -770,12 +902,13 @@ public final class IqlEngine {
             final IqlSavedObject view =
                     mainframe.iqlCatalog().get(IqlDefinition.ObjectType.VIEW, operation.item());
             if (view != null) {
-                return run(view.body(), depth + 1); // QUERY <view> runs the saved query
+                return runView(view, operation, depth);
             }
-            // A name no table has, or one more than one other mod's table has, is said rather than read as nothing.
-            final Text problem = operation.verb() == IqlVerb.QUERY ? computer.tableProblem(operation.item()) : null;
+            // A name no table has, or one more than one other mod's table has, is said rather than read as nothing;
+            // a COUNT names an item where no table has the name.
+            final Text problem = computer.tableProblem(operation.item());
             if (problem != null) {
-                return Outcome.fail(problem);
+                return operation.verb() == IqlVerb.COUNT ? count(operation) : Outcome.fail(problem);
             }
             final int limit = operation.limit() > 0 ? operation.limit() : queryRowLimit;
             final boolean ordered = !operation.orderBy().isEmpty();
@@ -784,7 +917,7 @@ public final class IqlEngine {
              * ORDER BY sorts every row there is before the LIMIT takes the first ones, so the limit is applied after.
              */
             final List<ICliComputer.StoredItem> rows =
-                    computer.queryObject(operation.item(), operation.where(), "", ordered ? queryRowLimit : limit);
+                    computer.queryObject(operation.item(), operation.where(), "", ordered ? Integer.MAX_VALUE : limit);
             // The same read with every column, sorted by any of them, for whoever shows a table.
             final IqlTable table = computer.queryTable(operation.item(), operation.where(), "", limit,
                     operation.orderBy(), operation.orderByDescending());
@@ -796,6 +929,85 @@ public final class IqlEngine {
         }
         final ICliComputer.OpResult result = computer.execute(operation);
         return new Outcome(result.ok(), result.message(), List.of());
+    }
+
+    /*
+     * {@code QUERY view [WHERE ...] [ORDER BY ...] [LIMIT n]}: the saved query run, and what the statement says after
+     * the view's name done to the rows it gives. Where the view reads one table and sets no LIMIT, the two are one
+     * read of that table, which keeps its rows' own shape; otherwise the view gives every row it has and those are
+     * narrowed by the columns it answers in.
+     */
+    private Outcome runView(final IqlSavedObject view, final IqlOperation asked, final int depth) {
+        if (asked.where() == null && asked.orderBy().isEmpty() && asked.limit() <= 0) {
+            return run(view.body(), depth + 1);
+        }
+        final IqlOperation both = QueryParser.isFull(view.body()) ? null
+                : joined(IqlParser.tryParse(view.body()).operation(), asked);
+        if (both != null) {
+            if (depth > RECURSION_GUARD) {
+                return Outcome.fail(TOO_DEEP.text());
+            }
+            return runOperation(both, depth + 1);
+        }
+        final int most = this.queryRowLimit;
+        this.queryRowLimit = Integer.MAX_VALUE;
+        final Outcome given;
+        try {
+            given = run(view.body(), depth + 1);
+        } finally {
+            this.queryRowLimit = most;
+        }
+        if (!given.ok() || given.table().isNone()) {
+            return given;
+        }
+        final IqlTable kept = IqlTables.narrowed(given.table(), asked.where(), asked.orderBy(),
+                asked.orderByDescending(), asked.limit() > 0 ? asked.limit() : most);
+        return Outcome.table(kept, given.scanned());
+    }
+
+    /*
+     * The one read that {@code saved}, a view's query, and {@code asked}, a QUERY of the view, make together: both
+     * WHEREs, and the order and the limit asked for before the view's own order. Null when they are not one, as with a
+     * view that takes only its first rows, which the WHERE asked for comes after.
+     */
+    @Nullable
+    private static IqlOperation joined(@Nullable final IqlOperation saved, final IqlOperation asked) {
+        if (saved == null || saved.verb() != IqlVerb.QUERY || saved.limit() > 0) {
+            return null;
+        }
+        final IIqlCondition where = saved.where() == null ? asked.where()
+                : asked.where() == null ? saved.where() : new IIqlCondition.And(saved.where(), asked.where());
+        final IqlOperation order = asked.orderBy().isEmpty() ? saved : asked;
+        return new IqlOperation(IqlVerb.QUERY, IqlOperation.NONE, saved.item(), "", "", where, null, order.orderBy(),
+                order.orderByDescending(), asked.limit(), saved.priority(), null, "", false, false, saved.options());
+    }
+
+    /*
+     * {@code COUNT item [WHERE ...]}: how many of the item the network holds, every variant of it the WHERE keeps
+     * counted together, in one row, none being a row of 0. The item is named as a SELECT names one: by its id, or by
+     * the name the game shows, what the network holds first.
+     */
+    private Outcome count(final IqlOperation operation) {
+        final StorageKey byId = StorageKey.byName(operation.item());
+        final StorageKey named = byId != null ? byId
+                : ItemNames.exactly(operation.item(), mainframe.networkIndex().snapshot());
+        if (named == null) {
+            return Outcome.fail(UNKNOWN_THING.with(operation.item()));
+        }
+        // Read by what the rows can be found by, so only this item's are; the id then tells two mods' namesakes apart.
+        final IIqlCondition itself = named.isItem()
+                ? new IIqlCondition.Comparison(ITEM_COLUMN, IIqlCondition.Op.EQ, named.registryId().getPath())
+                : new IIqlCondition.Comparison("name", IIqlCondition.Op.EQ, named.displayName().getString());
+        final String id = named.registryId().toString();
+        long held = 0L;
+        for (final ICliComputer.StoredItem row : computer.queryObject("items", operation.where() == null ? itself
+                : new IIqlCondition.And(itself, operation.where()), "", Integer.MAX_VALUE)) {
+            held += row.id().equals(id) ? row.quantity() : 0L;
+        }
+        final Text name = GameText.of(named.displayName());
+        return Outcome.read(List.of(new ICliComputer.StoredItem(name, held, Text.EMPTY, id)),
+                new IqlTable(COUNT_COLUMNS, List.of(List.of(Text.literal(named.registryId().getPath()),
+                        Text.literal(Long.toString(held))))));
     }
 
     /*
@@ -841,8 +1053,13 @@ public final class IqlEngine {
             }
         }
         final int limit = operation.limit() > 0 ? operation.limit() : queryRowLimit;
-        final List<ICliComputer.StoredItem> sorted = operation.orderBy().isEmpty() ? rows : ordered(rows, operation);
-        return Outcome.rows(sorted.stream().limit(limit).toList());
+        final List<ICliComputer.StoredItem> sorted = (operation.orderBy().isEmpty() ? rows
+                : ordered(rows, operation)).stream().limit(limit).toList();
+        final List<List<Text>> cells = new ArrayList<>(sorted.size());
+        for (final ICliComputer.StoredItem row : sorted) {
+            cells.add(List.of(row.name(), Text.literal(Long.toString(row.quantity()))));
+        }
+        return Outcome.read(sorted, new IqlTable(ELSEWHERE_COLUMNS, cells));
     }
 
     /** The rows sorted by the statement's ORDER BY: quantity as a number, name and item as words. */
@@ -871,7 +1088,7 @@ public final class IqlEngine {
                 : operation.item().substring(operation.item().indexOf(':') + 1);
         final IIqlCondition only = item == null ? null
                 : new IIqlCondition.Comparison("item", IIqlCondition.Op.EQ, item);
-        final List<ICliComputer.StoredItem> rows = computer.queryObject("items", only, "", queryRowLimit);
+        final List<ICliComputer.StoredItem> rows = computer.queryObject("items", only, "", Integer.MAX_VALUE);
         final long total = rows.stream().mapToLong(ICliComputer.StoredItem::quantity).sum();
         final String name = rows.isEmpty() ? operation.item() : rows.get(0).name().english();
         return field -> switch (field.toLowerCase(Locale.ROOT)) {

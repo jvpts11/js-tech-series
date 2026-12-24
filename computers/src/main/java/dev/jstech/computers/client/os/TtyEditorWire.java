@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.program.cli.CliLine;
+import dev.jstech.core.text.Text;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -37,10 +38,16 @@ public final class TtyEditorWire implements TtyEditor.IHost {
     }
 
     @Override
-    public boolean save(final String path, final String text) {
+    public boolean save(final String path, final String text, final TtyEditor.ISaved then) {
         if (!FileSaves.send(this.machine.get(), path, text)) {
             return false;
         }
+        CodeFileReplies.expectSaved(new CodeFileReplies.IReader() {
+            @Override
+            public void onSaved(final boolean ok, final Text message) {
+                then.saved(ok, message);
+            }
+        });
         FilesApps.diskChanged();
         return true;
     }

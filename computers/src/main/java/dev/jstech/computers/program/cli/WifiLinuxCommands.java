@@ -8,6 +8,8 @@
 package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.wireless.WifiJoin;
 import dev.jstech.computers.wireless.WpaPsk;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -16,6 +18,8 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
 
 /**
  * Linux's Wi-Fi at the prompt (computers/docs/design/wireless.md), the tools of each age: NetworkManager's
@@ -27,6 +31,9 @@ public final class WifiLinuxCommands {
 
     /** The card's interface, as every one of these tools names it. */
     static final String WLAN = "wlan0";
+    /* What an interface is to these tools: the card, when the machine has one. */
+    private static final Map<String, Function<WordAt, Offered>> CARD = Map.of("interface",
+            at -> at.computer().wifiCard() ? Offered.words(WLAN) : Offered.NOTHING);
 
     private WifiLinuxCommands() {
     }
@@ -178,7 +185,13 @@ public final class WifiLinuxCommands {
 
         private static void radio(final CliContext ctx, final ICliComputer c) {
             if (ctx.argCount() >= 3) {
-                c.setWifiRadio("on".equals(ctx.arg(2)));
+                final boolean on = "on".equalsIgnoreCase(ctx.arg(2));
+                // Any other word is a mistake to say, never a radio to switch off.
+                if (!on && !"off".equalsIgnoreCase(ctx.arg(2))) {
+                    ctx.out().error(UNKNOWN.with(ctx.arg(2)));
+                    return;
+                }
+                c.setWifiRadio(on);
                 return;
             }
             ctx.out().line(c.wifiRadio() ? ENABLED.text() : DISABLED.text());
@@ -230,6 +243,10 @@ public final class WifiLinuxCommands {
 
         @Override public List<Example> examples() {
             return List.of(new Example("iwlist scan", SCAN));
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("[<interface>] scanning", CARD);
         }
 
         @Override public CommandGroup group() {
@@ -309,6 +326,10 @@ public final class WifiLinuxCommands {
             return USAGE.text();
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("[<interface> [essid <network>] [key s:<password>] [txpower on|off]]", CARD);
+        }
+
         @Override public List<Example> examples() {
             return List.of(new Example("iwconfig", SHOW), new Example("iwconfig wlan0 essid \"Village Library\"",
                     JOIN));
@@ -351,7 +372,7 @@ public final class WifiLinuxCommands {
                 switch (ctx.arg(i)) {
                     case "essid" -> essid = value;
                     case "key" -> key = value.startsWith("s:") ? value.substring(2) : value;
-                    case "txpower" -> c.setWifiRadio(!"off".equals(value));
+                    case "txpower" -> c.setWifiRadio(!"off".equalsIgnoreCase(value));
                     default -> {
                         ctx.out().error(CliTexts.USAGE.with(name(), USAGE.text()));
                         return;
@@ -472,6 +493,10 @@ public final class WifiLinuxCommands {
             return USAGE.text();
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following(usage().english(), options(), CARD);
+        }
+
         @Override public List<Example> examples() {
             return List.of(new Example("wpa_supplicant -v", VERSION),
                     new Example("wpa_supplicant -B -i wlan0 -c " + WpaConf.PATH, START));
@@ -524,7 +549,7 @@ public final class WifiLinuxCommands {
                 ctx.out().error(RF_KILL.with(device));
                 return;
             }
-            final ICliComputer.FsResult read = c.readFile(config);
+            final ICliComputer.FsResult read = c.readFile(PosixPath.typed(c, config));
             if (!read.ok()) {
                 ctx.out().error(NO_CONFIG.with(config));
                 ctx.out().error(NOT_PARSED.with(config));

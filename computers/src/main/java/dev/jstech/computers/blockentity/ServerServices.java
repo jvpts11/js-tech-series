@@ -8,11 +8,9 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.rack.SeatedComputers;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
-import dev.jstech.core.jstechseries.network.ServerNode;
-import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
@@ -79,24 +77,20 @@ public final class ServerServices {
         return all.isEmpty() ? null : all.getFirst();
     }
 
-    /** Every machine on {@code network} running {@code program}, in the order the network lists its servers. */
+    /**
+     * Every machine on {@code network} running {@code program}, in the order the network lists its servers, then the
+     * nodes of its supercomputers, which run a service as any computer in a rack does.
+     */
     public static List<Host> all(final ServerLevel level, @Nullable final NetworkUuid network,
                                  final ResourceLocation program) {
         if (network == null) {
             return List.of();
         }
         final List<Host> found = new ArrayList<>();
-        final NetworkSystem system = NetworkSystem.get(level);
-        for (final ServerNode node : system.serversOf(network)) {
-            final NetworkSystem.ServerLocation where = system.locationOf(node.nodeUuid()).orElse(null);
-            if (where == null) {
-                continue;
-            }
-            if (!(Loaded.blockEntity(level, BlockPos.of(where.rackPos())) instanceof IServerHost holder)) {
-                continue;
-            }
-            if (holder.serviceUp(where.slot(), program) && holder.unitRunning(where.slot())) {
-                found.add(new Host(holder, where.slot()));
+        for (final SeatedComputers.Seat seat : SeatedComputers.on(NetworkSystem.get(level), network)) {
+            final IServerHost holder = seat.host(level);
+            if (holder != null && holder.serviceUp(seat.slot(), program) && holder.unitRunning(seat.slot())) {
+                found.add(new Host(holder, seat.slot()));
             }
         }
         return found;

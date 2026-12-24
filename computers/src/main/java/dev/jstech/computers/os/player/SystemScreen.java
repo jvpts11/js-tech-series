@@ -121,6 +121,24 @@ public final class SystemScreen {
         return true;
     }
 
+    /** The colours what is written next is in: the letters', then the one behind them. */
+    public int[] chosenColours() {
+        return new int[] {this.currentFore, this.currentBack};
+    }
+
+    /** Whether they are the ones a fresh start writes in. */
+    public boolean startingColours() {
+        return this.currentFore == WHITE && this.currentBack == BLACK;
+    }
+
+    /** Puts back the colours {@link #chosenColours} gave; anything but the two of them changes nothing. */
+    public void chooseColours(final int[] chosen) {
+        if (chosen.length == 2) {
+            this.currentFore = chosen[0];
+            this.currentBack = chosen[1];
+        }
+    }
+
     /** Each row as its text. */
     public List<String> rows() {
         final List<String> out = new ArrayList<>(ROWS);

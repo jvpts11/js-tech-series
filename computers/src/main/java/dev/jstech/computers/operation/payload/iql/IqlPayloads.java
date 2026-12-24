@@ -170,9 +170,10 @@ public final class IqlPayloads {
             final IqlCatalog catalog = mainframe.iqlCatalog();
             catalog.ofType(IqlDefinition.ObjectType.VIEW)
                     .forEach(view -> views.add(new IsmsSchemaPayload.Saved(view.name(), view.body())));
+            // A procedure's parameters are kept where a job keeps what fires it.
             catalog.ofType(IqlDefinition.ObjectType.PROCEDURE)
                     .forEach(procedure -> procedures.add(new IsmsSchemaPayload.Saved(procedure.name(),
-                            procedure.body())));
+                            procedure.body(), procedure.triggerSpec())));
             for (final IqlSavedObject job : catalog.ofType(IqlDefinition.ObjectType.JOB)) {
                 jobs.add(new IsmsSchemaPayload.Job(job.name(), mainframe.isJobPaused(job.name()), trigger(job),
                         job.body()));
@@ -199,7 +200,7 @@ public final class IqlPayloads {
         final List<IsmsSchemaPayload.FileHome> out = new ArrayList<>();
         for (final NetworkHosts.Host computer : HostIndex.hostsOf(level, net)) {
             final boolean frame = computer.block() instanceof MainframeBlockEntity;
-            if (computer.guest() == null && computer.running() && (frame || computer.slot() >= 0)) {
+            if (computer.running() && (frame && computer.guest() == null || computer.storageServer())) {
                 out.add(new IsmsSchemaPayload.FileHome(computer.hostname(), DatabaseFiles.folderOn(computer,
                         dialect), frame));
             }

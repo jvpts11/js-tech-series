@@ -179,6 +179,8 @@ public final class ChainMachines {
                 .shape("ab,cd", "e#,ge")
                 .legend("a=item_inlet,b=vacuum_casing,c=item_outlet,d=power_entry,"
                         + "e=deposition_chamber_sputter_chamber,g=gas_inlet")
+                // One built before it took a gas has a third sputter chamber there: it stands, for what needs no gas.
+                .older('g', "deposition_chamber_sputter_chamber")
                 .works(WaferMachineBlockEntity::new).declareRecipes();
         // Seven outputs, the bins its dies are sorted into: the plain chips, then classes A to F.
         machine("packaging_line").named("Packaging Line").step(20, 2_000).slots(4, 7, 0, 0, 0, 0)
@@ -511,6 +513,8 @@ public final class ChainMachines {
         private IEntityMaker entity = ChainMachineBlockEntity::new;
         private PortProducts products = PortProducts.NONE;
         private final Set<Character> roles = new LinkedHashSet<>();
+        /* What an earlier version built at a letter's place, which one standing since then still has. */
+        private final Map<Character, String> older = new LinkedHashMap<>();
 
         Builder(final String id) {
             this.id = id;
@@ -536,6 +540,15 @@ public final class ChainMachines {
          */
         Builder roles(final char letter) {
             this.roles.add(letter);
+            return this;
+        }
+
+        /*
+         * At {@code letter}'s place the machine also stands with {@code block}, as an earlier version built it: a shape
+         * that asked for another block from one version to the next took every machine already standing apart.
+         */
+        Builder older(final char letter, final String block) {
+            this.older.put(letter, block);
             return this;
         }
 
@@ -625,7 +638,7 @@ public final class ChainMachines {
             }
             final ChainMachine machine = new ChainMachine(id, english, era, seconds, watts, layout, layers, legend,
                     linked);
-            pattern(machine);
+            pattern(machine, older);
             final ResourceLocation model = CONTENT.model("chain/" + id).file("jsmodels/chain/" + id + ".glb")
                     .formedFrom(machine.patternId()).register().id();
             // Its terminal wears the casing it is built in, as a GregTech controller; the plain one if it has none.
@@ -683,13 +696,16 @@ public final class ChainMachines {
         }
 
         /* Its pattern: each letter its block, each entry the port it makes, its own terminal at its place. */
-        private static void pattern(final ChainMachine machine) {
+        private static void pattern(final ChainMachine machine, final Map<Character, String> older) {
             final MultiblockPattern.Builder drawn = MultiblockPattern.builder(machine.id());
             for (final List<String> layer : machine.layers()) {
                 drawn.layer(layer.toArray(String[]::new));
             }
             machine.legend().forEach((letter, block) -> {
-                drawn.where(letter, BlockMatch.blocks(JsComputers.MODID + ":" + block));
+                final String before = older.get(letter);
+                final String today = JsComputers.MODID + ":" + block;
+                drawn.where(letter, before == null ? BlockMatch.blocks(today)
+                        : BlockMatch.blocks(today, JsComputers.MODID + ":" + before));
                 final PortKind port = ChainMachineBlocks.PORTS.get(block);
                 if (port != null) {
                     drawn.port(letter, port);

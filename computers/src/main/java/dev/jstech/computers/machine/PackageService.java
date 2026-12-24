@@ -26,6 +26,7 @@ import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.ICliPackages;
@@ -69,6 +70,8 @@ public final class PackageService {
     static final TextKey NO_STORE =
             TextKey.of("jsc.service.package.no_store", "this computer cannot store installed programs");
 
+    /* What the machine has to say, marked off from what the player typed. */
+    private static final TextKey NOTICE = TextKey.of("jsc.service.package.notice", ">>> %s");
     private static final TextKey NO_MANAGER = TextKey.of("jsc.service.package.no_manager",
             "this system installs programs from install media, not a package manager");
     private static final TextKey UP_TO_DATE =
@@ -87,6 +90,8 @@ public final class PackageService {
             "The most recent versions of packages are already installed");
     private static final TextKey SET_UP = TextKey.of("jsc.service.package.set_up", "Setting up %s ... done");
     private static final TextKey NOT_SET_UP = TextKey.of("jsc.service.package.not_set_up", "%s could not be set up");
+    private static final TextKey REMOVED_LEFT_BEHIND = TextKey.of("jsc.service.package.removed_left_behind",
+            "removed %s, which nothing here runs any more");
     private static final TextKey UNMET =
             TextKey.of("jsc.service.package.unmet", "unmet requirements (hardware or free disk space)");
 
@@ -138,7 +143,12 @@ public final class PackageService {
      */
     public List<ProgramSpec> platformPrograms() {
         final OsDef os = this.installedOs();
-        return offeredFor(os == null ? Platform.LINUX : os.platform());
+        final List<ProgramSpec> able = offeredFor(os == null ? Platform.LINUX : os.platform());
+        // A system that comes with a desktop of its own starts that one whatever else is on it, so it takes no other.
+        if (os != null && os.bundledDesktop().isPresent()) {
+            able.removeIf(spec -> spec.kind() == ProgramKind.DESKTOP_ENVIRONMENT);
+        }
+        return able;
     }
 
     /**
@@ -189,18 +199,19 @@ public final class PackageService {
      */
     @Nullable
     public MirrorPackage whileInstalling(final String typed, final boolean hasATree) {
+        final List<ProgramSpec> able = new ArrayList<>();
         for (final ProgramSpec spec : OsRegistry.programs()) {
             /*
              * The hardware is the one thing that is already true of a machine still being built by hand, so the era
              * rule every other way of installing keeps is kept here too.
              */
             if (spec.installable() && !spec.kind().runsInBackground() && spec.platforms().contains(Platform.LINUX)
-                    && named(typed, spec, hasATree) && this.served(spec) && this.gates.machine(spec) == null
-                    && this.gates.era(spec) == null) {
-                return SourceChains.packageOf(spec);
+                    && this.served(spec) && this.gates.machine(spec) == null && this.gates.era(spec) == null) {
+                able.add(spec);
             }
         }
-        return null;
+        final ProgramSpec meant = named(typed, able, hasATree);
+        return meant == null ? null : SourceChains.packageOf(meant);
     }
 
     /** Whether a Mirror Server this machine reaches holds the program: a mirror has what was brought to it. */
@@ -260,11 +271,11 @@ public final class PackageService {
      * What the prompt prints ahead of the next command, each line handed over once: what the machine itself has to
      * say, which happened as the world loaded.
      */
-    public List<String> notices() {
-        final List<String> out = new ArrayList<>();
+    public List<Text> notices() {
+        final List<Text> out = new ArrayList<>();
         if ((BlockEntity) this.terminal instanceof AbstractComputerBlockEntity computer) {
-            for (final String notice : computer.programs().drainNotices()) {
-                out.add(">>> " + notice);
+            for (final Text notice : computer.programs().drainNotices()) {
+                out.add(NOTICE.with(notice));
             }
         }
         return out;
@@ -301,6 +312,12 @@ public final class PackageService {
                     () -> builtHere(machine, console, spec))));
         }
         return ICliPackages.Installing.said(this.installAtOnce(spec));
+    }
+
+    /** Installs the package a player built into the file at {@code path}, which asks no Mirror for anything. */
+    public ICliPackages.Installing installFile(final String path) {
+        return ICliPackages.Installing.said(this.manager() == PackageManagerKind.NONE
+                ? ICliComputer.OpResult.fail(NO_MANAGER) : this.community.installFile(path));
     }
 
     /** The build every package the Mirror serves is currently at: the mod's own version. */
@@ -385,17 +402,12 @@ public final class PackageService {
         if (theirs != null) {
             return theirs;
         }
-        ProgramSpec spec = null;
-        for (final ProgramSpec candidate : OsRegistry.programs()) {
-            if (candidate.installable()
-                    && (candidate.commandName().equalsIgnoreCase(wanted)
-                            || candidate.id().getPath().equalsIgnoreCase(wanted))) {
-                spec = candidate;
-                break;
-            }
-        }
+        final ProgramSpec spec = Programs.named(wanted, OsRegistry.programs().stream()
+                .filter(ProgramSpec::installable).toList());
         if (spec == null) {
-            return ICliComputer.OpResult.fail(ICliPackages.UNABLE_TO_LOCATE.with(wanted));
+            final String left = this.leftBehind(wanted);
+            return left == null ? ICliComputer.OpResult.fail(ICliPackages.UNABLE_TO_LOCATE.with(wanted))
+                    : ICliComputer.OpResult.ok(REMOVED_LEFT_BEHIND.with(left));
         }
         /*
          * Removing is the same job as installing, run backwards and quicker; a Mainframe service also
@@ -405,13 +417,12 @@ public final class PackageService {
         if (!(machine instanceof IOsHost host)) {
             return ICliComputer.OpResult.fail(NO_STORE);
         }
-        final ProgramSpec removing = spec;
         final PackageManagerKind manager = this.manager();
-        final Optional<Text> refusal = SetupRunner.begin(host, this.level, host.hostAddress(), removing, null,
+        final Optional<Text> refusal = SetupRunner.begin(host, this.level, host.hostAddress(), spec, null,
                 true, manager);
         return refusal.map(ICliComputer.OpResult::fail).orElseGet(() -> ICliComputer.OpResult.ok(
-                PackageManagerVoices.remove(manager, removing.commandName(), ProgramVersions.of(removing.id()),
-                        removing.minDiskMb())));
+                PackageManagerVoices.remove(manager, spec.commandName(), ProgramVersions.of(spec.id()),
+                        spec.minDiskMb())));
     }
 
     /**
@@ -476,19 +487,39 @@ public final class PackageService {
      */
     @Nullable
     private ProgramSpec offeredAs(final String wanted) {
-        final boolean hasATree = this.manager().compilesFromSource();
-        for (final ProgramSpec candidate : this.offered()) {
-            if (named(wanted, candidate, hasATree)) {
-                return candidate;
+        return named(wanted, this.offered(), this.manager().compilesFromSource());
+    }
+
+    /** The one of {@code among} that was typed: by its package's name, its id, or its place in a package tree. */
+    @Nullable
+    private static ProgramSpec named(final String typed, final List<ProgramSpec> among, final boolean hasATree) {
+        final ProgramSpec meant = Programs.named(typed, among);
+        if (meant != null || !hasATree) {
+            return meant;
+        }
+        return among.stream().filter(spec -> SourceChains.names(typed, spec)).findFirst().orElse(null);
+    }
+
+    /*
+     * Takes off a program left installed by a mod that is no longer here, by its whole id or the path of it, and
+     * answers its id: nothing is known of it any more, so there is no setup to run backwards. Null when none is.
+     */
+    @Nullable
+    private String leftBehind(final String wanted) {
+        final ComputerConsoleState console = this.terminal.console();
+        if (console == null) {
+            return null;
+        }
+        for (final String id : List.copyOf(console.installed())) {
+            final ResourceLocation whole = ResourceLocation.tryParse(id);
+            if (whole != null && OsRegistry.getProgram(whole) == null
+                    && (id.equalsIgnoreCase(wanted) || whole.getPath().equalsIgnoreCase(wanted))) {
+                console.uninstall(id);
+                ((BlockEntity) this.terminal).setChanged();
+                return id;
             }
         }
         return null;
-    }
-
-    /** Whether what was typed is that program: its command, its id, or its place in a package tree. */
-    private static boolean named(final String typed, final ProgramSpec spec, final boolean hasATree) {
-        return spec.commandName().equalsIgnoreCase(typed) || spec.id().getPath().equalsIgnoreCase(typed)
-                || (hasATree && SourceChains.names(typed, spec));
     }
 
     /** Why that program is not installed on this machine, or null when nothing stands in its way. */

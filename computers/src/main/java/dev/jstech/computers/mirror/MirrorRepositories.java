@@ -105,7 +105,8 @@ public final class MirrorRepositories {
 
     /** A player's repository of their own Σ# programs, at {@code ppa/<name>}. */
     public static MirrorRepository player(final String name) {
-        final String clean = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]", "");
+        // Its folder's name, which no name of dots alone may make one above it.
+        final String clean = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]", "").replaceFirst("^\\.+", "");
         return new MirrorRepository(PLAYER_PREFIX + clean, clean + PLAYER_SUFFIX, MirrorRepository.Kind.PLAYER);
     }
 

@@ -34,11 +34,13 @@ public final class EmacsKeys implements TtyEditor.IKeys {
     private String killed = "";
     /** Whether the echo area is asking about leaving with changes unwritten. */
     private boolean askingToQuit;
+    /** Whether that question was last answered with neither a y nor an n, which it says as it asks again. */
+    private boolean misunderstood;
 
     @Override
     public String status(final TtyEditor editor) {
         if (this.askingToQuit) {
-            return GameText.resolve(EmacsChord.modifiedOnQuit());
+            return GameText.resolve(EmacsChord.modifiedOnQuit(this.misunderstood));
         }
         if (!this.chord.isEmpty()) {
             return this.chord + "-";
@@ -80,7 +82,7 @@ public final class EmacsKeys implements TtyEditor.IKeys {
             this.askingToQuit = false;
             editor.say("");
         } else {
-            editor.say(TtyTexts.ANSWER_Y_OR_N.text());
+            this.misunderstood = true;
         }
     }
 
@@ -104,9 +106,13 @@ public final class EmacsKeys implements TtyEditor.IKeys {
                 return true;
             }
         }
-        if (!this.chord.isEmpty() && key == GLFW.GLFW_KEY_ENTER) {
+        if (!this.chord.isEmpty() && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
             // A run waiting for the rest of a word is finished by pressing return, as M-x is.
             settle(editor);
+            return true;
+        }
+        if (!this.chord.isEmpty() && !editingKey(key).isEmpty()) {
+            breakOff(editor, key);
             return true;
         }
         switch (key) {
@@ -163,6 +169,41 @@ public final class EmacsKeys implements TtyEditor.IKeys {
         return "";
     }
 
+    /**
+     * A named key pressed with a run half-typed: Backspace takes back the last letter of a word being typed after
+     * M-x, and any other joins the run, which is then no command and is forgotten aloud. Left pending instead, the
+     * run would swallow the next letter meant for the file.
+     */
+    private void breakOff(final TtyEditor editor, final int key) {
+        final int space = this.chord.lastIndexOf(' ');
+        final String last = this.chord.substring(space + 1);
+        if (key == GLFW.GLFW_KEY_BACKSPACE && space >= 0 && !last.startsWith("C-") && !last.startsWith("M-")) {
+            this.chord = last.length() == 1 ? this.chord.substring(0, space)
+                    : this.chord.substring(0, this.chord.length() - 1);
+            return;
+        }
+        editor.say(EmacsChord.unknown(this.chord + " " + editingKey(key)));
+        this.chord = "";
+    }
+
+    /** A key that moves or changes the text by itself, named as the echo area names it in a run; empty for others. */
+    private static String editingKey(final int key) {
+        return switch (key) {
+            case GLFW.GLFW_KEY_LEFT -> "<left>";
+            case GLFW.GLFW_KEY_RIGHT -> "<right>";
+            case GLFW.GLFW_KEY_UP -> "<up>";
+            case GLFW.GLFW_KEY_DOWN -> "<down>";
+            case GLFW.GLFW_KEY_HOME -> "<home>";
+            case GLFW.GLFW_KEY_END -> "<end>";
+            case GLFW.GLFW_KEY_PAGE_UP -> "<prior>";
+            case GLFW.GLFW_KEY_PAGE_DOWN -> "<next>";
+            case GLFW.GLFW_KEY_BACKSPACE -> "DEL";
+            case GLFW.GLFW_KEY_DELETE -> "<delete>";
+            case GLFW.GLFW_KEY_TAB -> "TAB";
+            default -> "";
+        };
+    }
+
     /** Adds a key to the run, and acts once it has become something. */
     private void collect(final TtyEditor editor, final String key, final boolean plain) {
         /*
@@ -211,6 +252,7 @@ public final class EmacsKeys implements TtyEditor.IKeys {
             case QUIT -> {
                 if (editor.dirty()) {
                     this.askingToQuit = true;
+                    this.misunderstood = false;
                 } else {
                     editor.quit();
                 }
@@ -283,19 +325,18 @@ public final class EmacsKeys implements TtyEditor.IKeys {
             editor.say(TtyTexts.COMPILATION_FINISHED.text());
             return;
         }
-        final IProgrammingLanguage.CompileResult result = language.compile(
+        final IProgrammingLanguage.CompileReport said = language.report(
                 List.of(new IProgrammingLanguage.SourceText(editor.name(), editor.text())),
                 InstalledCompilers.options(language, "", 0));
+        final IProgrammingLanguage.CompileResult result = said.result();
         final List<String> out = new ArrayList<>();
         out.add(language.displayName() + " " + editor.name());
+        said.lines().forEach(line -> out.add(GameText.resolve(line)));
         if (result.ok()) {
             out.add(GameText.resolve(
                     TtyTexts.ASSEMBLY_LINES.with(editor.name(), result.binary().split("\n", -1).length)));
             out.add(GameText.resolve(TtyTexts.COMPILATION_FINISHED));
         } else {
-            for (final IProgrammingLanguage.Complaint complaint : result.complaints()) {
-                out.add(GameText.resolve(complaint.text()));
-            }
             out.add(GameText.resolve(TtyTexts.COMPILATION_FAILED.with(result.complaints().size())));
         }
         editor.showLower("*compilation*", out);

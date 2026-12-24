@@ -45,8 +45,14 @@ final class QueryLexer {
         }
     }
 
-    /** The tokens of {@code statement}, ending with one END; a quote left open is an error. */
+    /** The most letters a statement has, however it is run: longer than a file holds. */
+    static final int MOST_LETTERS = 65_535;
+
+    /** The tokens of {@code statement}, ending with one END; a quote left open or too long a statement is an error. */
     static List<Token> lex(final String statement) {
+        if (statement.length() > MOST_LETTERS) {
+            throw new QueryError(QueryTexts.STATEMENT_TOO_LONG.with(MOST_LETTERS));
+        }
         final List<Token> out = new ArrayList<>();
         int i = 0;
         final int n = statement.length();

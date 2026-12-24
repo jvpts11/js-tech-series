@@ -88,6 +88,8 @@ public final class ClusterManagerApp implements IDesktopApp {
     private static final int RENAME_W = 44;
     /** Milliseconds between state requests, so the request rate does not follow the frame rate. */
     private static final long REFRESH_MILLIS = 2000L;
+    /* How long a machine that says nothing is waited for before the asks sent to it are taken as lost. */
+    private static final long ANSWER_MILLIS = REFRESH_MILLIS * 3;
     /**
      * The manager's own colours, {@code jsc:app/cluster_manager}: what is fine, what is busy, what is wrong, and the
      * band and ink of a warning.
@@ -107,6 +109,7 @@ public final class ClusterManagerApp implements IDesktopApp {
     private long lastRequestMillis;
     /* The asks sent and not yet answered: while a newer one is on its way, an answer's selection is an older one's. */
     private int unanswered;
+    private long lastAnswerMillis;
     private int lastX;
     private int lastY;
     private int lastW;
@@ -306,6 +309,7 @@ public final class ClusterManagerApp implements IDesktopApp {
         renameCancel = renamePopup.add(new Button(GameText.resolve(ClusterManagerTexts.CANCEL), renamePopup::close));
 
         active = this;
+        lastAnswerMillis = Util.getMillis();
         request();
     }
 
@@ -313,6 +317,7 @@ public final class ClusterManagerApp implements IDesktopApp {
     public static void accept(final ClusterManagerStatePayload payload) {
         if (active != null) {
             active.state = payload;
+            active.lastAnswerMillis = Util.getMillis();
             active.unanswered = Math.max(0, active.unanswered - 1);
             // A click made while this answer was on its way is not undone by it: the click's own answer follows.
             if (payload.detail().kind() >= 0 && active.unanswered == 0) {
@@ -325,6 +330,10 @@ public final class ClusterManagerApp implements IDesktopApp {
 
     private void request() {
         lastRequestMillis = Util.getMillis();
+        // Asks nobody answered, the machine gone or another in its place, are not waited for once one answers again.
+        if (lastRequestMillis - lastAnswerMillis >= ANSWER_MILLIS) {
+            unanswered = 0;
+        }
         unanswered++;
         PacketDistributor.sendToServer(new RequestClusterManagerPayload(host, tab, selIndex));
     }
@@ -334,6 +343,7 @@ public final class ClusterManagerApp implements IDesktopApp {
         active = this;
         // An ask left unanswered while the window was away is not waited for.
         unanswered = 0;
+        lastAnswerMillis = Util.getMillis();
         request();
     }
 

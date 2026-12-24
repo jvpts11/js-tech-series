@@ -18,6 +18,7 @@ import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.operation.DataHandoff;
+import dev.jstech.computers.operation.InTransit;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
@@ -35,6 +36,7 @@ import dev.jstech.computers.operation.payload.RequestNiServersPayload;
 import dev.jstech.computers.operation.payload.TerminalSelectPayload;
 import dev.jstech.computers.operation.payload.terminal.MoveDestinations.Dest;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.program.iql.query.IqlValue;
 import dev.jstech.computers.storage.DataContainers;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
@@ -56,6 +58,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -138,41 +141,53 @@ public final class NetworkInteractorPayloads {
         if (dest == null) {
             return;
         }
+        // Nothing comes from the server the items go to, so no table there has to let any go.
+        final NodeUuid into = dest.move() ? dest.target() : null;
+        final List<Released> released = new ArrayList<>();
         Set<NodeUuid> sources = payload.serverKeys().isEmpty() ? null
-                : sourcesOf(level, mainframe, net, payload.key(), payload.quantity(), payload.serverKeys());
-        if (dest.move() && dest.target() != null) {
-            sources = sourcesWithout(level, net, sources, dest.target());
+                : sourcesOf(level, mainframe, payload, into, released);
+        if (into != null) {
+            sources = sourcesWithout(level, net, sources, into);
             if (sources.isEmpty()) {
                 return; // the only chosen source was the destination, nothing to move
             }
         }
+        // The tables let their items go only for a request that is really made, and hold them again when none is.
+        final DatabaseStore store = DatabaseStore.of(level.getServer());
+        released.forEach(each -> each.letGo(mainframe, payload.key()));
         final long qty = Math.min(payload.quantity(), Integer.MAX_VALUE);
         final var op = dest.move()
                 ? mainframe.networkOperations().move(payload.key(), qty, dest.handler(), dest.label(), sources)
                 : mainframe.networkOperations().pull(payload.key(), qty, dest.handler(), dest.label(), sources);
-        if (op != null) {
+        if (op == null) {
+            released.forEach(each -> each.takeBack(mainframe, payload.key()));
+        } else {
             op.setPriority(payload.priority());
             op.abortWhen(dest.gone()); // nothing more is taken out once the machine it lands in is gone
-        }
-        if (op != null) {
             op.onSettle(refresher(player, level, host));
+        }
+        if (!released.isEmpty()) {
+            store.changed();
         }
     }
 
     /*
      * The servers an advanced request pulls from (computers/docs/design/databases.md): a server's key as it is; a
-     * table on a server ({@code shop.ores|srv-3}) that server, with what the request takes of the item let go from the
-     * table's hold first, so it is free to come; master's free stock on a server just the server. The tables are
-     * taken in the order picked until the request has what it asked for.
+     * table on a server ({@code shop.ores|srv-3}) that server, with what the request takes of the item written into
+     * {@code released}, which the table's hold has to let go before it is free to come; master's free stock on a
+     * server just the server. The tables are taken in the order picked until the request has what it asked for, but
+     * for those on {@code into}, the server the items go to.
      */
     private static Set<NodeUuid> sourcesOf(final ServerLevel level, final MainframeBlockEntity mainframe,
-                                           final NetworkUuid net, final StorageKey key, final long quantity,
-                                           final List<String> picked) {
+                                           final NiSelectPayload payload, @Nullable final NodeUuid into,
+                                           final List<Released> released) {
+        final NetworkUuid net = mainframe.networkUuid();
         final List<String> servers = new ArrayList<>();
         final Set<NodeUuid> nodes = new HashSet<>();
         final DatabaseStore store = DatabaseStore.of(level.getServer());
-        long wanted = quantity;
-        for (final String source : picked) {
+        final String kind = TableHolds.keyOf(payload.key(), level.registryAccess());
+        long wanted = payload.quantity();
+        for (final String source : payload.serverKeys()) {
             final int mark = source.indexOf(NiSelectPayload.TABLE_MARK);
             if (mark < 0) {
                 servers.add(source);
@@ -180,7 +195,7 @@ public final class NetworkInteractorPayloads {
             }
             final String table = source.substring(0, mark);
             final NodeUuid server = nodeNamed(level, net, source.substring(mark + 1));
-            if (server == null) {
+            if (server == null || server.equals(into)) {
                 continue;
             }
             nodes.add(server);
@@ -190,11 +205,12 @@ public final class NetworkInteractorPayloads {
             if (held == null || !held.items() || wanted <= 0) {
                 continue;
             }
-            final long letGo = Math.min(wanted, TableHolds.heldOf(mainframe, database, held,
-                    TableHolds.keyOf(key, level.registryAccess())));
+            // A table picked on two of its servers has one hold, of which the first pick may have taken a part.
+            final long already = released.stream().filter(each -> each.table() == held)
+                    .mapToLong(Released::amount).sum();
+            final long letGo = Math.min(wanted, TableHolds.heldOf(mainframe, database, held, kind) - already);
             if (letGo > 0) {
-                TableHolds.give(mainframe, database, held, key, letGo);
-                store.changed();
+                released.add(new Released(database, held, letGo, kind, held.extras().get(kind)));
                 wanted -= letGo;
             }
         }
@@ -251,7 +267,7 @@ public final class NetworkInteractorPayloads {
             final IOsHost computer) {
         final NetworkUuid network = computer.networkUuid();
         // The whole network's items (Network Storage tab).
-        final List<NetworkItemEntry> networkItems = new ArrayList<>();
+        List<NetworkItemEntry> networkItems = List.of();
         // Built once: it serves both the item grid and the room figures below.
         final NetworkStorage room = network == null ? null : NetworkStorage.of(level, network);
         /*
@@ -260,35 +276,22 @@ public final class NetworkInteractorPayloads {
          */
         final long usedItems = room == null ? 0L : room.used();
         if (room != null) {
-            final NetworkSystem system =
-                    NetworkSystem.get(level);
-            final NetworkStorage storage = room;
-            final Map<StorageKey, Long> totals = storage.query();
-            for (final var e : totals.entrySet()) {
-                if (networkItems.size() >= NetworkInteractorPayload.MAX_ENTRIES) {
-                    break;
-                }
-                // Where this type lives, for the details panel: one share per server/storage that holds it.
-                final List<NetworkItemEntry.StorageShare> shares = new ArrayList<>();
-                for (final var s : storage.breakdown(e.getKey()).entrySet()) {
-                    if (shares.size() >= NetworkItemEntry.MAX_SHARES) {
-                        break;
-                    }
-                    shares.add(new NetworkItemEntry.StorageShare(serverLabel(system, s.getKey()), s.getValue()));
-                }
-                networkItems.add(new NetworkItemEntry(e.getKey(), e.getValue(), shares));
-            }
+            final NetworkSystem system = NetworkSystem.get(level);
+            final Map<NodeUuid, Text> labels = new HashMap<>();
+            // Every storage is read once, for the totals and for where each kind lives, which the details panel shows.
+            final Map<StorageKey, Map<NodeUuid, Long>> held = room.heldWhere();
+            final Map<StorageKey, Long> totals = new HashMap<>();
+            held.forEach((key, on) -> totals.put(key, on.values().stream().mapToLong(Long::longValue).sum()));
+            networkItems = NetworkItemEntry.ranked(totals, key -> held.get(key).entrySet().stream()
+                    .limit(NetworkItemEntry.MAX_SHARES)
+                    .map(share -> new NetworkItemEntry.StorageShare(labels.computeIfAbsent(share.getKey(),
+                            node -> serverLabel(system, node)), share.getValue())).toList());
         }
         // This computer's own disks (Local Storage tab).
-        final List<NetworkItemEntry> localItems = new ArrayList<>();
+        List<NetworkItemEntry> localItems = List.of();
         int serverCount = 0;
         if (computer instanceof IComputerTerminalHost host) {
-            for (final var e : host.localStore().view().entrySet()) {
-                if (localItems.size() >= NetworkInteractorPayload.MAX_ENTRIES) {
-                    break;
-                }
-                localItems.add(new NetworkItemEntry(e.getKey(), e.getValue()));
-            }
+            localItems = NetworkItemEntry.ranked(host.localStore().view(), key -> List.of());
             serverCount = host.networkServerCount();
         }
         final boolean online = network != null && resolveMainframe(level, network) != null;
@@ -404,11 +407,13 @@ public final class NetworkInteractorPayloads {
                 return;
             }
             op.setPriority(payload.priority());
+            final NetworkUuid net = host.networkUuid();
             op.onSettle(() -> {
+                // A machine broken or filled up meanwhile takes back none of it, or less: the network keeps the rest.
                 final long leftover = op.leftover();
-                if (leftover > 0L) {
-                    host.localStore().insert(key, leftover);
-                }
+                final long back = leftover <= 0L || gone(host).getAsBoolean() ? 0L
+                        : host.localStore().insert(key, leftover);
+                InTransit.giveBack(level, net, key, leftover - back);
                 refresher(player, level, host).run();
             });
         } else if (!key.isItem()) {
@@ -528,5 +533,23 @@ public final class NetworkInteractorPayloads {
 
     private static void handleNetworkInteractor(final NetworkInteractorPayload payload, final Player player) {
         NetworkInteractorApp.accept(payload);
+    }
+
+    /*
+     * What an item table lets go of its hold for a request: how many of the kind {@code kind}, and what the table's own
+     * columns say of it, which go with the last of a hold and come back with it.
+     */
+    private record Released(Database database, DbTable table, long amount, String kind,
+                            @Nullable List<IqlValue> own) {
+
+        void letGo(final MainframeBlockEntity mainframe, final StorageKey key) {
+            TableHolds.give(mainframe, database, table, key, amount);
+        }
+
+        void takeBack(final MainframeBlockEntity mainframe, final StorageKey key) {
+            if (TableHolds.take(mainframe, database, table, key, amount) > 0L && own != null) {
+                table.extras().put(kind, own);
+            }
+        }
     }
 }

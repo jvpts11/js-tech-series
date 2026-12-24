@@ -13,8 +13,8 @@ import org.jetbrains.annotations.ApiStatus;
  * How a graphics card links with others of its kind into one, as the real ones did by their dates
  * (computers/docs/design/hardware.md): Tridex's SLI on the Voodoo2, Envya's SLX, Atrion's and Velocion's CrossWire
  * (bridgeless over PCI Express from the R9 290 on), and Envya's EVLink. A linked group counts as one card: its power
- * the sum with the real diminishing returns, one queue, one score; SLX and CrossWire mirror the video memory, EVLink
- * pools it.
+ * the sum with the real diminishing returns, one score, and one queue where a bridge links it; SLX and CrossWire
+ * mirror the video memory, EVLink pools it.
  */
 @ApiStatus.Experimental
 public enum GpuLink {

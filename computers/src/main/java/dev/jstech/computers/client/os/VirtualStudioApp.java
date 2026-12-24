@@ -17,7 +17,6 @@ import dev.jstech.computers.client.portable.EmulatedPhone;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DeleteFilePayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
-import dev.jstech.computers.operation.payload.FolderContentPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.operation.payload.program.StudioPhonesPayload;
 import dev.jstech.computers.os.edit.InkPalette;
@@ -227,7 +226,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         this.workspace = new CodeWorkspace(host);
         this.loader = new VirtualStudioLoader(host, this.workspace, this, () -> this.page = Page.SOLUTION);
         this.workspace.setProjectVersion(this.loader::projectVersionOf);
-        this.build = new VirtualStudioBuild(host, this.workspace, this.loader, this,
+        this.build = new VirtualStudioBuild(host, this.workspace, this.loader,
                 () -> showDock(DOCK_OUTPUT), () -> showDock(DOCK_ERRORS), this::runInTerminal);
         this.dialog = new FileDialog(host, this);
         this.wizard = new VirtualStudioWizard(host, this.workspace, this.loader, this.dialog, () -> this.skin);
@@ -294,9 +293,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private void buildPrompts() {
         this.askClose.add(new Button(GameText.resolve(StudioTexts.SAVE), () -> {
             this.askClose.close();
-            this.workspace.setCurrent(this.closing);
-            this.workspace.save();
-            this.workspace.close(this.closing);
+            // The tab goes only once the machine has the file: a save refused keeps it, the text's only copy.
+            this.workspace.saveAndClose(this.closing);
         }).setPrimary(true));
         this.askClose.add(new Button(GameText.resolve(StudioTexts.DONT_SAVE), () -> {
             this.askClose.close();
@@ -386,11 +384,6 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     @Override
     public void onContent(final String path, final String content, final boolean exists) {
         this.loader.onContent(path, content, exists);
-    }
-
-    @Override
-    public void onFolder(final FolderContentPayload folder) {
-        this.build.onFolder(folder);
     }
 
     /** Opens the solution kept in {@code dir}: its file, then each project's, then the folders. */
@@ -692,11 +685,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             return;
         }
         final ProblemReport.Row row = rows.get(index);
-        this.workspace.open(row.path());
-        final CodeWorkspace.Doc doc = this.workspace.current();
-        if (doc != null && doc.path().equals(row.path())) {
-            doc.area().document().setCursor(row.complaint().line() - 1, Math.max(0, row.complaint().column() - 1));
-        }
+        this.workspace.openAt(row.path(), row.complaint().line() - 1, row.complaint().column() - 1);
     }
 
     private void drawOutputRow(final GuiGraphics g, final UiContext ctx, final VirtualStudioBuild.OutputLine line,
@@ -1003,11 +992,15 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         return this.editorContext.isOpen();
     }
 
-    /** Escape closes whatever menu or window is up before it means anything to the desktop. */
+    /**
+     * Escape closes whatever menu or window is up, and takes back what Tab wrote at the terminal, before it means
+     * anything to the desktop.
+     */
     @Override
     public boolean wantsEscape() {
         return this.editorContext.isOpen() || this.treeContext.isOpen() || this.menuBar.isOpen()
-                || this.palette.isOpen() || openPopup() != null;
+                || this.palette.isOpen() || openPopup() != null
+                || this.typingInTerminal && this.terminal.visible() && this.terminal.completing();
     }
 
     /** The labels of the code's right-button menu, so a test can read what it offers. */
@@ -1557,10 +1550,16 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         // A program being debugged ends with the studio that was debugging it, and an emulator's app with it.
         this.debug.close();
         this.phone.close();
+        this.build.stop();
         this.workspace.release();
         this.dialog.release();
         this.terminal.release();
         CodeFileReplies.forget(this);
+    }
+
+    @Override
+    public boolean unsavedWork() {
+        return this.workspace.anyDirty();
     }
 
     /** What the dock's terminal has printed, one line after another. */

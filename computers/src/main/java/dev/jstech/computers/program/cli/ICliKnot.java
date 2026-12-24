@@ -32,7 +32,7 @@ public interface ICliKnot {
     /** Who a revision this machine pushes is written down as: the player at it, or the machine when a program asks. */
     String author();
 
-    /** The world's tick now, which a revision is written down at. */
+    /** The world's day time now, in ticks, which a revision is dated with. */
     long now();
 
     /** Writes what changed in the repository back onto the server that keeps it. */

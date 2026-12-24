@@ -13,7 +13,8 @@ import java.util.Locale;
  * A connection string, as a program connects to a network's databases with it
  * (computers/docs/design/databases.md): {@code Server=mainframe.ores.com;Database=shop}, the server by hostname, full
  * name or address, an optional port (the engine's own by default), the database (master when none is named), and a
- * user kept for the permissions to come. Keys go in any case and any order; {@code Initial Catalog} names the
+ * user kept for the permissions to come. An IPv6 address names its port in brackets or after a comma,
+ * {@code [fe80::1]:1433} or {@code fe80::1,1433}. Keys go in any case and any order; {@code Initial Catalog} names the
  * database and {@code User Id} the user, as the originals write them.
  *
  * <p>Pure: no part of the game.
@@ -45,15 +46,11 @@ public record ConnectionString(String server, int port, String database, String 
             final String value = piece.substring(equals + 1).strip();
             switch (key) {
                 case "server", "data source", "host" -> {
-                    final int colon = value.lastIndexOf(':');
-                    final int comma = value.lastIndexOf(',');
-                    final int split = Math.max(colon, comma);
+                    final int split = portMark(value);
                     if (split > 0) {
                         port = portOf(value.substring(split + 1));
-                        server = value.substring(0, split);
-                    } else {
-                        server = value;
                     }
+                    server = withoutBrackets(split > 0 ? value.substring(0, split).strip() : value);
                 }
                 case "port" -> port = portOf(value);
                 case "database", "initial catalog" -> database = value.isEmpty() ? "master" : value;
@@ -65,6 +62,27 @@ public record ConnectionString(String server, int port, String database, String 
             throw IqlError.of(IqlError.CONNECTION_SERVER);
         }
         return new ConnectionString(server, port, database, user);
+    }
+
+    /*
+     * Where a server's port starts: at its comma or its colon, or -1 when it names none. The colons of an IPv6
+     * address are part of it, so one in brackets names its port after them, and one without names it after a comma.
+     */
+    private static int portMark(final String server) {
+        final int comma = server.lastIndexOf(',');
+        if (comma >= 0) {
+            return comma;
+        }
+        final int colon = server.lastIndexOf(':');
+        if (server.startsWith("[")) {
+            return colon > server.lastIndexOf(']') ? colon : -1;
+        }
+        return colon == server.indexOf(':') ? colon : -1;
+    }
+
+    /* An IPv6 address written in brackets, as an address with a port is, without them. */
+    private static String withoutBrackets(final String server) {
+        return server.startsWith("[") && server.endsWith("]") ? server.substring(1, server.length() - 1) : server;
     }
 
     private static int portOf(final String text) {

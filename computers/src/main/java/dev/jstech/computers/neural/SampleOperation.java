@@ -11,6 +11,7 @@ import dev.jstech.computers.ai.DatasetFile;
 import dev.jstech.computers.ai.StockSeries;
 import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.INetworkOperation;
+import dev.jstech.computers.operation.InTransit;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.synthetic.SyntheticFlow;
@@ -20,6 +21,7 @@ import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -125,10 +127,23 @@ public final class SampleOperation implements INetworkOperation {
         if (done) {
             return;
         }
+        if (status == OperationRecord.STATUS_PENDING && pathTaken()) {
+            // Seen before anything is read: a sampled item is gone, so there would be no way back after it.
+            settle(OperationRecord.STATUS_FAILED, OperationFailure.of(NeuralTexts.PATH_TAKEN, path));
+            return;
+        }
         status = OperationRecord.STATUS_PROCESSING;
         switch (kind) {
-            case STOCK -> finishWith(DatasetFile.ofStock(item, StockSeries.daily(stockNow.getAsLong(),
-                    changes.get(), level.getGameTime(), STOCK_DAYS)), STOCK_DAYS);
+            case STOCK -> {
+                final DatasetFile read = DatasetFile.ofStock(item, StockSeries.daily(stockNow.getAsLong(),
+                        changes.get(), level.getGameTime(), STOCK_DAYS));
+                if (read.learnable() <= 0L) {
+                    // The network never held any: a history of nothing would teach a model nothing.
+                    settle(OperationRecord.STATUS_FAILED, OperationFailure.of(NeuralTexts.NOTHING_TO_SAMPLE, item));
+                } else {
+                    finishWith(read, STOCK_DAYS);
+                }
+            }
             case PLANS -> {
                 final long timed = plans.getAsLong();
                 if (timed <= 0L) {
@@ -159,6 +174,23 @@ public final class SampleOperation implements INetworkOperation {
         if (!done) {
             writeWhatWasRead();
         }
+    }
+
+    /*
+     * What it has read and written nowhere yet. The synthetic ones among them are kept as plain items too, and the
+     * same save has them on the outside balance ({@link SyntheticFlow#held}), so they come back synthetic.
+     */
+    @Override
+    public Map<NetworkUuid, Map<StorageKey, Long>> inHand() {
+        return !done && kind == DatasetFile.Kind.ITEMS && sampled > 0L ? Map.of(network, Map.of(key, sampled))
+                : Map.of();
+    }
+
+    /* Its machine leaving, what was read is written as a dataset, which is where it was going. */
+    @Override
+    public Map<NetworkUuid, Map<StorageKey, Long>> handOver() {
+        abandon();
+        return Map.of();
     }
 
     @Override
@@ -210,6 +242,7 @@ public final class SampleOperation implements INetworkOperation {
                 .select(key, want, (k, amount, simulate) -> amount, from));
         sampled += read;
         synthetic += Math.min(read, reading.synthetic());
+        SyntheticFlow.held(level.getServer(), operationId, key, synthetic);
         if (sampled >= demand || read <= 0L) {
             writeWhatWasRead();
         }
@@ -226,11 +259,14 @@ public final class SampleOperation implements INetworkOperation {
         final DatasetFile now = before.map(file -> DatasetFile.ofItems(item, file.samples() + sampled,
                 file.synthetic() + synthetic, file.source().equals(source) ? source : "").asGrowthOf(file))
                 .orElse(DatasetFile.ofItems(item, sampled, synthetic, source));
-        if (!NeuralFiles.write(level, network, via, path, now.write())) {
+        // Looked at again, as another item's SAMPLE into the same path may have written its own while this one read.
+        if (before.isEmpty() && pathTaken() || !NeuralFiles.write(level, network, via, path, now.write())) {
             // Read into nothing, the items would be gone for no sample: they go back where they were read from.
-            final long back = giveBack();
-            settle(OperationRecord.STATUS_FAILED, OperationFailure.of(NeuralTexts.NOT_WRITTEN_GIVEN_BACK, path,
-                    Long.toString(back)));
+            final long waits = giveBack();
+            final String back = Long.toString(sampled - waits);
+            settle(OperationRecord.STATUS_FAILED, waits <= 0L
+                    ? OperationFailure.of(NeuralTexts.NOT_WRITTEN_GIVEN_BACK, path, back)
+                    : OperationFailure.of(NeuralTexts.NOT_WRITTEN_SOME_WAIT, path, back, Long.toString(waits)));
             sampled = 0L;
             synthetic = 0L;
             return;
@@ -240,21 +276,35 @@ public final class SampleOperation implements INetworkOperation {
                 OperationFailure.NONE);
     }
 
-    /* Puts the items read back into storage, the synthetic ones as synthetic; how many found room. */
+    /*
+     * Puts the items read back into storage, the synthetic ones as synthetic. The room they left may be taken by now:
+     * the network is owed what finds none, which the world saves and puts in as soon as there is some. How many wait.
+     */
     private long giveBack() {
         final NetworkStorage storage = NetworkStorage.of(level, network);
         final long plain = sampled - synthetic;
-        long back = plain > 0L ? storage.insert(key, plain) : 0L;
-        if (synthetic > 0L) {
-            back += SyntheticFlow.generating(() -> storage.insert(key, synthetic));
-        }
-        return back;
+        final long plainBack = plain > 0L ? storage.insert(key, plain) : 0L;
+        final long syntheticBack = synthetic > 0L
+                ? SyntheticFlow.generating(() -> storage.insert(key, synthetic)) : 0L;
+        final long waits = sampled - plainBack - syntheticBack;
+        SyntheticFlow.owed(level.getServer(), key, synthetic - syntheticBack);
+        InTransit.of(level.getServer()).owe(network, key, waits);
+        return waits;
     }
 
     /* The dataset already at the path when it is of the same kind and item, which a new read grows. */
     private Optional<DatasetFile> sameAtPath() {
         return NeuralFiles.read(level, network, via, path).map(DatasetFile::read)
                 .filter(file -> file.kind() == kind && file.item().equals(item));
+    }
+
+    /*
+     * Whether the path holds something else than a dataset of the same kind and item: another item's samples, or any
+     * other file, which writing there would wipe.
+     */
+    private boolean pathTaken() {
+        return sameAtPath().isEmpty() && (NeuralFiles.sizeOf(level, network, via, path) > 0L
+                || NeuralFiles.read(level, network, via, path).isPresent());
     }
 
     private void finishWith(final DatasetFile read, final long count) {
@@ -273,5 +323,7 @@ public final class SampleOperation implements INetworkOperation {
         status = how;
         cause = why;
         done = true;
+        // Written, or given back: a save counts nothing of it as held any more.
+        SyntheticFlow.held(level.getServer(), operationId, key, 0L);
     }
 }

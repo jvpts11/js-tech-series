@@ -71,6 +71,8 @@ public final class PortService {
             return new Sent(true, found.lost() ? null : found.refusal());
         }
         final int from = fromPort > 0 ? fromPort : PortTraffic.picked();
+        // The answer to it is let back in past this computer's own firewall, wherever it went.
+        PortNat.said(here.self().node(), from, route.host().node(), this.level.getGameTime());
         if (!route.network().equals(here.network())) {
             // Out through the gateway: an answer to that port comes back in for a while, with no rule.
             PortNat.sent(here.network(), PortProtocol.UDP, from, here.self().node(), this.level.getGameTime());

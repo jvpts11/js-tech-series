@@ -41,5 +41,6 @@
       "count": 1,
       "id": "jsc:exposed_wafer_graphics_standard_gcn"
     }
-  ]
+  ],
+  "ticks": 400
 }

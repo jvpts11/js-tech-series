@@ -85,6 +85,6 @@ public final class NetworkAdvancements extends JscAdvancementTab {
         this.task("thin_client", "series_of_tubes", ComputingModule.ETHERNET_CABLE.item(), "Thin Client",
                 "Boot a computer over the network", on(JscEvents.NETWORK_BOOT));
         this.challenge("model_collapse", "series_of_tubes", AiSlop.ITEM.get(), "Model Collapse",
-                "Train a model that collapses, on a dataset more than half synthetic", on(JscEvents.MODEL_COLLAPSE));
+                "Train a model that collapses, on a dataset half synthetic or more", on(JscEvents.MODEL_COLLAPSE));
     }
 }

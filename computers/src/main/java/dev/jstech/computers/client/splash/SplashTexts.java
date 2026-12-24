@@ -30,6 +30,7 @@ public final class SplashTexts {
     static final TextKey STARTING_LOGIN = TextKey.of("jsc.splash.quince.login", "Login window starting");
     static final TextKey POWERED_BY = TextKey.of("jsc.splash.droidix.powered_by", "powered by");
     static final TextKey SHUTTING_DOWN = TextKey.of("jsc.splash.droidix.shutting_down", "Shutting down...");
+    static final TextKey SIGNING_IN = TextKey.of("jsc.splash.chromo.signing_in", "Signing in...");
     /** A player's desktop's version and who wrote it. */
     public static final TextKey VERSION_BY = TextKey.of("jsc.splash.player.version_by", "Version %s, by %s");
 

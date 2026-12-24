@@ -14,6 +14,7 @@ import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.DesktopLayout;
 import dev.jstech.computers.program.StartTiles;
 import dev.jstech.core.text.TextBounds;
+import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -83,7 +84,7 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
 
         public static final StreamCodec<RegistryFriendlyByteBuf, WirePartition> STREAM_CODEC =
                 StreamCodec.composite(
-                        ByteBufCodecs.stringUtf8(32), WirePartition::program,
+                        ByteBufCodecs.stringUtf8(PayloadCodecs.MOST_PROGRAM_ID), WirePartition::program,
                         ByteBufCodecs.VAR_INT, WirePartition::minimumMb,
                         ByteBufCodecs.VAR_INT, WirePartition::preferredMb,
                         WirePartition::new);
@@ -103,6 +104,19 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
 
     /** How many player-written programs one desktop shows; the same cap the Mirror's shelf has. */
     public static final int MAX_COMMUNITY = 64;
+
+    /* A tile as it is sent: its program's id, then a colon and the letter of its size. */
+    private static final int MOST_TILE_LETTERS = PayloadCodecs.MOST_PROGRAM_ID + 2;
+    /* The longest name of one of the system's roles, and of a program whose file is gone. */
+    private static final int MOST_MISSING_LETTERS = 64;
+    private static final StreamCodec<ByteBuf, List<String>> PROGRAM_IDS =
+            ByteBufCodecs.stringUtf8(PayloadCodecs.MOST_PROGRAM_ID).apply(ByteBufCodecs.list(MAX_PROGRAMS));
+    private static final StreamCodec<ByteBuf, List<String>> PINNED_IDS =
+            ByteBufCodecs.stringUtf8(PayloadCodecs.MOST_PROGRAM_ID).apply(ByteBufCodecs.list(MAX_PINNED));
+    private static final StreamCodec<ByteBuf, List<String>> TILES =
+            ByteBufCodecs.stringUtf8(MOST_TILE_LETTERS).apply(ByteBufCodecs.list(MAX_TILES));
+    private static final StreamCodec<ByteBuf, List<String>> MISSING =
+            ByteBufCodecs.stringUtf8(MOST_MISSING_LETTERS).apply(ByteBufCodecs.list(MAX_MISSING));
 
     /**
      * A program the player installed from the Mirror, as the desktop needs it.
@@ -170,8 +184,8 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
          */
         buf.writeUtf(TextBounds.clip(payload.computerName, InstallerFlow.MOST_NAME_LETTERS),
                 InstallerFlow.MOST_NAME_LETTERS);
-        ByteBufCodecs.stringUtf8(32).apply(ByteBufCodecs.list(MAX_PROGRAMS)).encode(buf, payload.programs);
-        ByteBufCodecs.stringUtf8(32).apply(ByteBufCodecs.list(MAX_PROGRAMS)).encode(buf, payload.sourceBuilt);
+        PROGRAM_IDS.encode(buf, payload.programs);
+        PROGRAM_IDS.encode(buf, payload.sourceBuilt);
         WireIconCell.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ICON_CELLS)).encode(buf, payload.iconCells);
         Prefs.STREAM_CODEC.encode(buf, payload.prefs);
         buf.writeVarInt(Math.min(payload.community.size(), MAX_COMMUNITY));
@@ -182,8 +196,8 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
             buf.writeUtf(TextBounds.clip(one.icon(), 16), 16);
             buf.writeUtf(TextBounds.clip(one.entry(), 128), 128);
         }
-        ByteBufCodecs.stringUtf8(32).apply(ByteBufCodecs.list(MAX_PINNED)).encode(buf, payload.pinned);
-        ByteBufCodecs.stringUtf8(40).apply(ByteBufCodecs.list(MAX_TILES)).encode(buf, payload.startTiles);
+        PINNED_IDS.encode(buf, payload.pinned);
+        TILES.encode(buf, payload.startTiles);
         buf.writeVarInt(Math.min(payload.defaultApps.size(), MAX_DEFAULT_APPS));
         int written = 0;
         for (final Map.Entry<String, String> one : payload.defaultApps.entrySet()) {
@@ -200,19 +214,13 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
             if (versioned++ == MAX_PROGRAMS) {
                 break;
             }
-            buf.writeUtf(TextBounds.clip(one.getKey(), 32), 32);
+            buf.writeUtf(TextBounds.clip(one.getKey(), PayloadCodecs.MOST_PROGRAM_ID), PayloadCodecs.MOST_PROGRAM_ID);
             buf.writeUtf(TextBounds.clip(one.getValue(), 16), 16);
         }
         buf.writeFloat(payload.loadMbPerSecond);
-        WirePartition.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PROGRAMS)).encode(buf,
-                payload.partitions.size() > MAX_PROGRAMS ? payload.partitions.subList(0, MAX_PROGRAMS)
-                        : payload.partitions);
-        ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(MAX_MISSING)).encode(buf,
-                payload.missingRoles.size() > MAX_MISSING ? payload.missingRoles.subList(0, MAX_MISSING)
-                        : payload.missingRoles);
-        ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(MAX_MISSING)).encode(buf,
-                payload.missingPrograms.size() > MAX_MISSING ? payload.missingPrograms.subList(0, MAX_MISSING)
-                        : payload.missingPrograms);
+        WirePartition.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PROGRAMS)).encode(buf, payload.partitions);
+        MISSING.encode(buf, payload.missingRoles);
+        MISSING.encode(buf, payload.missingPrograms);
     }
 
     private static DesktopFilesPayload decode(final RegistryFriendlyByteBuf buf) {
@@ -221,10 +229,8 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
         final String wallpaper = buf.readUtf(PayloadCodecs.MOST_PATH);
         final String cdeStyle = buf.readUtf(CdeStyle.MOST_LETTERS);
         final String computerName = buf.readUtf(InstallerFlow.MOST_NAME_LETTERS);
-        final List<String> programs =
-                ByteBufCodecs.stringUtf8(32).apply(ByteBufCodecs.list(MAX_PROGRAMS)).decode(buf);
-        final List<String> sourceBuilt =
-                ByteBufCodecs.stringUtf8(32).apply(ByteBufCodecs.list(MAX_PROGRAMS)).decode(buf);
+        final List<String> programs = PROGRAM_IDS.decode(buf);
+        final List<String> sourceBuilt = PROGRAM_IDS.decode(buf);
         final List<WireIconCell> cells =
                 WireIconCell.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ICON_CELLS)).decode(buf);
         final Prefs prefs = Prefs.STREAM_CODEC.decode(buf);
@@ -233,9 +239,8 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
         for (int i = 0; i < count; i++) {
             community.add(new WireCommunity(buf.readUtf(32), buf.readUtf(16), buf.readUtf(128)));
         }
-        final List<String> pinned = ByteBufCodecs.stringUtf8(32).apply(ByteBufCodecs.list(MAX_PINNED)).decode(buf);
-        final List<String> startTiles =
-                ByteBufCodecs.stringUtf8(40).apply(ByteBufCodecs.list(MAX_TILES)).decode(buf);
+        final List<String> pinned = PINNED_IDS.decode(buf);
+        final List<String> startTiles = TILES.decode(buf);
         final int apps = Math.min(buf.readVarInt(), MAX_DEFAULT_APPS);
         final Map<String, String> defaultApps = new LinkedHashMap<>();
         for (int i = 0; i < apps; i++) {
@@ -245,37 +250,38 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
         final int versionCount = Math.min(buf.readVarInt(), MAX_PROGRAMS);
         final Map<String, String> versions = new LinkedHashMap<>();
         for (int i = 0; i < versionCount; i++) {
-            versions.put(buf.readUtf(32), buf.readUtf(16));
+            versions.put(buf.readUtf(PayloadCodecs.MOST_PROGRAM_ID), buf.readUtf(16));
         }
         final float loadMbPerSecond = buf.readFloat();
         final List<WirePartition> partitions =
                 WirePartition.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PROGRAMS)).decode(buf);
-        final List<String> missingRoles =
-                ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(MAX_MISSING)).decode(buf);
-        final List<String> missingPrograms =
-                ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(MAX_MISSING)).decode(buf);
+        final List<String> missingRoles = MISSING.decode(buf);
+        final List<String> missingPrograms = MISSING.decode(buf);
         return new DesktopFilesPayload(files, wallpaper, cdeStyle, computerName, programs, sourceBuilt, cells, prefs,
                 community, pinned, startTiles, defaultApps, trashFull, versions, loadMbPerSecond, partitions,
                 missingRoles, missingPrograms);
     }
 
     /*
-     * Copied on the way in, so what the desktop is handed cannot change under it after it arrives; the pinned cells
-     * are held to what the listing carries, which past its cap would throw as it is written.
+     * Copied on the way in, so what the desktop is handed cannot change under it after it arrives, and held to what
+     * the listing carries, which past its cap would throw as it is written. A pin or a tile is any word a player
+     * typed at a prompt, and this listing also draws the lit monitors in sight: one word too long would drop every
+     * player who came near.
      */
     public DesktopFilesPayload {
         files = List.copyOf(files);
-        programs = List.copyOf(programs);
-        sourceBuilt = List.copyOf(sourceBuilt);
-        iconCells = List.copyOf(iconCells.size() > MAX_ICON_CELLS ? iconCells.subList(0, MAX_ICON_CELLS) : iconCells);
+        programs = PayloadCodecs.fitting(programs, PayloadCodecs.MOST_PROGRAM_ID, MAX_PROGRAMS);
+        sourceBuilt = PayloadCodecs.fitting(sourceBuilt, PayloadCodecs.MOST_PROGRAM_ID, MAX_PROGRAMS);
+        iconCells = PayloadCodecs.first(iconCells, MAX_ICON_CELLS);
         community = List.copyOf(community);
-        pinned = List.copyOf(pinned);
-        startTiles = List.copyOf(startTiles);
+        pinned = PayloadCodecs.fitting(pinned, PayloadCodecs.MOST_PROGRAM_ID, MAX_PINNED);
+        startTiles = PayloadCodecs.fitting(startTiles, MOST_TILE_LETTERS, MAX_TILES);
         defaultApps = Map.copyOf(defaultApps);
         versions = Map.copyOf(versions);
-        partitions = List.copyOf(partitions);
-        missingRoles = List.copyOf(missingRoles);
-        missingPrograms = List.copyOf(missingPrograms);
+        partitions = PayloadCodecs.first(partitions.stream()
+                .filter(one -> one.program().length() <= PayloadCodecs.MOST_PROGRAM_ID).toList(), MAX_PROGRAMS);
+        missingRoles = PayloadCodecs.fitting(missingRoles, MOST_MISSING_LETTERS, MAX_MISSING);
+        missingPrograms = PayloadCodecs.fitting(missingPrograms, MOST_MISSING_LETTERS, MAX_MISSING);
     }
 
     @Override

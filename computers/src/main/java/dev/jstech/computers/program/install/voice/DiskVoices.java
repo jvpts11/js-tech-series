@@ -125,6 +125,13 @@ public final class DiskVoices {
                 + "\""));
     }
 
+    /** A filesystem that was on a disk already, by its volume's name too when it has one. */
+    public static CliLine blkid(final String device, final String label, final String uuid, final String type,
+                                final String partUuid) {
+        return CliLine.plain(Text.literal("/dev/" + device + ":" + (label.isEmpty() ? "" : " LABEL=\"" + label + "\"")
+                + " UUID=\"" + uuid + "\" TYPE=\"" + type + "\" PARTUUID=\"" + partUuid + "\""));
+    }
+
     /** A size as a device listing writes one: the largest unit that fits, a decimal only when it says something. */
     public static String size(final long sizeMb) {
         if (sizeMb >= 1024L * 1024) {

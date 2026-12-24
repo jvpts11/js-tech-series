@@ -47,6 +47,13 @@ public final class NetworkEvents {
             "Thermal trip at %s °C: shut down until it cools below %s °C");
     public static final TextKey ITEMS_LOST = TextKey.of("jsc.event_log.items_lost",
             "Lost in transit when it went dark: %s");
+    public static final TextKey PUT_BACK = TextKey.of("jsc.event_log.put_back",
+            "%s items on their way when the world closed are in storage now");
+    // The Mirror a Mainframe ran by itself, before mirrors were servers of their own.
+    public static final TextKey MIRROR_MOVED = TextKey.of("jsc.event_log.mirror_moved",
+            "%s packages players had published on the old Mirror are on a Mirror Server now");
+    public static final TextKey MIRROR_WAITS = TextKey.of("jsc.event_log.mirror_waits",
+            "%s packages players published wait here for a Mirror Server: install one on a computer of the network");
     public static final TextKey CONFLICT = TextKey.of("jsc.event_log.conflict",
             "Network conflict: a second Mainframe on the network, near %s");
     public static final TextKey CONFLICT_RESOLVED = TextKey.of("jsc.event_log.conflict_resolved",
@@ -65,6 +72,8 @@ public final class NetworkEvents {
     public static final TextKey STOPPED_ANSWERING = TextKey.of("jsc.event_log.stopped_answering",
             "Stopped answering (%s ticks)");
     public static final TextKey TOOK_OVER = TextKey.of("jsc.event_log.took_over", "Took the network over");
+    public static final TextKey BACK_AS_SUBFRAME = TextKey.of("jsc.event_log.back_as_subframe",
+            "Back, its place taken: goes on as a Subframe");
     public static final TextKey ENGINE_STAYS = TextKey.of("jsc.event_log.engine_stays", "Engine stays %s");
     public static final TextKey ENGINE_NOW = TextKey.of("jsc.event_log.engine_now", "Engine is now %s");
     public static final TextKey NO_ENGINE = TextKey.of("jsc.event_log.no_engine", "The network has no engine now");
@@ -74,6 +83,8 @@ public final class NetworkEvents {
             "On its UPS's battery: the power went");
     public static final TextKey ANCHOR_SHORT = TextKey.of("jsc.event_log.anchor_short",
             "The Network Anchor Card keeps %s of its %s chunks loaded: the owner's quota or the server's is full");
+    public static final TextKey FABRIC_SHARED = TextKey.of("jsc.event_log.fabric_shared",
+            "Another HBW Interface on the same racks runs their nodes: this one adds nothing");
     /** What the machine column shows for something of the whole network. */
     public static final TextKey WHOLE_NETWORK = TextKey.of("jsc.event_log.network", "network");
     /* One kind lost: so many of an item, so many millibuckets of a fluid or a chemical; and the kinds not named. */

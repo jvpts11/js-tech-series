@@ -18,6 +18,7 @@ import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.rack.RaidMode;
+import dev.jstech.computers.storage.DataCompression;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.LocalStore;
 import dev.jstech.computers.storage.StorageKey;
@@ -288,13 +289,23 @@ final class RackArrays {
             }
         }
         final StorageVolume leavingVolume = DriveVolumes.peek(leaving);
-        if (!leavingVolume.isEmpty() && !survivors.isEmpty()) {
-            final LocalStore rest = new LocalStore(survivors, () -> { });
-            for (final var entry : leavingVolume.snapshot().items().entrySet()) {
+        if (!leavingVolume.blank() && !survivors.isEmpty()) {
+            // The rest of the array has a good copy of whatever is corrupted on this one, as a scrub would find.
+            for (final Map.Entry<StorageKey, Long> bad : Map.copyOf(leavingVolume.corrupted()).entrySet()) {
+                leavingVolume.recover(bad.getKey(), bad.getValue());
+            }
+            /*
+             * The room of drives packed tighter, whether or not the Data Compressor runs now: an array never holds
+             * more than the drives that stay have plain room for, but for what was packed while it ran, and what is
+             * packed goes over packed. Counted at the plain room, the rest would leave the network with this drive.
+             */
+            final LocalStore rest = new LocalStore(survivors, () -> { }, false, DataCompression.ROOM_PERCENT);
+            for (final Map.Entry<StorageKey, Long> entry : leavingVolume.snapshot().items().entrySet()) {
                 final long moved = rest.insert(entry.getKey(), entry.getValue());
                 leavingVolume.take(entry.getKey(), moved);
             }
-            if (leavingVolume.isEmpty()) {
+            // One with sectors gone bad comes out empty and as worn as it was: only an untouched one is as new.
+            if (leavingVolume.blank()) {
                 DriveVolumes.erase(leaving);
             } else {
                 DriveVolumes.refreshUsage(leaving, leavingVolume);
@@ -312,7 +323,8 @@ final class RackArrays {
      * learns to doubt it. A fragmented index still wants a vacuum by hand.
      */
     private void notifyHotPull(final int topRow) {
-        if (!(rack.getLevel() instanceof ServerLevel serverLevel)
+        // The index holds no row of a supercomputer's node, whose drives are none of the network's storage.
+        if (!(rack.getLevel() instanceof ServerLevel serverLevel) || !rack.seatsServers()
                 || rack.serviceUp(topRow, Programs.INTEGRITY_MONITOR)) {
             return;
         }

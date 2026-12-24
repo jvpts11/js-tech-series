@@ -82,14 +82,19 @@ public record CliContext(List<String> args, ICliComputer computer, CliOutput out
      * and its spacing kept. A word in quotes counts as one however many spaces it holds.
      */
     public String typedAfter(final int words) {
+        return after(typed, words);
+    }
+
+    /** What is left of {@code line} past its first {@code words} words, exactly as it is written there. */
+    static String after(final String line, final int words) {
         int at = 0;
         for (int skipped = 0; skipped < words; skipped++) {
-            while (at < typed.length() && Character.isWhitespace(typed.charAt(at))) {
+            while (at < line.length() && Character.isWhitespace(line.charAt(at))) {
                 at++;
             }
             char quote = 0;
-            while (at < typed.length() && (quote != 0 || !Character.isWhitespace(typed.charAt(at)))) {
-                final char c = typed.charAt(at);
+            while (at < line.length() && (quote != 0 || !Character.isWhitespace(line.charAt(at)))) {
+                final char c = line.charAt(at);
                 if (quote != 0 && c == quote) {
                     quote = 0;
                 } else if (quote == 0 && (c == '"' || c == '\'')) {
@@ -98,6 +103,11 @@ public record CliContext(List<String> args, ICliComputer computer, CliOutput out
                 at++;
             }
         }
-        return typed.substring(at).strip();
+        return line.substring(at).strip();
+    }
+
+    /** The first word of {@code line}, with no quotes to it: a switch, or the name after one. */
+    static String firstWord(final String line) {
+        return line.strip().split("\\s+", 2)[0];
     }
 }

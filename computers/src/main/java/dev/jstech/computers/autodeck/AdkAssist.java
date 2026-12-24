@@ -34,11 +34,16 @@ public final class AdkAssist {
     public static final int LONGEST_SENTENCE = 200;
     private static final String GLASS = "minecraft:glass";
     private static final String DEFAULT_FLOOR = "minecraft:oak_planks";
-    private static final Pattern BY = Pattern.compile("(\\d+|[a-z]+)\\s*(?:by|x)\\s*(\\d+|[a-z]+)");
-    private static final Pattern TALL = Pattern.compile("(\\d+|[a-z]+)\\s*(?:tall|high|blocks? tall|storeys?)");
     private static final List<String> NUMBERS = List.of("zero", "one", "two", "three", "four", "five", "six", "seven",
             "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
             "eighteen", "nineteen", "twenty");
+    /*
+     * A size, in digits or in words: any other word beside a "by" or an "x" (the one in "box tower") is not one. A
+     * number in words has to be the whole word; digits may have more after them, as the 7 of "9x7x5" has.
+     */
+    private static final String SIZE = "(\\d+|(?:" + String.join("|", NUMBERS) + ")\\b)";
+    private static final Pattern BY = Pattern.compile("\\b" + SIZE + "\\s*(?:by|x)\\s*" + SIZE);
+    private static final Pattern TALL = Pattern.compile("\\b" + SIZE + "\\s*(?:tall|high|blocks? tall|storeys?)");
     private static final List<String> WOODS = List.of("dark oak", "oak", "spruce", "birch", "jungle", "acacia",
             "mangrove", "cherry", "crimson", "warped");
 
@@ -159,7 +164,7 @@ public final class AdkAssist {
         return drawing.copy();
     }
 
-    /* A size read from a word or digits, kept within what a drawing holds; the default when it is neither. */
+    /* A size read from a word or digits, kept within what a drawing holds; the default for digits past any number. */
     private static int sized(final String word, final int otherwise) {
         int value = NUMBERS.indexOf(word);
         if (value < 0) {

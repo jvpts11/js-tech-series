@@ -9,7 +9,7 @@ package dev.jstech.computers.souk;
 
 import dev.jstech.computers.teracoin.TeracoinChain;
 import dev.jstech.computers.teracoin.TeracoinState;
-import java.util.Optional;
+import java.util.List;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -18,7 +18,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * What OpenSouk does on its own (computers/docs/design/teracoin.md, "OpenSouk"), once a second: pays what each site
  * owes from its escrow as soon as the buyers' TRC have reached it, pays the orders of anything else whose three days
- * passed with no dispute, and sends again the items an order could not send yet, once its buyer's network is reached.
+ * passed with no dispute, sends again the items an order could not send yet, once its buyer's network is reached, and
+ * sends those of an order refunded, or of a listing taken down, home to its seller until they are there.
  */
 public final class SoukTicks {
 
@@ -34,6 +35,11 @@ public final class SoukTicks {
     public static void listen() {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, SoukTicks::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, event -> {
+            // What arrived since the last second is heard of before it is forgotten.
+            final SoukState souk = SoukState.of(event.getServer());
+            souk.sites().forEach(site -> SoukTransfers.settle(event.getServer(), site));
+            souk.noteChanges();
+            SoukTransfers.clear();
             SoukSessions.clear();
             SoukPayments.forget(0L, true);
         });
@@ -46,6 +52,7 @@ public final class SoukTicks {
         final SoukState souk = SoukState.of(server);
         final TeracoinState chains = TeracoinState.of(server);
         for (final SoukSite site : souk.sites()) {
+            SoukTransfers.settle(server, site);
             site.releaseDue(now);
             pay(server, chains.chain(), site, now);
             if (retry) {
@@ -85,17 +92,21 @@ public final class SoukTicks {
         }
     }
 
-    /* Sends again the items of the orders paid for a network that could not be sent to yet. */
+    /*
+     * Sends again the items of the orders paid for a network that could not be sent to yet, and those of the orders
+     * refunded and of the listings closed, back to their sellers.
+     */
     private static void deliver(final MinecraftServer server, final SoukSite site) {
-        Optional<SoukService.Site> up = Optional.empty();
-        for (final SoukSite.Order order : site.ordersWaiting()) {
-            if (up.isEmpty()) {
-                up = SoukService.byId(server, site.id());
-                if (up.isEmpty()) {
-                    return;
-                }
-            }
-            SoukDelivery.toBuyer(up.get().level(), up.get(), site, order);
+        final List<SoukSite.Order> waiting = site.ordersWaiting();
+        final List<SoukSite.Order> goingBack = site.ordersGoingBack();
+        final List<SoukSite.Listing> goingHome = site.listingsGoingHome();
+        if (waiting.isEmpty() && goingBack.isEmpty() && goingHome.isEmpty()) {
+            return;
         }
+        SoukService.byId(server, site.id()).ifPresent(up -> {
+            waiting.forEach(order -> SoukDelivery.toBuyer(up.level(), up, site, order));
+            goingBack.forEach(order -> SoukDelivery.toSeller(up.level(), up, site, order));
+            goingHome.forEach(listing -> SoukDelivery.home(up.level(), up, site, listing));
+        });
     }
 }

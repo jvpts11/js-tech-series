@@ -332,7 +332,6 @@ public final class DiscCopies {
                 1, Phase.RECORDING, drive.length(), from.medium());
         job.vinyl = true;
         job.song = drive.song();
-        job.kept = drive.lastSaved();
         JOBS.put(key, job);
         // The player's game brings the disc's sound, as it does for Soundfoundry.
         PacketDistributor.sendToPlayer(player, VinylPayloads.state(level, host, hostPos, drive, true));
@@ -420,7 +419,7 @@ public final class DiscCopies {
         job.left = Math.max(0, drive.length() - (int) (level.getGameTime() - drive.started()));
         job.total = drive.length();
         if (job.phase == Phase.RECORDING && drive.work() == VinylDriveBlockEntity.Work.NONE) {
-            job.phase = drive.lastSaved().equals(job.kept) ? Phase.DONE : Phase.ASKING;
+            job.phase = drive.lastSaved().isEmpty() ? Phase.DONE : Phase.ASKING;
             job.note = job.phase == Phase.DONE ? drive.problem().words() : Text.EMPTY;
             // The song by the name its recording was kept under, without the file's extension.
             final String file = drive.lastSaved().substring(drive.lastSaved().lastIndexOf('/') + 1);
@@ -436,7 +435,9 @@ public final class DiscCopies {
     /* Puts the image read from the source on the blank in the target drive, as the source carried it. */
     private static boolean write(final ServerLevel level, final Job job) {
         for (final IMediaDrive drive : drivesAt(level, job)) {
-            if (drive.pos().asLong() == job.target && blank(drive.medium())) {
+            // A smaller blank put in after the copy began takes no part of it.
+            if (drive.pos().asLong() == job.target && blank(drive.medium())
+                    && capacityOf(drive.medium()) >= capacityOf(job.image)) {
                 copyOnto(job.image, drive.medium());
                 drive.commit();
                 return true;
@@ -536,7 +537,6 @@ public final class DiscCopies {
         private int made;
         private boolean vinyl;
         private String song = "";
-        private String kept = "";
         private Text ask = Text.EMPTY;
         private Text note = Text.EMPTY;
 

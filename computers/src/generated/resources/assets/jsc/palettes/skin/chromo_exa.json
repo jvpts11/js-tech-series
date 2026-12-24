@@ -1,0 +1,12 @@
+{
+  "accent": "#FF8AB4F8",
+  "dim": "#FF9AA7B8",
+  "fieldBg": "#FF0D1626",
+  "listHover": "#FF1C2A44",
+  "listSelect": "#FF1F3A5F",
+  "listSelectText": "#FF8AB4F8",
+  "text": "#FFE8EAED",
+  "titleText": "#FFE8EAED",
+  "windowBg": "#FF152238",
+  "windowBorder": "#FF2B3B58"
+}

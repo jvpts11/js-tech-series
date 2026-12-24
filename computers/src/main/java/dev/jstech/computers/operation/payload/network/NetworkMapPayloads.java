@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload.network;
 
 import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.AccessPointBlockEntity;
+import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
 import dev.jstech.computers.client.os.netmap.NetworkMapCache;
@@ -46,9 +47,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * Where the machines of a Mainframe's network stand and how they are, for the Network Manager's Map: each machine's
  * place in the world, what it hangs from (an optical router its fibre runs through, the datacenter section its rack is
- * in, else the Mainframe), its ring (up, busy, down, off), its load, memory and address; the sections and routers as
- * groups that open; and the federated networks past the WAN gateways. Worked out each time the Map asks, never per
- * tick.
+ * in, the supercomputer it is a node of, else the Mainframe), its ring (up, busy, down, off), its load, memory and
+ * address; the sections and routers as groups that open; and the federated networks past the WAN gateways. Worked out
+ * each time the Map asks, never per tick.
  */
 public final class NetworkMapPayloads {
 
@@ -79,7 +80,9 @@ public final class NetworkMapPayloads {
         final NodeLinks links = new NodeLinks(level, net);
         final NetworkSystem system = NetworkSystem.get(level);
         final Map<String, NetworkMapPayload.Group> groups = new LinkedHashMap<>();
+        // What the machines of a cabinet hang from: a rack's section, or a node's supercomputer.
         final Map<Long, String> rackSection = sections(level, system, net, main, groups);
+        rackSection.putAll(supercomputers(level, system, net));
         final Map<NodeUuid, String> addresses = new HashMap<>();
         HostIndex.of(level, net).byIpv4().forEach((ip, host) -> addresses.putIfAbsent(host.node(), ip.toString()));
         final List<NetworkMapPayload.Node> nodes = new ArrayList<>();
@@ -156,6 +159,20 @@ public final class NetworkMapPayloads {
                         section.serverCount(), element.pos()));
                 for (final long rack : section.rackPositions()) {
                     racks.put(rack, id);
+                }
+            }
+        }
+        return racks;
+    }
+
+    /* The cabinets of the network's supercomputers, each mapped to the id of the supercomputer its nodes are of. */
+    private static Map<Long, String> supercomputers(final ServerLevel level, final NetworkSystem system,
+                                                    final NetworkUuid net) {
+        final Map<Long, String> racks = new HashMap<>();
+        for (final NetworkSystem.SupercomputerNode sc : system.supercomputersOf(net)) {
+            if (Loaded.blockEntity(level, BlockPos.of(sc.pos())) instanceof HbwInterfaceBlockEntity hub) {
+                for (final HbwInterfaceBlockEntity.NodeRef node : hub.clusterNodes()) {
+                    racks.put(node.rack().asLong(), ShortId.of(sc.nodeUuid().asString()));
                 }
             }
         }

@@ -15,9 +15,9 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A Linux distribution's services as systemd keeps them: cron and ssh, which are the machine's own switches, and
- * every service a package installed, which starts with the system as soon as it is installed. A Mainframe's services
- * are none of these: they are the network's.
+ * A Linux distribution's services as systemd keeps them, and Gentoo's OpenRC: cron and ssh, which are the machine's own
+ * switches, and every service a package installed, which starts with the system as soon as it is installed. A
+ * Mainframe's services are none of these: they are the network's.
  */
 public final class SystemdUnits {
 
@@ -55,12 +55,13 @@ public final class SystemdUnits {
         }
         final ComputerSettings settings = console.settings();
         final List<Unit> out = new ArrayList<>();
-        // Each distribution's own names for the two: Fedora's crond and sshd, Arch's cronie, Debian's cron and ssh.
+        // Each distribution's own names for the two: Fedora's crond and sshd, Arch's and Gentoo's cronie, Debian's cron
+        // and ssh.
         final String path = system.id().getPath();
         if (path.contains(FEDORA)) {
             out.add(new Unit(CROND, "Command Scheduler", settings.cronEnabled()));
             out.add(new Unit(SSHD, "OpenSSH server daemon", settings.remoteAllowed()));
-        } else if (path.contains(ARCH)) {
+        } else if (path.contains(ARCH) || SystemProcesses.openRc(system.platform(), system.packageManager())) {
             out.add(new Unit(CRONIE, "Periodic Command Scheduler", settings.cronEnabled()));
             out.add(new Unit(SSHD, "OpenSSH Daemon", settings.remoteAllowed()));
         } else {

@@ -128,6 +128,7 @@ public final class NetworkMultiStageOperation implements IPersistentOperation {
         tag.putByte(NetworkCraftOperation.PRIORITY_KEY, (byte) priority.id());
         tag.putInt("StageIndex", stageIndex);
         tag.putBoolean("Short", cameShort);
+        followStage();
         if (currentStage instanceof IPersistentOperation stage && !currentStage.isDone()) {
             tag.putUUID("StageId", stage.operationId());
         } else if (pendingStageId != null) {
@@ -149,6 +150,10 @@ public final class NetworkMultiStageOperation implements IPersistentOperation {
                         JsComputers.LOGGER, "the pattern a saved pipeline was following", null)
                 : null;
         if (pattern == null) {
+            if (mainframe.getLevel() instanceof ServerLevel server && mainframe.networkUuid() != null) {
+                HeldIo.handBack(server, mainframe.networkUuid(), tag.getList("Pool", Tag.TAG_COMPOUND), registries,
+                        mainframe.getBlockPos());
+            }
             return null;
         }
         final NetworkMultiStageOperation op = new NetworkMultiStageOperation(mainframe, pattern,
@@ -172,6 +177,7 @@ public final class NetworkMultiStageOperation implements IPersistentOperation {
     @Override
     public void setPriority(final OperationPriority priority) {
         this.priority = Objects.requireNonNull(priority, "priority");
+        followStage();
         if (currentStage != null && !currentStage.isDone()) {
             currentStage.setPriority(priority); // the stage in flight is the operation holding the queue
         }
@@ -189,9 +195,9 @@ public final class NetworkMultiStageOperation implements IPersistentOperation {
     }
 
     /**
-     * Hands a restored pipeline the stage operation it was waiting on (or null when that stage could not be
-     * restored, and the pipeline then simply starts the same stage again, which is safe because a stage only
-     * moves items once it runs).
+     * Hands a restored pipeline the stage operation it was waiting on, running or waiting itself to be planned again
+     * (or null when that stage could not be restored, and the pipeline then simply starts the same stage again, which
+     * is safe because a stage only moves items once it runs).
      */
     public void adoptStage(@Nullable final INetworkOperation stage) {
         this.currentStage = stage;
@@ -216,6 +222,7 @@ public final class NetworkMultiStageOperation implements IPersistentOperation {
         if (done) {
             return;
         }
+        followStage();
         if (currentStage == null) {
             if (stageIndex >= pattern.stages().size()) {
                 status = cameShort ? OperationRecord.STATUS_PARTIAL : OperationRecord.STATUS_COMPLETED;
@@ -261,6 +268,16 @@ public final class NetworkMultiStageOperation implements IPersistentOperation {
             currentStage = null;
         }
         // Otherwise the Mainframe is ticking the current stage; just wait for it.
+    }
+
+    /*
+     * The stage in flight, as it stands now: a craft that came back with the world waiting on its machine steps steps
+     * aside for the one that plans the rest, which is the stage from then on.
+     */
+    private void followStage() {
+        if (currentStage != null) {
+            currentStage = PendingCraftOperation.following(currentStage);
+        }
     }
 
     @Nullable
@@ -313,6 +330,7 @@ public final class NetworkMultiStageOperation implements IPersistentOperation {
             return;
         }
         done = true;
+        followStage();
         if (currentStage != null && !currentStage.isDone()) {
             currentStage.abandon(); // settle the in-flight stage so it returns its ingredients
         }
@@ -362,6 +380,7 @@ public final class NetworkMultiStageOperation implements IPersistentOperation {
         if (done) {
             return Map.of();
         }
+        followStage();
         final Map<StorageKey, Long> carried = new HashMap<>();
         if (currentStage != null && !currentStage.isDone()) {
             currentStage.lose().forEach((key, amount) -> carried.merge(key, amount, Long::sum));
@@ -379,6 +398,7 @@ public final class NetworkMultiStageOperation implements IPersistentOperation {
             return;
         }
         status = OperationRecord.STATUS_DISCARDED;
+        followStage();
         if (currentStage != null && !currentStage.isDone()) {
             currentStage.cancel(); // the stage is a logged operation of its own: it reads DISCARDED too
         }

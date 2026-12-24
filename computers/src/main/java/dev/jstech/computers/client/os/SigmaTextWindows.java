@@ -542,6 +542,11 @@ public final class SigmaTextWindows {
             return;
         }
         final List<Integer> entries = this.entries(owner);
+        if (entries.isEmpty()) {
+            // A list the program left with nothing in it has nothing to open.
+            this.ui.closePopup();
+            return;
+        }
         int x = this.ui.popupX;
         int y = this.ui.popupY;
         int w = 6;
@@ -562,7 +567,7 @@ public final class SigmaTextWindows {
         y = Math.clamp(y, 0, Math.max(0, s.rows() - h));
         s.box(x, y, w, h, TextScreen.cga(INK), TextScreen.cga(FACE), false);
         // A list longer than the box rolls to keep the entry picked in it.
-        final int visible = h - 2;
+        final int visible = Math.max(1, h - 2);
         this.popupTop = Math.clamp(this.popupTop, this.ui.popupScroll - visible + 1, this.ui.popupScroll);
         this.popupTop = Math.clamp(this.popupTop, 0, Math.max(0, entries.size() - visible));
         for (int i = 0; i < visible && this.popupTop + i < entries.size(); i++) {
@@ -1038,10 +1043,11 @@ public final class SigmaTextWindows {
     }
 
     private static int sliderValue(final UiWindowPayload.Widget slider, final int at, final int width) {
-        final int least = slider.number(2);
-        final int most = Math.max(least, slider.number(3));
+        // In longs: a slider's least and most may stand further apart than an int counts.
+        final long least = slider.number(2);
+        final long most = Math.max(least, slider.number(3));
         final double fraction = Math.clamp(at / (double) Math.max(1, width - 1), 0, 1);
-        return least + (int) Math.round(fraction * (most - least));
+        return (int) (least + Math.round(fraction * (most - least)));
     }
 
     /* Gives the keyboard to the first widget that takes it when none has it, or the one it had has gone. */

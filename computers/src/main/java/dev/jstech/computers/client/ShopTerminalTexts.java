@@ -79,6 +79,8 @@ final class ShopTerminalTexts {
             "The shop's wallet holds too little to buy that.");
     static final TextKey RESULT_NOT_FOR_YOU = TextKey.of("jsc.shop_terminal.result.not_for_you",
             "That order is not this wallet's.");
+    static final TextKey RESULT_CHANGED = TextKey.of("jsc.shop_terminal.result.changed",
+            "The shop changed what is in the basket: check it and pay again.");
 
     private ShopTerminalTexts() {
     }

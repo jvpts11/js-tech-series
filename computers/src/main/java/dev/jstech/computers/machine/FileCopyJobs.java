@@ -25,9 +25,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The file copies under way on the machines: each takes the time its size and its slowest volume say, and is carried
@@ -42,8 +44,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class FileCopyJobs {
 
     private static final Map<Long, Job> JOBS = new LinkedHashMap<>();
-    /** The machines whose copies are paused, and the game time each was paused at. */
-    private static final Map<Host, Long> PAUSED = new HashMap<>();
+    /** The machines whose copies are paused, and since when and by whom each is. */
+    private static final Map<Host, Pause> PAUSED = new HashMap<>();
     private static long nextId = 1L;
 
     private FileCopyJobs() {
@@ -54,6 +56,7 @@ public final class FileCopyJobs {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, FileCopyJobs::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, FileCopyJobs::onServerStopping);
         NeoForge.EVENT_BUS.addListener(StructureBlocksMovingEvent.class, FileCopyJobs::onMoving);
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, FileCopyJobs::onLoggedOut);
     }
 
     /**
@@ -76,7 +79,8 @@ public final class FileCopyJobs {
         }
         final long id = nextId++;
         // A copy joining a machine whose copies are paused waits with them.
-        final long paused = PAUSED.getOrDefault(at, CopyProgressPayload.RUNNING);
+        final Pause standing = PAUSED.get(at);
+        final long paused = standing == null ? CopyProgressPayload.RUNNING : standing.since();
         final CopyProgressPayload told = new CopyProgressPayload(at.pos(), id, copy.kind(), copy.name(),
                 copy.from(), copy.to(), copy.sizeMb(), (float) copy.mbPerSecond(), begins, begins + ticks, paused,
                 false);
@@ -125,14 +129,36 @@ public final class FileCopyJobs {
      * ends as much later as they stood. Whoever started them is told either way.
      */
     public static void pause(final ServerLevel level, final IHostAddress host, final boolean pause) {
+        pause(level, host, null, pause);
+    }
+
+    /**
+     * The same, asked for by {@code player} in a copy window. Such a window shows its own player's copies, so nobody
+     * is listened to about a machine with no copy of theirs under way; and copies paused by somebody who then leaves
+     * the game are taken up again, as nobody else may know they wait.
+     */
+    public static void pauseBy(final ServerLevel level, final IHostAddress host, final ServerPlayer player,
+                               final boolean pause) {
+        final Host at = new Host(level.dimension(), host);
+        for (final Job job : JOBS.values()) {
+            if (job.on(at) && job.player().equals(player.getUUID())) {
+                pause(level, host, player.getUUID(), pause);
+                return;
+            }
+        }
+    }
+
+    private static void pause(final ServerLevel level, final IHostAddress host, @Nullable final UUID by,
+                              final boolean pause) {
         final Host at = new Host(level.dimension(), host);
         final long now = level.getGameTime();
-        final Long since = PAUSED.get(at);
-        if (pause == (since != null) || runningOn(level, host) == 0) {
+        final Pause before = PAUSED.get(at);
+        if (pause == (before != null) || runningOn(level, host) == 0) {
             return;
         }
+        final long stood = before == null ? 0L : now - before.since();
         if (pause) {
-            PAUSED.put(at, now);
+            PAUSED.put(at, new Pause(now, by));
         } else {
             PAUSED.remove(at);
         }
@@ -142,7 +168,7 @@ public final class FileCopyJobs {
                 continue;
             }
             final CopyProgressPayload told = pause ? job.told().pausedAt(now)
-                    : job.told().shifted(now - since).pausedAt(CopyProgressPayload.RUNNING);
+                    : job.told().shifted(stood).pausedAt(CopyProgressPayload.RUNNING);
             entry.setValue(job.retold(told));
             final ServerPlayer player = level.getServer().getPlayerList().getPlayer(job.player());
             if (player != null) {
@@ -227,7 +253,22 @@ public final class FileCopyJobs {
 
     /* The game time the copies on a machine are at: now, or where they stood when they were paused. */
     private static long clockOf(final ServerLevel level, final Host at) {
-        return PAUSED.getOrDefault(at, level.getGameTime());
+        final Pause standing = PAUSED.get(at);
+        return standing == null ? level.getGameTime() : standing.since();
+    }
+
+    /* A player left the game: the copies paused at their word go on, since nobody is left to take them up again. */
+    private static void onLoggedOut(final PlayerEvent.PlayerLoggedOutEvent event) {
+        final MinecraftServer server = event.getEntity().getServer();
+        if (PAUSED.isEmpty() || server == null) {
+            return;
+        }
+        for (final Map.Entry<Host, Pause> one : new ArrayList<>(PAUSED.entrySet())) {
+            final ServerLevel level = server.getLevel(one.getKey().dimension());
+            if (level != null && event.getEntity().getUUID().equals(one.getValue().by())) {
+                pause(level, one.getKey().pos(), false);
+            }
+        }
     }
 
     private static void finish(final MinecraftServer server, final Job job) {
@@ -254,6 +295,10 @@ public final class FileCopyJobs {
 
     /* A machine, by the dimension it stands in and its address. */
     private record Host(ResourceKey<Level> dimension, IHostAddress pos) {
+    }
+
+    /* A machine's copies standing still: the game time they were paused at, and who paused them, null for nobody. */
+    private record Pause(long since, @Nullable UUID by) {
     }
 
     /** A copy under way: where, for whom, what its player was told, and what carries it out. */

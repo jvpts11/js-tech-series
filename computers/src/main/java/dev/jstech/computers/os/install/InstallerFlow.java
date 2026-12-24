@@ -81,6 +81,13 @@ public final class InstallerFlow {
      * network and the install going.
      */
     public static final int JUMPSTART = 32;
+    /**
+     * The machine can run the system from its medium before it is installed, so the first page of an installer that
+     * offers it says so (ChromoOS Flex's); not set where the machine keeps no live session, nor inside one.
+     */
+    public static final int TRY_FIRST = 64;
+    /* What the machine says of the install, which no answer of a player's takes away. */
+    private static final int THE_MACHINES = JUMPSTART | TRY_FIRST;
     /* OpenBSD's own answers, the bits a player sets. */
     private static final int OPENBSD_ANSWERS = NO_BSD_RD | NO_COMP | NO_MAN | NO_X | XENODM;
 
@@ -359,7 +366,7 @@ public final class InstallerFlow {
      * system is no answer the game takes, so only the bits above are kept.
      */
     public void setOptions(final int given) {
-        this.options = (given & OPENBSD_ANSWERS) | (this.options & JUMPSTART);
+        this.options = (given & OPENBSD_ANSWERS) | (this.options & THE_MACHINES);
         if (this.has(NO_X)) {
             this.options &= ~XENODM;
         }
@@ -375,6 +382,13 @@ public final class InstallerFlow {
     public void startHandsOff() {
         this.options |= JUMPSTART;
         this.begin();
+    }
+
+    /** Lets the first page offer to run the system from its medium first, on an installer that has the offer. */
+    public void offerTry() {
+        if (this.style.triesFirst()) {
+            this.options |= TRY_FIRST;
+        }
     }
 
     /** Where on its disk the player put the system, with what they left to the installer at its default. */

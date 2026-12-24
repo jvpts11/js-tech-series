@@ -93,13 +93,13 @@ import java.util.function.Supplier;
 
 /**
  * The Network Manager desktop app, exclusive to the Mainframe (the node that holds the network index).
- * It is a windowed task manager for the whole data network, with eight tabs: Devices (every node),
+ * It is a windowed task manager for the whole data network, with nine tabs: Devices (every node),
  * Processes (live Operations), Hardware (the network's compute and storage totals), Map (the topology),
  * Log (the recent Operations feed), Stats (the last game hour, day or 7 days by type, the day's peak and the
  * capacity used over 2 game hours), Services (the engine that plans the network's work and the other software the
- * Mainframe runs for it) and Wireless (the network's Wi-Fi and its access points). Nodes carry the computer's name
- * and specs;
- * a Map node shows a full tooltip on hover, and a logged Operation opens a detail dialog with its sub-operations.
+ * Mainframe runs for it), Wireless (the network's Wi-Fi and its access points) and Addressing (the names and the
+ * addresses of its machines). Nodes carry the computer's name and specs; a Map node shows a full tooltip on hover,
+ * and a logged Operation opens a detail dialog with its sub-operations.
  *
  * <p>The tabs, the tables, the hardware readout, the scrollbars and the detail dialog are components; the
  * map is a canvas of its own, since its nodes are dragged, panned and zoomed rather than listed.
@@ -399,6 +399,8 @@ public final class NetworkManagerApp implements IDesktopApp {
                 () -> countKind(NetworkNodeInfo.KIND_SUBFRAME)));
         hardwareRows.add(new HardwareRow(NetworkManagerTexts.SUPERCOMPUTERS,
                 () -> countKind(NetworkNodeInfo.KIND_SUPERCOMPUTER)));
+        hardwareRows.add(new HardwareRow(NetworkManagerTexts.SUPERCOMPUTER_NODES,
+                () -> countKind(NetworkNodeInfo.KIND_SUPERCOMPUTER_NODE)));
         hardwareRows.add(new HardwareRow(NetworkManagerTexts.CRAFTING_COMPUTERS,
                 () -> countKind(NetworkNodeInfo.KIND_CRAFTING)));
         hardwareRows.add(new HardwareRow(NetworkManagerTexts.PERSONAL_COMPUTERS,
@@ -715,14 +717,9 @@ public final class NetworkManagerApp implements IDesktopApp {
         return services.progressOpen();
     }
 
-    /** The centre of the Services tab, where a test clicks to show it. */
-    public int[] servicesTabPoint() {
-        return tabs.tabCenter(TAB_SERVICES);
-    }
-
     /**
      * The centre of a tab by its name ({@code devices}, {@code addressing}, {@code processes}, {@code hardware},
-     * {@code map}, {@code log}, {@code stats}, {@code wireless}); for tests.
+     * {@code map}, {@code log}, {@code stats}, {@code wireless}, {@code services}); for tests.
      */
     public int[] tabPoint(final String which) {
         return tabs.tabCenter(tabIndex(which));
@@ -746,6 +743,7 @@ public final class NetworkManagerApp implements IDesktopApp {
             case "log" -> TAB_LOG;
             case "stats" -> TAB_STATS;
             case "wireless" -> TAB_WIRELESS;
+            case "services" -> TAB_SERVICES;
             case "addressing" -> TAB_ADDRESSING;
             default -> TAB_DEVICES;
         };
@@ -885,8 +883,14 @@ public final class NetworkManagerApp implements IDesktopApp {
         }
     }
 
-    /* The machine filter offers whoever asked for an Operation in the log; rebuilt only when that changes. */
+    /*
+     * The machine filter offers whoever asked for an Operation in the log; rebuilt only when that changes, and never
+     * while its list is open, which would shut it under the player's pointer: the next log after it closes does it.
+     */
     private void refreshAskers() {
+        if (logByFilter.isOpen()) {
+            return;
+        }
         final List<String> askers = new ArrayList<>();
         for (final OperationRecord op : logNewestFirst) {
             final String asker = askerOf(op);
@@ -2490,7 +2494,8 @@ public final class NetworkManagerApp implements IDesktopApp {
             case NetworkNodeInfo.KIND_SUBFRAME -> colours().subframe();
             case NetworkNodeInfo.KIND_PC -> colours().personalComputer();
             case NetworkNodeInfo.KIND_CRAFTING -> colours().crafting();
-            case NetworkNodeInfo.KIND_SUPERCOMPUTER -> colours().supercomputer();
+            case NetworkNodeInfo.KIND_SUPERCOMPUTER, NetworkNodeInfo.KIND_SUPERCOMPUTER_NODE ->
+                    colours().supercomputer();
             case NetworkNodeInfo.KIND_CLUSTER_MANAGEMENT -> colours().clusterManagement();
             default -> colours().mainframe();
         };

@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.desktop.HyperDeckPayload;
 import dev.jstech.computers.os.hyper.HyperScript;
 import dev.jstech.core.client.gui.component.Draw;
@@ -17,6 +18,7 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.HashMap;
@@ -25,6 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -39,7 +42,7 @@ import org.lwjgl.glfw.GLFW;
  */
 @PaletteHolder
 @TextHolder
-public final class HyperDeckApp implements IDesktopApp {
+public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader {
 
     private final IHostAddress host;
     private final Map<String, String> notes = new HashMap<>();
@@ -54,6 +57,11 @@ public final class HyperDeckApp implements IDesktopApp {
     private String answer = "";
     private boolean finding;
     private String findText = "";
+    /* Whether this window asked for a craft and the network has not said what came of it. */
+    private boolean ordering;
+    /* When the script or a note was last written in and not yet put on the disk, or 0 with nothing to put there. */
+    private long changedAt;
+    private final Every refresh = new Every(REFRESH_MS);
     private OsSkin skin = OsSkin.fallback();
     private final AppIcons icons = new AppIcons("hyperdeck");
     private int lastX;
@@ -64,6 +72,11 @@ public final class HyperDeckApp implements IDesktopApp {
     private static final Set<HyperDeckApp> OPEN = new HashSet<>();
     private static final int MENU_H = 11;
     private static final int BAR_H = 16;
+    /* How often an open catalog reads the network's stock again, and how long after the last key a stack is saved. */
+    private static final long REFRESH_MS = 1000L;
+    private static final long SAVE_AFTER_MS = 1000L;
+    private static final int ANSWER_W = 208;
+    private static final int ANSWER_LINES = 2;
     private static final String DEFAULT_SCRIPT = String.join("\n",
             "on mouseUp",
             "  put field \"Item\" into what",
@@ -123,18 +136,41 @@ public final class HyperDeckApp implements IDesktopApp {
         this.host = host;
         OPEN.add(this);
         PacketDistributor.sendToServer(HyperDeckPayload.asking(host, ""));
+        CodeFileReplies.expectContent(this, HyperDeckStack.FILE);
+        PacketDistributor.sendToServer(new RequestFileContentPayload(host, HyperDeckStack.FILE));
     }
 
     /** The network's stock came back, with what a craft came to: each open HyperDeck of that computer takes it. */
     public static void accept(final HyperDeckPayload payload) {
         for (final HyperDeckApp app : List.copyOf(OPEN)) {
             if (app.host.equals(payload.hostPos())) {
-                app.items = payload.items();
-                app.card = Math.min(app.card, Math.max(0, app.items.size() - 1));
-                if (!payload.said().isEmpty() && app.answer.isEmpty()) {
+                app.take(payload.items());
+                // What really came of the craft, a refusal among them, goes over the words the script said meanwhile.
+                if (app.ordering && !payload.said().isEmpty()) {
+                    app.ordering = false;
                     app.answer = payload.said();
                 }
             }
+        }
+    }
+
+    /* The stack as the computer's disk has it, unless something was written in it before the disk answered. */
+    @Override
+    public void onContent(final String path, final String content, final boolean exists) {
+        if (!exists || changedAt != 0L) {
+            return;
+        }
+        final HyperDeckStack stack = HyperDeckStack.read(content, DEFAULT_SCRIPT);
+        script = stack.script();
+        caret = script.length();
+        notes.clear();
+        notes.putAll(stack.notes());
+    }
+
+    @Override
+    public void onSaved(final boolean ok, final Text message) {
+        if (!ok) {
+            answer = GameText.resolve(message);
         }
     }
 
@@ -165,6 +201,15 @@ public final class HyperDeckApp implements IDesktopApp {
         lastY = y;
         lastW = width;
         lastH = height;
+        // An open catalog follows the network; a stack is put on the disk by itself, once the typing stops.
+        if (!OffscreenDesktop.drawingFace()) {
+            if (!home && refresh.due()) {
+                PacketDistributor.sendToServer(HyperDeckPayload.asking(host, ""));
+            }
+            if (changedAt != 0L && Util.getMillis() - changedAt >= SAVE_AFTER_MS) {
+                save();
+            }
+        }
         final Colours c = PALETTE.get();
         g.fill(x, y, x + width, y + height, c.paper());
         int mx = x + 4;
@@ -191,7 +236,10 @@ public final class HyperDeckApp implements IDesktopApp {
         }
         if (!answer.isEmpty()) {
             box(g, c, x + width / 2 - 110, y + height / 2 - 22, 220, 44);
-            Draw.text(g, font, Texts.clip(font, answer, 210), x + width / 2 - 104, y + height / 2 - 14, c.ink());
+            final List<String> lines = TextWrap.lines(font, answer, ANSWER_W);
+            for (int i = 0; i < Math.min(ANSWER_LINES, lines.size()); i++) {
+                Draw.text(g, font, lines.get(i), x + width / 2 - 104, y + height / 2 - 18 + i * 10, c.ink());
+            }
             roundButton(g, font, c, x + width / 2 + 60, y + height / 2 + 6, 40, GameText.resolve(OK));
         }
     }
@@ -242,6 +290,7 @@ public final class HyperDeckApp implements IDesktopApp {
             } else if (key == GLFW.GLFW_KEY_BACKSPACE && caret > 0) {
                 script = script.substring(0, caret - 1) + script.substring(caret);
                 caret--;
+                changedAt = Util.getMillis();
             } else if (key == GLFW.GLFW_KEY_LEFT && caret > 0) {
                 caret--;
             } else if (key == GLFW.GLFW_KEY_RIGHT && caret < script.length()) {
@@ -253,6 +302,7 @@ public final class HyperDeckApp implements IDesktopApp {
             final String id = items.get(card).id();
             final String note = notes.getOrDefault(id, "");
             notes.put(id, note.isEmpty() ? note : note.substring(0, note.length() - 1));
+            changedAt = Util.getMillis();
             return true;
         }
         if (!home && !noting && key == GLFW.GLFW_KEY_RIGHT) {
@@ -281,6 +331,7 @@ public final class HyperDeckApp implements IDesktopApp {
         }
         if (noting && !home && !items.isEmpty()) {
             notes.merge(items.get(card).id(), String.valueOf(c), String::concat);
+            changedAt = Util.getMillis();
             return true;
         }
         return false;
@@ -298,12 +349,46 @@ public final class HyperDeckApp implements IDesktopApp {
 
     @Override
     public void onClosed() {
+        if (changedAt != 0L) {
+            save();
+        }
+        CodeFileReplies.forget(this);
         OPEN.remove(this);
+    }
+
+    @Override
+    public void onRestored() {
+        PacketDistributor.sendToServer(HyperDeckPayload.asking(host, ""));
     }
 
     private void insert(final char c) {
         script = script.substring(0, caret) + c + script.substring(caret);
         caret++;
+        changedAt = Util.getMillis();
+    }
+
+    /* Puts the script and the notes on the computer's disk, which is where a stack lives between two openings. */
+    private void save() {
+        changedAt = 0L;
+        final String text = new HyperDeckStack(script, notes).write();
+        if (FileSaves.send(host, HyperDeckStack.FILE, text, this)) {
+            FilesApps.diskChanged();
+        } else {
+            answer = GameText.resolve(FileSaves.tooLong(HyperDeckStack.FILE, text));
+        }
+    }
+
+    /* The network's stock as it now stands, the card shown staying on its item when others came or went before it. */
+    private void take(final List<HyperDeckPayload.Item> stock) {
+        final String shown = card < items.size() ? items.get(card).id() : "";
+        items = stock;
+        for (int i = 0; i < stock.size(); i++) {
+            if (stock.get(i).id().equals(shown)) {
+                card = i;
+                return;
+            }
+        }
+        card = Math.min(card, Math.max(0, stock.size() - 1));
     }
 
     /* Home: the stacks, and the user level. */
@@ -441,6 +526,7 @@ public final class HyperDeckApp implements IDesktopApp {
                         id = one.id();
                     }
                 }
+                ordering = true;
                 PacketDistributor.sendToServer(HyperDeckPayload.asking(host, "craft:" + count + ":" + id));
             }
 

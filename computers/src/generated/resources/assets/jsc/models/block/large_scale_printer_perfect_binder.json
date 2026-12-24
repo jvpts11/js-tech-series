@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/large_scale_printer_perfect_binder"
+    "front": "jsc:block/chain/machine/large_scale_printer_perfect_binder_front",
+    "side": "jsc:block/chain/machine/large_scale_printer_perfect_binder_side",
+    "top": "jsc:block/chain/machine/large_scale_printer_perfect_binder_top"
   }
 }

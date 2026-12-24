@@ -14,12 +14,15 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.boot.NetworkAddresses;
 import dev.jstech.computers.os.sunray.SunRayServers;
 import dev.jstech.computers.registry.ComputingComponents;
+import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -69,7 +72,7 @@ public class SunRayBlockEntity extends BlockEntity implements IScreen {
 
     /** The unit's name as its server lists it: sunray- and the last digits of its hardware address. */
     public String unitName() {
-        return "sunray-" + Integer.toHexString((int) (getBlockPos().asLong() & 0xFFFF));
+        return "sunray-" + ethernet().substring(6).toLowerCase(Locale.ROOT);
     }
 
     /** The unit's hardware address, twelve hex digits as utwho shows it, which Sun's own begin with 080020. */
@@ -84,7 +87,8 @@ public class SunRayBlockEntity extends BlockEntity implements IScreen {
         if (!(level instanceof ServerLevel server)) {
             return null;
         }
-        final IOsHost found = SunRayServers.serverFor(server, getBlockPos()).orElse(null);
+        final Direction back = getBlockState().getValue(HorizontalDirectionalBlock.FACING).getOpposite();
+        final IOsHost found = SunRayServers.serverFor(server, getBlockPos(), back).orElse(null);
         final long pos = found instanceof BlockEntity be ? be.getBlockPos().asLong() : 0L;
         if (pos != serverPos) {
             serverPos = pos;

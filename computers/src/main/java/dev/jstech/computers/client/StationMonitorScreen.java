@@ -118,7 +118,7 @@ public final class StationMonitorScreen extends CoreContainerScreen<StationMonit
         this.titleLabelY = -1000;
         this.inventoryLabelY = -1000;
         name = new DeviceNamePlate(font, leftPos + TITLE_X, topPos + TITLE_Y, TITLE_ROOM, 9, menu,
-                GameText.resolve(StationMonitorBlockEntity.DEFAULT_NAME));
+                GameText.resolve(StationMonitorBlockEntity.DEFAULT_NAME), name);
         addWidget(name.widget());
     }
 

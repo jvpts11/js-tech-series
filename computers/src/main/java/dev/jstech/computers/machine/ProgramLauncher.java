@@ -99,7 +99,12 @@ public final class ProgramLauncher {
         if (!MachinePrograms.runs(extension) && !MachineListing.isListing(file.message().english())) {
             return new Launch(0, name, Refusal.NO_RUNNER, MachinePrograms.NOTHING_RUNS.with(name, extension), 0, 0);
         }
-        final int room = heapMb <= 0 ? MachinePrograms.DEFAULT_HEAP_MB : Math.min(heapMb, MachinePrograms.MAX_HEAP_MB);
+        // A built program run by its name takes what the .config beside it asks for, unless its caller says.
+        final ICliComputer.FsResult config = heapMb > 0 || !mayBeBuilt ? null
+                : reader.apply(path + MachineListing.CONFIG);
+        final int asked = heapMb > 0 ? heapMb
+                : config != null && config.ok() ? MachineListing.heapIn(config.message().english()) : 0;
+        final int room = asked <= 0 ? MachinePrograms.DEFAULT_HEAP_MB : Math.min(asked, MachinePrograms.MAX_HEAP_MB);
         /*
          * A system that goes down rather than refuse a program does so here, and a Unix kernel ends what holds the most
          * until the program fits; the earliest systems refuse it.
@@ -110,7 +115,12 @@ public final class ProgramLauncher {
         }
         // What it holds of the machine's memory is its heap and what any process of the machine's era takes besides.
         final int holds = room + MachinePrograms.processMb(machine.displayEra());
-        if (!machine.ramLedger().fits(holds) && !machine.memoryShort(name, holds)) {
+        /*
+         * A guest out of its own memory refuses the program: the kernel that would go down or end programs for it is
+         * its machine's, and one guest never takes the machine and the others with it.
+         */
+        if (!machine.ramLedger().fits(holds)
+                && (machine.guestRoot() != null || !machine.memoryShort(name, holds))) {
             return new Launch(0, name, Refusal.NO_MEMORY, Text.EMPTY, holds, machine.ramLedger().freeMb());
         }
         final MachinePrograms.Started started =

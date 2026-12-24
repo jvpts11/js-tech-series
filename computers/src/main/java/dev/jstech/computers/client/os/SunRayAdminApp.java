@@ -80,6 +80,8 @@ public final class SunRayAdminApp implements IDesktopApp {
             "A session moves with its card: take the card out and put it into the other unit.");
     private static final TextKey RESTARTED = TextKey.of("jsc.sun_ray_admin.restarted",
             "%s restarted: it shows its card's session again.");
+    private static final TextKey NOT_ANSWERING = TextKey.of("jsc.sun_ray_admin.not_answering",
+            "%s did not answer: it is off this server's network, or it was taken away.");
     private static final TextKey ENDED = TextKey.of("jsc.sun_ray_admin.ended", "%s's session ended.");
     private static final TextKey SERVER_LINE = TextKey.of("jsc.sun_ray_admin.server_line",
             "%s: Sun Ray Server Software 4, %s units, %s sessions.");
@@ -99,6 +101,7 @@ public final class SunRayAdminApp implements IDesktopApp {
             if (app.host.equals(payload.hostPos())) {
                 app.view = payload;
                 app.chosen = Math.min(app.chosen, Math.max(0, payload.units().size() - 1));
+                app.hearRestart(payload.action());
             }
         }
     }
@@ -208,13 +211,22 @@ public final class SunRayAdminApp implements IDesktopApp {
         PacketDistributor.sendToServer(SunRayAdminPayload.asking(host, action));
     }
 
+    /* What came of a unit's restart, when the server's answer carries it. */
+    private void hearRestart(final String outcome) {
+        if (outcome.startsWith(SunRayAdminPayload.RESTARTED)) {
+            said = GameText.resolve(RESTARTED.with(outcome.substring(SunRayAdminPayload.RESTARTED.length())));
+        } else if (outcome.startsWith(SunRayAdminPayload.UNANSWERED)) {
+            said = GameText.resolve(NOT_ANSWERING.with(outcome.substring(SunRayAdminPayload.UNANSWERED.length())));
+        }
+    }
+
     private void act(final TextKey label, final SunRayAdminPayload.Desk unit) {
         if (label == END && !unit.card().isEmpty()) {
             ask("end:" + unit.card());
             said = GameText.resolve(ENDED.with(unit.user()));
         } else if (label == RESTART) {
-            said = GameText.resolve(RESTARTED.with(unit.name()));
-            ask("");
+            // The server says whether it was done, which is when the window does.
+            ask(SunRayAdminPayload.RESTART + unit.name());
         } else if (label == MOVE) {
             said = GameText.resolve(MOVE_HINT);
         }

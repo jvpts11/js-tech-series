@@ -360,7 +360,11 @@ final class VirtualStudioWizard {
 
     /** The location the way the wizard shows it: a drive letter, backslashes, a trailing one. */
     private static String shownLocation(final String dir) {
-        return "C:\\" + dir.replace('/', '\\') + (dir.isEmpty() ? "" : "\\");
+        return shownFile(dir) + (dir.isEmpty() ? "" : "\\");
+    }
+
+    private static String shownFile(final String path) {
+        return "C:\\" + path.replace('/', '\\');
     }
 
     /** The location typed in the wizard, back to a path on the drive: no drive letter, forward slashes. */
@@ -430,26 +434,29 @@ final class VirtualStudioWizard {
         final String inSolution = together ? file.fileName() : SolutionFile.projectPath(file);
         final String projectPath = join(projectDir, file.fileName());
         final String solutionPath = join(dir, SolutionFile.fileName(sol));
-        // Nothing the player has is written over: a project, or a new solution, already there is refused.
-        whenAbsent(new ArrayDeque<>(this.addingToSolution ? List.of(projectPath) : List.of(solutionPath, projectPath)),
-                () -> write(template, project, dir, projectDir, file, base.withProject(inSolution), solutionPath,
-                        projectPath));
+        // Nothing the player has is written over: a project, a new solution or a source already there is refused.
+        final Deque<String> made = new ArrayDeque<>();
+        if (!this.addingToSolution) {
+            made.add(solutionPath);
+        }
+        made.add(projectPath);
+        for (final String source : ProjectStart.sources(template, project).keySet()) {
+            made.add(join(projectDir, source));
+        }
+        whenAbsent(made, () -> write(template, project, dir, projectDir, file, base.withProject(inSolution),
+                solutionPath, projectPath));
     }
 
-    /* The solution file, the project file and the first source written, then the solution opened. */
+    /* The solution file, the project file and the sources written, then the solution opened. */
     private void write(final ProjectTemplate.Offer template, final String project, final String dir,
                        final String projectDir, final ProjectFile file, final SolutionFile solution,
                        final String solutionPath, final String projectPath) {
         this.loader.saveFile(solutionPath, solution.write());
         this.loader.saveFile(projectPath, file.write());
+        for (final Map.Entry<String, String> source : ProjectStart.sources(template, project).entrySet()) {
+            this.loader.saveFile(join(projectDir, source.getKey()), source.getValue());
+        }
         final String first = template.firstSource(project);
-        if (!first.isEmpty()) {
-            this.loader.saveFile(join(projectDir, first), template.source(project));
-        }
-        // A system written in Σ starts with every one of its parts.
-        for (final Map.Entry<String, String> more : template.moreFiles(project).entrySet()) {
-            this.loader.saveFile(join(projectDir, more.getKey()), more.getValue());
-        }
         /*
          * The files are on their way; asking for the solution now reads them once they have landed. The
          * first source waits for the solution to be in, since one file is waited for at a time.
@@ -469,7 +476,7 @@ final class VirtualStudioWizard {
             public void onContent(final String at, final String content, final boolean exists) {
                 if (exists) {
                     VirtualStudioWizard.this.workspace.say(GameText.resolve(
-                            VirtualStudioTexts.ALREADY_THERE.with(shownLocation(at))));
+                            VirtualStudioTexts.ALREADY_THERE.with(shownFile(at))));
                 } else {
                     whenAbsent(paths, then);
                 }
@@ -478,7 +485,7 @@ final class VirtualStudioWizard {
             @Override
             public void onContentTooLarge(final String at) {
                 VirtualStudioWizard.this.workspace.say(GameText.resolve(
-                        VirtualStudioTexts.ALREADY_THERE.with(shownLocation(at))));
+                        VirtualStudioTexts.ALREADY_THERE.with(shownFile(at))));
             }
         }, path);
         PacketDistributor.sendToServer(new RequestFileContentPayload(this.host, path));

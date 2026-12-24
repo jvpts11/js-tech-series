@@ -72,7 +72,9 @@ public final class PlIql {
             return new Translated(Translated.Kind.BLOCK, statements, "");
         }
         if (text.toUpperCase(Locale.ROOT).matches("(EXEC(UTE)?|CALL)\\s.*") && text.contains("(")) {
-            return new Translated(Translated.Kind.CALL, List.of(call(text)), "");
+            final String called = call(text);
+            // A bracket that is only in a value ('Pipe (Copper)') is no call of PL/IQL's: the statement is the core's.
+            return called.equals(text) ? null : new Translated(Translated.Kind.CALL, List.of(called), "");
         }
         return null;
     }
@@ -209,7 +211,7 @@ public final class PlIql {
      *
      * @param kind       what it was: a procedure made, a block, or a call
      * @param statements the network's statements, run in order
-     * @param replaces   the procedure that goes first, for CREATE OR REPLACE, or empty
+     * @param replaces   the procedure whose place the new one takes, for CREATE OR REPLACE, or empty
      */
     public record Translated(Kind kind, List<String> statements, String replaces) {
 

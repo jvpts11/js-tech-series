@@ -204,7 +204,7 @@ public final class UpdatePopup extends Popup {
     /** Delivers what the server says about the item to the window open now. */
     public static void accept(final UpdatePreviewPayload payload) {
         final UpdatePopup window = active;
-        if (window == null || !window.isOpen()) {
+        if (window == null || !window.isOpen() || !window.askedAbout(payload.item())) {
             return;
         }
         window.preview = payload;
@@ -322,9 +322,20 @@ public final class UpdatePopup extends Popup {
         return y() + PANEL_Y;
     }
 
+    /*
+     * Whether an answer about {@code about} is this window's: it is about the item the window was opened on, or about
+     * the worn copy a repair was sent for. One asked for an item the window showed before is late, and is let go: its
+     * name would land in the name field of the item shown now.
+     */
+    private boolean askedAbout(final ItemStack about) {
+        return ItemStack.isSameItemSameComponents(item, about)
+                || preview != null && ItemStack.isSameItemSameComponents(preview.worn(), about);
+    }
+
     private void requestPreview() {
         if (!item.isEmpty()) {
-            PacketDistributor.sendToServer(new UpdatePreviewRequestPayload(monitorPos, host, item, nameField.value()));
+            // The name as it is being typed: the field only keeps one once the keyboard has left it.
+            PacketDistributor.sendToServer(new UpdatePreviewRequestPayload(monitorPos, host, item, nameField.edit()));
         }
     }
 
@@ -354,8 +365,10 @@ public final class UpdatePopup extends Popup {
         final int tab = tab();
         final UpdateAction action = tab == TAB_ENCHANT_INDEX ? UpdateAction.ENCHANT : tab == TAB_SMELT_INDEX
                 ? UpdateAction.SMELT : repairs() ? UpdateAction.REPAIR : UpdateAction.NAME;
-        final ItemStack target = action == UpdateAction.REPAIR || action == UpdateAction.NAME ? preview.worn() : item;
-        final String name = action == UpdateAction.REPAIR || action == UpdateAction.NAME ? nameField.value() : "";
+        // A repair takes the copy the panel shows; a name goes on the very item the window was opened on.
+        final ItemStack target = action == UpdateAction.REPAIR ? preview.worn() : item;
+        // The button acts as it is pressed, before the field gives the keyboard up and keeps what was typed in it.
+        final String name = action == UpdateAction.REPAIR || action == UpdateAction.NAME ? nameField.edit() : "";
         PacketDistributor.sendToServer(new UpdateSubmitPayload(monitorPos, host, target, action.id(),
                 action == UpdateAction.SMELT ? amount.amount() : 1L, Math.max(0, offer), name));
     }

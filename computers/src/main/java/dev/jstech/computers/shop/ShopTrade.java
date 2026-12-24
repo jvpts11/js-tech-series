@@ -22,6 +22,7 @@ import dev.jstech.computers.souk.SoukSite;
 import dev.jstech.computers.souk.SoukState;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.teracoin.Coin;
 import dev.jstech.computers.teracoin.Coldkeys;
 import dev.jstech.computers.teracoin.TeracoinChain;
 import dev.jstech.computers.teracoin.TeracoinState;
@@ -32,8 +33,11 @@ import dev.jstech.core.id.StableIds;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
@@ -41,6 +45,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -122,6 +127,9 @@ public final class ShopTrade {
         final List<ShopBook.Offer> offers = book.on(terminal.terminalName(), false);
         final NetworkStorage storage = NetworkStorage.of(level, network);
         final List<Line> lines = new ArrayList<>();
+        // The whole basket is put in a copy of the tray first: every line of it has to fit beside the others.
+        final ItemStackHandler filled = copyOf(terminal.tray());
+        final Map<StorageKey, Long> wanted = new HashMap<>();
         long total = 0L;
         for (int i = 0; i < basket.size() && i < offers.size(); i++) {
             final int count = basket.get(i);
@@ -129,13 +137,16 @@ public final class ShopTrade {
                 continue;
             }
             final Optional<StorageKey> key = SoukItems.decode(offers.get(i).item(), level.registryAccess());
-            if (key.isEmpty() || storage.count(key.get()) < count) {
+            if (key.isEmpty() || storage.count(key.get()) < wanted.merge(key.get(), (long) count, Long::sum)) {
                 return Result.NO_STOCK;
             }
-            if (fits(terminal.tray(), key.get(), count) < count) {
+            if (sinkOf(filled).insert(key.get(), count, false) < count) {
                 return Result.TRAY_FULL;
             }
             lines.add(new Line(offers.get(i), key.get(), count));
+            if (offers.get(i).price() > (Long.MAX_VALUE - total) / count) {
+                return Result.TOO_LITTLE;
+            }
             total += offers.get(i).price() * count;
         }
         if (lines.isEmpty()) {
@@ -148,6 +159,9 @@ public final class ShopTrade {
         if (coldkey(terminal) && !signed) {
             return Result.SIGN_ON_COLDKEY;
         }
+        if (!takeOut(storage, wanted)) {
+            return Result.NO_STOCK;
+        }
         final MinecraftServer server = level.getServer();
         final TeracoinState chains = TeracoinState.of(server);
         final long now = server.overworld().getGameTime();
@@ -156,13 +170,15 @@ public final class ShopTrade {
                 book.payout(), total, "Shop: " + terminal.terminalName(), now, dayTime);
         chains.setDirty();
         if (sent != TeracoinChain.SendResult.SENT) {
+            wanted.forEach((key, count) -> putBack(storage, key, count));
             return sent == TeracoinChain.SendResult.TOO_MUCH ? Result.TOO_LITTLE : Result.NO_WALLET;
         }
-        final IDataSink tray = sinkOf(terminal.tray());
+        for (int slot = 0; slot < filled.getSlots(); slot++) {
+            terminal.tray().setStackInSlot(slot, filled.getStackInSlot(slot));
+        }
         final List<String> what = new ArrayList<>();
         int items = 0;
         for (final Line line : lines) {
-            storage.select(line.key(), line.count(), tray);
             book.count(false, line.offer().item(), line.count());
             what.add(line.count() + " " + line.key().displayName().getString());
             items += line.count();
@@ -199,7 +215,9 @@ public final class ShopTrade {
             return Result.NOTHING;
         }
         final TeracoinState chains = TeracoinState.of(server);
-        if (chains.chain().balance(book.buyAddress()) < worth) {
+        // Its key is tried before anything is taken: a shop whose wallet cannot sign pays nobody.
+        if (!chains.chain().owns(book.buyAddress(), book.buyKey())
+                || !Coin.TRC.valid(wallet.get().address()) || chains.chain().balance(book.buyAddress()) < worth) {
             return Result.SHOP_CANNOT_PAY;
         }
         final NetworkStorage storage = NetworkStorage.of(level, network);
@@ -256,7 +274,9 @@ public final class ShopTrade {
     public static List<Waiting> waiting(final ServerLevel level, final CryptoShopTerminalBlockEntity terminal,
                                         @Nullable final Player player) {
         final NetworkUuid network = terminal.network();
-        final Optional<WalletFiles.Wallet> wallet = payer(level, terminal, player);
+        // An address is anybody's to write down: only the wallet whose key spends from it is given what it paid for.
+        final Optional<WalletFiles.Wallet> wallet = payer(level, terminal, player).filter(found ->
+                TeracoinState.of(level.getServer()).chain().owns(found.address(), found.key()));
         if (network == null || wallet.isEmpty()) {
             return List.of();
         }
@@ -288,14 +308,16 @@ public final class ShopTrade {
             if (key.isEmpty() || network == null) {
                 return Result.NO_STOCK;
             }
-            if (fits(terminal.tray(), key.get(), waiting.count()) < waiting.count()) {
+            final ItemStackHandler filled = copyOf(terminal.tray());
+            if (sinkOf(filled).insert(key.get(), waiting.count(), false) < waiting.count()) {
                 return Result.TRAY_FULL;
             }
-            final NetworkStorage storage = NetworkStorage.of(level, network);
-            if (storage.count(key.get()) < waiting.count()) {
+            if (!takeOut(NetworkStorage.of(level, network), Map.of(key.get(), (long) waiting.count()))) {
                 return Result.NO_STOCK;
             }
-            storage.select(key.get(), waiting.count(), sinkOf(terminal.tray()));
+            for (int slot = 0; slot < filled.getSlots(); slot++) {
+                terminal.tray().setStackInSlot(slot, filled.getStackInSlot(slot));
+            }
             SoukState.of(level.getServer()).site(site).delivered(order, terminal.terminalName());
             SoukState.of(level.getServer()).noteChanges();
             terminal.setChanged();
@@ -328,13 +350,44 @@ public final class ShopTrade {
         return null;
     }
 
-    /* How many of {@code key} the tray takes. */
-    private static long fits(final FieldItemHandler tray, final StorageKey key, final long count) {
-        return sinkOf(tray).insert(key, count, true);
+    /*
+     * Takes all of {@code wanted} out of the network's storage, or none of it: what a store there would not give up,
+     * whatever it said it held, is no sale.
+     */
+    private static boolean takeOut(final NetworkStorage storage, final Map<StorageKey, Long> wanted) {
+        final Map<StorageKey, Long> taken = new LinkedHashMap<>();
+        for (final Map.Entry<StorageKey, Long> one : wanted.entrySet()) {
+            final long got = storage.select(one.getKey(), one.getValue(), (key, amount, simulate) -> amount);
+            taken.put(one.getKey(), got);
+            if (got < one.getValue()) {
+                taken.forEach((key, count) -> putBack(storage, key, count));
+                return false;
+            }
+        }
+        return true;
     }
 
-    /* The tray as a place the network's storage hands items out into. */
-    private static IDataSink sinkOf(final FieldItemHandler tray) {
+    private static void putBack(final NetworkStorage storage, final StorageKey key, final long count) {
+        long left = count;
+        while (left > 0L) {
+            final int chunk = (int) Math.min(left, key.stack(1).getMaxStackSize());
+            if (storage.insert(key.stack(chunk)) <= 0) {
+                return;
+            }
+            left -= chunk;
+        }
+    }
+
+    private static ItemStackHandler copyOf(final FieldItemHandler tray) {
+        final ItemStackHandler copy = new ItemStackHandler(tray.getSlots());
+        for (int slot = 0; slot < tray.getSlots(); slot++) {
+            copy.setStackInSlot(slot, tray.getStackInSlot(slot).copy());
+        }
+        return copy;
+    }
+
+    /* A tray as a place items are handed out into. */
+    private static IDataSink sinkOf(final ItemStackHandler tray) {
         return (key, amount, simulate) -> {
             if (!key.isItem()) {
                 return 0L;
@@ -368,7 +421,9 @@ public final class ShopTrade {
         NOTHING(9),
         /** The shop's buying wallet holds less than the items are worth. */
         SHOP_CANNOT_PAY(10),
-        NOT_FOR_YOU(11);
+        NOT_FOR_YOU(11),
+        /** The shop took off or priced again a listing in the basket since the buyer picked it: nothing is paid. */
+        CHANGED(12);
 
         private final int id;
 

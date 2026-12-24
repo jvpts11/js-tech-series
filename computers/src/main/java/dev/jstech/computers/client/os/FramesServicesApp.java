@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.gui.layout.FramesServicesLayout;
 import dev.jstech.computers.gui.layout.MmcLayout;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.machine.FramesServices;
 import dev.jstech.computers.operation.payload.desktop.ForecastPayload;
 import dev.jstech.computers.operation.payload.desktop.ServicesPayload;
 import dev.jstech.computers.operation.payload.desktop.ServicesPayloads;
@@ -28,8 +29,11 @@ import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -107,7 +111,8 @@ public final class FramesServicesApp implements IDesktopApp {
             FramesServicesTexts.DISPLAY_NAME, FramesServicesTexts.DESCRIPTION, FramesServicesTexts.PATH,
             FramesServicesTexts.STARTUP_TYPE, FramesServicesTexts.SERVICE_STATUS);
 
-    private static FramesServicesApp active;
+    /* Every Services window open, each answered for its own computer: a second window never starves the first. */
+    private static final Set<FramesServicesApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
 
     public FramesServicesApp(final IHostAddress host) {
         this.host = host;
@@ -146,22 +151,26 @@ public final class FramesServicesApp implements IDesktopApp {
                 .setPrimary(true));
         final Button cancel = dialog.add(new Button(GameText.resolve(FramesServicesTexts.CANCEL), dialog::close));
         dialog.setLayouter(p -> layoutDialog(p, cancel));
-        active = this;
+        OPEN.add(this);
         request();
     }
 
-    /** Takes the services the server sent, if they are this window's computer's. */
+    /** Takes the services the server sent, into every window open on that computer. */
     public static void accept(final ServicesPayload payload) {
-        if (active != null && active.host.equals(payload.hostPos())) {
-            active.data = payload;
-            active.pickedOne = active.find(active.picked);
+        for (final FramesServicesApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.hostPos())) {
+                app.data = payload;
+                app.pickedOne = app.find(app.picked);
+            }
         }
     }
 
-    /** Takes the forecasting models the computer's Predictive Cache can load, if they are this window's computer's. */
+    /** Takes the forecasting models a computer's Predictive Cache can load, into every window open on it. */
     public static void acceptForecast(final ForecastPayload payload) {
-        if (active != null && active.host.equals(payload.hostPos())) {
-            active.forecast = payload;
+        for (final FramesServicesApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.hostPos())) {
+                app.forecast = payload;
+            }
         }
     }
 
@@ -236,7 +245,7 @@ public final class FramesServicesApp implements IDesktopApp {
         startupButton.setEnabled(!fixed);
         recoveryBox.setEnabled(!fixed);
         startButton.setEnabled(one != null && !one.running());
-        stopButton.setEnabled(one != null && one.running());
+        stopButton.setEnabled(one != null && one.running() && FramesServices.stoppable(one));
         dialog.renderIn(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
     }
 
@@ -271,9 +280,7 @@ public final class FramesServicesApp implements IDesktopApp {
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        OPEN.remove(this);
     }
 
     // what the client tests read and click
@@ -377,6 +384,10 @@ public final class FramesServicesApp implements IDesktopApp {
                     GameText.resolve(FramesServicesTexts.HELP));
         }
         // The Actions pane names the service by the name sc takes, as the console heads its section with it.
+        if (!FramesServices.stoppable(one)) {
+            return List.of(one.name(), GameText.resolve(FramesServicesTexts.PROPERTIES),
+                    GameText.resolve(FramesServicesTexts.HELP));
+        }
         return List.of(one.name(), GameText.resolve(one.running() ? FramesServicesTexts.STOP
                 : FramesServicesTexts.START), GameText.resolve(FramesServicesTexts.RESTART),
                 GameText.resolve(FramesServicesTexts.PROPERTIES), GameText.resolve(FramesServicesTexts.HELP));
@@ -445,7 +456,8 @@ public final class FramesServicesApp implements IDesktopApp {
             }
             return;
         }
-        switch (line) {
+        // One the system keeps running has no Stop and no Restart above its Properties.
+        switch (FramesServices.stoppable(one) ? line : line + 2) {
             case 1 -> act(one.running() ? "stop" : "start", "");
             case 2 -> act("restart", "");
             case 3 -> openDialog();

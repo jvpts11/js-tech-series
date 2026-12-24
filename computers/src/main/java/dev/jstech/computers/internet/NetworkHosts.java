@@ -22,6 +22,7 @@ import dev.jstech.computers.os.virt.ZoneDef;
 import dev.jstech.computers.os.virt.Zones;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.rack.SeatedComputers;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.text.TextHolder;
@@ -43,10 +44,10 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Every computer of a network that holds an address and a hostname (computers/docs/design/internet.md): each machine,
- * and each server in a rack or a floor-standing cabinet on its own, as every computer is one, with its own node, name,
- * hostname and system; and each running virtual machine and Solarix zone of a machine, which are computers of the
- * network too, with an address and a hostname of their own, described as guests of the machine they run on. What the
- * network's DNS, its addresses, its tools and its name conflicts are made of.
+ * and each server in a rack or a floor-standing cabinet and each node of a supercomputer on its own, as every computer
+ * is one, with its own node, name, hostname and system; and each running virtual machine and Solarix zone of a
+ * machine, which are computers of the network too, with an address and a hostname of their own, described as guests of
+ * the machine they run on. What the network's DNS, its addresses, its tools and its name conflicts are made of.
  *
  * <p>Listing them walks the network; everything else (a message's way, a name looked up, a screen's list) goes
  * through the network's {@link HostIndex}, which walks only when something changed.
@@ -128,18 +129,27 @@ public final class NetworkHosts {
             return hostname + "." + NetworkDns.zone(level.getServer(), network);
         }
 
+        /**
+         * Whether it is a server of the network, whose drives are room of its storage: a server in a rack or on the
+         * floor, and never a supercomputer's node, a guest or a machine that is a block of its own.
+         */
+        public boolean storageServer() {
+            return slot >= 0 && guest == null && block instanceof AbstractServerHostBlockEntity cabinet
+                    && cabinet.seatsServers();
+        }
+
         /** Whether its block is still in the world, which an index built before it went cannot know. */
         public boolean present() {
             return !block.isRemoved();
         }
     }
 
-    /** Every loaded computer of {@code network}, servers in their cabinets each on its own. */
+    /** Every loaded computer of {@code network}, those seated in cabinets each on its own. */
     public static List<Host> on(final ServerLevel asking, final NetworkUuid network) {
         // A network linked from another dimension keeps its computers there.
         final ServerLevel level = DataWires.homeOf(asking, network);
         final Set<UUID> registered = new HashSet<>();
-        NetworkSystem.get(level).serversOf(network).forEach(server -> registered.add(server.nodeUuid().value()));
+        SeatedComputers.on(NetworkSystem.get(level), network).forEach(seat -> registered.add(seat.node().value()));
         final List<Host> out = new ArrayList<>();
         for (final BlockEntity block : RemoteComputerService.addressed(level, network)) {
             if (block instanceof AbstractComputerBlockEntity computer

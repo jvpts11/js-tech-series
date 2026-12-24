@@ -9,9 +9,12 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.harbor.HarborImages;
 import dev.jstech.computers.os.helm.HelmClock;
 import dev.jstech.computers.os.helm.HelmPlan;
 import dev.jstech.computers.os.helm.Helmsman;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -232,6 +235,17 @@ final class HelmsmanCommands {
 
         @Override public List<Text> description() {
             return List.of(ABOUT.text());
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("init | join <host> | get nodes|deployments | get pods [-o wide] | top nodes | create"
+                    + " deployment <name> --image=<image> [--replicas=<n>] | scale deployment <deployment>"
+                    + " --replicas=<n> | delete deployment <deployment> | delete node <node>", Map.of(
+                    "image", there -> Offered.words(HarborImages.ALL.stream().map(HarborImages.Image::ref).toList()),
+                    "deployment", there -> Offered.words(there.computer().helmView().deployments().stream()
+                            .map(HelmPlan.Deployment::name).toList()),
+                    "node", there -> Offered.words(there.computer().helmView().nodes().stream()
+                            .map(Helmsman.NodeRow::name).toList())));
         }
 
         @Override public void run(final CliContext ctx) {

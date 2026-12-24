@@ -73,6 +73,8 @@ final class ClusterInventoryTab implements IClusterTab {
     private int scroll;
     private int groupScroll;
     private boolean refused;
+    /* The group asked for and not yet made; empty when none is. */
+    private String making = "";
 
     private static final String ALL = "all";
     private static final String CLUSTER = "c:";
@@ -95,16 +97,25 @@ final class ClusterInventoryTab implements IClusterTab {
     ClusterInventoryTab(final ClusterSections window, final IClusterViews views) {
         this.window = window;
         this.views = views;
-        this.server = window.field(64);
+        this.server = window.nameField(64);
         this.password = window.field(32);
-        this.group = window.field(32);
-        this.groupName = window.field(32);
+        this.group = window.nameField(32);
+        this.groupName = window.nameField(32);
         password.setMasked(() -> true);
+        // A form being filled in again is another try, which nobody has refused yet.
+        for (final TextField field : List.of(server, password, group)) {
+            field.setOnEdit(() -> refused = false);
+        }
     }
 
     @Override
     public TextKey name() {
         return ClusterSectionTexts.INVENTORY;
+    }
+
+    @Override
+    public void opened() {
+        refused = false;
     }
 
     @Override
@@ -126,6 +137,15 @@ final class ClusterInventoryTab implements IClusterTab {
                 server.set("");
                 password.set("");
             }
+        } else if (answer.action() == ClusterAnswers.NEW_GROUP) {
+            // The group is only there to go to once the computer lists it, made now or there already.
+            for (final String[] g : ClusterRows.of(answer, "G")) {
+                if (!making.isEmpty() && ClusterRows.word(g, 1).equals(making)) {
+                    picked = GROUP + making;
+                    group.set(making);
+                }
+            }
+            making = "";
         }
     }
 
@@ -282,9 +302,8 @@ final class ClusterInventoryTab implements IClusterTab {
                 .ok(GameText.resolve(ClusterSectionTexts.OK), () -> {
                     final String name = groupName.value().trim();
                     if (!name.isEmpty()) {
+                        making = name;
                         window.ask(ClusterAnswers.NEW_GROUP, name);
-                        picked = GROUP + name;
-                        group.set(name);
                     }
                 }));
     }
@@ -294,6 +313,7 @@ final class ClusterInventoryTab implements IClusterTab {
         picked = entry.key();
         scroll = 0;
         chosenServer = "";
+        refused = false;
         views.show(entry.cluster());
         if (entry.cluster() == null) {
             group.set(entry.key().startsWith(GROUP) ? entry.key().substring(GROUP.length()) : "");

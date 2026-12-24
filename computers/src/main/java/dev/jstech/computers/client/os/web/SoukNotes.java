@@ -51,7 +51,9 @@ final class SoukNotes {
             Map.entry(SoukActions.NOTE_NO_NETWORK, SoukTexts.NOTE_NO_NETWORK),
             Map.entry(SoukActions.NOTE_NOT_YOURS, SoukTexts.NOTE_NOT_YOURS),
             Map.entry(SoukActions.NOTE_CANNOT_DELIVER, SoukTexts.NOTE_CANNOT_DELIVER),
-            Map.entry(SoukActions.NOTE_SHORT_PASSWORD, SoukTexts.NOTE_SHORT_PASSWORD));
+            Map.entry(SoukActions.NOTE_SHORT_PASSWORD, SoukTexts.NOTE_SHORT_PASSWORD),
+            Map.entry(SoukActions.NOTE_CANNOT_RETURN, SoukTexts.NOTE_CANNOT_RETURN),
+            Map.entry(SoukActions.NOTE_NOT_THERE, SoukTexts.NOTE_NOT_THERE));
     /* The notes of something done, shown green; the rest are amber. */
     private static final Set<Integer> GOOD = Set.of(SoukActions.NOTE_LISTED, SoukActions.NOTE_DOWNLOADED,
             SoukActions.NOTE_CONFIRMED, SoukActions.NOTE_DISPUTED, SoukActions.NOTE_RATED, SoukActions.NOTE_DECIDED,

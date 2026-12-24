@@ -17,9 +17,11 @@ import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.operation.payload.program.ProgramKeyboard;
 import dev.jstech.computers.operation.payload.program.TerminalTools;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.program.LineRun;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.api.language.ILanguageProcess;
+import dev.jstech.computers.api.machine.ITypedLine;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +48,8 @@ final class ProgramFeed {
      */
     @Nullable
     private String asked;
+    /** The program the terminals were last told is in front, or 0 for none. */
+    private int told;
 
     /** What a shell says of the program in front of it that was killed: the signal's own name. */
     private static final String KILLED = "Killed";
@@ -64,6 +68,7 @@ final class ProgramFeed {
         this.background(level, programs);
         if (programs.held() == 0) {
             this.asked = null;
+            this.told = 0;
             return;
         }
         final var one = programs.byId(programs.held());
@@ -85,11 +90,16 @@ final class ProgramFeed {
         this.asked = asking;
         // The prompt that comes back is the one of the shell that started it, in the folder it stood in.
         final CliLine given = over ? programs.heldPrompt() : null;
+        final LineRun followed = over ? programs.unfollow() : null;
+        final boolean well = over && halt == null && one.process().exitCode() == 0;
         if (over) {
             programs.release();
             this.terminal.changed();
         }
-        if (fresh.isEmpty() && halt == null && !over && !askedAnew) {
+        // A terminal open as the program comes in front is told once that the prompt is taken, printed anything or not.
+        final boolean taken = !over && this.told != one.id();
+        this.told = over ? 0 : one.id();
+        if (fresh.isEmpty() && halt == null && !over && !askedAnew && !taken) {
             return;
         }
         final List<WireLine> wire = new ArrayList<>();
@@ -105,6 +115,11 @@ final class ProgramFeed {
         }
         if (halt != null && !haltShown) {
             wire.add(new WireLine(halt, CliStyle.ERROR.id()));
+        }
+        programs.heard(wire);
+        if (followed != null) {
+            followed.lines(wire);
+            followed.ended(well ? ITypedLine.End.DONE : ITypedLine.End.FAILED);
         }
         // The glass is what a monitor in the world shows, whether or not anybody has the terminal open.
         final ComputerConsoleState console = this.terminal.console();

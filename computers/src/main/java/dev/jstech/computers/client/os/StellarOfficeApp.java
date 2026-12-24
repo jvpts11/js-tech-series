@@ -22,7 +22,9 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
@@ -43,6 +45,7 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
 
     private final IHostAddress host;
     private final FileDialog dialog;
+    private final PrintDialog printDialog;
     private final ContextMenu context = new ContextMenu(120, 11);
     private final List<Paragraph> paragraphs = new ArrayList<>();
     private int row;
@@ -51,6 +54,8 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
     private int topParagraph;
     private String path = "";
     private boolean dirty;
+    /* The documents the machine is writing, the oldest first: its answer marks saved only what was really sent. */
+    private final Deque<String> saving = new ArrayDeque<>();
     private String status = "";
     private int sizeAt = 1;
     private OsSkin skin = OsSkin.fallback();
@@ -98,6 +103,13 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
     private static final TextKey SAVE = TextKey.of("jsc.stellaroffice.save", "Save");
     private static final TextKey SAVE_AS = TextKey.of("jsc.stellaroffice.save_as", "Save As...");
     private static final TextKey CLOSE = TextKey.of("jsc.stellaroffice.close", "Close");
+    private static final TextKey PRINT = TextKey.of("jsc.stellaroffice.print", "Print...");
+    private static final TextKey CUT = TextKey.of("jsc.stellaroffice.cut", "Cut Paragraph");
+    private static final TextKey COPY = TextKey.of("jsc.stellaroffice.copy", "Copy Paragraph");
+    private static final TextKey PASTE = TextKey.of("jsc.stellaroffice.paste", "Paste");
+    private static final TextKey PROGRAM = TextKey.of("jsc.stellaroffice.program", "StellarOffice 6.0");
+    private static final TextKey DISCARD_CHANGES = TextKey.of("jsc.stellaroffice.discard_changes",
+            "This document has changes that are not saved. Go on and lose them?");
     private static final TextKey STYLE_DEFAULT = TextKey.of("jsc.stellaroffice.style.default", "Default");
     private static final TextKey STYLE_HEADING = TextKey.of("jsc.stellaroffice.style.heading", "Heading");
     private static final TextKey STYLE_SUBHEADING = TextKey.of("jsc.stellaroffice.style.subheading", "Subheading");
@@ -113,12 +125,13 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
     public StellarOfficeApp(final IHostAddress host) {
         this.host = host;
         this.dialog = new FileDialog(host, this);
+        this.printDialog = new PrintDialog(host, this);
         paragraphs.add(new Paragraph());
     }
 
     @Override
     public String title() {
-        return GameText.resolve(TITLE.with(path.isEmpty() ? UNTITLED : leaf(path)));
+        return GameText.resolve(TITLE.with((dirty ? "*" : "") + name()));
     }
 
     @Override
@@ -141,8 +154,11 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
         if (file == null || file.isEmpty()) {
             return;
         }
-        CodeFileReplies.expectContent(this, file);
-        PacketDistributor.sendToServer(new RequestFileContentPayload(host, file));
+        // Opening replaces the whole document, so words not yet saved only go when the player says so.
+        unlessUnsaved(() -> {
+            CodeFileReplies.expectContent(this, file);
+            PacketDistributor.sendToServer(new RequestFileContentPayload(host, file));
+        });
     }
 
     @Override
@@ -169,7 +185,14 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
     @Override
     public void onSaved(final boolean ok, final Text message) {
         status = GameText.resolve(message);
-        dirty = dirty && !ok;
+        final String sent = saving.pollFirst();
+        if (!ok) {
+            // Nothing of it is on the disk under the name it now goes by.
+            dirty = true;
+        } else if (written().equals(sent)) {
+            // Words typed after the save was sent are not on the disk, so a document changed since stays unsaved.
+            dirty = false;
+        }
     }
 
     @Override
@@ -221,7 +244,10 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
             for (final TextKey menu : menus()) {
                 final int w = font.width(GameText.resolve(menu));
                 if (mouseX >= mx - 2 && mouseX < mx + w + 4) {
-                    context.open(menuItems(menu), mx - 2, lastY + MENU_H, lastX, lastY, lastW, lastH);
+                    final List<ContextMenu.Item> items = menuItems(menu);
+                    if (!items.isEmpty()) {
+                        context.open(items, mx - 2, lastY + MENU_H, lastX, lastY, lastW, lastH);
+                    }
                     return;
                 }
                 mx += w + 9;
@@ -254,17 +280,20 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
         } else if (ctrl && key == GLFW.GLFW_KEY_U) {
             p.underline = !p.underline;
             dirty = true;
+        } else if (ctrl && key == GLFW.GLFW_KEY_P) {
+            print();
+        } else if (ctrl && key == GLFW.GLFW_KEY_X) {
+            cut();
+        } else if (ctrl && key == GLFW.GLFW_KEY_C) {
+            copy();
+        } else if (ctrl && key == GLFW.GLFW_KEY_V) {
+            paste();
         } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
-            final Paragraph next = new Paragraph();
-            next.words.append(p.words.substring(col));
-            next.style = p.style == Style.LIST ? Style.LIST : Style.DEFAULT;
-            p.words.setLength(col);
-            paragraphs.add(row + 1, next);
-            row++;
-            col = 0;
-            dirty = true;
+            breakParagraph();
         } else if (key == GLFW.GLFW_KEY_BACKSPACE) {
             backspace();
+        } else if (key == GLFW.GLFW_KEY_DELETE) {
+            delete();
         } else if (key == GLFW.GLFW_KEY_LEFT) {
             moveLeft();
         } else if (key == GLFW.GLFW_KEY_RIGHT) {
@@ -312,6 +341,90 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
         return paragraphs.get(Math.max(0, Math.min(row, paragraphs.size() - 1)));
     }
 
+    /* What the document goes by: its file's name, or the one a new document has. */
+    private String name() {
+        return path.isEmpty() ? UNTITLED : leaf(path);
+    }
+
+    /* Does {@code then}, which throws the document away, asking first when it has words that are not saved. */
+    private void unlessUnsaved(final Runnable then) {
+        if (!dirty) {
+            then.run();
+            return;
+        }
+        ActiveDesktop.ask(GameText.resolve(PROGRAM), GameText.resolve(DISCARD_CHANGES), then);
+    }
+
+    /* The document's words, a line to a paragraph, to the machine's printer by way of the system's Print window. */
+    private void print() {
+        final StringBuilder out = new StringBuilder();
+        for (int i = 0; i < paragraphs.size(); i++) {
+            final Paragraph p = paragraphs.get(i);
+            out.append(i > 0 ? "\n" : "").append(p.style == Style.LIST ? "- " : "").append(p.words);
+        }
+        printDialog.show(PrintDialog.Document.text(name(), ActiveDesktop.windowName(KEY), out.toString()));
+    }
+
+    /* Cut and Copy take the paragraph the cursor is in, as nothing smaller can be picked out here. */
+    private void cut() {
+        copy();
+        if (current().words.isEmpty()) {
+            return;
+        }
+        current().words.setLength(0);
+        col = 0;
+        dirty = true;
+    }
+
+    private void copy() {
+        // An empty paragraph has nothing to copy, and would only throw away what was copied before.
+        if (!current().words.isEmpty()) {
+            Minecraft.getInstance().keyboardHandler.setClipboard(current().words.toString());
+        }
+    }
+
+    /* What was copied goes in at the cursor, each line break in it breaking the paragraph as Enter does. */
+    private void paste() {
+        final String text = Minecraft.getInstance().keyboardHandler.getClipboard();
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < text.length(); i++) {
+            final char c = text.charAt(i);
+            if (c == '\n') {
+                breakParagraph();
+            } else if (c >= ' ' || c == '\t') {
+                current().words.insert(col, c == '\t' ? ' ' : c);
+                col++;
+                dirty = true;
+            }
+        }
+    }
+
+    private void breakParagraph() {
+        final Paragraph p = current();
+        final Paragraph next = new Paragraph();
+        next.words.append(p.words.substring(col));
+        next.style = p.style == Style.LIST ? Style.LIST : Style.DEFAULT;
+        p.words.setLength(col);
+        paragraphs.add(row + 1, next);
+        row++;
+        col = 0;
+        dirty = true;
+    }
+
+    /* The character after the cursor goes, or at a paragraph's end the break after it. */
+    private void delete() {
+        if (col < current().words.length()) {
+            current().words.deleteCharAt(col);
+        } else if (row < paragraphs.size() - 1) {
+            current().words.append(paragraphs.remove(row + 1).words);
+        } else {
+            return;
+        }
+        dirty = true;
+    }
+
     private void backspace() {
         if (col > 0) {
             current().words.deleteCharAt(col - 1);
@@ -347,11 +460,8 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
      * The standard bar (new, open, save, print, cut, copy, paste) and the format bar (style, font, size, B I U, align).
      */
     private void renderToolbars(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
-        int bx = x + 4;
-        for (final String tool : STANDARD_TOOLS) {
-            toolButton(g, font, bx, y + 1, tool, false);
-            // A gap after Print and after Paste, as the bar groups its buttons.
-            bx += tool.equals("print") || tool.equals("paste") ? 19 : 14;
+        for (int i = 0; i < STANDARD_TOOLS.size(); i++) {
+            toolButton(g, font, x + toolLeft(i), y + 1, STANDARD_TOOLS.get(i), false);
         }
         final int fy = y + TOOLBAR_H;
         combo(g, font, x + 4, fy + 1, 70, GameText.resolve(current().style.label));
@@ -384,13 +494,32 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
     }
 
     private void clickToolbar(final double mouseX) {
-        final int index = (int) ((mouseX - lastX - 4) / 14);
-        if (index == 0) {
-            newDocument();
-        } else if (index == 1) {
-            chooseOpen();
-        } else if (index == 2) {
-            save();
+        for (int i = 0; i < STANDARD_TOOLS.size(); i++) {
+            final int left = lastX + toolLeft(i);
+            if (mouseX >= left && mouseX < left + TOOL_W) {
+                useTool(STANDARD_TOOLS.get(i));
+                return;
+            }
+        }
+    }
+
+    /* Where button {@code index} of the standard bar starts, from the window's left: a gap stands after Print. */
+    private static int toolLeft(final int index) {
+        return 4 + index * 14 + (index > STANDARD_TOOLS.indexOf("print") ? 5 : 0);
+    }
+
+    private void useTool(final String tool) {
+        switch (tool) {
+            case "new" -> unlessUnsaved(this::newDocument);
+            case "open" -> chooseOpen();
+            case "save" -> save();
+            case "print" -> print();
+            case "cut" -> cut();
+            case "copy" -> copy();
+            case "paste" -> paste();
+            default -> {
+                // The bar has no other button.
+            }
         }
     }
 
@@ -513,6 +642,19 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
             chooseSaveAs();
             return;
         }
+        final String out = written();
+        if (out.length() > SaveFilePayload.MAX_CONTENT) {
+            status = GameText.resolve(TOO_LONG);
+            return;
+        }
+        saving.addLast(out);
+        CodeFileReplies.expectSaved(this);
+        PacketDistributor.sendToServer(new SaveFilePayload(host, path, out));
+        FilesApps.diskChanged();
+    }
+
+    /* The document as its file holds it, a line to a paragraph. */
+    private String written() {
         final StringBuilder out = new StringBuilder();
         for (int i = 0; i < paragraphs.size(); i++) {
             if (i > 0) {
@@ -520,13 +662,7 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
             }
             out.append(paragraphs.get(i).serialised());
         }
-        if (out.length() > SaveFilePayload.MAX_CONTENT) {
-            status = GameText.resolve(TOO_LONG);
-            return;
-        }
-        CodeFileReplies.expectSaved(this);
-        PacketDistributor.sendToServer(new SaveFilePayload(host, path, out.toString()));
-        FilesApps.diskChanged();
+        return out.toString();
     }
 
     private List<TextKey> menus() {
@@ -544,12 +680,25 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
             }
             return styles;
         }
-        return List.of(new ContextMenu.Item(GameText.resolve(NEW), true, this::newDocument),
+        if (menu == EDIT) {
+            final boolean words = !current().words.isEmpty();
+            return List.of(new ContextMenu.Item(GameText.resolve(CUT), words, this::cut),
+                    new ContextMenu.Item(GameText.resolve(COPY), words, this::copy),
+                    new ContextMenu.Item(GameText.resolve(PASTE), true, this::paste));
+        }
+        if (menu != FILE) {
+            // The Writer has nothing under its other menus, and each showing the file commands said otherwise.
+            return List.of();
+        }
+        return List.of(new ContextMenu.Item(GameText.resolve(NEW), true, () -> unlessUnsaved(this::newDocument)),
                 new ContextMenu.Item(GameText.resolve(OPEN), true, this::chooseOpen),
                 new ContextMenu.Item(GameText.resolve(SAVE), true, this::save),
                 new ContextMenu.Item(GameText.resolve(SAVE_AS), true, this::chooseSaveAs),
                 ContextMenu.Item.separator(),
-                new ContextMenu.Item(GameText.resolve(CLOSE), true, () -> ActiveDesktop.requestClose(KEY)));
+                new ContextMenu.Item(GameText.resolve(PRINT), true, this::print),
+                ContextMenu.Item.separator(),
+                new ContextMenu.Item(GameText.resolve(CLOSE), true,
+                        () -> unlessUnsaved(() -> ActiveDesktop.closeWindowFor(this))));
     }
 
     /* The words of a paragraph in lines no wider than {@code width}, broken at spaces. */

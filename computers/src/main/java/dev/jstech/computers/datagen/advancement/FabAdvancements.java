@@ -51,9 +51,10 @@ public final class FabAdvancements extends JscAdvancementTab {
             everyEra.put(HardwareMilestones.eraDetail(era), exposed(era));
         }
         this.challengeOfAll("die_shrink", "bunny_suit", item("jsc:finished_wafer_memory_advanced"), "Die Shrink",
-                "Expose a wafer in the Lithography Station of every era", everyEra);
+                "Expose a wafer in the Lithography Station of every era from the Vintage to the Advanced", everyEra);
         this.goal("thirteen_point_five_nanometres", "bunny_suit", item("jsc:mask_processor_advanced_alder_lake"),
-                "13.5 Nanometres", "Expose a wafer with extreme ultraviolet light", exposed(HardwareEra.ADVANCED));
+                "13.5 Nanometres", "Expose a wafer in the Advanced Lithography Station, with extreme ultraviolet light",
+                exposed(HardwareEra.ADVANCED));
         this.task("burn_in", "bare_metal", item("jsc:tube_screen"), "Burn-In",
                 "Make a screen on the Display Line", made("display_line"));
         this.goal("pick_and_place", "first_silicon", item("jsc:populated_board_vintage"), "Pick and Place",

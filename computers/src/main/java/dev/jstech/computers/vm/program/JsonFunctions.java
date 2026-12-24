@@ -76,7 +76,7 @@ final class JsonFunctions {
         }, WRITTEN_TEXT);
         registry.onType("Json", "Stringify", WRITTEN_TEXT, (context, target, arguments, line) -> {
             try {
-                return context.text(JsonWriter.write(arguments[0]), line);
+                return context.text(JsonWriter.write(arguments[0], letters -> context.fitsText(letters, line)), line);
             } catch (final JsonWriter.TooDeep deep) {
                 throw new Halt(Halt.Reason.BAD_CAST, line, TOO_DEEP.with(JsonWriter.MOST_DEPTH), Halt.Thrown.FORMAT);
             }

@@ -15,6 +15,13 @@
       },
       "trigger": "jscore:event"
     },
+    "chromo_os": {
+      "conditions": {
+        "detail": "chromo_os",
+        "event": "jsc:screenfetch"
+      },
+      "trigger": "jscore:event"
+    },
     "debian": {
       "conditions": {
         "detail": "debian",
@@ -158,6 +165,9 @@
     ],
     [
       "cachyos"
+    ],
+    [
+      "chromo_os"
     ],
     [
       "freebsd"

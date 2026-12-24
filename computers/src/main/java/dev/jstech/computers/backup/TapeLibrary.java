@@ -7,15 +7,18 @@
  */
 package dev.jstech.computers.backup;
 
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.item.TapeItem;
+import dev.jstech.computers.mainframe.AbstractMainframeModuleBlockEntity;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.ServerNode;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -94,6 +97,35 @@ public final class TapeLibrary {
             }
         }
         return null;
+    }
+
+    /**
+     * The library of {@code network} a job's {@code target} names: the one that stands where it did when the job was
+     * made or, with none there any more, the one of its row still beside the computer it was beside, wherever a train
+     * or a structure took them both. Null when neither is there.
+     */
+    @Nullable
+    public static TapeLibrary find(final ServerLevel level, final NetworkUuid network,
+                                   final BackupJob.Target target) {
+        final TapeLibrary there = find(level, network, target.rack(), target.row());
+        if (there != null || !target.hasCompany()) {
+            return there;
+        }
+        for (final TapeLibrary library : of(level, network)) {
+            if (library.row == target.row() && library.module() == target.drive()
+                    && library.company().contains(target.server())) {
+                return library;
+            }
+        }
+        return null;
+    }
+
+    /** This library as a job writes it down: where it stands, its row, and a computer that is where it is. */
+    public BackupJob.Target target() {
+        final List<UUID> company = company();
+        final long at = host.tapeHostPos().asLong();
+        return company.isEmpty() ? BackupJob.Target.library(at, row)
+                : BackupJob.Target.library(at, row, company.getFirst(), module());
     }
 
     /** The racks holding {@code network}'s servers, in the order the network lists its servers. */
@@ -250,6 +282,29 @@ public final class TapeLibrary {
             }
         }
         return -1;
+    }
+
+    /* The computers that are where it is, by their nodes: the servers of its rack, or the Mainframe it is docked on. */
+    private List<UUID> company() {
+        final List<UUID> out = new ArrayList<>();
+        if (host instanceof IServerHost rack) {
+            for (final int slot : rack.computerSlots()) {
+                final NodeUuid node = rack.unitHost(slot).nodeUuid();
+                if (node != null) {
+                    out.add(node.value());
+                }
+            }
+        } else if (host instanceof AbstractMainframeModuleBlockEntity module && module.mainframe() != null
+                && module.mainframe().nodeUuid() != null) {
+            out.add(module.mainframe().nodeUuid().value());
+        }
+        return out;
+    }
+
+    /* Which of its Mainframe's Tape Library Modules it is, from 0; -1 for a rack's library. */
+    private int module() {
+        return host instanceof AbstractMainframeModuleBlockEntity module && module.mainframe() != null
+                ? module.mainframe().modules().of(ITapeHost.class).indexOf(host) : -1;
     }
 
     @Nullable

@@ -11,6 +11,7 @@ import dev.jstech.core.tool.BuildSources;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.item.ItemExpireEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -31,6 +32,7 @@ public final class PortableEvents {
         BuildSources.declare(PortableBuildSource.ID, new PortableBuildSource());
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> PortableAlerts.tick(event.getServer()));
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> PortableMusic.tick(event.getServer()));
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> Portables.stopped());
         // Last of all, so a mod that gives the item longer to lie there is heard first.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ItemExpireEvent.class, PortableEvents::expired);
     }

@@ -11,6 +11,8 @@ import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
+import dev.jstech.computers.eventlog.EventLevel;
+import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.machine.DriveTable;
 import dev.jstech.computers.mainframe.AbstractMainframeModuleBlockEntity;
@@ -88,7 +90,8 @@ public final class BackupService {
         }
         final Outcome outcome = job.target().library() ? toLibrary(level, network, host, job)
                 : toDrive(level, network, host, job);
-        jobs.put(job.ran(level.getDayTime(), outcome.result()));
+        // Where its library stands now and who is beside it, so a rack that moves before the next run is found again.
+        jobs.put(job.aimedAt(whereNow(level, network, job.target())).ran(level.getDayTime(), outcome.result()));
         host.changed();
         return outcome;
     }
@@ -107,6 +110,11 @@ public final class BackupService {
         for (final TapeLibrary library : TapeLibrary.of(level, network)) {
             final int tape = library.tapeHolding(id);
             if (tape >= 0) {
+                // Every tape it spans is wound to in turn: one missing is said now, not after the wind.
+                final int missing = missingPart(library, id);
+                if (missing > 0) {
+                    return BackupTexts.PART_MISSING.with(missing);
+                }
                 final TapeWork.Read work = new TapeWork.Read(id, backup.job(), network, parts, images, 1);
                 return library.host().queueTapeWork(library.row(), work) ? BackupTexts.WINDING.with(tape + 1)
                         : BackupTexts.QUEUE_FULL.text();
@@ -216,11 +224,26 @@ public final class BackupService {
         }
     }
 
+    /*
+     * The first part of the backup {@code id} that no tape of {@code library} holds, or 0 when it has them all. Only
+     * the last part says for sure how many there are, so they are looked for one after another up to it.
+     */
+    private static int missingPart(final TapeLibrary library, final UUID id) {
+        for (int part = 1; ; part++) {
+            final int tape = library.tapeHolding(id, part);
+            if (tape < 0) {
+                return part;
+            }
+            if (part >= library.contents(tape).spotOf(id, part).parts()) {
+                return 0;
+            }
+        }
+    }
+
     /* A backup onto a Tape Library: taken now, written once the drive has wound the tape to its end. */
     private static Outcome toLibrary(final ServerLevel level, final NetworkUuid network,
                                      final ServerServices.Host host, final BackupJob job) {
-        final BackupJob.Target target = job.target();
-        final TapeLibrary library = TapeLibrary.find(level, network, target.rack(), target.row());
+        final TapeLibrary library = TapeLibrary.find(level, network, job.target());
         if (library == null || library.tapes() == 0) {
             return new Outcome(BackupJob.RunState.NO_TARGET, BackupTexts.NO_TARGET.with(job.name()));
         }
@@ -234,12 +257,14 @@ public final class BackupService {
         }
         final BackupArchive.Backup backup = new BackupArchive.Backup(UUID.randomUUID(), job.name(),
                 level.getGameTime(), level.getDayTime(), job.parts(), captured.weight(), captured.items(),
-                captured.content());
+                captured.content(), network.value());
         final TapeWork.Write work = new TapeWork.Write(backup, size, host.holder().getBlockPos().asLong(), host.slot(),
                 0L, 1, parts);
         if (!library.host().queueTapeWork(library.row(), work)) {
             return new Outcome(BackupJob.RunState.NO_TARGET, BackupTexts.QUEUE_FULL.text());
         }
+        // The library's block saves the work and the world what it writes, so the two outlast a chunk let go.
+        BackupArchive.of(level).park(backup);
         return new Outcome(BackupJob.RunState.RUNNING, BackupTexts.QUEUED.with(job.name()));
     }
 
@@ -247,7 +272,8 @@ public final class BackupService {
     private static Outcome toDrive(final ServerLevel level, final NetworkUuid network, final ServerServices.Host host,
                                    final BackupJob job) {
         final BackupJob.Target target = job.target();
-        final NetworkMachines.Machine server = NetworkMachines.find(level, network, new NodeUuid(target.server()));
+        final NetworkMachines.Machine server = NetworkMachines.writtenAs(level, network,
+                new NodeUuid(target.server()));
         final List<ItemStack> drives = server == null ? List.of() : server.host().diskStacks();
         if (server == null || target.drive() < 0 || target.drive() >= drives.size()
                 || drives.get(target.drive()).isEmpty()) {
@@ -272,15 +298,30 @@ public final class BackupService {
         }
         server.host().setChanged();
         BackupArchive.of(level).put(new BackupArchive.Backup(id, job.name(), level.getGameTime(), level.getDayTime(),
-                job.parts(), captured.weight(), captured.items(), captured.content()));
+                job.parts(), captured.weight(), captured.items(), captured.content(), network.value()));
+        BackupHolders.prune(level, network, job.name(), BackupHolders.KEPT_UNSEEN);
         logged(level, network, OperationRecord.TYPE_BACKUP, job.name(), captured.items());
         return new Outcome(BackupJob.RunState.DONE, BackupTexts.WRITTEN.with(job.name()));
     }
 
+    /**
+     * {@code target} as a job writes it down now: a library with where it stands and a computer beside it, by which it
+     * is found once it was moved; a drive by the node its server has now; as it is for one that is not there.
+     */
+    public static BackupJob.Target whereNow(final ServerLevel level, final NetworkUuid network,
+                                            final BackupJob.Target target) {
+        if (target.library()) {
+            final TapeLibrary library = TapeLibrary.find(level, network, target);
+            return library == null ? target : library.target();
+        }
+        final NetworkMachines.Machine server = NetworkMachines.writtenAs(level, network,
+                new NodeUuid(target.server()));
+        return server == null ? target : BackupJob.Target.disk(server.node().value(), target.drive());
+    }
+
     /** Whether a running job's backup still waits at the drive of its library, rather than lost with its rack. */
     public static boolean underWay(final ServerLevel level, final NetworkUuid network, final BackupJob job) {
-        final TapeLibrary library = job.target().library()
-                ? TapeLibrary.find(level, network, job.target().rack(), job.target().row()) : null;
+        final TapeLibrary library = job.target().library() ? TapeLibrary.find(level, network, job.target()) : null;
         if (library == null) {
             return false;
         }
@@ -340,6 +381,7 @@ public final class BackupService {
             BackupArchive.of(level).put(backup);
             final NetworkUuid where = networkOf(library.host());
             if (where != null) {
+                BackupHolders.prune(level, where, backup.job(), BackupHolders.KEPT_UNSEEN_ON_TAPE);
                 logged(level, where, OperationRecord.TYPE_BACKUP, backup.job(), backup.items());
             }
             stop(level, library.host(), library.row(), work, BackupJob.RunState.DONE);
@@ -357,24 +399,67 @@ public final class BackupService {
             library.host().continueTapeWork(library.row(), read.next());
             return;
         }
-        if (spot != null && backup != null) {
-            apply(level, read.network(), backup, read.parts(), read.images());
+        if (spot == null || backup == null) {
+            stop(level, library.host(), library.row(), work, BackupJob.RunState.INTERRUPTED);
+            return;
         }
+        final Restored restored = apply(level, read.network(), backup, read.parts(), read.images());
+        said(level, read.network(), EventLevel.INFO, BackupTexts.RESTORED_JOB.with(read.job(), restored.items(),
+                restored.machines()));
         stop(level, library.host(), library.row(), work, BackupJob.RunState.DONE);
     }
 
-    /* Ends the work at a drive, telling the job that wrote it how its run ended. */
+    /* Writes {@code what} came of a restore in the network's log: whoever asked for it left before the tape wound. */
+    private static void said(final ServerLevel level, final NetworkUuid network, final EventLevel how,
+                             final Text what) {
+        NetworkEvents.record(level, network, how, null, "", what);
+    }
+
+    /* Takes what {@code library}'s tapes hold of the backup {@code id} off them; nothing for a library gone. */
+    private static void wipe(@Nullable final TapeLibrary library, final UUID id) {
+        for (int n = 0; library != null && n < library.slots(); n++) {
+            if (library.contents(n).spotOf(id) != null) {
+                library.write(n, library.contents(n).without(id));
+            }
+        }
+    }
+
+    /* Writes down how the last run of the job {@code name} ended, on the server at {@code row}; whether it has it. */
+    private static boolean ended(final IServerHost at, final int row, final String name,
+                                 final BackupJob.RunState how) {
+        final BackupJobs jobs = at.backupsAt(row);
+        final BackupJob job = jobs == null ? null : jobs.named(name);
+        if (job == null) {
+            return false;
+        }
+        jobs.put(job.ended(how));
+        at.flushServices(row);
+        return true;
+    }
+
+    /*
+     * Ends the work at a drive, telling the job that wrote it, or whoever asked for the restore, how it ended. A backup
+     * cut short leaves nothing on the tapes: what they hold of it restores nothing and would only take their room.
+     */
     private static void stop(final ServerLevel level, final ITapeHost host, final int row,
                              final TapeWork work, final BackupJob.RunState how) {
         host.tapeDrive(row).finish();
         host.tapeWorkDone(row);
+        if (how != BackupJob.RunState.DONE) {
+            if (work instanceof TapeWork.Read read) {
+                said(level, read.network(), EventLevel.WARN, BackupTexts.RESTORE_CUT.with(read.job()));
+            } else if (work instanceof TapeWork.Write cut) {
+                wipe(TapeLibrary.at(host, row), cut.backup().id());
+                BackupArchive.of(level).unpark(cut.backup().id());
+            }
+        }
         if (work instanceof TapeWork.Write write
-                && Loaded.blockEntity(level, BlockPos.of(write.serviceRack())) instanceof IServerHost at) {
-            final BackupJobs jobs = at.backupsAt(write.serviceRow());
-            final BackupJob job = jobs == null ? null : jobs.named(write.job());
-            if (job != null) {
-                jobs.put(job.ended(how));
-                at.flushServices(write.serviceRow());
+                && !(Loaded.blockEntity(level, BlockPos.of(write.serviceRack())) instanceof IServerHost at
+                && ended(at, write.serviceRow(), write.job(), how))) {
+            // The service's own rack was moved meanwhile: it is told where the network has it now.
+            final ServerServices.Host service = serviceOf(level, networkOf(host));
+            if (service != null) {
+                ended(service.holder(), service.slot(), write.job(), how);
             }
         }
     }

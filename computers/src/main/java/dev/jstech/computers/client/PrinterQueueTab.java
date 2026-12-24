@@ -18,7 +18,6 @@ import dev.jstech.core.client.machine.MachineFaces;
 import dev.jstech.core.client.machine.MachineView;
 import dev.jstech.core.machine.MachineMenu;
 import dev.jstech.core.machine.MachineScreenLayout;
-import dev.jstech.core.machine.MachineStatus;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
@@ -234,7 +233,7 @@ public final class PrinterQueueTab implements IMachineFace {
                 : say(LargeScalePrinterTexts.COPY_OF.with(printer.done() + 1, rows.getFirst().copies()));
         MachineArt.text(g, v.font(), say(LargeScalePrinterTexts.NOW.with(now)), v.x(ROW_X), v.y(NOW_Y), BRIGHT);
         MachineArt.fill(g, v.x(ROW_X), v.y(BAR_Y), v.x(ROW_X + BAR_WIDTH), v.y(BAR_Y + BAR_HEIGHT), TRACK);
-        final float progress = !rows.isEmpty() && printer.status() == MachineStatus.WORKING ? printer.progress() : 0F;
+        final float progress = !rows.isEmpty() && printer.running() ? printer.progress() : 0F;
         MachineArt.fill(g, v.x(ROW_X), v.y(BAR_Y), v.x(ROW_X + (int) (BAR_WIDTH * progress)),
                 v.y(BAR_Y + BAR_HEIGHT), FILLED);
         MachineArt.text(g, v.font(), say(LargeScalePrinterTexts.A_BOOK.with(

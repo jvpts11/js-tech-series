@@ -33,9 +33,10 @@ public interface IPostScreenOpener {
      * @param complaint      what the machine found wrong with the system on its disk, in that system's own
      *                       words, or empty when the disk is simply empty and the firmware speaks instead
      * @param quince         what a machine of Quince's puts on the glass besides
+     * @param damaged        the id of the system the complaint is about, or empty
      */
     void open(IHostAddress pos, IHostAddress monitorPos, FirmwareKind kind, String machineName, int remainingTicks,
-              boolean halted, String complaint, QuincePost quince);
+              boolean halted, String complaint, QuincePost quince, String damaged);
 
     final class Holder {
 
@@ -50,9 +51,9 @@ public interface IPostScreenOpener {
 
         public static void open(final IHostAddress pos, final IHostAddress monitorPos, final FirmwareKind kind,
                                 final String machineName, final int remainingTicks, final boolean halted,
-                                final String complaint, final QuincePost quince) {
-            HOOK.ifPresent(target ->
-                    target.open(pos, monitorPos, kind, machineName, remainingTicks, halted, complaint, quince));
+                                final String complaint, final QuincePost quince, final String damaged) {
+            HOOK.ifPresent(target -> target.open(pos, monitorPos, kind, machineName, remainingTicks, halted,
+                    complaint, quince, damaged));
         }
     }
 }

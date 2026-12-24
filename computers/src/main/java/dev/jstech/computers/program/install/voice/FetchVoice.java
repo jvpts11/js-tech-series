@@ -115,6 +115,7 @@ public final class FetchVoice {
                 .pause(10)
                 .say(NOT_RESOLVED.with(host))
                 .say(CliTexts.SAID_BY.with(TOOL, UNABLE_TO_RESOLVE.with(host)))
+                .stop()
                 .done();
     }
 }

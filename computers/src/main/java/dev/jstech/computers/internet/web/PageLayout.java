@@ -144,8 +144,9 @@ public final class PageLayout {
                 final int bottom = flow(cell, x0 + c * column + CELL_PAD, column - 2 * CELL_PAD, at + CELL_PAD, 0);
                 tallest = Math.max(tallest, bottom - at + CELL_PAD);
             }
+            // Only the cells a row has are framed: one wide row over many short ones would frame every gap of them all.
             final List<Piece> frames = new ArrayList<>();
-            for (int c = 0; c < columns; c++) {
+            for (int c = 0; c < row.cells().size(); c++) {
                 frames.add(new Piece(x0 + c * column, at, column, tallest, Role.CELL, row.header() ? "header" : "",
                         null, 0));
             }

@@ -13,6 +13,7 @@ import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.audio.MediaBaySounds;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.client.audio.MachineSoundSources;
+import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.install.SetupJob;
@@ -27,6 +28,9 @@ import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
 import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
 import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
 import dev.jstech.core.look.IDescribed;
+import dev.jstech.core.persistence.HeldIdentities;
+import dev.jstech.core.persistence.IIdentified;
+import dev.jstech.core.persistence.IIdentityHolder;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -43,7 +47,9 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /**
  * The block entity of a {@link MediaReaderBlock}: one slot holding a {@link MediaItem} of a format the drive reads,
@@ -62,7 +68,8 @@ import java.util.Optional;
  * trays for disks besides.
  */
 @TextHolder
-public class MediaReaderBlockEntity extends SyncedBlockEntity implements IPeripheralEndpoint, IAudible, IDescribed {
+public class MediaReaderBlockEntity extends SyncedBlockEntity
+        implements IPeripheralEndpoint, IAudible, IDescribed, IIdentityHolder {
 
     /** What the drive sounds like taking a medium in and giving it back. */
     private final MediaBaySounds baySounds = new MediaBaySounds();
@@ -84,6 +91,8 @@ public class MediaReaderBlockEntity extends SyncedBlockEntity implements IPeriph
     private ItemStack beforeUpdate = ItemStack.EMPTY;
     /** Whether the block is being broken, when the medium leaves without the sound of an eject. */
     private boolean breaking;
+    /** Which medium it holds, so a copy of one in another drive becomes a medium of its own before it is read. */
+    private final HeldIdentities<MediaReaderBlockEntity> identities = new HeldIdentities<>(this);
 
     /*
      * What a player looking at the drive reads: the computer it is linked to, or that none reaches it. Its port takes
@@ -108,6 +117,7 @@ public class MediaReaderBlockEntity extends SyncedBlockEntity implements IPeriph
     public static void serverTick(final Level level, final BlockPos pos, final BlockState state,
                                   final MediaReaderBlockEntity drive) {
         if (level instanceof ServerLevel server) {
+            drive.identities.tick(server);
             drive.link.tick(server, pos);
             drive.reading.set(drive.installingFromHere(server));
         }
@@ -181,9 +191,24 @@ public class MediaReaderBlockEntity extends SyncedBlockEntity implements IPeriph
         }
     }
 
+    /** What it holds with an identity: the medium in it, when something was written to it. */
+    @Override
+    public Map<Integer, IIdentified> identified() {
+        final Map<Integer, IIdentified> out = new TreeMap<>();
+        MachineIdentities.disks(out, List.of(mediaStack()), 0, this::written);
+        return out;
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        identities.unloading();
+    }
+
     @Override
     public void setRemoved() {
         super.setRemoved();
+        identities.removed();
         if (level != null && level.isClientSide()) {
             MachineSoundSources.untrack(this);
         }
@@ -302,6 +327,17 @@ public class MediaReaderBlockEntity extends SyncedBlockEntity implements IPeriph
         return slot;
     }
 
+    /** What it holds changed, or may have: whether it is a copy of a medium elsewhere is settled on its next tick. */
+    protected final void identitiesChanged() {
+        identities.changed();
+    }
+
+    /** Saves and shows what it holds, its components just changed in place. */
+    protected final void written() {
+        setChanged();
+        fields().syncToClients();
+    }
+
     @Override
     protected void beforeClientUpdate() {
         beforeUpdate = mediaStack().copy();
@@ -322,6 +358,7 @@ public class MediaReaderBlockEntity extends SyncedBlockEntity implements IPeriph
      * breaks is silent.
      */
     private void mediaMoved() {
+        identitiesChanged();
         if (breaking) {
             baySounds.settle(mediaStack());
             return;

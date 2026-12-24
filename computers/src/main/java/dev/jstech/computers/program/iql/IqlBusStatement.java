@@ -50,7 +50,7 @@ public record IqlBusStatement(String bus, Change change) {
 
     /** What a statement sets. */
     public sealed interface Change permits Power, Mode, Filter, Tags, Match, Quantities, ItemQuantities, Priority,
-            Stock, After, Hours, Access {
+            Stock, After, Hours, Always, Access {
     }
 
     /** On or off. */
@@ -103,6 +103,10 @@ public record IqlBusStatement(String bus, Change change) {
 
     /** Move only between these hours of the day, past midnight when {@code to} comes first. */
     public record Hours(int from, int to) implements Change {
+    }
+
+    /** Move whenever there is something to move: every condition it waited for taken off ({@code WHEN ALWAYS}). */
+    public record Always() implements Change {
     }
 
     /** Which way the network may use an External Storage Bus's inventory. */
@@ -244,6 +248,10 @@ public record IqlBusStatement(String bus, Change change) {
         private Change filter() {
             if (peek("TAG")) {
                 pos++;
+                if (peek("NONE")) {
+                    pos++;
+                    return new Tags(List.of());
+                }
                 return new Tags(list());
             }
             if (peek("NONE")) {
@@ -285,6 +293,10 @@ public record IqlBusStatement(String bus, Change change) {
         }
 
         private Change when() {
+            if (peek("ALWAYS")) {
+                pos++;
+                return new Always();
+            }
             if (peek("TIME")) {
                 pos++;
                 keyword("BETWEEN");

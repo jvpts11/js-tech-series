@@ -47,12 +47,15 @@ public final class NetworkEventPayloads {
 
     /**
      * What the event log of the network {@code network} shows through {@code request}'s filters at the world's game
-     * time {@code now}: every event they keep, newest first, and the machines the log names.
+     * time {@code now}: every event they keep, newest first, and the machines the log names. The revision it answers
+     * with is the log's and how many of its events are older than the period: a quiet log changes nothing while its
+     * events leave the last hour one by one, and the window went on showing them.
      */
     public static NetworkEventsPayload collect(final NetworkEventLog log, final IHostAddress hostPos,
                                                final NetworkUuid network, final RequestNetworkEventsPayload request,
                                                final long now) {
-        final long revision = log.revision(network, now);
+        final long revision = log.revision(network, now) * (NetworkEventLog.MOST + 1L)
+                + log.olderThan(network, now, RequestNetworkEventsPayload.ticksOf(request.period()));
         if (request.known() == revision) {
             return NetworkEventsPayload.unchanged(hostPos, revision);
         }

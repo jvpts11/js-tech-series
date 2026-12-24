@@ -19,13 +19,16 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
- * The recursive CRAFT planner: given the network's pattern set and its current stock, expands a request ("512 pistons") bottom-up into ordered pattern executions.
+ * The recursive CRAFT planner: given the network's pattern set and its current stock, expands a request
+ * ("512 pistons") bottom-up into ordered pattern executions.
  */
 public final class CraftPlanner {
 
@@ -35,6 +38,15 @@ public final class CraftPlanner {
      * the gases' and the metals'; a loop never gets this deep, as a step never asks again for what it is making.
      */
     private static final int MAX_DEPTH = 64;
+    /*
+     * How many recipes one plan works out before it stops weighing one way to make a thing against another. Where the
+     * stock falls short every way of every thing below is tried, so the work multiplies at each level of the tree and a
+     * short request on a network of many recipes would hold the server for seconds. Past this each thing is made the
+     * first way there is: the plan is still a true one, only perhaps not the best.
+     */
+    private static final int MOST_WORKED = 20_000;
+    /* The same for all the plans the search for the most that can be made goes through. */
+    private static final int MOST_WORKED_IN_A_SEARCH = 3 * MOST_WORKED;
 
     private CraftPlanner() {
     }
@@ -181,14 +193,15 @@ public final class CraftPlanner {
     public static Plan plan(final StorageKey resultKey, final long quantity,
                             final List<CraftingPattern> patterns, final List<ProcessingPattern> machines,
                             final Map<StorageKey, Long> stock, final boolean machineFirst) {
-        return plan(resultKey, quantity, Recipes.of(patterns, machines), stock, machineFirst);
+        return plan(resultKey, quantity, Recipes.of(patterns, machines), stock, machineFirst,
+                new Effort(MOST_WORKED));
     }
 
     private static Plan plan(final StorageKey resultKey, final long quantity, final Recipes recipes,
-                             final Map<StorageKey, Long> stock, final boolean machineFirst) {
-        final State state = new State(recipes, stock, machineFirst);
+                             final Map<StorageKey, Long> stock, final boolean machineFirst, final Effort effort) {
+        final State state = new State(recipes, stock, machineFirst, effort);
         final long covered = state.produce(resultKey, quantity, 0, new HashSet<>(), true);
-        return new Plan(mergeMachineSteps(state.steps), Map.copyOf(state.rawConsumption),
+        return new Plan(mergeMachineSteps(state.steps, recipes), Map.copyOf(state.rawConsumption),
                 Map.copyOf(state.missing), covered, Map.copyOf(state.unmakeable));
     }
 
@@ -197,8 +210,11 @@ public final class CraftPlanner {
      * runs a request needs instead of once per ingredient that needs it. A later step only moves up when every
      * input of that machine is raw stock or is made by a step that already precedes the first occurrence, so
      * the dependency order still holds; making more of an intermediate earlier never harms a later consumer.
+     *
+     * <p>Only steps run for the same thing fold: one run for what its machine gives by chance is fed again until that
+     * comes out, which one run for the machine's sure output never is, so the two stay steps of their own.
      */
-    private static List<Step> mergeMachineSteps(final List<Step> steps) {
+    private static List<Step> mergeMachineSteps(final List<Step> steps, final Recipes recipes) {
         final List<Step> merged = new ArrayList<>();
         for (final Step step : steps) {
             boolean folded = false;
@@ -206,8 +222,10 @@ public final class CraftPlanner {
                 for (int i = 0; i < merged.size(); i++) {
                     final Step earlier = merged.get(i);
                     if (earlier.isMachine() && earlier.machine().sameRecipe(step.machine())
-                            && inputsAvailableBefore(step.machine(), merged, i)) {
-                        merged.set(i, Step.machine(earlier.machine(), earlier.runs() + step.runs()));
+                            && Objects.equals(earlier.target(), step.target())
+                            && inputsAvailableBefore(step.machine(), merged, i, recipes)) {
+                        merged.set(i, new Step(null, earlier.machine(), earlier.runs() + step.runs(),
+                                earlier.target(), earlier.targetDemand() + step.targetDemand()));
                         folded = true;
                         break;
                     }
@@ -221,12 +239,13 @@ public final class CraftPlanner {
     }
 
     /** Whether every input of {@code machine} is raw stock or produced by a step before index {@code at}. */
-    private static boolean inputsAvailableBefore(final ProcessingPattern machine, final List<Step> steps, final int at) {
+    private static boolean inputsAvailableBefore(final ProcessingPattern machine, final List<Step> steps, final int at,
+                                                 final Recipes recipes) {
         for (final ProcessingPattern.ProcessingInput in : machine.inputs()) {
             boolean madeAnywhere = false;
             boolean madeEarlier = false;
             for (int i = 0; i < steps.size(); i++) {
-                if (steps.get(i).makes(in.key())) {
+                if (steps.get(i).makes(in.key()) || recipes.left(steps.get(i).pattern()).containsKey(in.key())) {
                     madeAnywhere = true;
                     madeEarlier |= i < at;
                 }
@@ -295,9 +314,14 @@ public final class CraftPlanner {
         long high = Math.min(quantity, 2_000_000_000L);
         // Indexed once: every probe below plans the same recipes again.
         final Recipes recipes = Recipes.of(patterns, machines);
+        final Effort search = new Effort(MOST_WORKED_IN_A_SEARCH);
         while (low < high) {
             final long mid = low + (high - low + 1) / 2;
-            if (plan(resultKey, mid, recipes, stock, machineFirst).feasible()) {
+            // Each as far as a plan asked for on its own goes, so what is found feasible is planned the same again.
+            final Effort effort = new Effort(Math.min(MOST_WORKED, search.left));
+            final boolean feasible = plan(resultKey, mid, recipes, stock, machineFirst, effort).feasible();
+            search.left -= Math.min(MOST_WORKED, search.left) - effort.left;
+            if (feasible) {
                 low = mid;
             } else {
                 high = mid - 1;
@@ -311,7 +335,8 @@ public final class CraftPlanner {
      * instead of a pass over every pattern.
      */
     private record Recipes(Map<StorageKey, List<CraftingPattern>> benches,
-                           Map<StorageKey, List<ProcessingPattern>> machines) {
+                           Map<StorageKey, List<ProcessingPattern>> machines,
+                           Map<CraftingPattern, Map<StorageKey, Long>> leaves) {
 
         static Recipes of(final List<CraftingPattern> patterns, final List<ProcessingPattern> machines) {
             final Map<StorageKey, List<CraftingPattern>> benches = new HashMap<>();
@@ -353,7 +378,16 @@ public final class CraftPlanner {
                     }
                 }
             }
-            return new Recipes(benches, byOutput);
+            // By the pattern itself: the plan holds the very ones it was given, and comparing two walks both grids.
+            return new Recipes(benches, byOutput, new IdentityHashMap<>());
+        }
+
+        /*
+         * What a run of {@code pattern} leaves in the grid beside its result; nothing for none, a machine's step.
+         * Asked only of the patterns a plan comes to: a catalog plans every one of its things over all of them.
+         */
+        Map<StorageKey, Long> left(@Nullable final CraftingPattern pattern) {
+            return pattern == null ? Map.of() : leaves.computeIfAbsent(pattern, BenchRecipes::leaves);
         }
 
         private static void addWay(final Map<StorageKey, List<ProcessingPattern>> byOutput, final StorageKey key,
@@ -380,6 +414,15 @@ public final class CraftPlanner {
         }
     }
 
+    /* How many more recipes may be worked out before alternatives are no longer weighed. */
+    private static final class Effort {
+        private int left;
+
+        private Effort(final int left) {
+            this.left = left;
+        }
+    }
+
     /* One way to make a thing: a bench pattern or a machine pattern. */
     private record Way(@Nullable CraftingPattern pattern, @Nullable ProcessingPattern machine) {
     }
@@ -400,11 +443,14 @@ public final class CraftPlanner {
         /* How to take back each change made so far, the last first: a way tried and found short is taken back. */
         private final Deque<Runnable> undo = new ArrayDeque<>();
         private final boolean machineFirst;
+        private final Effort effort;
 
-        private State(final Recipes recipes, final Map<StorageKey, Long> stock, final boolean machineFirst) {
+        private State(final Recipes recipes, final Map<StorageKey, Long> stock, final boolean machineFirst,
+                      final Effort effort) {
             this.recipes = recipes;
             this.remainingStock = new HashMap<>(stock);
             this.machineFirst = machineFirst;
+            this.effort = effort;
         }
 
         private long produce(final StorageKey key, final long quantity, final int depth,
@@ -442,7 +488,7 @@ public final class CraftPlanner {
          */
         private long bestOf(final List<Way> ways, final StorageKey key, final long deficit, final int depth,
                             final Set<StorageKey> chain) {
-            if (ways.size() == 1) {
+            if (ways.size() == 1 || effort.left <= 0) {
                 return make(ways.getFirst(), key, deficit, depth, chain);
             }
             final int before = undo.size();
@@ -450,7 +496,8 @@ public final class CraftPlanner {
             long bestMade = -1;
             for (final Way way : ways) {
                 final long made = make(way, key, deficit, depth, chain);
-                if (made >= deficit) {
+                // The last way, when none before it made as much, stands as it is rather than be worked out twice.
+                if (made >= deficit || made > bestMade && way == ways.getLast()) {
                     return made;
                 }
                 if (made > bestMade) {
@@ -467,6 +514,7 @@ public final class CraftPlanner {
         /* Makes as much of {@code deficit} of {@code key} as {@code way} can, and says how much that is. */
         private long make(final Way way, final StorageKey key, final long deficit, final int depth,
                           final Set<StorageKey> chain) {
+            effort.left--;
             final CraftingPattern pattern = way.pattern();
             final ProcessingPattern machine = way.machine();
             // A machine chosen for a thing it gives only by chance runs as often as that thing needs on average.
@@ -480,13 +528,17 @@ public final class CraftPlanner {
             // Secure every ingredient before this step executes (dependency order).
             chain.add(key);
             long feasibleRuns = runs;
+            final Map<StorageKey, Long> left = recipes.left(pattern);
+            final Map<StorageKey, Long> used = pattern == null ? Map.of() : pattern.ingredientTotals();
             if (pattern != null) {
-                for (final Map.Entry<StorageKey, Long> ingredient : pattern.ingredientTotals().entrySet()) {
-                    final long need = Sizes.times(ingredient.getValue(), runs);
+                for (final Map.Entry<StorageKey, Long> ingredient : used.entrySet()) {
+                    final GridUse use = new GridUse(ingredient.getValue(),
+                            left.getOrDefault(ingredient.getKey(), 0L));
+                    final long need = use.need(runs);
                     final long got = produce(ingredient.getKey(), need, depth + 1, chain, false);
                     if (got < need) {
                         // Short on this ingredient: only the runs it fully covers can execute.
-                        feasibleRuns = Math.min(feasibleRuns, got / ingredient.getValue());
+                        feasibleRuns = Math.min(feasibleRuns, use.covers(got, runs));
                     }
                 }
             } else {
@@ -525,6 +577,11 @@ public final class CraftPlanner {
             final long surplus = chance != null ? 0L : produced - Math.min(deficit, produced);
             if (surplus > 0) {
                 add(intermediates, key, surplus); // rounding overflow, never wasted
+            }
+            // What the runs leave in the grid, the empty buckets or the tool, is there for the steps after.
+            for (final Map.Entry<StorageKey, Long> after : left.entrySet()) {
+                add(intermediates, after.getKey(),
+                        new GridUse(used.getOrDefault(after.getKey(), 0L), after.getValue()).after(feasibleRuns));
             }
             if (machine != null) {
                 // What else the runs always give is there for the steps after: a wafer packaged for one class of

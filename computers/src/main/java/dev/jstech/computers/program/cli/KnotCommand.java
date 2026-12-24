@@ -9,12 +9,15 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.program.KnotRepository;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Knot at the prompt, the window's three things as git's command line has them: {@code push} saves a file of this
@@ -45,6 +48,8 @@ final class KnotCommand implements ICliCommand {
     private static final TextKey NO_SUCH_REVISION = TextKey.of("jsc.cli.knot.no_such_revision",
             "%s has no revision %s");
     private static final TextKey PULLED = TextKey.of("jsc.cli.knot.pulled", "%s at revision %s written to %s");
+    private static final TextKey WOULD_OVERWRITE = TextKey.of("jsc.cli.knot.would_overwrite",
+            "not pulled: your changes to %s are not pushed; push them or delete the file first");
     private static final TextKey HUB_HERE = TextKey.of("jsc.cli.knot.hub_here", "KnotHub on %s (this network)");
     private static final TextKey HUB_THERE = TextKey.of("jsc.cli.knot.hub_there", "KnotHub on %s (network %s)");
     private static final TextKey ONE_REVISION = TextKey.of("jsc.cli.knot.one_revision", "1 revision");
@@ -77,6 +82,14 @@ final class KnotCommand implements ICliCommand {
     @Override
     public Text usage() {
         return USAGE_LINE.text();
+    }
+
+    /* What is pushed is a file here; what is pulled, or read the log of, is one the repository keeps. */
+    @Override
+    public Offered next(final WordAt at) {
+        return at.following("push <file> -m <message> | pull <kept> [<revision>] | log [<kept>] | status", Map.of(
+                "kept", there -> there.computer().knot() == null || !there.computer().knot().maySee()
+                        ? Offered.NOTHING : Offered.words(there.computer().knot().repository().files())));
     }
 
     @Override
@@ -114,9 +127,10 @@ final class KnotCommand implements ICliCommand {
     /* Saves the named file of this machine as a new revision, with the message after -m. */
     private void push(final CliContext ctx, final ICliKnot hub) {
         final String path = ctx.arg(1);
-        final ICliComputer.FsResult read = ctx.computer().readFile(path);
+        final ICliComputer.FsResult read = ctx.computer().readFile(PosixPath.typed(ctx.computer(), path));
         if (!read.ok()) {
-            ctx.out().error(CliTexts.SAID_BY.with(name(), CANNOT_READ.with(path, read.message())));
+            ctx.out().error(CliTexts.SAID_BY.with(name(), CANNOT_READ.with(path,
+                    PosixPath.said(ctx.computer(), read.message(), path))));
             return;
         }
         final int said = ctx.args().indexOf("-m");
@@ -132,12 +146,15 @@ final class KnotCommand implements ICliCommand {
         ctx.out().ok(PUSHED.with(made.number(), file, made.author()));
     }
 
-    /* Writes the named file's newest revision, or the one numbered, onto this machine where the path says. */
+    /*
+     * Writes the named file's newest revision, or the one numbered, onto this machine where the path says. As git
+     * does, it leaves alone a file whose text is none of the repository's: it was written here and never pushed.
+     */
     private void pull(final CliContext ctx, final ICliKnot hub) {
         final String path = ctx.arg(1);
         final String file = nameOf(path);
         final List<KnotRepository.Revision> revisions = hub.repository().revisionsOf(file);
-        if (revisions.isEmpty()) {
+        if (hub.repository().head(file) == null && (revisions.isEmpty() || ctx.arg(2).isEmpty())) {
             ctx.out().error(CliTexts.SAID_BY.with(name(), NOT_KEPT.with(file)));
             return;
         }
@@ -145,7 +162,8 @@ final class KnotCommand implements ICliCommand {
         if (!ctx.arg(2).isEmpty()) {
             chosen = null;
             for (final KnotRepository.Revision revision : revisions) {
-                if (String.valueOf(revision.number()).equals(ctx.arg(2))) {
+                // The revision that took the file out has no text to bring back.
+                if (!revision.gone() && String.valueOf(revision.number()).equals(ctx.arg(2))) {
                     chosen = revision;
                 }
             }
@@ -154,12 +172,28 @@ final class KnotCommand implements ICliCommand {
                 return;
             }
         }
-        final ICliComputer.FsResult written = ctx.computer().writeMade(path, chosen.content());
+        final String at = PosixPath.typed(ctx.computer(), path);
+        final ICliComputer.FsResult here = ctx.computer().readFile(at);
+        if (here.ok() && unpushed(here.message().english(), revisions)) {
+            ctx.out().error(CliTexts.SAID_BY.with(name(), WOULD_OVERWRITE.with(path)));
+            return;
+        }
+        final ICliComputer.FsResult written = ctx.computer().writeMade(at, chosen.content());
         if (!written.ok()) {
             ctx.out().error(CliTexts.SAID_BY.with(name(), written.message()));
             return;
         }
         ctx.out().ok(PULLED.with(file, chosen.number(), path));
+    }
+
+    /* Whether {@code text} is none of the revisions kept, so writing over it would lose it. */
+    private static boolean unpushed(final String text, final List<KnotRepository.Revision> revisions) {
+        for (final KnotRepository.Revision revision : revisions) {
+            if (!revision.gone() && revision.content().equals(text)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /* The revisions of {@code file}, or of every file when none is named, newest first. */

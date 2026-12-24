@@ -104,10 +104,15 @@ public record InteracWords(String verb, List<String> words, Map<String, String> 
         return this.options.containsKey(name);
     }
 
-    /** What that option was given as, or {@code fallback} when it was not given. */
+    /** The word that option was given as, in small letters whatever case it was typed in, or {@code fallback}. */
     public String option(final String name, final String fallback) {
+        return typedOption(name, fallback).toLowerCase(Locale.ROOT);
+    }
+
+    /** What that option was given as, exactly as it was typed: a name a player chose; or {@code fallback}. */
+    public String typedOption(final String name, final String fallback) {
         final String value = this.options.get(name);
-        return value == null || value.isEmpty() ? fallback : value.toLowerCase(Locale.ROOT);
+        return value == null || value.isEmpty() ? fallback : value;
     }
 
     /** The word at that place, or empty when there are fewer. */

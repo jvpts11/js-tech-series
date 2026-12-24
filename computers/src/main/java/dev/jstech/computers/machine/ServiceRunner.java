@@ -8,8 +8,10 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.MachineMemory;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.SystemProcesses;
 import dev.jstech.computers.os.boot.BootPhases;
 import dev.jstech.computers.os.service.ServiceFiles;
 import dev.jstech.computers.os.service.ServiceReport;
@@ -177,6 +179,10 @@ public final class ServiceRunner {
             if (console == null) {
                 return Outcome.NO_SYSTEM;
             }
+            final OsDef os = machine.installedOs();
+            if (os != null && os.platform() == Platform.FRAMES && FramesServices.taken(console, unit.name())) {
+                return Outcome.TAKEN;
+            }
             final boolean put = console.services().put(unit);
             machine.setChanged();
             return put ? Outcome.DONE : Outcome.FULL;
@@ -194,8 +200,9 @@ public final class ServiceRunner {
 
     /**
      * Reads the services again from where the system writes them, as {@code systemctl daemon-reload} does: Linux's
-     * unit files, the BSDs' rc.d scripts and rc.conf. A service whose file is gone is stopped and goes with it; one
-     * kept as it was keeps where it stands. Frames keeps its services in its own list and has nothing to read.
+     * unit files, Gentoo's OpenRC scripts, the BSDs' rc.d scripts and rc.conf. A service whose file is gone is stopped
+     * and goes with it; one kept as it was keeps where it stands. Frames keeps its services in its own list and has
+     * nothing to read.
      */
     public static void reload(final IOsHost machine) {
         machine.asItself(() -> {
@@ -206,7 +213,8 @@ public final class ServiceRunner {
                 return null;
             }
             final ServiceTable table = console.services();
-            final Set<String> found = takeIn(table, readAll(os.platform(), files, table));
+            final Set<String> found = takeIn(table, readAll(os, files, table,
+                    MachineMemory.totalMb(machine)));
             dropUnwritten(machine, table, found);
             machine.setChanged();
             return null;
@@ -426,10 +434,11 @@ public final class ServiceRunner {
 
     // reading them
 
-    private static List<ServiceUnit> readAll(final Platform platform, final FileService files,
-                                             final ServiceTable table) {
-        return switch (platform) {
-            case LINUX -> systemdUnits(files, table);
+    private static List<ServiceUnit> readAll(final OsDef os, final FileService files, final ServiceTable table,
+                                             final int machineMb) {
+        return switch (os.platform()) {
+            case LINUX -> SystemProcesses.openRc(os.platform(), os.packageManager())
+                    ? openRcScripts(files, table, machineMb) : systemdUnits(files, table, machineMb);
             case FREEBSD -> rcScripts(files, ServiceFiles.FREEBSD_RC_DIR, ServiceFiles.RC_CONF,
                     ServiceFiles.RcStyle.FREEBSD);
             case NETBSD -> rcScripts(files, ServiceFiles.RC_DIR, ServiceFiles.RC_CONF, ServiceFiles.RcStyle.NETBSD);
@@ -440,10 +449,11 @@ public final class ServiceRunner {
     }
 
     /* Linux's unit files in systemd's folder, each enabled or not as systemd recorded it before. */
-    private static List<ServiceUnit> systemdUnits(final FileService files, final ServiceTable table) {
+    private static List<ServiceUnit> systemdUnits(final FileService files, final ServiceTable table,
+                                                  final int machineMb) {
         final List<ServiceUnit> out = new ArrayList<>();
         for (final String file : names(files, ServiceFiles.SYSTEMD_DIR)) {
-            final ServiceUnit unit = systemdUnit(files, table, file);
+            final ServiceUnit unit = systemdUnit(files, table, file, machineMb);
             if (unit != null) {
                 out.add(unit);
             }
@@ -453,18 +463,49 @@ public final class ServiceRunner {
 
     /* The unit that file describes; null for a file that is not a unit or does not read as one. */
     @Nullable
-    private static ServiceUnit systemdUnit(final FileService files, final ServiceTable table, final String file) {
+    private static ServiceUnit systemdUnit(final FileService files, final ServiceTable table, final String file,
+                                           final int machineMb) {
         if (!file.endsWith(ServiceFiles.UNIT_SUFFIX)) {
             return null;
         }
         final String name = file.substring(0, file.length() - ServiceFiles.UNIT_SUFFIX.length());
-        final ServiceFiles.Read read = ServiceFiles.systemd(name, text(files, ServiceFiles.SYSTEMD_DIR + file));
+        final ServiceFiles.Read read = ServiceFiles.systemd(name, text(files, ServiceFiles.SYSTEMD_DIR + file),
+                machineMb);
         if (!read.ok()) {
             return null;
         }
-        // Enabled or not is systemd's own record, kept across a reload of the file.
-        final ServiceUnit before = table.unit(name);
-        return read.unit().withStartup(before == null ? ServiceUnit.Startup.MANUAL : before.startup());
+        return asBefore(table, read.unit());
+    }
+
+    /*
+     * OpenRC's scripts in /etc/init.d, each in the default runlevel or not as rc-update recorded it before. A Gentoo of
+     * an older world may have had its services written as systemd's units: those are still read, so none is lost, and
+     * a script of the same name takes its unit's place.
+     */
+    private static List<ServiceUnit> openRcScripts(final FileService files, final ServiceTable table,
+                                                   final int machineMb) {
+        final List<ServiceUnit> out = new ArrayList<>();
+        final Set<String> named = new HashSet<>();
+        for (final String file : names(files, ServiceFiles.INIT_DIR)) {
+            final ServiceFiles.Read read = ServiceFiles.openRcScript(file, text(files, ServiceFiles.INIT_DIR + file),
+                    machineMb);
+            if (read.ok()) {
+                out.add(asBefore(table, read.unit()));
+                named.add(file);
+            }
+        }
+        for (final ServiceUnit unit : systemdUnits(files, table, machineMb)) {
+            if (named.add(unit.name())) {
+                out.add(unit);
+            }
+        }
+        return out;
+    }
+
+    /* Enabled or not is the init's own record on Linux, kept across a reload of the service's file. */
+    private static ServiceUnit asBefore(final ServiceTable table, final ServiceUnit read) {
+        final ServiceUnit before = table.unit(read.name());
+        return read.withStartup(before == null ? ServiceUnit.Startup.MANUAL : before.startup());
     }
 
     /* The rc.d scripts in that folder that run a program, each switched on or off by the rc.conf that says so. */

@@ -57,7 +57,8 @@ public final class StartTiles {
         final int colon = encoded.lastIndexOf(':');
         final String id = ComputerSettings.normalizeId(colon < 0 ? encoded : encoded.substring(0, colon));
         final Size size = colon < 0 ? Size.MEDIUM : Size.byLetter(encoded.substring(colon + 1));
-        return id.isEmpty() || size == null ? null : new Tile(id, size);
+        return id.isEmpty() || id.length() > ComputerSettings.MOST_PROGRAM_ID || size == null ? null
+                : new Tile(id, size);
     }
 
     /** The tiles in the player's order. */
@@ -94,7 +95,7 @@ public final class StartTiles {
      */
     public boolean place(final String program, final Size size, final int index) {
         final String id = ComputerSettings.normalizeId(program);
-        if (id.isEmpty() || size == null) {
+        if (id.isEmpty() || id.length() > ComputerSettings.MOST_PROGRAM_ID || size == null) {
             return false;
         }
         final int at = indexOf(id);

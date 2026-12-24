@@ -1,0 +1,50 @@
+{
+  "type": "jsc:standard_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:populated_board_standard"
+    },
+    {
+      "type": "neoforge:components",
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 2
+        }
+      },
+      "count": 1,
+      "items": "jsc:processor_chip_standard_ivy_bridge"
+    },
+    {
+      "count": 9,
+      "item": "jsc:memory_chip_standard"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_standard"
+    },
+    {
+      "count": 1,
+      "item": "jsc:lcd_screen"
+    },
+    {
+      "count": 1,
+      "item": "jscore:indium_tin_oxide_foil"
+    },
+    {
+      "count": 2,
+      "item": "jscore:aluminium_plate"
+    },
+    {
+      "count": 1,
+      "item": "jsc:notebook_keyboard"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:doodle_chromobook_pixel"
+    }
+  ]
+}

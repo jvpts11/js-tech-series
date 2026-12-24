@@ -179,7 +179,13 @@ public class MainframeBlock extends AbstractBigBlock
         if (level.getBlockEntity(origin) instanceof MainframeBlockEntity be) {
             be.onBroken();
         }
-        ChunkAnchor.letGo(level, origin);
+    }
+
+    @Override
+    protected void onRemove(final BlockState state, final Level level, final BlockPos pos,
+                            final BlockState newState, final boolean movedByPiston) {
+        ChunkAnchor.leaving(level, pos, state, newState);
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override

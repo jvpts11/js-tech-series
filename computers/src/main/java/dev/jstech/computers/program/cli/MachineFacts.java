@@ -9,11 +9,15 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.proc.LiveProcess;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * The small answers a machine gives about itself, said once and worn by every family.
@@ -47,6 +51,10 @@ final class MachineFacts {
     private static final TextKey MEM = TextKey.of("jsc.cli.facts.col.mem", "MEM");
 
     private static final TextKey BAD_TASK = TextKey.of("jsc.cli.facts.bad_task", "/PID takes the number of a task");
+    /* The extension taskkill names a program's image with, and Megashell leaves out. */
+    private static final String EXE = ".exe";
+    private static final TextKey NO_SUCH_IMAGE = TextKey.of("jsc.cli.facts.no_such_image",
+            "ERROR: The process \"%s\" not found.");
     private static final TextKey BAD_PID = TextKey.of("jsc.cli.facts.bad_pid", "not a process id");
     private static final TextKey BAD_THING =
             TextKey.of("jsc.cli.facts.bad_thing", "say the number of the thing to stop");
@@ -124,6 +132,44 @@ final class MachineFacts {
         if (!result.message().english().isEmpty()) {
             ctx.out().styled(result.message(), result.ok() ? CliStyle.OK : CliStyle.ERROR);
         }
+    }
+
+    /**
+     * Stops every process running from the program {@code image}, with its extension or without, as taskkill's /IM
+     * and Megashell's Stop-Process -Name do: the programs, the windows' and the system's own.
+     */
+    static void stopNamed(final CliContext ctx, final String image) {
+        final Set<Integer> ids = new LinkedHashSet<>();
+        final List<ICliComputer.SigmaProcess> listed = new ArrayList<>(ctx.computer().sigmaProcesses());
+        listed.addAll(ctx.computer().systemProcesses());
+        for (final ICliComputer.SigmaProcess one : listed) {
+            if (called(one.name(), image) || called(one.file(), image)) {
+                ids.add(one.id());
+            }
+        }
+        for (final LiveProcess one : ctx.computer().liveProcesses()) {
+            if (called(one.image(), image)) {
+                ids.add(one.pid());
+            }
+        }
+        if (ids.isEmpty()) {
+            ctx.out().error(NO_SUCH_IMAGE.with(image));
+            return;
+        }
+        for (final int id : ids) {
+            stopProcess(ctx, String.valueOf(id), ShellFamily.DOS);
+        }
+    }
+
+    /* Whether the program at {@code path} is the one {@code image} names, its folder and extension aside. */
+    private static boolean called(final String path, final String image) {
+        return !image.isBlank() && stem(path).equalsIgnoreCase(stem(image));
+    }
+
+    /* A program's name without its folder and without .exe. */
+    private static String stem(final String path) {
+        final String leaf = path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+        return leaf.toLowerCase(Locale.ROOT).endsWith(EXE) ? leaf.substring(0, leaf.length() - EXE.length()) : leaf;
     }
 
     /**

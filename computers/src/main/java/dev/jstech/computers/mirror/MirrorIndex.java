@@ -29,12 +29,19 @@ public final class MirrorIndex {
     private MirrorIndex() {
     }
 
+    /** Whether a package may be called {@code name}: it is the name of its file in its repository's folder. */
+    public static boolean isName(final String name) {
+        return !name.isBlank() && name.indexOf('/') < 0 && name.indexOf('\\') < 0 && !".".equals(name)
+                && !"..".equals(name);
+    }
+
     /** The packages {@code text} lists, by name, in its order; a line that is not one is skipped. */
     public static Map<String, Entry> read(final String text) {
         final Map<String, Entry> out = new LinkedHashMap<>();
         for (final String line : text.split("\n")) {
             final String[] parts = line.trim().split("\\s+");
-            if (parts.length < FIELDS || parts[0].isEmpty()) {
+            // The index may be another player's mirror's: a name that is a path would write outside its repository.
+            if (parts.length < FIELDS || !isName(parts[0])) {
                 continue;
             }
             try {

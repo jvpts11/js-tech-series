@@ -27,7 +27,7 @@ import java.util.function.Consumer;
 /**
  * The desktop in front of the player, as the rest of the client reaches it: what programs, other screens and the
  * handlers of the machine's replies ask of whichever desktop is up. Each call does nothing, or answers empty, while no
- * desktop is up, except the requests to open or close a window, which wait for the next desktop to come up.
+ * desktop is up; a request to open or close a window is carried out at the top of the desktop's next frame.
  */
 public final class ActiveDesktop {
 
@@ -223,6 +223,13 @@ public final class ActiveDesktop {
         EmbeddedDesktops.forgetAll();
         RemoteBar.forgetAll();
         ClientDeviceMaps.forgetAll();
+        // An explorer no desktop ever put away, one drawn for a manual's picture, is let go here.
+        FilesApps.forgetAll();
+        TrashApp.forgetAll();
+        ThisPcApp.forgetAll();
+        ExplorerHome.forgetAll();
+        FramesAutopilot.forgetAll();
+        StudioDebug.forgetAll();
     }
 
     /**

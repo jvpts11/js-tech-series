@@ -66,8 +66,8 @@ public enum BootManager implements IStableName {
     /* The manager each family brings; a family missing from it brings none. */
     private static final Map<Platform, BootManager> BY_FAMILY = new EnumMap<>(Map.of(Platform.LINUX, GRUB,
             Platform.FRAMES, KICKMGR, Platform.FREEBSD, LOADER, Platform.OPENBSD, BOOT_PROMPT));
-    /* The systems that bring a manager other than their family's. */
-    private static final Map<String, BootManager> BY_SYSTEM = Map.of("jsc:nixos", SYSTEMD_BOOT);
+    /* The systems that bring a manager other than their family's; ChromoOS brings none and starts by itself. */
+    private static final Map<String, BootManager> BY_SYSTEM = Map.of("jsc:nixos", SYSTEMD_BOOT, "jsc:chromo_os", NONE);
     private static final TextKey SYSTEMD_FIRMWARE =
             TextKey.of("jsc.boot.boot_manager.systemd_firmware", "Reboot Into Firmware Interface");
 

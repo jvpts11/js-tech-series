@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param hostPos       the server
  * @param ask           whether this is the window asking
- * @param action        what the window asks done, empty for nothing
+ * @param action        what the window asks done, empty for nothing; in an answer, what came of a unit's restart
  * @param server        the server's name
  * @param units         its units
  * @param sessions      its sessions
@@ -32,6 +32,12 @@ import net.minecraft.resources.ResourceLocation;
 public record SunRayAdminPayload(IHostAddress hostPos, boolean ask, String action, String server, List<Desk> units,
                                  List<Session> sessions, int windows, int windowsMb) implements CustomPacketPayload {
 
+    /** Starts the action that restarts a unit, its name after it. */
+    public static final String RESTART = "restart:";
+    /** Starts an answer's action when the unit named after it started over. */
+    public static final String RESTARTED = "restarted:";
+    /** Starts an answer's action when the unit named after it was to start over and did not answer. */
+    public static final String UNANSWERED = "unanswered:";
     private static final int MAX = 32;
     private static final int TEXT_MAX = 64;
 

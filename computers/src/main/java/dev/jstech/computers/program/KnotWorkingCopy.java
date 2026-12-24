@@ -27,15 +27,14 @@ public final class KnotWorkingCopy {
 
     /** The folders a build writes, which are not source and stay out of a repository. */
     private static final Set<String> BUILT = Set.of("bin", "obj");
-    /** How many files a working copy is read for at most. */
-    private static final int MOST_FILES = 128;
 
     private KnotWorkingCopy() {
     }
 
     /**
      * The files of {@code folder} and of every folder in it, by their paths inside it ({@code src/Silo.sgs}), with
-     * their text; what a build wrote is left out.
+     * their text; what a build wrote is left out. Every one of them is read, however many: a file left out here would
+     * read as deleted, and be written over by a pull. How many a repository takes is the hub's to say.
      */
     public static Map<String, String> read(final ItemStack disk, final FilesystemKind kind, final String folder) {
         final Map<String, String> out = new LinkedHashMap<>();
@@ -46,7 +45,7 @@ public final class KnotWorkingCopy {
     private static void readInto(final ItemStack disk, final FilesystemKind kind, final String dir,
                                  final String root, final Map<String, String> out) {
         for (final DiskFilesystem.FileEntry entry : DiskFilesystem.list(disk, dir, kind)) {
-            if (out.size() >= MOST_FILES || entry.type().virtualProjection()) {
+            if (entry.type().virtualProjection()) {
                 continue;
             }
             DiskFilesystem.read(disk, entry.path()).ifPresent(text -> out.put(entry.path().substring(root.length()),
@@ -78,9 +77,27 @@ public final class KnotWorkingCopy {
         }
         final String prefix = top + "/";
         for (final String kept : repository.files()) {
-            if (kept.startsWith(prefix) && !local.containsKey(kept.substring(prefix.length()))
-                    && !repository.head(kept).isEmpty()) {
+            if (kept.startsWith(prefix) && !local.containsKey(kept.substring(prefix.length()))) {
                 out.add(new KnotRepository.Changed(kept.substring(prefix.length()), KnotRepository.Changed.DELETED));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The files of the working copy a pull would write over and lose: those whose text is none of the revisions the
+     * repository named {@code top} keeps of them, so it was written here and never committed. An older revision is not
+     * one of them, nor is a file the pull does not touch.
+     */
+    public static List<String> uncommitted(final KnotRepository repository, final String top,
+                                           final Map<String, String> local) {
+        final List<String> out = new ArrayList<>();
+        for (final Map.Entry<String, String> file : local.entrySet()) {
+            final String kept = top + "/" + file.getKey();
+            final String head = repository.head(kept);
+            if (head != null && !head.equals(file.getValue()) && repository.revisionsOf(kept).stream()
+                    .noneMatch(revision -> !revision.gone() && revision.content().equals(file.getValue()))) {
+                out.add(file.getKey());
             }
         }
         return out;

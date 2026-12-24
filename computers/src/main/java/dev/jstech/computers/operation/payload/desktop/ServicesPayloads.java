@@ -15,6 +15,8 @@ import dev.jstech.computers.neural.PredictiveForecasts;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -49,7 +51,10 @@ public final class ServicesPayloads {
                                   final ServerLevel level) {
         if (Hosts.at(level, payload.hostPos()) instanceof IOsHost machine) {
             if (FORECAST.equals(payload.verb())) {
-                PredictiveForecasts.choose(level, machine, payload.arg());
+                final Text refused = PredictiveForecasts.choose(level, machine, payload.arg());
+                if (!refused.isEmpty()) {
+                    player.displayClientMessage(GameText.component(refused), false);
+                }
             } else {
                 FramesServices.act(machine, payload.verb(), payload.name(), payload.arg());
             }

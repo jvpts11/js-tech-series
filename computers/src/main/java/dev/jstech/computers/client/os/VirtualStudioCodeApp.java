@@ -192,9 +192,8 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         this.tabs.setCloseable(this::closeTab);
         this.askClose.add(new Button(GameText.resolve(StudioTexts.SAVE), () -> {
             this.askClose.close();
-            this.workspace.setCurrent(this.closing);
-            this.workspace.save();
-            this.workspace.close(this.closing);
+            // The tab goes only once the machine has the file: a save refused keeps it, the text's only copy.
+            this.workspace.saveAndClose(this.closing);
         }).setPrimary(true));
         this.askClose.add(new Button(GameText.resolve(StudioTexts.DONT_SAVE), () -> {
             this.askClose.close();
@@ -571,11 +570,15 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
     /** The menu the right button opens on the code. */
     private final ContextMenu editorContext = new ContextMenu(110, 11);
 
-    /** Escape closes whatever menu or window is up before it means anything to the desktop. */
+    /**
+     * Escape closes whatever menu or window is up, and takes back what Tab wrote at the terminal, before it means
+     * anything to the desktop.
+     */
     @Override
     public boolean wantsEscape() {
         return this.editorContext.isOpen() || this.menuBar.isOpen() || this.palette.isOpen()
-                || this.ask.isOpen() || this.settings.isOpen() || this.askClose.isOpen();
+                || this.ask.isOpen() || this.settings.isOpen() || this.askClose.isOpen()
+                || this.typingInTerminal && this.terminal.completing();
     }
 
     private List<ContextMenu.Item> goMenu() {
@@ -1110,6 +1113,11 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         this.workspace.release();
         this.terminal.release();
         this.dialog.release();
+    }
+
+    @Override
+    public boolean unsavedWork() {
+        return this.workspace.anyDirty();
     }
 
     @Override

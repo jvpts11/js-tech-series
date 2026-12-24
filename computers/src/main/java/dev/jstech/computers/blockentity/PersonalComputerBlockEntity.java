@@ -31,8 +31,6 @@ import dev.jstech.computers.monitor.MonitorPictures;
 import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.program.Programs;
-import dev.jstech.computers.storage.DiskCorruption;
-import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.LocalStore;
 import dev.jstech.computers.storage.StorageKey;
@@ -55,12 +53,15 @@ import dev.jstech.core.uuid.NetworkUuid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -243,8 +244,12 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
         return Boolean.TRUE.equals(smelting.get());
     }
 
-    /** Every item the personal-use cards hold, the network's work on them included, for the computer's drops. */
+    /**
+     * Every item the personal-use cards hold, the network's work on them included, for the computer's drops; what the
+     * Furnace Card earned and nobody took falls as experience with them.
+     */
     public List<ItemStack> workshopDrops() {
+        spillExperience();
         final List<ItemStack> drops = new ArrayList<>();
         for (int i = 0; i < Workshop.SLOTS; i++) {
             final ItemStack stack = workshopSlots.getStackInSlot(i);
@@ -277,8 +282,7 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
     public boolean corruptPublic(final double share, final RandomSource random) {
         boolean hit = false;
         for (int slot = 0; slot < diskSlots(); slot++) {
-            final ItemStack disk = diskInSlot(slot);
-            hit |= DiskCorruption.corrupt(disk, share, corruptible(disk), false, random);
+            hit |= corrupts(diskInSlot(slot), share, false, random);
         }
         if (hit) {
             setChanged();
@@ -361,6 +365,23 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
      */
     protected boolean faceInWorld() {
         return true;
+    }
+
+    /*
+     * The experience the Furnace Card's smelting earned, as orbs where the computer stood, the fraction left by chance:
+     * a furnace broken pays its own out so. None while the game takes back a block a mod refused, as nothing it held
+     * falls then either.
+     */
+    private void spillExperience() {
+        final float earned = workshop.experienceEarned();
+        if (earned <= 0f || !(level instanceof ServerLevel server) || server.restoringBlockSnapshots) {
+            return;
+        }
+        furnaceExperience.set(0f);
+        final int whole = Mth.floor(earned) + (server.getRandom().nextFloat() < Mth.frac(earned) ? 1 : 0);
+        if (whole > 0) {
+            ExperienceOrb.award(server, Vec3.atCenterOf(getBlockPos()), whole);
+        }
     }
 
     /* An all-in-one tells whoever is near what its glass shows, as a monitor does. */
@@ -540,7 +561,8 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
     }
 
     /**
-     * Writes a clamped public-share permille onto the disk in {@code diskIndex} and marks storage changed so the network re-reads this PC's public view. A no-op for an out-of-range index or an empty slot.
+     * Writes a clamped public-share permille onto the disk in {@code diskIndex} and marks storage changed so the
+     * network re-reads this PC's public view. A no-op for an out-of-range index or an empty slot.
      */
     public void setDiskPrivacy(final int diskIndex, final int permille) {
         if (localStore().setPublicPermille(diskIndex, permille)) {

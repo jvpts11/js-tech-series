@@ -10,6 +10,7 @@ package dev.jstech.computers.shop;
 import dev.jstech.computers.blockentity.CryptoShopTerminalBlockEntity;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,10 +32,11 @@ public final class ShopTerminals {
     private static final long STANDS_FOR = 40L;
 
     private final Map<Long, Said> said = new LinkedHashMap<>();
-    private final ServerLevel level;
+    /* Held weakly: this is kept under the level itself, which would never be let go once it closed. */
+    private final WeakReference<ServerLevel> kept;
 
     private ShopTerminals(final ServerLevel level) {
-        this.level = level;
+        this.kept = new WeakReference<>(level);
     }
 
     /** The terminals of {@code level}. */
@@ -58,9 +60,13 @@ public final class ShopTerminals {
 
     /** The terminals on {@code network} now, in the order they first said so. */
     public List<CryptoShopTerminalBlockEntity> on(final NetworkUuid network) {
+        final List<CryptoShopTerminalBlockEntity> found = new ArrayList<>();
+        final ServerLevel level = kept.get();
+        if (level == null) {
+            return found;
+        }
         final long now = level.getGameTime();
         said.values().removeIf(entry -> entry.at() < now - STANDS_FOR);
-        final List<CryptoShopTerminalBlockEntity> found = new ArrayList<>();
         for (final Map.Entry<Long, Said> entry : said.entrySet()) {
             if (entry.getValue().network().equals(network) && Loaded.blockEntity(level, BlockPos.of(entry.getKey()))
                     instanceof CryptoShopTerminalBlockEntity terminal) {

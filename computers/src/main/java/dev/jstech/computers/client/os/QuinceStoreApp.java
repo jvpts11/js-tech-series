@@ -56,9 +56,12 @@ public final class QuinceStoreApp implements IDesktopApp {
     private static final TextKey PURCHASED = TextKey.of("jsc.quince.store.purchased", "Purchased");
     private static final TextKey UPDATES = TextKey.of("jsc.quince.store.updates", "Updates");
     private static final List<TextKey> TABS = List.of(FEATURED, TOP_CHARTS, CATEGORIES, PURCHASED, UPDATES);
+    /* Where Updates stands among the tabs. */
+    private static final int UPDATES_TAB = 4;
     private static final TextKey HEADING = TextKey.of("jsc.quince.store.heading", "Programs for your Quince");
     private static final TextKey GET = TextKey.of("jsc.quince.store.get", "GET");
     private static final TextKey INSTALLED = TextKey.of("jsc.quince.store.installed", "INSTALLED");
+    private static final TextKey UPDATE = TextKey.of("jsc.quince.store.update", "UPDATE");
     private static final TextKey SERVED = TextKey.of("jsc.quince.store.served", "Served by the Mirror of your network.");
     private static final TextKey NO_MIRROR = TextKey.of("jsc.quince.store.no_mirror",
             "No Mirror answers on this network, so the Store has nothing to show.");
@@ -145,7 +148,7 @@ public final class QuinceStoreApp implements IDesktopApp {
         Draw.text(g, font, Component.literal(GameText.resolve(HEADING)).withStyle(ChatFormatting.BOLD), x + 10, top,
                 c.ink());
         final List<StorePayloads.Row> rows = rows(shown);
-        if (rows.isEmpty()) {
+        if (this.tab == UPDATES_TAB && rows.isEmpty()) {
             Draw.text(g, font, GameText.resolve(UP_TO_DATE), x + 10, top + 14, c.dim());
         }
         final int gridTop = top + 12;
@@ -161,11 +164,11 @@ public final class QuinceStoreApp implements IDesktopApp {
             final int room = width / 2 - TEXT_X - COLUMN_GAP;
             Draw.text(g, font, boldFit(font, row.name(), room), cx + TEXT_X, cy, c.ink());
             Draw.text(g, font, Texts.clip(font, houseOf(row.program()), room), cx + TEXT_X, cy + 10, c.dim());
-            final String label = GameText.resolve(row.installed() ? INSTALLED : GET);
+            final String label = GameText.resolve(row.newer() ? UPDATE : row.installed() ? INSTALLED : GET);
             final int bw = font.width(label) + 10;
             QuinceArt.roundRect(g, cx + 28, cy + 21, cx + 28 + bw, cy + 31, 4, c.select());
             Draw.text(g, font, label, cx + 33, cy + 22, c.selectInk());
-            if (!row.installed()) {
+            if (!row.installed() || row.newer()) {
                 this.gets.add(new int[] {cx + 28, cy + 21, bw, 10});
                 this.getting.add(row.program());
             }
@@ -198,13 +201,13 @@ public final class QuinceStoreApp implements IDesktopApp {
         return true;
     }
 
-    /** The rows of the tab that is up: all of them, by name for the charts, what is installed, or none to update. */
+    /** The rows of the tab that is up: all, by name for the charts, what is installed, or what the Mirror has newer. */
     private List<StorePayloads.Row> rows(final StorePayloads.Listing shown) {
         final List<StorePayloads.Row> rows = new ArrayList<>(shown.rows());
         switch (this.tab) {
             case 1, 2 -> rows.sort(Comparator.comparing(StorePayloads.Row::name));
             case 3 -> rows.removeIf(row -> !row.installed());
-            case 4 -> rows.clear();
+            case UPDATES_TAB -> rows.removeIf(row -> !row.newer());
             // Featured: the programs a player opens first, the services that run behind them after.
             default -> rows.sort(Comparator.comparing((StorePayloads.Row row) -> !isApp(row)));
         }

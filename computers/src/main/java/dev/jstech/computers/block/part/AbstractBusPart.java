@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.block.part;
 
+import dev.jstech.computers.advancement.MachineOperators;
 import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.bus.BusAbilities;
@@ -33,6 +34,9 @@ import dev.jstech.core.multipart.IFacePart;
 import dev.jstech.core.multipart.IPartHost;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.protection.Actor;
+import dev.jstech.core.protection.ProtectedAction;
+import dev.jstech.core.protection.Protection;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.util.Utf8Text;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -40,8 +44,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.UUID;
 import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -113,6 +120,12 @@ public abstract sealed class AbstractBusPart implements IFacePart
     /* Whether the lamps blink, and when the bus last moved anything; neither is saved, a loaded bus is idle. */
     private boolean busy;
     private long workedAt = Long.MIN_VALUE;
+    /* Who mounted it, who answers to the claims for what it reaches; null when nobody did, or it was not kept yet. */
+    @Nullable
+    private UUID mountedBy;
+    /* Whether the claims let it reach the block it faces, as they last said, and when; asked again after a load. */
+    private boolean reaches = true;
+    private long reachAskedAt = Long.MIN_VALUE;
 
     public static final int MODE_CONTINUOUS = 0;
     /** On demand: the bus moves only while its cable block has a redstone signal. */
@@ -130,6 +143,9 @@ public abstract sealed class AbstractBusPart implements IFacePart
      * pause, since each start and stop builds its block's mesh again on the players' games.
      */
     private static final long BUSY_FOR = 60L;
+    /* How often the claims are asked whether the bus may reach the block it faces. */
+    private static final long REACH_ASKED_EVERY = 20L;
+    private static final String MOUNTED_BY = "MountedBy";
 
     /* Each level's wants of its buses, which say which bus goes first. */
     private static final Map<ServerLevel, BusClaims> CLAIMS = new WeakHashMap<>();
@@ -177,6 +193,13 @@ public abstract sealed class AbstractBusPart implements IFacePart
     /** The era the bus belongs to. */
     public Era era() {
         return era;
+    }
+
+    /** {@code player} mounted the bus: what it reaches across a claim's border, it reaches as them. */
+    public void mountedBy(final UUID player) {
+        mountedBy = player;
+        reachAskedAt = Long.MIN_VALUE;
+        markHostChanged();
     }
 
     /** What the bus can be set to do and how fast it moves. */
@@ -602,6 +625,7 @@ public abstract sealed class AbstractBusPart implements IFacePart
      * written to its activity.
      */
     protected boolean mayMove(final ServerLevel level, @Nullable final NetworkUuid network) {
+        activity.clock(level.getGameTime(), level.getDayTime());
         if (!powered || redstoneBlocked()) {
             return false;
         }
@@ -649,7 +673,9 @@ public abstract sealed class AbstractBusPart implements IFacePart
         if (level == null) {
             return new ExternalDataPort(null, null);
         }
-        return ExternalDataPort.at(level, host.getBlockPos().relative(face), face.getOpposite());
+        final BlockPos there = host.getBlockPos().relative(face);
+        return mayReach(level, there) ? ExternalDataPort.at(level, there, face.getOpposite())
+                : new ExternalDataPort(null, null);
     }
 
     protected void markHostChanged() {
@@ -711,11 +737,15 @@ public abstract sealed class AbstractBusPart implements IFacePart
             line.putByte("Status", entry.status());
             line.putByte("Reason", entry.reason());
             line.putLong("Detail", entry.detail());
+            line.putLong("DayTime", entry.dayTime());
             lines.add(line);
         }
         tag.put("Activity", lines);
         if (activity.lastMovedAt() != BusActivity.NEVER) {
             tag.putLong("LastMoved", activity.lastMovedAt());
+        }
+        if (mountedBy != null) {
+            tag.putUUID(MOUNTED_BY, mountedBy);
         }
     }
 
@@ -758,13 +788,17 @@ public abstract sealed class AbstractBusPart implements IFacePart
         for (final Tag one : tag.getList("Activity", Tag.TAG_COMPOUND)) {
             final CompoundTag line = (CompoundTag) one;
             lines.add(new BusActivity.Entry(line.getLong("Time"), line.getString("What"), line.getLong("Amount"),
-                    line.getByte("Status"), line.getByte("Reason"), line.getLong("Detail")));
+                    line.getByte("Status"), line.getByte("Reason"), line.getLong("Detail"),
+                    // A line saved before its time of day was kept has none.
+                    line.contains("DayTime") ? line.getLong("DayTime") : BusActivity.UNKNOWN));
         }
         if (tag.contains("LastMoved")) {
             activity.restore(lines, tag.getLong("LastMoved"));
         } else {
             activity.restore(lines);
         }
+        // One mounted before this was kept has nobody here.
+        mountedBy = tag.hasUUID(MOUNTED_BY) ? tag.getUUID(MOUNTED_BY) : null;
     }
 
     /* Records who set {@code setting}: a program by its name, or a hand, which clears the mark. */
@@ -796,6 +830,39 @@ public abstract sealed class AbstractBusPart implements IFacePart
             return null;
         }
         return DataContainers.named(stack).orElseGet(() -> StorageKey.of(stack));
+    }
+
+    /*
+     * Whether the claims let the bus reach the block it faces, asked once a second: a bus is worked every tick, and a
+     * claim changes seldom. One that may not is written to its activity, or it would only look idle.
+     */
+    private boolean mayReach(final ServerLevel level, final BlockPos there) {
+        final long now = level.getGameTime();
+        if (reachAskedAt == Long.MIN_VALUE || now < reachAskedAt || now - reachAskedAt >= REACH_ASKED_EVERY) {
+            reachAskedAt = now;
+            reaches = claimsLetIn(level, there);
+            if (!reaches) {
+                activity.clock(now, level.getDayTime());
+                activity.held(now, "", BusActivity.CLAIMED, 0L);
+            }
+        }
+        return reaches;
+    }
+
+    /*
+     * Inside one claim a bus reaches what it faces whoever mounted it. Into other land it reaches as whoever mounted
+     * it, or, for a bus mounted before that was kept, as whoever works its network's Mainframe; with nobody behind it,
+     * as the world's own work, which no claim takes in from outside.
+     */
+    private boolean claimsLetIn(final ServerLevel level, final BlockPos there) {
+        final BlockPos here = host.getBlockPos();
+        final Optional<UUID> claim = Protection.claimOwner(level, there);
+        if (claim.isPresent() && claim.equals(Protection.claimOwner(level, here))) {
+            return true;
+        }
+        final Optional<UUID> behind = mountedBy == null ? MachineOperators.idOf(mainframe()) : Optional.of(mountedBy);
+        final Actor actor = behind.isPresent() ? Actor.forOwner(behind.get()) : Actor.world(here);
+        return Protection.may(actor, ProtectedAction.USE, level, there);
     }
 
     /* The filter slot listing {@code key}, or -1. */

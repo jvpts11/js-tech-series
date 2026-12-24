@@ -741,12 +741,7 @@ public final class CodeArea extends UiComponent {
             switch (key) {
                 case GLFW.GLFW_KEY_A -> this.doc.selectAll();
                 case GLFW.GLFW_KEY_C -> copy();
-                case GLFW.GLFW_KEY_X -> {
-                    copy();
-                    if (this.doc.deleteSelection()) {
-                        this.onEdit.run();
-                    }
-                }
+                case GLFW.GLFW_KEY_X -> cut();
                 case GLFW.GLFW_KEY_V -> paste();
                 case GLFW.GLFW_KEY_Z -> {
                     if (shift ? this.doc.redo() : this.doc.undo()) {
@@ -852,9 +847,24 @@ public final class CodeArea extends UiComponent {
         }
     }
 
-    /** Puts the selection on the clipboard and takes it out, as Edit's Cut and Ctrl+X do. */
+    /**
+     * Puts the selection on the clipboard and takes it out, as Edit's Cut and Ctrl+X do. With nothing selected it is
+     * the caret's whole line that goes, its line break with it, as the editors that cut a line do: pasted where the
+     * caret is left, it comes back as it was.
+     */
     public void cut() {
-        copy();
+        if (!this.doc.hasSelection()) {
+            final int line = this.doc.cursorLine();
+            if (line < this.doc.lineCount() - 1) {
+                this.doc.select(line, 0, line + 1, 0);
+            } else {
+                this.doc.selectLine();
+            }
+        }
+        // The last line with nothing on it has nothing to cut, and leaves the clipboard as it is.
+        if (this.doc.hasSelection()) {
+            copy();
+        }
         if (this.doc.deleteSelection()) {
             this.onEdit.run();
         }

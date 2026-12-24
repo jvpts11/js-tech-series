@@ -65,6 +65,9 @@ public class CablePartItem extends Item {
             "On the crafting cable; holds .craft files and feeds the machine it sits against, or its own cable");
     private static final TextKey INTERFACE_HOLDS = TextKey.of("item.jsc.crafting_interface.holds",
             "Holds %s patterns");
+    /* What an interface taken off its cable still has in it, which it goes on with where it is mounted next. */
+    private static final TextKey INTERFACE_KEEPS = TextKey.of("item.jsc.crafting_interface.keeps",
+            "Patterns in it now: %s");
     private static final TextKey ON_CRAFTING_CABLES = TextKey.of("item.jsc.bus.on_crafting_cables",
             "Crafting parts mount on crafting cables");
     private static final TextKey ON_DATA_CABLES = TextKey.of("item.jsc.bus.on_data_cables",
@@ -105,6 +108,10 @@ public class CablePartItem extends Item {
         tooltip.add(GameText.component(what).withStyle(ChatFormatting.GRAY));
         if (ComputingParts.isInterface(kind) && kind.create() instanceof CraftingInterfacePart part) {
             tooltip.add(GameText.component(INTERFACE_HOLDS.with(part.capacity())).withStyle(ChatFormatting.GRAY));
+            final int kept = CraftingInterfacePart.patternsIn(stack);
+            if (kept > 0) {
+                tooltip.add(GameText.component(INTERFACE_KEEPS.with(kept)).withStyle(ChatFormatting.GRAY));
+            }
         }
     }
 
@@ -185,7 +192,14 @@ public class CablePartItem extends Item {
             return InteractionResult.FAIL;
         }
         if (!level.isClientSide()) {
-            cable.addPart(face, type.get().create());
+            final IFacePart mounted = type.get().create();
+            if (mounted instanceof CraftingInterfacePart moved) {
+                moved.mountedFrom(context.getItemInHand(), level.registryAccess());
+            }
+            cable.addPart(face, mounted);
+            if (mounted instanceof AbstractBusPart bus && context.getPlayer() != null) {
+                bus.mountedBy(context.getPlayer().getUUID());
+            }
             final boolean mover = ComputingParts.isImport(type.get()) || ComputingParts.isExport(type.get());
             if (level instanceof ServerLevel server && context.getPlayer() != null && mover) {
                 reportPair(server, cable, context.getPlayer());

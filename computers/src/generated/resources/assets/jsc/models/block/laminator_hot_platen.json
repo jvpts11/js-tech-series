@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/laminator_hot_platen"
+    "front": "jsc:block/chain/machine/laminator_hot_platen_front",
+    "side": "jsc:block/chain/machine/laminator_hot_platen_side",
+    "top": "jsc:block/chain/machine/laminator_hot_platen_top"
   }
 }

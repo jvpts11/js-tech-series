@@ -19,6 +19,7 @@ public final class AddonTerminalKeys implements TtyEditor.IKeys {
 
     private final TerminalProgram program;
     private String argument = "";
+    private String line = "";
     private boolean over;
 
     public AddonTerminalKeys(final TerminalProgram program) {
@@ -28,6 +29,11 @@ public final class AddonTerminalKeys implements TtyEditor.IKeys {
     @Override
     public String status(final TtyEditor editor) {
         return "";
+    }
+
+    @Override
+    public void openedBy(final String typed) {
+        line = typed;
     }
 
     /** It opens on no file, so there is nothing to say about one. */
@@ -86,6 +92,11 @@ public final class AddonTerminalKeys implements TtyEditor.IKeys {
         @Override
         public String argument() {
             return keys.argument;
+        }
+
+        @Override
+        public String typedLine() {
+            return keys.line;
         }
 
         @Override

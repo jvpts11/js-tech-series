@@ -13,6 +13,7 @@ import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.ImmersionTankBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.menu.ImmersionTankMenu;
+import dev.jstech.computers.plant.WaterBuckets;
 import dev.jstech.computers.rack.IMountableRackUnit;
 import dev.jstech.core.bigblock.BigBlockFootprint;
 import dev.jstech.core.bigblock.IBigBlockGeometry;
@@ -63,6 +64,8 @@ public class ImmersionTankBlock extends ServerRackBlock {
                 .port(FaceRule.BACK, DataLines.upTo(HardwareEra.EXA, DataLine.BACKBONE))
                 .port(FaceRule.EVERY, PeripheralLine.of(HardwareEra.EXA))
                 .build());
+        // It carries the Exa's own optical port: no Fibre Optic Interface goes in it.
+        registerDefaultState(defaultBlockState().setValue(OpticalPort.FIBRE, FibreReach.EXA));
     }
 
     @Override
@@ -71,8 +74,8 @@ public class ImmersionTankBlock extends ServerRackBlock {
     }
 
     /*
-     * A bucket of its fluid poured in, or an empty one drawn from it; a server held set in the seat under the
-     * crosshair on its roof, or in the first free one.
+     * A bucket of water poured into its COLD inlet; one of its fluid poured in, or an empty one drawn from it; a server
+     * held set in the seat under the crosshair on its roof, or in the first free one.
      */
     @Override
     public ItemInteractionResult useHeld(final ServerRackBlockEntity rack, final BlockPos originPos,
@@ -81,8 +84,10 @@ public class ImmersionTankBlock extends ServerRackBlock {
         if (!(rack instanceof ImmersionTankBlockEntity tank)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        final InteractionHand hand = player.getMainHandItem() == stack ? InteractionHand.MAIN_HAND
-                : InteractionHand.OFF_HAND;
+        final InteractionHand hand = WaterBuckets.handOf(player, stack);
+        if (WaterBuckets.holdsWater(stack)) {
+            return WaterBuckets.pour(player, hand, tank.waterInlet());
+        }
         if (FluidUtil.getFluidHandler(stack).isPresent()) {
             return FluidUtil.interactWithFluidHandler(player, hand, tank.immersionFluid())
                     ? ItemInteractionResult.sidedSuccess(false) : ItemInteractionResult.CONSUME;

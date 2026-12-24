@@ -21,6 +21,7 @@ import dev.jstech.core.client.model.kit.KitRenderer;
 import dev.jstech.core.gui.Tube;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.live.LiveRate;
 import dev.jstech.core.model.ModelDefinition;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
@@ -53,10 +54,12 @@ public final class PortableBodies {
     /**
      * Draws the device in {@code stack} with its origin at the pose's: its model, and over its glass the picture
      * {@code painter} paints, known as {@code key}, at its screen's size; no picture when {@code painter} is null.
+     * How far it is seen from, {@code distance} (squared, in blocks), says how often its picture is drawn again, and
+     * that it is dark past where any screen is.
      */
     public static void draw(final ItemStack stack, final PortableModel model, final ItemDisplayContext context,
                             final PoseStack poses, final MultiBufferSource buffers, final int light, final int overlay,
-                            final Object key, @Nullable final ILivePainter painter) {
+                            final Object key, @Nullable final ILivePainter painter, final double distance) {
         final Optional<KitModel> found = KitModels.look(ComputingLooks.PORTABLE.modelFile(model.serializedName()),
                 ComputingLooks.PORTABLE.textureFile(model.serializedName()),
                 ComputingLooks.PORTABLE.animationFile());
@@ -65,12 +68,12 @@ public final class PortableBodies {
         }
         KitRenderer.draw(KitAnimations.of(stack, context, found.get()), ModelDefinition.Variant.NONE, stack, poses,
                 buffers, light, overlay, null, Minecraft.getInstance().level, false);
-        if (painter == null) {
+        if (painter == null || !LiveRate.shows(distance)) {
             return;
         }
         final Glass glass = Glass.of(model);
         final LiveScreen live = LiveScreens.ask(key, painter, model.screenWidth(), model.screenHeight(),
-                SCREEN_SCALE, Tube.COLOUR, 0.0);
+                SCREEN_SCALE, Tube.COLOUR, distance);
         poses.pushPose();
         // The picture's units run across the front as it is seen, from its top left (the model's east) down and right.
         poses.translate(0.0F, 0.0F, (glass.front() - LIFT) / PIXELS);

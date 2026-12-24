@@ -49,8 +49,8 @@ public final class GatewayManagerPayloads {
         if (host == null) {
             return;
         }
-        PacketDistributor.sendToPlayer(player,
-                GatewayManager.state(level, host, payload.selected(), Text.EMPTY));
+        PacketDistributor.sendToPlayer(player, GatewayManager.state(level, host, payload.selected(), Text.EMPTY)
+                .answering(payload.hostPos(), payload.selected()));
     }
 
     private static void handleGatewayManagerAction(final GatewayManagerActionPayload payload,
@@ -61,8 +61,8 @@ public final class GatewayManagerPayloads {
         }
         final Text status = GatewayManager.act(level, host, payload.gatewayPos(),
                 payload.action(), payload.value(), payload.text(), player.getUUID());
-        PacketDistributor.sendToPlayer(player,
-                GatewayManager.state(level, host, payload.gatewayPos(), status));
+        PacketDistributor.sendToPlayer(player, GatewayManager.state(level, host, payload.gatewayPos(), status)
+                .answering(payload.hostPos(), payload.gatewayPos()));
     }
 
     private static void handleGatewayManagerState(final GatewayManagerStatePayload payload, final Player player) {

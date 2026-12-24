@@ -12,7 +12,7 @@ import java.util.Objects;
 
 /**
  * A request about one Operation's life (computers/docs/design/operations.md, "An Operation's life"), named by its id as
- * QUERY operations shows it, or {@code @last} for the last one the body asking started:
+ * QUERY operations shows it, or {@code @last} for the last one whoever asks started (in a body, the last the body did):
  * <pre>
  * PAUSE OPERATION 1234
  * RESUME OPERATION 1234
@@ -27,7 +27,7 @@ import java.util.Objects;
  */
 public record IqlLifecycle(Action action, String id, OperationPriority priority) implements IIqlRequest {
 
-    /** The id that names the last Operation the body asking started. */
+    /** The id that names the last Operation whoever asks started, or the body asking. */
     public static final String LAST = "@last";
 
     public IqlLifecycle {
@@ -62,7 +62,7 @@ public record IqlLifecycle(Action action, String id, OperationPriority priority)
         return new IqlLifecycle(action, id, OperationPriority.DEFAULT);
     }
 
-    /** Whether it names the last Operation the body asking started rather than one by its id. */
+    /** Whether it names the last Operation whoever asks started rather than one by its id. */
     public boolean last() {
         return LAST.equalsIgnoreCase(id);
     }

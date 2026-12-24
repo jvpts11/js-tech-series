@@ -43,7 +43,7 @@ public final class IqlAiRunner {
                         : NeuralWork.infer(mainframe, key, statement.quantity(),
                                 statement.model().isEmpty() ? null : statement.model(), statement.into(), by);
             }
-            case LOAD -> NeuralWork.load(mainframe, statement.model(), statement.machine(), by);
+            case LOAD -> NeuralWork.load(mainframe, statement.model(), statement.machine(), statement.quantity(), by);
             case UNLOAD -> NeuralWork.unload(mainframe, statement.model(), statement.machine());
         };
         if (done.operation() != null) {

@@ -67,6 +67,14 @@ public record BusAbilities(Era era, int itemsPerTick, Set<BusFeature> features) 
         return new BusAbilities(era, 0, EXTERNAL_FEATURES.get(era));
     }
 
+    /**
+     * The abilities of a Crafting Input Router, one part for every era: its filter takes everything a filter can, the
+     * tags and the loose match among them, whatever era its look is of (computers/docs/design/autocrafting.md).
+     */
+    public static BusAbilities router(final Era era) {
+        return new BusAbilities(era, SPEEDS.get(era), FEATURES.get(HardwareEra.ADVANCED));
+    }
+
     /** Whether the bus can be set to do {@code feature}. */
     public boolean can(final BusFeature feature) {
         return features.contains(feature);

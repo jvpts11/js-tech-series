@@ -14,9 +14,11 @@ import java.util.Objects;
  * The {@code SET} part of an UPDATE: what the card does, and what that needs said. {@code offer} is which of the
  * enchanting table's three offers to take, counted from one, or {@link #NO_OFFER} to have them listed and nothing
  * changed; {@code name} is the name an anvil gives; {@code with} is the second item a repair or a combine takes from
- * the network, empty when a repair uses whatever mends the item. Pure logic: the items stay names until executed.
+ * the network, empty when a repair uses whatever mends the item; {@code withKind} is what tells which of that item is
+ * meant, a word of its name or of its enchantments, empty when nothing does. Pure logic: the items stay names until
+ * executed.
  */
-public record IqlUpdate(UpdateAction action, int offer, String name, String with) {
+public record IqlUpdate(UpdateAction action, int offer, String name, String with, String withKind) {
 
     /** No offer was named: an ENCHANT that only lists the three. */
     public static final int NO_OFFER = 0;
@@ -29,6 +31,7 @@ public record IqlUpdate(UpdateAction action, int offer, String name, String with
         Objects.requireNonNull(action, "action must not be null");
         name = name == null ? "" : name;
         with = with == null ? "" : with;
+        withKind = withKind == null ? "" : withKind.strip();
     }
 
     /** Whether an offer was named. */

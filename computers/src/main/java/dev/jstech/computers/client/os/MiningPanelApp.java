@@ -162,8 +162,13 @@ public final class MiningPanelApp implements IDesktopApp {
     /** Routes the network's answer to the open panel of that computer. */
     public static void accept(final MiningPanelStatePayload payload) {
         if (active != null && payload.hostPos().equals(active.host)) {
+            final int named = active.state == null ? 0 : active.state.pools().size();
             active.state = payload;
             active.chosenPool = payload.chosen();
+            // The list has a line for each pool there is, and is made again, which closes it, only when that changes.
+            if (payload.pools().size() != named) {
+                active.poolChoice.setOptions(active.poolNames());
+            }
             if (!active.nameField.isFocused()) {
                 active.nameField.set(payload.pool().name());
             }
@@ -371,7 +376,8 @@ public final class MiningPanelApp implements IDesktopApp {
 
     private List<Supplier<String>> poolNames() {
         final List<Supplier<String>> out = new ArrayList<>();
-        for (int i = 0; i < MiningPanelStatePayload.MOST_POOLS; i++) {
+        final int pools = state == null ? 0 : state.pools().size();
+        for (int i = 0; i < pools; i++) {
             final int index = i;
             out.add(() -> state == null || index >= state.pools().size() ? "" : state.pools().get(index));
         }

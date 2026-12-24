@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/induction_furnace_coil",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/induction_furnace_coil"
+    },
+    "facing=south": {
+      "model": "jsc:block/induction_furnace_coil",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/induction_furnace_coil",
+      "y": 270
     }
   }
 }

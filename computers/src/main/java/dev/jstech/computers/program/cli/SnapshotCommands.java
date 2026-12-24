@@ -13,12 +13,16 @@ import dev.jstech.computers.os.SolarixFamily;
 import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.disk.DiskTexts;
+import dev.jstech.computers.program.cli.tab.LineChoice;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -181,6 +185,27 @@ public final class SnapshotCommands {
             return List.of(ABOUT.text());
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("subvolume snapshot / <target> | subvolume list / | subvolume set-default <id> /"
+                    + " | subvolume delete <snapshot> | filesystem du -s /|<snapshot>", Map.of(
+                    "snapshot", there -> Offered.words(btrfsSnapshots(there).stream().map(snap -> "/" + snap.name())
+                            .toList()),
+                    "id", there -> Offered.choices(btrfsSnapshots(there).stream().map(snap -> new LineChoice(
+                            String.valueOf(snap.number()), false, snap.number() + " " + snap.name())).toList())));
+        }
+
+        private static List<DiskReport.Snap> btrfsSnapshots(final WordAt at) {
+            final List<DiskReport.Snap> snaps = new ArrayList<>();
+            for (final DiskReport.Disk disk : DiskToolLines.report(at.computer()).disks()) {
+                for (final DiskReport.Part part : disk.parts()) {
+                    if (part.fileSystem() == FileSystemType.BTRFS) {
+                        snaps.addAll(part.snapshots());
+                    }
+                }
+            }
+            return snaps;
+        }
+
         @Override public void run(final CliContext ctx) {
             final String verb = ctx.argCount() >= 2 ? ctx.arg(0) + " " + ctx.arg(1) : "";
             switch (verb) {
@@ -218,7 +243,9 @@ public final class SnapshotCommands {
             }
             final DiskReport after = DiskToolLines.ask(ctx.computer(), DiskCommand.snapshot(found.disk().index(),
                     found.part().number(), nameOf(target)));
-            if (after.refusal() == DiskReport.Refusal.SNAPSHOT_EXISTS) {
+            // A target that names no snapshot, / or /.snapshots/, is a folder already there.
+            if (after.refusal() == DiskReport.Refusal.SNAPSHOT_EXISTS
+                    || after.refusal() == DiskReport.Refusal.NAMELESS_SNAPSHOT) {
                 ctx.out().error(EXISTS.with(target));
             } else if (after.refusal() != null) {
                 ctx.out().error(DiskTexts.reason(after.refusal()));
@@ -401,6 +428,8 @@ public final class SnapshotCommands {
                 "cannot open '%s': dataset does not exist");
         private static final TextKey EXISTS = TextKey.of("jsc.cli.snapshot.zfs.exists",
                 "cannot create snapshot '%s': dataset already exists");
+        private static final TextKey EMPTY_NAME = TextKey.of("jsc.cli.snapshot.zfs.empty_name",
+                "cannot create snapshot '%s': empty component or misplaced '@' or '%%' delimiter in name");
         private static final TextKey NO_DELIMITER = TextKey.of("jsc.cli.snapshot.zfs.no_delimiter",
                 "cannot open '%s': missing '@' delimiter in snapshot name");
         private static final TextKey NEWER = TextKey.of("jsc.cli.snapshot.zfs.newer",
@@ -433,6 +462,16 @@ public final class SnapshotCommands {
             return List.of(ABOUT.text());
         }
 
+        /* A snapshot to take is named after its pool, whose name goes up to the mark the player goes on from. */
+        @Override public Offered next(final WordAt at) {
+            return at.following("snapshot <pool> | list [-t snapshot] | rollback [-r] <snapshot> | destroy <snapshot>",
+                    Map.of("pool", there -> Offered.choices(pools(there.computer()).stream()
+                            .map(pool -> new LineChoice(pool.name() + "@", true, pool.name() + "@")).toList()),
+                    "snapshot", there -> Offered.words(pools(there.computer()).stream()
+                            .flatMap(pool -> pool.found().part().snapshots().stream()
+                                    .map(snap -> pool.name() + snap.name())).toList())));
+        }
+
         @Override public void run(final CliContext ctx) {
             final String verb = ctx.hasArgs() ? ctx.arg(0) : "";
             final String last = ctx.argCount() > 1 ? ctx.arg(ctx.argCount() - 1) : "";
@@ -460,6 +499,8 @@ public final class SnapshotCommands {
                     .index(), pool.found().part().number(), pool.within(dataset)));
             if (after.refusal() == DiskReport.Refusal.SNAPSHOT_EXISTS) {
                 ctx.out().error(EXISTS.with(dataset));
+            } else if (after.refusal() == DiskReport.Refusal.NAMELESS_SNAPSHOT) {
+                ctx.out().error(EMPTY_NAME.with(dataset));
             } else if (after.refusal() != null) {
                 ctx.out().error(DiskTexts.reason(after.refusal()));
             }
@@ -584,6 +625,11 @@ public final class SnapshotCommands {
 
         @Override public List<Text> description() {
             return List.of(ABOUT.text());
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("status [<pool>] | scrub <pool>", Map.of("pool",
+                    there -> Offered.words(pools(there.computer()).stream().map(Pool::name).toList())));
         }
 
         @Override public void run(final CliContext ctx) {

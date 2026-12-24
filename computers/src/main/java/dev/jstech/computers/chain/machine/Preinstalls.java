@@ -8,7 +8,10 @@
 package dev.jstech.computers.chain.machine;
 
 import dev.jstech.computers.block.AbstractSmallComputerBlock;
+import dev.jstech.computers.block.NotebookBlock;
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
+import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.os.BoardFirmware;
 import dev.jstech.computers.os.OsDef;
@@ -17,6 +20,7 @@ import dev.jstech.computers.os.OsGating;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.install.SetupGate;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.MediaItem;
@@ -24,6 +28,7 @@ import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -32,6 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -68,16 +74,28 @@ public final class Preinstalls {
             "%s needs a system on the disk first");
     public static final TextKey WRONG_PLATFORM = TextKey.of("jsc.preinstaller.wrong_platform",
             "%s does not run on %s");
+    /** Of a loose disk's system, older than a program asks for. */
+    public static final TextKey NEEDS_NEWER_SYSTEM = TextKey.of("jsc.preinstaller.needs_newer_system",
+            "%s needs %s or newer, and the disk has %s");
+    /** Of a rack server given a system's or a program's medium: what it writes onto one is its firmware alone. */
+    public static final TextKey SERVER_DRIVES = TextKey.of("jsc.preinstaller.server_drives",
+            "A server's system goes on its drives: put each in by itself, as a loose disk");
+    /** Of a notebook, whose machine is not in its item to be written onto. */
+    public static final TextKey NOTEBOOK = TextKey.of("jsc.preinstaller.notebook",
+            "A notebook's system goes on its disk: take the disk out and put it in by itself");
     /* Of a job, a second more for every hundred megabytes it writes, on top of its machine's step. */
     private static final int MEGABYTES_A_SECOND = 100;
 
     private Preinstalls() {
     }
 
-    /** Whether {@code stack} is something it writes onto: a computer with its parts, a board, a disk, a server. */
+    /**
+     * Whether {@code stack} is something it writes onto: a computer with its parts, a board, a disk, a server; and a
+     * notebook, which it takes only to say how one is prepared.
+     */
     public static boolean isWork(final ItemStack stack) {
         return HardwareRegistry.board(stack) != null || HardwareRegistry.disk(stack) != null
-                || stack.getItem() instanceof ServerItem || isComputer(stack);
+                || stack.getItem() instanceof ServerItem || isComputer(stack) || isNotebook(stack);
     }
 
     /** Whether {@code stack} is an install medium it reads: a system's or a program's. */
@@ -89,6 +107,9 @@ public final class Preinstalls {
     /** The job of writing onto {@code work} from {@code media}: what comes out and in how long, or why it will not. */
     public static Job prepare(final ItemStack work, final List<ItemStack> media) {
         final ItemStack one = work.copyWithCount(1);
+        if (isNotebook(one)) {
+            return Job.refused(NOTEBOOK.text());
+        }
         final Given given = Given.of(media);
         if (!given.refusal().isEmpty()) {
             return Job.refused(given.refusal());
@@ -101,13 +122,57 @@ public final class Preinstalls {
             return disk(one, given);
         }
         if (one.getItem() instanceof ServerItem) {
+            final boolean more = given.os() != null || !given.programs().isEmpty();
             if (!BoardFirmware.blank(ServerItem.board(one))) {
-                return Job.refused(NOTHING_TO_WRITE.text());
+                return Job.refused(more ? SERVER_DRIVES.text() : NOTHING_TO_WRITE.text());
             }
             ServerItem.replaceBoard(one, BoardFirmware.written(ServerItem.board(one)));
-            return new Job(one, Station.CRADLE, 0, true, Text.EMPTY);
+            return new Job(one, Station.CRADLE, 0, true, more ? SERVER_DRIVES.text() : Text.EMPTY);
         }
         return computer(one, given);
+    }
+
+    /**
+     * {@code done} as it comes out of the machine: a disk in it that had files before has them put back in the world's
+     * save at once. A disk written for the first time carries the few its system lays down until a machine first reads
+     * it, so the disks of a line stack; a used one may hold thousands, which would go with the item to every player
+     * who sees it, past what one packet carries.
+     */
+    static ItemStack kept(final ItemStack done) {
+        return eachDisk(done, disk -> {
+            if (disk.has(ComputingComponents.FILES_ID.get())) {
+                // Read on the server, a disk gives the files that ride on its item to the save.
+                DiskFiles.of(disk);
+            }
+        });
+    }
+
+    /** {@code done} as the players' games draw it at work: without the files of its disks, which none of them shows. */
+    static ItemStack shown(final ItemStack done) {
+        return eachDisk(done, disk -> disk.remove(ComputingComponents.FILESYSTEM.get()));
+    }
+
+    /* A copy of {@code thing} with {@code change} made to each disk of it: the thing itself, or its parts that are. */
+    private static ItemStack eachDisk(final ItemStack thing, final Consumer<ItemStack> change) {
+        final ItemStack copy = thing.copy();
+        if (HardwareRegistry.disk(copy) != null) {
+            change.accept(copy);
+            return copy;
+        }
+        final ItemContainerContents parts = copy.get(ComputingComponents.ASSEMBLED_HARDWARE.get());
+        if (parts == null) {
+            return copy;
+        }
+        final List<ItemStack> changed = new ArrayList<>();
+        for (int slot = 0; slot < parts.getSlots(); slot++) {
+            final ItemStack part = parts.getStackInSlot(slot);
+            if (HardwareRegistry.disk(part) != null) {
+                change.accept(part);
+            }
+            changed.add(part);
+        }
+        copy.set(ComputingComponents.ASSEMBLED_HARDWARE.get(), ItemContainerContents.fromItems(changed));
+        return copy;
     }
 
     /* A loose disk: the system of its media and their programs, written as an installer writes them. */
@@ -137,6 +202,17 @@ public final class Preinstalls {
             }
             if (!program.platforms().contains(system.platform())) {
                 return Job.refused(WRONG_PLATFORM.with(program.displayName(), system.displayName()));
+            }
+            /*
+             * The rules an installer keeps that the disk alone answers; what a program asks of the machine is looked
+             * at as it starts, in whichever one the disk goes into.
+             */
+            if (OsRegistry.belowRank(system, program.minOsRank())) {
+                return Job.refused(NEEDS_NEWER_SYSTEM.with(program.displayName(),
+                        OsRegistry.systemOfRank(program.minOsRank()), system.displayName()));
+            }
+            if (freeMb(held[0]) < program.minDiskMb()) {
+                return Job.refused(NO_ROOM.with(program.displayName()));
             }
             install(console, program);
             megabytes += program.minDiskMb();
@@ -220,7 +296,23 @@ public final class Preinstalls {
         if (!computer.runsSystem(os)) {
             return Optional.of(WRONG_PROCESSOR.with(os.displayName()));
         }
-        return computer.installOs(os.id()) ? Optional.empty() : Optional.of(NO_ROOM.with(os.displayName()));
+        /*
+         * Onto the disk it starts from, where it has one: left to choose, the installer takes the first disk with no
+         * system, and the computer went on starting the old one from the other.
+         */
+        return computer.installOs(os.id(), computer.systemDiskSlot()) ? Optional.empty()
+                : Optional.of(NO_ROOM.with(os.displayName()));
+    }
+
+    /* The room left on a loose disk for a program, in megabytes, as the computer it goes into would count it. */
+    private static long freeMb(final ItemStack disk) {
+        final DiskSpec spec = HardwareRegistry.disk(disk);
+        return spec == null ? 0L : OsDisks.systemDiskFreeWeight(disk) * EraStorage.mbPerItem(spec.era())
+                / StorageKey.MB_EQ_PER_ITEM;
+    }
+
+    private static boolean isNotebook(final ItemStack stack) {
+        return stack.getItem() instanceof BlockItem item && item.getBlock() instanceof NotebookBlock;
     }
 
     private static boolean isComputer(final ItemStack stack) {
@@ -276,7 +368,7 @@ public final class Preinstalls {
      * @param station   the station that does it
      * @param megabytes how much of a system and programs it writes
      * @param firmware  whether it writes a board's firmware first
-     * @param refusal   why it will not; empty when it will
+     * @param refusal   why it will not, or what it will leave undone; empty when it does everything asked
      */
     public record Job(ItemStack result, Station station, int megabytes, boolean firmware, Text refusal) {
 

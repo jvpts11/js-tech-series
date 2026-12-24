@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.INetworkOperation;
+import dev.jstech.computers.operation.IPersistentOperation;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.quantum.QuantumAsk;
 import dev.jstech.computers.storage.IDataSink;
@@ -22,6 +23,8 @@ import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.jstechseries.operation.IOperationResult;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -38,9 +41,12 @@ import java.util.function.Supplier;
  * real {@link NetworkCraftOperation} takes over (carrying the level and the settle callback this
  * placeholder collected meanwhile) and the placeholder steps aside without a log entry of its own. A
  * request nothing can make settles FAILED here, and one cancelled while planning settles DISCARDED.
+ *
+ * <p>A quantum computer asked of the search first may keep it here for some seconds, so it is saved with the world, as
+ * the order it is, and planned again when the world is back ({@link ResumingCraft}).
  */
 @TextHolder
-public final class PendingCraftOperation implements INetworkOperation {
+public final class PendingCraftOperation implements IPersistentOperation {
 
     /** No pattern, and no chain of patterns, leads from what the network holds to what was asked for. */
     private static final TextKey NO_WAY_TO_MAKE_IT = TextKey.of("jsc.operation.failure.no_way_to_make_it",
@@ -50,9 +56,9 @@ public final class PendingCraftOperation implements INetworkOperation {
     private static final TextKey SHORT_OF = TextKey.of("jsc.operation.failure.short_of",
             "short of %s %s, which nothing on the network makes");
 
-    /** There is a way to make it, but no computer on the network free to carry the plan out. */
-    private static final TextKey NO_CRAFTING_COMPUTER = TextKey.of("jsc.operation.failure.no_crafting_computer",
-            "no crafting computer was free to make the %s");
+    /** There is a way to make it, but the Mainframe that would carry the plan out went off meanwhile. */
+    private static final TextKey MAINFRAME_STOPPED = TextKey.of("jsc.operation.failure.craft_mainframe_stopped",
+            "the Mainframe went off before it could make the %s");
 
     private final MainframeBlockEntity mainframe;
     private final StorageKey key;
@@ -153,8 +159,9 @@ public final class PendingCraftOperation implements INetworkOperation {
     }
 
     private void deliver(final CraftPlanning.Routed routed) {
-        if (done) {
-            return; // cancelled or abandoned while the plan was being made: the plan is dropped
+        if (isDone()) {
+            // Cancelled, abandoned or left with its Mainframe while the plan was being made: the plan is dropped.
+            return;
         }
         final CraftPlanning.Planned planned = routed.planned();
         final CraftRouting routing = routed.routing();
@@ -175,7 +182,7 @@ public final class PendingCraftOperation implements INetworkOperation {
                 mainframe.submitPlannedCraft(key, demand, planned.plan(), label, null, routing);
         if (craft == null) {
             failed = true;
-            cause = OperationFailure.of(NO_CRAFTING_COMPUTER, key.displayName().getString());
+            cause = OperationFailure.of(MAINFRAME_STOPPED, key.displayName().getString());
             settle();
             return;
         }
@@ -191,6 +198,7 @@ public final class PendingCraftOperation implements INetworkOperation {
             craft.onSettle(onSettle);
         }
         delivered = craft;
+        mainframe.craftBecame(operationId, craft.operationId());
         if (onDelivered != null) {
             onDelivered.accept(craft);
         }
@@ -239,13 +247,16 @@ public final class PendingCraftOperation implements INetworkOperation {
     }
 
     /**
-     * What stands for {@code operation} now: the craft a craft still being planned became once its plan landed, else
-     * {@code operation} itself. The stand-in is done the moment it hands over, so whoever waits on a craft follows it
-     * here, or reads it done having made nothing and asks for it again.
+     * What stands for {@code operation} now: the craft a craft still being planned became once its plan landed, or one
+     * restored with the world became once it was planned again, else {@code operation} itself. The stand-in is done the
+     * moment it hands over, so whoever waits on a craft follows it here, or reads it done having made nothing and asks
+     * for it again.
      */
     public static INetworkOperation following(final INetworkOperation operation) {
-        return operation instanceof PendingCraftOperation pending && pending.delivered() != null
-                ? pending.delivered() : operation;
+        final INetworkOperation planned = operation instanceof ResumingCraft resuming && resuming.became() != null
+                ? resuming.became() : operation;
+        return planned instanceof PendingCraftOperation pending && pending.delivered() != null
+                ? pending.delivered() : planned;
     }
 
     @Override
@@ -263,14 +274,31 @@ public final class PendingCraftOperation implements INetworkOperation {
         // Nothing to do: the plan arrives through the dispatcher's main-thread hand-off.
     }
 
+    /**
+     * Settled, or gone from here with its Mainframe's chunk, which saved it: it is planned again where that Mainframe
+     * is loaded, and no plan or answer still on its way starts it here a second time.
+     */
     @Override
     public boolean isDone() {
-        return done;
+        return done || mainframe.isRemoved() && !isEphemeral();
     }
 
     @Override
     public boolean isWaiting() {
-        return !done; // holds no queue slot while planning
+        return !isDone(); // holds no queue slot while planning
+    }
+
+    /** One made for another Operation, straight into its hands, is not saved: that one asks for it again. */
+    @Override
+    public boolean isEphemeral() {
+        return resultTo != null;
+    }
+
+    /** Saved as the craft it would become, nothing gathered yet, which is planned again when the world is back. */
+    @Override
+    public CompoundTag saveState(final HolderLookup.Provider registries) {
+        return NetworkCraftOperation.savedWaiting(operationId, key, demand, label, null, priority, false, List.of(),
+                registries);
     }
 
     @Override
@@ -316,7 +344,9 @@ public final class PendingCraftOperation implements INetworkOperation {
 
     @Override
     public OperationRecord toRecord() {
-        final byte status = cancelled || abandoned ? OperationRecord.STATUS_DISCARDED
+        // Gone with its Mainframe it is over for whoever still holds it, and never one that ended still pending.
+        final boolean left = isDone() && !done;
+        final byte status = cancelled || abandoned || left ? OperationRecord.STATUS_DISCARDED
                 : failed ? OperationRecord.STATUS_FAILED
                 : delivered != null ? OperationRecord.STATUS_COMPLETED
                 : OperationRecord.STATUS_PENDING;

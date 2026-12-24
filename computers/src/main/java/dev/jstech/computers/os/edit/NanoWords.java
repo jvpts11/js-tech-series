@@ -212,9 +212,7 @@ public final class NanoWords {
      * belongs to, which is the machine's business and not something anybody typed.
      */
     public static String shown(final String path) {
-        final int colon = path.indexOf(':');
-        final int slash = path.indexOf('/');
-        return colon >= 0 && (slash < 0 || colon < slash) ? path.substring(colon + 1) : path;
+        return EditedPath.shown(path);
     }
 
     private static int percent(final int part, final int whole) {

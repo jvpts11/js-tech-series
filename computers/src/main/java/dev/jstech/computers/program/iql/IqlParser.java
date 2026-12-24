@@ -34,9 +34,10 @@ import java.util.Set;
  *   <li><b>query</b>: {@code (QUERY|SHOW) object [WHERE cond] [ORDER BY ...] [LIMIT n]}: a read that
  *       names a schema object instead of an item, and has no FROM/TO/IF.</li>
  *   <li><b>maintenance</b>: {@code (ANALYZE|VACUUM|REINDEX) [object]}.</li>
- *   <li><b>update</b>: {@code UPDATE [qty] item [FROM server] SET action [args] [WITH item] [WHERE cond]
+ *   <li><b>update</b>: {@code UPDATE [qty] item [FROM server] SET action [args] [WITH item ['kind']] [WHERE cond]
  *       [ORDER BY ...] [LIMIT n] [PRIORITY level]}, where the action is SMELT, ENCHANT [OFFER n], REPAIR,
- *       COMBINE or NAME 'text', and only a REPAIR or a COMBINE takes WITH (a COMBINE must).</li>
+ *       COMBINE or NAME 'text', and only a REPAIR or a COMBINE takes WITH (a COMBINE must). The kind tells one of
+ *       that item from another by its enchantments or its name.</li>
  *   <li><b>cancel</b>: {@code CANCEL id} or {@code CANCEL * [WHERE cond] [LIMIT n]}, over the Operations in
  *       flight and the columns of the operations table.</li>
  * </ul>
@@ -237,14 +238,14 @@ public final class IqlParser {
         } else if (verb == IqlVerb.SEND && (pos >= tokens.size() || peekKeyword("TO"))) {
             // SEND ALL TO NETWORK 'name' names no item: everything the network keeps goes.
             item = "";
-        } else if (verb != IqlVerb.COUNT && peekType(Type.STRING)) {
+        } else if (peekType(Type.STRING)) {
             // An item may be named as the game shows it, in quotes: SELECT 32 "Oak Planks".
             item = quotedItem();
         } else {
             item = expect(Type.WORD, IqlError.AN_ITEM).text();
         }
         final Clauses clauses = new Clauses();
-        parseClauses(clauses, true);
+        parseClauses(verb, clauses, true);
         if (clauses.fromInventory && verb != IqlVerb.INSERT) {
             throw IqlError.of(IqlError.INVENTORY_ONLY_INSERT);
         }
@@ -288,7 +289,7 @@ public final class IqlParser {
         pos++;
         final IqlUpdate update = parseSet();
         final Clauses clauses = new Clauses();
-        parseClauses(clauses, true);
+        parseClauses(verb, clauses, true);
         if (clauses.fromInventory) {
             throw IqlError.of(IqlError.INVENTORY_ONLY_INSERT);
         }
@@ -331,16 +332,21 @@ public final class IqlParser {
             }
         }
         String with = "";
+        String withKind = "";
         if (peekKeyword("WITH")) {
             if (!action.takesSecond()) {
                 throw IqlError.of(IqlError.NO_WITH, action.name());
             }
             pos++;
             with = expect(Type.WORD, IqlError.AN_ITEM).text();
+            if (peekType(Type.STRING)) {
+                // Which of that item: WITH enchanted_book 'Sharpness V'.
+                withKind = tokens.get(pos++).text();
+            }
         } else if (action == UpdateAction.COMBINE) {
             throw IqlError.of(IqlError.COMBINE_NEEDS_WITH);
         }
-        return new IqlUpdate(action, offer, name, with);
+        return new IqlUpdate(action, offer, name, with, withKind);
     }
 
     private static int parseOffer(final String token) {
@@ -358,7 +364,7 @@ public final class IqlParser {
     private IqlOperation parseQuery(final IqlVerb verb) {
         final String object = expect(Type.WORD, IqlError.AN_OBJECT).text();
         final Clauses clauses = new Clauses();
-        parseClauses(clauses, false);
+        parseClauses(verb, clauses, false);
         final IqlOptions options = clauses.options();
         validateOptions(verb, options);
         return new IqlOperation(verb, IqlOperation.NONE, object, "", "", clauses.where, null, clauses.orderBy,
@@ -417,7 +423,7 @@ public final class IqlParser {
             throw IqlError.of(IqlError.EXPECTED, IqlError.AN_OPERATION_ID);
         }
         final Clauses clauses = new Clauses();
-        parseClauses(clauses, false);
+        parseClauses(verb, clauses, false);
         validateOptions(verb, clauses.options());
         if (!IqlOperation.ANY_ITEM.equals(id) && (clauses.where != null || clauses.limit != IqlOperation.NO_LIMIT)) {
             throw IqlError.of(IqlError.UNEXPECTED_TOKEN, clauses.where != null ? "WHERE" : "LIMIT");
@@ -507,7 +513,7 @@ public final class IqlParser {
     }
 
     /** Reads {@code FROM/TO/WHERE/IF/ORDER BY/LIMIT/PRIORITY} in any order until the tokens run out. */
-    private void parseClauses(final Clauses acc, final boolean allowFlowClauses) {
+    private void parseClauses(final IqlVerb verb, final Clauses acc, final boolean allowFlowClauses) {
         // A clause said twice is refused: the second would quietly replace the first, an IF or a WHERE among them.
         final Set<String> said = new HashSet<>();
         while (pos < tokens.size()) {
@@ -529,7 +535,7 @@ public final class IqlParser {
                         pos++;
                         acc.fromInventory = true;
                     } else {
-                        final IqlPlace place = parsePlace();
+                        final IqlPlace place = parsePlace(reaches(verb, keyword));
                         if (place.given()) {
                             acc.placeAfter(keyword, place);
                         } else {
@@ -544,7 +550,7 @@ public final class IqlParser {
                         pos++;
                         acc.toInventory = true;
                     } else {
-                        final IqlPlace place = parsePlace();
+                        final IqlPlace place = parsePlace(reaches(verb, keyword));
                         if (place.given()) {
                             acc.placeAfter(keyword, place);
                         } else {
@@ -555,7 +561,7 @@ public final class IqlParser {
                 case "ON" -> {
                     // A network beyond this one, or the machine whose memory a LOCK IN MEMORY keeps its copy in.
                     pos++;
-                    final IqlPlace place = parsePlace();
+                    final IqlPlace place = parsePlace(true);
                     if (place.given()) {
                         acc.placeAfter(keyword, place);
                     } else {
@@ -644,9 +650,13 @@ public final class IqlParser {
     /*
      * A network beyond this one after FROM, TO or ON: NETWORK and its name, ANY NETWORK, or AE2, RS or CREATE with VIA
      * and the joining block's name where more than one joins it; none when what follows is a server, a bus or a machine
-     * of this network.
+     * of this network. For a request that reaches no network by the word before it ({@code reaches} false), those words
+     * are names like any other, as they were to the statements saved before other networks could be named.
      */
-    private IqlPlace parsePlace() {
+    private IqlPlace parsePlace(final boolean reaches) {
+        if (!reaches && peekType(Type.WORD) && !namesPlaceOutright()) {
+            return IqlPlace.NONE;
+        }
         if (peekKeyword("NETWORK")) {
             pos++;
             return new IqlPlace(IqlPlace.Kind.NETWORK, expectLocation(IqlError.A_NETWORK_NAME), "");
@@ -676,6 +686,35 @@ public final class IqlParser {
             }
         }
         return new IqlPlace(foreign, "", via, address);
+    }
+
+    /*
+     * Whether {@code verb} reaches a network beyond this one by the word {@code by}: a SEND goes TO one, a RECEIVE
+     * comes FROM one, and a step's FETCH brings FROM one what is missing. Any other moves things within its own.
+     */
+    private boolean reaches(final IqlVerb verb, final String by) {
+        return by.equals("TO") ? verb == IqlVerb.SEND : verb == IqlVerb.RECEIVE || step;
+    }
+
+    /*
+     * Whether the words here can be nothing but a network beyond this one, and no server's or bus's name: NETWORK with
+     * one in quotes after it, ANY NETWORK, or AE2, RS or CREATE with the VIA or the ADDRESS only they take. A request
+     * that reaches none is told so.
+     */
+    private boolean namesPlaceOutright() {
+        if (pos + 1 >= tokens.size()) {
+            return false;
+        }
+        final Token next = tokens.get(pos + 1);
+        if (peekKeyword("NETWORK")) {
+            return next.type() == Type.STRING;
+        }
+        final boolean word = next.type() == Type.WORD;
+        if (peekKeyword("ANY")) {
+            return word && next.text().equalsIgnoreCase("NETWORK");
+        }
+        return word && IqlPlace.Kind.foreignNamed(tokens.get(pos).text()) != null
+                && (next.text().equalsIgnoreCase("VIA") || next.text().equalsIgnoreCase("ADDRESS"));
     }
 
     /* A time, as 30s, 10m or 2h, or a bare number of seconds. */

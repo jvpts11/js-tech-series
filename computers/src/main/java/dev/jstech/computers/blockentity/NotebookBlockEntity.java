@@ -17,6 +17,7 @@ import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.hardware.WifiCardSpec;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.host.NotebookId;
+import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.computers.item.FormworkCardItem;
 import dev.jstech.computers.item.NotebookBatteryItem;
 import dev.jstech.computers.notebook.FormworkPort;
@@ -29,6 +30,7 @@ import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.blockentity.FieldItemHandler;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.energy.IEnergyPort;
+import dev.jstech.core.persistence.Identity;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -112,6 +114,12 @@ public class NotebookBlockEntity extends PersonalComputerBlockEntity {
             notebook.portsShown = true;
             notebook.refreshPorts();
         }
+        if (notebook.carrier == null && level instanceof ServerLevel server) {
+            // One copied with its desk is told from the one it was copied from before either is read, asleep too.
+            notebook.partFromCarried();
+            notebook.settleIdentities(server);
+            NotebookMachines.placed(notebook);
+        }
         if (notebook.awake()) {
             notebook.asleep = false;
             PersonalComputerBlockEntity.serverTick(level, pos, state, notebook);
@@ -119,6 +127,11 @@ public class NotebookBlockEntity extends PersonalComputerBlockEntity {
             if (!notebook.asleep) {
                 notebook.asleep = true;
                 notebook.leaveNetwork(server);
+                // Asleep it is silent: its song waits where it had got to, and whatever else held a voice stops.
+                if (notebook.musicPlayer().playing(server)) {
+                    notebook.musicPlayer().pause(server);
+                }
+                notebook.voices().silence(server);
             }
             // Asleep on a dock it still charges, from the dock's line.
             if (notebook.docked()) {
@@ -369,12 +382,50 @@ public class NotebookBlockEntity extends PersonalComputerBlockEntity {
         return disk != null && seat < seats.size() && disk.tier() == seats.get(seat);
     }
 
+    @Override
+    protected void ownIdentities(final List<Identity> into) {
+        super.ownIdentities(into);
+        final NotebookId id = notebookId();
+        if (id != null) {
+            into.add(new Identity(MachineIdentities.NOTEBOOK, id.value()));
+        }
+    }
+
+    /** It is a copy of a notebook that is elsewhere: it goes by an identity of its own from now on. */
+    @Override
+    protected void becomeItsOwn() {
+        NotebookMachines.removed(this);
+        identify(NotebookId.random());
+        super.becomeItsOwn();
+        NotebookMachines.placed(this);
+    }
+
     /** A memory seat takes a SO-DIMM of the generation its board takes, of any age. */
     @Override
     protected boolean isValidRam(final ItemStack stack) {
         final RamSpec ram = HardwareRegistry.ram(stack);
         return ram != null && ram.form() == RamForm.SO_DIMM
                 && builtInParts().board().acceptedRam().contains(ram.generation());
+    }
+
+    /*
+     * A player's game puts the block down before the server says which notebook it is, and the server may say it is
+     * another later: it is found by the identity it has now, and by no other, in place of the picture of it carried.
+     */
+    @Override
+    protected void afterClientUpdate() {
+        super.afterClientUpdate();
+        if (carrier == null && !isRemoved()) {
+            NotebookMachines.placed(this);
+        }
+    }
+
+    /* A carried notebook is in no block, so only its carrier says where it is: one on a desk by its name is a copy. */
+    private void partFromCarried() {
+        final NotebookId id = notebookId();
+        if (id != null && NotebookMachines.isCarried(id)) {
+            becomeItsOwn();
+        }
     }
 
     /* Carried, it shows its glass in the hand, not on a block. */

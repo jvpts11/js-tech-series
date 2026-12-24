@@ -8,6 +8,7 @@
 package dev.jstech.computers.portable;
 
 import dev.jstech.computers.blockentity.ChargingDockBlockEntity;
+import dev.jstech.core.moving.MovingStructures;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -15,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -46,6 +48,15 @@ public final class PortableDocking {
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> USING.clear());
     }
 
+    /**
+     * Whether {@code player} stands near enough to the dock at {@code dock} to use the device in it, on both sides:
+     * near where the dock is in the world, so one aboard a contraption, a train or a ship, whose blocks are kept far
+     * away, is as near as it looks.
+     */
+    public static boolean near(final Player player, final BlockPos dock) {
+        return player.blockPosition().distSqr(MovingStructures.inWorld(player.level(), dock)) <= REACH * REACH;
+    }
+
     /** {@code player} uses the device standing in the dock at {@code dock}. */
     public static void use(final ServerPlayer player, final BlockPos dock) {
         USING.put(player.getUUID(), GlobalPos.of(player.level().dimension(), dock.immutable()));
@@ -64,7 +75,7 @@ public final class PortableDocking {
             final ServerPlayer player = level.getServer().getPlayerList().getPlayer(one.getKey());
             if (player != null && player.level() == level && one.getValue().pos().equals(dock)
                     && one.getValue().dimension().equals(level.dimension())
-                    && player.blockPosition().distSqr(dock) <= REACH * REACH) {
+                    && near(player, dock)) {
                 return player;
             }
         }
@@ -84,7 +95,7 @@ public final class PortableDocking {
     private static ChargingDockBlockEntity dockOf(final ServerPlayer player, final UUID device) {
         final GlobalPos at = USING.get(player.getUUID());
         if (at == null || !at.dimension().equals(player.level().dimension())
-                || player.blockPosition().distSqr(at.pos()) > REACH * REACH
+                || !near(player, at.pos())
                 || !(player.level().getBlockEntity(at.pos()) instanceof ChargingDockBlockEntity dock)
                 || !device.equals(Portables.id(dock.held()))) {
             return null;

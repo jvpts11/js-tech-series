@@ -120,6 +120,9 @@ public enum SigmaError {
     ENUM_VALUE_MUST_BE_WRITTEN(TextKey.of("jsc.sigma.error.s3039", "an enum's number has to be written as a number")),
     NEEDS_USING(TextKey.of("jsc.sigma.error.s3040",
             "'%s' is in %s; add 'using %s.*;' or 'using %s.%s;' at the top of the file")),
+    // The same mistake in Σ, which has no using: a file brings a whole library in, by its word.
+    NEEDS_USE(TextKey.of("jsc.sigma.error.in_sigma.s3040",
+            "'%s' is in the %s library; write 'use %s;' at the top of the file")),
     STRUCT_NO_BASE(TextKey.of("jsc.sigma.error.s3041",
             "a struct can implement interfaces but stands on no class, and '%s' is a class")),
     CANNOT_LOCK(TextKey.of("jsc.sigma.error.s3042", "only an object can be locked, not '%s'")),
@@ -256,6 +259,8 @@ public enum SigmaError {
             "'%s' is an array inside its struct: give its elements values, or copy text in with strcpy")),
     C_ENTRY_POINT(TextKey.of("jsc.sigma.error.s3210",
             "a program starts at one main, or at on_init and on_tick in one file, and this one has %s")),
+    TUPLE_TOO_BIG(TextKey.of("jsc.sigma.error.s3211",
+            "this tuple holds tuples inside tuples, and written out its type is more than %s letters: write a struct")),
 
     // A4001 to A4010 are the listing's own problems, reported by reading one back (ListingError).
     NOT_YET_BUILT(TextKey.of("jsc.sigma.error.s4011", "%s is not built yet")),

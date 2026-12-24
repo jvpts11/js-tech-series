@@ -99,6 +99,8 @@ final class VolumePopup {
             return;
         }
         volume = state.volume();
+        // What the machine has now is what a drag is measured from: back to a volume sent before, it is sent again.
+        sentVolume = state.volume();
         muted = state.muted();
         final SoundOutput chosen = SoundOutput.byId(state.output());
         output = chosen == null ? SoundOutput.BOTH : chosen;
@@ -249,8 +251,8 @@ final class VolumePopup {
             case FRAMES_10 -> Look.FLYOUT;
             case FRAMES_11 -> Look.QUICK;
             case KDE -> Look.PLASMA;
-            // Droidix's quick settings drop from its status as GNOME's system menu does.
-            case GNOME, DROIDIX -> Look.SYSTEM_MENU;
+            // Droidix's and ChromoOS's quick settings rise from their status as GNOME's system menu drops from its.
+            case GNOME, DROIDIX, CHROMO -> Look.SYSTEM_MENU;
             case CINNAMON -> Look.APPLET;
             /*
              * CDE has none, and Quince's menu bar keeps no volume beside its clock; its Sound is a panel. A player's

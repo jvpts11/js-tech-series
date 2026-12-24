@@ -15,7 +15,10 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -91,22 +94,23 @@ public final class QuincePreferencesApp implements IDesktopApp {
     private static final int CELL_W = 58;
     private static final int GROUP_H = 34;
 
-    /** The open window that takes the machine's answers about itself, or null when none is up. */
-    @Nullable
-    private static QuincePreferencesApp active;
+    /* Every window of it open, each taking its own machine's answers: a second one never starves the first. */
+    private static final Set<QuincePreferencesApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
 
     QuincePreferencesApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.host = host;
         final QuinceLook face = QuinceLook.of(desktopId, null);
         this.look = face == null ? QuinceLook.FLAT : face;
         PacketDistributor.sendToServer(new RequestSettingsPayload(host));
-        active = this;
+        OPEN.add(this);
     }
 
-    /** Hands the open window the machine's answer about itself, for its Memory panel. */
+    /** Hands every window open on that machine its answer about itself, for its Memory panel. */
     public static void accept(final SettingsSnapshotPayload payload) {
-        if (active != null && active.host.equals(payload.hostPos())) {
-            active.data = payload;
+        for (final QuincePreferencesApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.hostPos())) {
+                app.data = payload;
+            }
         }
     }
 
@@ -127,9 +131,7 @@ public final class QuincePreferencesApp implements IDesktopApp {
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        OPEN.remove(this);
     }
 
     @Override

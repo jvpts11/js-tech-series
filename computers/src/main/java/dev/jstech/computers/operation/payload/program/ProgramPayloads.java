@@ -231,10 +231,12 @@ public final class ProgramPayloads {
                                                final ServerLevel level) {
         if (Hosts.at(level, payload.hostPos())
                 instanceof IComputerTerminalHost host) {
-            final String id = payload.programId();
-            final String name = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
-            new ServerCliComputer(host, level)
-                    .packageRemove(name);
+            // By its whole id: the path of one mod's program may be another's, or the name of another's package.
+            final ICliComputer.OpResult removed = new ServerCliComputer(host, level).packageRemove(payload.programId());
+            if (!removed.ok()) {
+                PacketDistributor.sendToPlayer(player, new DesktopBalloonPayload(payload.hostPos(),
+                        Text.literal(FsPaths.fileName(payload.programId().replace(':', '/'))), removed.message(), ""));
+            }
         }
     }
 }

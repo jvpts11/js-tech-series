@@ -19,6 +19,7 @@ import dev.jstech.core.client.gui.viewport.Viewport3D;
 import dev.jstech.core.gui.viewport.Orbit3D;
 import dev.jstech.core.gui.viewport.ViewState;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.Collections;
 import java.util.List;
@@ -44,6 +45,8 @@ public final class AutodeckKeys implements TtyEditor.IKeys {
     private int lit = 3;
     private int menuColumn = Integer.MAX_VALUE;
     private boolean warned;
+    /* Whether the drawing is on its way to the disk and the machine has not said how it went. */
+    private boolean writing;
 
     private static final Set<AutodeckKeys> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
     /* How far one press of an arrow turns the view, in pixels of a drag, and how far a page brings it closer. */
@@ -102,6 +105,7 @@ public final class AutodeckKeys implements TtyEditor.IKeys {
         if (now == null || drawing == null) {
             return false;
         }
+        hearRefusal(editor, now);
         final AutodeckPalette.Colours c = AutodeckPalette.VINTAGE.get();
         final int row = TermPainter.ROW;
         g.fill(x, y, x + width, y + height, c.window());
@@ -247,7 +251,8 @@ public final class AutodeckKeys implements TtyEditor.IKeys {
             case 3, 11 -> now.typed("BOM");
             case 4 -> drawing.fit();
             case 5 -> now.typed("FILL");
-            case 6 -> now.typed("MOVE");
+            // Edit picks the blocks first, and moves them once some are.
+            case 6 -> now.typed(now.picked().isEmpty() ? "SELECT" : "MOVE");
             case 7 -> {
                 final int[] box = adk.bounds();
                 now.say(AutodeckTexts.DOS_INQUIRY.with(adk.count(), box[3] - box[0] + 1, box[4] - box[1] + 1,
@@ -271,10 +276,27 @@ public final class AutodeckKeys implements TtyEditor.IKeys {
         if (now == null || this.view == null) {
             return;
         }
+        final int sent = now.revision();
         editor.document().setText(now.fileText(this.view.state().write()));
-        editor.save();
-        now.saved(editor.path());
-        this.warned = false;
+        // Only once the machine says the drawing is on the disk is there nothing to lose by leaving.
+        this.writing = true;
+        editor.save(null, () -> {
+            this.writing = false;
+            this.warned = false;
+            now.saved(editor.path(), sent);
+        });
+    }
+
+    /*
+     * Says on this screen's own command lines why the drawing was not written, too big for a file or refused by the
+     * machine: the editor under it says so on a line this screen does not draw.
+     */
+    private void hearRefusal(final TtyEditor editor, final AutodeckSession now) {
+        if (!this.writing || editor.message().equals(GameText.resolve(EditorTexts.SAVING))) {
+            return;
+        }
+        this.writing = false;
+        now.say(Text.literal(editor.message()));
     }
 
     /* The drawing sent to the first projector on the cable, layer by layer, only what is missing. */

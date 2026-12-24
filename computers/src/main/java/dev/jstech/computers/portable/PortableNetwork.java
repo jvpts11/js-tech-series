@@ -10,7 +10,9 @@ package dev.jstech.computers.portable;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.engine.CraftRequest;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.DataHandoff;
+import dev.jstech.computers.operation.InTransit;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkInsertOperation;
 import dev.jstech.computers.operation.NetworkSelectOperation;
@@ -168,9 +170,11 @@ public final class PortableNetwork {
             return false;
         }
         operation.onSettle(() -> {
-            // What the network could not take comes back to the device; nothing is lost on the way.
-            if (operation.leftover() > 0L) {
-                devices.insert(device, key, operation.leftover());
+            // What the network could not take comes back to the device, or is owed to it once the device has filled up.
+            final long left = operation.leftover();
+            final long back = left > 0L ? devices.insert(device, key, left) : 0L;
+            if (mainframe.networkUuid() != null) {
+                InTransit.giveBack(level, mainframe.networkUuid(), key, left - back);
             }
             after.run();
         });
@@ -226,7 +230,8 @@ public final class PortableNetwork {
                             final StorageKey key, final long amount) {
         final NetworkUuid network = networkOf(level, device);
         if (network != null) {
-            CraftingPayloads.sendPlan(player, level, network, key, Math.max(1L, amount), -1, count -> -1);
+            CraftingPayloads.sendPlan(player, level, network, key, Math.max(1L, amount), -1, count -> -1,
+                    IHostAddress.NOWHERE);
         }
     }
 

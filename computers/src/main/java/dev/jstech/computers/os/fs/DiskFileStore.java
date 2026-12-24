@@ -39,8 +39,8 @@ import org.slf4j.Logger;
 public final class DiskFileStore extends SavedData {
 
     public static final String DATA_NAME = "jsc_disk_files";
-    /** The layout the file is saved in. */
-    public static final SaveLayout LAYOUT = SaveLayout.of(JsComputers.MODID + ":disk_files");
+    /** The layout the file is saved in; the second holds what the first did and more, so no step reads the first. */
+    public static final SaveLayout LAYOUT = SaveLayout.builder(JsComputers.MODID + ":disk_files").version(2).build();
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private final Map<UUID, FilesystemContents> disks = new HashMap<>();
@@ -79,6 +79,16 @@ public final class DiskFileStore extends SavedData {
             disks.put(id, files);
         }
         setDirty();
+    }
+
+    /** An id of its own for a disk that was copied from the disk {@code from}, holding the files that one holds now. */
+    public UUID copyOf(final UUID from) {
+        final UUID id = UUID.randomUUID();
+        final FilesystemContents files = disks.get(from);
+        if (files != null) {
+            put(id, files);
+        }
+        return id;
     }
 
     /** How many disks have files here. For tests. */

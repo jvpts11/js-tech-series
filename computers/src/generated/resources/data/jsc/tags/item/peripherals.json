@@ -44,6 +44,7 @@
     "jsc:transition_ups",
     "jsc:transition_speaker",
     "jsc:transition_subwoofer",
+    "jsc:nitrogen_dewar",
     "jsc:transition_scanner",
     "jsc:transition_vinyl_rw_drive",
     "jsc:transition_extended_cd_drive",

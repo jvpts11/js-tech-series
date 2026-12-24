@@ -58,6 +58,10 @@ public final class WalletPrinting {
     /** A print, or a change to Auto print, from the wallet the request names; what it did, as a note. */
     public static int act(final ServerLevel level, final IOsHost host, final FileService files,
                           final WalletRequestPayload payload) {
+        // Each copy is paid by itself as it starts, with nobody there to press a Coldkey's button for it.
+        if (Coldkeys.names(payload.wallet())) {
+            return WalletStatePayload.NOTE_COLDKEY_NO_PRINTS;
+        }
         final Optional<WalletFiles.Wallet> wallet = WalletFiles.read(files, payload.wallet());
         if (wallet.isEmpty()) {
             return WalletStatePayload.NOTE_NOT_YOURS;

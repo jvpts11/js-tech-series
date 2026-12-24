@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -73,6 +74,17 @@ public final class ExternalDataPort implements IDataPort {
         return channels.isEmpty();
     }
 
+    /** The port with every channel left out that only shows what a network keeps ({@link INetworkView}). */
+    public ExternalDataPort withoutNetworks() {
+        if (!(channels.get(StorageKey.Kind.ITEM) instanceof ItemChannel item)
+                || !(item.items() instanceof INetworkView)) {
+            return this;
+        }
+        final Map<StorageKey.Kind, IDataChannel> kept = new EnumMap<>(channels);
+        kept.remove(StorageKey.Kind.ITEM);
+        return new ExternalDataPort(kept);
+    }
+
     @Nullable
     private IDataChannel channel(final StorageKey key) {
         return channels.get(key.kind());
@@ -103,6 +115,21 @@ public final class ExternalDataPort implements IDataPort {
             keys.addAll(channel.available());
         }
         return keys;
+    }
+
+    /** How much of {@code key} the face lets go of. */
+    public long takeable(final StorageKey key) {
+        final IDataChannel channel = channel(key);
+        return channel == null ? 0L : channel.takeable(key);
+    }
+
+    /** Everything the face lets go of, and how much of each. */
+    public Map<StorageKey, Long> takeable() {
+        final Map<StorageKey, Long> all = new LinkedHashMap<>();
+        for (final IDataChannel channel : channels.values()) {
+            channel.takeable().forEach((key, count) -> all.merge(key, count, Math::max));
+        }
+        return all;
     }
 
     /** How many slots and tanks the face offers, of every kind together. */

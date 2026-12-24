@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import com.mojang.logging.LogUtils;
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachineListing;
@@ -19,6 +20,7 @@ import dev.jstech.computers.operation.payload.SaveFilePayload;
 import dev.jstech.computers.os.edit.CodeRuns;
 import dev.jstech.computers.os.edit.InkPalette;
 import dev.jstech.computers.os.edit.ProblemReport;
+import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.sigma.SigmaError;
 import dev.jstech.computers.sigma.SigmaFrontEnd;
 import dev.jstech.computers.sigma.SourceFile;
@@ -43,6 +45,7 @@ import java.util.function.ToIntFunction;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 /**
  * What every editor in the mod has to do, whatever it looks like: know which programs are on the
@@ -59,6 +62,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     public static final String HOME = "progs";
     /* The parts of a system a player writes that its build links into one kernel (sigma build --os). */
     private static final List<String> KERNEL_PARTS = List.of("kernel", "drivers", "fs", "init");
+    private static final Logger LOGGER = LogUtils.getLogger();
     /** The mode a file is read in when it is picked to be read as no language at all. */
     public static final String PLAIN_TEXT = "plaintext";
 
@@ -68,6 +72,10 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         private final String path;
         private final CodeArea area = new CodeArea();
         private boolean dirty;
+        /* Set on a new file while the machine is asked whether its name is free, and what was asked of it meanwhile. */
+        private boolean nameAsked;
+        private boolean saveHeld;
+        private boolean closeHeld;
         private List<IProgrammingLanguage.Complaint> complaints = List.of();
 
         private Doc(final String path) {
@@ -140,6 +148,9 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     /** The folder whose listing was asked for and has not come back, or null when none is outstanding. */
     private String inFlight;
 
+    /* Where the caret goes in each file asked for that is not here yet, by its path: a line and a column. */
+    private final Map<String, int[]> landings = new HashMap<>();
+
     public CodeWorkspace(final IHostAddress host) {
         this.host = host;
     }
@@ -167,7 +178,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     /** Asks the machine what the folder holds, and what every opened subfolder holds. */
     public void refresh() {
         this.toList.clear();
-        // The waiter is replaced by the next request, so a listing still on its way is not expected any more.
+        // A listing still on its way fills its own folder in when it comes; the folders are all asked for again.
         this.inFlight = null;
         this.toList.add(this.folder);
         this.toList.addAll(this.expanded);
@@ -297,6 +308,20 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         PacketDistributor.sendToServer(new RequestFileContentPayload(this.host, path));
     }
 
+    /**
+     * Opens a file with the caret at {@code line} and {@code column}, counted from nought: there at once in a file
+     * already open, and as soon as the machine sends it in one that is not.
+     */
+    public void openAt(final String path, final int line, final int column) {
+        final int at = indexOf(path);
+        if (at < 0) {
+            this.landings.put(path, new int[] {line, column});
+        } else {
+            this.docs.get(at).area.document().setCursor(line, column);
+        }
+        open(path);
+    }
+
     /** The files still to open, one after the other, and the one to end on. */
     private final ArrayDeque<String> toOpen = new ArrayDeque<>();
     private String endOn = "";
@@ -350,6 +375,10 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         doc.area.setText(content)
                 .setPalette(this.palette)
                 .setColouring(lines -> colour(path, lines));
+        final int[] landing = this.landings.remove(path);
+        if (landing != null) {
+            doc.area.document().setCursor(landing[0], landing[1]);
+        }
         this.docs.add(doc);
         this.current = this.docs.size() - 1;
         recompile(doc);
@@ -363,6 +392,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     /* A file too large to open is said so, and the files after it in the list are opened all the same. */
     @Override
     public void onContentTooLarge(final String path) {
+        this.landings.remove(path);
         this.status = GameText.resolve(EditorTexts.TOO_LARGE.with(ProblemReport.nameOf(path)));
         if (!this.toOpen.isEmpty() || !this.endOn.isEmpty()) {
             openNext();
@@ -423,7 +453,16 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
 
     private void send(final boolean closeAfter) {
         final Doc doc = current();
-        if (doc == null) {
+        if (doc != null) {
+            send(doc, closeAfter);
+        }
+    }
+
+    private void send(final Doc doc, final boolean closeAfter) {
+        if (doc.nameAsked) {
+            // Whether its name is free is not known yet: the save goes once the machine says it is.
+            doc.saveHeld = true;
+            doc.closeHeld = closeAfter;
             return;
         }
         final String text = doc.area.text();
@@ -431,14 +470,13 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
             this.status = GameText.resolve(FileSaves.tooLong(text));
             return;
         }
-        if (!FileSaves.send(this.host, doc.path, text)) {
+        if (!FileSaves.send(this.host, doc.path, text, this)) {
             // A path longer than a disk's paths go: nothing was sent, so no answer is waited for.
             this.status = GameText.resolve(FileSaves.tooLong(doc.path, text));
             return;
         }
         this.status = GameText.resolve(EditorTexts.SAVING);
         this.pendingSaves.add(new PendingSave(doc, text, closeAfter));
-        CodeFileReplies.expectSaved(this);
         FilesApps.diskChanged();
     }
 
@@ -671,20 +709,68 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         final List<IProgrammingLanguage.SourceText> sources = new ArrayList<>();
         sources.add(new IProgrammingLanguage.SourceText(doc.name(), doc.area.text()));
         sources.addAll(siblingsOf(doc, language));
-        final List<IProgrammingLanguage.Complaint> all = language.compile(sources,
-                InstalledCompilers.options(language, "", this.projectVersion.applyAsInt(doc.path()))).complaints();
-        final List<IProgrammingLanguage.Complaint> mine = new ArrayList<>();
-        for (final IProgrammingLanguage.Complaint complaint : all) {
-            if (complaint.file().isEmpty() || complaint.file().equals(doc.name())) {
-                mine.add(complaint);
-            }
-        }
-        doc.complaints = mine;
+        doc.complaints = about(doc.name(), complaintsOf(language, sources, doc.path()));
         final List<CodeArea.Mark> marks = new ArrayList<>(doc.complaints.size());
         for (final IProgrammingLanguage.Complaint complaint : doc.complaints) {
             marks.add(markOf(doc, complaint));
         }
         doc.area.setMarks(marks);
+    }
+
+    /*
+     * What the language says is wrong with those sources, the one at {@code path} among them. A file is compiled at
+     * every key, half written, and by whatever compiler another mod brought: one that breaks on it is a file that
+     * could not be read, never the end of the player's game.
+     */
+    private List<IProgrammingLanguage.Complaint> complaintsOf(final IProgrammingLanguage language,
+                                                              final List<IProgrammingLanguage.SourceText> sources,
+                                                              final String path) {
+        try {
+            return language.compile(sources, InstalledCompilers.options(language, "",
+                    this.projectVersion.applyAsInt(path))).complaints();
+        } catch (final RuntimeException | StackOverflowError broken) {
+            LOGGER.error("The {} compiler broke on the file {} as it was edited", language.id(), path, broken);
+            return List.of(new IProgrammingLanguage.Complaint(ProblemReport.nameOf(path), 1, 1, "",
+                    EditorTexts.COMPILER_BROKE.text()));
+        }
+    }
+
+    /*
+     * What is wrong with the program at {@code path} as the disk has it, not as it is open: a file the player is
+     * halfway through editing is reported as the machine would find it, and the open copy has its own margin for that.
+     * A program that is wrong on its own is read again beside the others it is built with, itself first, so a class it
+     * takes from the file next to it is not called missing.
+     */
+    private List<IProgrammingLanguage.Complaint> complaintsOnDisk(final String path,
+                                                                  final IProgrammingLanguage language) {
+        final String name = ProblemReport.nameOf(path);
+        final List<IProgrammingLanguage.SourceText> sources = new ArrayList<>();
+        sources.add(new IProgrammingLanguage.SourceText(name, this.folderTexts.getOrDefault(path, "")));
+        final List<IProgrammingLanguage.Complaint> alone = complaintsOf(language, sources, path);
+        if (alone.isEmpty()) {
+            return alone;
+        }
+        final List<String> together = foldersReadWith(dirOf(path));
+        for (final Map.Entry<String, String> other : this.folderTexts.entrySet()) {
+            if (!other.getKey().equals(path) && together.contains(dirOf(other.getKey()))
+                    && sourceLanguageOf(other.getKey()) == language) {
+                sources.add(new IProgrammingLanguage.SourceText(ProblemReport.nameOf(other.getKey()),
+                        other.getValue()));
+            }
+        }
+        return sources.size() == 1 ? alone : about(name, complaintsOf(language, sources, path));
+    }
+
+    /* The complaints about the file called {@code name}, and those about none in particular. */
+    private static List<IProgrammingLanguage.Complaint> about(final String name,
+                                                              final List<IProgrammingLanguage.Complaint> all) {
+        final List<IProgrammingLanguage.Complaint> mine = new ArrayList<>();
+        for (final IProgrammingLanguage.Complaint complaint : all) {
+            if (complaint.file().isEmpty() || complaint.file().equals(name)) {
+                mine.add(complaint);
+            }
+        }
+        return mine;
     }
 
     /** The text of every file on the disk the surveys have read, by path, for compiling beside an open one. */
@@ -994,6 +1080,8 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         final Doc doc = current();
         final String suffix = doc != null && doc.path().toLowerCase(Locale.ROOT).endsWith(".sg") ? ".sg" : ".sgs";
         PacketDistributor.sendToServer(new RequestFolderContentPayload(this.host, dir, suffix));
+        // A part of a system is checked beside its other parts, so those are read with it, once.
+        ensureSurveyed(dir);
     }
 
     /** Saves the file being edited under another name, which then becomes the one being edited. */
@@ -1005,6 +1093,8 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         final Doc copy = new Doc(path);
         copy.area.setText(doc.area.text()).setPalette(this.palette).setColouring(lines -> colour(path, lines));
         copy.area.setTabSize(doc.area.tabSize());
+        // On no disk until the machine says so: a save it refuses leaves the tab marked, and closing it asks.
+        copy.dirty = true;
         this.docs.add(copy);
         this.current = this.docs.size() - 1;
         recompile(copy);
@@ -1023,8 +1113,18 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         this.current = was;
     }
 
-    /** Opens a new, empty file under {@code path} without asking the disk, as New File does. */
+    /**
+     * Opens a new, empty file under {@code path}, as New File does. The page is there at once, and the machine is
+     * asked whether the name is free: a file already under it is what the page then shows, since saving an empty one
+     * there would write it away.
+     */
     public void newFile(final String path) {
+        final int open = indexOf(path);
+        if (open >= 0) {
+            this.current = open;
+            this.status = GameText.resolve(EditorTexts.NAME_TAKEN.with(this.docs.get(open).name()));
+            return;
+        }
         final Doc doc = new Doc(path);
         doc.area.setText("").setPalette(this.palette).setColouring(lines -> colour(path, lines));
         this.docs.add(doc);
@@ -1032,6 +1132,45 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         doc.dirty = true;
         recompile(doc);
         this.status = GameText.resolve(EditorTexts.NEW_FILE_NAMED.with(doc.name()));
+        if (path.length() > FsPaths.MAX_PATH_LENGTH) {
+            // No disk has a file that far down, and a question that long could not be sent.
+            return;
+        }
+        doc.nameAsked = true;
+        CodeFileReplies.expectContent(new CodeFileReplies.IReader() {
+            @Override
+            public void onContent(final String at, final String content, final boolean exists) {
+                nameAnswered(doc, exists ? content : null);
+            }
+
+            @Override
+            public void onContentTooLarge(final String at) {
+                CodeWorkspace.this.close(CodeWorkspace.this.docs.indexOf(doc));
+                CodeWorkspace.this.onContentTooLarge(at);
+            }
+        }, path);
+        PacketDistributor.sendToServer(new RequestFileContentPayload(this.host, path));
+    }
+
+    /*
+     * What the machine says of a new file's name: {@code taken} is what the file already under it holds, or null for
+     * a free one, whose save goes out now if it was asked for in the meantime.
+     */
+    private void nameAnswered(final Doc doc, @Nullable final String taken) {
+        doc.nameAsked = false;
+        if (!this.docs.contains(doc)) {
+            return;
+        }
+        if (taken != null) {
+            doc.saveHeld = false;
+            doc.area.setText(taken);
+            doc.dirty = false;
+            recompile(doc);
+            this.status = GameText.resolve(EditorTexts.NAME_TAKEN.with(doc.name()));
+        } else if (doc.saveHeld) {
+            doc.saveHeld = false;
+            send(doc, doc.closeHeld);
+        }
     }
 
     /** Whether any open file has changes not yet on the disk. */
@@ -1058,25 +1197,19 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         for (final var file : folder.files()) {
             this.folderTexts.put(file.path(), file.text());
         }
-        // What is open is read again beside what just arrived, so its margin agrees with the disk.
+        // What is open is read again beside what just arrived, so its margin agrees with the disk; and so is what the
+        // other parts of a system hold, which call into the part that has just been read.
+        final List<String> together = foldersReadWith(folder.dir());
         for (final Doc doc : this.docs) {
-            if (dirOf(doc.path).equals(folder.dir())) {
+            if (together.contains(dirOf(doc.path))) {
                 recompile(doc);
             }
         }
-        for (final var file : folder.files()) {
-            final IProgrammingLanguage language = languageOf(file.path());
-            if (language == null) {
-                continue;
+        for (final String path : this.folderTexts.keySet()) {
+            final IProgrammingLanguage language = together.contains(dirOf(path)) ? languageOf(path) : null;
+            if (language != null) {
+                this.folderComplaints.put(path, complaintsOnDisk(path, language));
             }
-            /*
-             * The text on the disk, not what is open: a file the player is halfway through editing is
-             * reported as the machine would find it, and the open copy has its own margin for that.
-             */
-            this.folderComplaints.put(file.path(), language.compile(
-                    List.of(new IProgrammingLanguage.SourceText(ProblemReport.nameOf(file.path()), file.text())),
-                    InstalledCompilers.options(language, "", this.projectVersion.applyAsInt(file.path())))
-                    .complaints());
         }
         if (this.announceSurvey) {
             this.announceSurvey = false;

@@ -27,7 +27,8 @@
     },
     "g": {
       "blocks": [
-        "jsc:gas_inlet"
+        "jsc:gas_inlet",
+        "jsc:deposition_chamber_sputter_chamber"
       ]
     }
   },

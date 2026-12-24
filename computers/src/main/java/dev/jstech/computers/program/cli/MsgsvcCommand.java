@@ -9,6 +9,8 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.program.MessengerLog;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -94,6 +96,11 @@ public final class MsgsvcCommand implements ICliCommand {
     @Override
     public Text usage() {
         return Text.literal("list|delete N|delete --all|status");
+    }
+
+    @Override
+    public Offered next(final WordAt at) {
+        return at.following("list | delete <number> | delete --all | status");
     }
 
     /** On the server that runs the service, which is the one machine whose disk keeps the conversations. */

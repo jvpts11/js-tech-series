@@ -79,8 +79,12 @@ public class FloorServerBlockEntity extends AbstractServerHostBlockEntity {
         reseat(SERVER_ROW);
     }
 
-    /** The whole Floor Server as an item, as it is given back when it breaks: its server and its drives inside. */
+    /**
+     * The whole Floor Server as an item, as it is given back when it breaks: its server and its drives inside, what its
+     * system did since the world was last saved written onto the server first. Its programs end, as it loses its power.
+     */
     public ItemStack asItem() {
+        writeLastSession(SERVER_ROW);
         final ItemStack whole = new ItemStack(getBlockState().getBlock());
         whole.applyComponents(collectComponents());
         return whole;
@@ -97,7 +101,11 @@ public class FloorServerBlockEntity extends AbstractServerHostBlockEntity {
         ensureServer();
     }
 
-    /* Placed from its item, it stands with the server and the drives the item carries: the server first, then bays. */
+    /*
+     * Placed from its item, it stands with the server and the drives the item carries: the server first, then bays. The
+     * game hands a block its item more than once as it is placed, and the drives go in the second time over themselves:
+     * as drives moved with their array, since one that counted as pulled out would cost a stripe all it holds.
+     */
     @Override
     protected void applyImplicitComponents(final DataComponentInput input) {
         super.applyImplicitComponents(input);
@@ -109,9 +117,11 @@ public class FloorServerBlockEntity extends AbstractServerHostBlockEntity {
         final ItemStack server = held.getStackInSlot(0).copy();
         quietly(() -> getServers().setStackInSlot(SERVER_ROW, server));
         final ItemStackHandler bays = getFrontSlots();
-        for (int slot = 0; slot < bays.getSlots() && slot + 1 < held.getSlots(); slot++) {
-            bays.setStackInSlot(slot, held.getStackInSlot(slot + 1).copy());
-        }
+        reseating(() -> {
+            for (int slot = 0; slot < bays.getSlots() && slot + 1 < held.getSlots(); slot++) {
+                bays.setStackInSlot(slot, held.getStackInSlot(slot + 1).copy());
+            }
+        });
     }
 
     /* As an item, it carries its server and every bay's drive, the server first. */

@@ -61,6 +61,8 @@ public class ServerItem extends Item
 
     /* The longest name a server keeps, as every computer's. */
     private static final int MOST_NAME = 32;
+    /* The seat of a card that has none. */
+    private static final int IDLE = -1;
     private static final TextKey TOOLTIP = TextKey.of("item.jsc.server.tooltip", "Operates only inside a Server Rack");
     private static final TextKey NODE_TOOLTIP = TextKey.of("item.jsc.supercomputer_node.tooltip",
             "A full computer: assemble it, seat a Phi, wire it with High Compute Cable");
@@ -232,13 +234,20 @@ public class ServerItem extends Item
         }
     }
 
+    /** What the server in {@code stack} adds up to, an AI Server's cards on its baseboard; null without a board. */
     @Nullable
     public static ComputerBuild build(final ItemStack stack) {
-        return buildFrom(hardware(stack).nonEmptyItems());
+        final RackChassis chassis = chassisOf(stack);
+        return buildFrom(hardware(stack).nonEmptyItems(), chassis != null && chassis.isAiServer());
     }
 
+    /**
+     * The build those parts make, null without a board and a supply. A card no free slot of the board takes is left
+     * out of it ({@link #idleCards}), so a server filled for a board of other slots still runs with those that fit;
+     * with a {@code baseboard}, an AI Server's, every card is on it, whatever slots the board has.
+     */
     @Nullable
-    public static ComputerBuild buildFrom(final Iterable<ItemStack> parts) {
+    public static ComputerBuild buildFrom(final Iterable<ItemStack> parts, final boolean baseboard) {
         MotherboardSpec board = null;
         PsuSpec psu = null;
         final List<CpuSpec> cpus = new ArrayList<>();
@@ -262,7 +271,49 @@ public class ServerItem extends Item
         if (board == null || psu == null) {
             return null;
         }
-        return new ComputerBuild(board, cpus, pcieCards, rams, psu, disks, List.of(), seatsByFit(board, pcieCards));
+        if (baseboard) {
+            return new ComputerBuild(board, cpus, pcieCards, rams, psu, disks).onBaseboard();
+        }
+        final int[] seats = seatsByFit(board, pcieCards);
+        final List<IExpansionCardSpec> seated = new ArrayList<>();
+        final List<Integer> seatedAt = new ArrayList<>();
+        for (int card = 0; card < seats.length; card++) {
+            if (seats[card] != IDLE) {
+                seated.add(pcieCards.get(card));
+                seatedAt.add(seats[card]);
+            }
+        }
+        return new ComputerBuild(board, cpus, seated, rams, psu, disks, List.of(), seatedAt);
+    }
+
+    /**
+     * The cards among those parts that do nothing, no free slot of the board taking them: they stay in the server and
+     * can be taken out of it. None without a board, where cards are only put by.
+     */
+    public static List<ItemStack> idleCards(final Iterable<ItemStack> parts) {
+        MotherboardSpec board = null;
+        final List<ItemStack> cards = new ArrayList<>();
+        final List<IExpansionCardSpec> specs = new ArrayList<>();
+        for (final ItemStack part : parts) {
+            final HardwareRegistry.Part found = HardwareRegistry.part(part.getItem());
+            if (found != null && found.spec() instanceof MotherboardSpec spec) {
+                board = spec;
+            } else if (found != null && found.spec() instanceof IExpansionCardSpec spec) {
+                cards.add(part);
+                specs.add(spec);
+            }
+        }
+        if (board == null || cards.isEmpty()) {
+            return List.of();
+        }
+        final int[] seats = seatsByFit(board, specs);
+        final List<ItemStack> idle = new ArrayList<>();
+        for (int card = 0; card < seats.length; card++) {
+            if (seats[card] == IDLE) {
+                idle.add(cards.get(card));
+            }
+        }
+        return idle;
     }
 
     /* Whether {@code part} is a card of {@code kind}. */
@@ -274,40 +325,37 @@ public class ServerItem extends Item
     /*
      * The board slot each card sits in, in the cards' order. A server's expansion seats are not its board's slots laid
      * out one by one, so each card sits in the board's first free slot that takes it, the widest first so a narrow card
-     * never holds the only slot a wide one fits: a card of the board's older bus finds the older slots at its end. A
-     * card no free slot takes sits in the first free one, where the build says why it does not run.
+     * never holds the only slot a wide one fits: a card of the board's older bus finds the older slots at its end. Past
+     * the board's slots are a GPU baseboard's; a card with neither to sit in is IDLE, never a reason not to start.
      */
-    private static List<Integer> seatsByFit(final MotherboardSpec board, final List<IExpansionCardSpec> cards) {
+    private static int[] seatsByFit(final MotherboardSpec board, final List<IExpansionCardSpec> cards) {
         final boolean[] taken = new boolean[Math.max(board.pcieSlots(), cards.size())];
-        final Integer[] seats = new Integer[cards.size()];
+        final int[] seats = new int[cards.size()];
         final List<Integer> widestFirst = IntStream.range(0, cards.size()).boxed()
                 .sorted(Comparator.comparingInt((Integer card) -> cards.get(card).width().lanes()).reversed())
                 .toList();
         for (final int card : widestFirst) {
-            final int seat = firstFreeSeat(board, taken, cards.get(card));
-            taken[seat] = true;
-            seats[card] = seat;
+            seats[card] = firstFreeSeat(board, taken, cards.get(card));
+            if (seats[card] != IDLE) {
+                taken[seats[card]] = true;
+            }
         }
-        return List.of(seats);
+        return seats;
     }
 
-    /* The first free slot of {@code board} that takes {@code card}, or the first free one when none does. */
+    /* The first free slot of {@code board} that takes {@code card}, else the first free seat past them, else IDLE. */
     private static int firstFreeSeat(final MotherboardSpec board, final boolean[] taken,
                                      final IExpansionCardSpec card) {
-        int free = -1;
         for (int seat = 0; seat < taken.length; seat++) {
             if (taken[seat]) {
                 continue;
             }
             final ExpansionSlotGroup group = board.slotAt(seat);
-            if (group != null && group.takes(card)) {
+            if (group == null || group.takes(card)) {
                 return seat;
             }
-            if (free < 0) {
-                free = seat;
-            }
         }
-        return free;
+        return IDLE;
     }
 
     @Override

@@ -12,6 +12,9 @@ import dev.jstech.computers.os.service.ServiceFiles;
 import dev.jstech.computers.os.service.ServiceReport;
 import dev.jstech.computers.os.service.ServiceRun;
 import dev.jstech.computers.os.service.ServiceUnit;
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -99,6 +102,14 @@ final class ScCommand implements ICliCommand {
         return List.of("services.msc");
     }
 
+    /* Its services are those installed on the computer: the system's own are none of sc's. */
+    @Override public Offered next(final WordAt at) {
+        return at.following("create <name> binPath= <file> [start= auto|demand|disabled] | query [<installed>]"
+                + " | delete|start|stop|qc <installed> | config <installed> start= auto|demand|disabled"
+                + " | failure <installed> actions= <actions>", Map.of("installed",
+                there -> Offered.words(MachineNames.installedServices(there))));
+    }
+
     @Override public void run(final CliContext ctx) {
         final String verb = ctx.hasArgs() ? ctx.arg(0).toLowerCase(Locale.ROOT) : "";
         final ICliComputer c = ctx.computer();
@@ -181,8 +192,9 @@ final class ScCommand implements ICliCommand {
             ctx.out().error(read.problem() == ServiceFiles.Problem.BAD_NAME ? BAD_NAME : BAD_PATH);
             return;
         }
-        if (c.defineService(read.unit()) != ServiceReport.Outcome.DONE) {
-            ctx.out().error(FULL);
+        final ServiceReport.Outcome outcome = c.defineService(read.unit());
+        if (outcome != ServiceReport.Outcome.DONE) {
+            ctx.out().error(outcome == ServiceReport.Outcome.TAKEN ? EXISTS : FULL);
             return;
         }
         ctx.out().line(SUCCESS.with("CreateService"));

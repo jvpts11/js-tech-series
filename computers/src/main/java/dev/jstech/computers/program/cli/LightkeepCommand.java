@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.teracoin.LightkeepConsole;
 import dev.jstech.computers.teracoin.LightkeepTexts;
 import dev.jstech.computers.teracoin.ValidatorKeys;
@@ -42,6 +44,11 @@ public final class LightkeepCommand implements ICliCommand {
     @Override
     public Text usage() {
         return LightkeepTexts.USAGE.text();
+    }
+
+    @Override
+    public Offered next(final WordAt at) {
+        return at.following("validator start|stop|status");
     }
 
     @Override

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.mainframe;
 
+import dev.jstech.core.text.TextKey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -44,6 +45,12 @@ public interface IMainframeModule {
     /** The side of its Mainframe its row runs along, or none when it is docked nowhere. */
     @Nullable
     MainframeSide row();
+
+    /** What the port at {@code part}, one of its own blocks, is to a player who looks at it; none for no port. */
+    @Nullable
+    default TextKey portName(final BlockPos part) {
+        return null;
+    }
 
     /** Takes the hand of {@code player} on the block {@code clicked}, one of its own. */
     ItemInteractionResult used(ItemStack held, BlockPos clicked, Player player, InteractionHand hand,

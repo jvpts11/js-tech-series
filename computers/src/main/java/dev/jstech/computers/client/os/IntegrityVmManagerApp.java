@@ -13,6 +13,7 @@ import dev.jstech.computers.operation.payload.desktop.VmCommandPayload;
 import dev.jstech.computers.operation.payload.desktop.VmTablePayload;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
@@ -49,9 +50,14 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     private final Consumer<VmTablePayload> listener = this::onTable;
     /* Each running guest's busyness, a sample a second, the oldest first. */
     private final Map<String, Deque<Integer>> history = new HashMap<>();
+    private final Every sampling = new Every(SAMPLE_GAP_MS);
     private VmTablePayload table;
     private int tab;
     private int chosen = -1;
+    /* The first guest on the page, for a server with more of them than its list shows at once. */
+    private int scroll;
+    private final ScrollBar bar = new ScrollBar(this::mostScroll, this::firstShown, v -> this.scroll = v);
+    private boolean draggingBar;
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
     /* The Create or Modify dialog while it is open: whether it modifies, and what it holds. */
@@ -71,10 +77,15 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     private static final int BUTTON_H = 13;
     private static final int ROW_H = 11;
     private static final int ROWS = 5;
+    private static final int BAR_W = 5;
+    /* How many colours the guests' lines have between them. */
+    private static final int GUEST_COLOURS = 4;
     private static final int STATUS_H = 11;
     private static final int LABEL_W = 44;
     private static final int CARD_W = 118;
     private static final int SAMPLES = 50;
+    /* How soon after a sample the next may be taken: short of the second between two of this window's own. */
+    private static final long SAMPLE_GAP_MS = 750L;
     private static final long ASK_EVERY_TICKS = 20L;
     private static final int MB_STEP = 512;
     private static final int DIALOG_W = 190;
@@ -203,6 +214,8 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
         } else {
             renderOtherTab(g, font, x, body, width);
         }
+        placeBar();
+        bar.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
         renderStatus(g, font, x, y + height - STATUS_H, width);
         if (dialog) {
             renderDialog(g, font, x, y, width, height, mouseX, mouseY);
@@ -234,12 +247,21 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
                 final int w = font.width(GameText.resolve(tabs.get(i))) + 12;
                 if (mouseX >= tx && mouseX < tx + w) {
                     tab = i;
+                    scroll = firstShown();
                 }
                 tx += w + 1;
             }
             return;
         }
-        if (tab != 0 || table == null) {
+        if (table == null) {
+            return;
+        }
+        placeBar();
+        if (mostScroll() > 0 && bar.contains(mouseX, mouseY)) {
+            draggingBar = bar.mouseClicked(mouseX, mouseY, button);
+            return;
+        }
+        if (tab != 0) {
             return;
         }
         final int body = lastY + MENU_H + TAB_H + 3;
@@ -249,12 +271,33 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
         }
         final int rowsTop = body + BUTTON_H + 3 + ROW_H;
         final int index = (int) ((mouseY - rowsTop) / ROW_H);
-        if (mouseY >= rowsTop && index >= 0 && index < Math.min(ROWS, table.rows().size())) {
-            chosen = index;
+        if (mouseY >= rowsTop && index >= 0 && index < ROWS && firstShown() + index < table.rows().size()) {
+            chosen = firstShown() + index;
             if (button == 1) {
                 context.open(guestItems(), (int) mouseX, (int) mouseY, lastX, lastY, lastW, lastH);
             }
         }
+    }
+
+    @Override
+    public void mouseDragged(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        if (draggingBar) {
+            bar.mouseDragged(mouseX, mouseY, button);
+        }
+    }
+
+    @Override
+    public void mouseReleased(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        draggingBar = false;
+    }
+
+    @Override
+    public boolean mouseScrolled(final double delta) {
+        if (dialog || context.isOpen() || mostScroll() == 0) {
+            return false;
+        }
+        scroll = Math.max(0, Math.min(mostScroll(), firstShown() + (delta > 0 ? -1 : 1)));
+        return true;
     }
 
     @Override
@@ -307,7 +350,9 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
             return;
         }
         this.table = payload;
-        for (final VmTablePayload.Row row : payload.rows()) {
+        // One sample a second whoever asked: every window on this server hears each answer.
+        final boolean sample = history.isEmpty() || sampling.due();
+        for (final VmTablePayload.Row row : sample ? payload.rows() : List.<VmTablePayload.Row>of()) {
             final Deque<Integer> samples = history.computeIfAbsent(row.name(), any -> new ArrayDeque<>());
             samples.addLast(row.running() ? row.cpuPercent() : 0);
             while (samples.size() > SAMPLES) {
@@ -341,6 +386,29 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
         return table == null || chosen < 0 || chosen >= table.rows().size() ? null : table.rows().get(chosen);
     }
 
+    /* How many guests the page shows at once: its other pages have no buttons, and so a row more. */
+    private int shownRows() {
+        return tab == 0 ? ROWS : ROWS + 1;
+    }
+
+    /* How far the list goes down: none on the host's own page, which lists no guest. */
+    private int mostScroll() {
+        return table == null || tab == 1 ? 0 : Math.max(0, table.rows().size() - shownRows());
+    }
+
+    /* The first guest on the page, held to the list as it stands now, which may have grown shorter. */
+    private int firstShown() {
+        return Math.max(0, Math.min(scroll, mostScroll()));
+    }
+
+    /* Where the guests' scroll bar stands: down the right edge of the page's list, under its headings. */
+    private void placeBar() {
+        final int body = lastY + MENU_H + TAB_H + 3;
+        final int listTop = tab == 0 ? body + BUTTON_H + 3 + ROW_H : body;
+        final int listH = tab == 0 ? ROW_H * ROWS : ROW_H * (ROWS + 2) - 2;
+        bar.setBounds(lastX + lastW - 5 - BAR_W, listTop + 1, BAR_W, listH);
+    }
+
     /* The Virtual Machines page: buttons, the guests, the host's bars and the chosen guest's card, the graph. */
     private void renderMachines(final GuiGraphics g, final Font font, final int x, final int top, final int width,
                                 final int bottom, final int mouseX, final int mouseY) {
@@ -364,9 +432,11 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
             Draw.text(g, font, GameText.resolve(heads[i]), cols[i], listTop + 2, skin.text());
         }
         final List<VmTablePayload.Row> rows = table.rows();
-        for (int i = 0; i < Math.min(ROWS, rows.size()); i++) {
+        final int first = firstShown();
+        final int last = Math.min(first + ROWS, rows.size());
+        for (int i = first; i < last; i++) {
             final VmTablePayload.Row row = rows.get(i);
-            final int ry = listTop + ROW_H * (i + 1) + 1;
+            final int ry = listTop + ROW_H * (i - first + 1) + 1;
             skin.listRow(g, x + 5, ry, width - 10, ROW_H, false, i == chosen);
             final int ink = skin.listRowText(i == chosen);
             g.fill(x + 8, ry + 3, x + 13, ry + 8, row.running() ? c.running() : c.off());
@@ -392,15 +462,24 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
         drawCard(g, font, x + width - CARD_W - 4, y - 2);
         y += 30;
         Draw.text(g, font, GameText.resolve(GRAPH), x + 4, y, skin.text());
+        // The names of the guests the list shows, as many as fit beside the title; the list scrolled names the others.
+        final int titleRight = x + 4 + font.width(GameText.resolve(GRAPH)) + 6;
         int lx = x + width - 6;
-        for (int i = Math.min(4, rows.size()) - 1; i >= 0; i--) {
+        for (int i = last - 1; i >= first; i--) {
             if (!rows.get(i).running()) {
                 continue;
             }
             final String name = rows.get(i).name();
             lx -= font.width(name);
+            if (lx - 8 < titleRight) {
+                break;
+            }
             Draw.text(g, font, name, lx, y, skin.text());
-            g.fill(lx - 8, y + 1, lx - 2, y + 7, guestColour(c, i));
+            for (int column = 0; column < 6; column++) {
+                if (drawnAt(i, column)) {
+                    g.fill(lx - 8 + column, y + 1, lx - 7 + column, y + 7, guestColour(c, i));
+                }
+            }
             lx -= 14;
         }
         drawGraph(g, c, x + 4, y + 10, width - 8, bottom - y - 13);
@@ -471,6 +550,9 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
                 final int y0 = y + h - 2 - (h - 4) * points.get(s - 1) / 100;
                 final int y1 = y + h - 2 - (h - 4) * points.get(s) / 100;
                 for (int px = x0; px <= x1; px++) {
+                    if (!drawnAt(i, px - x)) {
+                        continue;
+                    }
                     final int py = x1 == x0 ? y1 : y0 + (y1 - y0) * (px - x0) / (x1 - x0);
                     g.fill(px, py, px + 1, py + 2, colour);
                 }
@@ -487,8 +569,9 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
                     top + 3, skin.text());
             return;
         }
-        for (int i = 0; i < Math.min(ROWS + 1, table.rows().size()); i++) {
-            final VmTablePayload.Row row = table.rows().get(i);
+        final int first = firstShown();
+        for (int i = 0; i < Math.min(shownRows(), table.rows().size()); i++) {
+            final VmTablePayload.Row row = table.rows().get(first + i);
             final TextKey line = tab == 2 ? STORAGE_LINE : NETWORK_LINE;
             final String words = tab == 2 ? GameText.resolve(line.with(row.name(), 10 + row.number()))
                     : GameText.resolve(line.with(row.name()));
@@ -658,6 +741,19 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     private static int guestColour(final Colours c, final int index) {
         final int[] colours = {c.guest1(), c.guest2(), c.guest3(), c.guest4()};
         return colours[index % colours.length];
+    }
+
+    /*
+     * Whether a guest's line is inked at {@code column}. There are fewer colours than guests, so those past the
+     * colours take them again with their line broken: in long dashes, then in short ones, then in dots.
+     */
+    private static boolean drawnAt(final int index, final int column) {
+        return switch (index / GUEST_COLOURS) {
+            case 0 -> true;
+            case 1 -> column % 6 < 4;
+            case 2 -> column % 4 < 2;
+            default -> column % 3 == 0;
+        };
     }
 
     /* A guest's memory as the manager shows it: "4 GB", or megabytes below a whole gigabyte. */

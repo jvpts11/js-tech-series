@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -43,6 +44,12 @@ public final class NeuralState extends SavedData {
     private final Map<NodeUuid, List<Loaded>> loaded = new HashMap<>();
     private final List<Creation> creations = new ArrayList<>();
     private final Map<NetworkUuid, Tokens> tokens = new HashMap<>();
+    /*
+     * The models loaded and the ones being made whose saved text says nothing now, as one on an add-on's architecture
+     * while the add-on is gone: kept as they were saved and saved so again, for when it is back.
+     */
+    private final List<CompoundTag> unreadLoaded = new ArrayList<>();
+    private final List<CompoundTag> unreadCreations = new ArrayList<>();
     /* Each machine's own tokens of the last hour, for its This PC page; kept while the server runs, not saved. */
     private final Map<NodeUuid, Tokens> machineTokens = new HashMap<>();
 
@@ -62,6 +69,11 @@ public final class NeuralState extends SavedData {
         return new SavedData.Factory<>(NeuralState::new, NeuralState::load);
     }
 
+    /** The networks whose programs have seen a model or a dataset. */
+    public Set<NetworkUuid> networks() {
+        return Set.copyOf(catalogs.keySet());
+    }
+
     /** Every model {@code network}'s programs have seen, in the order they were seen. */
     public List<ModelEntry> models(final NetworkUuid network) {
         final Catalog catalog = catalogs.get(network);
@@ -75,19 +87,24 @@ public final class NeuralState extends SavedData {
     }
 
     /**
-     * The model of {@code network} called {@code name}: by the name the player gave it or by its file's name, the
-     * case not minded; empty when none is.
+     * The model of {@code network} called {@code name}: the one in the file at that path, or one by the name the
+     * player gave it or by its file's name, the case not minded; empty when none is. A model fine-tuned keeps its
+     * name, so of several of one name it is the newest generation whose weights are written.
      */
     public Optional<ModelEntry> model(final NetworkUuid network, final String name) {
         final String wanted = name.toLowerCase(Locale.ROOT);
+        ModelEntry best = null;
         for (final ModelEntry entry : models(network)) {
-            if (entry.model().name().toLowerCase(Locale.ROOT).equals(wanted)
-                    || NeuralFiles.stem(entry.path()).toLowerCase(Locale.ROOT).equals(wanted)
-                    || entry.path().equalsIgnoreCase(name)) {
+            if (entry.path().equalsIgnoreCase(name)) {
                 return Optional.of(entry);
             }
+            final boolean called = entry.model().name().toLowerCase(Locale.ROOT).equals(wanted)
+                    || NeuralFiles.stem(entry.path()).toLowerCase(Locale.ROOT).equals(wanted);
+            if (called && (best == null || newer(entry, best))) {
+                best = entry;
+            }
         }
-        return Optional.empty();
+        return Optional.ofNullable(best);
     }
 
     /** The model with id {@code id} on {@code network}, whatever its file is called. */
@@ -114,10 +131,16 @@ public final class NeuralState extends SavedData {
         setDirty();
     }
 
-    /** Forgets the model in the file at {@code path}: it was deleted, or is no longer a model. */
+    /**
+     * Forgets the model in the file at {@code path}: it was deleted, or is no longer a model. One whose weights are
+     * still being written stops being written, or it would come back once they were.
+     */
     public void forgetModel(final NetworkUuid network, final NodeUuid via, final String path) {
         final Catalog catalog = catalogs.get(network);
-        if (catalog != null && catalog.models.remove(key(via, path)) != null) {
+        final boolean listed = catalog != null && catalog.models.remove(key(via, path)) != null;
+        final boolean making = creations.removeIf(each -> each.network().equals(network) && each.via().equals(via)
+                && each.path().equals(path));
+        if (listed || making) {
             setDirty();
         }
     }
@@ -133,6 +156,22 @@ public final class NeuralState extends SavedData {
     /** The models loaded in {@code machine}'s memory. */
     public List<Loaded> loaded(final NodeUuid machine) {
         return Collections.unmodifiableList(loaded.getOrDefault(machine, List.of()));
+    }
+
+    /**
+     * The models loaded in {@code machine}'s memory, now that it is on {@code network}: one cabled to another network
+     * than it was loaded on serves them there, so that is the network each is written down on from now on.
+     */
+    public List<Loaded> loadedOn(final NodeUuid machine, final NetworkUuid network) {
+        final List<Loaded> list = loaded.getOrDefault(machine, List.of());
+        for (int i = 0; i < list.size(); i++) {
+            final Loaded one = list.get(i);
+            if (!one.network().equals(network)) {
+                list.set(i, new Loaded(network, one.via(), one.path(), one.model(), one.offload()));
+                setDirty();
+            }
+        }
+        return Collections.unmodifiableList(list);
     }
 
     /** Every machine with models loaded, and its models. */
@@ -163,7 +202,8 @@ public final class NeuralState extends SavedData {
 
     /** Unloads everything from {@code machine}: it was switched off, and its video memory let go. */
     public void unloadAll(final NodeUuid machine) {
-        if (loaded.remove(machine) != null) {
+        final boolean unread = unreadLoaded.removeIf(one -> one.getUUID("Machine").equals(machine.value()));
+        if (loaded.remove(machine) != null || unread) {
             setDirty();
         }
     }
@@ -229,6 +269,17 @@ public final class NeuralState extends SavedData {
             for (final DatasetEntry dataset : entry.getValue().datasets.values()) {
                 datasets.add(file(dataset.via(), dataset.path(), dataset.dataset().write()));
             }
+            // What could not be read is written as it was, unless its file has been read as something since.
+            entry.getValue().unreadModels.forEach((key, line) -> {
+                if (!entry.getValue().models.containsKey(key)) {
+                    models.add(line);
+                }
+            });
+            entry.getValue().unreadDatasets.forEach((key, line) -> {
+                if (!entry.getValue().datasets.containsKey(key)) {
+                    datasets.add(line);
+                }
+            });
             one.put("Models", models);
             one.put("Datasets", datasets);
             final Tokens history = tokens.get(entry.getKey());
@@ -250,6 +301,7 @@ public final class NeuralState extends SavedData {
                 machines.add(one);
             }
         }
+        machines.addAll(unreadLoaded);
         tag.put("Loaded", machines);
         final ListTag making = new ListTag();
         for (final Creation creation : creations) {
@@ -259,6 +311,7 @@ public final class NeuralState extends SavedData {
             one.putLong("Done", creation.doneTicks());
             making.add(one);
         }
+        making.addAll(unreadCreations);
         tag.put("Creating", making);
         return LAYOUT.stamp(tag);
     }
@@ -275,20 +328,30 @@ public final class NeuralState extends SavedData {
             final Catalog catalog = state.catalog(network);
             for (final Tag model : one.getList("Models", Tag.TAG_COMPOUND)) {
                 final CompoundTag line = (CompoundTag) model;
+                if (!line.hasUUID("Via")) {
+                    continue;
+                }
                 final ModelFile file = ModelFile.read(line.getString("Text"));
-                if (file != null && line.hasUUID("Via")) {
-                    final NodeUuid via = new NodeUuid(line.getUUID("Via"));
+                final NodeUuid via = new NodeUuid(line.getUUID("Via"));
+                if (file != null) {
                     catalog.models.put(key(via, line.getString("Path")),
                             new ModelEntry(via, line.getString("Path"), file));
+                } else {
+                    catalog.unreadModels.put(key(via, line.getString("Path")), line);
                 }
             }
             for (final Tag dataset : one.getList("Datasets", Tag.TAG_COMPOUND)) {
                 final CompoundTag line = (CompoundTag) dataset;
+                if (!line.hasUUID("Via")) {
+                    continue;
+                }
                 final DatasetFile file = DatasetFile.read(line.getString("Text"));
-                if (file != null && line.hasUUID("Via")) {
-                    final NodeUuid via = new NodeUuid(line.getUUID("Via"));
+                final NodeUuid via = new NodeUuid(line.getUUID("Via"));
+                if (file != null) {
                     catalog.datasets.put(key(via, line.getString("Path")),
                             new DatasetEntry(via, line.getString("Path"), file));
+                } else {
+                    catalog.unreadDatasets.put(key(via, line.getString("Path")), line);
                 }
             }
             if (one.contains("Tokens")) {
@@ -302,7 +365,12 @@ public final class NeuralState extends SavedData {
         for (final Tag element : tag.getList("Loaded", Tag.TAG_COMPOUND)) {
             final CompoundTag one = (CompoundTag) element;
             final ModelFile file = ModelFile.read(one.getString("Text"));
-            if (file != null && one.hasUUID("Machine") && one.hasUUID("Via") && one.hasUUID("Network")) {
+            if (!one.hasUUID("Machine") || !one.hasUUID("Via") || !one.hasUUID("Network")) {
+                continue;
+            }
+            if (file == null) {
+                state.unreadLoaded.add(one);
+            } else {
                 state.loaded.computeIfAbsent(new NodeUuid(one.getUUID("Machine")), any -> new ArrayList<>())
                         .add(new Loaded(new NetworkUuid(one.getUUID("Network")), new NodeUuid(one.getUUID("Via")),
                                 one.getString("Path"), file, new Offload(Math.max(0L, one.getLong("Vram")),
@@ -312,7 +380,12 @@ public final class NeuralState extends SavedData {
         for (final Tag element : tag.getList("Creating", Tag.TAG_COMPOUND)) {
             final CompoundTag one = (CompoundTag) element;
             final ModelFile file = ModelFile.read(one.getString("Text"));
-            if (file != null && one.hasUUID("Network") && one.hasUUID("Via")) {
+            if (!one.hasUUID("Network") || !one.hasUUID("Via")) {
+                continue;
+            }
+            if (file == null) {
+                state.unreadCreations.add(one);
+            } else {
                 state.creations.add(new Creation(new NetworkUuid(one.getUUID("Network")),
                         new NodeUuid(one.getUUID("Via")), one.getString("Path"), file,
                         Math.max(1L, one.getLong("Total")), Math.max(0L, one.getLong("Done"))));
@@ -323,6 +396,15 @@ public final class NeuralState extends SavedData {
 
     private Catalog catalog(final NetworkUuid network) {
         return catalogs.computeIfAbsent(network, any -> new Catalog());
+    }
+
+    /* Whether {@code entry} goes before {@code other} of the same name: made before being made, then the later. */
+    private static boolean newer(final ModelEntry entry, final ModelEntry other) {
+        if (entry.model().made() != other.model().made()) {
+            return entry.model().made();
+        }
+        return NeuralWork.generationOf(NeuralFiles.stem(entry.path()))
+                > NeuralWork.generationOf(NeuralFiles.stem(other.path()));
     }
 
     private static String key(final NodeUuid via, final String path) {
@@ -361,6 +443,12 @@ public final class NeuralState extends SavedData {
      * @param offload how much of it is in video memory and how much in system memory
      */
     public record Loaded(NetworkUuid network, NodeUuid via, String path, ModelFile model, Offload offload) {
+
+        /** Whether it goes by {@code name}: the player's name for it, its file's name, or its file's path. */
+        public boolean isCalled(final String name) {
+            return model.name().equalsIgnoreCase(name) || NeuralFiles.stem(path).equalsIgnoreCase(name)
+                    || path.equalsIgnoreCase(name);
+        }
     }
 
     /**
@@ -386,6 +474,9 @@ public final class NeuralState extends SavedData {
     private static final class Catalog {
         private final Map<String, ModelEntry> models = new LinkedHashMap<>();
         private final Map<String, DatasetEntry> datasets = new LinkedHashMap<>();
+        /* The ones whose saved text says nothing now, as they were saved: an add-on's, while it is gone. */
+        private final Map<String, CompoundTag> unreadModels = new LinkedHashMap<>();
+        private final Map<String, CompoundTag> unreadDatasets = new LinkedHashMap<>();
     }
 
     /** A network's tokens of the last hour, one counter a minute in a ring. */

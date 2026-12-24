@@ -12,6 +12,7 @@ import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.ComputerTerminalScreen;
 import dev.jstech.computers.client.os.CraftingManagerApp;
+import dev.jstech.computers.crafting.BenchRecipes;
 import dev.jstech.computers.crafting.CraftingDispatch;
 import dev.jstech.computers.crafting.CraftingFloor;
 import dev.jstech.computers.crafting.NetworkProcessingOperation;
@@ -468,8 +469,10 @@ public final class CraftManagerPayloads {
             case "proc" -> CraftFile.parseProcessing(content, level.registryAccess())
                     .map(NetworkRecipe::ofProcessing).orElse(null);
             case "multi" -> CraftFile.parseMultiStage(content, level.registryAccess())
-                    .map(NetworkRecipe::ofMultiStage).orElse(null);
-            default -> CraftFile.parse(content, level.registryAccess()).map(NetworkRecipe::ofBench).orElse(null);
+                    .map(pipeline -> BenchRecipes.real(level, pipeline)).map(NetworkRecipe::ofMultiStage).orElse(null);
+            // Only a recipe of the game goes into a card: a file may say anything makes anything.
+            default -> CraftFile.parse(content, level.registryAccess())
+                    .map(pattern -> BenchRecipes.real(level, pattern)).map(NetworkRecipe::ofBench).orElse(null);
         };
     }
 

@@ -186,7 +186,15 @@ public record Firewall(boolean on, Action inbound, Action outbound, List<Rule> r
         return (way == Direction.IN ? inbound : outbound) == Action.ALLOW;
     }
 
-    /** This firewall with {@code rule} put in place of the one at {@code index}, or after the rest when it is -1. */
+    /** Whether {@code more} rules still fit in it; whoever adds one asks first, to say so when it does not. */
+    public boolean hasRoomFor(final int more) {
+        return rules.size() + more <= MOST_RULES;
+    }
+
+    /**
+     * This firewall with {@code rule} put in place of the one at {@code index}, or after the rest when it is -1; the
+     * same as it was when it has no room for one more.
+     */
     public Firewall with(final int index, final Rule rule) {
         final List<Rule> out = new ArrayList<>(rules);
         if (index >= 0 && index < out.size()) {

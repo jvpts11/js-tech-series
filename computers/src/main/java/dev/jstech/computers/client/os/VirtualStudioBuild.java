@@ -12,6 +12,7 @@ import static dev.jstech.computers.client.os.VirtualStudioLoader.join;
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.operation.payload.DeleteFilePayload;
 import dev.jstech.computers.operation.payload.FolderContentPayload;
@@ -66,7 +67,6 @@ final class VirtualStudioBuild {
     private final IHostAddress host;
     private final CodeWorkspace workspace;
     private final VirtualStudioLoader loader;
-    private final CodeFileReplies.IReader reader;
     private final Runnable showOutput;
     private final Runnable showErrors;
     private final Consumer<List<String>> terminal;
@@ -78,6 +78,11 @@ final class VirtualStudioBuild {
     /* Each site's last build, by its project, in bytes: Install as Service weighs its sessions by it. */
     private final Map<String, Integer> sites = new HashMap<>();
     private String building = "";
+    /*
+     * Which build this is, counted from the first: the folders come back later, and one a build before this one asked
+     * for is not this one's.
+     */
+    private int round;
     private boolean runAfterBuild;
     /** Whether the build that ends starts the startup project under the debugger, as Start Debugging asks. */
     private boolean debugAfterBuild;
@@ -98,24 +103,21 @@ final class VirtualStudioBuild {
     private String publishing = "";
 
     /* What the file beside a built program that says its version and memory ends with. */
-    private static final String CONFIG = ".config";
+    private static final String CONFIG = MachineListing.CONFIG;
     private static final int KILOBYTE = 1_024;
 
     /**
      * Makes the build of one studio window.
      *
-     * @param reader     the window that asks for the folders, so the answers find their way back to it
      * @param showOutput brings the Output pane to the front
      * @param showErrors brings the Error List to the front
      * @param terminal   types lines at the window's terminal, one after another as the machine answers each
      */
     VirtualStudioBuild(final IHostAddress host, final CodeWorkspace workspace, final VirtualStudioLoader loader,
-                       final CodeFileReplies.IReader reader, final Runnable showOutput, final Runnable showErrors,
-                       final Consumer<List<String>> terminal) {
+                       final Runnable showOutput, final Runnable showErrors, final Consumer<List<String>> terminal) {
         this.host = host;
         this.workspace = workspace;
         this.loader = loader;
-        this.reader = reader;
         this.showOutput = showOutput;
         this.showErrors = showErrors;
         this.terminal = terminal;
@@ -169,6 +171,7 @@ final class VirtualStudioBuild {
 
     /** Builds every project that makes a listing, in the order the solution lists them. */
     void buildSolution() {
+        stop();
         /*
          * What is open and changed is saved first, as Visual Studio saves before it builds: the build reads the files
          * off the disk, and the saves reach the machine before the reads do.
@@ -191,30 +194,29 @@ final class VirtualStudioBuild {
         buildNext();
     }
 
+    /** Builds the project {@code name} and nothing after it. */
     void buildProject(final String name) {
-        this.workspace.saveAll();
-        clearResults();
-        print(VirtualStudioTexts.BUILD_STARTED.with(name));
-        this.buildQueue.clear();
-        this.buildQueue.add(name);
-        this.showOutput.run();
-        buildNext();
+        stop();
+        build(name);
     }
 
-    /** Takes in the sources of a folder that was asked for, and goes on to the next folder or to compiling. */
-    void onFolder(final FolderContentPayload folder) {
-        for (final FolderContentPayload.WireFile file : folder.files()) {
-            this.sourceTexts.put(file.path(), file.text());
-        }
-        readNextFolder();
+    /**
+     * Lets go of the build still reading its folders, with what was to follow it: the next one starts afresh, and the
+     * folders that come for this one are taken by nobody.
+     */
+    void stop() {
+        this.round++;
+        this.buildQueue.clear();
+        forgetWhatFollows();
     }
 
     /** Start: builds the startup project and, when it built, runs it at the terminal. */
     void startProgram() {
+        stop();
         if (this.loader.solution() == null) {
-            buildOpenFile();
             final CodeWorkspace.Doc doc = this.workspace.current();
-            if (doc != null && this.buildErrors.isEmpty()) {
+            // Only what this build wrote is run: the listing on the disk may be of the file as it was before.
+            if (buildOpenFile() && doc != null) {
                 runListing(doc.path().replaceAll("\\.[^.]+$", "") + ".asm");
             }
             return;
@@ -225,15 +227,15 @@ final class VirtualStudioBuild {
             return;
         }
         this.runAfterBuild = true;
-        buildProject(startup);
+        build(startup);
     }
 
     /** Start Debugging: builds the startup project and, when it built, starts it under the debugger. */
     void startDebugging() {
+        stop();
         if (this.loader.solution() == null) {
-            buildOpenFile();
             final CodeWorkspace.Doc doc = this.workspace.current();
-            if (doc != null && this.buildErrors.isEmpty()) {
+            if (buildOpenFile() && doc != null) {
                 this.debugListing.accept(doc.path().replaceAll("\\.[^.]+$", "") + ".asm", doc.name());
             }
             return;
@@ -244,7 +246,7 @@ final class VirtualStudioBuild {
             return;
         }
         this.debugAfterBuild = true;
-        buildProject(startup);
+        build(startup);
     }
 
     /** Clean: the programs every project built, Debug and Release, are deleted, and the tree stops showing them. */
@@ -275,8 +277,9 @@ final class VirtualStudioBuild {
             print(VirtualStudioTexts.NO_PACKAGE.text());
             return;
         }
+        stop();
         this.packageAfterBuild = true;
-        buildProject(project.name());
+        build(project.name());
     }
 
     /**
@@ -284,9 +287,10 @@ final class VirtualStudioBuild {
      * Mirror, whose store of that family lists it.
      */
     void publishPhoneApp(final String name) {
+        stop();
         this.publishAfterBuild = true;
         this.publishing = name;
-        buildProject(name);
+        build(name);
     }
 
     /* The phone app built clean: its package goes to the Mirror, at the terminal. */
@@ -311,24 +315,51 @@ final class VirtualStudioBuild {
                 "sgpack build"));
     }
 
-    /** With no solution, Build is the open file on its own, as the light editor does it. */
-    private void buildOpenFile() {
+    /* Builds the project {@code name}, with whatever was set to follow it. */
+    private void build(final String name) {
+        this.workspace.saveAll();
+        clearResults();
+        print(VirtualStudioTexts.BUILD_STARTED.with(name));
+        this.buildQueue.clear();
+        this.buildQueue.add(name);
+        this.showOutput.run();
+        buildNext();
+    }
+
+    /* Nothing runs, is packed or is published once this build ends. */
+    private void forgetWhatFollows() {
+        this.runAfterBuild = false;
+        this.debugAfterBuild = false;
+        this.packageAfterBuild = false;
+        this.publishAfterBuild = false;
+    }
+
+    /* Takes in the sources of a folder that was asked for, and goes on to the next folder or to compiling. */
+    private void take(final FolderContentPayload folder) {
+        for (final FolderContentPayload.WireFile file : folder.files()) {
+            this.sourceTexts.put(file.path(), file.text());
+        }
+        readNextFolder();
+    }
+
+    /** With no solution, Build is the open file on its own, as the light editor does it; whether its listing is new. */
+    private boolean buildOpenFile() {
         final CodeWorkspace.Doc doc = this.workspace.current();
         clearResults();
         if (doc == null) {
             print(VirtualStudioTexts.NOTHING_TO_BUILD.text());
-            return;
+            return false;
         }
         final IProgrammingLanguage language = CodeWorkspace.languageOf(doc.path());
         if (language == null) {
             print(VirtualStudioTexts.NO_LANGUAGE_CLAIMS.with(doc.name()));
-            return;
+            return false;
         }
-        final IProgrammingLanguage.CompileResult result = language.compile(
+        final IProgrammingLanguage.CompileReport said = language.report(
                 List.of(new IProgrammingLanguage.SourceText(doc.name(), doc.area().text())),
                 InstalledCompilers.options(language, "", this.loader.projectVersionOf(doc.path()),
                         this.withDebug(List.of())));
-        finishBuild(doc.name(), doc.path().replaceAll("\\.[^.]+$", "") + ".asm", result,
+        return finishBuild(doc.name(), doc.path().replaceAll("\\.[^.]+$", "") + ".asm", said,
                 Map.of(doc.path(), doc.name()), null);
     }
 
@@ -395,7 +426,19 @@ final class VirtualStudioBuild {
     private void readNextFolder() {
         final FolderRead next = this.foldersToRead.poll();
         if (next != null) {
-            CodeFileReplies.expectFolder(this.reader, next.dir());
+            final int asked = this.round;
+            final String solution = this.loader.dir();
+            CodeFileReplies.expectFolder(new CodeFileReplies.IReader() {
+                @Override
+                public void onFolder(final FolderContentPayload folder) {
+                    // One asked for by a build that another took over from: counted in, it mixed the two. And one of a
+                    // solution closed since, or left for another, has nothing to be built into any more.
+                    if (asked == VirtualStudioBuild.this.round
+                            && solution.equals(VirtualStudioBuild.this.loader.dir())) {
+                        take(folder);
+                    }
+                }
+            }, next.dir());
             PacketDistributor.sendToServer(new RequestFolderContentPayload(this.host, next.dir(), next.suffix()));
             return;
         }
@@ -441,15 +484,16 @@ final class VirtualStudioBuild {
             buildNext();
             return;
         }
-        final IProgrammingLanguage.CompileResult result = language.compile(sources,
+        final IProgrammingLanguage.CompileReport said = language.report(sources,
                 InstalledCompilers.options(language, project.platform(), project.languageVersion(),
                         this.withDebug(project.defines())));
-        if (result.ok() && project.kind() == ProjectFile.Kind.EMPTY) {
+        if (said.result().ok() && project.kind() == ProjectFile.Kind.EMPTY) {
             print(VirtualStudioTexts.EMPTY_HAS_NO_OUTPUT.with(project.name()));
         }
         // A library makes no program of its own: building it checks it, and writes nothing.
-        finishBuild(project.name(), project.buildsAListing() ? builtPath(project) : null, result, names, project);
-        if (result.ok() && project.kind() == ProjectFile.Kind.PHONE_APP && this.buildErrors.isEmpty()) {
+        final boolean built = finishBuild(project.name(), project.buildsAListing() ? builtPath(project) : null, said,
+                names, project);
+        if (built && project.kind() == ProjectFile.Kind.PHONE_APP && this.buildErrors.isEmpty()) {
             packagePhoneApp(project, language, sources);
         }
         buildNext();
@@ -481,7 +525,7 @@ final class VirtualStudioBuild {
                         this.withDebug(project.defines()))));
         final String text = built.app() == null ? "" : built.app().write();
         if (text.isEmpty() || text.length() > AppPackage.MOST_CHARS
-                || !FileSaves.send(this.host, packagePath(project), text)) {
+                || !FileSaves.sendUnheard(this.host, packagePath(project), text)) {
             print(VirtualStudioTexts.PACKAGE_TOO_BIG.with(project.name()), Tone.FAILED);
             this.runAfterBuild = false;
             this.debugAfterBuild = false;
@@ -549,20 +593,25 @@ final class VirtualStudioBuild {
         return fromDisk;
     }
 
-    private void finishBuild(final String what, @Nullable final String outputPath,
-                             final IProgrammingLanguage.CompileResult result,
-                             final Map<String, String> names, @Nullable final ProjectFile project) {
+    /* Says how the build of {@code what} went and writes what it made; whether it built, and that is on its way. */
+    private boolean finishBuild(final String what, @Nullable final String outputPath,
+                                final IProgrammingLanguage.CompileReport said,
+                                final Map<String, String> names, @Nullable final ProjectFile project) {
+        final IProgrammingLanguage.CompileResult result = said.result();
+        for (final IProgrammingLanguage.Complaint warning : said.warnings()) {
+            print(VirtualStudioTexts.COMPLAINT.with(what, warning.warning()), Tone.WARNING);
+        }
         if (result.ok() && outputPath == null) {
             print(VirtualStudioTexts.BUILD_SUCCEEDED_NAMED.with(what), Tone.SUCCEEDED);
             this.workspace.say(GameText.resolve(VirtualStudioTexts.BUILD_SUCCEEDED));
             if (this.buildQueue.isEmpty()) {
                 PacketDistributor.sendToServer(new MachineSoundPayload(this.host, SystemSound.NOTIFY));
             }
-            return;
+            return true;
         }
         if (result.ok()) {
             // A project's program is written as the machine's own build writes one; a lone file's listing beside it.
-            final boolean sent = project == null ? FileSaves.send(this.host, outputPath, result.binary())
+            final boolean sent = project == null ? FileSaves.sendUnheard(this.host, outputPath, result.binary())
                     : FileSaves.sendBuilt(this.host, outputPath, result.binary(), heapOf(project), project.platform());
             if (!sent) {
                 // A listing longer than a file holds is not written, and the build is not called a success.
@@ -571,9 +620,8 @@ final class VirtualStudioBuild {
                 print(VirtualStudioTexts.BUILD_FAILED_NAMED.with(what, 1), Tone.FAILED);
                 this.workspace.say(GameText.resolve(VirtualStudioTexts.BUILD_FAILED));
                 this.buildQueue.clear();
-                this.runAfterBuild = false;
-                this.debugAfterBuild = false;
-                return;
+                forgetWhatFollows();
+                return false;
             }
             final int lines = result.binary().split("\n", -1).length;
             // Said as Frames says a path, its drive first and its folders apart with backslashes.
@@ -588,7 +636,7 @@ final class VirtualStudioBuild {
             if (this.buildQueue.isEmpty()) {
                 PacketDistributor.sendToServer(new MachineSoundPayload(this.host, SystemSound.NOTIFY));
             }
-            return;
+            return true;
         }
         PacketDistributor.sendToServer(new MachineSoundPayload(this.host, SystemSound.ERROR));
         for (final IProgrammingLanguage.Complaint complaint : result.complaints()) {
@@ -602,14 +650,15 @@ final class VirtualStudioBuild {
             }
             this.buildErrors.computeIfAbsent(path, p -> new ArrayList<>()).add(complaint);
         }
+        if (said.more()) {
+            print(VirtualStudioTexts.COMPLAINT.with(what, said.lines().getLast()), Tone.FAILED);
+        }
         print(VirtualStudioTexts.BUILD_FAILED_NAMED.with(what, result.complaints().size()), Tone.FAILED);
         this.workspace.say(GameText.resolve(VirtualStudioTexts.BUILD_FAILED));
         this.showErrors.run();
         this.buildQueue.clear();
-        this.runAfterBuild = false;
-        this.debugAfterBuild = false;
-        this.packageAfterBuild = false;
-        this.publishAfterBuild = false;
+        forgetWhatFollows();
+        return false;
     }
 
     private void runStartup() {

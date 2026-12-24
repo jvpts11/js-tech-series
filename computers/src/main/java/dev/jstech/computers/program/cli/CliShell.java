@@ -13,9 +13,11 @@ import dev.jstech.computers.program.cli.man.ManPage;
 import dev.jstech.computers.program.cli.sh.ShLine;
 import dev.jstech.computers.program.cli.sh.ShRunner;
 import dev.jstech.computers.program.cli.sh.ShWord;
+import dev.jstech.computers.program.install.LiveLine;
 import dev.jstech.computers.program.job.JobWhen;
 import dev.jstech.computers.program.job.MachineJobs;
 import dev.jstech.computers.program.tty.ITtyProcess;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -39,8 +41,10 @@ public final class CliShell {
     @Nullable
     private HandOver given;
 
+    /* What a program's file ends in on MC-DOS and the Frames. */
+    private static final String EXECUTABLE = ".exe";
     private static final TextKey TRY_HELP = TextKey.of("jsc.cli.shell.try_help", "type 'help' to list commands");
-    /* FreeBSD's sh has no help to point to, so its not-found line points to the two ways it does have. */
+    /* FreeBSD's and NetBSD's sh have no help to point to, so their not-found line points to the two ways they have. */
     private static final TextKey NOT_FOUND_TRY_APROPOS = TextKey.of("jsc.cli.shell.not_found_try_apropos",
             "%s: not found. Try: apropos <word>, or man intro");
     private static final TextKey KSH_NOT_FOUND = TextKey.of("jsc.cli.shell.ksh_not_found", "ksh: %s: not found");
@@ -54,7 +58,9 @@ public final class CliShell {
             TextKey.of("jsc.cli.shell.no_job_memory", "the machine has no memory left for another job");
     private static final TextKey SYNTAX_ERROR = TextKey.of("jsc.cli.shell.syntax_error",
             "syntax error near unexpected token `%s'");
-    private static final TextKey NO_JOBS =TextKey.of("jsc.cli.shell.no_jobs", "this machine keeps no jobs");
+    private static final TextKey NO_JOBS = TextKey.of("jsc.cli.shell.no_jobs", "this machine keeps no jobs");
+    private static final TextKey SESSION_LOST = TextKey.of("jsc.cli.shell.session_lost",
+            "Connection closed by remote host. The line was not run.");
     /* A program with only windows, typed at a system with no desktop: there is nowhere to show it, as on a real one. */
     private static final TextKey CANNOT_OPEN_DISPLAY =
             TextKey.of("jsc.cli.shell.cannot_open_display", "%s: cannot open display");
@@ -63,13 +69,13 @@ public final class CliShell {
 
     public CliShell(final List<ICliCommand> commands, final int width) {
         this.width = width;
-        for (final ICliCommand command : commands) {
-            all.add(command);
-            named(command.name()).add(command);
-            for (final String alias : command.aliases()) {
-                named(alias).add(command);
-            }
-        }
+        this.all.addAll(commands);
+        /*
+         * The last command under a word is the one it names where several can answer, so the ones other mods brought
+         * go in first: a word of this mod's own stays its own command's wherever that command is.
+         */
+        this.name(commands.stream().filter(CliCommands::brought).toList());
+        this.name(commands.stream().filter(command -> !CliCommands.brought(command)).toList());
     }
 
     /**
@@ -117,6 +123,12 @@ public final class CliShell {
      * @return the styled output plus whether the console should be cleared first
      */
     public Response run(final String line, final ICliComputer computer) {
+        // Typed into a remote shell whose far end went away: it was another machine's line, and is run on none.
+        if (computer.takeLostSession()) {
+            final CliOutput out = new CliOutput(width);
+            out.error(SESSION_LOST);
+            return new Response(out.lines(), false);
+        }
         // A shell standing in Megashell reads the line Megashell's way and runs what it comes to here.
         if (computer.megashell()) {
             return MegashellShell.run(this, line, computer);
@@ -136,7 +148,7 @@ public final class CliShell {
          * What the machine has to say for itself is said before whatever the player typed (an empty Enter
          * included), the way a shell shows a finished job ahead of the next prompt.
          */
-        for (final String notice : computer.drainNotices()) {
+        for (final Text notice : computer.drainNotices()) {
             out.ok(notice);
         }
         /*
@@ -153,8 +165,14 @@ public final class CliShell {
         /*
          * A live medium's installer is a shell of its own, swapped in whole: its verbs take the line as it was
          * typed, arrows and all, because on a real one the arrow is part of the step being taught. The words
-         * are still found so the verb can be looked up, but the verb is handed the typed text itself below.
+         * are still found so the verb can be looked up, but the verb is handed the typed text itself below. A line
+         * of several commands is the installer's to tell apart, whatever the first of them is.
          */
+        if (live && LiveLine.isSeveral(line)) {
+            final CliContext several = new CliContext(List.of(), computer, out, this, List.of(), "");
+            LiveInstallCommands.LiveVerb.runLine(several, line.strip());
+            return new Response(out.lines(), LiveLine.beginsWith(line, "clear"), null, out.started());
+        }
         /*
          * A line that ends in & is not run here at all: it is left with the machine, which runs it on its own
          * tick and hands the prompt straight back. That is what the mark has always meant on this family.
@@ -215,6 +233,10 @@ public final class CliShell {
             if (ranByName != null) {
                 return ranByName;
             }
+            final String shown = shownProgram(word, computer);
+            if (shown != null) {
+                return prompt(shown + restAfter(line.strip(), word), computer);
+            }
         }
         /*
          * A program the machine has, which only shows itself in windows, on a system with no desktop to show them;
@@ -231,7 +253,7 @@ public final class CliShell {
          * program under either.
          */
         if (unresolved) {
-            if (computer.platform() == Platform.FREEBSD) {
+            if (computer.platform() == Platform.FREEBSD || computer.platform() == Platform.NETBSD) {
                 out.error(NOT_FOUND_TRY_APROPOS.with(word));
             } else if (computer.platform() == Platform.OPENBSD) {
                 // OpenBSD's ksh names itself before the word it did not find, and has no help to point at.
@@ -286,9 +308,9 @@ public final class CliShell {
         final CliContext context = new CliContext(args, computer, out, this, List.of(),
                 asTyped ? typedLine.substring(word.length()).strip() : String.join(" ", args));
         try {
-            if (live && command instanceof LiveInstallCommands.LiveVerb verb && asTyped) {
+            if (live && command instanceof LiveInstallCommands.LiveVerb && asTyped) {
                 // The installer reads the rest exactly as typed: quotes and runs of spaces are part of it.
-                verb.runLine(context, word + typedLine.substring(word.length()));
+                LiveInstallCommands.LiveVerb.runLine(context, word + typedLine.substring(word.length()));
             } else {
                 command.run(context);
             }
@@ -359,6 +381,55 @@ public final class CliShell {
         return new Response(out.lines(), false);
     }
 
+    /*
+     * The command an installed program's own file runs, typed by its path as /usr/bin/nmap or
+     * C:\PROGRAMS\LITHO\LITHO.EXE: that file only shows the program, whose name is what this prompt runs. Null when
+     * the word is no path, or shows no program there.
+     */
+    @Nullable
+    private String shownProgram(final String word, final ICliComputer computer) {
+        final int slash = Math.max(word.lastIndexOf('/'), word.lastIndexOf('\\'));
+        if (slash < 0 || !computer.hasFiles()) {
+            return null;
+        }
+        final boolean dos = computer.shellFamily() == ShellFamily.DOS;
+        final String leaf = word.substring(slash + 1);
+        final String name = dos && leaf.toLowerCase(Locale.ROOT).endsWith(EXECUTABLE)
+                ? leaf.substring(0, leaf.length() - EXECUTABLE.length()) : leaf;
+        final ICliCommand command = name.isEmpty() ? null : find(name, computer);
+        final boolean runs = command != null && command.available(computer) || computer.windowsWithoutDesktop(name);
+        // A disk's root keeps its slash; any other folder is named without one.
+        final boolean root = slash == 0 || word.charAt(slash - 1) == ':';
+        final ICliComputer.FsResult folder = runs
+                ? computer.listDisk(PosixPath.typed(computer, word.substring(0, root ? slash + 1 : slash))) : null;
+        if (folder == null || !folder.ok()) {
+            return null;
+        }
+        final String file = dos ? name + EXECUTABLE : name;
+        return folder.entries().stream().anyMatch(entry -> !entry.isDir()
+                && (dos ? entry.name().equalsIgnoreCase(file) : entry.name().equals(file))) ? name : null;
+    }
+
+    /* What a line says after its first word, which may stand between quotes; nothing when the word was opened out. */
+    private static String restAfter(final String line, final String word) {
+        for (final String written : List.of(word, "\"" + word + "\"", "'" + word + "'")) {
+            if (line.regionMatches(true, 0, written, 0, written.length())) {
+                return line.substring(written.length());
+            }
+        }
+        return "";
+    }
+
+    /* Puts each command under its name and its other names, after the ones already there. */
+    private void name(final List<ICliCommand> commands) {
+        for (final ICliCommand command : commands) {
+            named(command.name()).add(command);
+            for (final String alias : command.aliases()) {
+                named(alias).add(command);
+            }
+        }
+    }
+
     private List<ICliCommand> named(final String word) {
         return lookup.computeIfAbsent(word.toLowerCase(Locale.ROOT), key -> new ArrayList<>());
     }
@@ -395,13 +466,12 @@ public final class CliShell {
         /**
          * The file the terminal is given away on, or null to keep the terminal after all.
          *
-         * <p>It is named the way the player typed it, against the folder the prompt is in; the terminal that
-         * draws the editor asks the machine for it by its whole name, since it knows nothing about where the
-         * prompt stands. A command whose files are not the disk's names them its own way.
+         * <p>It is named the way the player typed it, read as every command of that prompt reads a path; the terminal
+         * that draws the editor asks the machine for it by its whole name ({@link ICliFiles#openedAs}), since it knows
+         * nothing about where the prompt stands. A command whose files are not the disk's names them its own way.
          */
         default String fileOf(final ICliComputer computer, final List<String> args) {
-            return args.isEmpty() ? null
-                    : DosPath.resolve(computer.currentLocation(), args.getFirst()).storagePath();
+            return args.isEmpty() ? null : computer.openedAs(PosixPath.typed(computer, args.getFirst()));
         }
     }
 

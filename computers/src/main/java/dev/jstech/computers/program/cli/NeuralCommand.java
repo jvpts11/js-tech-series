@@ -20,10 +20,10 @@ import java.util.List;
 @TextHolder
 public final class NeuralCommand implements ICliCommand, CliShell.IHandOver {
 
+    /** What the terminal is handed over as: the program's screen, which the computer is asked for as it runs. */
+    public static final String SCREEN = "neuralmgr:screen";
     /* The Neural Manager's id, by its text: the shell decides where the verb exists with no game loaded. */
     private static final String PACKAGE = "jsc:neural_manager";
-    /* What the terminal is handed over as: the program's screen, which the computer is asked for as it runs. */
-    private static final String SCREEN = "neuralmgr:screen";
     private static final TextKey SUMMARY = TextKey.of("jsc.cli.neuralmgr.summary",
             "show the network's models, trainings and AI Operations");
     private static final TextKey ABOUT = TextKey.of("jsc.cli.neuralmgr.about", "Takes the whole terminal and shows"

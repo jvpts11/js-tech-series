@@ -11,7 +11,6 @@ import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.IOverflow;
-import dev.jstech.computers.operation.index.ItemLocation;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -44,22 +43,11 @@ public final class FederatedOverflow {
         for (final FederationPath path : WanFederation.of(level).granting(network, WanRight.STORE,
                 level.getGameTime())) {
             final MainframeBlockEntity far = DataWires.mainframeOf(level, path.target());
-            if (far != null && hasRoom(level, far, key)) {
+            if (far != null && FederatedOperation.roomFor(level, far, key) > 0L) {
                 return home.submitFederated(FederatedOperation.store(level, path, key, amount, back),
                         OperationPriority.DEFAULT);
             }
         }
         return null;
-    }
-
-    /* Whether the network {@code far} runs has room for one of {@code key}. */
-    private static boolean hasRoom(final ServerLevel level, final MainframeBlockEntity far, final StorageKey key) {
-        final long one = key.weight(1L);
-        for (final ItemLocation room : far.networkIndex().freeSpace(level, far.networkUuid())) {
-            if (room.quantity() >= one) {
-                return true;
-            }
-        }
-        return false;
     }
 }

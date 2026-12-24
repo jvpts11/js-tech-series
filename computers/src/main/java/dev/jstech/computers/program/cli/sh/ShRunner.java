@@ -18,6 +18,7 @@ import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.CliTokenizer;
 import dev.jstech.computers.program.cli.ICliCommand;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.cli.PosixPath;
 import dev.jstech.core.text.Glob;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -110,9 +111,9 @@ public final class ShRunner {
         }
         List<String> feeding = new ArrayList<>();
         if (!line.from().isEmpty()) {
-            final ICliComputer.FsResult read = computer.readFile(line.from());
+            final ICliComputer.FsResult read = computer.readFile(PosixPath.typed(computer, line.from()));
             if (!read.ok()) {
-                out.error(read.message());
+                out.error(PosixPath.said(computer, read.message(), line.from()));
                 return new CliShell.Response(out.lines(), false);
             }
             feeding = linesOf(read.message().english());
@@ -134,6 +135,11 @@ public final class ShRunner {
                 out.error(CliTexts.FAILED.with(stage.word(), String.valueOf(unexpected.getMessage())));
                 return new CliShell.Response(out.lines(), false);
             }
+            if (page.started() != null) {
+                // Its work is done while it holds the terminal, which a pipe has none of: let go of, it did nothing.
+                out.error(CliTexts.SAID_BY.with(stage.word(), WHOLE_TERMINAL));
+                return new CliShell.Response(out.lines(), false);
+            }
             printed = page.lines();
             feeding = textOf(printed);
         }
@@ -151,11 +157,12 @@ public final class ShRunner {
     private static CliShell.Response written(final ICliComputer computer, final ShLine line, final CliOutput out,
                                              final List<String> text) {
         final String content = String.join("\n", text);
+        // The file after an arrow is a path like any other typed on the line, so it is read as the commands read one.
+        final String into = PosixPath.typed(computer, line.into());
         final ICliComputer.FsResult wrote = line.append()
-                ? computer.appendFile(line.into(), onANewLine(computer, line.into(), content))
-                : computer.writeFile(line.into(), content);
+                ? computer.appendFile(into, onANewLine(computer, into, content)) : computer.writeFile(into, content);
         if (!wrote.ok()) {
-            out.error(wrote.message());
+            out.error(PosixPath.said(computer, wrote.message(), line.into()));
         }
         return new CliShell.Response(out.lines(), false);
     }
@@ -198,7 +205,7 @@ public final class ShRunner {
             return List.of(word);
         }
         final List<String> names = listed.computeIfAbsent(folder,
-                at -> at.isEmpty() ? computer.fileNames() : computer.fileNames(at));
+                at -> at.isEmpty() ? computer.fileNames() : computer.fileNames(PosixPath.typed(computer, at)));
         // A pattern that matches nothing comes back as itself, which with its folder in front is the word as typed.
         final List<String> matched = ShWords.glob(last, names);
         if (folder.isEmpty()) {
@@ -239,8 +246,8 @@ public final class ShRunner {
                 }
             }
             case POSIX -> {
-                named.put("HOME", computer.tree().homePath());
-                named.put("PWD", computer.currentLocation().storagePath());
+                named.put("HOME", PosixPath.render(computer.tree(), PosixPath.home(computer.tree())));
+                named.put("PWD", PosixPath.render(computer.tree(), computer.currentLocation()));
                 /*
                  * Only the family a bare name is ever searched for on gets a PATH built this way; a FreeBSD or a
                  * Linux installs its programs where its own tree says, not under this bare "bin"/"usr/bin" guess.

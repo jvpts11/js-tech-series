@@ -173,14 +173,31 @@ public final class CraftingDispatch {
             }
         }
         final List<NetworkProcessingOperation> waiting = new ArrayList<>();
+        // The interface each waiting job was fed through, which it stays with while no other takes it.
+        final Map<NetworkProcessingOperation, Fed> stays = new HashMap<>();
         for (final NetworkProcessingOperation job : jobs) {
             final Slot kept = job.interfaceId() == null ? null : byId(slots, job);
             if (kept != null && !kept.part.paused() && runs(level, kept, job.pattern())) {
                 kept.take(job);
                 job.place(kept.floor, kept.site, kept.part.id(), kept.executor, job.seq());
-            } else {
-                waiting.add(job);
+                continue;
             }
+            final Fed fed = job.fedAny() ? fedThrough(level, floors, job) : null;
+            if (job.awaitsItsMachine()) {
+                /*
+                 * Paused, switched off or without the recipe, its interface feeds it no more, but the machine still
+                 * holds what it was fed: the job stays there to be credited, and no other interface takes it up.
+                 */
+                if (kept != null) {
+                    kept.take(job);
+                }
+                job.rest(fed == null ? null : fed.floor(), fed == null ? null : fed.site());
+                continue;
+            }
+            if (fed != null) {
+                stays.put(job, fed);
+            }
+            waiting.add(job);
         }
         final Map<String, Boolean> held = new HashMap<>();
         for (final NetworkProcessingOperation job : waiting) {
@@ -201,10 +218,18 @@ public final class CraftingDispatch {
             if (best != null) {
                 best.take(job);
                 job.place(best.floor, best.site, best.part.id(), best.executor, ++nextSeq);
+                continue;
+            }
+            // What the interfaces hold does not change within this pass, so each recipe is searched for once.
+            final boolean holds = anyHolds || held.computeIfAbsent(job.pattern().identity(),
+                    recipe -> heldByAny(level, floors, job.pattern()));
+            final boolean noMachine = !anyHolds && feedsNothing;
+            final Fed fed = stays.get(job);
+            // One whose recipe no interface holds any more is not left waiting at its own: it times out.
+            if (fed != null && holds && !noMachine) {
+                job.rest(fed.floor(), fed.site());
             } else {
-                // What the interfaces hold does not change within this pass, so each recipe is searched for once.
-                job.unplace(anyHolds || held.computeIfAbsent(job.pattern().identity(),
-                        recipe -> heldByAny(level, floors, job.pattern())), !anyHolds && feedsNothing);
+                job.unplace(holds, noMachine);
             }
         }
     }
@@ -258,8 +283,39 @@ public final class CraftingDispatch {
         return true;
     }
 
+    /*
+     * The interface {@code job} was fed through, driven or not, wherever it is seen on {@code floors}: where it was
+     * when the job was given it, else the first by its id.
+     */
+    @Nullable
+    private static Fed fedThrough(final ServerLevel level, final List<CraftingFloor> floors,
+                                  final NetworkProcessingOperation job) {
+        Fed byId = null;
+        for (final CraftingFloor floor : floors) {
+            for (final CraftingFloor.Site site : floor.interfaces()) {
+                final CraftingInterfacePart part = site.part(level, CraftingInterfacePart.class);
+                if (part == null || !part.id().equals(job.interfaceId())) {
+                    continue;
+                }
+                if (site.equals(job.home())) {
+                    return new Fed(floor, site);
+                }
+                byId = byId == null ? new Fed(floor, site) : byId;
+            }
+        }
+        return byId;
+    }
+
+    /*
+     * The interface {@code job} was given. Interfaces copied with their line share one id, so the one standing where
+     * the job was given it comes first: its machine is the one that holds what the job fed.
+     */
     @Nullable
     private static Slot byId(final Map<CraftingFloor.Site, Slot> slots, final NetworkProcessingOperation job) {
+        final Slot home = job.home() == null ? null : slots.get(job.home());
+        if (home != null && home.part.id().equals(job.interfaceId())) {
+            return home;
+        }
         for (final Slot slot : slots.values()) {
             if (slot.part.id().equals(job.interfaceId())) {
                 return slot;
@@ -367,10 +423,12 @@ public final class CraftingDispatch {
             final String name = account.part == null ? "" : account.part.name();
             if (account.job != null) {
                 account.job.credit(account.output, moved);
-                bus.log().add(new CraftingLog.Entry(now, key.id(), moved, 0L, CraftingLog.CREDITED, name));
+                bus.log().add(new CraftingLog.Entry(now, key.id(), moved, 0L, CraftingLog.CREDITED, name),
+                        level.getDayTime());
             } else {
                 account.owed.paid(moved, CraftingInterfacePart.QUIET_TICKS);
-                bus.log().add(new CraftingLog.Entry(now, key.id(), moved, 0L, CraftingLog.LATE, name));
+                bus.log().add(new CraftingLog.Entry(now, key.id(), moved, 0L, CraftingLog.LATE, name),
+                        level.getDayTime());
             }
             if (account.part != null) {
                 account.part.worked(now);
@@ -397,9 +455,11 @@ public final class CraftingDispatch {
             final CraftingInterfacePart where = live.isEmpty() ? (parts.isEmpty() ? null : parts.get(0))
                     : partOf(level, live.get(live.size() - 1), parts);
             final String name = where == null ? "" : where.name();
-            bus.log().add(new CraftingLog.Entry(now, key.id(), moved, 0L, CraftingLog.UNEXPECTED, name));
+            bus.log().add(new CraftingLog.Entry(now, key.id(), moved, 0L, CraftingLog.UNEXPECTED, name),
+                    level.getDayTime());
             if (where != null) {
-                where.log().add(new CraftingLog.Entry(now, key.id(), moved, 0L, CraftingLog.UNEXPECTED, ""));
+                where.log().add(new CraftingLog.Entry(now, key.id(), moved, 0L, CraftingLog.UNEXPECTED, ""),
+                        level.getDayTime());
             }
         }
     }
@@ -433,7 +493,8 @@ public final class CraftingDispatch {
             final long moved = move(port, key, port.count(key), toNetwork);
             if (moved > 0L) {
                 bus.worked(now);
-                bus.log().add(new CraftingLog.Entry(now, key.id(), moved, 0L, CraftingLog.OUTSIDE, ""));
+                bus.log().add(new CraftingLog.Entry(now, key.id(), moved, 0L, CraftingLog.OUTSIDE, ""),
+                        level.getDayTime());
             }
         }
     }
@@ -511,6 +572,10 @@ public final class CraftingDispatch {
         private void take(final NetworkProcessingOperation job) {
             jobs.add(job);
         }
+    }
+
+    /* Where an interface a job was fed through is, and the network it is on. */
+    private record Fed(CraftingFloor floor, CraftingFloor.Site site) {
     }
 
     /* Who is owed an output, in feed order: a live job's output, or what a settled job is still owed. */

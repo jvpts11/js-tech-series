@@ -161,7 +161,7 @@ public final class CodeCompletions {
         try {
             final SigmaSemantics.Result result = SigmaSemantics.checkTolerant(sources);
             model = result.model();
-            scope = SigmaCompletions.scopeAt(model, result.unit(path), path, doc.cursorLine() + 1);
+            scope = SigmaCompletions.scopeAt(model, result.unit(path), sources.getFirst(), doc.cursorLine() + 1);
         } catch (final RuntimeException e) {
             /*
              * A half-written file can put the checker somewhere it was never meant to be. The list then

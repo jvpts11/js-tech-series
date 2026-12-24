@@ -18,6 +18,8 @@ import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.operation.payload.RenameServerPayload;
 import dev.jstech.computers.rack.RackChassis;
+import dev.jstech.computers.rack.ServerConsoles;
+import dev.jstech.computers.rack.ServerSeats;
 import dev.jstech.computers.registry.ComputingMenus;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.gui.layout.GuiLayout;
@@ -48,8 +50,6 @@ import org.jetbrains.annotations.Nullable;
  */
 public class ServerAssemblyMenu extends CoreMenu {
 
-    private static final int HARDWARE_SLOTS = ServerHardwareHandler.SLOTS;
-
     /* The server assembled, wherever it is held, and what is told when it changes. */
     private final Supplier<ItemStack> server;
     private final Runnable changed;
@@ -57,20 +57,25 @@ public class ServerAssemblyMenu extends CoreMenu {
     /* The drives it carries in its item, a slot for each of its own bays; none for a Floor Server's server. */
     private final ServerDrivesHandler drives;
     private final int driveBays;
+    /* How many of the menu's first slots seat the server's parts. */
+    private final int partSlots;
 
     public ServerAssemblyMenu(final int containerId, final Inventory playerInventory,
                               final InteractionHand hand) {
         this(containerId, playerInventory, () -> playerInventory.player.getItemInHand(hand), () -> { },
-                player -> player == playerInventory.player
-                        && playerInventory.player.getItemInHand(hand).getItem() instanceof ServerItem);
+                heldStill(playerInventory.player, hand));
     }
 
-    /** The assembly of the server {@code floor} holds, which stays in the Floor Server as it is changed. */
+    /**
+     * The assembly of the server {@code floor} holds, which stays in the Floor Server as it is changed. A server is
+     * only opened out of power, so it closes the moment anyone switches the server on.
+     */
     public ServerAssemblyMenu(final int containerId, final Inventory playerInventory,
                               final FloorServerBlockEntity floor) {
         this(containerId, playerInventory,
                 () -> floor.getServers().getStackInSlot(FloorServerBlockEntity.SERVER_ROW), floor::serverChanged,
-                MenuValidity.block(floor.getLevel(), floor.getBlockPos(), FloorServerBlock.class));
+                MenuValidity.blockEntity(floor)
+                        .and(player -> !floor.bayPowerOn(FloorServerBlockEntity.SERVER_ROW)));
     }
 
     /*
@@ -114,6 +119,7 @@ public class ServerAssemblyMenu extends CoreMenu {
             final GuiLayout.SlotPosition at = layout.slotAt("gpu_" + i);
             hardwareSlots.add(new BoardSlot(hw, cardSlots[i], at.x(), at.y(), i, this::boardGpuSlots));
         }
+        this.partSlots = hardwareSlots.size();
         // Its drives after its parts, so the parts' slots keep their places in the menu.
         for (int i = 0; i < driveBays; i++) {
             hardwareSlots.add(slot(drives, i, layout.slotAt("disk_" + i)));
@@ -123,6 +129,20 @@ public class ServerAssemblyMenu extends CoreMenu {
         final PlayerSlots player = playerInventory(playerInventory, layout.playerInventoryAt());
         shiftClick(hardware, player.all());
         shiftClick(player.all(), hardware);
+    }
+
+    /*
+     * Open while the very server it was opened on is in the hand: another one swapped into it has bays of its own, and
+     * this window's are not them. The player's game is told its stack afresh at each change, so there only the server's
+     * word closes it.
+     */
+    private static Predicate<Player> heldStill(final Player holder, final InteractionHand hand) {
+        final ItemStack opened = holder.getItemInHand(hand);
+        return player -> {
+            final ItemStack held = holder.getItemInHand(hand);
+            return player == holder && held.getItem() instanceof ServerItem
+                    && (held == opened || holder.level().isClientSide());
+        };
     }
 
     private MotherboardSpec boardSpec() {
@@ -156,29 +176,31 @@ public class ServerAssemblyMenu extends CoreMenu {
         return chassis != null ? chassis : RackChassis.SERVER;
     }
 
-    public int boardCpuSlots() {
-        // The chassis caps the sockets the board offers: the lower of the two wins.
+    /* What is in the server's own part slots, never in the drive bays or the player's slots that follow them. */
+    private List<ItemStack> partsIn() {
+        final List<ItemStack> parts = new ArrayList<>(partSlots);
+        for (int i = 0; i < partSlots; i++) {
+            parts.add(slots.get(i).getItem());
+        }
+        return parts;
+    }
+
+    /* The seats the board and the chassis open, the lower of the two of each kind; none while there is no board. */
+    private ServerSeats seats() {
         final MotherboardSpec spec = boardSpec();
-        return spec == null ? 0
-                : Math.min(Math.min(ServerHardwareHandler.CPU, spec.cpuSlots()), chassis().maxCpus());
+        return spec == null ? new ServerSeats(0, 0, 0) : ServerSeats.of(chassis(), spec);
+    }
+
+    public int boardCpuSlots() {
+        return seats().processors();
     }
 
     public int boardRamSlots() {
-        final MotherboardSpec spec = boardSpec();
-        return spec == null ? 0
-                : Math.min(Math.min(ServerHardwareHandler.RAM, spec.ramSlots()), chassis().computer().parts().memory());
+        return seats().memory();
     }
 
     public int boardGpuSlots() {
-        final MotherboardSpec spec = boardSpec();
-        if (spec == null) {
-            return 0;
-        }
-        // An AI Server's cards sit on its GPU baseboard, which has its eight seats whatever slots the board has.
-        if (aiServer()) {
-            return RackChassis.AI_BASEBOARD_CARDS;
-        }
-        return Math.min(Math.min(ServerHardwareHandler.GPU, spec.pcieSlots()), chassis().maxPcie());
+        return seats().cards();
     }
 
     /** Whether the server being built is an AI Server, its cards on a GPU baseboard. */
@@ -224,11 +246,12 @@ public class ServerAssemblyMenu extends CoreMenu {
 
     @Nullable
     public ComputerBuild currentBuild() {
-        final List<ItemStack> parts = new ArrayList<>(HARDWARE_SLOTS);
-        for (int i = 0; i < HARDWARE_SLOTS; i++) {
-            parts.add(slots.get(i).getItem());
-        }
-        return ServerItem.buildFrom(parts);
+        return ServerItem.buildFrom(partsIn(), aiServer());
+    }
+
+    /** The cards in its seats that do nothing, no free slot of the board taking them; a baseboard takes them all. */
+    public List<ItemStack> idleCards() {
+        return aiServer() ? List.of() : ServerItem.idleCards(partsIn());
     }
 
     /**
@@ -250,12 +273,10 @@ public class ServerAssemblyMenu extends CoreMenu {
     }
 
     public void setServerName(final String name) {
-        final String capped = name.strip();
-        ServerItem.setCustomName(server.get(),
-                capped.length() > RenameServerPayload.MAX_LEN
-                        ? capped.substring(0,
-                            RenameServerPayload.MAX_LEN)
-                        : capped);
+        final String given = name.strip();
+        ServerItem.setCustomName(server.get(), given.length() > RenameServerPayload.MAX_LEN
+                ? given.substring(0, RenameServerPayload.MAX_LEN) : given);
+        ServerConsoles.renamed(server.get(), ServerItem.customName(server.get()));
         changed.run();
         broadcastChanges();
     }

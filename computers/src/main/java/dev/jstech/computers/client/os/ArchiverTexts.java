@@ -45,7 +45,7 @@ final class ArchiverTexts {
     static final TextKey WHERE_COLUMN = TextKey.of("jsc.archiver.where_column", "Where");
     static final TextKey NO_ARCHIVE = TextKey.of("jsc.archiver.no_archive", "No archive open");
     static final TextKey NOTHING_IN_IT = TextKey.of("jsc.archiver.nothing_in_it", "Nothing in it");
-    static final TextKey FILE = TextKey.of("jsc.archiver.file", "file");
+    static final TextKey PERCENT = TextKey.of("jsc.archiver.percent", "%s%%");
     static final TextKey ROOT = TextKey.of("jsc.archiver.root", "root");
     static final TextKey BYTES = TextKey.of("jsc.archiver.bytes", "%s B");
     static final TextKey KILOBYTES = TextKey.of("jsc.archiver.kilobytes", "%s KB");

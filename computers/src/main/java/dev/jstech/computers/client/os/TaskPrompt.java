@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.term.PromptCompletion;
 import dev.jstech.computers.client.term.TermPalette;
 import dev.jstech.computers.gui.term.TermBuffer;
 import dev.jstech.computers.gui.term.TermRow;
@@ -23,6 +24,7 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliRun;
 import dev.jstech.computers.program.cli.CliStyle;
+import dev.jstech.computers.program.cli.tab.TypedLine;
 import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.core.gui.TextScreen;
 import dev.jstech.core.motion.MotionKinds;
@@ -55,6 +57,8 @@ final class TaskPrompt implements ShellViews.IListener {
     @Nullable
     private final Text closing;
     private final StringBuilder typed = new StringBuilder();
+    /** What was typed here that the machine may still answer by giving the glass to a program. */
+    private final HandOvers handOvers = new HandOvers();
     private int caret;
     private int recalled = -1;
     private String prompt;
@@ -67,6 +71,8 @@ final class TaskPrompt implements ShellViews.IListener {
     private boolean ended;
     private int columns = TermBuffer.MONITOR_COLUMNS;
     private TerminalKeyboard keyboard = TerminalKeyboard.PROMPT;
+    /** Tab at this task's prompt. */
+    private final PromptCompletion completion;
     /** The editor a command gave the glass to, inside this task, or null. */
     @Nullable
     private TtyEditor editor;
@@ -80,6 +86,9 @@ final class TaskPrompt implements ShellViews.IListener {
         @Override
         public void onContent(final String path, final String content, final boolean exists) {
             if (TaskPrompt.this.flavour != null && !TaskPrompt.this.ended) {
+                if (TaskPrompt.this.editor != null) {
+                    TaskPrompt.this.editor.discard();
+                }
                 TaskPrompt.this.editor = new TtyEditor(path, content, TaskPrompt.this.flavour,
                         new TtyEditorWire(() -> TaskPrompt.this.host, TaskPrompt.this::editorDone));
                 TaskPrompt.this.editor.opened(exists);
@@ -103,6 +112,8 @@ final class TaskPrompt implements ShellViews.IListener {
         this.platform = platform;
         this.closing = program == null ? null : closing;
         this.prompt = platform.unixLike() ? "$" : "C:\\>";
+        this.completion = new PromptCompletion(host, this.session, DesktopShellRunPayload.MAX_LEN - 1,
+                () -> new TypedLine(this.typed.toString(), this.caret), this::put);
         ShellViews.register(this);
         // The real prompt first, so the task opens in the folder its shell is in, then the program it is for.
         this.pending++;
@@ -191,7 +202,7 @@ final class TaskPrompt implements ShellViews.IListener {
         }
         this.busy = payload.busy() || this.keyboard.busy();
         if (payload.handsOver()) {
-            final TtyEditor.IKeys asked = TtyEditors.flavourOf(payload.editor());
+            final TtyEditor.IKeys asked = this.handOvers.take(payload.editor());
             if (asked != null) {
                 this.editorWasTheProgram = this.closing != null;
                 openEditor(payload.editorPath(), asked);
@@ -245,9 +256,17 @@ final class TaskPrompt implements ShellViews.IListener {
             case GLFW.GLFW_KEY_END -> this.caret = this.typed.length();
             case GLFW.GLFW_KEY_UP -> recall(1);
             case GLFW.GLFW_KEY_DOWN -> recall(-1);
+            case GLFW.GLFW_KEY_TAB -> {
+                // With something in front of the prompt there is no line of the shell's to finish.
+                if (!this.busy) {
+                    this.completion.tab((modifiers & GLFW.GLFW_MOD_SHIFT) != 0);
+                }
+            }
             case GLFW.GLFW_KEY_ESCAPE -> {
-                this.typed.setLength(0);
-                this.caret = 0;
+                // What Tab wrote is taken back first; a line with nothing of Tab's on it is wiped.
+                if (this.busy || !this.completion.undo()) {
+                    put(new TypedLine("", 0));
+                }
             }
             default -> {
                 return false;
@@ -287,20 +306,20 @@ final class TaskPrompt implements ShellViews.IListener {
         final String standing = this.keyboard.asking()
                 ? this.keyboard.standing().toLine().text(GameText.LOADED).stripTrailing() : this.prompt;
         final String line = typing ? standing + this.typed : "";
-        final int room = screen.rows() - top - (typing ? 1 : 0);
+        // What Tab goes round stands under the line, on the systems a session may be open to that show it.
+        final List<TermRow> choices = this.busy || !typing ? List.of()
+                : this.completion.rows(this.columns, PromptCompletion.MOST_ROWS);
+        final int room = screen.rows() - top - (typing ? 1 : 0) - choices.size();
         final int first = Math.max(0, rows.size() - room);
         int row = top;
         for (int i = first; i < rows.size(); i++) {
-            int column = 0;
-            for (final CliRun run : rows.get(i).runs()) {
-                final int under = TermPalette.under(run.style(), ground);
-                screen.put(column, row, run.text(), TermPalette.colorOf(run.style()), under == 0 ? ground : under);
-                column += run.text().length();
-            }
-            row++;
+            putRow(screen, row++, rows.get(i), ground);
         }
         if (!typing) {
             return;
+        }
+        for (int i = 0; i < choices.size(); i++) {
+            putRow(screen, row + 1 + i, choices.get(i), ground);
         }
         final String shown = this.keyboard.asking() && this.keyboard.unseen() ? standing : line;
         screen.put(0, row, shown, TermPalette.colorOf(CliStyle.PROMPT), ground);
@@ -311,8 +330,24 @@ final class TaskPrompt implements ShellViews.IListener {
         }
     }
 
+    private static void putRow(final TextScreen screen, final int row, final TermRow written, final int ground) {
+        int column = 0;
+        for (final CliRun run : written.runs()) {
+            final int under = TermPalette.under(run.style(), ground);
+            screen.put(column, row, run.text(), TermPalette.colorOf(run.style()), under == 0 ? ground : under);
+            column += run.text().length();
+        }
+    }
+
+    private void put(final TypedLine line) {
+        this.typed.setLength(0);
+        this.typed.append(line.text());
+        this.caret = line.caret();
+    }
+
     private void submit(final String line) {
         this.recalled = -1;
+        this.handOvers.typed(line);
         if (this.keyboard.busy()) {
             if (this.keyboard.asking()) {
                 PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host,

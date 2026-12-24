@@ -25,6 +25,8 @@ final class NetworkAddressingTexts {
     static final TextKey IPV6 = TextKey.of("jsc.addressing.ipv6", "IPv6");
     static final TextKey INSIDE = TextKey.of("jsc.addressing.inside", "Inside");
     static final TextKey COMPUTERS = TextKey.of("jsc.addressing.computers", "Computers on this network");
+    static final TextKey COMPUTERS_FIRST = TextKey.of("jsc.addressing.computers_first",
+            "Computers on this network: the first %s of %s");
     static final TextKey NAME = TextKey.of("jsc.addressing.name", "NAME");
     static final TextKey HOSTNAME = TextKey.of("jsc.addressing.hostname", "HOSTNAME");
     static final TextKey IPV4 = TextKey.of("jsc.addressing.ipv4", "IPV4");
@@ -49,6 +51,8 @@ final class NetworkAddressingTexts {
     static final TextKey EVERY = TextKey.of("jsc.addressing.every", "Name every computer under this domain too");
     static final TextKey DUPLICATE = TextKey.of("jsc.addressing.duplicate",
             "A duplicate name exists on the network: %s");
+    static final TextKey DOMAIN_CONFLICT = TextKey.of("jsc.addressing.domain_conflict",
+            "domain conflict with network %s");
     static final TextKey NAME_CONFLICT = TextKey.of("jsc.addressing.name_conflict", "NAME CONFLICT");
     static final TextKey NAMES_IN = TextKey.of("jsc.addressing.names_in", "Names in %s");
     static final TextKey TYPE = TextKey.of("jsc.addressing.type", "TYPE");

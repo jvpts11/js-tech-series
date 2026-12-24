@@ -10,6 +10,8 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.virt.GuestVm;
 import dev.jstech.computers.os.virt.Hypervisor;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -120,6 +122,30 @@ final class VmCommands {
         }
     }
 
+    /*
+     * A count or a size typed to {@code command}, its fallback when none was, -1 after printing why it is none: a word
+     * that is no size is never taken for the smallest one.
+     */
+    private static int sizeOr(final CliContext ctx, final String command, final String typed, final int fallback,
+                              final boolean memory) {
+        if (typed.isEmpty()) {
+            return fallback;
+        }
+        final int value = memory ? megabytes(typed) : megabytes(typed + "M");
+        if (value <= 0) {
+            ctx.out().error(BAD_SIZE.with(command, typed));
+            return -1;
+        }
+        return value;
+    }
+
+    /* Gives the guest {@code guest} the processors and the memory a line asked for, once both read as such. */
+    private static void resize(final CliContext ctx, final String guest, final int cores, final int mb) {
+        if (cores > 0 && mb > 0) {
+            report(ctx, ctx.computer().virtual(ICliVirtual.VmVerb.RESIZE, guest, "", cores, mb));
+        }
+    }
+
     /* The value after {@code flag} on the line, or {@code fallback}. */
     private static String option(final List<String> args, final String flag, final String fallback) {
         final int at = args.indexOf(flag);
@@ -138,6 +164,13 @@ final class VmCommands {
             ctx.out().error(ICliVirtual.VirtualWords.NONE.text());
         }
         return view;
+    }
+
+    /* The guests there are, by name, for a word that names one. */
+    private static Offered guests(final WordAt at) {
+        final ICliVirtual.VmView view = at.computer().virtualMachines();
+        return view == null ? Offered.NOTHING
+                : Offered.words(view.guests().stream().map(row -> row.guest().name()).toList());
     }
 
     /* Prints what a verb came to. */
@@ -238,6 +271,12 @@ final class VmCommands {
             return usage.text();
         }
 
+        /* A new guest's name is the player's to make up; every other verb names one there is. */
+        @Override public Offered next(final WordAt at) {
+            return at.following(usage.text().english(), options(), Map.of("name",
+                    verb == ICliVirtual.VmVerb.CREATE ? there -> Offered.NOTHING : VmCommands::guests));
+        }
+
         @Override public List<Text> description() {
             return List.of(HPVM_ABOUT.text());
         }
@@ -258,26 +297,14 @@ final class VmCommands {
                     }
                 }
             }
-            final int cores = sizeOr(ctx, option(args, "-c", ""), known == null ? DEFAULT_VCPUS : known.vcpus(),
+            final int cores = sizeOr(ctx, name, option(args, "-c", ""), known == null ? DEFAULT_VCPUS : known.vcpus(),
                     false);
-            final int mb = sizeOr(ctx, option(args, "-r", ""), known == null ? DEFAULT_MB : known.memoryMb(), true);
+            final int mb = sizeOr(ctx, name, option(args, "-r", ""), known == null ? DEFAULT_MB : known.memoryMb(),
+                    true);
             if (cores < 0 || mb < 0) {
                 return;
             }
             report(ctx, ctx.computer().virtual(verb, guest, option(args, "-O", ""), cores, mb));
-        }
-
-        /* A count or a size typed on the line, its fallback when none was, -1 after printing why it is none. */
-        private int sizeOr(final CliContext ctx, final String typed, final int fallback, final boolean memory) {
-            if (typed.isEmpty()) {
-                return fallback;
-            }
-            final int value = memory ? megabytes(typed) : megabytes(typed + "M");
-            if (value <= 0) {
-                ctx.out().error(BAD_SIZE.with(name, typed));
-                return -1;
-            }
-            return value;
         }
     }
 
@@ -302,6 +329,10 @@ final class VmCommands {
 
         @Override public Text usage() {
             return GUEST_USAGE.text();
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("-P <guest>", Map.of("guest", VmCommands::guests));
         }
 
         @Override public void run(final CliContext ctx) {
@@ -359,6 +390,12 @@ final class VmCommands {
             return LDM_USAGE.text();
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("list | add-domain <new> | set-vcpu <n> <guest> | set-memory <size> <guest> | bind"
+                    + " <guest> | start <guest> | stop <guest> | remove-domain <guest> | list-devices -a cpu",
+                    Map.of("guest", VmCommands::guests));
+        }
+
         @Override public List<Text> description() {
             return List.of(LDM_ABOUT.text());
         }
@@ -391,11 +428,9 @@ final class VmCommands {
             final int cores = known == null ? DEFAULT_VCPUS : known.vcpus();
             final int mb = known == null ? DEFAULT_MB : known.memoryMb();
             if (sub.equals("set-vcpu") && args.size() > 2) {
-                report(ctx, ctx.computer().virtual(ICliVirtual.VmVerb.RESIZE, domain, "",
-                        Math.max(1, megabytes(args.get(1) + "M")), mb));
+                resize(ctx, domain, sizeOr(ctx, name(), args.get(1), cores, false), mb);
             } else if (sub.equals("set-memory") && args.size() > 2) {
-                report(ctx, ctx.computer().virtual(ICliVirtual.VmVerb.RESIZE, domain, "", cores,
-                        Math.max(1, megabytes(args.get(1)))));
+                resize(ctx, domain, cores, sizeOr(ctx, name(), args.get(1), mb, true));
             } else if (VERBS.containsKey(sub)) {
                 report(ctx, ctx.computer().virtual(VERBS.get(sub), domain, "", cores, mb));
             } else {
@@ -455,6 +490,10 @@ final class VmCommands {
             return VIRSH_USAGE.text();
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following(usage().english(), options(), Map.of("name", VmCommands::guests));
+        }
+
         @Override public List<Text> description() {
             return List.of(VIRSH_ABOUT.text());
         }
@@ -496,11 +535,9 @@ final class VmCommands {
                     ctx.out().line(CONSOLE_OPENED.with(domain));
                 }
             } else if (sub.equals("setvcpus") && args.size() > 2) {
-                report(ctx, ctx.computer().virtual(ICliVirtual.VmVerb.RESIZE, domain, "",
-                        Math.max(1, megabytes(args.get(2) + "M")), mb));
+                resize(ctx, domain, sizeOr(ctx, name(), args.get(2), cores, false), mb);
             } else if (sub.equals("setmem") && args.size() > 2) {
-                report(ctx, ctx.computer().virtual(ICliVirtual.VmVerb.RESIZE, domain, "", cores,
-                        Math.max(1, megabytes(args.get(2)))));
+                resize(ctx, domain, cores, sizeOr(ctx, name(), args.get(2), mb, true));
             } else if (VERBS.containsKey(sub)) {
                 report(ctx, ctx.computer().virtual(VERBS.get(sub), domain, "", cores, mb));
             } else {
@@ -563,8 +600,11 @@ final class VmCommands {
                 ctx.out().error(USAGE.with(name(), VIRT_INSTALL_USAGE.text()));
                 return;
             }
-            final int cores = Math.max(1, megabytes(option(args, "--vcpus", "1") + "M"));
-            final int mb = Math.max(1, megabytes(option(args, "--memory", String.valueOf(DEFAULT_MB))));
+            final int cores = sizeOr(ctx, name(), option(args, "--vcpus", ""), DEFAULT_VCPUS, false);
+            final int mb = sizeOr(ctx, name(), option(args, "--memory", ""), DEFAULT_MB, true);
+            if (cores < 0 || mb < 0) {
+                return;
+            }
             report(ctx, ctx.computer().virtual(ICliVirtual.VmVerb.CREATE, guest, option(args, "--os-variant", "linux"),
                     cores, mb));
         }

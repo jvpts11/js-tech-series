@@ -38,14 +38,34 @@ final class ScanReading {
     }
 
     /**
+     * A value read out of a text and where the reading stopped, or null and nowhere when what was there was not one.
+     *
+     * @param value what was read: an Integer, a Long, a Double, a String or a Character, or null
+     * @param end   the place in the text just past it
+     */
+    record Found(Object value, int end) {
+
+        private static final Found NONE = new Found(null, -1);
+    }
+
+    /**
      * Reads a value of {@code kind} (int, long, double, string or char) off {@code line}, which ends in its line
      * break as what is left of a line always does.
      */
     static Read of(final String kind, final String line) {
-        if ("char".equals(kind)) {
-            return line.isEmpty() ? new Read('\n', "") : new Read(line.charAt(0), line.substring(1));
+        if ("char".equals(kind) && line.isEmpty()) {
+            return new Read('\n', "");
         }
-        int start = 0;
+        final Found found = in(kind, line, 0);
+        return new Read(found.value(), found.value() == null ? "" : line.substring(found.end()));
+    }
+
+    /** Reads a value of {@code kind} out of {@code line} from the place {@code from}, with the text left as it is. */
+    static Found in(final String kind, final String line, final int from) {
+        if ("char".equals(kind)) {
+            return from >= line.length() ? Found.NONE : new Found(line.charAt(from), from + 1);
+        }
+        int start = from;
         while (start < line.length() && Character.isWhitespace(line.charAt(start))) {
             start++;
         }
@@ -56,7 +76,7 @@ final class ScanReading {
         };
         final Matcher found = shape.matcher(line).region(start, line.length());
         if (!found.lookingAt()) {
-            return new Read(null, "");
+            return Found.NONE;
         }
         final String text = found.group();
         final Object value;
@@ -68,8 +88,8 @@ final class ScanReading {
                 default -> text;
             };
         } catch (final NumberFormatException tooBig) {
-            return new Read(null, "");
+            return Found.NONE;
         }
-        return new Read(value, line.substring(found.end()));
+        return new Found(value, found.end());
     }
 }

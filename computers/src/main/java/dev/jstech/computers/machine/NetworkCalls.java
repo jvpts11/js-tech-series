@@ -54,10 +54,10 @@ final class NetworkCalls {
         }, STRING);
         onNetwork(bindings, "Stock", (net, call, target, arguments, line) -> {
             final Values.ListValue all = new Values.ListValue();
-            for (final String item : net.types()) {
+            for (final ICliComputer.StoredItem held : net.everything()) {
                 final Values.Obj made = new Values.Obj("StockInfo");
-                made.set("Item", item);
-                made.set("Amount", net.total(item));
+                made.set("Item", held.name().english());
+                made.set("Amount", held.quantity());
                 all.items().add(made);
             }
             return all;

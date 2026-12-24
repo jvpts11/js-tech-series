@@ -36,6 +36,13 @@ import java.util.List;
  */
 public class ServerRackBlockEntity extends AbstractServerHostBlockEntity implements ITapeHost {
 
+    /* The HBW Interface that runs this cabinet's nodes, and when it last said so; not saved, it says so every tick. */
+    private long runBy;
+    private long runBySeenAt = Long.MIN_VALUE;
+
+    /* How long, in ticks, an interface that has said nothing still has the cabinet's nodes. */
+    private static final long RUN_BY_FOR = 2L;
+
     public ServerRackBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.SERVER_RACK_BE.get(), pos, state);
     }
@@ -43,6 +50,22 @@ public class ServerRackBlockEntity extends AbstractServerHostBlockEntity impleme
     /** A cabinet of a shape of its own, as the immersion tank is, with its own block entity type. */
     protected ServerRackBlockEntity(final BlockEntityType<?> type, final BlockPos pos, final BlockState state) {
         super(type, pos, state);
+    }
+
+    /**
+     * Whether the HBW Interface at {@code hub}, which found this cabinet on its fabric this tick, is the one that runs
+     * its nodes: of several that find it, the one at the lowest position, so a node is one supercomputer's however
+     * many interfaces stand on its cable. One that is gone, or has come off the fabric, gives it up a moment later.
+     */
+    public boolean ranBy(final long hub, final long gameTime) {
+        final boolean stands = runBySeenAt != Long.MIN_VALUE && gameTime >= runBySeenAt
+                && gameTime - runBySeenAt <= RUN_BY_FOR;
+        if (stands && runBy < hub) {
+            return false;
+        }
+        runBy = hub;
+        runBySeenAt = gameTime;
+        return true;
     }
 
     /** The era of this cabinet, read from its block. */

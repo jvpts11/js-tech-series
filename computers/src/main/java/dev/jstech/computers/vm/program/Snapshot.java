@@ -282,6 +282,10 @@ public record Snapshot(int format, String listing, HeapShot heap, IdentityShot i
             }
         }
 
+        /** A fixed run of numbers or letters, kept as the numbers they are. */
+        record Packed(int id, long bytes, int line, boolean freed, PackedPlaces places) implements IHeld {
+        }
+
         /** A run of values that grows. */
         record Listing(int id, long bytes, int line, boolean freed, List<IValue> items) implements IHeld {
 

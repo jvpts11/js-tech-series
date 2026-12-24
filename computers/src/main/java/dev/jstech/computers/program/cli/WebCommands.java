@@ -309,7 +309,7 @@ final class WebCommands {
     }
 
     private static Optional<RootCertificates.Root> read(final ICliComputer computer, final String path) {
-        final ICliComputer.FsResult file = computer.readFile(path);
+        final ICliComputer.FsResult file = computer.readFile(PosixPath.typed(computer, path));
         return file.ok() ? RootCertificates.read(file.message().english()) : Optional.empty();
     }
 }

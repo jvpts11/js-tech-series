@@ -25,7 +25,6 @@ import dev.jstech.core.client.model.kit.IKitExtras;
 import dev.jstech.core.client.model.kit.KitBlockEntityRenderer;
 import dev.jstech.core.client.model.kit.KitClock;
 import dev.jstech.core.client.model.kit.KitInstance;
-import dev.jstech.core.machine.MachineStatus;
 import dev.jstech.core.model.ModelAnimator;
 import dev.jstech.core.model.ModelPose;
 import dev.jstech.core.palette.Palette;
@@ -370,7 +369,7 @@ public final class PreinstallerRenderer implements IKitDriver<ChainMachineBlockE
             final float headDown = ChainRigs.number(rig.getAsJsonObject("head"), "down");
             final float diskDown = ChainRigs.number(rig.getAsJsonObject("disk"), "down");
             final float diskUp = ChainRigs.number(rig.getAsJsonObject("disk"), "up");
-            if (machine.status() != MachineStatus.WORKING || machine.working().isEmpty()) {
+            if (!machine.running() || machine.working().isEmpty()) {
                 return new Scene(null, 1, 0, false, false, false, 0, 0, nestDown, headUp, diskDown, false, false);
             }
             final float p = machine.done();

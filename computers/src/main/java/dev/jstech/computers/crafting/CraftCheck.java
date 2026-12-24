@@ -35,7 +35,8 @@ public final class CraftCheck {
     /** What {@code demand} of {@code key} would use on the network of {@code mainframe}, as its plan reads it now. */
     public static Reading of(final MainframeBlockEntity mainframe, final StorageKey key, final long demand) {
         final Map<StorageKey, Long> stock = mainframe.networkIndex().snapshot();
-        final List<CraftingPattern> patterns = AnyTagResolver.resolveAll(mainframe.networkPatterns(), stock);
+        final List<CraftingPattern> patterns =
+                BenchRecipes.resolveAll(mainframe.getLevel(), mainframe.networkPatterns(), stock);
         final CraftPlanner.Plan plan = CraftPlanner.plan(key, Math.max(1L, demand), patterns,
                 mainframe.networkProcessingPatterns(), stock);
         final Map<StorageKey, Map<String, Long>> sources = new LinkedHashMap<>();

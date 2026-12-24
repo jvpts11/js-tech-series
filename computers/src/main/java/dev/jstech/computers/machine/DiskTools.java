@@ -16,6 +16,7 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.VolumeLabel;
+import dev.jstech.computers.os.defrag.DefragRunner;
 import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskLayout;
 import dev.jstech.computers.os.disk.DiskPartitions;
@@ -117,6 +118,11 @@ public final class DiskTools {
         final ItemStack disk = machine.diskInSlot(slot);
         final DiskLayout layout = DiskPartitions.layout(disk);
         final Set<String> mounted = mounted(machine);
+        final boolean defragging = DefragRunner.runsOn(machine, disk);
+        if (defragging) {
+            // A pass has the partition it repairs in use, as a real one locks its volume.
+            mounted.add(command.disk() + ":" + DiskPartitions.table(disk).open());
+        }
         // A number past what a partition can have names none, never the one it would wrap round to.
         final int number = whole(command.number());
         final boolean inUse = mounted.contains(command.disk() + ":" + number);
@@ -158,13 +164,26 @@ public final class DiskTools {
             case DESTROY -> onPartition(disk, number, view -> DiskSnapshots.destroy(view, command.word()));
             case DEFAULT -> onPartition(disk, number, view -> DiskSnapshots.startFrom(view, whole(command.amount())));
             case SCRUB -> onPartition(disk, number, view -> scrub(view, disksOf(machine), time));
-            case STARTUP -> startup(machine, slot, disk, number, inUse);
+            // Another partition of a disk a pass runs on cannot be opened until the pass is over.
+            case STARTUP -> defragging && !inUse ? DiskReport.Refusal.MOUNTED
+                    : startup(machine, slot, disk, number, inUse);
             case LOOK -> null;
         };
-        if (refusal == null) {
+        if (refusal == null && changesWhatIsStored(command.verb())) {
+            // The network keeps an index of what a server's disks hold, which reads them again only when told.
+            machine.storageChanged();
+        } else if (refusal == null) {
             machine.markChanged();
         }
         return refusal;
+    }
+
+    /* Whether a change of that kind can alter which items the disks give the network, or how many more they take. */
+    private static boolean changesWhatIsStored(final DiskCommand.Verb verb) {
+        return switch (verb) {
+            case CREATE, DELETE, FORMAT, RESIZE, TABLE, ROLLBACK, SNAPSHOT, DESTROY, SCRUB, STARTUP -> true;
+            case LOOK, ACTIVE, CONVERT, LABEL, DEFAULT -> false;
+        };
     }
 
     /* A number a path asked for as a partition's or a snapshot's, or -1, which names none, past what one can be. */
@@ -248,6 +267,7 @@ public final class DiskTools {
         } else {
             DiskPartitions.open(disk, number);
         }
+        OsDisks.startBy(disk, number);
         machine.setBootDiskSlot(slot);
         return null;
     }

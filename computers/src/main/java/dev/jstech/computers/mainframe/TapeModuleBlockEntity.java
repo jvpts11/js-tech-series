@@ -9,21 +9,26 @@ package dev.jstech.computers.mainframe;
 
 import dev.jstech.computers.MainframeModules;
 import dev.jstech.computers.audio.ComputingSounds;
+import dev.jstech.computers.backup.BackupArchive;
 import dev.jstech.computers.backup.BackupService;
 import dev.jstech.computers.backup.ITapeHost;
 import dev.jstech.computers.backup.TapeDrive;
 import dev.jstech.computers.backup.TapeFormat;
 import dev.jstech.computers.backup.TapeWork;
+import dev.jstech.computers.backup.TapeWorkNbt;
 import dev.jstech.computers.item.TapeItem;
 import dev.jstech.core.audio.Audio;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.FieldItemHandler;
+import dev.jstech.core.blockentity.IFieldPart;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.BlockDrops;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -52,6 +57,9 @@ public class TapeModuleBlockEntity extends AbstractMainframeModuleBlockEntity im
             .toClient().slotLimit(1).accepts((slot, stack) -> takes(stack)).onChange(slot -> setChanged());
     private final TapeDrive drive = new TapeDrive();
     private final ArrayDeque<TapeWork> queue = new ArrayDeque<>();
+    /* The queue as its save has it, until the first tick reads it with the world's backups; null once it is read. */
+    @Nullable
+    private ListTag savedQueue;
     /* Whether its drive is at work, sent to the players for its accessor and its reels to move. */
     private final DerivedInt working = fields().derived("Working", drive::busy).toClient();
 
@@ -64,15 +72,24 @@ public class TapeModuleBlockEntity extends AbstractMainframeModuleBlockEntity im
             .toList();
     /* The most work queued at its drive, as at a rack's library. */
     private static final int MOST_WORK = 8;
+    private static final String QUEUE = "TapeWork";
 
     public TapeModuleBlockEntity(final BlockPos pos, final BlockState state) {
         super(MainframeModules.TAPE_BE.get(), pos, state);
+        fields().part(QUEUE, IFieldPart.of(
+                (tag, registries) -> tag.put(QUEUE, savedQueue != null ? savedQueue : TapeWorkNbt.save(queue)),
+                (tag, registries) -> savedQueue = tag.getList(QUEUE, Tag.TAG_COMPOUND))).save();
     }
 
     /** Its server tick: its drive's work, while it is docked. */
     public static void serverTick(final Level level, final BlockPos pos, final BlockState state,
                                   final TapeModuleBlockEntity module) {
         if (level instanceof ServerLevel server) {
+            if (module.savedQueue != null) {
+                module.queue.clear();
+                module.queue.addAll(TapeWorkNbt.load(module.savedQueue, BackupArchive.of(server)));
+                module.savedQueue = null;
+            }
             final boolean before = module.drive.busy();
             if (module.isDocked()) {
                 BackupService.tick(server, module, 1);
@@ -143,6 +160,7 @@ public class TapeModuleBlockEntity extends AbstractMainframeModuleBlockEntity im
             return false;
         }
         queue.addLast(work);
+        setChanged();
         return true;
     }
 
@@ -150,6 +168,7 @@ public class TapeModuleBlockEntity extends AbstractMainframeModuleBlockEntity im
     public void continueTapeWork(final int row, final TapeWork next) {
         if (row == 0 && queue.pollFirst() != null) {
             queue.addFirst(next);
+            setChanged();
         }
     }
 
@@ -157,6 +176,7 @@ public class TapeModuleBlockEntity extends AbstractMainframeModuleBlockEntity im
     public void tapeWorkDone(final int row) {
         if (row == 0) {
             queue.pollFirst();
+            setChanged();
         }
     }
 

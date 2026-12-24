@@ -167,6 +167,7 @@ final class DesktopState {
     /** The panel and the menu of a desktop a player wrote. */
     private final PlayerShell playerShell = new PlayerShell(this);
     private final DroidixShell droidixShell = new DroidixShell(this);
+    private final ChromoShell chromoShell = new ChromoShell(this);
     private final OpenLookShell openLookShell = new OpenLookShell(this);
     private final CtwmShell ctwmShell = new CtwmShell(this);
     /** The memory blocks a classic Quince system was told to open programs in, by program id path. */
@@ -241,6 +242,11 @@ final class DesktopState {
     private double loadMbPerSecond = ProgramLoading.REFERENCE_MB_PER_SECOND;
     /** What the machine's system asks the player to choose from to force quit, its programs paused; empty for none. */
     private List<MemoryAskPayload.Asked> memoryAsk = List.of();
+    /**
+     * Whether the desktop has been put away. It can still come back: a recipe looked up over it takes the glass, and
+     * the same desktop is shown again when the player is done reading.
+     */
+    private boolean away;
 
     /** Linux Mint's Update Manager, by the path it is installed under, whose shield the panel carries. */
     private static final String UPDATE_MANAGER = "update_manager";
@@ -279,6 +285,13 @@ final class DesktopState {
         // Taken once: a desktop laid out again for a resized window keeps the veil it already has.
         if (surface.moves() && veil == SceneHandoff.Veil.NONE) {
             veil = SceneHandoff.take(monitorPos, motion);
+        }
+        if (away) {
+            // The same desktop again: its programs listen to the machine once more, and ask what changed meanwhile.
+            away = false;
+            for (final DesktopWindow w : List.copyOf(wm.all())) {
+                w.app().onRestored();
+            }
         }
     }
 
@@ -351,20 +364,24 @@ final class DesktopState {
     }
 
     /**
-     * The desktop is put away. Its explorers stop listening and the picture on its wall is let go, since another
-     * machine's desktop may come up next and must not be shown this one's listings or drawing; they come back when
-     * this desktop is restored. The layout goes back to the machine, and the programs' insides stay in this client.
+     * The desktop is put away. Its explorers stop listening and the picture on its wall is let go, since nobody looks
+     * at them; they come back when this desktop is restored. Only its own are told: a desktop drawn in a remote
+     * session's window is put away while the one round it stays up. The layout goes back to the machine, and the
+     * programs' insides stay in this client.
      */
     void putAway() {
         // A window still shrinking away is gone for good the moment nobody is looking.
         wm.settleClosing(Double.MAX_VALUE);
-        FilesApps.forgetAll();
-        TrashApp.forgetAll();
-        ThisPcApp.forgetAll();
+        for (final DesktopWindow w : wm.all()) {
+            stopListening(w.app());
+        }
         PixWallpaper.clear();
         layouts.keep();
+        // Closed with the desktop, a question and a remote session are not found again if it is shown once more.
+        wm.all().removeIf(w -> w.dialog() || w.app() instanceof RemoteSessionApp);
         // A desktop that is gone is told nothing more about what it asked the machine for.
         CodeFileReplies.forget(deskFiles);
+        away = true;
     }
 
     /** What the desktop is drawn on. */
@@ -975,6 +992,10 @@ final class DesktopState {
         return droidixShell;
     }
 
+    ChromoShell chromoShell() {
+        return chromoShell;
+    }
+
     OpenLookShell openLookShell() {
         return openLookShell;
     }
@@ -1012,7 +1033,7 @@ final class DesktopState {
     boolean menuOrDialogOpen() {
         return start.isOpen() || panelMenu.isOpen() || winX.isOpen() || taskbar.menu().isOpen()
                 || cdeWindowMenu.isOpen() || actionCenter.isOpen() || taskView.isOpen() || notices.popupUp()
-                || power.isOpen() || quinceShell.menuOpen() || wifiPopup.isOpen();
+                || power.isOpen() || quinceShell.menuOpen() || wifiPopup.isOpen() || chromoShell.open();
     }
 
     /** The program whose windows the panel's popup is showing, or null while none is up. */
@@ -1068,7 +1089,11 @@ final class DesktopState {
                 : shorten(computerName, 22);
     }
 
+    /** The text cut to {@code max} characters, with dots where it was cut; nothing where there is room for none. */
     String shorten(final String text, final int max) {
+        if (max <= 0) {
+            return "";
+        }
         return text.length() <= max ? text : text.substring(0, max - 1) + "...";
     }
 
@@ -1420,6 +1445,9 @@ final class DesktopState {
         } else if (trashChanged) {
             catalogue.rebuildIcons();
         }
+        // What the player is naming or dragging stays that file, wherever the new listing has it.
+        deskFiles.followListing();
+        drags.followListing();
         // Enter rename on a freshly created item once it appears in the listing.
         deskFiles.takePendingRename();
     }
@@ -1508,6 +1536,18 @@ final class DesktopState {
 
     private boolean is(final PanelStyle style) {
         return panel == style;
+    }
+
+    /*
+     * Has a program that hears of every change to the disk hear of none while its desktop is away: an explorer, the
+     * trash or This PC. Each takes its place among the listeners again when it is told it is back.
+     */
+    private static void stopListening(final IDesktopApp app) {
+        if (app instanceof FilesApp files) {
+            FilesApps.forget(files);
+        } else if (app instanceof TrashApp || app instanceof ThisPcApp) {
+            app.onClosed();
+        }
     }
 
     /** How bright an opaque colour reads, 0 to 255, for deciding what tone sits well on it. */

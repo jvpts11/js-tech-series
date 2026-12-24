@@ -8,8 +8,11 @@
 package dev.jstech.computers.sigma.sem;
 
 import dev.jstech.computers.sigma.ast.IDecl;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -240,21 +243,41 @@ public final class NamedType implements ITypeSymbol {
         for (NamedType above = this.base; above != null; above = above.base) {
             all.addAll(above.members);
         }
+        // Each interface once, however many of the others stand on it: walked by every way to it they never end.
+        final Set<NamedType> seen = new HashSet<>();
         for (final NamedType face : this.interfaces) {
-            all.addAll(face.allMembers());
+            face.addAllMembers(all, seen);
         }
         return all;
     }
 
+    private void addAllMembers(final List<IMemberSymbol> all, final Set<NamedType> seen) {
+        if (!seen.add(this)) {
+            return;
+        }
+        all.addAll(this.members);
+        for (NamedType above = this.base; above != null; above = above.base) {
+            all.addAll(above.members);
+        }
+        for (final NamedType face : this.interfaces) {
+            face.addAllMembers(all, seen);
+        }
+    }
+
     /** Whether this type is, or descends from, {@code other}. */
     public boolean isOrDescendsFrom(final NamedType other) {
-        for (NamedType above = this; above != null; above = above.base) {
-            if (above == other) {
+        final Deque<NamedType> open = new ArrayDeque<>();
+        final Set<NamedType> seen = new HashSet<>();
+        open.push(this);
+        while (!open.isEmpty()) {
+            final NamedType at = open.pop();
+            if (at == other) {
                 return true;
             }
-            for (final NamedType face : above.interfaces) {
-                if (face == other || face.isOrDescendsFrom(other)) {
-                    return true;
+            if (seen.add(at)) {
+                at.interfaces.forEach(open::push);
+                if (at.base != null) {
+                    open.push(at.base);
                 }
             }
         }

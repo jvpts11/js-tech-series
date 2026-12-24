@@ -11,9 +11,9 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Exceptions as a process carries them out (computers/docs/design/sigma.md): one thrown, the protected stretches of
@@ -30,8 +30,11 @@ final class Unwinder {
     private final Process process;
     private final ProgramImage program;
     private final Heap heap;
-    /** What the player was told of each exception a halt became, for the console when nothing catches it. */
-    private final Map<Object, Text> told = new IdentityHashMap<>();
+    /**
+     * What the player was told of each exception a halt became, for the console when nothing catches it: kept for as
+     * long as something still reaches the exception, so a program that catches them for days holds on to none.
+     */
+    private final Map<Values.Obj, Text> told = new WeakHashMap<>();
 
     /** What throwing costs, and what it costs more for each call it leaves. */
     static final int THROW_COST = 50;

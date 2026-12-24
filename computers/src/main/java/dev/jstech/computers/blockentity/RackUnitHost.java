@@ -385,6 +385,11 @@ public record RackUnitHost(AbstractServerHostBlockEntity rack, int row) implemen
     }
 
     @Override
+    public int guestMemoryMb() {
+        return rack.asUnit(row, rack::guestMemoryMb);
+    }
+
+    @Override
     @Nullable
     public String guestRoot() {
         return rack.asUnit(row, rack::guestRoot);

@@ -268,7 +268,8 @@ final class SoukBrowseView {
         final SoukLook.Colours c = SoukLook.c();
         final SoukPayload.View view = page.view();
         if (!card.open()) {
-            Draw.text(g, font, GameText.resolve(SoukTexts.SOLD_OUT), tx, y + 5, c.dim());
+            Draw.text(g, font, GameText.resolve(card.arriving() ? SoukTexts.ARRIVING : SoukTexts.SOLD_OUT), tx, y + 5,
+                    c.dim());
             return;
         }
         if (!page.signedIn()) {
@@ -330,7 +331,7 @@ final class SoukBrowseView {
     /* What a card says under its seller: the seller's sales, a file's copies, or that the TRC are held. */
     private static String note(final SoukPayload.Card card) {
         if (!card.open()) {
-            return GameText.resolve(SoukTexts.SOLD);
+            return GameText.resolve(card.arriving() ? SoukTexts.ARRIVING : SoukTexts.SOLD);
         }
         return switch (card.kind()) {
             case 0 -> card.sellerSales() == 1 ? GameText.resolve(SoukTexts.ONE_SALE)

@@ -22,6 +22,7 @@ import dev.jstech.computers.machine.IqlTables;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
+import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlSavedObject;
 import dev.jstech.core.text.GameText;
@@ -36,7 +37,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
@@ -296,12 +296,9 @@ public final class SystemTables {
         if (actor.startsWith("job:")) {
             return JOB.with(actor.substring("job:".length()));
         }
-        try {
-            final ServerPlayer player = level.getServer().getPlayerList().getPlayer(UUID.fromString(actor));
-            return Text.literal(player != null ? player.getGameProfile().getName() : actor);
-        } catch (final IllegalArgumentException notAnId) {
-            return Text.literal(actor);
-        }
+        final ServerPlayer player = IqlEngine.playerOf(actor).map(level.getServer().getPlayerList()::getPlayer)
+                .orElse(null);
+        return Text.literal(player != null ? player.getGameProfile().getName() : actor);
     }
 
     /* A row of {@code columns}, each cell given in order: a text as it is, anything else as its words. */

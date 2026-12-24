@@ -10,6 +10,7 @@ package dev.jstech.computers.operation.payload.network;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.client.os.ActiveDesktop;
 import dev.jstech.computers.client.os.RemoteBar;
+import dev.jstech.computers.client.os.SettingsApp;
 import dev.jstech.computers.client.os.SystemPropertiesApp;
 import dev.jstech.computers.client.os.TeamPeekerApp;
 import dev.jstech.computers.client.os.web.ControllerPage;
@@ -22,6 +23,7 @@ import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.remote.RemoteAccess;
@@ -41,6 +43,7 @@ import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -76,7 +79,7 @@ public final class RemotePayloads {
         ComputerAccess.accept(registrar, RemotePayload.AccessAsk.TYPE, RemotePayload.AccessAsk.STREAM_CODEC,
                 ComputerAccess.machine(RemotePayload.AccessAsk::host), RemotePayloads::access);
         registrar.playToClient(RemotePayload.Access.TYPE, RemotePayload.Access.STREAM_CODEC,
-                ClientPayloadHandlers.onMainThread((payload, player) -> SystemPropertiesApp.acceptRemote(payload)));
+                ClientPayloadHandlers.onMainThread(RemotePayloads::accessTold));
         ComputerAccess.accept(registrar, RemotePayload.SetAccess.TYPE, RemotePayload.SetAccess.STREAM_CODEC,
                 ComputerAccess.machine(RemotePayload.SetAccess::host), RemotePayloads::setAccess);
         // TeamPeeker: its name and code, a peek at a partner, its nag, and its licence.
@@ -172,7 +175,7 @@ public final class RemotePayloads {
         }
         final RemoteConnect.Opening opening = outcome.opening();
         PacketDistributor.sendToPlayer(player, new RemotePayload.Started(outcome.far(), outcome.given(),
-                outcome.fullName(), RemoteProtocol.TEAMPEEKER.id(), outcome.quality(), payload.host(), true,
+                outcome.fullName(), RemoteProtocol.TEAMPEEKER.id(), outcome.line(), payload.host(), true,
                 opening == null ? "" : opening.osId().toString(), opening == null ? "" : opening.desktopId().toString(),
                 opening == null ? 0 : opening.ramTotalMb(), opening == null ? 0 : opening.ramReservedMb(),
                 opening == null ? null : opening.era()));
@@ -192,13 +195,22 @@ public final class RemotePayloads {
                         licence.valid(), Text.EMPTY));
     }
 
-    /* The Remote tab's view of a computer: how it lets others in, its network, and who is on it now. */
+    /* On the client: the Remote tab and Settings' Users page both show it. */
+    private static void accessTold(final RemotePayload.Access payload, final Player player) {
+        SystemPropertiesApp.acceptRemote(payload);
+        SettingsApp.acceptAccess(payload);
+    }
+
+    /*
+     * The Remote tab's and the Users page's view of a computer, a machine or the server its rack shows: how it lets
+     * others in, its network, and who is on it now.
+     */
     private static void access(final RemotePayload.AccessAsk payload, final ServerPlayer player,
                                final ServerLevel level) {
-        if (!(Hosts.at(level, payload.host()) instanceof AbstractComputerBlockEntity machine)) {
+        if (!(Hosts.at(level, payload.host()) instanceof IOsHost machine)) {
             return;
         }
-        final RemoteAccess access = RemoteConnect.accessOf(level, machine);
+        final RemoteAccess access = RemoteConnect.accessTo(level, machine);
         final List<RemotePayload.SessionLine> on = new ArrayList<>();
         for (final RemoteSessions.Session session : RemoteSessions.on(payload.host())) {
             on.add(new RemotePayload.SessionLine(session.playerName(), session.fromGiven(), session.since()));
@@ -212,8 +224,9 @@ public final class RemotePayloads {
     /* The Remote tab's OK: written to the computer's own settings file, then shown again as it now stands. */
     private static void setAccess(final RemotePayload.SetAccess payload, final ServerPlayer player,
                                   final ServerLevel level) {
-        if (Hosts.at(level, payload.host()) instanceof AbstractComputerBlockEntity machine) {
+        if (Hosts.at(level, payload.host()) instanceof IOsHost machine) {
             RemoteConnect.setAccess(level, machine, new RemoteAccess(payload.allow(), payload.users(), payload.vnc()));
+            RemoteSessionWatch.accessChanged(level, payload.host());
             access(new RemotePayload.AccessAsk(payload.host()), player, level);
         }
     }
@@ -247,7 +260,7 @@ public final class RemotePayloads {
         }
         final RemoteConnect.Opening opening = outcome.opening();
         PacketDistributor.sendToPlayer(player, new RemotePayload.Started(outcome.far(), outcome.given(),
-                outcome.fullName(), protocol.id(), outcome.quality(), payload.hostPos(), opening != null,
+                outcome.fullName(), protocol.id(), outcome.line(), payload.hostPos(), opening != null,
                 opening == null ? "" : opening.osId().toString(), opening == null ? "" : opening.desktopId().toString(),
                 opening == null ? 0 : opening.ramTotalMb(), opening == null ? 0 : opening.ramReservedMb(),
                 opening == null ? null : opening.era()));

@@ -31,6 +31,11 @@ public final class CliCommands {
         EXTRA.add(command);
     }
 
+    /** Whether {@code command} is one another mod brought, rather than one of this mod's own. */
+    static synchronized boolean brought(final ICliCommand command) {
+        return EXTRA.contains(command);
+    }
+
     /** Every command the prompt knows: the built-ins first, then anything add-ons registered. */
     public static synchronized List<ICliCommand> all() {
         final List<ICliCommand> commands = new ArrayList<>(BuiltinCommands.all());

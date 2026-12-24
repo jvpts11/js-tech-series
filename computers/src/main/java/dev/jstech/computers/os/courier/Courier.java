@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.os.courier;
 
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsRegistry;
@@ -15,6 +16,7 @@ import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
@@ -26,7 +28,6 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -100,7 +101,8 @@ public final class Courier {
                           final String inventoryText) {
         final List<Playbook.Play> plays = Playbook.parse(playbookText);
         final Map<String, List<String>> inventory = Playbook.inventory(inventoryText);
-        final Map<String, BlockEntity> network = new RemoteComputerService(terminal, level).machines();
+        final RemoteComputerService remotes = new RemoteComputerService(terminal, level);
+        final Map<String, NetworkHosts.Host> network = remotes.computers();
         final Map<String, int[]> tally = new LinkedHashMap<>();
         final Set<String> unreachable = new LinkedHashSet<>();
         final List<Line> out = new ArrayList<>();
@@ -109,12 +111,15 @@ public final class Courier {
             out.add(new Line(Kind.HEAD, "PLAY [" + play.name() + "]"));
             final List<String> hosts = Playbook.hostsOf(play.hosts(), inventory);
             out.add(new Line(Kind.HEAD, "TASK [Gathering facts]"));
-            final Map<String, IComputerTerminalHost> reached = new LinkedHashMap<>();
+            // Over a remote shell, as Ansible works: a machine that lets nobody in is unreachable to it too.
+            final Map<String, SshTerminal.Session> reached = new LinkedHashMap<>();
             for (final String host : hosts) {
                 tally.computeIfAbsent(host, key -> new int[3]);
-                final IComputerTerminalHost target = terminal.hostname().equals(host) ? terminal
-                        : network.get(host) instanceof IComputerTerminalHost other ? other : null;
-                if (target instanceof IOsHost os && os.isRunning()) {
+                final NetworkHosts.Host found = network.get(host);
+                final SshTerminal.Session target = terminal.hostname().equals(host)
+                        ? machine.isRunning() ? new SshTerminal.Session(terminal, -1, null) : null
+                        : found == null ? null : remotes.reach(found);
+                if (target != null) {
                     reached.put(host, target);
                     tally.get(host)[0]++;
                     out.add(new Line(Kind.OK, "ok: [" + host + "]"));
@@ -127,8 +132,9 @@ public final class Courier {
             for (final Playbook.Task task : play.tasks()) {
                 tasks++;
                 out.add(new Line(Kind.HEAD, "TASK [" + task.name() + "]"));
-                for (final Map.Entry<String, IComputerTerminalHost> entry : reached.entrySet()) {
-                    final Kind result = apply(level, entry.getValue(), task);
+                for (final Map.Entry<String, SshTerminal.Session> entry : reached.entrySet()) {
+                    final SshTerminal.Session on = entry.getValue();
+                    final Kind result = on.run(() -> apply(level, on.terminal(), task));
                     final int[] counts = tally.get(entry.getKey());
                     counts[result == Kind.OK ? 0 : result == Kind.CHANGED ? 1 : 2]++;
                     out.add(new Line(result, result.id() + ": [" + entry.getKey() + "]"));
@@ -256,9 +262,14 @@ public final class Courier {
             jobs.removeFirst();
         }
         settings.setLines(JOBS, jobs);
+        // Its end is what is kept, where the recap says how every machine did, and what is left out is said.
+        final int leftOut = output.size() <= MOST_LINES ? 0 : output.size() - MOST_LINES + 1;
         final List<String> last = new ArrayList<>();
-        for (int i = 0; i < output.size() && i < MOST_LINES; i++) {
-            last.add(output.get(i).kind().id() + FIELD + output.get(i).text());
+        if (leftOut > 0) {
+            last.add(Kind.NOTE.id() + FIELD + "... " + leftOut + " earlier lines are not kept");
+        }
+        for (final Line line : output.subList(leftOut, output.size())) {
+            last.add(line.kind().id() + FIELD + line.text());
         }
         settings.setLines(LAST, last);
         machine.setChanged();

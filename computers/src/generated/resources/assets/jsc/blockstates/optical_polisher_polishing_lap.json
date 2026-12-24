@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/optical_polisher_polishing_lap",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/optical_polisher_polishing_lap"
+    },
+    "facing=south": {
+      "model": "jsc:block/optical_polisher_polishing_lap",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/optical_polisher_polishing_lap",
+      "y": 270
     }
   }
 }

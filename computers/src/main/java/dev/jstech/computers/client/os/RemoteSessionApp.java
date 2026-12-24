@@ -20,8 +20,8 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * A remote session in a window (computers/docs/design/programs.md): the far computer's screen, whole and smaller to fit
  * the window, used through it as on its own screen, the window named for the computer as Remote Desktop Connection
- * names it. Closing the window disconnects. A session over many networks comes through grey, as it does over the
- * whole screen.
+ * names it. Closing the window disconnects. The picture is the one the line carries, as it is over the whole screen:
+ * fewer colours through the WAN, grey over the telephone.
  */
 @TextHolder
 public final class RemoteSessionApp implements IDesktopApp {

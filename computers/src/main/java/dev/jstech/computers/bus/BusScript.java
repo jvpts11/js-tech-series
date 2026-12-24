@@ -39,7 +39,7 @@ public final class BusScript {
      * takes, since a router moves nothing on its own; an empty filter takes anything.
      */
     public static List<String> routerIql(final BusSettings settings) {
-        final BusAbilities can = settings.abilities();
+        final BusAbilities can = BusAbilities.router(settings.era());
         final String router = "SET ROUTER " + quoted(settings.name()) + " ";
         final List<String> lines = new ArrayList<>();
         if (settings.listsAny()) {
@@ -54,7 +54,7 @@ public final class BusScript {
 
     /** The Σ calls that set a Crafting Input Router as {@code settings} has it, as {@link #routerIql} does. */
     public static List<String> routerSigma(final BusSettings settings) {
-        final BusAbilities can = settings.abilities();
+        final BusAbilities can = BusAbilities.router(settings.era());
         final List<String> calls = new ArrayList<>();
         if (settings.listsAny()) {
             calls.add((settings.exclude() ? "AllBut(" : "Only(") + text(String.join(", ", listed(settings))) + ")");

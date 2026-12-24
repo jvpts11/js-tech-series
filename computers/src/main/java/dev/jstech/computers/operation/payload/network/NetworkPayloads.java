@@ -62,6 +62,7 @@ import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.format.Unit;
 import dev.jstech.core.format.UnitFormatter;
+import dev.jstech.core.jstechseries.network.ClusterNode;
 import dev.jstech.core.jstechseries.network.ConnectivityIndex;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
@@ -416,6 +417,12 @@ public final class NetworkPayloads {
                 }
                 nodes.add(serverNodeInfo(level, system, server, fmt, links));
             }
+            for (final ClusterNode node : system.clusterNodesOf(net)) {
+                if (nodes.size() >= NetworkManagerPayload.MAX_NODES) {
+                    break;
+                }
+                nodes.add(clusterNodeInfo(level, node));
+            }
             for (final SubframeNode subframe : system.subframesOf(net)) {
                 if (nodes.size() >= NetworkManagerPayload.MAX_NODES) {
                     break;
@@ -625,6 +632,24 @@ public final class NetworkPayloads {
                 0, 0, free, total, NetworkNodeInfo.SHARE_UNKNOWN, "", link, up);
     }
 
+    /*
+     * A supercomputer's node: a computer with its processor, its system and its own disk, none of which is the
+     * network's storage. Its link is its fabric's, which its supercomputer's row stands for, so its own tells none.
+     */
+    private static NetworkNodeInfo clusterNodeInfo(final ServerLevel level, final ClusterNode node) {
+        final String uuid = node.nodeUuid().asString();
+        final String name = serverLabel(level, node.nodeUuid());
+        if (!(Loaded.blockEntity(level, BlockPos.of(node.rackPos())) instanceof IServerHost host)) {
+            return new NetworkNodeInfo(NetworkNodeInfo.KIND_SUPERCOMPUTER_NODE, ShortId.of(uuid), name, "", false,
+                    0, 0, 0L, 0L, NetworkNodeInfo.SHARE_UNKNOWN, "", NodeLink.NONE);
+        }
+        final IOsHost unit = host.unitHost(node.slot());
+        return new NetworkNodeInfo(NetworkNodeInfo.KIND_SUPERCOMPUTER_NODE, ShortId.of(uuid), name, "",
+                unit.isRunning(), unit.maxCpuMhz(), unit.totalVramMb(), unit.systemDiskFreeMb(), 0L,
+                NetworkNodeInfo.SHARE_UNKNOWN, osLabelOf(unit.installedOsId()), NodeLink.NONE,
+                host.upTicks(node.slot(), level.getGameTime()));
+    }
+
     /**
      * Network-wide hardware totals for the Network Manager's Hardware tab, and its links: the optical ones up and
      * down, the Mainframe's own, and the slowest a node on the network is plugged into.
@@ -666,17 +691,22 @@ public final class NetworkPayloads {
     private static void handleRequestStorageInsights(final RequestStorageInsightsPayload payload,
                                                      final ServerPlayer player, final ServerLevel level) {
         final var host = niHost(player, level, payload.host(), payload.monitorPos());
-        if (host != null && host.networkUuid() != null) {
-            PacketDistributor.sendToPlayer(player, collectStorageInsights(level, host.networkUuid()));
-        }
+        // A computer on no network is answered too, with nothing held: its window would go on reading for ever.
+        PacketDistributor.sendToPlayer(player, host == null || host.networkUuid() == null
+                ? new StorageInsightsPayload(0L, 0, 0, List.of(), List.of(), List.of(), List.of())
+                : storageInsights(level, host.networkUuid(), payload.everything()));
     }
 
     private static void handleStorageInsights(final StorageInsightsPayload payload, final Player player) {
         StorageInsightsApp.accept(payload);
     }
 
-    /** Builds the Storage Insights dashboard: totals, the biggest and smallest types, and per-server usage. */
-    private static StorageInsightsPayload collectStorageInsights(final ServerLevel level, final NetworkUuid net) {
+    /**
+     * Builds the Storage Insights dashboard: totals, the biggest and smallest types, and per-server usage; every type
+     * held rather than the biggest few when {@code everything}, as a search has to find what lies past them.
+     */
+    public static StorageInsightsPayload storageInsights(final ServerLevel level, final NetworkUuid net,
+                                                         final boolean everything) {
         final Map<StorageKey, Long> totals =
                 NetworkStorage.of(level, net).query();
         long totalItems = 0;
@@ -685,8 +715,10 @@ public final class NetworkPayloads {
         }
         final List<Map.Entry<StorageKey, Long>> sorted = new ArrayList<>(totals.entrySet());
         sorted.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
-        final List<NetworkItemEntry> top = new ArrayList<>();
-        for (int i = 0; i < sorted.size() && i < StorageInsightsPayload.MAX_TOP; i++) {
+        final int most = Math.min(sorted.size(), everything ? NetworkItemEntry.MAX_ENTRIES
+                : StorageInsightsPayload.MAX_TOP);
+        final List<NetworkItemEntry> top = new ArrayList<>(most);
+        for (int i = 0; i < most; i++) {
             top.add(new NetworkItemEntry(sorted.get(i).getKey(), sorted.get(i).getValue()));
         }
         final List<NetworkItemEntry> low = new ArrayList<>();

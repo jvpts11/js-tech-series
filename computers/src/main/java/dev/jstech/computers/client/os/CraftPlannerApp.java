@@ -52,6 +52,7 @@ import static dev.jstech.computers.client.os.CraftPlannerTexts.MACHINE_RUNS;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.MANY_SHORT;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.MISSING;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.NEED_HAVE;
+import static dev.jstech.computers.client.os.CraftPlannerTexts.NOTHING_HERE;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.NOT_CRAFTABLE;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.NO_MATCH;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.ONE_SHORT;
@@ -106,6 +107,8 @@ public final class CraftPlannerApp implements IDesktopApp {
     private final IHostAddress monitorPos;
     private OsSkin skin = OsSkin.fallback();
     private List<CraftCatalogPayload.Entry> catalog = List.of();
+    /* Whether the network's catalogue came, so one with nothing in it does not read as still loading. */
+    private boolean catalogKnown;
     @Nullable
     private CraftPlannerPayload plan;
     /* The target picked: an item, or a liquid or gas a machine makes; none before one is picked. */
@@ -117,7 +120,14 @@ public final class CraftPlannerApp implements IDesktopApp {
     private int lastMouseX;
     private int lastMouseY;
 
-    private static CraftPlannerApp active;
+    /* How long an answer is waited for: a computer off every network gives none. */
+    private static final long ANSWER_WAIT_MS = 5000L;
+    /*
+     * The planners open, and what each asked, the oldest first. An answer names no window, but the server answers in
+     * the order it was asked, so each goes to the planner that asked and not to the one drawn last.
+     */
+    private static final List<CraftPlannerApp> OPEN = new ArrayList<>();
+    private static final List<Asked> ASKED = new ArrayList<>();
 
     // components
     private final Panel root = new Panel();
@@ -156,8 +166,8 @@ public final class CraftPlannerApp implements IDesktopApp {
         catalogList = root.add(new ListView<CraftCatalogPayload.Entry>(this::filtered, CATALOG_ROW_H, this::renderCatalogRow)
                 .setOnClick(this::catalogClicked));
         search.setOnEdit(() -> catalogList.setScroll(0));
-        catalogEmpty = root.add(new Label(() -> GameText.resolve(catalog.isEmpty() ? LOADING : NO_MATCH),
-                Label.Tone.DIM));
+        catalogEmpty = root.add(new Label(() -> GameText.resolve(!catalogKnown ? LOADING
+                : catalog.isEmpty() ? NOTHING_HERE : NO_MATCH), Label.Tone.DIM));
 
         pickLabel = root.add(new Label(GameText.resolve(PICK_AN_ITEM), Label.Tone.DIM));
         nameLabel = root.add(new Label(() -> selected == null ? "" : selected.displayName().getString()));
@@ -184,19 +194,31 @@ public final class CraftPlannerApp implements IDesktopApp {
         printDialog = new PrintDialog(host, this);
 
         root.focus(search);
-        active = this;
-        PacketDistributor.sendToServer(RequestCraftPlannerPayload.catalogue(host, monitorPos));
+        OPEN.add(this);
+        requestCatalog();
     }
 
+    /**
+     * Takes a network's catalogue: for the planner that asked and any other open on its computer, which is on the same
+     * network; or, when none of them asked, for those of the computer the player is at.
+     */
     public static void acceptCatalog(final List<CraftCatalogPayload.Entry> entries) {
-        if (active != null) {
-            active.catalog = entries;
+        final CraftPlannerApp asked = whoAsked(null, 0L);
+        final DesktopState desktop = DesktopScreen.current();
+        final IHostAddress computer = asked != null ? asked.host : desktop == null ? null : desktop.hostPos();
+        for (final CraftPlannerApp app : OPEN) {
+            if (app.host.equals(computer)) {
+                app.catalog = entries;
+                app.catalogKnown = true;
+            }
         }
     }
 
+    /** Takes a plan, for the planner that asked for it. */
     public static void accept(final CraftPlannerPayload payload) {
-        if (active != null) {
-            active.plan = payload;
+        final CraftPlannerApp asked = whoAsked(payload.result(), payload.quantity());
+        if (asked != null) {
+            asked.plan = payload;
         }
     }
 
@@ -251,18 +273,54 @@ public final class CraftPlannerApp implements IDesktopApp {
         return printDialog;
     }
 
+    private void requestCatalog() {
+        ASKED.add(new Asked(this, null, 0L, System.currentTimeMillis()));
+        PacketDistributor.sendToServer(RequestCraftPlannerPayload.catalogue(host, monitorPos));
+    }
+
     private void requestPlan() {
         if (selected != null) {
+            ASKED.add(new Asked(this, selected, qty, System.currentTimeMillis()));
             PacketDistributor.sendToServer(new RequestCraftPlannerPayload(host, monitorPos, Optional.of(selected),
                     qty));
         }
     }
 
+    /*
+     * The planner that first asked for the plan of {@code quantity} of {@code target}, or for a catalogue when it is
+     * null, and has not heard yet; one that is waiting for any other plan when none asked for just that. Null for an
+     * answer no planner asked for.
+     */
+    @Nullable
+    private static CraftPlannerApp whoAsked(@Nullable final StorageKey target, final long quantity) {
+        final long now = System.currentTimeMillis();
+        ASKED.removeIf(asked -> now - asked.at() > ANSWER_WAIT_MS);
+        int found = -1;
+        for (int i = 0; i < ASKED.size(); i++) {
+            final Asked asked = ASKED.get(i);
+            if ((asked.target() == null) != (target == null)) {
+                continue;
+            }
+            if (target == null || target.equals(asked.target()) && quantity == asked.quantity()) {
+                return ASKED.remove(i).app();
+            }
+            found = found < 0 ? i : found;
+        }
+        return found < 0 ? null : ASKED.remove(found).app();
+    }
+
+    @Override
+    public void onClosed() {
+        OPEN.remove(this);
+    }
+
     @Override
     public void onRestored() {
-        active = this;
+        if (!OPEN.contains(this)) {
+            OPEN.add(this);
+        }
         // The catalog may have grown (recipes loaded meanwhile) and the plan's stock may have moved.
-        PacketDistributor.sendToServer(RequestCraftPlannerPayload.catalogue(host, monitorPos));
+        requestCatalog();
         requestPlan();
     }
 
@@ -294,7 +352,6 @@ public final class CraftPlannerApp implements IDesktopApp {
     @Override
     public void applySkin(final OsSkin osSkin) {
         this.skin = osSkin;
-        active = this;
     }
 
     // rendering
@@ -737,6 +794,10 @@ public final class CraftPlannerApp implements IDesktopApp {
 
     /** The planner's colours, as the palette above names them; the last, the pill of a plan missing ingredients. */
     private record Colours(int good, int missing, int amber, int feasiblePill, int infeasiblePill, int missingPill) {
+    }
+
+    /* What a planner asked and when: a plan of so many of a target, or, with no target, the catalogue. */
+    private record Asked(CraftPlannerApp app, @Nullable StorageKey target, long quantity, long at) {
     }
 
     /* A thing's icon as drawn: what it is, its top left corner and its side. */

@@ -38,9 +38,12 @@ public final class SystemRun {
     private final StringBuilder typed = new StringBuilder();
     /* The keyboard's codes not yet read at its port, oldest first, for a kernel the player wrote. */
     private final Deque<Integer> keys = new ArrayDeque<>();
-    /* The program whose console the tty of a kernel the player wrote shows, and how many of its lines it has shown. */
+    /*
+     * The program whose console the tty of a kernel the player wrote shows, and how many of the lines it has written
+     * in all were shown: counted that way, since a full console keeps as many lines however many more are written.
+     */
     private int shownPid;
-    private int shownLines;
+    private long shownLines;
     private String logo = "";
     private String line = "";
     private int progress;
@@ -69,6 +72,10 @@ public final class SystemRun {
     public static final int MOST_TYPED = 256;
     /** The most keyboard codes waiting at the port; a key pressed past them is lost, as a full buffer loses it. */
     public static final int MOST_KEYS = 64;
+    /* Where a save keeps the colours chosen for what is written next, and how far the tty got in which console. */
+    private static final String COLOURS = "Colours";
+    private static final String SHOWN_PID = "ShownPid";
+    private static final String SHOWN_LINES = "ShownLines";
 
     /** Forgets everything the last run said, as a machine starting the system again does. */
     public void reset() {
@@ -78,7 +85,7 @@ public final class SystemRun {
         this.started.clear();
         this.keys.clear();
         this.shownPid = 0;
-        this.shownLines = 0;
+        this.shownLines = 0L;
         this.logo = "";
         this.line = "";
         this.progress = 0;
@@ -278,19 +285,22 @@ public final class SystemRun {
 
     /**
      * Writes on the screen the lines the program in front printed since the tty last looked, as a terminal shows
-     * what the program at it writes; a program newly in front is shown from its first line.
+     * what the program at it writes; a program newly in front is shown from the first line it still keeps.
+     *
+     * @param console the lines its console keeps, oldest first, which lets the oldest go once it is full
+     * @param written how many lines it has written in all, the ones let go included
      */
-    public void showConsole(final int pid, final List<String> console) {
-        // A program newly in front, or one whose console let its oldest lines go, is read from its start.
-        if (pid != this.shownPid || console.size() < this.shownLines) {
+    public void showConsole(final int pid, final List<String> console, final long written) {
+        if (pid != this.shownPid || written < this.shownLines) {
             this.shownPid = pid;
-            this.shownLines = 0;
+            this.shownLines = 0L;
         }
-        for (int i = this.shownLines; i < console.size(); i++) {
-            this.screen.writeLine(console.get(i));
+        final int fresh = (int) Math.min(console.size(), written - this.shownLines);
+        for (final String line : console.subList(console.size() - fresh, console.size())) {
+            this.screen.writeLine(line);
             this.screenChanged = true;
         }
-        this.shownLines = console.size();
+        this.shownLines = written;
     }
 
     public void save(final CompoundTag tag) {
@@ -321,6 +331,13 @@ public final class SystemRun {
             tag.putIntArray("Back", this.screen.backgrounds());
             tag.putIntArray("Cursor", this.screen.cursorAt());
         }
+        if (!this.screen.startingColours()) {
+            tag.putIntArray(COLOURS, this.screen.chosenColours());
+        }
+        if (this.shownPid != 0) {
+            tag.putInt(SHOWN_PID, this.shownPid);
+            tag.putLong(SHOWN_LINES, this.shownLines);
+        }
     }
 
     public void load(final CompoundTag tag) {
@@ -347,6 +364,10 @@ public final class SystemRun {
         }
         this.screen.restore(read(tag.getList("Rows", Tag.TAG_STRING)), tag.getIntArray("Fore"),
                 tag.getIntArray("Back"), tag.getIntArray("Cursor"));
+        // Absent in a save made before they were kept: the colours a start has, and the console shown over again.
+        this.screen.chooseColours(tag.getIntArray(COLOURS));
+        this.shownPid = tag.getInt(SHOWN_PID);
+        this.shownLines = tag.getLong(SHOWN_LINES);
     }
 
     private static ListTag strings(final List<String> lines) {

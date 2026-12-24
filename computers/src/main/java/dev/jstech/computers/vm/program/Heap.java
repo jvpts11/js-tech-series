@@ -18,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * Everything a process has allocated, counted to the byte.
@@ -47,6 +48,15 @@ public final class Heap implements IPureContext {
     /** How many of the biggest allocating lines are named when a process runs out. */
     private static final int NAMED_LINES = 3;
 
+    /** How many letters a call reads for the price of one instruction. */
+    static final int LOOKS_AN_INSTRUCTION = 64;
+
+    /** The most work one instruction may do: some tens of milliseconds of the machine running the game. */
+    private static final long MOST_LOOKS = 1L << 28;
+
+    private static final TextKey TOO_MUCH_WORK = TextKey.of("jsc.vm.heap.too_much_work",
+            "this one call would do more work than a call may");
+
     private static final TextKey OUT_OF_MEMORY = TextKey.of("jsc.vm.heap.out_of_memory",
             "out of memory: %s of %s bytes are live and %s more were asked for");
     private static final TextKey LINE_HOLDS = TextKey.of("jsc.vm.heap.line_holds", "line %s holds %s bytes");
@@ -75,6 +85,10 @@ public final class Heap implements IPureContext {
     private long used;
     /** How many things were ever put here, which is the order they were put here in. */
     private long allocations;
+    /* The work the calls of the instruction being carried out did, and what is left over of an instruction's worth. */
+    private long looks;
+    /* What whole() has made so far, to let go of when it can't finish; null while nothing is being made whole. */
+    private List<Object> making;
 
     public Heap(final long budget) {
         this.budget = budget;
@@ -106,7 +120,44 @@ public final class Heap implements IPureContext {
         }
         this.used += bytes;
         this.live.put(value, new Entry(bytes, line, this.allocations++));
+        if (this.making != null) {
+            this.making.add(value);
+        }
         return value;
+    }
+
+    /**
+     * What {@code made} makes, or nothing at all of it: when it runs out of room part way, what it had put here goes
+     * before the halt goes on. For something built for the program outside its instructions, which nothing would ever
+     * free otherwise.
+     */
+    <T> T whole(final Supplier<T> made) {
+        final List<Object> parts = new ArrayList<>();
+        this.making = parts;
+        try {
+            return made.get();
+        } catch (final Halt noRoom) {
+            parts.forEach(this::release);
+            throw noRoom;
+        } finally {
+            this.making = null;
+        }
+    }
+
+    @Override
+    public void worked(final long more, final int line) {
+        this.looks += Math.max(0L, more);
+        if (this.looks > MOST_LOOKS) {
+            this.looks = 0L;
+            throw new Halt(Halt.Reason.REFUSED, line, TOO_MUCH_WORK.text());
+        }
+    }
+
+    /** What the work done since this was last asked costs, in instructions; asking forgets it. */
+    int takeWork() {
+        final long cost = this.looks / LOOKS_AN_INSTRUCTION;
+        this.looks %= LOOKS_AN_INSTRUCTION;
+        return (int) cost;
     }
 
     /**
@@ -169,6 +220,7 @@ public final class Heap implements IPureContext {
      */
     @Override
     public String text(final String value, final int line) {
+        this.worked(value.length(), line);
         return this.allocate(new String(value.toCharArray()), sizeOfText(value), line);
     }
 

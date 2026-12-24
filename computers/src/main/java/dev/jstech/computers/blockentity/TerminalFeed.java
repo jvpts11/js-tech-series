@@ -12,11 +12,13 @@ import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.operation.payload.CommandOutputPayload;
 import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
 import dev.jstech.computers.operation.payload.TerminalKeyboard;
+import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.operation.payload.WireSink;
 import dev.jstech.computers.operation.payload.program.TerminalTools;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.TerminalForeground;
 import dev.jstech.computers.program.cli.CliLine;
+import dev.jstech.computers.program.cli.CliStyle;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,6 +39,10 @@ final class TerminalFeed {
 
     /** Whether the question the tool is standing at has been sent, so it goes out once and not every tick. */
     private boolean asked;
+    /** Whether the terminals open were told that a tool is in front. */
+    private boolean told;
+
+    private static final String STOPPED = "^C";
 
     TerminalFeed(final IFedTerminal terminal) {
         this.terminal = terminal;
@@ -49,8 +55,12 @@ final class TerminalFeed {
 
     void tick(final ServerLevel level) {
         final ComputerConsoleState console = this.terminal.console();
+        if (console != null && console.takePromptBack()) {
+            this.promptBack(level);
+        }
         if (console == null || !console.foreground().running()) {
             this.asked = false;
+            this.told = false;
             return;
         }
         final TerminalForeground front = console.foreground();
@@ -80,20 +90,37 @@ final class TerminalFeed {
         }
         final TerminalKeyboard held = TerminalTools.keyboardOf(console);
         final boolean asking = held.asking();
-        if (out.isEmpty() && !ended && asking == this.asked) {
+        if (out.isEmpty() && !ended && asking == this.asked && this.told) {
             return;
         }
+        // A terminal open as the tool comes in front is told once that the prompt is taken, printed anything or not.
+        this.told = !ended;
         this.asked = asking;
         /* A tool that has just ended gives the prompt back, named a run at a time so it comes back in colour. */
         final CliLine shown = ended ? this.terminal.prompt(session) : null;
         final String prompt = shown == null ? "" : shown.text();
         final TerminalKeyboard keyboard = shown == null ? held : TerminalKeyboard.atPrompt(shown);
-        // A desktop's terminal and a monitor's Console heading are shell views; a Command Prompt is its own screen.
+        say(viewers, prompt, out.lines(), keyboard);
+    }
+
+    /* What stood in front was stopped by somebody who is at no terminal: every terminal open has its prompt again. */
+    private void promptBack(final ServerLevel level) {
+        final List<ServerPlayer> viewers = this.terminal.watching(level);
+        if (!viewers.isEmpty()) {
+            final CliLine shown = this.terminal.prompt();
+            say(viewers, shown.text(), List.of(WireLine.of(new CliLine(STOPPED, CliStyle.DIM))),
+                    TerminalKeyboard.atPrompt(shown));
+        }
+    }
+
+    // A desktop's terminal and a monitor's Console heading are shell views; a Command Prompt is its own screen.
+    private static void say(final List<ServerPlayer> viewers, final String prompt, final List<WireLine> lines,
+                            final TerminalKeyboard keyboard) {
         for (final ServerPlayer viewer : viewers) {
             PacketDistributor.sendToPlayer(viewer,
                     viewer.containerMenu instanceof DesktopMenu || viewer.containerMenu instanceof ComputerTerminalMenu
-                            ? new DesktopShellOutputPayload(prompt, out.lines(), keyboard)
-                            : new CommandOutputPayload(prompt, out.lines(), keyboard));
+                            ? new DesktopShellOutputPayload(prompt, lines, keyboard)
+                            : new CommandOutputPayload(prompt, lines, keyboard));
         }
     }
 }

@@ -223,6 +223,9 @@ public interface IServerHost {
     /** Whether the array of the server at {@code slot} has failed. */
     boolean raidFailed(int slot);
 
+    /** Whether the array of the server at {@code slot} is rebuilding onto a drive put back. */
+    boolean raidRebuilding(int slot);
+
     /**
      * Corrupts {@code share} of every drive the server at {@code slot} claims, its items and its system files, each
      * drive when {@code chance} draws it, as a network conflict does; how many drives were hit.

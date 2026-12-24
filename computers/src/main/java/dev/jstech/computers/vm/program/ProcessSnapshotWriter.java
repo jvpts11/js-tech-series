@@ -121,6 +121,9 @@ final class ProcessSnapshotWriter {
             return new Snapshot.IHeld.Object(number, bytes, line, freed, object.type(),
                     fields(object, numbers), object.ignoredFields());
         }
+        if (thing instanceof Values.Arr array && array.packed() != null) {
+            return new Snapshot.IHeld.Packed(number, bytes, line, freed, array.packed().copy());
+        }
         if (thing instanceof Values.Arr array) {
             return new Snapshot.IHeld.Array(number, bytes, line, freed, array.element(),
                     values(array.all(), numbers));

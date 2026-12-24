@@ -358,6 +358,8 @@ public final class GatewayService {
         final String what = "push " + count(quantity) + " " + name;
         operations(caller, what);
         final StorageKey key = resolve(name);
+        // Asked for before the buffer is touched: with no Mainframe up it is refused here, and nothing left the buffer.
+        final MainframeBlockEntity mainframe = mainframe();
         final ItemStackHandler buffer = gateway.buffer();
         final long wanted = demand(quantity);
         long taken = 0L;
@@ -371,7 +373,7 @@ public final class GatewayService {
         if (taken == 0L) {
             throw denied(caller, what, BUFFER_HOLDS_NONE.with(name));
         }
-        final NetworkInsertOperation op = mainframe().networkOperations().push(key, taken, label(caller));
+        final NetworkInsertOperation op = mainframe.networkOperations().push(key, taken, label(caller));
         if (op == null) {
             returnToBuffer(key, taken, caller.label());
             throw denied(caller, what, COULD_NOT_START.with("INSERT"));
@@ -658,7 +660,9 @@ public final class GatewayService {
      */
     public static void returnToBuffer(final ServerLevel level, final NetworkGatewayBlockEntity gateway,
                                final StorageKey key, final long amount, final String by) {
-        long left = amount - new BufferSink(gateway.buffer()).insert(key, amount, false);
+        // A Gateway broken meanwhile has dropped its buffer already: nothing put into it now would be seen again.
+        final long held = gateway.isRemoved() ? 0L : new BufferSink(gateway.buffer()).insert(key, amount, false);
+        long left = amount - held;
         if (left <= 0L) {
             return;
         }

@@ -55,6 +55,11 @@ public final class MachineListing {
     public static final String APPLICATION = "app";
     /** What a Blazar site is built to, on every system: the server runs it as it runs a program. */
     public static final String SITE = "blzapp";
+    /** What the name of the file that says how a built program runs adds to the program's own. */
+    public static final String CONFIG = ".config";
+    /* The line of it that asks for memory, in megabytes, and the most digits of a number read off it. */
+    private static final String HEAP = "heap=";
+    private static final int MOST_HEAP_DIGITS = 6;
     /* How every listing begins, whoever names the file. */
     private static final String HEADER = ".asm";
     /** The memory a boot sector runs in: a real one has the 64 KB below where it was loaded. */
@@ -116,7 +121,18 @@ public final class MachineListing {
         return "version=1.0\n"
                 + "built-for=" + platform.label() + ", " + builtFor.toLowerCase(Locale.ROOT) + "\n"
                 + "needs=no runtime\n"
-                + "heap=" + heapMb + "\n";
+                + HEAP + heapMb + "\n";
+    }
+
+    /** The memory a {@code .config} asks for, in megabytes; 0 when it says none, or nothing that can be read. */
+    public static int heapIn(final String config) {
+        for (final String line : config.split("\\R")) {
+            final String said = line.startsWith(HEAP) ? line.substring(HEAP.length()).strip() : "";
+            if (!said.isEmpty() && said.length() <= MOST_HEAP_DIGITS && said.chars().allMatch(Character::isDigit)) {
+                return Integer.parseInt(said);
+            }
+        }
+        return 0;
     }
 
     /**

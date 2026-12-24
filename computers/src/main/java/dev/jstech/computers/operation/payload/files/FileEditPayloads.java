@@ -30,6 +30,7 @@ import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
@@ -62,7 +63,8 @@ public final class FileEditPayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, SaveFilePayload.TYPE, SaveFilePayload.STREAM_CODEC,
-                ComputerAccess.machine(SaveFilePayload::hostPos), FileEditPayloads::handleSaveFile);
+                ComputerAccess.machine(SaveFilePayload::hostPos), FileEditPayloads::handleSaveFile,
+                (player, refused) -> notSaved(player));
         registrar.playToClient(FileSavedPayload.TYPE, FileSavedPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(FileEditPayloads::handleFileSaved));
         ComputerAccess.accept(registrar, DeleteFilePayload.TYPE, DeleteFilePayload.STREAM_CODEC,
@@ -72,7 +74,16 @@ public final class FileEditPayloads {
         ComputerAccess.accept(registrar, MkdirPayload.TYPE, MkdirPayload.STREAM_CODEC,
                 ComputerAccess.machine(MkdirPayload::hostPos), FileEditPayloads::handleMkdir);
         ComputerAccess.accept(registrar, SaveBuiltPayload.TYPE, SaveBuiltPayload.STREAM_CODEC,
-                ComputerAccess.machine(SaveBuiltPayload::hostPos), FileEditPayloads::handleSaveBuilt);
+                ComputerAccess.machine(SaveBuiltPayload::hostPos), FileEditPayloads::handleSaveBuilt,
+                (player, refused) -> notSaved(player));
+    }
+
+    /**
+     * Tells a player that what they sent to be saved or packed was not, there being no machine they are at. Saves are
+     * answered in the order they were sent, so one left with no answer would take the next one's.
+     */
+    static void notSaved(final ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, new FileSavedPayload(false, FileSavedPayload.NO_COMPUTER.text()));
     }
 
     /*
@@ -82,6 +93,7 @@ public final class FileEditPayloads {
     private static void handleSaveBuilt(final SaveBuiltPayload payload, final ServerPlayer player,
                                         final ServerLevel level) {
         if (!(Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost host)) {
+            notSaved(player);
             return;
         }
         final ServerCliComputer shell = new ServerCliComputer(host, level);
@@ -98,8 +110,8 @@ public final class FileEditPayloads {
         final String built = folder + separator + parts[parts.length - 1];
         final ICliComputer.FsResult written = shell.writeMade(built, payload.listing());
         if (written.ok()) {
-            shell.writeMade(built + ".config", MachineListing.config(shell.platform(), payload.builtFor(),
-                    Math.max(1, payload.heapMb())));
+            shell.writeMade(built + MachineListing.CONFIG, MachineListing.config(shell.platform(),
+                    payload.builtFor(), Math.max(1, payload.heapMb())));
         }
         PacketDistributor.sendToPlayer(player, new FileSavedPayload(written.ok(),
                 written.ok() ? FileSavedPayload.SAVED.with(payload.path()) : written.message()));
@@ -107,65 +119,78 @@ public final class FileEditPayloads {
 
     private static void handleSaveFile(final SaveFilePayload payload, final ServerPlayer player,
                                        final ServerLevel level) {
-        boolean ok = false;
-        Text msg = FileSavedPayload.NO_COMPUTER.text();
-        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
-            final String path = payload.path();
-            if (LiveSessionFiles.names(path)) {
-                // A file of a by-hand install: what is written is what the steps after it read.
-                final Text refused = LiveSessionFiles.write(computer, path, payload.content());
-                PacketDistributor.sendToPlayer(player, new FileSavedPayload(refused == null,
-                        refused == null ? FileSavedPayload.SAVED.with(path) : refused));
-                return;
-            }
-            if (path.startsWith(NET_ROOT)) {
-                // Another machine's share: its own shell says whether the write may happen.
-                final ServerCliComputer shell = netShell(level, computer);
-                final ICliComputer.FsResult written =
-                        shell == null ? null : shell.writeFile(netDos(path), payload.content());
-                PacketDistributor.sendToPlayer(player, new FileSavedPayload(written != null && written.ok(),
-                        written == null ? FileSavedPayload.NO_SHELL.text()
-                                : written.ok() ? FileSavedPayload.SAVED.with(path) : written.message()));
-                return;
-            }
-            final boolean media = path.startsWith("media:");
-            final ItemStack vol = volumeOf(level, computer, path);
-            final String real = media ? mediaSubPath(path) : path;
-            final FilesystemKind kind = kindOf(computer, path);
-            final FileType type = FileType.ofPath(real);
-            if (vol.isEmpty()
-                    || kind == FilesystemKind.NONE) {
-                msg = (media ? FileSavedPayload.NO_MEDIUM : FileSavedPayload.NO_SYSTEM_DISK).text();
-            } else if (!type.userEditable() && !type.writtenByPrograms()) {
-                msg = FileSavedPayload.TYPE_READ_ONLY.with(type.extension());
-            } else {
-                final long oldWeight = DiskFilesystem.weightOf(vol, real);
-                final long free = media ? mediaFreeWeight(vol) + oldWeight
-                        : computer.systemDiskFreeWeight() + oldWeight;
-                final var result = DiskFilesystem.write(
-                        vol, real, type, payload.content(), free, kind, level.getDayTime());
-                switch (result) {
-                    case OK -> {
-                        if (media) {
-                            if (vol.is(ComputingModule.FLOPPY_DISK.get())) {
-                                JscEvents.award(player, JscEvents.FLOPPY_SAVED);
-                            }
-                            commitMedia(level, computer, path);
-                        } else {
-                            computer.setChanged();
-                        }
-                        ComputerEvents.file(computer, path, false);
-                        ok = true;
-                        msg = FileSavedPayload.SAVED.with(shownPath(level, computer, path, vol, real));
-                    }
-                    case INVALID_PATH -> msg = FileSavedPayload.INVALID_NAME.text();
-                    case DISK_FULL -> msg = FileSavedPayload.NO_ROOM.text();
-                    case TOO_LARGE -> msg = FileSavedPayload.TOO_LARGE.with(StoredFile.MOST_CHARS);
-                    case READ_ONLY -> msg = FileSavedPayload.READ_ONLY.text();
-                }
-            }
+        PacketDistributor.sendToPlayer(player, Hosts.at(level, payload.hostPos()) instanceof IOsHost computer
+                ? save(level, computer, player, payload.path(), payload.content())
+                : new FileSavedPayload(false, FileSavedPayload.NO_COMPUTER.text()));
+    }
+
+    /**
+     * Saves {@code content} as the file {@code path} for {@code player}, who is at {@code computer}, and gives back
+     * what they are answered. A file of the machine an ssh session reaches ({@link SshFiles}) is written there, or
+     * nowhere once the session is closed.
+     */
+    public static FileSavedPayload save(final ServerLevel level, final IOsHost computer, final ServerPlayer player,
+                                        final String path, final String content) {
+        if (!SshFiles.names(path)) {
+            return write(level, computer, player, path, content);
         }
-        PacketDistributor.sendToPlayer(player, new FileSavedPayload(ok, msg));
+        final SshTerminal.Session session = SshFiles.sessionOf(computer, level, path);
+        final String own = SshFiles.own(path);
+        return session == null || !(session.terminal() instanceof IOsHost far)
+                ? new FileSavedPayload(false, SshFiles.CLOSED.text())
+                : session.run(() -> write(SshFiles.levelOf(far, level), far, player, own, content));
+    }
+
+    /* Writes {@code content} as the file {@code path} of {@code computer} itself; what its player is answered. */
+    private static FileSavedPayload write(final ServerLevel level, final IOsHost computer, final ServerPlayer player,
+                                          final String path, final String content) {
+        if (LiveSessionFiles.names(path)) {
+            // A file of a by-hand install: what is written is what the steps after it read.
+            final Text refused = LiveSessionFiles.write(computer, path, content);
+            return new FileSavedPayload(refused == null,
+                    refused == null ? FileSavedPayload.SAVED.with(path) : refused);
+        }
+        if (path.startsWith(NET_ROOT)) {
+            // Another machine's share: its own shell says whether the write may happen.
+            final ServerCliComputer shell = netShell(level, computer);
+            final ICliComputer.FsResult written = shell == null ? null : shell.writeFile(netDos(path), content);
+            return new FileSavedPayload(written != null && written.ok(),
+                    written == null ? FileSavedPayload.NO_SHELL.text()
+                            : written.ok() ? FileSavedPayload.SAVED.with(path) : written.message());
+        }
+        final boolean media = path.startsWith("media:");
+        final ItemStack vol = volumeOf(level, computer, path);
+        final String real = media ? mediaSubPath(path) : path;
+        final FilesystemKind kind = kindOf(computer, path);
+        final FileType type = FileType.ofPath(real);
+        if (vol.isEmpty() || kind == FilesystemKind.NONE) {
+            return new FileSavedPayload(false,
+                    (media ? FileSavedPayload.NO_MEDIUM : FileSavedPayload.NO_SYSTEM_DISK).text());
+        }
+        if (!type.userEditable() && !type.writtenByPrograms()) {
+            return new FileSavedPayload(false, FileSavedPayload.TYPE_READ_ONLY.with(type.extension()));
+        }
+        final long oldWeight = DiskFilesystem.weightOf(vol, real);
+        final long free = media ? mediaFreeWeight(vol) + oldWeight : computer.systemDiskFreeWeight() + oldWeight;
+        return switch (DiskFilesystem.write(vol, real, type, content, free, kind, level.getDayTime())) {
+            case OK -> {
+                if (media) {
+                    if (vol.is(ComputingModule.FLOPPY_DISK.get())) {
+                        JscEvents.award(player, JscEvents.FLOPPY_SAVED);
+                    }
+                    commitMedia(level, computer, path);
+                } else {
+                    computer.setChanged();
+                }
+                ComputerEvents.file(computer, path, false);
+                yield new FileSavedPayload(true,
+                        FileSavedPayload.SAVED.with(shownPath(level, computer, path, vol, real)));
+            }
+            case INVALID_PATH -> new FileSavedPayload(false, FileSavedPayload.INVALID_NAME.text());
+            case DISK_FULL -> new FileSavedPayload(false, FileSavedPayload.NO_ROOM.text());
+            case TOO_LARGE -> new FileSavedPayload(false, FileSavedPayload.TOO_LARGE.with(StoredFile.MOST_CHARS));
+            case READ_ONLY -> new FileSavedPayload(false, FileSavedPayload.READ_ONLY.text());
+        };
     }
 
     private static void handleFileSaved(final FileSavedPayload payload, final Player player) {

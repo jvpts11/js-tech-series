@@ -49,6 +49,7 @@ public final class GlancePlusApp implements IDesktopApp {
     /* Each figure's samples, in thousandths: processors, memory, disk, network. */
     private final List<Deque<Integer>> samples = List.of(new ArrayDeque<>(), new ArrayDeque<>(), new ArrayDeque<>(),
             new ArrayDeque<>());
+    private final Every sampling = new Every(SAMPLE_GAP_MS);
     private List<LiveProcess> rows = List.of();
     private boolean listing;
     private long askedAt = Long.MIN_VALUE;
@@ -61,6 +62,8 @@ public final class GlancePlusApp implements IDesktopApp {
     private static final int MENU_H = 11;
     private static final int STATUS_H = 11;
     private static final int SAMPLES = 60;
+    /* How soon after a sample the next may be taken: short of the second between two of this window's own. */
+    private static final long SAMPLE_GAP_MS = 750L;
     /* How much of a graph's line shows through its area under it, out of 255. */
     private static final int AREA_ALPHA = 96;
     private static final long ASK_EVERY_TICKS = 20L;
@@ -169,8 +172,12 @@ public final class GlancePlusApp implements IDesktopApp {
         final Font font = Minecraft.getInstance().font;
         final String list = GameText.resolve(listing ? MAIN : PROCESS_LIST);
         final String threads = GameText.resolve(THREAD_LIST);
-        final int listX = lastX + lastW - 8 - font.width(threads) - 12 - 6 - font.width(list) - 12;
-        if (mouseX >= listX) {
+        final int threadsX = lastX + lastW - 8 - font.width(threads) - 12;
+        final int listX = threadsX - 6 - font.width(list) - 12;
+        if (mouseX >= threadsX) {
+            // What runs is listed either way; from the list, this button never leads back to the graphs.
+            listing = true;
+        } else if (mouseX >= listX && mouseX < threadsX - 6) {
             listing = !listing;
         }
     }
@@ -187,14 +194,24 @@ public final class GlancePlusApp implements IDesktopApp {
     }
 
     private void onProcesses(final ProcessTablePayload payload) {
-        final ProcessTablePayload.Totals t = payload.totals();
-        final int[] now = {t.cpuPermille(), t.memPermille(), t.diskPermille(),
-            Math.min(1_000, t.netKbps() * 1_000 / NET_FULL_KBPS)};
-        for (int i = 0; i < now.length; i++) {
-            samples.get(i).addLast(now[i]);
-            while (samples.get(i).size() > SAMPLES) {
-                samples.get(i).removeFirst();
+        /*
+         * One sample a second, whoever asked: a task manager or a second GlancePlus on this machine asks for the same
+         * table, and its answers would squeeze the last minutes into half the graph.
+         */
+        if (samples.getFirst().isEmpty() || sampling.due()) {
+            final ProcessTablePayload.Totals t = payload.totals();
+            final int[] now = {t.cpuPermille(), t.memPermille(), t.diskPermille(),
+                Math.min(1_000, t.netKbps() * 1_000 / NET_FULL_KBPS)};
+            for (int i = 0; i < now.length; i++) {
+                samples.get(i).addLast(now[i]);
+                while (samples.get(i).size() > SAMPLES) {
+                    samples.get(i).removeFirst();
+                }
             }
+        }
+        if (payload.offset() != 0) {
+            // A later page, asked for by a task manager scrolled down: the list here is of the first.
+            return;
         }
         final List<LiveProcess> sorted = new ArrayList<>(payload.rows());
         sorted.sort(Comparator.comparingInt(LiveProcess::cpuPermille).reversed());

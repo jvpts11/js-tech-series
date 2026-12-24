@@ -8,13 +8,17 @@
 package dev.jstech.computers.program.cli;
 
 
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
+import dev.jstech.core.text.Glob;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
+import java.util.Map;
 
 /**
  * The DOS family's file commands, in the words MC-DOS and the Frames editions use.
@@ -72,6 +76,10 @@ final class DosFileCommands {
 
         @Override public Text usage() {
             return USAGE.text();
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("<drive> [/y]", Map.of("drive", MachineNames::otherDrives));
         }
 
         @Override public void run(final CliContext ctx) {
@@ -187,14 +195,10 @@ final class DosFileCommands {
             if (pattern.isEmpty()) {
                 return entries;
             }
-            final StringBuilder regex = new StringBuilder();
-            for (final char c : pattern.toCharArray()) {
-                regex.append(c == '*' ? ".*" : c == '?' ? "." : Pattern.quote(String.valueOf(c)));
-            }
-            final Pattern wanted = Pattern.compile(regex.toString(), Pattern.CASE_INSENSITIVE);
+            // Never as a regular expression: enough stars typed in a row would keep one trying ways to split a name.
             final List<ICliComputer.FsEntry> out = new ArrayList<>();
             for (final ICliComputer.FsEntry entry : entries) {
-                if (wanted.matcher(entry.name()).matches()) {
+                if (Glob.matches(pattern, entry.name(), true)) {
                     out.add(entry);
                 }
             }
@@ -327,8 +331,8 @@ final class DosFileCommands {
     }
 
     /**
-     * Reads a {@code .iql} file from the system disk and executes it as an IQL statement, routing
-     * through the same dispatch path as the {@code operation} command.
+     * Reads a {@code .iql} file from the system disk and runs the IQL statements in it, each through the path a
+     * statement typed after {@code iql} takes, and answered as one.
      */
     @TextHolder
     static final class Run implements ICliCommand {
@@ -355,16 +359,11 @@ final class DosFileCommands {
                 return;
             }
             final ICliComputer.FsResult result = ctx.computer().runScript(ctx.arg(0));
-            if (!result.ok()) {
+            // Each statement of the file is answered as if it had been typed; a file that never ran says why.
+            if (result.answers().isEmpty()) {
                 ctx.out().error(result.message());
-                return;
-            }
-            // Forward the underlying OpResult style: OK in green, fail in red.
-            final ICliComputer.OpResult op = result.opResult();
-            if (op != null) {
-                ctx.out().styled(op.message(), op.ok() ? CliStyle.OK : CliStyle.ERROR);
             } else {
-                ctx.out().styled(result.message(), CliStyle.OK);
+                IqlAnswers.print(ctx.out(), result.answers());
             }
         }
     }

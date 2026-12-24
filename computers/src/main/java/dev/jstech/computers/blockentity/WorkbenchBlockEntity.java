@@ -41,10 +41,10 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * An Electronics Workbench at work (computers/docs/design/survival.md): it assembles the part whose recipe its nine
- * trays hold, its era's or an older era's, as a furnace smelts, spending its era's watts from the energy behind it while
- * it works, the window open or closed; the finished part waits in its output tray. A recipe is worked only when the
- * trays hold its ingredients and nothing else, each in a tray of its own and in any order. Its trays are the player's
- * own: nothing reaches them through its sides.
+ * trays hold, its era's or an older era's, as a furnace smelts, spending its era's watts from the energy behind it
+ * while it works, the window open or closed; the finished part waits in its output tray. A recipe is worked only when
+ * the trays hold its ingredients and nothing else, each in a tray of its own and in any order. Its trays are the
+ * player's own: nothing reaches them through its sides.
  */
 public class WorkbenchBlockEntity extends SyncedBlockEntity implements IAudible {
 
@@ -73,6 +73,8 @@ public class WorkbenchBlockEntity extends SyncedBlockEntity implements IAudible 
 
     public WorkbenchBlockEntity(final BlockPos pos, final BlockState state) {
         super(ChainBenches.BENCH_BE.get(), pos, state);
+        // Its supply is a computer's: on a line of a higher class it does not start, and nothing of it burns.
+        store.failsSafe();
         fields().part("Energy", store).save();
     }
 
@@ -179,7 +181,7 @@ public class WorkbenchBlockEntity extends SyncedBlockEntity implements IAudible 
      * the output tray and the line gives the bench its watts; taken and put out once its time is up.
      */
     private void tick(final ServerLevel level) {
-        if (changed) {
+        if (changed || working != null && !holds(working)) {
             changed = false;
             final Match found = find(level);
             // Loaded with none found yet, the bench goes on with the progress it saved on the part its trays hold.
@@ -225,10 +227,31 @@ public class WorkbenchBlockEntity extends SyncedBlockEntity implements IAudible 
         return null;
     }
 
-    /* Whether every part the recipe makes has room in the output tray. */
+    /* Whether the trays still hold as many as the recipe takes, whoever took some and however. */
+    private boolean holds(final Match match) {
+        for (int i = 0; i < match.slots().length; i++) {
+            if (trays.getStackInSlot(match.slots()[i]).getCount() < match.recipe().inputs().get(i).count()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /*
+     * Whether the output tray has room for every part the recipe makes, each laid on the ones before it: it is one
+     * tray, so a recipe a pack gives two different parts is never worked rather than worked for one of them.
+     */
     private boolean fits(final ProcessingRecipe recipe) {
+        ItemStack laid = output.getStackInSlot(0).copy();
         for (final ItemStack part : made(recipe)) {
-            if (!output.insertItem(0, part, true).isEmpty()) {
+            if (laid.isEmpty()) {
+                laid = part;
+            } else if (ItemStack.isSameItemSameComponents(laid, part)) {
+                laid.grow(part.getCount());
+            } else {
+                return false;
+            }
+            if (laid.getCount() > output.stackLimitOf(0, laid)) {
                 return false;
             }
         }

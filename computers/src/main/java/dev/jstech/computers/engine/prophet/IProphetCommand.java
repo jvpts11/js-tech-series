@@ -166,7 +166,11 @@ public sealed interface IProphetCommand {
     final class Patterns {
 
         private static final String NAME = "([A-Za-z_][A-Za-z0-9_$#]*)";
-        private static final String QUOTED = "'((?:[^']|'')*)'";
+        /*
+         * A quoted text, a quote in it written twice. Its repeats give nothing back, which the matcher runs in a loop:
+         * a plain repeat over a choice it runs by calling itself for each letter, and a long text ends its stack.
+         */
+        private static final String QUOTED = "'((?:[^']++|'')*+)'";
         private static final Pattern CREATE_PDB = Pattern.compile("(?is)CREATE\\s+PLUGGABLE\\s+DATABASE\\s+" + NAME
                 + "(?:\\s+FOR\\s+TEAM\\s+" + QUOTED + ")?(?:\\s+USING\\s+" + QUOTED + ")?\\s*;?");
         private static final Pattern ALTER_PDB = Pattern.compile("(?is)ALTER\\s+PLUGGABLE\\s+DATABASE\\s+" + NAME

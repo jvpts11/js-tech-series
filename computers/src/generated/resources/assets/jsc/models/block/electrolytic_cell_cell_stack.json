@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/electrolytic_cell_cell_stack"
+    "front": "jsc:block/chain/machine/electrolytic_cell_cell_stack_front",
+    "side": "jsc:block/chain/machine/electrolytic_cell_cell_stack_side",
+    "top": "jsc:block/chain/machine/electrolytic_cell_cell_stack_top"
   }
 }

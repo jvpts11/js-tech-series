@@ -11,6 +11,9 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.PackageManagerKind;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.program.install.voice.PackageManagerVoices;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.Text;
@@ -18,7 +21,9 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * The package managers of each family, one command per manager, over the network Mirror.
@@ -60,6 +65,10 @@ final class PackageCommands {
 
         /* The Data Compressor as it is asked for: by its package's name or by its command's. */
         private static final Set<String> DATA_COMPRESSOR = Set.of("data_compressor", "datacomp");
+        /* The words by which the managers take a package off, and the tools that do nothing else. */
+        private static final Set<String> REMOVES = Set.of("remove", "purge", "erase", "delete", "uninstall", "rm",
+                "-R", "-Rs", "-Rns", "--unmerge", "-C", "--depclean", "-c", "-e", "--uninstall");
+        private static final Set<String> REMOVERS = Set.of("pkg_delete", "pkgrm", "swremove");
 
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.package.summary",
                 "install and remove packages from the network mirror");
@@ -129,6 +138,38 @@ final class PackageCommands {
         private static final TextKey NO_MATCH = TextKey.of("jsc.cli.package.no_match", "no packages match '%s'");
         private static final TextKey NONE_INSTALLED = TextKey.of("jsc.cli.package.none_installed",
                 "no packages installed");
+        /* What a dry run answers. */
+        private static final TextKey WOULD_INSTALL = TextKey.of("jsc.cli.package.would_install",
+                "%s would be installed. This was a dry run: nothing was.");
+        private static final TextKey WOULD_REMOVE = TextKey.of("jsc.cli.package.would_remove",
+                "%s would be removed. This was a dry run: nothing was.");
+        private static final TextKey ALREADY_HERE = TextKey.of("jsc.cli.package.already_here",
+                "%s is installed already: nothing would change.");
+        /*
+         * How each manager is told to say what it would do and do nothing: its option of one letter, alone or with
+         * others behind one dash ({@code -pv}), and its options in full.
+         */
+        private static final Map<PackageManagerKind, DryRun> DRY_RUNS = Map.of(
+                PackageManagerKind.APT, new DryRun("s", Set.of("--simulate", "--just-print", "--dry-run", "--recon",
+                        "--no-act")),
+                PackageManagerKind.DNF, new DryRun("", Set.of("--assumeno")),
+                PackageManagerKind.PACMAN, new DryRun("p", Set.of("--print")),
+                PackageManagerKind.EMERGE, new DryRun("p", Set.of("--pretend")),
+                PackageManagerKind.PKG, new DryRun("n", Set.of("--dry-run")),
+                PackageManagerKind.PKG_ADD, new DryRun("n", Set.of()),
+                PackageManagerKind.KEG, new DryRun("n", Set.of("--dry-run")),
+                PackageManagerKind.IPS, new DryRun("n", Set.of()),
+                PackageManagerKind.SWINSTALL, new DryRun("p", Set.of()),
+                PackageManagerKind.NIX, new DryRun("", Set.of("--dry-run")));
+
+        /* A manager's options for a dry run: its letter, empty for one with none, and its words. */
+        private record DryRun(String letter, Set<String> words) {
+
+            boolean is(final String word) {
+                return words.contains(word) || !letter.isEmpty() && word.length() > 1 && word.charAt(0) == '-'
+                        && word.charAt(1) != '-' && word.contains(letter);
+            }
+        }
 
         PackageManagerCommand(final PackageManagerKind kind) {
             this(kind, kind.command());
@@ -183,6 +224,17 @@ final class PackageCommands {
                 case NIX -> USAGE_NIX.text();
                 default -> USAGE.text();
             };
+        }
+
+        /*
+         * Every manager is read by its own usage, whose package, formula or bundle is one of those the computer has
+         * after a verb that takes one off, and one of the Mirror's after any other.
+         */
+        @Override public Offered next(final WordAt at) {
+            final Function<WordAt, Offered> named = REMOVERS.contains(name) || at.has(REMOVES)
+                    ? MachineNames::installed : MachineNames::packages;
+            return at.following(usage().english(), options(), Map.of("package", named, "formula", named, "bundle",
+                    named));
         }
 
         /*
@@ -364,9 +416,20 @@ final class PackageCommands {
                         installed(ctx);
                     }
                 }
-                // The depot is the Mirror whatever it is called, so the bundle is the word after it.
-                default -> install(ctx, verb.equals("-s") ? lastWord(ctx.argCount() > 1 ? ctx.rest(1) : "")
-                        : ctx.hasArgs() ? ctx.rest(0) : "", false);
+                default -> {
+                    // The depot is the Mirror whatever it is called, so the bundle is the word beside it; -p previews.
+                    final String typed = ctx.hasArgs() ? ctx.rest(0) : "";
+                    String bundle = "";
+                    for (int at = 0; at < ctx.argCount(); at++) {
+                        if (ctx.arg(at).equals("-s")) {
+                            at++;
+                        } else if (!ctx.arg(at).startsWith("-")) {
+                            bundle = ctx.arg(at);
+                        }
+                    }
+                    // Named after -s alone, it is the bundle there is.
+                    install(ctx, (dryRun(typed) ? "-p " : "") + (bundle.isEmpty() ? lastWord(typed) : bundle), false);
+                }
             }
         }
 
@@ -418,6 +481,11 @@ final class PackageCommands {
          * manager that installs what moved on: a compiler updated this way knows the language's newer version.
          */
         private void upgrade(final CliContext ctx) {
+            if (dryRun(ctx.rest(0))) {
+                // Told only to say what it would do, it lists what there is to bring up and brings none of it.
+                upgradable(ctx);
+                return;
+            }
             if (!ctx.computer().mirrorReachable()) {
                 ctx.out().error(noMirror());
                 ctx.out().dim(NOT_ON_A_MIRROR);
@@ -491,15 +559,13 @@ final class PackageCommands {
          * @param ask whether the manager was told to list what it would do and ask first
          */
         private void install(final CliContext ctx, final String typed, final boolean ask) {
-            String pkg = "";
-            for (final String word : typed.trim().split("\\s+")) {
-                if (!word.isEmpty() && !word.startsWith("-")) {
-                    pkg = word;
-                    break;
-                }
-            }
+            final String pkg = packageIn(typed);
             if (pkg.isEmpty()) {
                 ctx.out().error(usageLine());
+                return;
+            }
+            if (dryRun(typed)) {
+                wouldInstall(ctx, pkg);
                 return;
             }
             if (kind == PackageManagerKind.PKG_ADD && fromDisc(ctx, pkg)) {
@@ -554,12 +620,71 @@ final class PackageCommands {
             return true;
         }
 
-        private void remove(final CliContext ctx, final String pkg) {
-            if (pkg.isBlank()) {
+        /* The first package a line names, whatever options are typed round it; empty when it names none. */
+        private static String packageIn(final String typed) {
+            for (final String word : typed.trim().split("\\s+")) {
+                if (!word.isEmpty() && !word.startsWith("-")) {
+                    return word;
+                }
+            }
+            return "";
+        }
+
+        /* Whether an option on the line has the manager say what it would do and do nothing. */
+        private boolean dryRun(final String typed) {
+            final DryRun switches = DRY_RUNS.get(kind);
+            if (switches != null) {
+                for (final String word : typed.trim().split("\\s+")) {
+                    if (switches.is(word)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /* What installing {@code pkg} would bring, off the Mirror's list, with nothing brought. */
+        private void wouldInstall(final CliContext ctx, final String pkg) {
+            if (pkg.startsWith("@")) {
+                // A set of packages, @world, is everything there is to bring up.
+                upgradable(ctx);
+                return;
+            }
+            if (!ctx.computer().mirrorReachable()) {
+                ctx.out().error(noMirror());
+                ctx.out().dim(NOT_ON_A_MIRROR);
+                return;
+            }
+            for (final ICliComputer.PackageInfo p : ctx.computer().packagesAvailable()) {
+                if (p.name().equalsIgnoreCase(pkg)) {
+                    ctx.out().line((p.installed() ? ALREADY_HERE : WOULD_INSTALL).with(p.name()));
+                    return;
+                }
+            }
+            ctx.out().error(NO_MATCH.with(pkg));
+        }
+
+        /* What removing {@code pkg} would take off, with nothing taken. */
+        private void wouldRemove(final CliContext ctx, final String pkg) {
+            for (final ICliComputer.PackageInfo p : ctx.computer().packagesInstalled()) {
+                if (p.name().equalsIgnoreCase(pkg)) {
+                    ctx.out().line(WOULD_REMOVE.with(p.name()));
+                    return;
+                }
+            }
+            ctx.out().error(NO_MATCH.with(pkg));
+        }
+
+        private void remove(final CliContext ctx, final String typed) {
+            final String first = packageIn(typed);
+            if (first.isEmpty()) {
                 ctx.out().error(usageLine());
                 return;
             }
-            final String first = pkg.trim().split("\\s+")[0];
+            if (dryRun(typed)) {
+                wouldRemove(ctx, first);
+                return;
+            }
             final ICliComputer.OpResult result = ctx.computer().packageRemove(first);
             if (result.ok()) {
                 done(ctx, result.message());

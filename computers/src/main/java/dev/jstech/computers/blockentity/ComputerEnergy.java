@@ -56,6 +56,8 @@ final class ComputerEnergy implements IUpsLine {
     ComputerEnergy(final Runnable changed) {
         this.changed = changed;
         this.store = new EnergyStore("Energy", JsEnergy.ENERGY, JsEnergy.LOW, 0L, TAKES_A_TICK, 0L, changed);
+        // As a real supply does, on a line of a higher class it does not start; nothing of it burns.
+        this.store.failsSafe();
     }
 
     /** What {@code partsWatts} take from the line through {@code psu}, in watts: the parts' over its efficiency. */

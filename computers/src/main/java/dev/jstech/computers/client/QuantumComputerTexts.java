@@ -46,6 +46,11 @@ final class QuantumComputerTexts {
     static final TextKey SET_A_MODULE = TextKey.of("jsc.quantum_computer.set_a_module",
             "SET A QPU IN ITS CHANDELIER");
     static final TextKey WANTS_POWER = TextKey.of("jsc.quantum_computer.wants_power", "WARMING: NO ENERGY");
+    static final TextKey WANTS_REPAIR = TextKey.of("jsc.quantum_computer.wants_repair", "WARMING: USE A REPAIR KIT");
+    static final TextKey WANTS_ITS_VOLTAGE = TextKey.of("jsc.quantum_computer.wants_its_voltage",
+            "WARMING: WANTS LOW VOLTAGE");
+    static final TextKey WANTS_A_FUSE = TextKey.of("jsc.quantum_computer.wants_a_fuse", "WARMING: ITS FUSE BLEW");
+    static final TextKey HELD_STILL = TextKey.of("jsc.quantum_computer.held_still", "WARMING: HELD BY REDSTONE");
     static final TextKey WANTS_WATER = TextKey.of("jsc.quantum_computer.wants_water", "WARMING: NO COLD WATER");
     static final TextKey WANTS_HELIUM = TextKey.of("jsc.quantum_computer.wants_helium",
             "ITS MIXTURE: %s OF %s mB OF HELIUM");

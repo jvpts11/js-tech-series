@@ -62,6 +62,8 @@ public final class NotebookDockBlock extends HorizontalDirectionalBlock implemen
             "Set a notebook of its era on it: it charges it and joins it to the network and its monitors");
     private static final TextKey NOT_ITS_ERA = TextKey.of("block.jsc.notebook_dock.not_its_era",
             "This dock takes the notebooks of the %s era");
+    private static final TextKey NOT_ITS_ERAS = TextKey.of("block.jsc.notebook_dock.not_its_eras",
+            "This dock takes the notebooks of the %s to the %s era");
     /* Its plate on the desk, a little narrower than a block. */
     private static final double MARGIN = 1.5;
 
@@ -104,7 +106,9 @@ public final class NotebookDockBlock extends HorizontalDirectionalBlock implemen
         final NotebookModel model = notebook.model();
         if (!dock.takes(model.era())) {
             if (!level.isClientSide()) {
-                player.displayClientMessage(GameText.component(NOT_ITS_ERA.with(dock.first().name())), true);
+                player.displayClientMessage(GameText.component(dock.first() == dock.last()
+                        ? NOT_ITS_ERA.with(dock.first().name())
+                        : NOT_ITS_ERAS.with(dock.first().name(), dock.last().name())), true);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }

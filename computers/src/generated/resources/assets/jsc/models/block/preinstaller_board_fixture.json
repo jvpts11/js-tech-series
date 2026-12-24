@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/preinstaller_board_fixture"
+    "front": "jsc:block/chain/machine/preinstaller_board_fixture_front",
+    "side": "jsc:block/chain/machine/preinstaller_board_fixture_side",
+    "top": "jsc:block/chain/machine/preinstaller_board_fixture_top"
   }
 }

@@ -118,6 +118,9 @@ final class GalleryAppView implements IMobileAppView {
         if (!view.sentTo().isEmpty()) {
             sentToast(page, view.sentTo());
         }
+        if (page.session().gallery().deleting()) {
+            GalleryViewer.askToDelete(page, chosen, () -> page.state().picture(-1));
+        }
     }
 
     /* A picture of the album: its small copy, a video's length over its foot, a liked one's heart over its head. */
@@ -172,8 +175,9 @@ final class GalleryAppView implements IMobileAppView {
         c.text(c.fit(what, room, MobileCanvas.SMALL), 5, y + 9, kit.ink(Tone.DIM), MobileCanvas.SMALL);
         c.text(delete, w - 5, y + 4, kit.ink(Tone.BAD), MobileCanvas.SMALL, Align.RIGHT, false);
         c.press(w - deleteW - 5, y, deleteW + 5, 14, MobileTap.run(() -> {
-            page.send(PortableActionPayload.numbered(page.device(), Action.DELETE_PICTURE, "", chosen.number()));
-            page.state().picture(-1);
+            // Picked now, so a newer picture that comes while it asks is never the one deleted.
+            page.state().picture(chosen.number());
+            page.session().gallery().deleting(true);
         }));
         c.text(open, w - deleteW - 8, y + 4, kit.ink(Tone.ACCENT), MobileCanvas.SMALL, Align.RIGHT, false);
         c.press(w - deleteW - openW - 8, y, openW + 2, 14, open(page, chosen));

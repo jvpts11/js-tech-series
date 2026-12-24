@@ -97,6 +97,36 @@ public abstract class DesktopProgram {
         return false;
     }
 
+    /**
+     * Whether it takes typing now: a box with its caret in, a document. On a touch monitor a touch that leaves such a
+     * program in front brings up the typing line, with which a player at a glass that has no keyboard types.
+     */
+    @ApiStatus.Experimental
+    public boolean takesTyping() {
+        return false;
+    }
+
+    /**
+     * Whether Escape means something to it right now: a menu to close, something under way to stop. The key then comes
+     * to {@link #keyPressed}; otherwise it is the desktop's, which it takes the player away from.
+     */
+    @ApiStatus.Experimental
+    public boolean wantsEscape() {
+        return false;
+    }
+
+    /** The narrowest its window's room may be made, so that what the player has to see is always seen; 0 for any. */
+    @ApiStatus.Experimental
+    public int leastWidth() {
+        return 0;
+    }
+
+    /** The lowest its window's room may be made; 0 for any. */
+    @ApiStatus.Experimental
+    public int leastHeight() {
+        return 0;
+    }
+
     /** Its window has closed. */
     public void closed() {
     }

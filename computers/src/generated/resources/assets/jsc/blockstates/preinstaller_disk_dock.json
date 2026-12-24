@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/preinstaller_disk_dock",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/preinstaller_disk_dock"
+    },
+    "facing=south": {
+      "model": "jsc:block/preinstaller_disk_dock",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/preinstaller_disk_dock",
+      "y": 270
     }
   }
 }

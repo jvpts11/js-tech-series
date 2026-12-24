@@ -10,7 +10,6 @@ package dev.jstech.computers.client.chain;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.chain.machine.MouldCutting;
 import dev.jstech.core.client.material.ThingColours;
-import dev.jstech.core.machine.MachineStatus;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -58,7 +57,7 @@ public final class ChainReflect {
             case "optical_polisher" -> any(out, "disc") ? "disc" : "lens";
             case "display_line" -> any(out, "tube") ? "crt" : "lcd";
             // The Large Scale Printer stands still and empty between books, sheets, book blocks and beacon off.
-            case "large_scale_printer" -> machine.status() == MachineStatus.WORKING ? "working" : "rest";
+            case "large_scale_printer" -> machine.running() ? "working" : "rest";
             default -> "";
         };
     }

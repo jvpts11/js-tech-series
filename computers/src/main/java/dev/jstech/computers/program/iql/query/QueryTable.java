@@ -9,6 +9,7 @@ package dev.jstech.computers.program.iql.query;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * A table a QUERY reads or answers with (computers/docs/design/databases.md): its columns, each one's type, and its
@@ -34,14 +35,18 @@ public record QueryTable(List<String> columns, List<IqlType> types, List<List<Iq
 
     /**
      * A table of text cells, as today's tables give them, each cell read as what it looks like (a number, a truth,
-     * text), each column's type its first value's.
+     * text), each column's type its first value's. The cells of the columns in {@code names} are text whatever they
+     * look like: what players call their machines.
      */
-    public static QueryTable fromText(final List<String> columns, final List<List<String>> cells) {
+    public static QueryTable fromText(final List<String> columns, final List<List<String>> cells,
+                                      final Set<String> names) {
         final List<List<IqlValue>> rows = new ArrayList<>(cells.size());
         for (final List<String> row : cells) {
             final List<IqlValue> values = new ArrayList<>(row.size());
-            for (final String cell : row) {
-                values.add(IqlValue.read(cell));
+            for (int c = 0; c < row.size(); c++) {
+                final String cell = row.get(c);
+                final boolean name = c < columns.size() && names.contains(columns.get(c));
+                values.add(!name ? IqlValue.cell(cell) : cell.isEmpty() ? IqlValue.NULL : IqlValue.text(cell));
             }
             rows.add(values);
         }

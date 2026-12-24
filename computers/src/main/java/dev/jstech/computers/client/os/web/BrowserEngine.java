@@ -48,8 +48,17 @@ public final class BrowserEngine {
     private final StringBuilder address = new StringBuilder();
     private boolean typingAddress = true;
     private String url = HOME;
+    /*
+     * Where the page on the glass came from, and the pages behind and ahead of it: what the browser goes back to when
+     * the one asked for never comes, since the page's own links and forms go on from here and nowhere else.
+     */
+    private String shownUrl = HOME;
+    private List<String> shownBack = List.of();
+    private List<String> shownForward = List.of();
     private BrowserView.Phase phase = BrowserView.Phase.START;
     private HttpRefusal refusal = HttpRefusal.NONE;
+    /* Whether the error page on the glass shows its details. */
+    private boolean details;
     private BrowserView.Security security = BrowserView.Security.PLAIN;
     private WebPage page = WebPage.EMPTY;
     /* The headers the page shown came with. */
@@ -297,16 +306,33 @@ public final class BrowserEngine {
         switch (button.action()) {
             case TRY_AGAIN -> reload();
             case PROCEED -> proceed();
-            case GO_BACK -> back();
-            case OPEN -> go(button.url());
-            case DISMISS -> phase = page == WebPage.EMPTY ? BrowserView.Phase.START : BrowserView.Phase.PAGE;
-            case DETAILS -> {
+            case GO_BACK -> {
+                // The error page's own button: once another page is on its way, a second press goes back no further.
+                if (phase == BrowserView.Phase.REFUSED) {
+                    back();
+                }
             }
+            case OPEN -> go(button.url());
+            case DISMISS -> stay();
+            case DETAILS -> details = !details;
+            case TYPE -> typeAddress();
+            case SEARCH -> go(address.toString());
         }
     }
 
-    /** Goes on past a certificate it cannot trust: the host asked for again, unchecked, for as long as it is open. */
+    /** Whether the player asked the browser's own error page for the details of what went wrong. */
+    public boolean details() {
+        return details;
+    }
+
+    /**
+     * Goes on past a certificate it cannot trust: the host asked for again, unchecked, for as long as it is open. Only
+     * the host whose certificate was just refused: with no such refusal on the glass there is nothing to go on past.
+     */
     public void proceed() {
+        if (phase != BrowserView.Phase.REFUSED || !refusal.certificate()) {
+            return;
+        }
         goneOnAnyway.add(hostOf(url));
         fetch(GET, url, "", List.of());
     }
@@ -316,6 +342,7 @@ public final class BrowserEngine {
         final String plain = typed.strip();
         final String target = plain.isEmpty() || HOME.equals(plain) ? HOME
                 : plain.contains("://") ? plain : "http://" + plain;
+        keepPlace();
         if (!target.equals(url)) {
             back.push(url);
             forward.clear();
@@ -335,13 +362,14 @@ public final class BrowserEngine {
 
     /** Asks for the page again. */
     public void reload() {
+        keepPlace();
         open(url);
     }
 
     /** Stops waiting for the page asked for, keeping what was shown. */
     public void stop() {
         if (phase == BrowserView.Phase.LOADING) {
-            phase = page == WebPage.EMPTY ? BrowserView.Phase.START : BrowserView.Phase.PAGE;
+            stay();
         }
     }
 
@@ -362,9 +390,34 @@ public final class BrowserEngine {
         if (from.isEmpty()) {
             return false;
         }
+        keepPlace();
         to.push(url);
         open(from.pop());
         return true;
+    }
+
+    /* Keeps where the page on the glass is before another is asked for; with none come since, the place kept stands. */
+    private void keepPlace() {
+        if (phase == BrowserView.Phase.PAGE || phase == BrowserView.Phase.START) {
+            shownUrl = url;
+            shownBack = List.copyOf(back);
+            shownForward = List.copyOf(forward);
+        }
+    }
+
+    /*
+     * The page asked for is not coming and the one on the glass stays, with its own address over it: left at the
+     * address that failed, its links went on from there, and its forms were sent to that host.
+     */
+    private void stay() {
+        phase = page == WebPage.EMPTY ? BrowserView.Phase.START : BrowserView.Phase.PAGE;
+        url = shownUrl;
+        back.clear();
+        back.addAll(shownBack);
+        forward.clear();
+        forward.addAll(shownForward);
+        address.setLength(0);
+        address.append(HOME.equals(url) ? "" : url);
     }
 
     private void open(final String target) {
@@ -391,6 +444,7 @@ public final class BrowserEngine {
         final String fields = form.encoded(page, index, pressed);
         final String to = HttpUrl.parse(url).flatMap(here -> here.resolve(sent.action())).map(HttpUrl::text)
                 .orElse(url);
+        keepPlace();
         back.push(url);
         forward.clear();
         if (sent.post()) {
@@ -403,6 +457,7 @@ public final class BrowserEngine {
 
     private void fetch(final String method, final String target, final String body, final List<String> headers) {
         url = target;
+        details = false;
         if (!speaksHttps && target.toLowerCase(Locale.ROOT).startsWith(HTTPS)) {
             // a browser older than HTTPS says it knows no such protocol, and asks nothing
             phase = BrowserView.Phase.REFUSED;

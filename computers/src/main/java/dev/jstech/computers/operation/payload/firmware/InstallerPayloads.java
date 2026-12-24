@@ -28,6 +28,7 @@ import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.install.OsInstallRunner;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -87,6 +88,27 @@ public final class InstallerPayloads {
     public static void answerOptionsAndResize(final IOsHost machine, final InstallerFlow flow, final int options) {
         flow.setOptions(options);
         resize(machine, flow);
+    }
+
+    /**
+     * ChromoOS Flex's Try it first: the installer left with nothing written, and the machine started over into the
+     * system off its medium, or off the Mirror it came from, as Linux Mint's medium starts its live desktop. Answers
+     * whether it did. Exposed for the same reason as {@link #selectDiskAndResize}.
+     */
+    public static boolean tryFirst(final IOsHost machine, final InstallerFlow flow) {
+        final ResourceLocation system = ResourceLocation.tryParse(flow.systemId());
+        if (system == null || !flow.has(InstallerFlow.TRY_FIRST) || !flow.quittable()) {
+            return false;
+        }
+        final OsInstallJob job = machine.installing();
+        if (!machine.startLiveSession(system, job != null && !job.hasReader())) {
+            return false;
+        }
+        machine.setInstaller(null);
+        machine.setInstalling(null);
+        machine.setNeedsPost(true);
+        machine.setChanged();
+        return true;
     }
 
     /**
@@ -162,6 +184,10 @@ public final class InstallerPayloads {
             }
             case InstallerActionPayload.ACTION_CONTINUE_TESTING -> {
                 continueTesting(machine, player, level, payload, flow);
+                return;
+            }
+            case InstallerActionPayload.ACTION_TRY_FIRST -> {
+                tryFirst(machine, player, level, payload, flow);
                 return;
             }
             case InstallerActionPayload.ACTION_PLACE -> {
@@ -272,6 +298,14 @@ public final class InstallerPayloads {
         }
         finishOn(machine, flow);
         MonitorBlock.openSession(player, level, payload.monitorPos(), payload.hostPos());
+    }
+
+    /* The page's own Try it first, whose restart whoever asked for it is put in front of. */
+    private static void tryFirst(final IOsHost machine, final ServerPlayer player, final ServerLevel level,
+                                 final InstallerActionPayload payload, final InstallerFlow flow) {
+        if (tryFirst(machine, flow)) {
+            MonitorBlock.openSession(player, level, payload.monitorPos(), payload.hostPos());
+        }
     }
 
     /* What ending the installer leaves: no installer, the copy done, and the disk it wrote booted first. */

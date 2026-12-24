@@ -129,11 +129,15 @@ public final class ZfsMirrors {
         if (files && !store.corruptedFiles().files().isEmpty()) {
             FilesystemContents now = DiskFiles.of(volume);
             for (final StoredFile file : new ArrayList<>(store.corruptedFiles().files().values())) {
+                store.settleFile(file.path());
+                // Written again since, the file is what the player wrote: the damaged one gives its place up to it.
+                if (now.files().containsKey(file.path())) {
+                    continue;
+                }
                 // A file the system makes itself comes back by the system making it again.
-                if (!RemovedFiles.giveBack(volume, file.path())) {
+                if (!RemovedFiles.giveBack(volume, file)) {
                     now = now.with(file);
                 }
-                store.settleFile(file.path());
                 weight += file.weight(DiskFilesystem.eraOf(volume));
             }
             DiskFiles.set(volume, now);

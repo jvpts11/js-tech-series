@@ -11,14 +11,19 @@ import dev.jstech.computers.client.os.QuinceStoreApp;
 import dev.jstech.computers.client.os.SoftwareManagerApp;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
+import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.cli.ICliPackages;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.TextBounds;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -64,17 +69,38 @@ public final class StorePayloads {
     private static void handleGet(final Get payload, final ServerPlayer player, final ServerLevel level) {
         if (Hosts.at(level, payload.host()) instanceof IComputerTerminalHost machine) {
             final ServerCliComputer computer = new ServerCliComputer(machine, level);
-            computer.packageInstall(payload.program(), false);
+            // A program the machine has is got again only for the Mirror's newer version of it, over the one installed.
+            final String update = updates(computer).get(payload.program());
+            if (update != null) {
+                computer.packageUpgrade(List.of(update));
+            } else {
+                computer.packageInstall(payload.program(), false);
+            }
             PacketDistributor.sendToPlayer(player, listingOf(payload.host(), computer));
         }
+    }
+
+    /** The updates the Mirror has for that machine, their ids by the name the Store gets each program by. */
+    private static Map<String, String> updates(final ServerCliComputer computer) {
+        final Map<String, String> out = new HashMap<>();
+        for (final ICliPackages.PackageUpdate update : computer.packageUpdates()) {
+            final ResourceLocation id = ResourceLocation.tryParse(update.id());
+            final ProgramSpec spec = id == null ? null : OsRegistry.getProgram(id);
+            if (spec != null) {
+                out.put(spec.commandName(), update.id());
+            }
+        }
+        return out;
     }
 
     /** What the Mirror serves for that machine: the mod's own programs, each saying whether the machine has it. */
     private static Listing listingOf(final IHostAddress host, final ServerCliComputer computer) {
         final List<Row> rows = new ArrayList<>();
+        final Map<String, String> updates = updates(computer);
         for (final ICliComputer.PackageInfo info : computer.packagesAvailable()) {
             if (!info.community()) {
-                rows.add(new Row(info.name(), info.description(), info.installed()));
+                rows.add(new Row(info.name(), info.description(), info.installed(),
+                        info.installed() && updates.containsKey(info.name())));
             }
         }
         return new Listing(host, computer.mirrorReachable(), rows);
@@ -86,16 +112,19 @@ public final class StorePayloads {
      * @param program   the name it is got by, as {@code keg} knows it
      * @param name      what it is called
      * @param installed whether the machine already has it
+     * @param newer     whether the Mirror holds it at another version than the one installed, as an update
      */
-    public record Row(String program, String name, boolean installed) {
+    public record Row(String program, String name, boolean installed, boolean newer) {
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Row> STREAM_CODEC = StreamCodec.of(
                 (buf, row) -> {
                     buf.writeUtf(TextBounds.clip(row.program(), MOST_TEXT), MOST_TEXT);
                     buf.writeUtf(TextBounds.clip(row.name(), MOST_TEXT), MOST_TEXT);
                     buf.writeBoolean(row.installed());
+                    buf.writeBoolean(row.newer());
                 },
-                buf -> new Row(buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT), buf.readBoolean()));
+                buf -> new Row(buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT), buf.readBoolean(),
+                        buf.readBoolean()));
     }
 
     /** Client to server: what does the Mirror serve for this machine? */

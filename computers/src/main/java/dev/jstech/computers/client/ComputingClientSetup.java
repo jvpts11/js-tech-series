@@ -77,6 +77,7 @@ import dev.jstech.computers.client.os.NetworkCraftables;
 import dev.jstech.computers.client.os.SigmaImages;
 import dev.jstech.computers.client.os.StudioDebug;
 import dev.jstech.computers.client.os.VirtualStudioApp;
+import dev.jstech.computers.client.term.PromptCompletion;
 import dev.jstech.computers.item.CabinetBlockItem;
 import dev.jstech.computers.item.SeismicMapItem;
 import dev.jstech.computers.menu.CommandPromptMenu;
@@ -142,6 +143,7 @@ public final class ComputingClientSetup {
         // The desktop's per-machine caches belong to the world being left.
         ActiveDesktop.forgetClientState();
         CommandPromptScreen.forgetClientState();
+        PromptCompletion.forgetClientState();
         SoundfoundryStates.clear();
         SoundfoundryShares.clear();
         SoundfoundryPages.clear();
@@ -162,12 +164,12 @@ public final class ComputingClientSetup {
 
     public static void registerScreens(final RegisterMenuScreensEvent event) {
         // Wire the client-side firmware screen opener so blocks can open it without importing Minecraft.
-        IFirmwareScreenOpener.Holder.set((pos, monitorPos, kind, name) -> FirmwareScreen.expect(kind, name));
+        IFirmwareScreenOpener.Holder.set((pos, monitorPos, kind, name) -> FirmwareScreen.expect(kind));
         IDebugStateSink.Holder.set(StudioDebug::deliver);
         IStudioPhonesSink.Holder.set(VirtualStudioApp::deliver);
         SeismicMapItem.reader(map -> Minecraft.getInstance().setScreen(new SeismicMapScreen(map)));
-        IPostScreenOpener.Holder.set((pos, monitorPos, kind, name, remaining, halted, complaint, quince) ->
-                BootSequenceScreen.expect(kind, name, remaining, halted, complaint, quince));
+        IPostScreenOpener.Holder.set((pos, monitorPos, kind, name, remaining, halted, complaint, quince, damaged) ->
+                BootSequenceScreen.expect(kind, name, remaining, halted, complaint, quince, damaged));
         IInstallDoneScreenOpener.Holder.set(
                 (pos, monitorPos, kind, osName, targetLabel, targetSlot, failure) -> {
                     if (failure.isEmpty()) {
@@ -256,6 +258,7 @@ public final class ComputingClientSetup {
         event.register(ComputingMenus.NOTEBOOK_MENU.get(), NotebookScreen::new);
         event.register(ComputingMenus.NOTEBOOK_DOCK_MENU.get(), NotebookDockScreen::new);
         event.register(ComputingMenus.NOTEBOOK_CHARGER_MENU.get(), NotebookChargerScreen::new);
+        event.register(ComputingMenus.UPS_MENU.get(), UpsScreen::new);
         event.register(ComputingMenus.CRAFTING_COMPUTER_MENU.get(), CraftingComputerScreen::new);
         event.register(ComputingMenus.CLUSTER_MANAGEMENT_COMPUTER_MENU.get(), ClusterManagementComputerScreen::new);
         event.register(ComputingMenus.PATTERN_ENCODER_MENU.get(), PatternEncoderScreen::new);

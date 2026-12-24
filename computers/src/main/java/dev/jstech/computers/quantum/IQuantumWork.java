@@ -15,6 +15,11 @@ public interface IQuantumWork {
     /** What it asks of the processor. */
     QuantumProblem problem();
 
+    /** How much of it another processor, or the same one before, did already, from 0 to 1. */
+    default double begun() {
+        return 0.0;
+    }
+
     /** The processor of {@code by} is done with it. */
     void solved(QuantumComputerBlockEntity by);
 }

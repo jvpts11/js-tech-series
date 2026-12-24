@@ -10,6 +10,7 @@ package dev.jstech.computers.neural;
 import dev.jstech.computers.ai.Architecture;
 import dev.jstech.computers.ai.ContextWindow;
 import dev.jstech.computers.ai.DatasetFile;
+import dev.jstech.computers.ai.LoadWindow;
 import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.ai.Offload;
 import dev.jstech.computers.ai.SpokenWindow;
@@ -18,11 +19,14 @@ import dev.jstech.computers.ai.TrainWork;
 import dev.jstech.computers.ai.WeightWriting;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.engine.nextgre.NextgreExtensions;
+import dev.jstech.computers.eventlog.EventLevel;
+import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.synthetic.SyntheticFlow;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.format.Unit;
@@ -61,6 +65,8 @@ public final class NeuralWork {
 
     /* How often the models being made and the machines with models loaded are looked at. */
     private static final int EVERY = 20;
+    /* How long a disk that is there and refuses a model's weights is asked again before the model is dropped. */
+    private static final long GIVES_UP_AFTER = 600L;
     /* A file's name that ends in its generation: gold-gan-v3. */
     private static final Pattern GENERATION = Pattern.compile("(.*)-v(\\d+)", Pattern.CASE_INSENSITIVE);
 
@@ -80,11 +86,12 @@ public final class NeuralWork {
     }
 
     /**
-     * SAMPLE {@code demand} of {@code key} into the dataset at {@code path}, as node {@code via} reaches it; from the
+     * SAMPLE {@code demand} of {@code key} into the dataset at {@code into}, as node {@code via} reaches it; from the
      * server called {@code from}, or from the whole network when it is empty.
      */
     public static Outcome sample(final MainframeBlockEntity mainframe, final StorageKey key, final long demand,
-                                 final String from, final NodeUuid via, final String path, final String label) {
+                                 final String from, final NodeUuid via, final String into, final String label) {
+        final String path = NeuralFiles.ofKind(into, DatasetFile.EXTENSION);
         final ServerLevel level = levelOf(mainframe);
         final NetworkUuid network = mainframe.networkUuid();
         if (level == null || network == null) {
@@ -106,9 +113,10 @@ public final class NeuralWork {
                         shortId(operation)), operation);
     }
 
-    /** SAMPLE STOCK OF {@code key}: its stock, day by day, from the Operations log, into the dataset at path. */
+    /** SAMPLE STOCK OF {@code key}: its stock, day by day, from the Operations log, into the dataset there. */
     public static Outcome sampleStock(final MainframeBlockEntity mainframe, final StorageKey key, final NodeUuid via,
-                                      final String path, final String label) {
+                                      final String into, final String label) {
+        final String path = NeuralFiles.ofKind(into, DatasetFile.EXTENSION);
         final SampleOperation operation = mainframe.submitNeural((lvl, net) -> SampleOperation.stock(lvl, net, key,
                 () -> NetworkStorage.of(lvl, net).count(key), () -> changes(mainframe, key), via, path, label));
         return operation == null ? Outcome.refused(NeuralTexts.NO_MACHINE.text())
@@ -118,8 +126,9 @@ public final class NeuralWork {
 
     /** SAMPLE PLANS OF {@code database}: the plans its engine timed, which a model learns to cost. */
     public static Outcome samplePlans(final MainframeBlockEntity mainframe, final String database,
-                                      final long timedPlans, final NodeUuid via, final String path,
+                                      final long timedPlans, final NodeUuid via, final String into,
                                       final String label) {
+        final String path = NeuralFiles.ofKind(into, DatasetFile.EXTENSION);
         final StorageKey key = StorageKey.of(Items.MAP);
         final SampleOperation operation = mainframe.submitNeural((lvl, net) ->
                 SampleOperation.plans(lvl, net, key, database, () -> timedPlans, via, path, label));
@@ -181,6 +190,9 @@ public final class NeuralWork {
             }
             tokensPerItem = TOKENS_PER_READING;
         }
+        if (data.learnable() <= 0L) {
+            return Outcome.refused(NeuralTexts.NOTHING_IN_DATASET.with(datasetPath));
+        }
         // Each sample is learned once: a dataset the model learned whole teaches it nothing until it grows.
         final long unseen = model.get().model().unseen(data);
         if (unseen <= 0L) {
@@ -239,9 +251,19 @@ public final class NeuralWork {
                         shortId(operation)), operation);
     }
 
-    /** LOAD the model called {@code modelName} on the machine called {@code on}. */
+    /** LOAD the model called {@code modelName} on the machine called {@code on}, with the window that suits it. */
     public static Outcome load(final MainframeBlockEntity mainframe, final String modelName, final String on,
                                final String label) {
+        return load(mainframe, modelName, on, 0L, label);
+    }
+
+    /**
+     * LOAD the model called {@code modelName} on the machine called {@code on}, with a context window of {@code asked}
+     * tokens, its own at most; 0 for its whole window or, where the machine has no memory for that, for what a language
+     * model has room for ({@link SpokenWindow}) and what one of the network's needs ({@link LoadWindow}).
+     */
+    public static Outcome load(final MainframeBlockEntity mainframe, final String modelName, final String on,
+                               final long asked, final String label) {
         final ServerLevel level = levelOf(mainframe);
         final NetworkUuid network = mainframe.networkUuid();
         if (level == null || network == null) {
@@ -259,11 +281,14 @@ public final class NeuralWork {
         if (machine.isEmpty()) {
             return Outcome.refused(NeuralTexts.NO_SUCH_MACHINE.with(on));
         }
-        final Offload free = NeuralMachines.free(NeuralState.of(level.getServer()), level, network, machine.get());
         final ModelFile whole = model.get().model();
-        // One that talks loads with as much of its window as there is memory for; the network's own, whole or not.
-        final ModelFile file = !whole.speaks() ? whole : whole.windowed(Math.max(Math.min(SpokenWindow.LEAST,
-                whole.window()), SpokenWindow.fitted(whole, free.vramBytes(), free.memoryBytes())));
+        final Offload free = NeuralMachines.freeFor(NeuralState.of(level.getServer()), level, network, machine.get(),
+                whole.id());
+        // One that talks takes as much of its window as there is memory for; the network's own, what it needs of it.
+        final ModelFile file = whole.windowed(asked > 0L ? Math.min(asked, whole.window()) : !whole.speaks()
+                ? LoadWindow.of(whole, AiSettings.list()::tokens, free.vramBytes(), free.memoryBytes())
+                : Math.max(Math.min(SpokenWindow.LEAST, whole.window()),
+                        SpokenWindow.fitted(whole, free.vramBytes(), free.memoryBytes())));
         final long bytes = SpokenWindow.bytes(file, file.window());
         final Offload offload = Offload.place(bytes, free.vramBytes(), free.memoryBytes());
         if (offload == null) {
@@ -274,9 +299,15 @@ public final class NeuralWork {
         final NeuralState.ModelEntry loading = new NeuralState.ModelEntry(model.get().via(), model.get().path(), file);
         final LoadOperation operation = mainframe.submitNeural((lvl, net) -> new LoadOperation(lvl, net,
                 target.machine().node(), target.name(), loading, offload, ticks, ModelIcons.keyOf(file), label));
-        return operation == null ? Outcome.refused(NeuralTexts.NO_MACHINE.text())
-                : Outcome.started(NeuralTexts.LOAD_QUEUED.with(modelName, on, bytesText(offload.vramBytes()),
-                        bytesText(offload.memoryBytes()), shortId(operation)), operation);
+        if (operation == null) {
+            return Outcome.refused(NeuralTexts.NO_MACHINE.text());
+        }
+        final String vram = bytesText(offload.vramBytes());
+        final String memory = bytesText(offload.memoryBytes());
+        return Outcome.started(file.window() == whole.window()
+                ? NeuralTexts.LOAD_QUEUED.with(modelName, on, vram, memory, shortId(operation))
+                : NeuralTexts.LOAD_QUEUED_WINDOW.with(modelName, on, file.window(), whole.window(), vram, memory,
+                        shortId(operation)), operation);
     }
 
     /** UNLOAD the model called {@code modelName} from the machine called {@code from}; at once. */
@@ -291,28 +322,36 @@ public final class NeuralWork {
             return Outcome.refused(NeuralTexts.NO_SUCH_MACHINE.with(from));
         }
         final NeuralState state = NeuralState.of(level.getServer());
-        for (final NeuralState.Loaded loaded : state.loaded(machine.get().machine().node())) {
-            if (loaded.model().name().equalsIgnoreCase(modelName)
-                    || NeuralFiles.stem(loaded.path()).equalsIgnoreCase(modelName)) {
-                state.unload(machine.get().machine().node(), loaded.model().id());
-                return Outcome.done(NeuralTexts.UNLOADED.with(modelName, from));
-            }
+        final List<NeuralState.Loaded> there = state.loaded(machine.get().machine().node());
+        // The one at that path before any that shares the name: every generation fine-tuned from a model keeps it.
+        final Optional<NeuralState.Loaded> asked = there.stream()
+                .filter(loaded -> loaded.path().equalsIgnoreCase(modelName)).findFirst()
+                .or(() -> there.stream().filter(loaded -> loaded.isCalled(modelName)).findFirst());
+        if (asked.isEmpty()) {
+            return Outcome.refused(NeuralTexts.NOT_LOADED.with(modelName, from));
         }
-        return Outcome.refused(NeuralTexts.NOT_LOADED.with(modelName, from));
+        state.unload(machine.get().machine().node(), asked.get().model().id());
+        return Outcome.done(NeuralTexts.UNLOADED.with(modelName, from));
     }
 
     /**
-     * Makes a new, untrained model at {@code path}, as node {@code via} reaches it: its file is written whole at once
+     * Makes a new, untrained model at {@code into}, as node {@code via} reaches it: its file is written whole at once
      * (it weighs its parameters from the moment it is made), and its weights are written over the time its disk takes,
      * meanwhile it shows as being made and cannot be trained or loaded.
      */
-    public static Outcome create(final MainframeBlockEntity mainframe, final NodeUuid via, final String path,
+    public static Outcome create(final MainframeBlockEntity mainframe, final NodeUuid via, final String into,
                                  final String name, final String icon, final String tile,
-                                 final Architecture architecture, final long parameters, final long window) {
+                                 @Nullable final Architecture architecture, final long parameters,
+                                 final long window) {
+        final String path = NeuralFiles.ofKind(into, ModelFile.EXTENSION);
         final ServerLevel level = levelOf(mainframe);
         final NetworkUuid network = mainframe.networkUuid();
         if (level == null || network == null || !mainframe.isRunning()) {
             return Outcome.refused(NeuralTexts.NO_MACHINE.text());
+        }
+        // A name nobody declared here, as an add-on's architecture the player's game has and the server does not.
+        if (architecture == null) {
+            return Outcome.refused(NeuralTexts.NO_SUCH_ARCHITECTURE.text());
         }
         final ModelFile model = ModelFile.create(UUID.randomUUID(), name, icon, tile, architecture, parameters,
                 window);
@@ -340,9 +379,16 @@ public final class NeuralWork {
         if (level == null || network == null || !mainframe.isRunning()) {
             return Outcome.refused(NeuralTexts.NO_MACHINE.text());
         }
-        final ModelFile from = model.model();
+        final Optional<NeuralState.ModelEntry> there = asItsFileIs(level, network, model);
+        if (there.isEmpty()) {
+            return Outcome.refused(NeuralTexts.NO_SUCH_MODEL.with(model.model().name()));
+        }
+        final ModelFile from = there.get().model();
         if (!from.made()) {
             return Outcome.refused(NeuralTexts.NOT_MADE.with(from.name(), from.writtenPermille() / 10));
+        }
+        if (from.speaks()) {
+            return Outcome.refused(NeuralTexts.COMES_TRAINED.with(from.name()));
         }
         final String path = NeuralFiles.beside(model.path(), nextGeneration(NeuralFiles.stem(model.path())) + "."
                 + ModelFile.EXTENSION);
@@ -374,13 +420,33 @@ public final class NeuralWork {
         return stem + "-v2";
     }
 
-    /** The model of {@code network} called {@code name}: from what its programs have seen, then from its disks. */
+    /** Which generation the file {@code stem} is: 3 for {@code gold-v3}, 1 for one with no number. */
+    public static long generationOf(final String stem) {
+        final Matcher numbered = GENERATION.matcher(stem);
+        if (!numbered.matches()) {
+            return 1L;
+        }
+        try {
+            return Long.parseLong(numbered.group(2));
+        } catch (final NumberFormatException tooLong) {
+            return 1L;
+        }
+    }
+
+    /**
+     * The model of {@code network} called {@code name}: from what its programs have seen, as its file is now, then from
+     * its disks.
+     */
     public static Optional<NeuralState.ModelEntry> findModel(final ServerLevel level, final NetworkUuid network,
                                                              final String name) {
         final NeuralState state = NeuralState.of(level.getServer());
-        final Optional<NeuralState.ModelEntry> seen = state.model(network, name);
-        if (seen.isPresent()) {
-            return seen;
+        // One whose file is gone is forgotten and the next of that name looked at, until none is left.
+        for (Optional<NeuralState.ModelEntry> seen = state.model(network, name); seen.isPresent();
+                seen = state.model(network, name)) {
+            final Optional<NeuralState.ModelEntry> now = asItsFileIs(level, network, seen.get());
+            if (now.isPresent() && state.model(network, name).equals(now)) {
+                return now;
+            }
         }
         for (final NeuralFiles.Found found : NeuralFiles.search(level, network, ModelFile.EXTENSION)) {
             final ModelFile model = ModelFile.read(found.text());
@@ -391,12 +457,37 @@ public final class NeuralWork {
         return state.model(network, name);
     }
 
-    /** The dataset at {@code path}, as node {@code via} reaches it, read now. */
+    /** The dataset a SAMPLE wrote at {@code from}, as node {@code via} reaches it, read now. */
     public static Optional<NeuralState.DatasetEntry> readDataset(final ServerLevel level, final NetworkUuid network,
-                                                                 final NodeUuid via, final String path) {
+                                                                 final NodeUuid via, final String from) {
+        final String path = NeuralFiles.ofKind(from, DatasetFile.EXTENSION);
         final Optional<DatasetFile> read = NeuralFiles.read(level, network, via, path).map(DatasetFile::read);
         read.ifPresent(dataset -> NeuralState.of(level.getServer()).seeDataset(network, via, path, dataset));
         return read.map(dataset -> new NeuralState.DatasetEntry(via, path, dataset));
+    }
+
+    /**
+     * {@code seen}, a model of the network's catalogue, as its file holds it now, the catalogue made to agree: read
+     * again when the file changed, forgotten when it is gone or is no model any more. As it was while the computer
+     * that reaches it cannot be asked.
+     */
+    public static Optional<NeuralState.ModelEntry> asItsFileIs(final ServerLevel level, final NetworkUuid network,
+                                                               final NeuralState.ModelEntry seen) {
+        if (!NeuralFiles.answers(level, network, seen.via(), seen.path())) {
+            return Optional.of(seen);
+        }
+        final NeuralState state = NeuralState.of(level.getServer());
+        final Optional<ModelFile> now = NeuralFiles.read(level, network, seen.via(), seen.path())
+                .map(ModelFile::read);
+        if (now.isEmpty()) {
+            state.forgetModel(network, seen.via(), seen.path());
+            return Optional.empty();
+        }
+        if (now.get().equals(seen.model())) {
+            return Optional.of(seen);
+        }
+        state.seeModel(network, seen.via(), seen.path(), now.get());
+        return Optional.of(new NeuralState.ModelEntry(seen.via(), seen.path(), now.get()));
     }
 
     /** The network's machine that trains the fastest, an AI Server before a computer. */
@@ -437,20 +528,40 @@ public final class NeuralWork {
     private static void tick(final MinecraftServer server) {
         final NeuralState state = NeuralState.of(server);
         final ServerLevel overworld = server.overworld();
+        final List<NeuralState.Creation> refused = new ArrayList<>();
         for (int i = state.creations().size() - 1; i >= 0; i--) {
             final NeuralState.Creation creation = state.creations().get(i);
-            final long done = Math.min(creation.totalTicks(), creation.doneTicks() + EVERY);
+            final long done = creation.doneTicks() + EVERY;
             if (done < creation.totalTicks()) {
                 state.creationAt(i, new NeuralState.Creation(creation.network(), creation.via(), creation.path(),
                         creation.model().writing((int) (done * ModelFile.WRITTEN / creation.totalTicks())),
                         creation.totalTicks(), done));
                 continue;
             }
+            // One whose file was deleted while its weights were written stays deleted.
+            final boolean answers = NeuralFiles.answers(overworld, creation.network(), creation.via(),
+                    creation.path());
+            if (answers && NeuralFiles.sizeOf(overworld, creation.network(), creation.via(), creation.path()) < 0L) {
+                state.creationAt(i, null);
+                continue;
+            }
             final ModelFile made = creation.model().writing(ModelFile.WRITTEN);
             if (NeuralFiles.write(overworld, creation.network(), creation.via(), creation.path(), made.write())) {
                 state.seeModel(creation.network(), creation.via(), creation.path(), made);
                 state.creationAt(i, null);
+            } else if (answers) {
+                // Its computer is there and will not take the file. One that is off or away is waited for instead.
+                if (done >= creation.totalTicks() + GIVES_UP_AFTER) {
+                    refused.add(creation);
+                } else {
+                    state.creationAt(i, new NeuralState.Creation(creation.network(), creation.via(), creation.path(),
+                            creation.model(), creation.totalTicks(), done));
+                }
             }
+        }
+        // Apart from the walk above, since forgetting a model lets go of its writing.
+        for (final NeuralState.Creation creation : refused) {
+            giveUp(overworld, state, creation);
         }
         // A machine switched off lets go of its video memory; one whose chunk is not loaded keeps it.
         final Set<NetworkUuid> networks = new HashSet<>();
@@ -462,6 +573,68 @@ public final class NeuralWork {
                 }
             }
         }
+        review(server, state);
+    }
+
+    /* Drops a model whose weights its disk would not take, with the file begun for it, and says so in the log. */
+    private static void giveUp(final ServerLevel level, final NeuralState state,
+                               final NeuralState.Creation creation) {
+        NeuralFiles.delete(level, creation.network(), creation.via(), creation.path());
+        state.forgetModel(creation.network(), creation.via(), creation.path());
+        // Each dimension keeps the logs of its own networks.
+        final ServerLevel home = runningIn(level.getServer(), creation.network());
+        NetworkEvents.record(home == null ? level : home, creation.network(), EventLevel.WARN, creation.via(),
+                NeuralFiles.host(level, creation.network(), creation.via()).map(NetworkHosts.Host::hostname)
+                        .orElse(""), NeuralTexts.NOT_WRITTEN.with(creation.path()));
+    }
+
+    /*
+     * Holds each network's catalogue to its disks, a file a second in turn: a player deletes, moves and copies over
+     * files with any program, and nothing tells the catalogue, which would list for ever what is gone. A file is only
+     * weighed, and opened when it is gone or weighs another thing: opened each time, its disk would never fall silent.
+     */
+    private static void review(final MinecraftServer server, final NeuralState state) {
+        final int turn = server.getTickCount() / EVERY;
+        for (final NetworkUuid network : state.networks()) {
+            final List<NeuralState.ModelEntry> models = state.models(network);
+            final List<NeuralState.DatasetEntry> datasets = state.datasets(network);
+            final int files = models.size() + datasets.size();
+            final ServerLevel level = files == 0 ? null : runningIn(server, network);
+            if (level == null) {
+                continue;
+            }
+            final int at = Math.floorMod(turn, files);
+            if (at < models.size()) {
+                final NeuralState.ModelEntry seen = models.get(at);
+                if (NeuralFiles.sizeOf(level, network, seen.via(), seen.path()) != seen.model().bytes()) {
+                    asItsFileIs(level, network, seen);
+                }
+                continue;
+            }
+            final NeuralState.DatasetEntry seen = datasets.get(at - models.size());
+            if (NeuralFiles.sizeOf(level, network, seen.via(), seen.path()) == seen.dataset().bytes()
+                    || !NeuralFiles.answers(level, network, seen.via(), seen.path())) {
+                continue;
+            }
+            final Optional<DatasetFile> now = NeuralFiles.read(level, network, seen.via(), seen.path())
+                    .map(DatasetFile::read);
+            if (now.isEmpty()) {
+                state.forgetDataset(network, seen.via(), seen.path());
+            } else if (!now.get().equals(seen.dataset())) {
+                state.seeDataset(network, seen.via(), seen.path(), now.get());
+            }
+        }
+    }
+
+    /* The dimension the Mainframe of {@code network} runs in, or null while none does. */
+    @Nullable
+    private static ServerLevel runningIn(final MinecraftServer server, final NetworkUuid network) {
+        for (final ServerLevel level : server.getAllLevels()) {
+            if (NetworkLookup.resolveMainframe(level, network) != null) {
+                return level;
+            }
+        }
+        return null;
     }
 
     private static String verbOf(final Architecture architecture) {

@@ -7,7 +7,8 @@
  */
 package dev.jstech.computers.machine;
 
-import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.NetPath;
@@ -19,11 +20,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Where a path on another machine of the network leads: {@code \\host\share\rest}.
@@ -36,25 +40,39 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 @TextHolder
 public final class NetworkPathResolver {
 
-    /** Where a network path leads: the other machine's shell, the share, and the path on that machine. */
-    public record Reached(ServerCliComputer remote, ICliComputer.ShareInfo share, String path,
-                          ICliComputer.FsResult error) {
+    /** Where a network path leads: the other computer, the share, and the path on that computer. */
+    public record Reached(NetworkHosts.Host host, ICliComputer.ShareInfo share, String path,
+                          ICliComputer.FsResult error, ServerLevel level) {
 
         static Reached failed(final Text message) {
-            return new Reached(null, null, "", ICliComputer.FsResult.fail(message));
+            return new Reached(null, null, "", ICliComputer.FsResult.fail(message), null);
         }
 
         /** Whether the path led anywhere; when it did not, {@link #error()} says why. */
         public boolean ok() {
             return this.error == null;
         }
+
+        /**
+         * Does {@code work} at the other computer's own shell with the path there, run as that computer: a server in
+         * a rack reads and writes its own disks, whichever server the rack's monitor shows.
+         */
+        public ICliComputer.FsResult there(final BiFunction<ServerCliComputer, String, ICliComputer.FsResult> work) {
+            if (!ok()) {
+                return this.error;
+            }
+            return this.host.inShell(this.level, remote -> work.apply(remote, this.path))
+                    .orElseGet(() -> ICliComputer.FsResult.fail(HOST_OFF.with(this.host.hostname())));
+        }
     }
 
     private final ServerLevel level;
-    /** The machines of the network a name picks out, by host name, as the asking machine finds them. */
-    private final Function<String, Map<String, BlockEntity>> machinesNamed;
+    /** The computers of the network a name picks out, by host name, as the asking machine finds them. */
+    private final Function<String, Map<String, NetworkHosts.Host>> computersNamed;
     /** Every folder the other running machines of the network share. */
     private final Supplier<List<ICliComputer.NetworkShare>> networkShares;
+    /** Whether the firewalls between let the asking machine at what a computer shares. */
+    private final Predicate<NetworkHosts.Host> sharesReach;
     /** The asking machine's name, which the sharing machine keeps as who mounted its share; empty for none. */
     private final String askingHost;
 
@@ -65,37 +83,34 @@ public final class NetworkPathResolver {
     private static final TextKey HOST_AMBIGUOUS = TextKey.of("jsc.service.share.host_ambiguous",
             "\\\\%s matches %s machines (%s) - use the host name or node id");
     private static final TextKey HOST_OFF = TextKey.of("jsc.service.share.host_off", "\\\\%s: machine is powered off");
+    private static final TextKey TIMED_OUT =
+            TextKey.of("jsc.service.share.timed_out", "\\\\%s: connection timed out");
     private static final TextKey NO_SUCH_SHARE =
             TextKey.of("jsc.service.share.no_such_share", "\\\\%1$s\\%2$s: no such share on %1$s");
 
+    /** For an asking machine named {@code askingHost}, whose reaching a share the share's machine keeps. */
     public NetworkPathResolver(final ServerLevel level,
-                               final Function<String, Map<String, BlockEntity>> machinesNamed,
-                               final Supplier<List<ICliComputer.NetworkShare>> networkShares) {
-        this(level, machinesNamed, networkShares, "");
-    }
-
-    /** The same, for an asking machine named {@code askingHost}, whose reaching a share the share's machine keeps. */
-    public NetworkPathResolver(final ServerLevel level,
-                               final Function<String, Map<String, BlockEntity>> machinesNamed,
+                               final Function<String, Map<String, NetworkHosts.Host>> computersNamed,
                                final Supplier<List<ICliComputer.NetworkShare>> networkShares,
-                               final String askingHost) {
+                               final Predicate<NetworkHosts.Host> sharesReach, final String askingHost) {
         this.level = level;
-        this.machinesNamed = machinesNamed;
+        this.computersNamed = computersNamed;
         this.networkShares = networkShares;
+        this.sharesReach = sharesReach;
         this.askingHost = askingHost == null ? "" : askingHost;
     }
 
     /**
-     * Follows a network path to the machine and the share it names.
+     * Follows a network path to the computer and the share it names.
      *
-     * <p>What comes back is the other machine's shell, so a path below the share resolves there exactly as it would at
-     * that machine's own prompt.
+     * <p>What comes back is worked at the other computer's shell, so a path below the share resolves there exactly as
+     * it would at that computer's own prompt.
      */
     public Reached reach(final NetPath net) {
         if (net.isNetwork() || net.isHost()) {
             return Reached.failed(SHARE_UNNAMED.with(net.display()));
         }
-        final Map<String, BlockEntity> matches = this.machinesNamed.apply(net.host());
+        final Map<String, NetworkHosts.Host> matches = this.computersNamed.apply(net.host());
         if (matches.isEmpty()) {
             return Reached.failed(HOST_NOT_FOUND.with(net.host()));
         }
@@ -103,24 +118,21 @@ public final class NetworkPathResolver {
             return Reached.failed(HOST_AMBIGUOUS.with(net.host(), String.valueOf(matches.size()),
                     String.join(", ", matches.keySet())));
         }
-        final BlockEntity target = matches.values().iterator().next();
-        final ServerCliComputer remote = new ServerCliComputer((IComputerTerminalHost) target, this.level);
-        if (!remote.running()) {
-            return Reached.failed(HOST_OFF.with(net.host()));
-        }
-        for (final ICliComputer.ShareInfo share : remote.shares()) {
-            if (share.name().equalsIgnoreCase(net.share())) {
-                // The sharing machine keeps who has its share mounted, as an NFS server's mount table does.
-                if (!askingHost.isEmpty() && target instanceof IOsHost sharing && sharing.console() != null) {
-                    sharing.console().noteMount(share.path(), askingHost, level.getGameTime());
-                }
-                return new Reached(remote, share, net.remotePath(share.path()), null);
-            }
+        final NetworkHosts.Host target = matches.values().iterator().next();
+        /*
+         * What is the asking computer's to say is asked before and after going to the other one: two servers of one
+         * rack are the same block, which answers for the one gone to for as long as that takes.
+         */
+        final boolean reaches = this.sharesReach.test(target);
+        final Optional<Reached> shared = target.inShell(this.level, remote ->
+                this.shareOf(net, target, remote, reaches));
+        if (shared.isPresent()) {
+            return shared.get();
         }
         // A share only the asking machine sees, such as a remote session's drives, is among the network's for it.
         for (final ICliComputer.NetworkShare offered : this.networkShares.get()) {
             if (net.onHost(offered.hostname()) && offered.share().name().equalsIgnoreCase(net.share())) {
-                return new Reached(remote, offered.share(), net.remotePath(offered.share().path()), null);
+                return new Reached(target, offered.share(), net.remotePath(offered.share().path()), null, this.level);
             }
         }
         return Reached.failed(NO_SUCH_SHARE.with(net.host(), net.share()));
@@ -148,7 +160,7 @@ public final class NetworkPathResolver {
                             !share.share().writable(), true, 0L));
                 }
             }
-            if (!found && this.machinesNamed.apply(net.host()).isEmpty()) {
+            if (!found && this.computersNamed.apply(net.host()).isEmpty()) {
                 return ICliComputer.FsResult.fail(HOST_NOT_FOUND.with(net.host()));
             }
             return ICliComputer.FsResult.listing(entries);
@@ -157,7 +169,7 @@ public final class NetworkPathResolver {
         if (!reached.ok()) {
             return reached.error();
         }
-        final ICliComputer.FsResult listing = reached.remote().listDisk(reached.path());
+        final ICliComputer.FsResult listing = reached.there(ServerCliComputer::listDisk);
         if (!listing.ok() || reached.share().writable() || listing.entries() == null) {
             return listing;
         }
@@ -183,8 +195,34 @@ public final class NetworkPathResolver {
         if (!above.ok()) {
             return false;
         }
-        final ICliComputer.FsResult listing = above.remote().listDisk(above.path());
+        final ICliComputer.FsResult listing = above.there(ServerCliComputer::listDisk);
         return listing.ok() && listing.entries() != null && listing.entries().stream()
                 .anyMatch(entry -> entry.isDir() && entry.name().equalsIgnoreCase(net.name()));
+    }
+
+    /*
+     * The share a path names on {@code target}, asked at its own shell {@code remote} while it answers as itself;
+     * null when it shares nothing under that name.
+     */
+    @Nullable
+    private Reached shareOf(final NetPath net, final NetworkHosts.Host target, final ServerCliComputer remote,
+                            final boolean reaches) {
+        if (!remote.running()) {
+            return Reached.failed(HOST_OFF.with(net.host()));
+        }
+        for (final ICliComputer.ShareInfo share : remote.shares()) {
+            if (share.name().equalsIgnoreCase(net.share())) {
+                if (!reaches) {
+                    return Reached.failed(TIMED_OUT.with(net.host()));
+                }
+                // The sharing machine keeps who has its share mounted, as an NFS server's mount table does.
+                final ComputerConsoleState sharing = ((IComputerTerminalHost) target.block()).console();
+                if (!this.askingHost.isEmpty() && sharing != null) {
+                    sharing.noteMount(share.path(), this.askingHost, this.level.getGameTime());
+                }
+                return new Reached(target, share, net.remotePath(share.path()), null, this.level);
+            }
+        }
+        return null;
     }
 }

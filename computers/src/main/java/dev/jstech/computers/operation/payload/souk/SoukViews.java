@@ -166,8 +166,8 @@ final class SoukViews {
         return new SoukPayload.Card(listing.id(), listing.kind().id(), listing.title(), listing.text(),
                 listing.price(), listing.seller(), seller == null ? 0 : seller.ratingTenths(),
                 seller == null ? 0 : seller.sales(), seller == null ? 0L : seller.since(), listing.sold(),
-                listing.copies(), listing.open(), item, listing.count(), listing.fileName(), listing.file().length(),
-                listing.place());
+                listing.copies(), listing.open(), listing.arriving() && !listing.closed(), item, listing.count(),
+                listing.fileName(), listing.file().length(), listing.place());
     }
 
     private static SoukPayload.OrderRow row(final SoukPayloads.Asked c, final SoukSite.Order order) {

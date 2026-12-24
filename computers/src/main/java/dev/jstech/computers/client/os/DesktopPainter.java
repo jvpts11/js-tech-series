@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.MonitorFrame;
 import dev.jstech.computers.client.glasses.GlassesWindow;
@@ -26,11 +27,13 @@ import dev.jstech.core.motion.MotionStyles;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
 
 /**
  * Paints the desktop, back to front: the monitor's frame around the glass, the wallpaper, the icons, the windows and
@@ -124,6 +127,10 @@ final class DesktopPainter {
         // KDE 4 stands its icons in a Folder View, with the cashew in the corner of its desktop.
         if (shell && desktop.kde4()) {
             desktop.transitionPanels().renderKde4Desktop(g, sw, iconsX, iconsY);
+        }
+        // ChromoOS on the Exa has the hour large over its wallpaper.
+        if (shell && desktop.panelStyle() == PanelStyle.CHROMO) {
+            desktop.chromoShell().renderDesk(g, sw);
         }
         if (shell) {
             grid.render(g, iconsX, iconsY);
@@ -242,6 +249,8 @@ final class DesktopPainter {
         final double now = DesktopMotion.now();
         wm.settleClosing(now);
         final int count = wm.all().size();
+        // The depth the window before was drawn at, which the next one shares once there are more than the bands.
+        int depth = -1;
         for (int i = 0; i < count; i++) {
             final DesktopWindow w = wm.all().get(i);
             w.follow(desktop.motion());
@@ -256,12 +265,13 @@ final class DesktopPainter {
             w.setFocused(w == focused);
             // The pointer over a window in front is not over this one, so nothing of this one lights under it.
             final boolean covered = coveredAt(wm, i, lmx, lmy);
-            drawWindow(g, w, DesktopZ.windowZ(i, count), moving, now, covered ? FAR : lmx, covered ? FAR : lmy,
-                    partialTick, sw, sh);
+            depth = depthOver(g, depth, DesktopZ.windowZ(i, count));
+            drawWindow(g, w, depth, moving, now, covered ? FAR : lmx, covered ? FAR : lmy, partialTick, sw, sh);
         }
         // A window just closed is drawn going away over the rest, where it stood in front of them.
         for (final DesktopWindow w : wm.closing()) {
-            drawWindow(g, w, DesktopZ.windowZ(count, count + 1), true, now, FAR, FAR, partialTick, sw, sh);
+            depth = depthOver(g, depth, DesktopZ.windowZ(count, count + 1));
+            drawWindow(g, w, depth, true, now, FAR, FAR, partialTick, sw, sh);
         }
         // The container's own items, over the window that already drew their slots' backgrounds, moving with it.
         final boolean frontMoving = front != null && !front.motion().done(now);
@@ -278,6 +288,19 @@ final class DesktopPainter {
         }
         hovered = desktop.band().render(g, lmx, lmy);
         g.pose().popPose();
+    }
+
+    /**
+     * The depth {@code next} for the window about to be drawn, made ready when the window before it was drawn at that
+     * same depth, as the oldest are once more are open than have bands of their own. Everything drawn so far is behind
+     * it, so its depth is forgotten: kept, the items and the text of the window behind showed through this one.
+     */
+    private static int depthOver(final GuiGraphics g, final int before, final int next) {
+        if (next == before) {
+            g.flush();
+            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        }
+        return next;
     }
 
     /**
@@ -367,6 +390,8 @@ final class DesktopPainter {
             desktop.playerShell().render(g, sw, sh, lmx, lmy);
         } else if (style == PanelStyle.DROIDIX) {
             desktop.droidixShell().render(g, sw, sh, lmx, lmy);
+        } else if (style == PanelStyle.CHROMO) {
+            desktop.chromoShell().render(g, sw, sh, lmx, lmy);
         } else if (style == PanelStyle.OPEN_LOOK) {
             // OpenWindows has no panel: only the icons of the windows put away, along the foot.
             desktop.openLookShell().render(g, sw, sh, lmx, lmy);
@@ -406,8 +431,10 @@ final class DesktopPainter {
             notices.renderBalloon(g, tbY, sw);
             g.pose().popPose();
         }
-        // The figures behind the notification area, while the pointer rests on it. CDE has none, nor a player's.
-        if (!desktop.view().barOnTop() && style != PanelStyle.CDE && style != PanelStyle.PLAYER) {
+        // The figures behind the notification area, while the pointer rests on it. CDE has none, nor a player's, and
+        // ChromoOS's are in the quick settings its status opens.
+        if (!desktop.view().barOnTop() && style != PanelStyle.CDE && style != PanelStyle.PLAYER
+                && style != PanelStyle.CHROMO) {
             g.pose().pushPose();
             g.pose().translate(0, 0, DesktopZ.TASKBAR + 8);
             desktop.tray().drawTip(g, tbY, sw);
@@ -471,6 +498,13 @@ final class DesktopPainter {
             g.pose().pushPose();
             g.pose().translate(0, 0, DesktopZ.MENU);
             desktop.droidixShell().renderLauncher(g, view.height(), lmx, lmy);
+            g.pose().popPose();
+        }
+        // So do ChromoOS's launcher and its quick settings, each from its end of the shelf.
+        if (desktop.chromoShell().open()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.MENU);
+            desktop.chromoShell().renderOpen(g, view.width(), view.height(), lmx, lmy);
             g.pose().popPose();
         }
         final VolumePopup volume = desktop.volume();

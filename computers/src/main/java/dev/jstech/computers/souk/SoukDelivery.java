@@ -21,7 +21,9 @@ import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * How the items of OpenSouk's listings move (computers/docs/design/teracoin.md, "OpenSouk"): into the site network's
@@ -39,8 +41,9 @@ public final class SoukDelivery {
     }
 
     /**
-     * Sends the items of {@code order} to the network it was bought for: none move when it is the site's own. Whether
-     * they left, the order delivered then.
+     * Sends the items of {@code order} to the network it was bought for, what did not reach it before alone: none move
+     * when it is the site's own, which has them at once. Elsewhere the order is delivered, and its seller owed, once
+     * all of them are there ({@link SoukTransfers}). Whether they are there or on their way.
      */
     public static boolean toBuyer(final ServerLevel level, final SoukService.Site site, final SoukSite state,
                                   final SoukSite.Order order) {
@@ -49,37 +52,98 @@ public final class SoukDelivery {
         if (buyer.isEmpty() || listing == null) {
             return false;
         }
-        final String name = NetworkNames.of(level.getServer(), buyer.get()).orElse(ShortId.of(buyer.get().asString()));
-        if (buyer.get().equals(site.network())) {
-            state.delivered(order.id(), name);
+        final int left = listing.count() - order.sent();
+        if (left <= 0 || buyer.get().equals(site.network())) {
+            state.delivered(order.id(), nameOf(level.getServer(), buyer.get()));
+            return true;
+        }
+        if (SoukTransfers.going(state.id(), SoukTransfers.Way.TO_BUYER, order.id())) {
             return true;
         }
         final Optional<StorageKey> key = SoukItems.decode(listing.item(), level.registryAccess());
-        if (key.isEmpty() || !send(level, site.network(), buyer.get(), key.get(), listing.count())) {
+        final FederatedOperation sent = key.isEmpty() ? null
+                : send(level, site.network(), buyer.get(), key.get(), left);
+        if (sent == null) {
             return false;
         }
-        state.delivered(order.id(), name);
+        SoukTransfers.watch(state.id(), SoukTransfers.Way.TO_BUYER, order.id(), site.network(), key.get(), sent);
         return true;
     }
 
     /**
-     * Sends {@code count} of {@code key} from {@code from} into the site's network for a listing: nothing moves from
-     * the site's own network. Whether they left.
+     * Sends {@code count} of {@code key} from {@code from}, another network, into the site's for a listing: the send,
+     * for {@link #bring} to follow, or none when they cannot leave.
      */
-    public static boolean toSite(final ServerLevel level, final SoukService.Site site, final NetworkUuid from,
-                                 final StorageKey key, final int count) {
-        return from.equals(site.network()) || send(level, from, site.network(), key, count);
+    public static Optional<FederatedOperation> toSite(final ServerLevel level, final SoukService.Site site,
+                                                      final NetworkUuid from, final StorageKey key, final int count) {
+        return Optional.ofNullable(send(level, from, site.network(), key, count));
     }
 
-    /** Sends the items of a listing taken down back to the network it was put up from, when the site may. */
-    public static boolean back(final ServerLevel level, final SoukService.Site site, final SoukSite.Listing listing) {
-        final Optional<NetworkUuid> origin = NetworkUuid.parse(listing.origin());
-        final Optional<StorageKey> key = SoukItems.decode(listing.item(), level.registryAccess());
-        if (origin.isEmpty() || key.isEmpty()) {
-            return false;
+    /** The items of {@code listing} are what {@code sent} brings from {@code from}: it opens once all are there. */
+    public static void bring(final SoukSite state, final SoukSite.Listing listing, final NetworkUuid from,
+                             final StorageKey key, final FederatedOperation sent) {
+        state.comingIn(listing.id());
+        SoukTransfers.watch(state.id(), SoukTransfers.Way.TO_SITE, listing.id(), from, key, sent);
+    }
+
+    /**
+     * Sends the items of a listing taken down back where they came from: those still on their way turn round, and the
+     * others go home, asked again until they are there ({@link #home}).
+     */
+    public static void takenDown(final ServerLevel level, final SoukService.Site site, final SoukSite.Listing listing) {
+        if (listing.arriving()) {
+            SoukTransfers.callBack(site.id(), SoukTransfers.Way.TO_SITE, listing.id());
+            return;
         }
-        return origin.get().equals(site.network()) || send(level, site.network(), origin.get(), key.get(),
-                listing.count());
+        final SoukSite state = SoukState.of(level.getServer()).site(site.id());
+        state.goesHome(listing.id(), listing.count());
+        home(level, site, state, listing);
+    }
+
+    /**
+     * Sends the items of {@code listing}, closed, that are still in the site's network home to the one it was put up
+     * from. Asked again until all of them are there: a network that may not be sent to, or has no room, gets them once
+     * it may or has.
+     */
+    public static void home(final ServerLevel level, final SoukService.Site site, final SoukSite state,
+                            final SoukSite.Listing listing) {
+        if (listing.goingHome() <= 0
+                || SoukTransfers.going(state.id(), SoukTransfers.Way.LISTING_HOME, listing.id())) {
+            return;
+        }
+        if (atHome(level, site, listing)) {
+            state.wentHome(listing.id(), listing.goingHome());
+            return;
+        }
+        sendHome(level, site, SoukTransfers.Way.LISTING_HOME, listing.id(), listing, listing.goingHome());
+    }
+
+    /** What the players of {@code network} call it, or its short id. */
+    static String nameOf(final MinecraftServer server, final NetworkUuid network) {
+        return NetworkNames.of(server, network).orElse(ShortId.of(network.asString()));
+    }
+
+    /**
+     * Sends the items of {@code order}, refunded, back to the network its seller put them up from: those that never
+     * reached the buyer alone, the ones on their way there called back first. Asked again until all of them are there,
+     * for as long as the site may not send there or that network has no room for them.
+     */
+    public static void toSeller(final ServerLevel level, final SoukService.Site site, final SoukSite state,
+                                final SoukSite.Order order) {
+        if (SoukTransfers.going(state.id(), SoukTransfers.Way.TO_BUYER, order.id())) {
+            SoukTransfers.callBack(state.id(), SoukTransfers.Way.TO_BUYER, order.id());
+            return;
+        }
+        if (SoukTransfers.going(state.id(), SoukTransfers.Way.ORDER_HOME, order.id())) {
+            return;
+        }
+        final SoukSite.Listing listing = state.listing(order.listing());
+        final int left = listing == null ? 0 : listing.count() - order.sent();
+        if (left <= 0 || atHome(level, site, listing)) {
+            state.wentBack(order.id());
+            return;
+        }
+        sendHome(level, site, SoukTransfers.Way.ORDER_HOME, order.id(), listing, left);
     }
 
     /** Whether the site's network may send items to {@code buyer}: the same network, or a federation that lets it. */
@@ -87,9 +151,22 @@ public final class SoukDelivery {
         return from.equals(to) || pathFor(level, from, to).isPresent();
     }
 
-    /** How many of {@code key} {@code network} keeps. */
+    /** How many of {@code key} {@code network} keeps, beyond what is about to leave it for a listing or an order. */
     public static long kept(final ServerLevel level, final NetworkUuid network, final StorageKey key) {
-        return NetworkStorage.of(level, network).count(key);
+        return Math.max(0L, NetworkStorage.of(level, network).count(key) - SoukTransfers.promised(network, key));
+    }
+
+    /**
+     * Whether the site's network still has the items of {@code listing} in its storage, beyond what it owes the orders
+     * paid before it: anybody on that network may take them out of it, listed or not, and an order paid for items that
+     * are gone would hold its buyer's TRC with nothing to deliver.
+     */
+    public static boolean inStock(final ServerLevel level, final SoukService.Site site, final SoukSite state,
+                                  final SoukSite.Listing listing) {
+        final Optional<StorageKey> key = SoukItems.decode(listing.item(), level.registryAccess());
+        // An order on its way has its items out of what the network keeps already, and is not owed them twice.
+        return key.isPresent() && kept(level, site.network(), key.get()) - state.owedOf(listing.item(),
+                order -> !SoukTransfers.going(state.id(), SoukTransfers.Way.TO_BUYER, order.id())) >= listing.count();
     }
 
     /** The network an order's way names, when it names one. */
@@ -103,16 +180,40 @@ public final class SoukDelivery {
         return deliverTo.startsWith(TO_TERMINAL) ? deliverTo.substring(TO_TERMINAL.length()) : "";
     }
 
+    /* Whether the items of a listing have no way home to make: put up from the site's own network, they are there. */
+    private static boolean atHome(final ServerLevel level, final SoukService.Site site,
+                                  final SoukSite.Listing listing) {
+        final Optional<NetworkUuid> origin = NetworkUuid.parse(listing.origin());
+        return origin.isEmpty() || origin.get().equals(site.network())
+                || SoukItems.decode(listing.item(), level.registryAccess()).isEmpty();
+    }
+
+    /*
+     * Sends {@code count} of the items of {@code listing} to the network it was put up from, when the site may, and
+     * has them watched for {@code id}: what they are counted home by is what gets there, not their having left.
+     */
+    private static void sendHome(final ServerLevel level, final SoukService.Site site, final SoukTransfers.Way way,
+                                 final int id, final SoukSite.Listing listing, final int count) {
+        final Optional<NetworkUuid> origin = NetworkUuid.parse(listing.origin());
+        final Optional<StorageKey> key = SoukItems.decode(listing.item(), level.registryAccess());
+        final FederatedOperation sent = origin.isEmpty() || key.isEmpty() ? null
+                : send(level, site.network(), origin.get(), key.get(), count);
+        if (sent != null) {
+            SoukTransfers.watch(site.id(), way, id, site.network(), key.get(), sent);
+        }
+    }
+
     /* Sends what {@code from} keeps of {@code key} to {@code to}, through the first federation that lets it. */
-    private static boolean send(final ServerLevel level, final NetworkUuid from, final NetworkUuid to,
-                                final StorageKey key, final long count) {
+    @Nullable
+    private static FederatedOperation send(final ServerLevel level, final NetworkUuid from, final NetworkUuid to,
+                                           final StorageKey key, final long count) {
         final Optional<FederationPath> path = pathFor(level, from, to);
         final MainframeBlockEntity home = DataWires.mainframeOf(level, from);
         if (path.isEmpty() || home == null || kept(level, from, key) < count) {
-            return false;
+            return null;
         }
         return home.submitFederated(FederatedOperation.sendStored(level, path.get(), key, count),
-                OperationPriority.DEFAULT) != null;
+                OperationPriority.DEFAULT);
     }
 
     private static Optional<FederationPath> pathFor(final ServerLevel level, final NetworkUuid from,

@@ -9,6 +9,7 @@
           "functions": [
             {
               "accuracy": 0.98,
+              "era": "jscore:advanced",
               "function": "jsc:pretrained_model",
               "parameters": 200000000000
             }

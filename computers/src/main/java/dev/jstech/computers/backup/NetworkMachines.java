@@ -10,10 +10,14 @@ package dev.jstech.computers.backup;
 import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.cluster.ClusterBook;
 import dev.jstech.computers.eventlog.NetworkEvents;
+import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.rack.SeatedComputers;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
-import dev.jstech.core.jstechseries.network.ServerNode;
+import dev.jstech.core.persistence.Identity;
+import dev.jstech.core.persistence.IdentityLedger;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
@@ -24,8 +28,9 @@ import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The computers of one network a Backup Service backs up and restores: the Mainframe, every personal computer and every
- * server in its rack, each machine by its node on the network, its name, and the machine itself.
+ * The computers of one network a Backup Service backs up and restores: the Mainframe, every personal computer, every
+ * server in its rack and every node of a supercomputer, each machine by its node on the network, its name, and the
+ * machine itself.
  */
 public final class NetworkMachines {
 
@@ -46,12 +51,11 @@ public final class NetworkMachines {
                 add(out, computer);
             }
         }
-        for (final ServerNode server : system.serversOf(network)) {
-            system.locationOf(server.nodeUuid()).ifPresent(at -> {
-                if (Loaded.blockEntity(level, BlockPos.of(at.rackPos())) instanceof IServerHost holder) {
-                    add(out, holder.unitHost(at.slot()));
-                }
-            });
+        for (final SeatedComputers.Seat seat : SeatedComputers.on(system, network)) {
+            final IServerHost holder = seat.host(level);
+            if (holder != null) {
+                add(out, holder.unitHost(seat.slot()));
+            }
         }
         return out;
     }
@@ -65,6 +69,43 @@ public final class NetworkMachines {
             }
         }
         return null;
+    }
+
+    /**
+     * The computer of {@code network} that a job or a backup wrote down as {@code node}: the one with that node or,
+     * when the machine with it is nowhere on this network, the server here that had it until it was told from a copy.
+     * Null when neither is there, and while nothing says which it is: writing over the wrong machine is worse than
+     * writing over none.
+     */
+    @Nullable
+    public static Machine writtenAs(final ServerLevel level, final NetworkUuid network, final NodeUuid node) {
+        final Machine there = find(level, network, node);
+        if (there != null || mayBeHere(level, network, node)) {
+            return there;
+        }
+        Machine renewed = null;
+        for (final Machine machine : of(level, network)) {
+            if (ClusterBook.hadBeen(level.getServer(), machine.node(), node)) {
+                if (renewed != null) {
+                    return null;
+                }
+                renewed = machine;
+            }
+        }
+        return renewed;
+    }
+
+    /* Whether the machine with {@code node} is on {@code network} though not found now, or cannot be asked. */
+    private static boolean mayBeHere(final ServerLevel level, final NetworkUuid network, final NodeUuid node) {
+        final IdentityLedger.Holder holder = IdentityLedger.get(level.getServer())
+                .holderOf(new Identity(MachineIdentities.NODE, node.value()));
+        if (holder == null) {
+            return false;
+        }
+        final ServerLevel where = level.getServer().getLevel(holder.block().dimension());
+        return where == null || !Loaded.at(where, holder.block().pos())
+                || Loaded.blockEntity(where, holder.block().pos()) instanceof IOsHost host
+                && network.equals(host.networkUuid());
     }
 
     private static void add(final List<Machine> out, final IOsHost host) {

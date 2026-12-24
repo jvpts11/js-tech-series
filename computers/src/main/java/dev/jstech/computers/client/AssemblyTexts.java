@@ -156,6 +156,8 @@ final class AssemblyTexts {
     static final TextKey INSERT_TO_BEGIN =
             TextKey.of("jsc.assembly.insert_to_begin", "Insert a motherboard and PSU to begin");
     static final TextKey ALL_CHECKS_PASSED = TextKey.of("jsc.assembly.all_checks_passed", "All checks passed");
+    static final TextKey CARD_IDLE = TextKey.of("jsc.assembly.card_idle",
+            "%s does nothing: no free slot of the board takes it");
     static final TextKey MORE = TextKey.of("jsc.assembly.more", "+%s more");
 
     // The case: which way it faces, what its top row seats, the board's bus.

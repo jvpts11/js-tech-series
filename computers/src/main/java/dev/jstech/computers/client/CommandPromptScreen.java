@@ -10,11 +10,11 @@ package dev.jstech.computers.client;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.gui.layout.CommandPromptLayout;
 import dev.jstech.computers.client.os.CodeFileReplies;
+import dev.jstech.computers.client.os.HandOvers;
 import dev.jstech.computers.client.os.ParkedEditors;
 import dev.jstech.computers.client.os.SigmaTextWindows;
 import dev.jstech.computers.client.os.TtyEditor;
 import dev.jstech.computers.client.os.TtyEditorWire;
-import dev.jstech.computers.client.os.TtyEditors;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.operation.payload.CommandOutputPayload;
@@ -24,6 +24,7 @@ import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.RunCommandPayload;
 import dev.jstech.computers.os.Branding;
 import dev.jstech.computers.os.edit.InkPalette;
+import dev.jstech.computers.client.term.PromptCompletion;
 import dev.jstech.computers.client.term.TermFace;
 import dev.jstech.computers.client.term.TermPainter;
 import dev.jstech.computers.client.term.TermPalette;
@@ -31,7 +32,6 @@ import dev.jstech.computers.client.term.TermSelector;
 import dev.jstech.computers.client.term.TextScreenPainter;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.term.TermBuffer;
-import dev.jstech.computers.gui.term.TermCompletion;
 import dev.jstech.computers.gui.term.TermInput;
 import dev.jstech.computers.gui.term.TermRow;
 import dev.jstech.computers.operation.payload.TerminalKeyboard;
@@ -47,6 +47,8 @@ import dev.jstech.core.motion.MotionKinds;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.ConsoleGreeting;
+import dev.jstech.computers.program.cli.tab.LineChoices;
+import dev.jstech.computers.program.cli.tab.TypedLine;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.gui.LineHistory;
@@ -75,7 +77,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Set;
 
 /**
  * The Command Prompt: a full CLI over the computer the Monitor is bound to. A typed line is echoed, sent to
@@ -106,6 +108,8 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
     private static final int MOST_KEPT = 64;
     /** How many lines entered while a command runs are kept for the prompt, as many as a paste may hold. */
     private static final int MOST_TYPED_AHEAD = MOST_PASTED_LINES;
+    /* The words this prompt reads as opening a program, whichever system the machine runs. */
+    private static final Set<String> OPENERS = Set.of("run", "open");
 
     /**
      * What each machine's prompt has printed, kept while the game runs.
@@ -166,14 +170,13 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
      */
     private final Deque<String> typedAhead = new ArrayDeque<>();
 
-    /** What Tab finishes: the commands the machine's shell knows and the drives it has. */
-    private final TermCompletion completion = new TermCompletion();
+    /** What the player typed here that the machine may still answer by giving the glass to a program. */
+    private final HandOvers handOvers = new HandOvers();
+
+    /** Tab at this prompt, which is the machine's own: its first shell. */
+    private final PromptCompletion completion;
     private final Map<String, String> commandUsage = new LinkedHashMap<>();
     private int scrollOffset;
-    private boolean programmaticEdit;
-
-    /** The last press of Tab found nothing to fill in, so a second one in a row lists what there is instead. */
-    private boolean tabFoundNothing;
 
     private AnchoredBox input;
 
@@ -196,6 +199,8 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
                         new TermBuffer(MAX_SCROLLBACK, TermBuffer.MONITOR_COLUMNS, GameText.LOADED));
         KEPT.put(menu.hostAddress(), kept);
         this.scrollback = kept.glass();
+        this.completion = new PromptCompletion(menu.hostAddress(), 0, RunCommandPayload.MAX_LEN, this::typedLine,
+                this::put, CommandPromptScreen::unlisted);
         // A screen that still has its lines has already said whose it is.
         this.identityShown = !this.scrollback.isEmpty();
     }
@@ -254,13 +259,6 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         input.setTextShadow(false);
         input.setMaxLength(RunCommandPayload.MAX_LEN);
         input.setFocused(true);
-        // A real edit (typing/backspace) restarts Tab cycling; our own programmatic setValue does not.
-        input.setResponder(s -> {
-            if (!programmaticEdit) {
-                completion.typedByHand();
-                tabFoundNothing = false;
-            }
-        });
         setInitialFocus(input);
         addWidget(input);
         if (scrollback.isEmpty()) {
@@ -314,7 +312,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
             }
         }
         giveTheGlassTo(this.editor);
-        // Ask the server for this computer's saved history and the command list (for completion).
+        // Ask the server for this computer's saved history and the command list (for the usage hint).
         PacketDistributor.sendToServer(new RequestConsoleInitPayload(menu.hostAddress()));
     }
 
@@ -348,13 +346,10 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
             return;
         }
         history.replaceWith(payload.history());
-        final List<String> names = new ArrayList<>(payload.commands().size());
         commandUsage.clear();
         for (final ConsoleInitPayload.WireCommand command : payload.commands()) {
-            names.add(command.name());
             commandUsage.put(command.name(), GameText.resolve(command.usage()));
         }
-        completion.know(names, payload.devices());
         /*
          * Say which machine this session is on. It arrives with the init reply (a tick after the
          * window opens) rather than being guessed client-side, and it is what makes a terminal
@@ -410,8 +405,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
          * A terminal that has never heard of the one it named carries on with its prompt.
          */
         if (payload.handsOver()) {
-            final var flavourAsked =
-                    TtyEditors.flavourOf(payload.editor());
+            final TtyEditor.IKeys flavourAsked = handOvers.take(payload.editor());
             if (flavourAsked != null) {
                 openEditor(payload.editorPath(), flavourAsked);
             }
@@ -450,6 +444,11 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         return input == null ? "" : input.getValue();
     }
 
+    /** What is shown under the command line while Tab goes round what may stand there, one row after another. */
+    public List<String> choicesShown() {
+        return choices().stream().map(TermRow::text).toList();
+    }
+
     /**
      * A line of one colour, which is what this screen writes on its own account: a banner, the echo of what
      * was typed. Wrapping is the glass's business, by columns, so a long line never leaks past it and the
@@ -476,6 +475,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
              */
             if (keyboard.asking()) {
                 scrollOffset = 0;
+                handOvers.typed(line);
                 PacketDistributor.sendToServer(new RunCommandPayload(menu.hostAddress(), menu.screenAddress(),
                         line.isEmpty() ? TerminalTools.ENTER : line));
             } else if (!line.isEmpty() && typedAhead.size() < MOST_TYPED_AHEAD) {
@@ -495,6 +495,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         }
         history.add(line);
         scrollOffset = 0;
+        handOvers.typed(line);
         PacketDistributor.sendToServer(new RunCommandPayload(menu.hostAddress(), menu.screenAddress(), line));
     }
 
@@ -544,7 +545,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         final TermInput.Laid typing = typing();
         final int top = scrollbackTop();
         final int bottom = CommandPromptLayout.glassBottom(imageHeight)
-                - Math.round((typing.rows().size() - 1) * rowPitch() * textScale);
+                - Math.round((typing.rows().size() - 1 + choices().size()) * rowPitch() * textScale);
         final int visible = visibleRows();
         final List<TermRow> all = scrollback.rows();
         final int end = Math.max(0, all.size() - scrollOffset);
@@ -584,7 +585,8 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         final String typed = input == null ? "" : input.getValue().trim();
         final int space = typed.indexOf(' ');
         final String verb = (space < 0 ? typed : typed.substring(0, space)).toLowerCase(Locale.ROOT);
-        final String usage = keyboard.busy() || typing.rows().size() > 1 ? null : commandUsage.get(verb);
+        final String usage = keyboard.busy() || typing.rows().size() > 1 || !choices().isEmpty() ? null
+                : commandUsage.get(verb);
         if (usage != null && !usage.isEmpty()) {
             /*
              * The hint shares the input line: it gets the room to the right of what is typed, and is cut
@@ -636,7 +638,8 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
 
     /**
      * Paints the line being typed as the last rows of the glass, in the same cells at the same size as what is
-     * above it, with the cursor under the cell the next character goes in.
+     * above it, with the cursor under the cell the next character goes in. What Tab goes round stands under it, and
+     * goes again without ever being part of what the glass has printed.
      */
     private void drawTyping(final GuiGraphics g, final TermInput.Laid typing) {
         if (keyboard.busy() && !keyboard.asking() && (input == null || input.getValue().isEmpty())) {
@@ -647,8 +650,18 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
             return;
         }
         final float rowHeight = rowPitch() * textScale;
-        final int last = typing.rows().size() - 1;
-        for (int i = 0; i <= last; i++) {
+        final List<TermRow> choices = choices();
+        final int last = typing.rows().size() - 1 + choices.size();
+        for (int i = 0; i < choices.size(); i++) {
+            g.pose().pushPose();
+            g.pose().translate(CommandPromptLayout.GLASS_LEFT,
+                    CommandPromptLayout.usageY(imageHeight) - (choices.size() - 1 - i) * rowHeight, 0);
+            g.pose().scale(textScale, textScale, 1.0f);
+            TermPainter.grounds(g, choices.subList(i, i + 1), 0, 0, rowPitch(), typingGround(), cellWidth());
+            painter.drawOnce(g, font, choices.get(i), 0, 0, rowPitch(), this::colorOf, typingGround());
+            g.pose().popPose();
+        }
+        for (int i = 0; i < typing.rows().size(); i++) {
             g.pose().pushPose();
             g.pose().translate(CommandPromptLayout.GLASS_LEFT,
                     CommandPromptLayout.usageY(imageHeight) - (last - i) * rowHeight, 0);
@@ -768,8 +781,8 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
                 return true;
             }
         }
-        if (key == 258) { // Tab: complete the command word
-            complete();
+        if (key == 258) { // Tab: finish the word at the caret
+            completion.tab((mods & GLFW.GLFW_MOD_SHIFT) != 0);
             return true;
         }
         if (key == 265) { // Up: older history
@@ -780,8 +793,10 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
             recallHistory(1);
             return true;
         }
-        if (key == 256) { // Esc closes the prompt
-            onClose();
+        if (key == 256) { // Esc takes back what Tab wrote, and closes the prompt when there is nothing of its own
+            if (keyboard.busy() || !completion.undo()) {
+                onClose();
+            }
             return true;
         }
         /*
@@ -810,6 +825,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         // A tool that is working and has asked nothing is not reading the keyboard: what is typed waits for the shell.
         // A tool that asked for a key gets the one pressed at once, and nothing typed shows after its question.
         if (keyboard.asksForAKey()) {
+            handOvers.typed(String.valueOf(c));
             PacketDistributor.sendToServer(new RunCommandPayload(menu.hostAddress(), menu.screenAddress(),
                     String.valueOf(c)));
             return true;
@@ -817,40 +833,29 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         return input != null && input.charTyped(c, mods);
     }
 
-    /**
-     * Tab: the command being typed, or the drive a command is being pointed at, a candidate a press. A
-     * second Tab in a row with nothing to fill in lists every candidate instead, as sh and bash do.
-     */
-    private void complete() {
-        final String line = input.getValue();
-        final Optional<String> filled = completion.next(line);
-        if (filled.isPresent()) {
-            tabFoundNothing = false;
-            // Put there by the terminal and not typed, so it does not end the round of presses it is part of.
-            programmaticEdit = true;
-            input.setValue(filled.get());
-            input.moveCursorToEnd(false);
-            programmaticEdit = false;
-            return;
-        }
-        if (tabFoundNothing) {
-            listCandidates(line);
-        }
-        tabFoundNothing = true;
+    /* What Tab reads and writes: the line in the box, with where its cursor is. */
+    private TypedLine typedLine() {
+        return input == null ? new TypedLine("", 0) : new TypedLine(input.getValue(), input.getCursorPosition());
     }
 
-    /**
-     * Every candidate a round of Tab would offer, printed above the prompt rather than filled into it: a
-     * bash habit the POSIX consoles have and the DOS family never did, so it stays off everywhere else.
+    private void put(final TypedLine line) {
+        input.setValue(line.text());
+        input.moveCursorTo(line.caret(), false);
+    }
+
+    /* The rows under the line being typed, which never take the last one the scrollback has. */
+    private List<TermRow> choices() {
+        return keyboard.busy() ? List.of() : completion.rows(scrollback.columns(),
+                Math.min(PromptCompletion.MOST_ROWS, glassRows() - typing().rows().size()));
+    }
+
+    /*
+     * What a machine that shows no desktop answers after run and open: nothing at all, since every program they name
+     * opens from a desktop. Null for every other line, which is the machine's to finish.
      */
-    private void listCandidates(final String line) {
-        if (!menu.posixShell()) {
-            return;
-        }
-        final List<String> names = completion.everyCommandFor(line);
-        if (!names.isEmpty()) {
-            push(String.join("  ", names), CliStyle.PLAIN);
-        }
+    @Nullable
+    private static LineChoices unlisted(final TypedLine line) {
+        return line.follows(OPENERS) ? LineChoices.NONE : null;
     }
 
     private void recallHistory(final int direction) {
@@ -983,11 +988,13 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
      */
     private int visibleRows() {
         // The line being typed is one row as a rule; every row past that comes out of what the scrollback has.
-        final int typingRows = typing().rows().size() - 1;
-        return Math.max(1, (int) ((CommandPromptLayout.glassBottom(imageHeight) - scrollbackTop())
-                / (rowPitch() * textScale)) - typingRows);
+        return Math.max(1, glassRows() - (typing().rows().size() - 1) - choices().size());
     }
 
+    /* How many rows of scrollback fit above a line being typed that is one row long, with nothing under it. */
+    private int glassRows() {
+        return (int) ((CommandPromptLayout.glassBottom(imageHeight) - scrollbackTop()) / (rowPitch() * textScale));
+    }
 
     @Override
     public void removed() {
@@ -995,7 +1002,15 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
          * Nothing to remember: a terminal that is closed is over, and the next one opens fresh with
          * its own banner. The command history lives on the machine and comes back with the session, and
          * the programs' windows are sent again whole to whoever opens it next.
+         *
+         * An editor is the exception, however the screen went: the player may have died, or been moved away from it.
+         * It is kept for their next look as Escape keeps it, or it would go on at whatever it was at with nobody left
+         * who could stop it.
          */
+        if (this.editor != null) {
+            ParkedEditors.park(menu.hostAddress(), menu.session(), this.editor);
+            this.editor = null;
+        }
         SigmaTextWindows.showing(null);
         super.removed();
     }
@@ -1060,6 +1075,10 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
             new CodeFileReplies.IReader() {
                 @Override
                 public void onContent(final String path, final String content, final boolean exists) {
+                    if (CommandPromptScreen.this.editor != null) {
+                        // One program at a time has the glass: the one it had lets go of all it keeps open.
+                        CommandPromptScreen.this.editor.discard();
+                    }
                     giveTheGlassTo(new TtyEditor(path, content, CommandPromptScreen.this.flavour,
                             CommandPromptScreen.this.terminalHost));
                     CommandPromptScreen.this.editor.opened(exists);

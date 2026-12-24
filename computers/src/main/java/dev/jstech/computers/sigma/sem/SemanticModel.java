@@ -84,9 +84,14 @@ public final class SemanticModel {
 
     /**
      * One variable and where it came into being, for an editor asking what a name at the caret could
-     * be: the file and the line it was declared on, and the variable itself.
+     * be: the file and the place it was declared at, and the variable itself.
      */
-    public record DeclaredVariable(String file, int line, IBinding.Variable variable) {
+    public record DeclaredVariable(String file, INode site, IBinding.Variable variable) {
+
+        /** The line it was declared on. */
+        public int line() {
+            return this.site.line();
+        }
     }
 
     /**
@@ -286,7 +291,7 @@ public final class SemanticModel {
      */
     public void setDeclared(final INode site, final IBinding.Variable variable) {
         this.places.put(site, variable);
-        this.variables.add(new DeclaredVariable(this.file, site.line(), variable));
+        this.variables.add(new DeclaredVariable(this.file, site, variable));
     }
 
     /** The variable a declaration site brings into being, or null. */

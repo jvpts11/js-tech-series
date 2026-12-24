@@ -9,11 +9,17 @@ package dev.jstech.computers.program.cli;
 
 
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.program.SettingKey;
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The commands about the computer itself: how it is doing, how it is set and how it is restarted.
@@ -72,6 +78,9 @@ final class MachineCommands {
     @TextHolder
     static final class Config implements ICliCommand {
 
+        /* The settings that are the computer's rather than its system's. */
+        private static final List<String> OF_THE_MACHINE = List.of("name", "hostname", "netshare", "wallpaper",
+                "cdestyle");
         private static final TextKey SUMMARY =
                 TextKey.of("jsc.cli.machine.config.summary", "show or change this computer's settings");
         private static final TextKey USAGE = TextKey.of("jsc.cli.machine.config.usage", "[key] [value]");
@@ -94,6 +103,20 @@ final class MachineCommands {
         @Override public Text summary() { return SUMMARY.text(); }
 
         @Override public Text usage() { return USAGE.text(); }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("share <folder> [read|write] | unshare <share> | <key> <value>",
+                    Map.of("key", Config::keys, "share", MachineNames::shares));
+        }
+
+        /* The machine's own settings, and those its system keeps. */
+        private static Offered keys(final WordAt at) {
+            final List<String> keys = new ArrayList<>(OF_THE_MACHINE);
+            for (final SettingKey key : SettingKey.values()) {
+                keys.add(key.key());
+            }
+            return Offered.words(keys);
+        }
 
         @Override public void run(final CliContext ctx) {
             if (!ctx.hasArgs()) {

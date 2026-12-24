@@ -250,6 +250,8 @@ public record SettingsSnapshotPayload(
     public static final TextKey CPUS = TextKey.of("jsc.settings_snapshot.cpus", "%s CPUs");
 
     public static final int MAX = 64;
+    /** The most installed programs the Programs page lists, as many as the desktop names: past it none is reached. */
+    public static final int MAX_PROGRAMS = DesktopFilesPayload.MAX_PROGRAMS;
 
     public static final CustomPacketPayload.Type<SettingsSnapshotPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "settings_snapshot"));
@@ -309,8 +311,8 @@ public record SettingsSnapshotPayload(
         buf.writeVarInt(p.vramMb);
         buf.writeUtf(TextBounds.clip(p.osLabel, LABEL_MAX), LABEL_MAX);
         buf.writeUtf(TextBounds.clip(p.platform, 24), 24);
-        buf.writeVarInt(Math.min(p.installed.size(), MAX));
-        for (int i = 0; i < p.installed.size() && i < MAX; i++) {
+        buf.writeVarInt(Math.min(p.installed.size(), MAX_PROGRAMS));
+        for (int i = 0; i < p.installed.size() && i < MAX_PROGRAMS; i++) {
             buf.writeUtf(TextBounds.clip(p.installed.get(i), 96), 96);
         }
         buf.writeVarInt(Math.min(p.disks.size(), MAX));
@@ -400,7 +402,7 @@ public record SettingsSnapshotPayload(
         final int vramMb = buf.readVarInt();
         final String osLabel = buf.readUtf(48);
         final String platform = buf.readUtf(24);
-        final int programCount = Math.min(buf.readVarInt(), MAX);
+        final int programCount = Math.min(buf.readVarInt(), MAX_PROGRAMS);
         final List<String> installed = new ArrayList<>(programCount);
         for (int i = 0; i < programCount; i++) {
             installed.add(buf.readUtf(96));

@@ -11,6 +11,8 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.RdcLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.network.RemotePayload;
+import dev.jstech.computers.os.work.Workloads;
+import dev.jstech.computers.remote.RemoteLine;
 import dev.jstech.computers.remote.RemoteProtocol;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Checkbox;
@@ -106,21 +108,17 @@ public final class RdcApp implements IDesktopApp {
     static final TextKey EXPERIENCE = TextKey.of("jsc.rdc.experience", "Experience: the connection");
     static final TextKey SPEED = TextKey.of("jsc.rdc.speed", "Speed:");
     static final TextKey DETECT = TextKey.of("jsc.rdc.detect", "Detect it from the cable (recommended)");
-    static final TextKey SPEED_BEST = TextKey.of("jsc.rdc.speed_best", "Fibre or HBW, same network");
-    static final TextKey SPEED_GOOD = TextKey.of("jsc.rdc.speed_good", "Ethernet, same network");
-    static final TextKey SPEED_FAIR = TextKey.of("jsc.rdc.speed_fair", "Federated, through the WAN");
-    static final TextKey SPEED_POOR = TextKey.of("jsc.rdc.speed_poor", "A telephone line, or many networks away");
-    static final TextKey PICTURE_BEST = TextKey.of("jsc.rdc.picture_best", "full picture, 60 frames a second");
-    static final TextKey PICTURE_GOOD = TextKey.of("jsc.rdc.picture_good", "full picture, 30 frames a second");
-    static final TextKey PICTURE_FAIR = TextKey.of("jsc.rdc.picture_fair", "fewer colours, 15 frames a second");
-    static final TextKey PICTURE_POOR = TextKey.of("jsc.rdc.picture_poor", "grey picture, 2 frames a second");
-    static final TextKey HOST_COST = TextKey.of("jsc.rdc.host_cost", "A session takes about 4% of a core on the host.");
-    static final TextKey NOW = TextKey.of("jsc.rdc.now", "Now to %s: %s, %s ms; about 4%% of a core on the host.");
+    static final TextKey HOST_COST = TextKey.of("jsc.rdc.host_cost",
+            "A session takes about %s%% of a core on the host.");
+    static final TextKey NOW = TextKey.of("jsc.rdc.now", "Now to %s: %s, %s ms; about %s%% of a core on the host.");
     static final TextKey CANT_REACH = TextKey.of("jsc.rdc.cant_reach", "Remote Desktop can't reach %s");
     static final TextKey OK = TextKey.of("jsc.rdc.ok", "OK");
 
-    private static final TextKey[] SPEEDS = {SPEED_BEST, SPEED_GOOD, SPEED_FAIR, SPEED_POOR};
-    private static final TextKey[] PICTURES = {PICTURE_BEST, PICTURE_GOOD, PICTURE_FAIR, PICTURE_POOR};
+    /* The lines the Experience lists, the best first. */
+    private static final List<RemoteLine> LINES = List.of(RemoteLine.FIBRE, RemoteLine.ETHERNET, RemoteLine.WAN,
+            RemoteLine.TELEPHONE);
+    /* What a session takes of the host, as the host's processes are charged it. */
+    private static final int HOST_PERCENT = Workloads.REMOTE_SESSION.cpuPermille() / 10;
     private static final ResourceLocation PROGRAM = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
             "remote_desktop_connection");
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/rdc",
@@ -446,17 +444,18 @@ public final class RdcApp implements IDesktopApp {
         // What is left of the window as drawn, past the column's start and its lamp.
         final int across = Math.min(RdcLayout.WIDTH, wide) - RdcLayout.LABEL_X - RdcLayout.PAD;
         final int room = across - 11;
-        for (int n = 0; n < SPEEDS.length; n++) {
+        for (int n = 0; n < LINES.size(); n++) {
             final int ly = top + RdcLayout.lineY(top0, n);
             g.fill(lx + 2, ly + 2, lx + 7, ly + 7, lamps[n]);
-            Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(SPEEDS[n]), room), lx + 11, ly, skin.text());
-            Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(PICTURES[n]), room), lx + 11,
+            Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(LINES.get(n).way()), room), lx + 11, ly,
+                    skin.text());
+            Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(LINES.get(n).picture()), room), lx + 11,
                     ly + RdcLayout.LINE_SECOND, skin.dim());
         }
         final RemotePayload.Started now = RemoteBar.sessionFrom(host);
-        final String status = now == null ? GameText.resolve(HOST_COST)
-                : GameText.resolve(NOW.with(now.name(), GameText.resolve(RemoteSessionBar.lineOf(now.quality())),
-                        RemoteSessionBar.pingOf(now.quality())));
+        final String status = now == null ? GameText.resolve(HOST_COST.with(HOST_PERCENT))
+                : GameText.resolve(NOW.with(now.name(), GameText.resolve(now.line().named()), now.line().pingMs(),
+                        HOST_PERCENT));
         Draw.text(g, font, Texts.clip(font, status, across), lx, top + RdcLayout.statusY(top0), skin.text());
     }
 
@@ -466,6 +465,7 @@ public final class RdcApp implements IDesktopApp {
         }
         refusal = "";
         RemoteBar.shareClipboard(clipboard);
+        RemoteBar.awaitIn(null);
         PacketDistributor.sendToServer(new RemotePayload.Connect(host, computer.edit().strip(),
                 RemoteProtocol.RDP.id(), windowed, drives));
     }

@@ -30,7 +30,9 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -46,6 +48,11 @@ public final class ExternalStorageBusPart extends AbstractBusPart {
     private long registeredAt = Long.MIN_VALUE;
     private long signatureAt = Long.MIN_VALUE;
     private long signature;
+    /* What the face lets go of, as it was read last, and the tick it was read in. */
+    private Map<StorageKey, Long> contents = Map.of();
+    private long contentsAt = Long.MIN_VALUE;
+    /* The network's other buses on this very inventory that come before this one: what they show is counted theirs. */
+    private List<ExternalStorageBusPart> before = List.of();
 
     /** How many times slower the network reaches an external inventory than its own storage. */
     public static final int SLOWER = 10;
@@ -117,36 +124,63 @@ public final class ExternalStorageBusPart extends AbstractBusPart {
         return network();
     }
 
-    /** What of the inventory the network sees: what the filter lets through, and nothing when it may only write. */
+    /**
+     * Says which of the network's buses on this very inventory come before this one, by its other faces or by the
+     * other half of a double chest. What they show the network this one leaves to them, so it is counted once.
+     */
+    public void standBehind(final List<ExternalStorageBusPart> earlier) {
+        before = earlier;
+    }
+
+    /**
+     * What of the inventory the network sees: what the filter lets through and the face lets go of, since what cannot
+     * be taken out is not the network's to give; and nothing when it may only write. What another bus on the same
+     * inventory shows already is left out.
+     */
     public Map<StorageKey, Long> visible() {
-        final Map<StorageKey, Long> seen = new LinkedHashMap<>();
-        if (access == BusSettings.WRITE_ONLY) {
-            return seen;
+        if (before.isEmpty()) {
+            return shown();
         }
-        final ExternalDataPort port = neighborPort();
-        for (final StorageKey key : port.available()) {
-            if (admits(key)) {
-                seen.merge(key, port.count(key), Math::max);
-            }
+        // Read together and now: a moment between the two readings would leave a difference that is in no slot.
+        final Map<StorageKey, Long> theirs = new HashMap<>();
+        for (final ExternalStorageBusPart other : before) {
+            other.contentsAt = Long.MIN_VALUE;
+            other.shown().forEach((key, count) -> theirs.merge(key, count, Math::max));
         }
+        contentsAt = Long.MIN_VALUE;
+        final Map<StorageKey, Long> seen = shown();
+        theirs.forEach((key, count) -> seen.computeIfPresent(key, (same, own) -> own > count ? own - count : null));
         return seen;
     }
 
-    /** How many of {@code key} the network sees in the inventory. */
+    /** How many of {@code key} the network sees in the inventory, but for what another bus on it shows already. */
     public long count(final StorageKey key) {
-        return access == BusSettings.WRITE_ONLY || !admits(key) ? 0L : neighborPort().count(key);
+        final long all = shown(key);
+        long theirs = 0L;
+        for (final ExternalStorageBusPart other : before) {
+            theirs = all > theirs ? Math.max(theirs, other.shown(key)) : theirs;
+        }
+        return Math.max(0L, all - theirs);
     }
 
     /** Takes up to {@code amount} of {@code key} out of the inventory for the network, where it may read. */
     public long take(final StorageKey key, final long amount) {
         final long taken = access == BusSettings.WRITE_ONLY || !admits(key) ? 0L
                 : neighborPort().extract(key, amount, false);
+        contentsAt = Long.MIN_VALUE;
         return lit(taken);
     }
 
     /** Puts up to {@code amount} of {@code key} into the inventory for the network, where it may write. */
     public long give(final StorageKey key, final long amount) {
+        contentsAt = Long.MIN_VALUE;
         return lit(takesIn(key) ? neighborPort().insert(key, amount, false) : 0L);
+    }
+
+    /** Puts back what the network took and could not hand over, whether it may write there or not. */
+    public void putBack(final StorageKey key, final long amount) {
+        contentsAt = Long.MIN_VALUE;
+        neighborPort().insert(key, amount, false);
     }
 
     /** Whether the network may write {@code key} into the inventory. */
@@ -157,6 +191,30 @@ public final class ExternalStorageBusPart extends AbstractBusPart {
     /** How much room the inventory has for the network, by weight, none when it may only read. */
     public long room() {
         return access == BusSettings.READ_ONLY ? 0L : neighborPort().room();
+    }
+
+    /** That room as the network's capacity counts it: none where another bus on the same inventory counts it. */
+    public long roomCounted() {
+        for (final ExternalStorageBusPart other : before) {
+            if (other.access != BusSettings.READ_ONLY) {
+                return 0L;
+            }
+        }
+        return room();
+    }
+
+    /**
+     * How many of {@code key} the inventory would take now, of {@code most} asked: its free room says nothing of it,
+     * since a slot half full of one thing, a furnace's fuel slot or a tank is room for that thing alone.
+     */
+    public long roomFor(final StorageKey key, final long most) {
+        return takesIn(key) ? neighborPort().insert(key, most, true) : 0L;
+    }
+
+    /* A face that shows a network's own storage back to it is no storage to lend the network. */
+    @Override
+    protected ExternalDataPort neighborPort() {
+        return super.neighborPort().withoutNetworks();
     }
 
     /** How many slots and tanks the inventory has, and how many hold something: what its window tells. */
@@ -213,6 +271,39 @@ public final class ExternalStorageBusPart extends AbstractBusPart {
         super.load(tag, registries);
         final int saved = tag.getInt("Access");
         access = saved == BusSettings.READ_ONLY || saved == BusSettings.WRITE_ONLY ? saved : BusSettings.READ_WRITE;
+    }
+
+    /* What this bus lets the network see of the inventory, whether another bus on it shows it too or not. */
+    private Map<StorageKey, Long> shown() {
+        final Map<StorageKey, Long> seen = new LinkedHashMap<>();
+        if (access != BusSettings.WRITE_ONLY) {
+            contents().forEach((key, count) -> {
+                if (admits(key)) {
+                    seen.put(key, count);
+                }
+            });
+        }
+        return seen;
+    }
+
+    private long shown(final StorageKey key) {
+        return access == BusSettings.WRITE_ONLY || !admits(key) ? 0L : neighborPort().takeable(key);
+    }
+
+    /*
+     * What the face lets go of, read once a tick however often the network asks in it: the network counts, weighs and
+     * lists its storage many times a tick, and each reading of a large inventory is a walk of all its slots.
+     */
+    private Map<StorageKey, Long> contents() {
+        final ServerLevel level = serverLevel();
+        if (level == null) {
+            return neighborPort().takeable();
+        }
+        if (contentsAt != level.getGameTime()) {
+            contents = neighborPort().takeable();
+            contentsAt = level.getGameTime();
+        }
+        return contents;
     }
 
     /* What the network moved through the bus lights its lamps; gives the amount back. */

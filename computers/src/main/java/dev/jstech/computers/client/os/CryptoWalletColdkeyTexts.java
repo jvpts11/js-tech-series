@@ -29,6 +29,8 @@ final class CryptoWalletColdkeyTexts {
             "Sign it on the Coldkey: press its right button.");
     static final TextKey NOTE_REJECTED = TextKey.of("jsc.crypto_wallet.note.rejected",
             "Rejected on the Coldkey: nothing was sent.");
+    static final TextKey NOTE_NO_PRINTS = TextKey.of("jsc.crypto_wallet.note.coldkey_no_prints",
+            "A Coldkey signs payments and does not pay for prints: pick another wallet.");
     static final TextKey IN_PORT = TextKey.of("jsc.crypto_wallet.coldkey.in_port", "the Vaultis Coldkey in %s");
 
     private CryptoWalletColdkeyTexts() {

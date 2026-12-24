@@ -10,9 +10,12 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.api.machine.IComputer;
 import dev.jstech.computers.api.shell.IShellCall;
 import dev.jstech.computers.api.shell.IShellCommand;
+import dev.jstech.computers.api.shell.IShellTyping;
 import dev.jstech.computers.operation.payload.program.TerminalArgumentPayload;
 import dev.jstech.computers.os.WrittenPaths;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import java.util.List;
@@ -80,15 +83,40 @@ public final class AddonShellCommand implements ICliCommand {
         return command.scope();
     }
 
+    /** What its manual's usage says fits, and beside it whatever the command names itself. */
+    @Override
+    public Offered next(final WordAt at) {
+        final Offered told = ICliCommand.super.next(at);
+        return opened(at.computer()).map(computer -> told.and(Offered.words(
+                command.choices(new Typing(at, computer))))).orElse(told);
+    }
+
     @Override
     public void run(final CliContext context) {
-        final Optional<IComputer> computer = context.computer() instanceof ServerCliComputer shell ? shell.opened()
-                : Optional.empty();
+        final Optional<IComputer> computer = opened(context.computer());
         if (computer.isEmpty()) {
             context.out().error(CliTexts.NO_SYSTEM);
             return;
         }
         command.run(new Call(context, computer.get()));
+    }
+
+    private static Optional<IComputer> opened(final ICliComputer computer) {
+        return computer instanceof ServerCliComputer shell ? shell.opened() : Optional.empty();
+    }
+
+    /* A word of its line being typed, over what the shell knows of it. */
+    private record Typing(WordAt at, IComputer computer) implements IShellTyping {
+
+        @Override
+        public List<String> before() {
+            return at.before();
+        }
+
+        @Override
+        public String typed() {
+            return at.typed();
+        }
     }
 
     /* One run, over the shell's own context. */

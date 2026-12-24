@@ -59,6 +59,8 @@ public final class Portables {
 
     /* What each player's game was last told of each device it carries: its state's version and the Mirror's reach. */
     private static final Map<ServerPlayer, Map<UUID, Told>> TOLD = new WeakHashMap<>();
+    /* The stack each device carried is, which tells it from a copy of its item. */
+    private static final CarriedStacks CARRIED = new CarriedStacks(Portables::id);
     /* The longest name of a page its screen says it shows. */
     private static final int MOST_PAGE = 16;
     private static volatile Consumer<InteractionHand> opener = hand -> {
@@ -184,22 +186,28 @@ public final class Portables {
     /**
      * The device in {@code stack}, of {@code model}, carried by {@code player} this tick: given its id and its state
      * the first time; switched on when it is carried off with charge in it (new, or out of its dock); then drawn,
-     * joined and its player told as often as each is due.
+     * joined and its player told as often as each is due. A copy of a device's item is a device of its own from its
+     * first tick beside the other.
      */
     public static void carried(final ServerPlayer player, final ItemStack stack, final PortableModel model) {
         final ServerLevel level = player.serverLevel();
         final long now = level.getGameTime();
-        UUID id = id(stack);
-        if (id == null) {
-            id = UUID.randomUUID();
+        final PortableDevices devices = PortableDevices.get(level.getServer());
+        final UUID named = id(stack);
+        final UUID id = named == null || isCopy(player, stack, named) ? UUID.randomUUID() : named;
+        if (!id.equals(named)) {
             stack.set(ComputingComponents.PORTABLE_ID.get(), id);
-            setBattery(stack, model, battery(stack, model));
+            if (named == null) {
+                setBattery(stack, model, battery(stack, model));
+            } else {
+                devices.separate(named, id, level.registryAccess());
+            }
         }
+        CARRIED.carry(id, player, stack);
         putDownOutOfHand(player, stack, now);
         autoLock(stack, model, now);
         // A song playing on it follows it about in its carrier's pocket.
         PortableMusic.carried(player, id);
-        final PortableDevices devices = PortableDevices.get(level.getServer());
         final PortableState state = devices.of(id, model);
         // Whoever first carries a device is whose it is.
         devices.claim(id, player.getUUID(), player.getGameProfile().getName());
@@ -410,13 +418,20 @@ public final class Portables {
 
     /**
      * The device lying in the world as {@code entity} is gone for good, burned, fallen into the void or despawned:
-     * whoever lost it loses what was on it, and its room on the server is freed.
+     * whoever lost it loses what was on it. When somebody still carries that device, what went was a copy of its item,
+     * and nothing of the device goes with it.
      */
     public static void lost(final ItemEntity entity) {
         final UUID id = id(entity.getItem());
-        if (id != null && entity.level() instanceof ServerLevel level) {
+        if (id != null && entity.level() instanceof ServerLevel level
+                && CARRIED.otherCarrier(level.getServer(), id, entity.getItem()) == null) {
             PortableDevices.get(level.getServer()).erase(id);
         }
+    }
+
+    /** The server stopped: nobody carries anything in it. */
+    static void stopped() {
+        CARRIED.clear();
     }
 
     /** The device {@code device} in either of {@code player}'s hands, or an empty stack when neither holds it. */
@@ -466,6 +481,20 @@ public final class Portables {
                 new WirelessLink(point.getBlockPos(), point.nodeUuid(), model.wifi(), point.standard()),
                 onSince(stack), now));
         return network;
+    }
+
+    /*
+     * Whether {@code stack}, which {@code player} carries, is a copy of the item of the device {@code id}, which
+     * another stack in a player's inventory is now. Of two players' the one whose device it is keeps it, whoever
+     * carried theirs first, since a copy has neither its items nor its wallet.
+     */
+    private static boolean isCopy(final ServerPlayer player, final ItemStack stack, final UUID id) {
+        final UUID other = CARRIED.otherCarrier(player.server, id, stack);
+        if (other == null || other.equals(player.getUUID())) {
+            return other != null;
+        }
+        final PortableState state = PortableDevices.get(player.server).find(id);
+        return state == null || !state.belongsTo(player.getUUID());
     }
 
     /*

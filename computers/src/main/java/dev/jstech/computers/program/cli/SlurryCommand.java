@@ -8,9 +8,12 @@
 package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.Map;
 
 /**
  * Slurry at the prompt (computers/docs/design/servers-and-racks.md), as its namesake is typed: {@code sbatch} sends a
@@ -61,6 +64,16 @@ public final class SlurryCommand implements ICliCommand {
             case SBATCH -> SBATCH_USAGE.text();
             case SQUEUE -> Text.EMPTY;
             case SCANCEL -> SCANCEL_USAGE.text();
+        };
+    }
+
+    @Override
+    public Offered next(final WordAt at) {
+        return switch (kind) {
+            case SBATCH -> at.following("weather [<days>] [--on <supercomputer>] | hpl [--on <supercomputer>] | seismic"
+                    + " <survey> [--on <supercomputer>] | train <file> <file> [<nodes>] [--on <supercomputer>]");
+            case SQUEUE -> Offered.NOTHING;
+            case SCANCEL -> at.following("<job>", Map.of("job", SupercomputerShell::queued));
         };
     }
 

@@ -15,6 +15,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
@@ -42,6 +43,14 @@ final class NameField {
         this.box.setMaxLength(maxLength);
         this.box.setValue(initial);
         this.box.setResponder(onChange);
+    }
+
+    /**
+     * What a screen's field starts with: the name it opened with or, when the window changed size and the screen lays
+     * itself out again, what had been typed in the field it had before.
+     */
+    static String startingWith(@Nullable final NameField before, final String opened) {
+        return before == null ? opened : before.value();
     }
 
     /** The widget to hand to the screen so that it receives the clicks. */

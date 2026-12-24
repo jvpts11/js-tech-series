@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.database;
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.NetworkIndex;
+import dev.jstech.computers.os.fs.SafeSnbt;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.uuid.NodeUuid;
 import java.nio.charset.StandardCharsets;
@@ -21,7 +21,6 @@ import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
@@ -138,13 +137,9 @@ public final class TableHolds {
         if (second < 0) {
             return StorageKey.byId(text);
         }
-        try {
-            final Tag whole = TagParser.parseTag(text.substring(second + 1));
-            return StorageKey.CODEC.parse(RegistryOps.create(NbtOps.INSTANCE, registries), whole).result()
-                    .orElse(null);
-        } catch (final CommandSyntaxException unreadable) {
-            return null;
-        }
+        return SafeSnbt.read(text.substring(second + 1))
+                .flatMap(whole -> StorageKey.CODEC.parse(RegistryOps.create(NbtOps.INSTANCE, registries), whole)
+                        .result()).orElse(null);
     }
 
     /** The hold of {@code key} in {@code table} of {@code database}, by which the network's index keeps it. */

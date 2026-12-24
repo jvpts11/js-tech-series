@@ -11,10 +11,12 @@ import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.OpenComputer;
 import dev.jstech.computers.operation.payload.ComputerAccess;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /** The computers of a world, on the server, found by where they are. */
@@ -29,6 +31,16 @@ public final class Computers {
      */
     public static Optional<IComputer> at(final ServerLevel level, final IHostAddress address) {
         return of(Hosts.loaded(level, address));
+    }
+
+    /**
+     * The computer of that id at that address, or empty when it is not there any more or its chunk is not loaded. In a
+     * rack it is that very server, whichever one the rack's screen is on: what is kept for a computer (work left
+     * running, an agent at work on it) names it by both.
+     */
+    @ApiStatus.Experimental
+    public static Optional<IComputer> at(final ServerLevel level, final IHostAddress address, final NodeUuid node) {
+        return OpenComputer.of(Hosts.loaded(level, address), node);
     }
 
     /** The computer that block entity is, or empty when it is no computer. */

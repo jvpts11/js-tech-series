@@ -82,6 +82,12 @@ public class VinylDriveBlockEntity extends SyncedBlockEntity implements IPeriphe
 
     public VinylDriveBlockEntity(final BlockPos pos, final BlockState state) {
         super(MediaDevices.VINYL_DRIVE_BE.get(), pos, state);
+        // Broken while it records, the song it plays aloud stops with it: nothing is left there to stop it by.
+        fields().whenBroken((server, at) -> {
+            if (work.get() == Work.RECORDING) {
+                server.levelEvent(LevelEvent.SOUND_STOP_JUKEBOX_SONG, at, 0);
+            }
+        });
     }
 
     public static void serverTick(final Level level, final BlockPos pos, final BlockState state,
@@ -125,7 +131,7 @@ public class VinylDriveBlockEntity extends SyncedBlockEntity implements IPeriphe
         return song.get();
     }
 
-    /** The file the last recording was kept in, or empty. */
+    /** The file the last recording was kept in, or empty: while one is made, and after one that was not kept. */
     public String lastSaved() {
         return lastSaved.get();
     }
@@ -145,6 +151,8 @@ public class VinylDriveBlockEntity extends SyncedBlockEntity implements IPeriphe
             return Optional.empty();
         }
         brought = null;
+        // Emptied until this recording is kept: the same song kept again lands on the file it was in before.
+        lastSaved.set("");
         begin(server, Work.RECORDING, disc.get());
         server.levelEvent(LevelEvent.SOUND_PLAY_JUKEBOX_SONG, worldPosition,
                 server.registryAccess().registryOrThrow(Registries.JUKEBOX_SONG).getId(disc.get().value()));

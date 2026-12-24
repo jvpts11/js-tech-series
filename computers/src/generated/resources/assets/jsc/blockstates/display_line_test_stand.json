@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/display_line_test_stand",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/display_line_test_stand"
+    },
+    "facing=south": {
+      "model": "jsc:block/display_line_test_stand",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/display_line_test_stand",
+      "y": 270
     }
   }
 }

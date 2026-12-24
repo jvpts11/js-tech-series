@@ -34,6 +34,14 @@ public final class QuantumQueue<T> {
 
     /** Takes {@code asker}'s {@code problem} on; whether it did not hold it already. */
     public boolean add(final T asker, final QuantumProblem problem) {
+        return add(asker, problem, 0);
+    }
+
+    /**
+     * Takes {@code asker}'s {@code problem} on where another processor, or this one before, left it: {@code worked}
+     * ticks of this processor's in; whether it did not hold it already.
+     */
+    public boolean add(final T asker, final QuantumProblem problem, final int worked) {
         if (holds(asker)) {
             return false;
         }
@@ -41,7 +49,7 @@ public final class QuantumQueue<T> {
         while (!problem.givesWay() && at > 0 && entries.get(at - 1).problem.givesWay()) {
             at--;
         }
-        entries.add(at, new Entry<>(asker, problem));
+        entries.add(at, new Entry<>(asker, problem, Math.max(0, worked)));
         return true;
     }
 
@@ -105,9 +113,10 @@ public final class QuantumQueue<T> {
         private final QuantumProblem problem;
         private int worked;
 
-        Entry(final T asker, final QuantumProblem problem) {
+        Entry(final T asker, final QuantumProblem problem, final int worked) {
             this.asker = asker;
             this.problem = problem;
+            this.worked = worked;
         }
 
         double progress(final long gateBudget) {

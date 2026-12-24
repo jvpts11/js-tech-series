@@ -40,6 +40,7 @@ import dev.jstech.computers.printer.PrintLayout;
 import dev.jstech.computers.operation.payload.wan.FederationStatePayload;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.WanRight;
+import dev.jstech.core.client.GameLocale;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.CellGrid;
 import dev.jstech.core.client.gui.component.Checkbox;
@@ -78,8 +79,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import java.text.CollationKey;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -336,6 +340,12 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     };
     /* How many machines' snapshots are kept: more than a player ever has in sight. */
     private static final int KEPT_SNAPSHOTS = 64;
+    /* How often the view is asked for again, and how often on a network of so many kinds that each answer is long. */
+    private static final long REFRESH_MILLIS = 500L;
+    private static final long LARGE_REFRESH_MILLIS = 2_000L;
+    /* How often what makes the item being looked at, and where it lies, is asked for again. */
+    private static final long RECIPES_MILLIS = 2_000L;
+    private static final int LARGE = 512;
 
     private final IHostAddress host;
     private final IHostAddress monitorPos;
@@ -387,10 +397,19 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private int keyCell = -1;
     /** The cell a Shift-extended selection grows from, or -1. */
     private int anchorCell = -1;
+    /*
+     * What the two stand on. A fresh answer may list the same data in another order, and the cells follow what they
+     * were put on: an Enter pressed after it asked for whatever had moved into the place.
+     */
+    @Nullable
+    private StorageKey keyOn;
+    @Nullable
+    private StorageKey anchorOn;
     /** The data selected on the grid, by key, so a selection survives the list being re-sorted or filtered. */
     private final Set<StorageKey> selected = new LinkedHashSet<>();
-    /** The last cell clicked and when, for telling a double click (which opens) from a click (which selects). */
-    private int lastClickCell = -1;
+    /** What was last clicked and when, for telling a double click (which opens) from a click (which selects). */
+    @Nullable
+    private StorageKey lastClickOn;
     private long lastClickAt;
     /*
      * The rubber band: pressing on the grid and dragging selects every cell the rectangle touches. The press
@@ -408,7 +427,11 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** What makes and uses each item, as the server answered, for the details panel. */
     /* What makes each item and what uses it, by the network asked about: this one's, or a federated one's. */
     private final Map<RecipesOf, ItemRecipesPayload> recipes = new HashMap<>();
-    private final Set<RecipesOf> recipesAsked = new HashSet<>();
+    /* When each was last asked: the answer says where the item lies too, which moves as the network works. */
+    private final Map<RecipesOf, Long> recipesAskedAt = new HashMap<>();
+    /* The names in the order the game's language gives its letters: an accented one beside its own, not after Z. */
+    private final Collator letters = Collator.getInstance(GameLocale.locale());
+    private final Map<String, CollationKey> nameKeys = new HashMap<>();
 
     private int contentW = 280;
     private int contentH = 188;
@@ -420,11 +443,11 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     @Nullable
     private Font lastFont;
     /*
-     * Frames since the last live refresh: the Network Interactor re-asks the server for the storage grid and,
-     * on the Operations tab, the live operations a few times a second, so stock and craft progress move on their
-     * own instead of only when a command is run.
+     * When it last asked: the Network Interactor re-asks the server for the storage grid and, on the Operations tab,
+     * the live operations about twice a second, so stock and craft progress move on their own instead of only when a
+     * command is run. By the clock and not by the frame, which a faster screen has more of.
      */
-    private int refreshFrames;
+    private long askedAt;
     /* When this window last asked from a monitor's face, and the snapshot it last took. */
     private long faceAskedAt;
     @Nullable
@@ -579,6 +602,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     }
 
     private void request() {
+        askedAt = Util.getMillis();
         PacketDistributor.sendToServer(new RequestNetworkInteractorPayload(host, monitorPos));
         if (tab == TAB_OPS || cardShown) {
             requestOps();
@@ -770,7 +794,6 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         favourites.clear();
         favourites.addAll(payload.favourites());
         listVersion++;
-        recipesAsked.clear();
         online = payload.mainframeOnline();
         usedItems = payload.usedItems();
         capacityItems = payload.capacityItems();
@@ -781,7 +804,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     /** Delivers a craft plan (need/have rows, and the recipes to choose from) to the open NI's craft popup. */
     public static void acceptCraftPlan(final CraftPlanPayload plan) {
-        if (active != null && active.craftEntry != null
+        if (active != null && active.host.equals(plan.host()) && active.craftEntry != null
                 && active.craftEntry.result().equals(plan.result())) {
             active.craftPlan = plan;
             active.craftRecipe = plan.recipe();
@@ -796,7 +819,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     /** Delivers what makes an item and what uses it, for the open NI's details panel. */
     public static void acceptItemRecipes(final ItemRecipesPayload payload) {
-        if (active != null) {
+        if (active != null && active.host.equals(payload.host())) {
             active.recipes.put(new RecipesOf(payload.network(), payload.key()), payload);
             // Where the item lies is what the advanced request picks from: by table and server once it is known.
             active.requestPopup.rebuildSources();
@@ -971,8 +994,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                 faceAskedAt = Util.getMillis();
                 PacketDistributor.sendToServer(new RequestNetworkInteractorPayload(host, monitorPos));
             }
-        } else if (++refreshFrames >= 20) {
-            refreshFrames = 0;
+        } else if (Util.getMillis() - askedAt >= (networkItems.size() > LARGE ? LARGE_REFRESH_MILLIS
+                : REFRESH_MILLIS)) {
             request();
         }
         final NetworkInteractorLayout.Zones z = zones();
@@ -1022,7 +1045,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         // The list stops short of the vertical grip, so a press on the grip drags it instead of picking a row.
         opList.setBounds(x + z.gridX(), gridTop, z.gridW(), Math.max(OP_ROW_H, z.gridH()));
         opList.setVisible(tab == TAB_OPS && z.gridH() > 0 && !ops.all().isEmpty());
-        clampKeyCell();
+        followKeyCell();
 
         if (tab == TAB_STATUS) {
             // The Status tab is the network's card at full width, the same card the details show when idle.
@@ -1634,20 +1657,21 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
      * the anchor join); a second click on the same cell within the double-click time opens it.
      */
     private void gridCellClicked(final int index, final int button, final boolean shift) {
-        if (keyAt(index) == null) {
+        final StorageKey clicked = keyAt(index);
+        if (clicked == null) {
             // A drawn but empty cell: the press is on the well's empty part, and is treated as such.
             cellHit = false;
             return;
         }
         final boolean control = Screen.hasControlDown();
         final long now = System.currentTimeMillis();
-        final boolean second = button == 0 && !shift && !control && index == lastClickCell
+        final boolean second = button == 0 && !shift && !control && clicked.equals(lastClickOn)
                 && now - lastClickAt <= DOUBLE_CLICK_MS;
-        lastClickCell = index;
+        lastClickOn = clicked;
         lastClickAt = now;
         cellHit = true;
         if (second) {
-            lastClickCell = -1;
+            lastClickOn = null;
             activateCell(index);
             return;
         }
@@ -1676,11 +1700,13 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             return;
         }
         keyCell = index;
+        keyOn = key;
         if (toggle) {
             if (!selected.remove(key)) {
                 selected.add(key);
             }
             anchorCell = index;
+            anchorOn = key;
             return;
         }
         if (extend && anchorCell >= 0) {
@@ -1696,6 +1722,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         selected.clear();
         selected.add(key);
         anchorCell = index;
+        anchorOn = key;
     }
 
     /** Selects every cell the active grid tab lists. */
@@ -1710,6 +1737,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         }
         if (keyCell < 0 && count > 0) {
             keyCell = 0;
+            keyOn = keyAt(0);
         }
     }
 
@@ -2294,15 +2322,20 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         return GameText.resolve(IN_THE_NETWORK_ON.with(amountLabel(e.key(), e.total()), where.toString()));
     }
 
-    /** What the server said makes and uses the key, asking once per snapshot when it has not said yet. */
+    /**
+     * What the server last said makes and uses the key and where it lies, asked again now and then while it is looked
+     * at: a table that gave up its last one is no place to ask it of.
+     */
     @Nullable
     private ItemRecipesPayload recipesFor(final StorageKey key) {
         final RecipesOf of = new RecipesOf(recipesNetwork(), key);
-        final ItemRecipesPayload known = recipes.get(of);
-        if (known == null && recipesAsked.add(of)) {
+        final long now = Util.getMillis();
+        final Long asked = recipesAskedAt.get(of);
+        if (asked == null || now - asked >= RECIPES_MILLIS) {
+            recipesAskedAt.put(of, now);
             PacketDistributor.sendToServer(new RequestItemRecipesPayload(host, monitorPos, key, of.network()));
         }
-        return known;
+        return recipes.get(of);
     }
 
     /*
@@ -2555,6 +2588,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         if (hovered != null) {
             return hovered;
         }
+        // An answer may have come between the last frame and the button pressed now.
+        followKeyCell();
         return keyCell >= 0 ? entryAt(keyCell) : null;
     }
 
@@ -2633,7 +2668,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         switch (sortMode) {
             case 1 -> out.sort((a, b) -> Long.compare(b.total(), a.total()));
             case 2 -> out.sort((a, b) -> Long.compare(a.total(), b.total()));
-            default -> out.sort((a, b) -> a.name().getString().compareToIgnoreCase(b.name().getString()));
+            default -> out.sort(Comparator.comparing(e -> nameKeys.computeIfAbsent(e.name().getString(),
+                    letters::getCollationKey)));
         }
         filteredCache = out;
         filteredSource = source;
@@ -2643,16 +2679,44 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     // the keyboard on the grid
 
-    /** Keeps the keyboard's cell inside the list it indexes, dropping it when the list shrank away. */
-    private void clampKeyCell() {
+    /**
+     * Keeps the keyboard's cell, and the anchor's, on what they were put on, wherever the list as it is now has it;
+     * the keyboard comes off the grid when that is no longer listed.
+     */
+    private void followKeyCell() {
         if (!gridTab()) {
             keyCell = -1;
             return;
         }
-        final int count = gridCount();
-        if (keyCell >= count) {
-            keyCell = count - 1;
+        keyCell = cellOf(keyOn, keyCell);
+        anchorCell = cellOf(anchorOn, anchorCell);
+    }
+
+    /* The cell {@code on} has now, {@code at} being the one it had; -1 when there was none or it is listed no more. */
+    private int cellOf(@Nullable final StorageKey on, final int at) {
+        if (at < 0 || on == null) {
+            return -1;
         }
+        // Nearly always where it was, so the list is only read through after an answer that moved it.
+        if (on.equals(keyAt(at))) {
+            return at;
+        }
+        if (tab == TAB_CRAFTING) {
+            final List<CraftCatalogPayload.Entry> list = filteredCrafts();
+            for (int i = 0; i < list.size(); i++) {
+                if (on.equals(list.get(i).result())) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+        final List<NetworkItemEntry> items = gridEntries();
+        for (int i = 0; i < items.size(); i++) {
+            if (on.equals(items.get(i).key())) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** Whether typing goes to the grid: no text field holds the keyboard, no dialog is up. */
@@ -2685,6 +2749,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private boolean gridKey(final int key, final int modifiers) {
         final boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
         final boolean control = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
+        // An answer may have come between the last frame and this key.
+        followKeyCell();
         switch (key) {
             case GLFW.GLFW_KEY_LEFT -> moveKeyCell(-1, shift);
             case GLFW.GLFW_KEY_RIGHT -> moveKeyCell(1, shift);
@@ -2873,6 +2939,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             if (touched) {
                 selected.add(key);
                 keyCell = i;
+                keyOn = key;
             } else if (!Screen.hasControlDown()) {
                 selected.remove(key);
             }
@@ -3125,6 +3192,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         popupDestIndex = 0;
         popupPriority = OperationPriority.DEFAULT;
         requestPopup.setPreferredSize(POPUP_W, POPUP_H);
+        requestPopup.firstSource = 0;
         requestPopup.rebuildSources();
         requestPopup.open();
         requestPopup.placeIn(lastX, lastY, contentW, contentH);
@@ -3220,6 +3288,55 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         return row.table() + NiSelectPayload.TABLE_MARK + row.server();
     }
 
+    /*
+     * Every place the advanced request can pull from, by what the network reads each by: where the item lies once
+     * that is known, a table on a server, which the network reads apart; the network's servers until then.
+     */
+    private List<String> placeKeys() {
+        final List<String> keys = new ArrayList<>();
+        final List<ItemRecipesPayload.Where> where = whereRows();
+        for (final ItemRecipesPayload.Where row : where) {
+            keys.add(sourceKey(row));
+        }
+        if (where.isEmpty()) {
+            for (final NetworkServersPayload.ServerEntry server : servers) {
+                keys.add(server.key());
+            }
+        }
+        return keys;
+    }
+
+    /* Whether every place there is to pull from was unticked, which leaves nothing to ask for. */
+    private boolean nowhereToPullFrom() {
+        final List<String> keys = placeKeys();
+        return !keys.isEmpty() && popupDeselected.containsAll(keys);
+    }
+
+    /* Whether any of what the dialog is for is an item, the only thing the player's inventory takes. */
+    private boolean popupHoldsItems() {
+        for (final NetworkItemEntry e : popupEntries) {
+            if (e.key().isItem()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /*
+     * Enter, which presses the button the dialog shows for what it is for: the advanced request with its places and
+     * its destination, and for a liquid or a gas on this computer the network, as no inventory holds one.
+     */
+    private void popupConfirmed() {
+        if (advancedShown()) {
+            sendAdvancedRequest();
+        } else if (popupStorage) {
+            popupAction(popupHoldsItems() ? NiGridClickPayload.MODE_LOCAL_TO_INV
+                    : NiGridClickPayload.MODE_LOCAL_TO_NET);
+        } else {
+            popupAction(NiGridClickPayload.MODE_NET_TO_LOCAL);
+        }
+    }
+
     /* What the tables picked hold of the item, and how many of those asked can come, as the line under them says. */
     private Text pickedLine() {
         long picked = 0L;
@@ -3288,25 +3405,14 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             closePopup();
             return;
         }
-        // Sources: the servers NOT deselected. An empty list means "all sources" server-side.
-        final List<String> sources = new ArrayList<>();
-        for (final NetworkServersPayload.ServerEntry srv : servers) {
-            if (!popupDeselected.contains(srv.key())) {
-                sources.add(srv.key());
-            }
+        if (nowhereToPullFrom()) {
+            // The network reads an empty list as every source, so with none ticked nothing is asked at all.
+            return;
         }
-        boolean allSelected = sources.size() == servers.size();
-        // Picked by where the item lies, each source is a table on a server, which the network reads apart.
-        final List<ItemRecipesPayload.Where> where = whereRows();
-        if (!where.isEmpty()) {
-            sources.clear();
-            for (final ItemRecipesPayload.Where row : where) {
-                if (!popupDeselected.contains(sourceKey(row))) {
-                    sources.add(sourceKey(row));
-                }
-            }
-            allSelected = sources.size() == where.size();
-        }
+        final List<String> sources = placeKeys();
+        final int offered = sources.size();
+        sources.removeAll(popupDeselected);
+        final boolean allSelected = sources.size() == offered;
         final String destKey = (popupDestIndex > 0 && popupDestIndex - 1 < servers.size())
                 ? servers.get(popupDestIndex - 1).key() : "";
         for (final NetworkItemEntry e : popupEntries) {
@@ -3369,6 +3475,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     /** The request/storage dialog: item, availability, quantity, and where the items go. */
     private final class RequestPopup extends Popup {
+        /* The first of the places to pull from that shows: there is room for a few, and a network may have many. */
+        private int firstSource;
         private final UiComponent header = add(new UiComponent() {
             @Override
             public void render(final GuiGraphics g, final UiContext ctx) {
@@ -3406,6 +3514,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         private final Label pullLabel = add(new Label(GameText.resolve(PULL_FROM), Label.Tone.DIM)
                 .setScale(Texts.SMALL));
         private final Panel sources = add(new Panel());
+        private final ScrollBar sourcesBar = add(new ScrollBar(this::lastFirstSource, () -> firstSource,
+                first -> firstSource = first));
         private final Label noSources = add(new Label(GameText.resolve(ALL_SOURCES), Label.Tone.DIM)
                 .setScale(Texts.SMALL));
         private final Label picked = add(new Label(() -> GameText.resolve(pickedLine()), Label.Tone.ACCENT)
@@ -3495,10 +3605,15 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             sources.setBounds(px + 6, listY, POPUP_W - 12, ADV_ROWS * 10);
             sources.setVisible(advanced && !sources.children().isEmpty());
             final List<UiComponent> rows = sources.children();
+            firstSource = Math.max(0, Math.min(lastFirstSource(), firstSource));
+            final boolean scrolls = lastFirstSource() > 0;
             for (int i = 0; i < rows.size(); i++) {
-                rows.get(i).setBounds(px + 6, listY + i * 10, POPUP_W - 12, 9);
-                rows.get(i).setVisible(i < ADV_ROWS);
+                final int row = i - firstSource;
+                rows.get(i).setBounds(px + 6, listY + row * 10, POPUP_W - 12 - (scrolls ? SCROLLBAR_W + 2 : 0), 9);
+                rows.get(i).setVisible(row >= 0 && row < ADV_ROWS);
             }
+            sourcesBar.setBounds(px + POPUP_W - 6 - SCROLLBAR_W, listY, SCROLLBAR_W, ADV_ROWS * 10);
+            sourcesBar.setVisible(advanced && scrolls);
             noSources.setBounds(px + 17, listY, POPUP_W - 24, 8);
             noSources.setVisible(advanced && servers.isEmpty() && whereRows().isEmpty());
             // Under the tables picked, what they hold of the item against what was asked.
@@ -3511,11 +3626,13 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             sendTo.setVisible(advanced);
             dest.setVisible(advanced);
             action.setVisible(advanced);
+            action.setEnabled(!advanced || !nowhereToPullFrom());
             final int bw = (POPUP_W - 12) / 2;
             toInventory.setBounds(px + 4, py + 76, bw, 18);
             toNetwork.setBounds(px + 4 + bw + 4, py + 76, bw, 18);
             request.setBounds(px + 4, py + 76, POPUP_W - 8, 18);
             toInventory.setVisible(!advanced && popupStorage);
+            toInventory.setEnabled(popupHoldsItems());
             toNetwork.setVisible(!advanced && popupStorage);
             request.setVisible(!advanced && !popupStorage);
         }
@@ -3528,6 +3645,21 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                 return true;
             }
             return super.mouseClicked(mx, my, button);
+        }
+
+        /* How far the places to pull from scroll: the first shown when the last is on the dialog's last row. */
+        private int lastFirstSource() {
+            return Math.max(0, sources.children().size() - ADV_ROWS);
+        }
+
+        @Override
+        public boolean mouseScrolled(final double mx, final double my, final double delta) {
+            // The wheel over the places to pull from moves them, unless the SEND TO list is dropped over them.
+            if (!dest.isOpen() && sources.visible() && sources.contains(mx, my) && lastFirstSource() > 0) {
+                firstSource = Math.max(0, Math.min(lastFirstSource(), firstSource + (delta > 0 ? -1 : 1)));
+                return true;
+            }
+            return super.mouseScrolled(mx, my, delta);
         }
 
         @Override
@@ -3553,8 +3685,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             }
             switch (key) {
                 case GLFW.GLFW_KEY_BACKSPACE -> popupQty /= 10;
-                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> popupAction(popupStorage // Enter = primary action
-                        ? NiGridClickPayload.MODE_LOCAL_TO_INV : NiGridClickPayload.MODE_NET_TO_LOCAL);
+                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> popupConfirmed();
                 case GLFW.GLFW_KEY_ESCAPE -> close();
                 default -> { }
             }

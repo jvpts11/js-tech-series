@@ -111,6 +111,10 @@ final class BusTexts {
     static final TextKey STOCK_HINT = TextKey.of("jsc.bus.screen.stock_hint",
             "An item's id, or a tag after #; click with an item to write its id. Then how few the network holds.");
     static final TextKey AFTER_FIELD = TextKey.of("jsc.bus.screen.after_field", "the other bus's name");
+    static final TextKey AFTER_NEEDS_NAME = TextKey.of("jsc.bus.screen.after_needs_name",
+            "Type the name of the bus to wait for");
+    static final TextKey NOT_A_TAG = TextKey.of("jsc.bus.screen.not_a_tag",
+            "\"%s\" is not a tag; one is written like c:ores");
     static final TextKey REMOVE_HINT = TextKey.of("jsc.bus.screen.remove_hint", "Take it off");
     static final TextKey TAGS = TextKey.of("jsc.bus.screen.tags", "TAGS");
     static final TextKey ADD_TAG = TextKey.of("jsc.bus.screen.add_tag", "+ tag");
@@ -147,6 +151,7 @@ final class BusTexts {
     static final TextKey CHEST_KEEPS = TextKey.of("jsc.bus.screen.chest_keeps", "the chest keeps %s");
     static final TextKey NETWORK_FULL = TextKey.of("jsc.bus.screen.network_full", "the network is full");
     static final TextKey CHEST_FULL = TextKey.of("jsc.bus.screen.chest_full", "the chest is full");
+    static final TextKey LAND_CLAIMED = TextKey.of("jsc.bus.screen.land_claimed", "it is on claimed land");
     static final TextKey CONDITION_HOLDS = TextKey.of("jsc.bus.screen.condition_holds", "a condition holds it");
     static final TextKey STATUS_COMPLETED = TextKey.of("jsc.bus.screen.status_completed", "COMPLETED");
     static final TextKey STATUS_PARTIAL = TextKey.of("jsc.bus.screen.status_partial", "COMPLETED_PARTIAL");

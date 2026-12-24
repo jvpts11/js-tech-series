@@ -10,6 +10,8 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.courier.Courier;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -96,6 +98,10 @@ final class CourierCommands {
             return List.of(ABOUT.text());
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("<file> -i <file>");
+        }
+
         @Override public void run(final CliContext ctx) {
             final List<String> args = ctx.args();
             String playbook = "";
@@ -111,12 +117,13 @@ final class CourierCommands {
                 ctx.out().line(USAGE);
                 return;
             }
-            final ICliComputer.FsResult book = ctx.computer().readFile(playbook);
+            final ICliComputer.FsResult book = ctx.computer().readFile(PosixPath.typed(ctx.computer(), playbook));
             if (!book.ok()) {
                 ctx.out().error(GameText.resolve(NO_FILE.with(playbook)));
                 return;
             }
-            final ICliComputer.FsResult machines = ctx.computer().readFile(inventory);
+            final ICliComputer.FsResult machines = ctx.computer().readFile(
+                    PosixPath.typed(ctx.computer(), inventory));
             if (!machines.ok()) {
                 ctx.out().error(GameText.resolve(NO_FILE.with(inventory)));
                 return;

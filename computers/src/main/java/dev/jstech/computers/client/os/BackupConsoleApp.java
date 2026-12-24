@@ -91,8 +91,11 @@ public final class BackupConsoleApp implements IDesktopApp {
     private String editing = "";
     private int parts = DEFAULT_PARTS;
     private int whereKind;
-    private int libraryIndex;
-    private int driveIndex;
+    /* The library and the disk picked, null for the first there is; one no longer there is not another in its place. */
+    @Nullable
+    private BackupJob.Target libraryPick;
+    @Nullable
+    private BackupJob.Target drivePick;
     private int whenKind;
     private int day;
     private int hour = DEFAULT_HOUR;
@@ -742,7 +745,10 @@ public final class BackupConsoleApp implements IDesktopApp {
         if (libraries.isEmpty()) {
             return GameText.resolve(BackupConsoleTexts.NO_LIBRARY);
         }
-        final BackupStatePayload.Place place = libraries.get(Math.min(libraryIndex, libraries.size() - 1));
+        final BackupStatePayload.Place place = pickedOf(libraries, libraryPick);
+        if (place == null) {
+            return GameText.resolve(BackupConsoleTexts.LIBRARY_GONE);
+        }
         return GameText.resolve(BackupConsoleTexts.TO_LIBRARY.with(rackRow(place.name()),
                 DiskSpec.sizeLabel(place.freeMb())));
     }
@@ -752,7 +758,10 @@ public final class BackupConsoleApp implements IDesktopApp {
         if (drives.isEmpty()) {
             return GameText.resolve(BackupConsoleTexts.NO_DRIVE);
         }
-        final BackupStatePayload.Place place = drives.get(Math.min(driveIndex, drives.size() - 1));
+        final BackupStatePayload.Place place = pickedOf(drives, drivePick);
+        if (place == null) {
+            return GameText.resolve(BackupConsoleTexts.DRIVE_GONE);
+        }
         return GameText.resolve(BackupConsoleTexts.TO_DRIVE.with(GameText.resolve(BackupConsoleTexts.DRIVE_OF.with(
                 place.name(), driveLetter(place.target().drive()))), DiskSpec.sizeLabel(place.freeMb())));
     }
@@ -907,9 +916,8 @@ public final class BackupConsoleApp implements IDesktopApp {
     }
 
     private long placeMbPerItem() {
-        final List<BackupStatePayload.Place> places = whereKind == 0 ? form().libraries() : form().drives();
-        final int index = whereKind == 0 ? libraryIndex : driveIndex;
-        return places.isEmpty() ? 1L : places.get(Math.min(index, places.size() - 1)).mbPerItem();
+        final BackupStatePayload.Place place = pickedPlace();
+        return place == null ? 1L : place.mbPerItem();
     }
 
     // actions
@@ -947,8 +955,8 @@ public final class BackupConsoleApp implements IDesktopApp {
         nameField.set("");
         parts = DEFAULT_PARTS;
         whereKind = form().libraries().isEmpty() && !form().drives().isEmpty() ? 1 : 0;
-        libraryIndex = 0;
-        driveIndex = 0;
+        libraryPick = null;
+        drivePick = null;
         whenKind = 1;
         day = 0;
         hour = DEFAULT_HOUR;
@@ -964,8 +972,9 @@ public final class BackupConsoleApp implements IDesktopApp {
         nameField.set(job.name());
         parts = job.parts();
         whereKind = job.target().library() ? 0 : 1;
-        libraryIndex = Math.max(0, indexOf(form().libraries(), job.target()));
-        driveIndex = Math.max(0, indexOf(form().drives(), job.target()));
+        // The job's own place, gone or not: a job is never sent to another one unless the player picks it.
+        libraryPick = job.target().library() ? job.target() : null;
+        drivePick = job.target().library() ? null : job.target();
         whenKind = job.when().timed() ? 1 : 0;
         day = job.when().kind() == BackupJob.Schedule.Kind.WEEKLY ? job.when().weekday() + 1 : 0;
         hour = job.when().hour();
@@ -991,17 +1000,38 @@ public final class BackupConsoleApp implements IDesktopApp {
 
     @Nullable
     private BackupJob.Target formTarget() {
-        final List<BackupStatePayload.Place> places = whereKind == 0 ? form().libraries() : form().drives();
-        final int index = whereKind == 0 ? libraryIndex : driveIndex;
-        return places.isEmpty() ? null : places.get(Math.min(index, places.size() - 1)).target();
+        final BackupStatePayload.Place place = pickedPlace();
+        return place == null ? null : place.target();
+    }
+
+    /* Where the form sends its job, or null while there is nowhere, or the place it names is gone. */
+    @Nullable
+    private BackupStatePayload.Place pickedPlace() {
+        return whereKind == 0 ? pickedOf(form().libraries(), libraryPick) : pickedOf(form().drives(), drivePick);
+    }
+
+    /* The one of {@code places} picked: the first while none was, and null once the one picked is gone. */
+    @Nullable
+    private static BackupStatePayload.Place pickedOf(final List<BackupStatePayload.Place> places,
+                                                     @Nullable final BackupJob.Target pick) {
+        final int index = pick == null ? 0 : indexOf(places, pick);
+        return index < 0 || index >= places.size() ? null : places.get(index);
     }
 
     private void nextPlace() {
-        if (whereKind == 0 && !form().libraries().isEmpty()) {
-            libraryIndex = (libraryIndex + 1) % form().libraries().size();
-        } else if (whereKind == 1 && !form().drives().isEmpty()) {
-            driveIndex = (driveIndex + 1) % form().drives().size();
+        if (whereKind == 0) {
+            libraryPick = after(form().libraries(), libraryPick);
+        } else {
+            drivePick = after(form().drives(), drivePick);
         }
+    }
+
+    /* The place after the one picked, back to the first after the last; the first when the one picked is gone. */
+    @Nullable
+    private static BackupJob.Target after(final List<BackupStatePayload.Place> places,
+                                          @Nullable final BackupJob.Target pick) {
+        final int index = pick == null ? 0 : indexOf(places, pick);
+        return places.isEmpty() ? pick : places.get((index + 1) % places.size()).target();
     }
 
     private void backupClicked(final int index, final int button, final double mx, final double my) {
@@ -1206,7 +1236,8 @@ public final class BackupConsoleApp implements IDesktopApp {
         asJob.setBounds(rightX, ry, pw - (rightX - px), ROW_H);
         ry += ROW_H + 4;
         final int places = whereKind == 0 ? form().libraries().size() : form().drives().size();
-        nextPlace.setVisible(places > 1);
+        // One place left is still one to go to when the one the job was saved with is gone.
+        nextPlace.setVisible(places > 1 || places == 1 && pickedPlace() == null);
         nextPlace.setBounds(px + 13, ry, font.width(GameText.resolve(BackupConsoleTexts.NEXT)) + 16, FIELD_H);
         final int dayW = font.width(GameText.resolve(BackupConsoleTexts.WEDNESDAYS)) + 22;
         dayChoice.setVisible(true);

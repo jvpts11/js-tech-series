@@ -8,10 +8,13 @@
 package dev.jstech.computers.remote;
 
 import dev.jstech.computers.block.MonitorBlock;
+import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.operation.payload.network.RemotePayload;
 import java.util.Optional;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -67,15 +70,48 @@ public final class RemoteLocks {
         if (locking.isEmpty()) {
             return;
         }
-        final RemoteSessions.Session session = locking.get();
+        cut(level, locking.get());
+    }
+
+    /**
+     * The rack at {@code far} shows its server {@code slot} now, as its KVM was turned to it or another session brought
+     * it up: the sessions to the one it showed before end, since what they show and change would be this one's, whose
+     * owner may let nobody in.
+     */
+    public static void channelMoved(final ServerLevel level, final IHostAddress far, final int slot) {
+        for (final RemoteSessions.Session session : RemoteSessions.on(far)) {
+            if (session.slot() >= 0 && session.slot() != slot) {
+                cut(level, session);
+            }
+        }
+    }
+
+    /** Ends {@code session}: its player is told and, over the whole screen, brought back to where they are. */
+    public static void cut(final ServerLevel level, final RemoteSessions.Session session) {
         RemoteSessions.end(session.player());
         final ServerPlayer remote = level.getServer().getPlayerList().getPlayer(session.player());
         if (remote != null) {
-            PacketDistributor.sendToPlayer(remote, new RemotePayload.Ended(far));
+            PacketDistributor.sendToPlayer(remote, new RemotePayload.Ended(session.far()));
             if (!session.windowed() && remote.containerMenu instanceof DesktopMenu menu) {
-                MonitorBlock.openBootTarget(remote, level, menu.screenAddress(), session.via());
+                if (session.fromGlasses()) {
+                    // There is no computer behind a pair of glasses to go back to.
+                    remote.closeContainer();
+                } else {
+                    MonitorBlock.openBootTarget(remote, remote.serverLevel(), menu.screenAddress(), session.via());
+                }
             }
         }
-        tellWatchers(level, far);
+        tellWatchers(level, session.far());
+    }
+
+    /** Ends the sessions to a rack's server whose rack shows another now, however it came to show it. */
+    static void watchChannels(final MinecraftServer server) {
+        for (final RemoteSessions.Session session : RemoteSessions.onRacks()) {
+            final ServerPlayer player = server.getPlayerList().getPlayer(session.player());
+            if (player != null && Hosts.loaded(player.serverLevel(), session.far())
+                    instanceof AbstractServerHostBlockEntity cabinet && cabinet.activeChannel() != session.slot()) {
+                cut(player.serverLevel(), session);
+            }
+        }
     }
 }

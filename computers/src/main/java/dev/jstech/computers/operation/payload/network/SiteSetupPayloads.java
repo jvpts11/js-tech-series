@@ -17,6 +17,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.sigma.blazar.ReadySite;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -55,6 +56,9 @@ public final class SiteSetupPayloads {
         final Optional<ReadySite> site = ReadySite.ofProgram(payload.site().replace('-', '_'));
         final Optional<NetworkHosts.Host> server = hostOf(level, payload.hostPos());
         if (site.isEmpty() || server.isEmpty()) {
+            // The wizard waits for an answer with every button off: it is told why nothing was put here.
+            PacketDistributor.sendToPlayer(player, new SiteSetupPayload.Result(payload.hostPos(), false, "",
+                    List.of((site.isEmpty() ? SiteSetupNotes.NO_SITE : SiteSetupNotes.NO_NETWORK).text())));
             return;
         }
         final ReadySiteSetup.Done done = ReadySiteSetup.install(level, server.get(), new ReadySiteSetup.Request(

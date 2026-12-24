@@ -21,6 +21,8 @@ import com.refinedmods.refinedstorage.api.network.Network;
 import com.refinedmods.refinedstorage.api.network.autocrafting.AutocraftingNetworkComponent;
 import com.refinedmods.refinedstorage.api.network.energy.EnergyNetworkComponent;
 import com.refinedmods.refinedstorage.api.network.impl.node.patternprovider.PatternProviderNetworkNode;
+import com.refinedmods.refinedstorage.api.network.node.GraphNetworkComponent;
+import com.refinedmods.refinedstorage.api.network.node.container.NetworkNodeContainer;
 import com.refinedmods.refinedstorage.api.network.storage.StorageNetworkComponent;
 import com.refinedmods.refinedstorage.api.network.storage.StorageProvider;
 import com.refinedmods.refinedstorage.api.resource.ResourceAmount;
@@ -34,6 +36,8 @@ import com.refinedmods.refinedstorage.common.api.RefinedStorageApi;
 import com.refinedmods.refinedstorage.common.api.support.network.ConnectionSink;
 import com.refinedmods.refinedstorage.common.api.support.network.ConnectionStrategy;
 import com.refinedmods.refinedstorage.common.api.support.network.NetworkNodeContainerProvider;
+import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.integration.BridgeLeads;
 import dev.jstech.computers.integration.ForeignGrids;
 import dev.jstech.computers.integration.IBridgeAdapter;
 import dev.jstech.computers.integration.IForeignGrid;
@@ -46,6 +50,7 @@ import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.ForeignSupplies;
 import dev.jstech.computers.wan.IForeignSupply;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
+import dev.jstech.core.persistence.SavedValue;
 import dev.jstech.core.uuid.NetworkUuid;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -53,6 +58,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -96,6 +102,11 @@ final class RefinedBridge implements IBridgeAdapter, IForeignGrid {
     private final Actor actor = () -> ACTOR;
     private Set<StorageKey> refinedMakes = Set.of();
     private boolean initialized;
+    /*
+     * Whether it shows each network the other's storage, when several interfaces join the two (BridgeLeads). The rest
+     * keep offering our recipes and serving the tasks they were given: a task is one interface's alone, never two's.
+     */
+    private boolean leading;
     private int clock;
     private @Nullable ServerLevel level;
     private @Nullable NetworkUuid network;
@@ -134,18 +145,23 @@ final class RefinedBridge implements IBridgeAdapter, IForeignGrid {
             });
         }
         final boolean active = at != null && powered();
-        if (active != node.isActive()) {
+        final long now = server.getGameTime();
+        final Network refined = node.getNetwork();
+        final boolean leads = active && refined != null && BridgeLeads.leads(at, refined, bridge, now);
+        if (active != node.isActive() || leads != leading) {
             node.setActive(active);
-            /* Shown again at once: off, our storage shows Refined Storage nothing. */
+            leading = leads;
+            /* Shown again at once: off, or with another interface showing it, our storage shows it nothing. */
             shared.detectChanges();
         }
         node.doWork();
         if (!active) {
             return;
         }
-        final long now = server.getGameTime();
-        ForeignStores.of(server).publish(bridge.node(), at, lent, now);
-        ForeignSupplies.of(server).publish(bridge.getBlockPos().asLong(), at, supply, now);
+        if (leading) {
+            ForeignStores.of(server).publish(bridge.node(), at, lent, now);
+            ForeignSupplies.of(server).publish(bridge.getBlockPos().asLong(), at, supply, now);
+        }
         if (clock % OFFER_EVERY == 0) {
             lookAtMakes(server, at);
         }
@@ -162,6 +178,9 @@ final class RefinedBridge implements IBridgeAdapter, IForeignGrid {
 
     @Override
     public void removed() {
+        // Nothing carries an order on once its interface is gone, so whoever waits for one is told it is over.
+        asked.forEach(Asked::lost);
+        asked.clear();
         if (initialized) {
             provider.remove(level);
             initialized = false;
@@ -171,12 +190,15 @@ final class RefinedBridge implements IBridgeAdapter, IForeignGrid {
     @Override
     public void save(final CompoundTag tag, final HolderLookup.Provider registries) {
         final ListTag owing = new ListTag();
-        owed.forEach((key, amount) -> StorageKey.CODEC.encodeStart(NbtOps.INSTANCE, key).result().ifPresent(id -> {
-            final CompoundTag one = new CompoundTag();
-            one.put("Key", id);
-            one.putLong("Amount", amount);
-            owing.add(one);
-        }));
+        // By the registries: an enchantment or a trim names one of theirs, and has no plain form.
+        final RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        owed.forEach((key, amount) -> SavedValue.written(StorageKey.CODEC.encodeStart(ops, key), JsComputers.LOGGER,
+                "a result owed to Refined Storage").ifPresent(id -> {
+                    final CompoundTag one = new CompoundTag();
+                    one.put("Key", id);
+                    one.putLong("Amount", amount);
+                    owing.add(one);
+                }));
         tag.put("Owed", owing);
         final ListTag tasks = new ListTag();
         for (final Task task : node.getTasks()) {
@@ -190,9 +212,11 @@ final class RefinedBridge implements IBridgeAdapter, IForeignGrid {
     @Override
     public void load(final CompoundTag tag, final HolderLookup.Provider registries) {
         owed.clear();
+        final RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
         for (final Tag one : tag.getList("Owed", Tag.TAG_COMPOUND)) {
             final CompoundTag owing = (CompoundTag) one;
-            StorageKey.CODEC.parse(NbtOps.INSTANCE, owing.get("Key")).result()
+            SavedValue.read(StorageKey.CODEC.parse(ops, owing.get("Key")), JsComputers.LOGGER,
+                    "a result owed to Refined Storage")
                     .ifPresent(key -> owed.put(key, owing.getLong("Amount")));
         }
         if (node.getTasks().isEmpty()) {
@@ -454,6 +478,27 @@ final class RefinedBridge implements IBridgeAdapter, IForeignGrid {
         return server == null ? null : RefinedKeys.ours(key, server.registryAccess());
     }
 
+    /*
+     * What Refined Storage shows that is a network of ours lent to it, through this interface or any other one on it:
+     * none of it is Refined Storage's own, and none can be taken from it for a network of ours.
+     */
+    private Map<ResourceKey, Long> shownByInterfaces() {
+        final Map<ResourceKey, Long> shown = new HashMap<>();
+        final Network refined = node.getNetwork();
+        if (refined == null) {
+            return shown;
+        }
+        for (final NetworkNodeContainer container : refined.getComponent(GraphNetworkComponent.class)
+                .getContainers()) {
+            if (container.getNode() instanceof Node other) {
+                for (final ResourceAmount one : other.getStorage().getAll()) {
+                    shown.merge(one.resource(), one.amount(), Long::sum);
+                }
+            }
+        }
+        return shown;
+    }
+
     /* Whether an order of ours waits for {@code key} from Refined Storage: it is not to come back into our storage. */
     private boolean awaited(final StorageKey key) {
         for (final Asked one : asked) {
@@ -530,7 +575,7 @@ final class RefinedBridge implements IBridgeAdapter, IForeignGrid {
         public Iterator<ResourceAmount> iterator() {
             final ServerLevel server = level;
             final NetworkUuid at = network;
-            if (NetworkBridges.reading() || server == null || at == null || !node.isActive()) {
+            if (NetworkBridges.reading() || !leading || server == null || at == null || !node.isActive()) {
                 return List.<ResourceAmount>of().iterator();
             }
             final List<ResourceAmount> held = new ArrayList<>();
@@ -563,7 +608,7 @@ final class RefinedBridge implements IBridgeAdapter, IForeignGrid {
 
         /* The key of ours a resource is, or null when we keep no such thing, or while nothing of ours is touched. */
         private @Nullable StorageKey touched(final ResourceKey what) {
-            if (NetworkBridges.reading() || level == null || network == null || !node.isActive()) {
+            if (NetworkBridges.reading() || !leading || level == null || network == null || !node.isActive()) {
                 return null;
             }
             return ours(what);
@@ -580,10 +625,7 @@ final class RefinedBridge implements IBridgeAdapter, IForeignGrid {
             if (root == null) {
                 return held;
             }
-            final Map<ResourceKey, Long> shownOfOurs = new HashMap<>();
-            for (final ResourceAmount one : shared.getAll()) {
-                shownOfOurs.merge(one.resource(), one.amount(), Long::sum);
-            }
+            final Map<ResourceKey, Long> shownOfOurs = shownByInterfaces();
             for (final ResourceAmount one : root.getAll()) {
                 final long own = one.amount() - shownOfOurs.getOrDefault(one.resource(), 0L);
                 final StorageKey key = own > 0L ? ours(one.resource()) : null;
@@ -753,6 +795,13 @@ final class RefinedBridge implements IBridgeAdapter, IForeignGrid {
             final AutocraftingNetworkComponent making = autocrafting();
             if (task != null && making != null && running(making)) {
                 making.cancel(task);
+            }
+        }
+
+        /* Its interface is gone, broken or its chunk unloaded: what the task makes stays in Refined Storage. */
+        private void lost() {
+            if (!done()) {
+                failure = OperationFailure.of(NetworkBridgeTexts.REFINED_GONE, key.displayName().getString());
             }
         }
 

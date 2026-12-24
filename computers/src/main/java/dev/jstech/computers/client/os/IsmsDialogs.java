@@ -12,7 +12,9 @@ import dev.jstech.computers.gui.layout.IsmsLayout;
 import dev.jstech.computers.program.iql.IqlScript;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Checkbox;
+import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Label;
+import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Popup;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.UiContext;
@@ -48,12 +50,18 @@ final class IsmsDialogs {
     @Nullable
     private Button primary;
     private boolean warning;
+    /* The rows of the statement the open dialog asks about; none for any other dialog. */
+    private List<String> statement = List.of();
 
+    /* Stands for the statement while the words around it are told apart; no text holds it. */
+    private static final String STATEMENT_MARK = "\u0001";
+    /* The room at the right of a statement's rows its thumb takes when there are more of them than shown. */
+    private static final int SCROLL_ROOM = 5;
     /** The sign a warning wears, {@code jsc:app/isms/dialog}: its yellow, its edge and its mark. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/isms/dialog",
             new Colours(0xFFF2C200, 0xFF8A6A00, 0xFF000000));
     private static final int ICON = 16;
-    private static final int LINE_H = 10;
+    private static final int LINE_H = IsmsLayout.MESSAGE_LINE_H;
 
     IsmsDialogs(final IsmsApp app) {
         this.app = app;
@@ -63,12 +71,28 @@ final class IsmsDialogs {
         return open != null && open.isOpen();
     }
 
-    /** Asks before {@code statement}, which cannot be undone; Yes runs {@code yes}, and may stop the asking. */
+    /**
+     * Asks before {@code statement}, which cannot be undone; Yes runs {@code yes}, and may stop the asking. All of the
+     * statement is there to be read, one longer than the dialog has rows for turned with the wheel, with the question
+     * under it always in sight.
+     */
     void confirm(final String statement, final Runnable yes) {
         final boolean[] stop = {false};
-        final Popup popup = popup(IsmsTexts.CONFIRM, IsmsLayout.CONFIRM_W, IsmsLayout.CONFIRM_H, true);
-        final List<Label> lines = lines(popup, GameText.resolve(IsmsTexts.CONFIRM_TEXT.with(statement)),
-                IsmsLayout.CONFIRM_W - IsmsLayout.DIALOG_PAD * 2 - ICON - 6, 3);
+        final int width = IsmsLayout.CONFIRM_W - IsmsLayout.DIALOG_PAD * 2 - ICON - 6;
+        // The words on either side of the statement, in the player's language.
+        final String[] around = GameText.resolve(IsmsTexts.CONFIRM_TEXT.with(STATEMENT_MARK)).split(STATEMENT_MARK, 2);
+        final List<String> before = wrapped(around[0].stripTrailing(), width);
+        final List<String> after = around.length < 2 ? List.of() : wrapped(around[1].stripLeading(), width);
+        final List<String> rows = wrapped(statement, width - SCROLL_ROOM);
+        final int shown = Math.min(rows.size(), IsmsLayout.MOST_STATEMENT_ROWS);
+        final Popup popup = popup(IsmsTexts.CONFIRM, IsmsLayout.CONFIRM_W,
+                IsmsLayout.confirmH(before.size() + shown + after.size()), true);
+        final List<Label> lead = labels(popup, before);
+        final ListView<String> body = popup.add(new ListView<String>(() -> rows, LINE_H,
+                (g, ctx, line, index, x, y, w, h, hovered, selected) -> Draw.text(g, ctx.font(), line, x, y,
+                        ctx.skin().text())));
+        final List<Label> question = labels(popup, after);
+        this.statement = rows;
         final Checkbox dontAsk = popup.add(new Checkbox(() -> GameText.resolve(IsmsTexts.DONT_ASK), () -> stop[0],
                 () -> stop[0] = !stop[0]));
         final Button no = popup.add(new Button(GameText.resolve(IsmsTexts.NO), this::close));
@@ -81,7 +105,14 @@ final class IsmsDialogs {
             yes.run();
         }).setPrimary(true));
         popup.setLayouter(p -> {
-            placeLines(p, lines, true);
+            placeLines(p, lead, true);
+            final int bodyX = p.x() + IsmsLayout.DIALOG_PAD + ICON + 6;
+            final int bodyY = p.y() + IsmsLayout.DIALOG_TITLE_H + 4 + lead.size() * LINE_H;
+            body.setBounds(bodyX, bodyY, p.right() - IsmsLayout.DIALOG_PAD - bodyX, shown * LINE_H);
+            for (int i = 0; i < question.size(); i++) {
+                question.get(i).setBounds(bodyX, bodyY + (shown + i) * LINE_H,
+                        p.right() - IsmsLayout.DIALOG_PAD - bodyX, 8);
+            }
             final int buttonsY = p.bottom() - IsmsLayout.DIALOG_PAD - IsmsLayout.FIELD_H;
             dontAsk.setBounds(p.x() + IsmsLayout.DIALOG_PAD, buttonsY - IsmsLayout.CHECK_ROW_H - 2,
                     p.width() - IsmsLayout.DIALOG_PAD * 2, IsmsLayout.CHECK_ROW_H - 2);
@@ -92,17 +123,25 @@ final class IsmsDialogs {
 
     /** Asks {@code message}; Yes runs {@code yes}. */
     void ask(final Text message, final Runnable yes) {
+        ask(message, yes, () -> { });
+    }
+
+    /** Asks {@code message}; Yes runs {@code yes} and No runs {@code no}. */
+    void ask(final Text message, final Runnable yes, final Runnable no) {
         final Popup popup = popup(IsmsTexts.CONFIRM, IsmsLayout.NOTE_W, IsmsLayout.NOTE_H, true);
         final List<Label> lines = lines(popup, GameText.resolve(message),
                 IsmsLayout.NOTE_W - IsmsLayout.DIALOG_PAD * 2 - ICON - 6, 5);
-        final Button no = popup.add(new Button(GameText.resolve(IsmsTexts.NO), this::close));
+        final Button refuse = popup.add(new Button(GameText.resolve(IsmsTexts.NO), () -> {
+            close();
+            no.run();
+        }));
         primary = popup.add(new Button(GameText.resolve(IsmsTexts.YES), () -> {
             close();
             yes.run();
         }).setPrimary(true));
         popup.setLayouter(p -> {
             placeLines(p, lines, true);
-            buttons(p, p.bottom() - IsmsLayout.DIALOG_PAD - IsmsLayout.FIELD_H, primary, no);
+            buttons(p, p.bottom() - IsmsLayout.DIALOG_PAD - IsmsLayout.FIELD_H, primary, refuse);
         });
         show(popup);
     }
@@ -299,8 +338,14 @@ final class IsmsDialogs {
                     out.add(label.text());
                 }
             });
+            out.addAll(statement);
         }
         return out;
+    }
+
+    /** The wheel over the dialog: a statement longer than its rows turns. */
+    boolean mouseScrolled(final double mx, final double my, final double delta) {
+        return isOpen() && open.mouseScrolled(mx, my, delta);
     }
 
     void close() {
@@ -309,6 +354,7 @@ final class IsmsDialogs {
         }
         open = null;
         primary = null;
+        statement = List.of();
     }
 
     /** A dialog of the studio's, {@code w} by {@code h}, titled {@code title}, for another of its dialogs to fill. */
@@ -339,26 +385,49 @@ final class IsmsDialogs {
         popup.open();
     }
 
-    /* The message's lines, broken where it says so and wrapped on its spaces, at most {@code most} of them. */
+    /* The message's lines as {@link #wrapped} breaks them, at most {@code most} of them, put on the dialog. */
     private List<Label> lines(final Popup popup, final String message, final int width, final int most) {
-        final Font font = app.font();
+        final List<String> all = wrapped(message, width);
+        return labels(popup, all.subList(0, Math.min(most, all.size())));
+    }
+
+    /* A label on the dialog for each of {@code lines}. */
+    private static List<Label> labels(final Popup popup, final List<String> lines) {
         final List<Label> out = new ArrayList<>();
+        for (final String line : lines) {
+            out.add(popup.add(new Label(line)));
+        }
+        return List.copyOf(out);
+    }
+
+    /*
+     * A text's lines, broken where it says so and wrapped on its spaces; a word wider than a line, as a long name in
+     * quotes can be, is broken where the line ends.
+     */
+    private List<String> wrapped(final String message, final int width) {
+        final Font font = app.font();
+        final List<String> out = new ArrayList<>();
         for (final String part : message.split("\n")) {
-            StringBuilder line = new StringBuilder();
+            String line = "";
             for (final String word : part.split(" ")) {
                 final String candidate = line.isEmpty() ? word : line + " " + word;
-                if (font.width(candidate) > width && !line.isEmpty()) {
-                    out.add(new Label(line.toString()));
-                    line = new StringBuilder(word);
-                } else {
-                    line = new StringBuilder(candidate);
+                if (font.width(candidate) <= width) {
+                    line = candidate;
+                    continue;
+                }
+                if (!line.isEmpty()) {
+                    out.add(line);
+                }
+                line = word;
+                while (font.width(line) > width) {
+                    final int fits = Math.max(1, font.plainSubstrByWidth(line, width).length());
+                    out.add(line.substring(0, fits));
+                    line = line.substring(fits);
                 }
             }
-            out.add(new Label(line.toString()));
+            out.add(line);
         }
-        final List<Label> kept = out.subList(0, Math.min(most, out.size()));
-        kept.forEach(popup::add);
-        return List.copyOf(kept);
+        return out;
     }
 
     private static void placeLines(final Popup p, final List<Label> lines, final boolean signed) {

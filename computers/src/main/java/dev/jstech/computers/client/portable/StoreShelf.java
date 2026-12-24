@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.portable;
 
 import dev.jstech.computers.client.portable.StoreState.Tab;
+import dev.jstech.computers.engine.EngineVersions;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
 import dev.jstech.computers.operation.payload.portable.PortableShelfPayload;
@@ -109,7 +110,8 @@ final class StoreShelf {
                 on = own.card().version();
             }
         }
-        final Does does = on == null ? Does.GET : on.equals(card.version()) ? Does.OPEN : Does.UPDATE;
+        // Only a version newer than the device's updates it: an older one put back on the store leaves it as it is.
+        final Does does = on == null ? Does.GET : EngineVersions.atLeast(on, card.version()) ? Does.OPEN : Does.UPDATE;
         final UUID device = f.session() == null ? null : f.session().device();
         return new Item(OwnIcons.glyph(card.id()), card.title(), card.maker(), MobileTexts.say(LINE.with(
                 f.model().system().family().packageExtension(), card.version(),

@@ -60,6 +60,8 @@ public final class AppInstalls {
             "%s was not built for this device's processor");
     static final TextKey NO_ROOM = TextKey.of("jsc.phone_app.no_room", "No room on the device for %s");
     static final TextKey TOO_MANY = TextKey.of("jsc.phone_app.too_many", "The device has as many apps as it can");
+    static final TextKey OTHER_MAKER = TextKey.of("jsc.phone_app.other_maker",
+            "Another app called %s, made by %s, is on the device: uninstall it first");
     static final TextKey UNKNOWN_OFF = TextKey.of("jsc.phone_app.unknown_off",
             "For its safety, this device installs no unknown apps. Developer options have the switch");
     static final TextKey STUDIO_OFF = TextKey.of("jsc.phone_app.studio_off",
@@ -101,7 +103,7 @@ public final class AppInstalls {
                 : MirrorService.servingOn(level, network) ? BroughtPhoneApps.packageFor(id, state.model())
                 : Optional.empty();
         final Text said = found.map(app -> put(level, device, state, app)).orElse(GONE.text());
-        if (found.isPresent()) {
+        if (found.isPresent() && isOn(state, found.get())) {
             JscEvents.award(player, JscEvents.PLAYER_APP_INSTALLED);
         }
         shelf(player, level, device, state, said);
@@ -122,8 +124,7 @@ public final class AppInstalls {
             return STUDIO_OFF.text();
         }
         final Text said = put(level, device, state, app);
-        return state.own().find(app.id()) != null && state.own().find(app.id()).installed().equals(app) ? Text.EMPTY
-                : said;
+        return isOn(state, app) ? Text.EMPTY : said;
     }
 
     /** Sends {@code player} the picture {@code file} the app {@code id} on the device brought, empty for none. */
@@ -177,6 +178,12 @@ public final class AppInstalls {
         files(player, level, device, state, "", said);
     }
 
+    /* Whether what the device has on it is {@code app} itself, as it is once that was installed. */
+    private static boolean isOn(final PortableState state, final AppPackage app) {
+        final OwnApp own = state.own().find(app.id());
+        return own != null && own.installed().equals(app);
+    }
+
     /* Puts the app on the device, or over an older one, and says how it went. */
     private static Text put(final ServerLevel level, final UUID device, final PortableState state,
                             final AppPackage app) {
@@ -189,6 +196,9 @@ public final class AppInstalls {
             return WRONG_PROCESSOR.with(title);
         }
         final OwnApp older = state.own().find(app.id());
+        if (older != null && !older.takes(app)) {
+            return OTHER_MAKER.with(title, older.facts().maker());
+        }
         final long more = OwnApps.weightOf(state.model(), app.chars())
                 - (older == null ? 0L : OwnApps.weightOf(state.model(), older.installed().chars()));
         if (more > state.free()) {

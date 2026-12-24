@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/rolling_mill_roller_table"
+    "front": "jsc:block/chain/machine/rolling_mill_roller_table_front",
+    "side": "jsc:block/chain/machine/rolling_mill_roller_table_side",
+    "top": "jsc:block/chain/machine/rolling_mill_roller_table_top"
   }
 }

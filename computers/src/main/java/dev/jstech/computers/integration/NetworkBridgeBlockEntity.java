@@ -9,13 +9,19 @@ package dev.jstech.computers.integration;
 
 import com.mojang.serialization.Codec;
 import dev.jstech.computers.block.DataWires;
+import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.computers.integration.ae2.Ae2Computers;
 import dev.jstech.computers.integration.refined.RefinedComputers;
+import dev.jstech.computers.operation.ForeignStores;
+import dev.jstech.computers.wan.ForeignSupplies;
 import dev.jstech.core.blockentity.IFieldPart;
 import dev.jstech.core.blockentity.PartField;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.cable.CableBlockEntity;
+import dev.jstech.core.persistence.HeldIdentities;
+import dev.jstech.core.persistence.IIdentified;
+import dev.jstech.core.persistence.IIdentityHolder;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
@@ -30,6 +36,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -38,10 +45,12 @@ import java.util.UUID;
  * other mod's classes, made once that mod is met. The adapter's own save is kept under {@value #FOREIGN}, read back
  * into it as it is made.
  */
-public final class NetworkBridgeBlockEntity extends SyncedBlockEntity {
+public final class NetworkBridgeBlockEntity extends SyncedBlockEntity implements IIdentityHolder {
 
     /** The node our network keeps the other mod's storage under. */
     private final ValueField<UUID> node = fields().value("Node", UUIDUtil.CODEC, UUID.randomUUID()).save();
+    /* Whether that node is its own, and not one it was copied with, by the world's book. */
+    private final HeldIdentities<NetworkBridgeBlockEntity> identities = new HeldIdentities<>(this);
     /* The adapter's own save, written by it while it is made, kept as it was read while it is not yet. */
     private final PartField kept = fields().part(FOREIGN, IFieldPart.of(this::saveForeign, this::loadForeign))
             .save();
@@ -101,15 +110,23 @@ public final class NetworkBridgeBlockEntity extends SyncedBlockEntity {
         return level instanceof ServerLevel server ? server : null;
     }
 
+    /** What it holds with an identity: the node the other mod's storage is lent under. */
+    @Override
+    public Map<Integer, IIdentified> identified() {
+        return MachineIdentities.node(this::node, () -> node.set(UUID.randomUUID()));
+    }
+
     @Override
     public void setRemoved() {
         super.setRemoved();
+        identities.removed();
         gone();
     }
 
     @Override
     public void onChunkUnloaded() {
         super.onChunkUnloaded();
+        identities.unloading();
         gone();
     }
 
@@ -135,6 +152,8 @@ public final class NetworkBridgeBlockEntity extends SyncedBlockEntity {
     }
 
     private void tick(final ServerLevel server) {
+        // Before anything is lent under its node: two bridges of one node would take each other's storage off.
+        identities.tick(server);
         final BlockPos back = worldPosition.relative(face().getOpposite());
         network = Loaded.blockEntity(server, back) instanceof CableBlockEntity cable ? DataWires.networkOf(cable)
                 : null;
@@ -160,6 +179,11 @@ public final class NetworkBridgeBlockEntity extends SyncedBlockEntity {
             adapter.removed();
             adapter = null;
             triedAdapter = false;
+        }
+        if (level instanceof ServerLevel server) {
+            ForeignGrids.of(server).forget(worldPosition);
+            ForeignStores.of(server).forget(node());
+            ForeignSupplies.of(server).forget(worldPosition.asLong());
         }
     }
 

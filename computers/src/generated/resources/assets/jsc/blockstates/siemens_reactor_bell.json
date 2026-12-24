@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/siemens_reactor_bell",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/siemens_reactor_bell"
+    },
+    "facing=south": {
+      "model": "jsc:block/siemens_reactor_bell",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/siemens_reactor_bell",
+      "y": 270
     }
   }
 }

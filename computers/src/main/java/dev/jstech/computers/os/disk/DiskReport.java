@@ -374,6 +374,8 @@ public record DiskReport(List<Disk> disks, String error) {
         NOT_IN_THIS_ERA,
         /* A file system that keeps no snapshots. */
         NO_SNAPSHOTS,
+        /* A snapshot named by nothing, which no tool could name again to roll back to it or let it go. */
+        NAMELESS_SNAPSHOT,
         SNAPSHOT_EXISTS,
         /* A partition keeps no more snapshots than its most, each a whole copy of what it held. */
         TOO_MANY_SNAPSHOTS,

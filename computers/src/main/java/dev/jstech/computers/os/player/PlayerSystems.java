@@ -28,9 +28,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -46,6 +48,17 @@ public final class PlayerSystems extends SavedData {
 
     private final Map<ResourceLocation, PlayerSystem> systems = new LinkedHashMap<>();
     private final Map<ResourceLocation, PlayerDesktop> desktops = new LinkedHashMap<>();
+    /*
+     * The player each system and desktop was built by. Its id is made of what its source says, the author among it,
+     * which is whatever was typed: who may build over it is told here instead. One built by a program with nobody at
+     * it, or before this was kept, has nobody.
+     */
+    private final Map<ResourceLocation, UUID> builders = new HashMap<>();
+
+    /* Where the save keeps who built each. */
+    private static final String BUILDERS = "Builders";
+    private static final String BUILT = "Built";
+    private static final String BUILDER = "By";
 
     public static final String DATA_NAME = "jsc_player_systems";
     /** The layout the file is saved in. */
@@ -54,6 +67,8 @@ public final class PlayerSystems extends SavedData {
     /* What this side knows: each system as the installers see it, and each desktop's look. */
     private static final Map<ResourceLocation, OsDef> KNOWN_SYSTEMS = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, PlayerDesktop> KNOWN_DESKTOPS = new ConcurrentHashMap<>();
+    /* The kernels of their own some of those systems declared, by the system. */
+    private static final Map<ResourceLocation, OwnKernel> KNOWN_KERNELS = new ConcurrentHashMap<>();
     /* The server's systems and desktops with their files, which an install lays on a disk; empty on a client. */
     private static final Map<ResourceLocation, PlayerSystem> SERVER_SYSTEMS = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, PlayerDesktop> SERVER_DESKTOPS = new ConcurrentHashMap<>();
@@ -87,6 +102,15 @@ public final class PlayerSystems extends SavedData {
         return id == null ? null : KNOWN_SYSTEMS.get(id);
     }
 
+    /**
+     * The kernel of its own the player's system of that id declared, on whichever side asks; null for a system on one
+     * of the mod's kernels, and for none.
+     */
+    @Nullable
+    public static OwnKernel ownKernel(@Nullable final ResourceLocation id) {
+        return id == null ? null : KNOWN_KERNELS.get(id);
+    }
+
     /** Every player's system this side knows, as the installers see them. */
     public static Collection<OsDef> oses() {
         return List.copyOf(KNOWN_SYSTEMS.values());
@@ -108,6 +132,13 @@ public final class PlayerSystems extends SavedData {
         for (final OsDef os : told.systems()) {
             systems.put(os.id(), os);
         }
+        final Map<ResourceLocation, OwnKernel> kernels = new LinkedHashMap<>();
+        for (final OwnKernel kernel : told.kernels()) {
+            kernels.put(kernel.system(), kernel);
+        }
+        // Before the systems, so a system known always has its kernel beside it.
+        KNOWN_KERNELS.putAll(kernels);
+        KNOWN_KERNELS.keySet().retainAll(kernels.keySet());
         KNOWN_SYSTEMS.putAll(systems);
         KNOWN_SYSTEMS.keySet().retainAll(systems.keySet());
         final Map<ResourceLocation, PlayerDesktop> desktops = new LinkedHashMap<>();
@@ -122,6 +153,7 @@ public final class PlayerSystems extends SavedData {
     public static void forget() {
         KNOWN_SYSTEMS.clear();
         KNOWN_DESKTOPS.clear();
+        KNOWN_KERNELS.clear();
         SERVER_SYSTEMS.clear();
         SERVER_DESKTOPS.clear();
     }
@@ -151,14 +183,31 @@ public final class PlayerSystems extends SavedData {
     }
 
     /**
+     * Whether {@code builder} (null for a build with no player at it) may keep a build under {@code id}: one nobody
+     * built yet, or their own to build again. Another player's stays as it is, since every machine it is installed on
+     * runs from what is kept here.
+     */
+    public boolean mayBuild(final ResourceLocation id, @Nullable final UUID builder) {
+        final UUID owner = this.builders.get(id);
+        return owner == null || owner.equals(builder);
+    }
+
+    /** Notes that {@code builder} built what is kept under {@code id}; nothing for a build with no player at it. */
+    public void builtBy(final ResourceLocation id, @Nullable final UUID builder) {
+        if (builder != null) {
+            this.builders.put(id, builder);
+            this.setDirty();
+        }
+    }
+
+    /**
      * Keeps a system built, in place of an earlier build of the same name and version, and tells every player. The
      * newest build is kept last, which is what {@link #lastBuiltFrom} finds.
      */
     public void put(final PlayerSystem system) {
         this.systems.remove(system.id());
         this.systems.put(system.id(), system);
-        SERVER_SYSTEMS.put(system.id(), system);
-        KNOWN_SYSTEMS.put(system.id(), system.os());
+        keepOnServer(system);
         this.changed();
     }
 
@@ -207,20 +256,45 @@ public final class PlayerSystems extends SavedData {
             PlayerCodecs.DESKTOP.encodeStart(NbtOps.INSTANCE, desktop).result().ifPresent(desktopList::add);
         }
         tag.put("Desktops", desktopList);
+        final ListTag builderList = new ListTag();
+        this.builders.forEach((id, builder) -> {
+            final CompoundTag one = new CompoundTag();
+            one.putString(BUILT, id.toString());
+            one.putUUID(BUILDER, builder);
+            builderList.add(one);
+        });
+        tag.put(BUILDERS, builderList);
         return LAYOUT.stamp(tag);
     }
 
     /* What a client is told: the systems as the installers see them, and the desktops without their files. */
     private PlayerSystemsPayload told() {
         final List<OsDef> oses = new ArrayList<>();
+        final List<OwnKernel> kernels = new ArrayList<>();
         for (final PlayerSystem system : this.systems.values()) {
             oses.add(system.os());
+            final OwnKernel kernel = OwnKernel.of(system);
+            if (kernel != null) {
+                kernels.add(kernel);
+            }
         }
         final List<PlayerDesktop> looks = new ArrayList<>();
         for (final PlayerDesktop desktop : this.desktops.values()) {
             looks.add(withoutFiles(desktop));
         }
-        return new PlayerSystemsPayload(oses, looks);
+        return new PlayerSystemsPayload(oses, looks, kernels);
+    }
+
+    /* Keeps a system where the server's own lookups find it: with its files, as the installers see it, its kernel. */
+    private static void keepOnServer(final PlayerSystem system) {
+        final OwnKernel kernel = OwnKernel.of(system);
+        if (kernel == null) {
+            KNOWN_KERNELS.remove(system.id());
+        } else {
+            KNOWN_KERNELS.put(system.id(), kernel);
+        }
+        SERVER_SYSTEMS.put(system.id(), system);
+        KNOWN_SYSTEMS.put(system.id(), system.os());
     }
 
     private void changed() {
@@ -238,8 +312,7 @@ public final class PlayerSystems extends SavedData {
         for (final Tag element : tag.getList("Systems", Tag.TAG_COMPOUND)) {
             PlayerCodecs.SYSTEM.parse(NbtOps.INSTANCE, element).result().ifPresent(system -> {
                 store.systems.put(system.id(), system);
-                SERVER_SYSTEMS.put(system.id(), system);
-                KNOWN_SYSTEMS.put(system.id(), system.os());
+                keepOnServer(system);
             });
         }
         for (final Tag element : tag.getList("Desktops", Tag.TAG_COMPOUND)) {
@@ -248,6 +321,14 @@ public final class PlayerSystems extends SavedData {
                 SERVER_DESKTOPS.put(desktop.id(), desktop);
                 KNOWN_DESKTOPS.put(desktop.id(), withoutFiles(desktop));
             });
+        }
+        // Absent in a world saved before it was kept: whoever builds one of those again first has it from then on.
+        for (final Tag element : tag.getList(BUILDERS, Tag.TAG_COMPOUND)) {
+            final CompoundTag one = (CompoundTag) element;
+            final ResourceLocation id = ResourceLocation.tryParse(one.getString(BUILT));
+            if (id != null && one.hasUUID(BUILDER)) {
+                store.builders.put(id, one.getUUID(BUILDER));
+            }
         }
         return store;
     }

@@ -11,13 +11,18 @@ import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.block.WanGatewayStructure;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
+import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.hardware.WanCardSpec;
+import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.core.jstechseries.network.ConnectivityIndex;
 import dev.jstech.core.jstechseries.network.DataLine;
 import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.network.FailoverRole;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.persistence.Identity;
+import dev.jstech.core.persistence.IdentityLedger;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -39,10 +44,11 @@ import org.jetbrains.annotations.Nullable;
  * What a WAN Gateway Computer's ports are doing, worked out once a tick (computers/docs/design/network.md).
  *
  * <p>A port's line is up while both gateways run BorderLink, both ports are on and both cards take the line laid
- * between them, and the run is no longer than the line reaches. A line that is up extends one network over the other place when
- * only one of the two places has a Mainframe of its own, and federates the two networks when both have one; which, each
- * gateway reads off its own place alone, never across a long-distance line, so the answer does not change with the link
- * it decides.
+ * between them, and the run is no longer than the line reaches. A line that is up extends one network over the other
+ * place when only one of the two places has a Mainframe of its own, and federates the two networks when both have one;
+ * which, each gateway reads off its own place alone, never across a long-distance line, so the answer does not change
+ * with the link it decides. A Mainframe switched off, or fallen with another standing by for it, still has its
+ * network: the line goes on federating the two, and the other place's rights stay what its owner set.
  *
  * <p>Extending, each gateway joins its own place's cables to the line on the grid, so the two places are one network.
  * Federating, each publishes its side of the link for the world's federations, and the two stay two.
@@ -58,13 +64,26 @@ public final class GatewayLinks {
     /* The Mainframes of this gateway's own place, and the grid they were read off. */
     private List<BlockPos> mainframesHere = List.of();
     private long mainframesVersion = Long.MIN_VALUE;
+    /* Whether a Mainframe of this place runs its network, or is about to take it over from one that fell. */
     private boolean ownerHere;
+    /* Whether the one that runs it is its owner proper, neither on standby nor a Subframe. */
+    private boolean ownerRuns;
+    /* The network a Mainframe of this place has, running it or switched off; null for a place with none of its own. */
+    @Nullable
+    private NetworkUuid ownNetwork;
+    /* Ticks in a row nobody has run this place's network while one in line to take it over stands here. */
+    private int handingOverFor;
     private boolean bridged;
     /* The gateway's own cables as the last tick found them: what letting go undoes, with no look at the world. */
     private Set<Long> local = Set.of();
 
     /** How long the far end may stay silent, or the mode read otherwise, before an up line changes: two seconds. */
     private static final int GRACE_TICKS = 40;
+    /*
+     * How long a place whose Mainframe fell keeps its network while another stands in line for it, in ticks: longer
+     * than a standby or a Subframe waits before it takes a network over, which is three seconds.
+     */
+    private static final int HANDOVER_TICKS = 100;
     private static final TextKey LINE_UP = TextKey.of("jsc.event_log.wan_line_up", "Port %s: line up to %s, %s");
     private static final TextKey LINE_DOWN = TextKey.of("jsc.event_log.wan_line_down", "Port %s: line down");
     private static final TextKey EXTENSION = TextKey.of("jsc.wan.mode.extension", "Extension");
@@ -124,7 +143,10 @@ public final class GatewayLinks {
         return ports[port - 1].farNetwork;
     }
 
-    /** Whether a Mainframe runs as an owner in this gateway's own place, on this side of every long-distance line. */
+    /**
+     * Whether a Mainframe runs this gateway's own place's network, on this side of every long-distance line, or takes
+     * it over within seconds of the fall of the one that did.
+     */
     public boolean ownerHere() {
         return ownerHere;
     }
@@ -149,7 +171,7 @@ public final class GatewayLinks {
         final ConnectivityIndex index = NetworkSystem.get(level).connectivity();
         final long version = index.grid().version();
         local = Set.copyOf(gateway.networkCables(level));
-        ownerHere = ownerHere(level, index, local, version);
+        readPlace(level, index, version);
         final Direction facing = gateway.getBlockState().getValue(HorizontalDirectionalBlock.FACING);
         // A line across two docked interfaces joins and breaks with their dock, which changes no cable.
         final long docks = WanLinks.docks(level);
@@ -245,7 +267,7 @@ public final class GatewayLinks {
             return;
         }
         p.unansweredFor = 0;
-        final WanMode now = ownerHere && far.links().ownerHere() ? WanMode.FEDERATION : WanMode.EXTENSION;
+        final WanMode now = twoNetworks(this, far.links()) ? WanMode.FEDERATION : WanMode.EXTENSION;
         // The same for the mode: a Mainframe's moment between two states does not turn a federation into an extension.
         if (p.state == WanGatewayBlockEntity.LINE_UP && now != p.mode && ++p.otherModeFor < GRACE_TICKS) {
             return;
@@ -270,6 +292,8 @@ public final class GatewayLinks {
         }
         final String target = gateway.iciTarget(port);
         if (target.isEmpty()) {
+            p.dialled = "";
+            p.reached = null;
             endIci(level, port, p);
             settleAnswering(level, port, p);
             return;
@@ -281,7 +305,7 @@ public final class GatewayLinks {
     private void settleAnswering(final ServerLevel level, final int port, final Port p) {
         final Optional<IciLinks.Dial> dial = IciLinks.dialOf(level, gateway, port);
         if (dial.isEmpty()) {
-            down(p, WanGatewayBlockEntity.LINE_NO_LINK, IciLinks.resolve(level, gateway, port, "").first());
+            down(p, WanGatewayBlockEntity.LINE_NO_LINK, IciLinks.resolve(level, gateway, port, "", null).first());
             return;
         }
         if (!ownerHere) {
@@ -297,7 +321,8 @@ public final class GatewayLinks {
 
     /* An interdimensional port dialling {@code target}: up while the far gateway answers and both own networks. */
     private void settleDialling(final ServerLevel level, final int port, final Port p, final String target) {
-        final IciLinks.Outcome outcome = IciLinks.resolve(level, gateway, port, target);
+        final IciLinks.Outcome outcome = IciLinks.resolve(level, gateway, port, target,
+                target.equals(p.dialled) ? p.reached : null);
         if (!outcome.linked()) {
             endIci(level, port, p);
             down(p, outcome.down() ? WanGatewayBlockEntity.LINE_DOWN : WanGatewayBlockEntity.LINE_NO_LINK,
@@ -315,6 +340,8 @@ public final class GatewayLinks {
         // The far end is named by its network, which BorderLink keeps showing while the link is down.
         final NetworkUuid farNetwork = outcome.far().networkUuid();
         up(p, farLabel(level, farNetwork, outcome.far().displayName()), farNetwork);
+        p.dialled = target;
+        p.reached = farNetwork;
         p.first = outcome.first();
         p.second = outcome.second();
         p.dialler = true;
@@ -448,15 +475,71 @@ public final class GatewayLinks {
         }
     }
 
-    /* Whether a Mainframe of this gateway's own place runs as an owner. */
-    private boolean ownerHere(final ServerLevel level, final ConnectivityIndex index, final Set<Long> local,
-                              final long version) {
+    /*
+     * Whether the places of two gateways a line joins have a network each: a Mainframe running as its owner in both,
+     * or networks of two Mainframes, run by a standby that took one over or by nobody while its Mainframe is off. One
+     * network at both ends, its standby in one place and its Mainframe in the other, is one.
+     */
+    private static boolean twoNetworks(final GatewayLinks here, final GatewayLinks there) {
+        return here.ownerRuns && there.ownerRuns
+                || here.ownNetwork != null && there.ownNetwork != null && !here.ownNetwork.equals(there.ownNetwork);
+    }
+
+    /*
+     * Reads which network this gateway's own place has and whether anybody here runs it. A Mainframe off still has
+     * its network, and one that is gone leaves it for as long as whoever is in line to take it over may need: read as
+     * no network at all, the line would extend the other place's over this one, past every right its ports refuse.
+     */
+    private void readPlace(final ServerLevel level, final ConnectivityIndex index, final long version) {
+        NetworkUuid running = null;
+        boolean owner = false;
+        boolean heir = false;
         for (final BlockPos at : mainframesHere(level, index, local, version)) {
-            if (Loaded.blockEntity(level, at) instanceof MainframeBlockEntity mainframe && mainframe.ownsANetwork()) {
-                return true;
+            if (!(Loaded.blockEntity(level, at) instanceof MainframeBlockEntity mainframe) || !mainframe.isRunning()) {
+                continue;
+            }
+            final boolean owns = !mainframe.failoverEnabled() && mainframe.engineRole() == EngineRole.ORCHESTRATOR;
+            if (owns || mainframe.failoverRole() == FailoverRole.ACTIVE) {
+                owner |= owns;
+                final NetworkUuid on = mainframe.networkUuid();
+                running = on == null ? mainframe.nativeNetworkUuid() : on;
+            } else {
+                heir = true;
             }
         }
-        return false;
+        ownerRuns = owner;
+        if (running != null) {
+            ownerHere = true;
+            handingOverFor = 0;
+            ownNetwork = running;
+            return;
+        }
+        ownerHere = heir && ownerHere && ++handingOverFor <= HANDOVER_TICKS;
+        final NetworkUuid kept = networkOfOneOff(level, index);
+        if (kept != null || !ownerHere) {
+            ownNetwork = kept;
+        }
+    }
+
+    /*
+     * The network this place's cables still belong to while nobody here runs it, when the Mainframe it is stands on
+     * these cables, switched off; null for cables with no network, or with one its Mainframe no longer reaches.
+     */
+    @Nullable
+    private NetworkUuid networkOfOneOff(final ServerLevel level, final ConnectivityIndex index) {
+        for (final long cable : local) {
+            final NetworkUuid network = index.joinedNetwork(cable).orElse(null);
+            if (network == null) {
+                continue;
+            }
+            final IdentityLedger.Holder holder = IdentityLedger.get(level.getServer())
+                    .holderOf(new Identity(MachineIdentities.NETWORK, network.value()));
+            return holder != null && holder.block().dimension().equals(level.dimension())
+                    && Loaded.blockEntity(level, holder.block().pos()) instanceof MainframeBlockEntity mainframe
+                    && mainframe.networkCables(level).stream().anyMatch(at -> index.grid().connected(at, cable))
+                    ? network : null;
+        }
+        return null;
     }
 
     /* The Mainframes of this gateway's own place, read off the grid again only when it has changed. */
@@ -495,6 +578,10 @@ public final class GatewayLinks {
         private boolean interdimensional;
         private Text first = Text.EMPTY;
         private Text second = Text.EMPTY;
+        /* The address that last reached a network, and that network: it goes on meaning that one and no other. */
+        private String dialled = "";
+        @Nullable
+        private NetworkUuid reached;
         /* Whether this end dialled the link, and where its far end is: its dimension, gateway, port and switches. */
         private boolean dialler;
         @Nullable

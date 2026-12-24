@@ -56,6 +56,11 @@ public enum NotebookDock implements StringRepresentable {
         return first;
     }
 
+    /** The last era whose notebooks it takes, {@link #first} itself for a dock of one era. */
+    public Era last() {
+        return last;
+    }
+
     /** Whether it takes the notebooks of {@code era}. */
     public boolean takes(final Era era) {
         return this != NONE && era.isAtLeast(first) && era.isAtMost(last);

@@ -28,6 +28,8 @@ public final class AddressActions {
             "%s is not an address of this network's range, %s");
     private static final TextKey LEASED = TextKey.of("jsc.addressing.leased",
             "%s is leased to %s: pick one the Mainframe has not handed out");
+    private static final TextKey KEPT = TextKey.of("jsc.addressing.kept",
+            "%s is kept for a computer that is off the network now: pick one the Mainframe has not handed out");
     private static final TextKey BAD_PREFIX = TextKey.of("jsc.addressing.bad_prefix",
             "%s is not this network's prefix: its range is /%s");
     private static final TextKey BAD_GATEWAY = TextKey.of("jsc.addressing.bad_gateway",
@@ -73,11 +75,11 @@ public final class AddressActions {
         if (host.isEmpty() || !AddressPlan.leasable(host.getAsInt())) {
             return Optional.of(NOT_IN_RANGE.with(typed, base + "/" + AddressPlan.PREFIX_LENGTH));
         }
-        final NetworkAddressing.Fixed fixed = Addresses.fix(level.getServer(), network, node, host.getAsInt());
+        final NetworkAddressing.Fixed fixed = Addresses.fix(level.getServer(), network, node, host.getAsInt(),
+                other -> HostIndex.nodeOf(level, network, other).isPresent());
         if (fixed.refused()) {
-            final String name = HostIndex.nodeOf(level, network, fixed.heldBy().orElseThrow())
-                    .map(NetworkHosts.Host::hostname).orElse("");
-            return Optional.of(LEASED.with(typed, name));
+            return Optional.of(HostIndex.nodeOf(level, network, fixed.heldBy().orElseThrow())
+                    .map(holder -> LEASED.with(typed, holder.hostname())).orElseGet(() -> KEPT.with(typed)));
         }
         return Optional.empty();
     }

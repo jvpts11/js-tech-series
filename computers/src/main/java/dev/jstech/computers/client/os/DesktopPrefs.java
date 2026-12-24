@@ -79,7 +79,7 @@ final class DesktopPrefs {
      * Dresses the desktop in its skin again, from the choices and the host's era: a Linux desktop on Legacy hardware
      * wears its own period, instead of a modern flat theme on a machine from another decade. CDE is drawn from the
      * palette the machine keeps, which is a choice and not a fact of its era; the dark theme applies to the flat
-     * Frames 11 alone.
+     * Frames desktops alone.
      */
     void rebuildSkin() {
         OsSkin base = desktop.panelStyle() == PanelStyle.CDE
@@ -102,6 +102,13 @@ final class DesktopPrefs {
 
     int brightness() {
         return brightness;
+    }
+
+    /** Dims the screen at once, before the machine's next listing says so, and has the machine keep it. */
+    void keepBrightness(final int percent) {
+        this.brightness = Math.max(0, Math.min(100, percent));
+        PacketDistributor.sendToServer(new SetSettingPayload(desktop.hostPos(), "brightness",
+                Integer.toString(this.brightness)));
     }
 
     boolean taskbarCentered() {

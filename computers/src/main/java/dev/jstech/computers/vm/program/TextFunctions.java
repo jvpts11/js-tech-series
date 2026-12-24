@@ -13,7 +13,6 @@ import dev.jstech.computers.vm.system.IntrinsicTypes;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 /** What the language does with text, joining it, cutting it, searching it and changing it, and with one character. */
 @TextHolder
@@ -42,8 +41,12 @@ final class TextFunctions {
         // Written by the compiler for a printf hole with a width, a precision, flags or a base.
         registry.onType(TEXT, "Printf", TEXT, TextFunctions::printf, TEXT, "object");
         // Character by character, and only which way it goes: -1, 0 or 1, whatever the difference was.
-        registry.onType(TEXT, "Compare", "int", (context, target, arguments, line) ->
-                Integer.signum(String.valueOf(arguments[0]).compareTo(String.valueOf(arguments[1]))), TEXT, TEXT);
+        registry.onType(TEXT, "Compare", "int", (context, target, arguments, line) -> {
+            final String one = String.valueOf(arguments[0]);
+            final String other = String.valueOf(arguments[1]);
+            context.worked(Math.min(one.length(), other.length()), line);
+            return Integer.signum(one.compareTo(other));
+        }, TEXT, TEXT);
         registry.onType(CHAR, "ToUpper", CHAR, (context, target, arguments, line) ->
                 Character.toUpperCase(letter(arguments[0])), CHAR);
         registry.onType(CHAR, "ToLower", CHAR, (context, target, arguments, line) ->
@@ -58,14 +61,19 @@ final class TextFunctions {
         registry.onType(TEXT, "Format", TEXT, TextFunctions::format, TEXT, "object", "object");
         registry.onObject(TEXT, "Substring", TEXT, TextFunctions::substring, "int");
         registry.onObject(TEXT, "Substring", TEXT, TextFunctions::substring, "int", "int");
-        registry.onObject(TEXT, "IndexOf", "int", (context, target, arguments, line) ->
-                String.valueOf(target).indexOf(String.valueOf(arguments[0])), TEXT);
+        registry.onObject(TEXT, "IndexOf", "int", TextFunctions::placeOf, TEXT);
         registry.onObject(TEXT, "Contains", "bool", (context, target, arguments, line) ->
-                String.valueOf(target).contains(String.valueOf(arguments[0])), TEXT);
-        registry.onObject(TEXT, "StartsWith", "bool", (context, target, arguments, line) ->
-                String.valueOf(target).startsWith(String.valueOf(arguments[0])), TEXT);
-        registry.onObject(TEXT, "EndsWith", "bool", (context, target, arguments, line) ->
-                String.valueOf(target).endsWith(String.valueOf(arguments[0])), TEXT);
+                placeOf(context, target, arguments, line) >= 0, TEXT);
+        registry.onObject(TEXT, "StartsWith", "bool", (context, target, arguments, line) -> {
+            final String start = String.valueOf(arguments[0]);
+            context.worked(start.length(), line);
+            return String.valueOf(target).startsWith(start);
+        }, TEXT);
+        registry.onObject(TEXT, "EndsWith", "bool", (context, target, arguments, line) -> {
+            final String end = String.valueOf(arguments[0]);
+            context.worked(end.length(), line);
+            return String.valueOf(target).endsWith(end);
+        }, TEXT);
         registry.onObject(TEXT, "ToUpper", TEXT, (context, target, arguments, line) ->
                 context.text(String.valueOf(target).toUpperCase(Locale.ROOT), line));
         registry.onObject(TEXT, "ToLower", TEXT, (context, target, arguments, line) ->
@@ -104,8 +112,18 @@ final class TextFunctions {
         final String text = String.valueOf(target);
         final String found = String.valueOf(arguments[0]);
         final String with = String.valueOf(arguments[1]);
+        context.worked(2L * text.length() + found.length(), line);
         context.fitsText(replacedLength(text, found, with), line);
-        return context.text(text.replace(found, with), line);
+        return context.text(TextSearch.replace(text, found, with), line);
+    }
+
+    /* Where the text asked for first is in it, or -1. */
+    private static int placeOf(final IPureContext context, final Object target, final Object[] arguments,
+                               final int line) {
+        final String text = String.valueOf(target);
+        final String found = String.valueOf(arguments[0]);
+        context.worked((long) text.length() + found.length(), line);
+        return TextSearch.indexOf(text, found, 0);
     }
 
     /*
@@ -113,14 +131,7 @@ final class TextFunctions {
      * is found before every letter and after the last.
      */
     private static long replacedLength(final String text, final String found, final String with) {
-        long count = 0L;
-        if (found.isEmpty()) {
-            count = text.length() + 1L;
-        } else {
-            for (int at = text.indexOf(found); at >= 0; at = text.indexOf(found, at + found.length())) {
-                count++;
-            }
-        }
+        final long count = found.isEmpty() ? text.length() + 1L : TextSearch.count(text, found);
         return text.length() + count * ((long) with.length() - found.length());
     }
 
@@ -185,10 +196,21 @@ final class TextFunctions {
         // A char runs as its number: Split(' ') splits on the space, never on "32".
         final String on = arguments[0] instanceof CharSequence text ? text.toString()
                 : String.valueOf(letter(arguments[0]));
-        for (final String part : String.valueOf(target).split(Pattern.quote(on), -1)) {
-            made.items().add(context.text(part, line));
+        final String whole = String.valueOf(target);
+        context.worked(whole.length(), line);
+        // Each part is put on the heap as it is cut, so a text of nothing but breaks stops the program in time.
+        int from = 0;
+        for (int at = placeAfter(whole, on, from); at >= 0; at = placeAfter(whole, on, from)) {
+            made.items().add(context.text(whole.substring(from, at), line));
+            from = at + on.length();
         }
+        made.items().add(context.text(whole.substring(from), line));
         context.resize(made, made.bytes(), line);
         return made;
+    }
+
+    /* Where the next break is; a break of no letters at all, which only a listing written by hand asks for, is none. */
+    private static int placeAfter(final String text, final String on, final int from) {
+        return on.isEmpty() ? -1 : TextSearch.indexOf(text, on, from);
     }
 }

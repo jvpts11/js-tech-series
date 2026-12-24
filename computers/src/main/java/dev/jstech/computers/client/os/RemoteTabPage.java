@@ -45,6 +45,8 @@ final class RemoteTabPage {
     private boolean allow;
     private boolean vnc;
     private boolean onlyThese;
+    /* Whether OK was pressed with only some users chosen and none of them named, which the page says. */
+    private boolean unnamed;
     /* Once the player changes anything, an answer arriving later does not undo it. */
     private boolean edited;
     private int left;
@@ -65,6 +67,8 @@ final class RemoteTabPage {
             "and its federated networks, by port 3389");
     static final TextKey ONLY_SUB = TextKey.of("jsc.system_properties.remote.only_sub",
             "only these users, by name, with commas between");
+    static final TextKey NO_NAMES = TextKey.of("jsc.system_properties.remote.no_names",
+            "Type at least one name, or choose Anyone.");
     static final TextKey VNC_TITLE = TextKey.of("jsc.system_properties.remote.vnc_title", "Screen sharing (VNC)");
     static final TextKey VNC = TextKey.of("jsc.system_properties.remote.vnc",
             "Share this screen: both see and use the same screen");
@@ -82,6 +86,7 @@ final class RemoteTabPage {
         users.setOnEdit(() -> {
             edited = true;
             onlyThese = true;
+            unnamed = false;
         });
     }
 
@@ -147,8 +152,9 @@ final class RemoteTabPage {
         Draw.text(g, font, Texts.clip(font, GameText.resolve(ANYONE_SUB), w - 8), x + 4,
                 y + RemoteTabLayout.ROW_Y + 11, skin.dim());
         row(g, skin, x, y + RemoteTabLayout.ONLY_Y, w, RemoteTabLayout.ONLY_H, onlyThese);
-        Draw.text(g, font, Texts.clip(font, GameText.resolve(ONLY_SUB), w - 12), x + RemoteTabLayout.FIELD_X + 8,
-                y + RemoteTabLayout.ONLY_Y + 2 + RemoteTabLayout.FIELD_H, skin.dim());
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(unnamed ? NO_NAMES : ONLY_SUB), w - 12),
+                x + RemoteTabLayout.FIELD_X + 8, y + RemoteTabLayout.ONLY_Y + 2 + RemoteTabLayout.FIELD_H,
+                unnamed ? skin.text() : skin.dim());
         title(g, font, skin, GameText.resolve(VNC_TITLE), x, y + RemoteTabLayout.VNC_TITLE_Y, w);
         Draw.text(g, font, Texts.clip(font, now(), w), x, y + RemoteTabLayout.NOW_Y, skin.accent());
     }
@@ -160,6 +166,7 @@ final class RemoteTabPage {
         }
         if (mouseY >= top + RemoteTabLayout.ROW_Y && mouseY < top + RemoteTabLayout.ROW_Y + RemoteTabLayout.ROW_H) {
             onlyThese = false;
+            unnamed = false;
             edited = true;
         } else if (mouseY >= top + RemoteTabLayout.ONLY_Y
                 && mouseY < top + RemoteTabLayout.ONLY_Y + RemoteTabLayout.ONLY_H) {
@@ -175,8 +182,15 @@ final class RemoteTabPage {
         confirm();
     }
 
-    /* OK: written to the computer, then the window closes. */
+    /*
+     * OK: written to the computer, then the window closes. With only some users chosen and none named the window stays
+     * and says so: a computer told of no names lets in anyone, which is the other choice.
+     */
     private void confirm() {
+        if (onlyThese && names().isEmpty()) {
+            unnamed = true;
+            return;
+        }
         PacketDistributor.sendToServer(new RemotePayload.SetAccess(host, allow, onlyThese ? names() : List.of(), vnc));
         close.run();
     }

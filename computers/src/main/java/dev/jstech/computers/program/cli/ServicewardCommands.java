@@ -8,6 +8,8 @@
 package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -81,6 +83,10 @@ final class ServicewardCommands {
 
         @Override public Text usage() {
             return APPLY_USAGE.text();
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("<cluster> <host>...");
         }
 
         @Override public void run(final CliContext ctx) {

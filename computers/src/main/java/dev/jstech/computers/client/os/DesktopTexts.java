@@ -163,6 +163,8 @@ final class DesktopTexts {
     static final TextKey QUESTION_OK = TextKey.of("jsc.desktop.question.ok", "OK");
     static final TextKey QUESTION_YES = TextKey.of("jsc.desktop.question.yes", "Yes");
     static final TextKey QUESTION_NO = TextKey.of("jsc.desktop.question.no", "No");
+    static final TextKey UNSAVED_CLOSE = TextKey.of("jsc.desktop.question.unsaved_close",
+            "%s has changes that are not saved. Close it and lose them?");
 
     /*
      * What a new file or folder is called until the player names it, in the player's language, the way every

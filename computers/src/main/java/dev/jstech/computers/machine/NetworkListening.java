@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.eventlog.NetworkEvent;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.os.IOsHost;
@@ -14,17 +15,14 @@ import dev.jstech.computers.vm.program.SettledOperation;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
 import java.util.function.Consumer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -40,13 +38,18 @@ import org.jetbrains.annotations.Nullable;
  * no program of it waits any more. What happens on a network goes to the machines here that are on that network now:
  * the network a machine is on is read when it happens, so a machine moved to another network hears that one. Nothing
  * is walked but the machines that wait, and only when something happens, which is not every tick.
+ *
+ * <p>A machine is known by the programs it runs and not by the block it is: a rack holds many servers and a computer
+ * its virtual machines, each running programs of its own, and which of them the block's monitor shows says nothing
+ * of which of them waits.
  */
 public final class NetworkListening {
 
-    /** The machines that wait, by where they stand. */
-    private static final Set<Place> LISTENING = new LinkedHashSet<>();
-    /** Machines that began to wait before they stood in a world, as one being read from a save does. */
-    private static final Set<BlockEntity> WAITING = new LinkedHashSet<>();
+    /**
+     * The programs of each machine that waits, with the block the machine is or stands in. One read from a save is
+     * here before its block stands in a world, and hears nothing until it does.
+     */
+    private static final Map<MachinePrograms, BlockEntity> LISTENING = new LinkedHashMap<>();
     /** Values sent on channels on their way, each until the server's tick it arrives in. */
     private static final List<Post> POSTS = new ArrayList<>();
 
@@ -55,23 +58,17 @@ public final class NetworkListening {
 
     /** Hands the game's bus what this answers, once, from the mod's constructor. */
     public static void listen() {
-        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
-            placeWaiting();
-            arrive(event.getServer());
-        });
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> arrive(event.getServer()));
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
             LISTENING.clear();
-            WAITING.clear();
             POSTS.clear();
         });
     }
 
-    /** Told by a machine that a program of it waits on its network. */
-    public static void wants(final BlockEntity machine) {
-        if (machine.getLevel() instanceof ServerLevel level) {
-            LISTENING.add(new Place(level.dimension(), machine.getBlockPos().immutable()));
-        } else if (machine.getLevel() == null) {
-            WAITING.add(machine);
+    /** Told that one of {@code programs}, a machine's that is {@code block} or stands in it, waits on its network. */
+    public static void wants(final BlockEntity block, final MachinePrograms programs) {
+        if (block.getLevel() == null || block.getLevel() instanceof ServerLevel) {
+            LISTENING.put(programs, block);
         }
     }
 
@@ -86,7 +83,7 @@ public final class NetworkListening {
                 record.priority().label().toLowerCase(Locale.ROOT),
                 record.failureText().map(Component::getString).orElse(""), record.waitedTicks(), record.ranTicks(),
                 record.settledAt(), record.by());
-        each(level.getServer(), network, programs -> programs.deliverSettled(settled));
+        each(network, null, programs -> programs.deliverSettled(settled));
     }
 
     /** Tells the programs waiting on {@code network} that an entry was written to its event log. */
@@ -96,20 +93,21 @@ public final class NetworkListening {
         }
         final String said = event.message().english();
         final String grade = event.level().name().toLowerCase(Locale.ROOT);
-        each(level.getServer(), network, programs -> programs.deliverNetworkEvent(grade, event.machineName(), said,
+        each(network, null, programs -> programs.deliverNetworkEvent(grade, event.machineName(), said,
                 event.time()));
     }
 
     /**
-     * Sends a value on {@code channel} from the machine at {@code from}: it reaches the programs hearing that channel
-     * on {@code network} after {@code ticks} of the server, every machine but the one that sent it. A value on its way
-     * when the server stops is lost, as a message on a line that goes down is.
+     * Sends a value on {@code channel} from the machine that runs {@code from}: it reaches the programs hearing that
+     * channel on {@code network} after {@code ticks} of the server, every machine but the one that sent it. A value on
+     * its way when the server stops is lost, as a message on a line that goes down is.
      *
+     * @param from  the programs of the machine it is sent from, or null when nothing tells which one that is
      * @param value the value as it travels, a run of letters
      */
-    public static void send(final ServerLevel level, final BlockPos from, final NetworkUuid network,
+    public static void send(final ServerLevel level, @Nullable final MachinePrograms from, final NetworkUuid network,
                             final String channel, final String sender, final String value, final int ticks) {
-        POSTS.add(new Post(new Place(level.dimension(), from.immutable()), network, channel, sender, value,
+        POSTS.add(new Post(from, network, channel, sender, value,
                 level.getServer().getTickCount() + Math.max(1, ticks)));
     }
 
@@ -123,67 +121,45 @@ public final class NetworkListening {
         POSTS.removeIf(post -> post.due() <= now && due.add(post));
         for (final Post post : due) {
             final long tick = server.overworld().getGameTime();
-            each(server, post.network(), post.from(), programs -> programs.deliverChannel(post.channel(),
+            each(post.network(), post.from(), programs -> programs.deliverChannel(post.channel(),
                     post.sender(), post.value(), tick));
         }
     }
 
-    private static void each(final MinecraftServer server, final NetworkUuid network,
-                             final Consumer<MachinePrograms> deliver) {
-        each(server, network, null, deliver);
-    }
-
     /*
-     * Hands what happened to the programs of every waiting machine on the network now but the one at {@code skip},
-     * letting go of the machines that are gone or whose programs no longer wait. A machine whose chunk is not loaded
-     * runs nothing, and is kept.
+     * Hands what happened to every waiting machine's programs on the network now but {@code skip}, letting go of those
+     * whose block is gone and those that no longer wait. A block unloaded with its chunk is gone too: it runs nothing,
+     * and its programs ask to be here again as they are read back.
      */
-    private static void each(final MinecraftServer server, final NetworkUuid network, @Nullable final Place skip,
+    private static void each(final NetworkUuid network, @Nullable final MachinePrograms skip,
                              final Consumer<MachinePrograms> deliver) {
-        if (server == null) {
-            return;
-        }
-        for (final Place place : List.copyOf(LISTENING)) {
-            final ServerLevel level = server.getLevel(place.dimension());
-            if (level == null) {
-                LISTENING.remove(place);
+        for (final Map.Entry<MachinePrograms, BlockEntity> one : new ArrayList<>(LISTENING.entrySet())) {
+            final MachinePrograms programs = one.getKey();
+            final BlockEntity block = one.getValue();
+            if (block.isRemoved() || !programs.listensToNetwork()) {
+                LISTENING.remove(programs);
                 continue;
             }
-            if (!level.isLoaded(place.pos())) {
-                continue;
-            }
-            final IOsHost host = level.getBlockEntity(place.pos()) instanceof IOsHost found ? found : null;
-            final MachinePrograms programs = host == null ? null : host.programs();
-            if (programs == null || !programs.listensToNetwork()) {
-                LISTENING.remove(place);
-                continue;
-            }
-            if (network.equals(host.networkUuid()) && !place.equals(skip)) {
+            if (programs != skip && block.getLevel() instanceof ServerLevel && isOn(block, network)) {
                 deliver.accept(programs);
             }
         }
     }
 
-    /* Puts here the machines that began to wait before they stood in a world, once they do. */
-    private static void placeWaiting() {
-        if (WAITING.isEmpty()) {
-            return;
+    /*
+     * Whether {@code block} is on {@code network} now. A rack is on it with any of its servers, which all share its
+     * cable: asked as itself it answers for the one its monitor shows, and for none where it can show none.
+     */
+    private static boolean isOn(final BlockEntity block, final NetworkUuid network) {
+        if (block instanceof AbstractServerHostBlockEntity rack) {
+            return rack.computerSlots().stream()
+                    .anyMatch(row -> network.equals(rack.unitHost(row).networkUuid()));
         }
-        for (final BlockEntity machine : List.copyOf(WAITING)) {
-            if (machine.isRemoved()) {
-                WAITING.remove(machine);
-            } else if (machine.getLevel() instanceof ServerLevel level) {
-                WAITING.remove(machine);
-                LISTENING.add(new Place(level.dimension(), machine.getBlockPos().immutable()));
-            }
-        }
-    }
-
-    /** Where a machine stands. */
-    private record Place(ResourceKey<Level> dimension, BlockPos pos) {
+        return block instanceof IOsHost host && network.equals(host.networkUuid());
     }
 
     /** A value sent on a channel to the machines of a network, and the server's tick it arrives in. */
-    private record Post(Place from, NetworkUuid network, String channel, String sender, String value, int due) {
+    private record Post(@Nullable MachinePrograms from, NetworkUuid network, String channel, String sender,
+                        String value, int due) {
     }
 }

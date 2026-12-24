@@ -54,6 +54,16 @@ final class PostWarnings {
             "The last shutdown was a thermal trip at %s °C.");
     static final TextKey UEFI_TRIP_ADVICE = TextKey.of("jsc.post.uefi_thermal_trip_advice",
             "Look at the cooler and the case fans. DEL for Setup.");
+    /* Settings that never came up, put back to the processor's own (the same page, "Overclocking"). */
+    static final TextKey CLI_OVERCLOCK = TextKey.of("jsc.post.cli_overclock_failed",
+            "Warning: overclock failed, CPU settings restored");
+    static final TextKey BIOS_OVERCLOCK = TextKey.of("jsc.post.bios_overclock_failed",
+            "Overclocking failed! CPU settings restored");
+    static final TextKey UEFI_OVERCLOCK = TextKey.of("jsc.post.uefi_overclock_failed", "Overclocking failed");
+    static final TextKey UEFI_OVERCLOCK_LINE = TextKey.of("jsc.post.uefi_overclock_failed_line",
+            "The processor could not start at its last settings.");
+    static final TextKey UEFI_OVERCLOCK_ADVICE = TextKey.of("jsc.post.uefi_overclock_failed_advice",
+            "It is back at its own. DEL for Setup.");
 
     private PostWarnings() {
     }
@@ -72,7 +82,8 @@ final class PostWarnings {
 
     /**
      * What the self-test of the machine {@code state} reads warns of, in order: a thermal trip at its last shutdown,
-     * then a power supply worn out or short of a unit; none for a sound one.
+     * settings its processors never came up with, then a power supply worn out or short of a unit; none for a sound
+     * one.
      */
     static List<Warning> of(final FirmwareStatePayload state) {
         final List<Warning> warnings = new ArrayList<>();
@@ -81,6 +92,10 @@ final class PostWarnings {
             final int celsius = thermal.lastTrip();
             warnings.add(new Warning(CLI_TRIP.with(celsius), BIOS_TRIP.with(celsius), UEFI_TRIP.text(),
                     UEFI_TRIP_LINE.with(celsius), UEFI_TRIP_ADVICE.text()));
+        }
+        if (state.tuning() != null && state.tuning().failed()) {
+            warnings.add(new Warning(CLI_OVERCLOCK.text(), BIOS_OVERCLOCK.text(), UEFI_OVERCLOCK.text(),
+                    UEFI_OVERCLOCK_LINE.text(), UEFI_OVERCLOCK_ADVICE.text()));
         }
         warnings.addAll(of(state.psu()));
         return warnings;

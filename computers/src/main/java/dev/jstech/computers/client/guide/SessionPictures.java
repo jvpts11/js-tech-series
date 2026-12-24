@@ -122,7 +122,7 @@ public final class SessionPictures implements IGuideBlockRenderer {
         final Era era = eraOf(data, HardwareEra.STANDARD);
         final int total = BootTiming.postTicks(2, 2, era);
         BootSequenceScreen.faceWith(FirmwareKind.forEra(era), MACHINE_NAME, remaining(data, total), false, "",
-                QuincePost.NONE, FirmwarePictures.stateFor(era));
+                QuincePost.NONE, "", FirmwarePictures.stateFor(era));
         return face(era, MonitorSessionMenu.Phase.POST,
                 (menu, inventory) -> new BootSequenceScreen(menu, inventory, Component.empty()));
     }

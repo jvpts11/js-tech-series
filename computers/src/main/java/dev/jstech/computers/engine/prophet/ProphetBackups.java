@@ -7,13 +7,14 @@
  */
 package dev.jstech.computers.engine.prophet;
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.jstech.computers.database.Database;
 import dev.jstech.computers.database.DatabaseFiles;
 import dev.jstech.computers.database.DatabaseStore;
 import dev.jstech.computers.database.DbTable;
+import dev.jstech.computers.database.TableSeal;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.os.fs.SafeSnbt;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.program.iql.query.IqlDialect;
@@ -25,15 +26,16 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.TagParser;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * RMAN, backups that know the engine (computers/docs/design/databases.md): a database written out whole, its tables,
  * rows, indexes and triggers, into a backup set beside the engine's data on the Mainframe's disk, where the Backup
- * Console and the tape library take it like any file; and read back. A table of items comes back empty: items that
- * left the network never come back from a backup, or they would be twice.
+ * Console and the tape library take it like any file, as many files as its text needs; and read back. A table of items
+ * comes back empty: items that left the network never come back from a backup, or they would be twice. A blockchain
+ * table stays as it is: what may only be added to is never turned back.
  */
 final class ProphetBackups {
 
@@ -103,18 +105,57 @@ final class ProphetBackups {
         if (tag == null) {
             return ProphetContext.fail(ProphetDbTexts.RESTORE_FAILED.with(set.path()));
         }
-        final Database restored = DatabaseStore.read(tag);
+        final Database written = databaseIn(tag);
+        if (written == null) {
+            return ProphetContext.fail(ProphetDbTexts.RESTORE_FAILED.with(set.path()));
+        }
+        /*
+         * A backup is text on a disk, its database's id in it, and anybody may write another's there: the database
+         * that goes by that id now keeps it, whoever's it is, and what is restored gets one of its own.
+         */
+        final Database holder = store.byId(written.id());
+        final Database restored = holder == null || holder == current ? written
+                : DatabaseStore.readAs(tag, UUID.randomUUID());
         for (final DbTable table : restored.tables().values()) {
             table.held().clear();
             table.extras().clear();
         }
         restored.attach(ctx.core().networkUuid().value());
+        final boolean chains = current != null && keepChains(current, restored);
         if (current != null) {
             store.remove(current.id());
         }
         store.put(restored);
         store.changed();
-        return ProphetContext.ok(ProphetDbTexts.RESTORED.with(restored.name(), set.path(), set.day()));
+        return ProphetContext.ok((chains ? ProphetDbTexts.RESTORED_CHAINS : ProphetDbTexts.RESTORED)
+                .with(restored.name(), set.path(), set.day()));
+    }
+
+    /*
+     * Leaves in {@code restored} each blockchain table of {@code current} as it is now, with its indexes and its
+     * triggers: its rows are only ever added, so no backup turns them back. Whether there was any.
+     */
+    private static boolean keepChains(final Database current, final Database restored) {
+        boolean any = false;
+        for (final DbTable table : current.tables().values()) {
+            if (table.seal() != TableSeal.BLOCKCHAIN) {
+                continue;
+            }
+            any = true;
+            restored.removeTable(table.name());
+            restored.putTable(table);
+            current.indexes().forEach((name, index) -> {
+                if (index.table().equalsIgnoreCase(table.name())) {
+                    restored.indexes().put(name, index);
+                }
+            });
+            current.triggers().forEach((name, trigger) -> {
+                if (trigger.table().equalsIgnoreCase(table.name())) {
+                    restored.triggers().put(name, trigger);
+                }
+            });
+        }
+        return any;
     }
 
     @Nullable
@@ -147,13 +188,19 @@ final class ProphetBackups {
         return Optional.empty();
     }
 
+    /* The database a backup's text says, or null when it says none: a text put in its place, or one changed by hand. */
     @Nullable
-    private static CompoundTag parsed(final String text) {
+    private static Database databaseIn(final CompoundTag tag) {
         try {
-            return TagParser.parseTag(text);
-        } catch (final CommandSyntaxException wrong) {
+            return DatabaseStore.read(tag);
+        } catch (final RuntimeException notOne) {
             return null;
         }
+    }
+
+    @Nullable
+    private static CompoundTag parsed(final String text) {
+        return SafeSnbt.read(text).orElse(null);
     }
 
     private static String size(final long bytes) {

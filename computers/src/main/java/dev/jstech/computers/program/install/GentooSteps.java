@@ -8,6 +8,7 @@
 package dev.jstech.computers.program.install;
 
 import dev.jstech.computers.os.KernelNames;
+import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.install.voice.ArchiveVoice;
 import dev.jstech.computers.program.install.voice.FetchVoice;
 import dev.jstech.computers.program.install.voice.GentooProfiles;
@@ -59,8 +60,11 @@ final class GentooSteps {
 
     private static final String SOURCES_DIR = "/usr/src/linux";
 
-    /** The target of the kernel's build that puts the built kernel where the bootloader looks for one. */
+    /** The targets of the kernel's build that put its modules, and then the kernel itself, where they are used. */
+    private static final String MODULES_TARGET = "modules_install";
     private static final String INSTALL_TARGET = "install";
+    /** How many jobs a make is told to run at once, the number run into the switch, after it, or left out. */
+    private static final Pattern JOBS = Pattern.compile("\\s-j\\s*(\\d*)(?=\\s|$)");
 
     /** How big the archive of a base system is, the usual kind of estimate. */
     private static final int STAGE3_MB = 256;
@@ -376,9 +380,9 @@ final class GentooSteps {
     /**
      * Building the kernel by hand, from where its sources are.
      *
-     * <p>The three of the handbook: the build, the modules, the install. Typed as one line joined with
-     * {@code &&} they run as one; typed apart, the build is the long one and the other two are quick, and
-     * there is no kernel to boot until the last of them.
+     * <p>The three of the handbook, each a target of its own: the build, the modules, the install. The build is the
+     * long one and the other two are quick, and there is no kernel to boot until the last of them, whether they are
+     * typed apart, joined with {@code &&} or named together to one {@code make}.
      */
     LiveTurn make(final String line, final LiveInstallState.Env env) {
         final LiveTurn refused = this.kernelRefused("make");
@@ -388,31 +392,33 @@ final class GentooSteps {
         if (!this.files.cwd().equals(SOURCES_DIR)) {
             return LiveTurn.refused(NO_MAKEFILE.text(), FROM_ITS_SOURCES.with(SOURCES_DIR));
         }
-        final boolean builds = line.matches("(?s)^make(\\s+-j\\s*\\d*)?\\s*(&&.*)?$");
-        final boolean installs = line.contains("make " + INSTALL_TARGET) || line.endsWith(" " + INSTALL_TARGET);
-        final Matcher asked = Pattern.compile("-j\\s*(\\d+)").matcher(line);
-        final int jobs = LiveTimes.jobs(asked.find() ? MakeOpts.count(asked.group(1)) : this.makeJobs(), env);
-        if (builds) {
-            return LiveTurn.running(KernelVoices.make(KERNEL, jobs,
-                    LiveTimes.compile(LiveTimes.KERNEL_WORK, jobs, env), () -> {
-                        this.progress.kernelCompiled = true;
-                        if (installs) {
-                            this.kernelInstalled();
-                        }
-                    }));
+        final Matcher asked = JOBS.matcher(line);
+        final int jobs = LiveTimes.jobs(asked.find() && !asked.group(1).isEmpty() ? MakeOpts.count(asked.group(1))
+                : this.makeJobs(), env);
+        final List<String> targets = List.of(JOBS.matcher(line).replaceAll(" ").trim().split("\\s+"));
+        if (targets.size() == 1) {
+            return LiveTurn.running(KernelVoices.make(LiveTimes.compile(LiveTimes.KERNEL_WORK, jobs, env),
+                    () -> this.progress.kernelCompiled = true));
         }
         if (!this.progress.kernelCompiled) {
             return LiveTurn.refused(NO_VMLINUX.text());
         }
-        // What the kernel's build prints of the two quick steps is a build's technical line, which is data.
-        if (line.contains("modules_install")) {
-            return LiveTurn.said(Text.literal("  DEPMOD  /lib/modules/" + KERNEL + "-gentoo"));
+        // Read before any is done: a target it has no rule for stops the line, with nothing installed.
+        for (final String target : targets.subList(1, targets.size())) {
+            if (!target.equals(MODULES_TARGET) && !target.equals(INSTALL_TARGET)) {
+                return LiveTurn.refused(NO_RULE.text());
+            }
         }
-        if (installs) {
-            this.kernelInstalled();
-            return LiveTurn.said(Text.literal("  INSTALL /boot"));
+        final List<CliLine> out = new ArrayList<>();
+        for (final String target : targets.subList(1, targets.size())) {
+            if (target.equals(MODULES_TARGET)) {
+                out.addAll(KernelVoices.modulesInstalled(KERNEL));
+            } else {
+                this.kernelInstalled();
+                out.add(KernelVoices.kernelInstalled());
+            }
         }
-        return LiveTurn.refused(NO_RULE.text());
+        return LiveTurn.said(out);
     }
 
     /** Whether the table of what to mount, which this distribution has written by hand, names a root. */

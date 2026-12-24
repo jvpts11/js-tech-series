@@ -10,6 +10,8 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.raid.MdArray;
 import dev.jstech.computers.os.raid.MdArrays;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -118,6 +120,13 @@ final class MdadmCommands {
 
         @Override public List<Text> description() {
             return List.of(ABOUT.text());
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("--create /dev/md0 --level=1 --raid-devices=2 <disk> <disk> | --detail <array>"
+                    + " | --add <array> <disk> | --stop <array>", Map.of("disk", DiskNames::disks, "array",
+                    there -> Offered.words(there.computer().mdArrays().stream().map(view -> "/dev/" + view.name())
+                            .toList())));
         }
 
         @Override public void run(final CliContext ctx) {

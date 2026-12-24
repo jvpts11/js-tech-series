@@ -335,11 +335,12 @@ public enum FileType {
     /**
      * The kind a file a program made is kept as: its name's, unless its name is of a kind the machine only ever shows
      * of what is installed (an {@code .exe}, a {@code .bin}, an {@code .inf}). Then what was made under it, a built
-     * program, a system's boot sector, its setup's files, is kept as what it holds: the listing it is, or text.
+     * program, a system's boot sector, its setup's files, is kept as what it holds: the listing it is, or text. A
+     * {@code .dat} is what the disk stores of an item, and nothing makes one: it stays what no write is let through.
      */
     public static FileType madeAs(final String path, final String content) {
         final FileType named = ofPath(path);
-        if (!named.virtualProjection()) {
+        if (!named.virtualProjection() || named == DAT) {
             return named;
         }
         return content != null && content.startsWith(LISTING_HEADER) ? ASM : TXT;

@@ -61,8 +61,16 @@ public record AppPackage(MobileFamily family, AppFacts facts, String listing, Ma
         pictures = kept;
     }
 
-    /** The app in the package {@code text}, or none when it is no package, or not an app's. */
+    /**
+     * The app in the package {@code text}, or none when it is no package, or not an app's. One that names another
+     * mod's app where its program goes is none either: only that mod brings its own, never a file a player may write.
+     */
     public static Optional<AppPackage> read(final String text) {
+        return kept(text).filter(app -> app.brought().isEmpty());
+    }
+
+    /** The app in the package {@code text} a device keeps, another mod's among them, which the device had from it. */
+    static Optional<AppPackage> kept(final String text) {
         final Packed packed = text == null || text.length() > MOST_CHARS ? null : Packed.read(text);
         if (packed == null || !KIND.equals(packed.manifest().kind()) || !packed.problems().isEmpty()) {
             return Optional.empty();

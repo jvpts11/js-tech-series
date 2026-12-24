@@ -28,9 +28,12 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -147,19 +150,22 @@ public final class NeuralManagerApp implements IDesktopApp {
             new Colours(0xFF8E5BC7, 0xFFE9E1F7, 0xFF2E7D32, 0xFFC62828, 0xFF9A6A00, 0xFFEDE6F7, 0xFFD5D5DC,
                     0xFFFFFFFF, 0xFF0E1116, 0xFF5FE07A, 0x40000000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFF4F4F4, 0xFFF2F2F2,
                     0xFFF0F0F0, 0xFFECECEC, 0xFF2AA7E0));
-    private static NeuralManagerApp active;
+    /* Every Neural Manager open, each answered for its own computer: a second window never starves the first. */
+    private static final Set<NeuralManagerApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
 
     public NeuralManagerApp(final IHostAddress host, final IHostAddress monitorPos, final ResourceLocation desktop) {
         this.host = host;
         this.face = Face.of(desktop.getPath());
-        active = this;
+        OPEN.add(this);
         ask();
     }
 
-    /** The state the computer sent, to the open window. */
+    /** The state a computer sent, to every window open on it; one that names no computer is for them all. */
     public static void accept(final NeuralStatePayload payload) {
-        if (active != null) {
-            active.data = payload;
+        for (final NeuralManagerApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.hostPos()) || IHostAddress.NOWHERE.equals(payload.hostPos())) {
+                app.take(payload);
+            }
         }
     }
 
@@ -191,20 +197,17 @@ public final class NeuralManagerApp implements IDesktopApp {
     @Override
     public void applySkin(final OsSkin skin) {
         this.skin = skin;
-        active = this;
     }
 
     @Override
     public void onRestored() {
-        active = this;
+        OPEN.add(this);
         ask();
     }
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        OPEN.remove(this);
     }
 
     @Override
@@ -663,7 +666,8 @@ public final class NeuralManagerApp implements IDesktopApp {
         Draw.text(g, font, GameText.resolve(NeuralManagerTexts.KNOWS), px + 8, ly, skin.dim());
         ly += 11;
         if (row.known().isEmpty()) {
-            Draw.text(g, font, GameText.resolve(NeuralManagerTexts.KNOWS_NOTHING), px + 8, ly, skin.dim());
+            Draw.text(g, font, GameText.resolve(row.speaks() ? NeuralManagerTexts.TALKS
+                    : NeuralManagerTexts.KNOWS_NOTHING), px + 8, ly, skin.dim());
             ly += 12;
         }
         for (final NeuralStatePayload.KnownRow known : row.known()) {
@@ -700,13 +704,21 @@ public final class NeuralManagerApp implements IDesktopApp {
 
     /*
      * The model panel's buttons, each as wide as its words: Fine-tune and Delete along its foot, then Load or Unload,
-     * which goes up beside Name and icon when the foot has no room for it; in the panel's own coordinates' window.
+     * which goes up beside Name and icon when the foot has no room for it; in the panel's own coordinates' window. A
+     * language model has no Fine-tune: it comes trained.
      */
     private static List<PanelButton> panelButtons(final Font font, final int[] p,
                                                   final NeuralStatePayload.ModelRow row) {
         final int foot = p[1] + p[3] - NeuralManagerLayout.BUTTON_H - 8;
         final int above = foot - NeuralManagerLayout.BUTTON_H - 4;
         final TextKey load = row.loadedOn().isEmpty() ? NeuralManagerTexts.LOAD : NeuralManagerTexts.UNLOAD;
+        if (row.speaks()) {
+            final int[] foots = buttons(font, p[0] + 8, NeuralManagerTexts.DELETE, load);
+            return List.of(new PanelButton(foots[0], foot, buttonW(font, NeuralManagerTexts.DELETE),
+                    NeuralManagerTexts.DELETE), new PanelButton(foots[1], foot, buttonW(font, load), load),
+                    new PanelButton(p[0] + 8, above, buttonW(font, NeuralManagerTexts.RENAME),
+                            NeuralManagerTexts.RENAME));
+        }
         final int[] bottom = buttons(font, p[0] + 8, NeuralManagerTexts.FINE_TUNE, NeuralManagerTexts.DELETE, load);
         final boolean fits = bottom[3] <= p[0] + p[2] - 8;
         final List<PanelButton> out = new ArrayList<>();
@@ -1271,6 +1283,56 @@ public final class NeuralManagerApp implements IDesktopApp {
 
     /* ---------------------------------------------------------------- dialogs ----------------------------- */
 
+    /*
+     * The state just sent in the old one's place. A dialog left open goes on about what it was opened for: each thing
+     * chosen in it is found again in the new lists by its name, and one that is gone falls back to the first choice.
+     */
+    private void take(final NeuralStatePayload now) {
+        final NeuralStatePayload before = data;
+        if (before == null || dialog == Dialog.NONE) {
+            data = now;
+            return;
+        }
+        final NeuralStatePayload.ModelRow model = selectedModel();
+        data = now;
+        final List<String> models = ids(before);
+        switch (dialog) {
+            case GENERATE -> {
+                choices[0] = again(models, ids(now), choices[0], 1);
+                choices[1] = again(before.stores(), now.stores(), choices[1], 1);
+            }
+            case TRAIN -> {
+                choices[0] = again(models, ids(now), choices[0], 0);
+                choices[1] = again(before.machines(), now.machines(), choices[1], 1);
+            }
+            case SAMPLE -> choices[0] = again(before.stores(), now.stores(), choices[0], 1);
+            case LOAD -> choices[1] = again(before.machines(), now.machines(), choices[1], 0);
+            default -> { }
+        }
+        if (model == null) {
+            return;
+        }
+        final List<NeuralStatePayload.ModelRow> rows = face == Face.RICH ? shownModels() : now.models();
+        final int at = rows.stream().map(NeuralStatePayload.ModelRow::id).toList().indexOf(model.id());
+        if (at >= 0) {
+            selected = at;
+        } else if (dialog == Dialog.RENAME || dialog == Dialog.LOAD) {
+            // The model it was about is gone, and it is never to be done to the one now in its place.
+            dialog = Dialog.NONE;
+            fields.clear();
+        }
+    }
+
+    private static List<String> ids(final NeuralStatePayload state) {
+        return state.models().stream().map(NeuralStatePayload.ModelRow::id).toList();
+    }
+
+    /* Where what {@code choice} named is in the list now, {@code own} choices of the dialog standing before it. */
+    private static int again(final List<String> before, final List<String> now, final int choice, final int own) {
+        final int at = choice - own;
+        return at < 0 || at >= before.size() ? 0 : Math.max(0, now.indexOf(before.get(at)) + own);
+    }
+
     private void open(final Dialog which) {
         dialog = which;
         choices = new int[4];
@@ -1345,10 +1407,10 @@ public final class NeuralManagerApp implements IDesktopApp {
         final NeuralStatePayload.ModelRow model = selectedModel();
         switch (dialog) {
             case GENERATE -> send(NeuralRequestPayload.GENERATE, choices[0] == 0 ? ""
-                            : data.models().get(choices[0] - 1).name(), value(0), value(1),
+                            : data.models().get(choices[0] - 1).path(), value(0), value(1),
                     choices[1] == 0 ? "" : data.stores().get(choices[1] - 1), PRIORITIES[choices[2]]);
             case TRAIN -> send(NeuralRequestPayload.TRAIN, data.models().isEmpty() ? ""
-                            : data.models().get(Math.min(choices[0], data.models().size() - 1)).name(), value(0),
+                            : data.models().get(Math.min(choices[0], data.models().size() - 1)).path(), value(0),
                     choices[1] == 0 ? "" : data.machines().get(choices[1] - 1), value(1));
             case SAMPLE -> send(NeuralRequestPayload.SAMPLE, value(0), value(1),
                     choices[0] == 0 ? "" : data.stores().get(choices[0] - 1), value(2));

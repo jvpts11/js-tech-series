@@ -26,5 +26,6 @@
       "count": 4,
       "id": "jsc:processor_chip_transition_bonnell"
     }
-  ]
+  ],
+  "ticks": 400
 }

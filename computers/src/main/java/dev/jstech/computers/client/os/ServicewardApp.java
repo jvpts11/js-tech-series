@@ -164,8 +164,14 @@ public final class ServicewardApp implements IDesktopApp {
         }
         for (final NetworkViewPayload.Package pkg : payload.packages()) {
             final NetworkViewPayload.Package before = packageNamed(was, pkg.service());
-            if (before != null && !before.on().equals(pkg.on()) && !pkg.on().isEmpty()) {
+            if (before == null || before.on().equals(pkg.on())) {
+                continue;
+            }
+            // It halts where it ran and starts where it runs: down, it runs nowhere, and has no node to name.
+            if (!before.on().isEmpty()) {
                 event(GameText.resolve(HALTED.with(name(pkg.service()), before.on())), 1);
+            }
+            if (!pkg.on().isEmpty()) {
                 event(GameText.resolve(STARTED.with(name(pkg.service()), pkg.on())), 0);
                 event(GameText.resolve(GOES_ON), 0);
             }

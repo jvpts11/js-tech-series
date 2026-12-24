@@ -79,7 +79,8 @@ public final class BroughtWork {
         OpenComputer.of(host).ifPresent(computer -> WORK.forEach((program, work) -> {
             final int held = works(host, computer, program) ? work.memoryMb(computer) : 0;
             if (held > 0) {
-                ledger.add(OsRegistry.getProgram(program).displayName(), held, RamLedger.Kind.PROCESS);
+                ledger.add(OsRegistry.getProgram(program).displayName(), held, RamLedger.Kind.PROCESS,
+                        program.toString());
             }
         }));
     }

@@ -191,8 +191,9 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         super.render(g, mouseX, mouseY, partialTick);
         // A part held over a slot that keeps it out says which rule does, rather than the slot refusing in silence.
         final ItemStack carried = menu.getCarried();
-        if (!carried.isEmpty() && hoveredSlot != null && !hoveredSlot.mayPlace(carried)) {
-            final List<Component> why = refusal(hoveredSlot, carried);
+        final Slot over = hoveredSlot != null ? hoveredSlot : seatBeforeABoard(mouseX, mouseY);
+        if (!carried.isEmpty() && over != null && !over.mayPlace(carried)) {
+            final List<Component> why = refusal(over, carried);
             if (!why.isEmpty()) {
                 RefusalTooltip.render(g, font, why, mouseX, mouseY);
             }
@@ -301,6 +302,31 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
             lanes.add(seated.lanes().get(at).word());
         }
         return new Readout(GameText.resolve(AssemblyTexts.GRAPHICS), String.join(" + ", lanes), JsTechTheme.text());
+    }
+
+    /**
+     * What runs each of the machine's graphics queues, in the order the machine counts them: each graphics card on its
+     * own by its name, and the cards a bridge links into one, which take one queue between them, by the first one's
+     * name and their link. Cards that link with no bridge keep a queue each, and a card of any other kind runs none.
+     */
+    protected List<Component> graphicsQueues() {
+        final SeatedCards seated = seatedCards();
+        if (seated == null) {
+            return List.of();
+        }
+        final LinkedGraphics linked = LinkedGraphics.of(seated.cards(), seated.lanes(),
+                GpuBridgeItem.of(bridgeStack()));
+        final List<Component> out = new ArrayList<>();
+        for (final int at : seated.gpus()) {
+            final Component name = seated.stacks().get(at).getHoverName();
+            if (linked == null || !linked.link().bridged() || !linked.joins(at)) {
+                out.add(name);
+            } else if (at == linked.cards().getFirst()) {
+                out.add(name.copy().append(" (").append(GameText.component(AssemblyTexts.LINK_ROW.with(
+                        linked.link().label(), linked.cards().size()))).append(")"));
+            }
+        }
+        return out;
     }
 
     /*
@@ -1202,6 +1228,19 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         }
         final List<Integer> pairs = geometry().cooling().radiatorPairs();
         return before < pairs.size() ? geometry().fanSide(pairs.get(before)) : CaseCooling.Side.FRONT;
+    }
+
+    /*
+     * The slot of the dimmed seat under the mouse while the machine has no board. No socket is wired then, so the game
+     * points at no slot there, and the seat is found by where it is drawn; null over none, and once a board is in.
+     */
+    @Nullable
+    private Slot seatBeforeABoard(final int mouseX, final int mouseY) {
+        if (boardIn()) {
+            return null;
+        }
+        final Seat seat = geometry().seatBeforeABoard(shownFace(), mouseX - leftPos, mouseY - topPos);
+        return seat == null ? null : seatSlots.get(seat);
     }
 
     /* The seat {@code slot} sits in, or null. */

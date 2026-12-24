@@ -14,6 +14,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.SystemProcesses;
 import dev.jstech.computers.os.service.ServiceFiles;
 import dev.jstech.computers.os.service.ServiceReport;
 import dev.jstech.computers.os.service.ServiceUnit;
@@ -52,6 +53,10 @@ public final class SiteInstaller {
             "Started. Listening on 0.0.0.0:%s with the network's certificate.");
     static final TextKey NOT_STARTED = TextKey.of("jsc.site_install.not_started",
             "Set up, not started: start it from the server's services.");
+    static final TextKey NOT_KEPT = TextKey.of("jsc.site_install.not_kept",
+            "%s is not a service yet: %s keeps as many services as it can. Remove one and install again.");
+    static final TextKey NAME_TAKEN = TextKey.of("jsc.site_install.name_taken",
+            "%s is not a service yet: %s has a service of its own by that name. Give the site another name.");
     static final TextKey ANSWERS = TextKey.of("jsc.site_install.answers", "%s answers.");
     static final TextKey NO_NETWORK = TextKey.of("jsc.site_install.no_network",
             "This computer is on no network, so it has no server to install on.");
@@ -135,8 +140,8 @@ public final class SiteInstaller {
 
     /**
      * Sets the site written at {@code path} on {@code server} up as a service the server's own way, a systemd unit on
-     * Linux, an entry of Frames' services list, and starts it now when {@code startNow}, saying so in {@code lines};
-     * whether all of it was done.
+     * Linux, a script of OpenRC's on Gentoo, an entry of Frames' services list, and starts it now when
+     * {@code startNow}, saying so in {@code lines}; whether all of it was done.
      */
     static boolean serve(final IOsHost server, final Platform platform,
                          final ServerCliComputer to, final String path, final Request request, final boolean startNow,
@@ -148,18 +153,29 @@ public final class SiteInstaller {
         final ServiceUnit.Startup startup = request.start() ? ServiceUnit.Startup.AUTOMATIC
                 : ServiceUnit.Startup.MANUAL;
         final ServiceUnit.Restart restart = request.restart() ? ServiceUnit.Restart.ALWAYS : ServiceUnit.Restart.NO;
+        final ServiceReport.Outcome kept;
+        final ServiceUnit asked = new ServiceUnit(request.name(), request.shownAs(), path, args, restart, 0, startup,
+                request.limitMb());
         if (platform == Platform.LINUX) {
-            final String unitPath = ServiceFiles.SYSTEMD_DIR + request.name() + ServiceFiles.UNIT_SUFFIX;
-            final ICliComputer.FsResult unit = to.writeFile(unitPath, unitText(request, path, args));
+            final boolean openRc = SystemProcesses.openRc(platform, to.packageManager());
+            final String unitPath = openRc ? ServiceFiles.INIT_DIR + request.name()
+                    : ServiceFiles.SYSTEMD_DIR + request.name() + ServiceFiles.UNIT_SUFFIX;
+            final ICliComputer.FsResult unit = to.writeFile(unitPath,
+                    openRc ? ServiceFiles.openRcScript(asked) : unitText(request, path, args));
             if (!unit.ok()) {
                 lines.add(NOT_WRITTEN.with(unitPath, unit.message()));
                 return false;
             }
             ServiceRunner.reload(server);
-            ServiceRunner.setStartup(server, request.name(), startup);
+            kept = ServiceRunner.setStartup(server, request.name(), startup);
         } else {
-            ServiceRunner.define(server, new ServiceUnit(request.name(), request.shownAs(), path, args, restart,
-                    0, startup, request.limitMb()));
+            kept = ServiceRunner.define(server, asked);
+        }
+        // A server keeps so many services: past them the site is on its disk and is no service of it.
+        if (kept != ServiceReport.Outcome.DONE) {
+            lines.add((kept == ServiceReport.Outcome.TAKEN ? NAME_TAKEN : NOT_KEPT)
+                    .with(request.name(), request.server()));
+            return false;
         }
         lines.add(SERVICE.with(request.name(), (request.start() ? AUTOMATIC : MANUAL).text(),
                 (request.restart() ? RESTARTS : STAYS_DOWN).text(), request.limitMb()));
@@ -167,7 +183,8 @@ public final class SiteInstaller {
             lines.add(NOT_STARTED.text());
             return true;
         }
-        final boolean started = ServiceRunner.start(server, request.name()) == ServiceReport.Outcome.DONE;
+        // Restarted rather than started: one already up goes on with the program it was started with, not this build.
+        final boolean started = ServiceRunner.restart(server, request.name()) == ServiceReport.Outcome.DONE;
         if (!started) {
             lines.add(NOT_STARTED.text());
             return false;

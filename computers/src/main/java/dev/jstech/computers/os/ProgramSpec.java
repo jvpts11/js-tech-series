@@ -53,8 +53,9 @@ import org.jetbrains.annotations.Nullable;
  * @param hostScope    which computer it may live on (any, a Crafting Computer, or the Mainframe)
  * @param iconId       base id for its per-OS icon sprites ({@code textures/gui/program/<path>/<os>.png})
  * @param minEra       the oldest hardware generation that may install it (a gate)
- * @param era          the generation the software was written in: what it ships on and the year on its
- *                     banner, never a gate; a 2010s tool can still run on 2000s hardware if minEra allows
+ * @param era          the generation the software was written in, never before {@code minEra}: what it ships on
+ *                     and the year on its banner, never a gate; a 2010s tool can still run on 2000s hardware if
+ *                     minEra allows
  * @param house        who wrote it, or {@link SoftwareHouse#BUNDLED} for a program credited to whichever
  *                     system or desktop ships it
  * @param ramMb        megabytes the program holds while it runs on a Legacy machine, grown on later eras
@@ -165,6 +166,10 @@ public record ProgramSpec(
         }
         if (era == null) {
             era = eraFromRank(minOsRank);
+        }
+        // Nothing was written for machines older than any it runs on, whatever it left unsaid.
+        if (!era.isAtLeast(minEra)) {
+            era = minEra;
         }
         if (house == null) {
             house = SoftwareHouse.BUNDLED;

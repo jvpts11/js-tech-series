@@ -17,8 +17,10 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.internet.Firewall;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.internet.PortProtocol;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.ShellFamily;
@@ -30,27 +32,26 @@ import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.SshTerminal;
+import dev.jstech.computers.rack.SeatedComputers;
 import dev.jstech.computers.remote.RemoteSessions;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.vm.program.IProgramParent;
 import dev.jstech.computers.vm.program.ProgramPriority;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
-import dev.jstech.core.jstechseries.network.ServerNode;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
-import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -77,6 +78,10 @@ public final class RemoteComputerService {
             "%s matches %s machines (%s) - use the host name or node id");
     private static final TextKey POWERED_OFF =
             TextKey.of("jsc.service.remote.powered_off", "connect to host %s: machine is powered off");
+    private static final TextKey REFUSED = TextKey.of("jsc.service.remote.refused",
+            "connect to host %s port 22: Connection refused");
+    private static final TextKey TIMED_OUT = TextKey.of("jsc.service.remote.timed_out",
+            "connect to host %s port 22: Connection timed out");
     private static final TextKey CONNECTED =
             TextKey.of("jsc.service.remote.connected", "Connected to %s. Type exit to return.");
     private static final TextKey NOT_CONNECTED = TextKey.of("jsc.service.remote.not_connected",
@@ -95,6 +100,10 @@ public final class RemoteComputerService {
     public static final String SESSION_DRIVE_DOS = "C";
     public static final String SESSION_DRIVE_UNIX = "home";
     private static final String EXIT = "exit";
+    /* The ports a computer's firewall lets a remote shell and its shared folders through by: Frames' and a Unix's. */
+    private static final int SSH_PORT = 22;
+    private static final int SMB_PORT = 445;
+    private static final int NFS_PORT = 2_049;
 
     /*
      * What kind of computer a machine is. The list of machines travels on as words (to the prompt's host list and
@@ -118,11 +127,42 @@ public final class RemoteComputerService {
     }
 
     /**
-     * Every machine of this network another computer could reach, by host name: the Mainframe, the personal
-     * computers, and the servers in their racks. The machine itself is left out, since you cannot reach the terminal
-     * you are already sitting at.
+     * Whether {@code machine} lets the other computers of its network work on it, which is the setting that has its
+     * remote services listen ({@code config remote off} stops them all): a remote shell, a playbook, Remote Control.
+     * A machine that keeps no settings has nothing to refuse with.
+     */
+    public static boolean letsOthersIn(final IComputerTerminalHost machine) {
+        return machine.console() == null || machine.console().settings().remoteAllowed();
+    }
+
+    /**
+     * Every other computer of this network, by host name, as it is now: each machine, each server of a rack or a
+     * cabinet on its own whichever of them its monitor shows, and each running guest of either. The asking computer
+     * is left out, since you cannot reach the terminal you are already sitting at; the other servers of its own rack
+     * are not.
      *
-     * <p>Each machine names itself. Nothing is built to ask it, because a name is something a machine knows.
+     * <p>What is asked of one is asked through {@link NetworkHosts.Host#osHost()} or a shell of its own, so a server
+     * answers for its own disks and programs.
+     */
+    public Map<String, NetworkHosts.Host> computers() {
+        final Map<String, NetworkHosts.Host> out = new LinkedHashMap<>();
+        final NetworkUuid network = this.terminal.networkUuid();
+        if (network == null) {
+            return out;
+        }
+        for (final NetworkHosts.Host host : HostIndex.hostsOf(this.level, network)) {
+            if (!isSelf(host) && host.block() instanceof IComputerTerminalHost) {
+                // A duplicate host name keeps the first computer found, the way a name collision would.
+                out.putIfAbsent(host.hostname(), host);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The same as the blocks they stand in, by the name each block answers to: a rack once, under the server its
+     * monitor shows, and none of the servers beside the asking one. For what only a block matters to; anything asked
+     * of a computer itself goes through {@link #computers()}.
      */
     public Map<String, BlockEntity> machines() {
         final Map<String, BlockEntity> out = new LinkedHashMap<>();
@@ -173,65 +213,86 @@ public final class RemoteComputerService {
     public List<ICliComputer.RemoteHost> hosts() {
         final List<ICliComputer.RemoteHost> hosts = new ArrayList<>();
         final NetworkUuid network = this.terminal.networkUuid();
-        final Map<String, NetworkHosts.Host> named = network == null ? Map.of()
-                : HostIndex.of(this.level, network).byHostname();
-        this.machines().forEach((hostname, machine) -> {
-            final OsDef os = machine instanceof IOsHost computer ? computer.installedOs() : null;
-            final NetworkHosts.Host known = named.get(hostname);
-            hosts.add(new ICliComputer.RemoteHost(hostname, nameOf(machine), nodeIdOf(machine),
-                    os == null ? "" : os.displayName(), typeOf(machine).english(),
-                    machine instanceof IComputerTerminalHost host && host.computerRunning(),
-                    known == null ? "" : known.address(this.level, network).ipv4().toString()));
+        this.computers().forEach((hostname, host) -> {
+            final OsDef os = host.osHost().map(IOsHost::installedOs).orElse(null);
+            hosts.add(new ICliComputer.RemoteHost(hostname, nameOf(host), nodeIdOf(host),
+                    os == null ? "" : os.displayName(), typeOf(host.block()).english(), host.running(),
+                    host.address(this.level, network).ipv4().toString()));
         });
         return hosts;
     }
 
     /**
-     * The machines a typed name picks out. A host name, the name its owner gave it and the head of its node id all
-     * address a machine; a system name works too, but only while it picks out exactly one, since two Debian servers
-     * make "debian" ambiguous, and saying so is more useful than guessing.
+     * The computers a typed name picks out, by host name. A host name, the name its owner gave it and the head of its
+     * node id all address a computer; a system name works too, but only while it picks out exactly one, since two
+     * Debian servers make "debian" ambiguous, and saying so is more useful than guessing.
      */
-    public Map<String, BlockEntity> matching(final String wanted) {
+    public Map<String, NetworkHosts.Host> computersNamed(final String wanted) {
         final String needle = wanted == null ? "" : wanted.trim().toLowerCase(Locale.ROOT);
-        final Map<String, BlockEntity> matches = new LinkedHashMap<>();
-        if (needle.isEmpty()) {
+        final Map<String, NetworkHosts.Host> matches = new LinkedHashMap<>();
+        final NetworkUuid network = this.terminal.networkUuid();
+        if (needle.isEmpty() || network == null) {
             return matches;
         }
-        // Its full name and its address pick it out too, as they would for a real ssh.
-        final NetworkUuid network = this.terminal.networkUuid();
-        final Map<String, NetworkHosts.Host> named = network == null ? Map.of()
-                : HostIndex.of(this.level, network).byHostname();
-        this.machines().forEach((hostname, machine) -> {
-            final OsDef os = machine instanceof IOsHost computer ? computer.installedOs() : null;
-            final NetworkHosts.Host known = named.get(hostname);
+        this.computers().forEach((hostname, host) -> {
+            final OsDef os = host.osHost().map(IOsHost::installedOs).orElse(null);
+            // Its full name and its address pick it out too, as they would for a real ssh.
             final boolean hit = hostname.equalsIgnoreCase(needle)
-                    || nameOf(machine).equalsIgnoreCase(needle)
-                    || nodeIdOf(machine).equalsIgnoreCase(needle)
-                    || (known != null && (known.fqdn(this.level, network).equalsIgnoreCase(needle)
-                            || known.address(this.level, network).ipv4().toString().equals(needle)))
+                    || nameOf(host).equalsIgnoreCase(needle)
+                    || nodeIdOf(host).equalsIgnoreCase(needle)
+                    || host.fqdn(this.level, network).equalsIgnoreCase(needle)
+                    || host.address(this.level, network).ipv4().toString().equals(needle)
                     || (os != null && (os.displayName().equalsIgnoreCase(needle)
                             || os.id().getPath().equalsIgnoreCase(needle)));
             if (hit) {
-                matches.put(hostname, machine);
+                matches.put(hostname, host);
             }
         });
         return matches;
     }
 
-    /** The one computer of the network that host name picks out, as its own shell; null when none or several do. */
+    /** The blocks the computers a typed name picks out stand in, by host name: see {@link #computersNamed}. */
+    public Map<String, BlockEntity> matching(final String wanted) {
+        final Map<String, BlockEntity> blocks = new LinkedHashMap<>();
+        this.computersNamed(wanted).forEach((hostname, host) -> blocks.put(hostname, host.block()));
+        return blocks;
+    }
+
+    /** The one computer of the network that name picks out; null when none or several do. */
+    @Nullable
+    public NetworkHosts.Host computer(final String name) {
+        final Map<String, NetworkHosts.Host> matches = this.computersNamed(name);
+        return matches.size() == 1 ? matches.values().iterator().next() : null;
+    }
+
+    /**
+     * Does {@code work} at the shell of {@code host}, one of {@link #computers()}, run as that computer; null when it
+     * has no shell, and when the work answers nothing.
+     */
+    @Nullable
+    public <T> T within(final NetworkHosts.Host host, final Function<ServerCliComputer, T> work) {
+        return host.inShell(this.level, work).orElse(null);
+    }
+
+    /**
+     * The one computer of the network that host name picks out, as its own shell; null when none or several do, and
+     * for a server its rack does not show or a guest, which are reached through {@link #computer} alone.
+     */
     @Nullable
     public ServerCliComputer find(final String host) {
-        final Map<String, BlockEntity> matches = this.matching(host);
-        if (matches.size() != 1) {
+        final NetworkHosts.Host found = this.computer(host);
+        if (found == null || found.guest() != null
+                || found.block() instanceof IServerHost rack && rack.shownRow() != found.slot()) {
             return null;
         }
-        return new ServerCliComputer((IComputerTerminalHost) matches.values().iterator().next(), this.level);
+        return new ServerCliComputer((IComputerTerminalHost) found.block(), this.level);
     }
 
     /**
      * Opens a session on another machine: from here on the window's commands run there until it is closed.
      *
-     * <p>Being on the same network is what grants access; authentication arrives with the security module.
+     * <p>Being on the same network is what grants access, past the firewall at each end; authentication arrives with
+     * the security module.
      */
     public ICliComputer.OpResult connect(final String hostname) {
         final ComputerConsoleState console = this.terminal.console();
@@ -240,31 +301,47 @@ public final class RemoteComputerService {
         }
         // Any computer of the network by its hostname: a machine, one server of a rack, or a guest inside either.
         final NetworkUuid network = this.terminal.networkUuid();
-        final Optional<NetworkHosts.Host> host = network == null ? Optional.empty()
-                : HostIndex.hostnameOf(this.level, network, hostname.trim());
-        if (host.isPresent() && host.get().block() instanceof IComputerTerminalHost) {
-            final SshTerminal.Session reached = new SshTerminal.Session((IComputerTerminalHost) host.get().block(),
-                    host.get().slot(), host.get().guest());
-            if (!reached.alive()) {
-                return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, POWERED_OFF.with(hostname)));
+        NetworkHosts.Host host = network == null ? null
+                : HostIndex.hostnameOf(this.level, network, hostname.trim()).orElse(null);
+        if (host == null || !(host.block() instanceof IComputerTerminalHost)) {
+            final Map<String, NetworkHosts.Host> matches = this.computersNamed(hostname);
+            if (matches.isEmpty()) {
+                return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, HOST_NOT_FOUND.with(hostname)));
             }
-            console.setSshTarget(host.get().block().getBlockPos().asLong(), host.get().slot(), host.get().guest());
-            return ICliComputer.OpResult.ok(CONNECTED.with(hostname));
+            if (matches.size() > 1) {
+                return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH,
+                        AMBIGUOUS.with(hostname, matches.size(), String.join(", ", matches.keySet()))));
+            }
+            host = matches.values().iterator().next();
         }
-        final Map<String, BlockEntity> matches = this.matching(hostname);
-        if (matches.isEmpty()) {
-            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, HOST_NOT_FOUND.with(hostname)));
-        }
-        if (matches.size() > 1) {
-            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH,
-                    AMBIGUOUS.with(hostname, matches.size(), String.join(", ", matches.keySet()))));
-        }
-        final BlockEntity target = matches.values().iterator().next();
-        if (!(target instanceof IComputerTerminalHost remote) || !remote.computerRunning()) {
+        final SshTerminal.Session reached = new SshTerminal.Session((IComputerTerminalHost) host.block(),
+                host.slot(), host.guest());
+        if (!reached.alive()) {
             return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, POWERED_OFF.with(hostname)));
         }
-        console.setSshTarget(target.getBlockPos().asLong());
+        // A computer reaches itself whatever its firewall says, as its loopback always lets through.
+        if (!isSelf(host) && !firewallsLet(host, SSH_PORT)) {
+            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, TIMED_OUT.with(hostname)));
+        }
+        if (!reached.letIn()) {
+            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, REFUSED.with(hostname)));
+        }
+        console.setSshTarget(host.block().getBlockPos().asLong(), host.slot(), host.guest());
         return ICliComputer.OpResult.ok(CONNECTED.with(hostname));
+    }
+
+    /**
+     * {@code host}, one of {@link #computers()}, as a remote shell from this computer reaches it, for what works other
+     * computers over one with nobody typing, as a playbook does; null when it is off, a firewall between keeps the
+     * shell out, or it lets nobody in.
+     */
+    @Nullable
+    public SshTerminal.Session reach(final NetworkHosts.Host host) {
+        if (!(host.block() instanceof IComputerTerminalHost there) || !firewallsLet(host, SSH_PORT)) {
+            return null;
+        }
+        final SshTerminal.Session reached = new SshTerminal.Session(there, host.slot(), host.guest());
+        return reached.alive() && reached.letIn() ? reached : null;
     }
 
     /**
@@ -306,28 +383,29 @@ public final class RemoteComputerService {
      * <p>The machine at the other end names itself, so nothing is built here to ask it.
      */
     public String session() {
-        final ComputerConsoleState console = this.terminal.console();
-        if (console == null || console.sshTarget() == null) {
-            return "";
-        }
-        final BlockEntity target = Loaded.blockEntity(this.level, BlockPos.of(console.sshTarget()));
-        return target instanceof IComputerTerminalHost remote
-                ? new SshTerminal.Session(remote, console.sshSlot(), console.sshGuest()).hostname() : "";
+        final SshTerminal.Session reached = SshTerminal.reached(this.terminal, this.level);
+        return reached == null ? "" : reached.hostname();
     }
 
     /**
-     * Every folder the other running machines of the network share, by host name.
+     * Every folder the other running computers of the network share, by host name; one whose firewall keeps its
+     * shares from this computer is not among them, as a real one's are not seen.
      *
-     * <p>Each machine answers for itself, both whether it is on and what it shares, so walking the network builds
+     * <p>Each computer answers for itself, both whether it is on and what it shares, so walking the network builds
      * nothing at all.
      */
     public List<ICliComputer.NetworkShare> networkShares() {
         final List<ICliComputer.NetworkShare> out = new ArrayList<>();
-        this.machines().forEach((hostname, machine) -> {
-            if (!(machine instanceof IComputerTerminalHost host) || !host.computerRunning()) {
+        this.computers().forEach((hostname, host) -> {
+            if (!host.running()) {
                 return;
             }
-            for (final ICliComputer.ShareInfo share : MachineConfigService.sharesOf(host)) {
+            final List<ICliComputer.ShareInfo> shares = host.osHost().map(machine -> machine.asItself(() ->
+                    MachineConfigService.sharesOf((IComputerTerminalHost) host.block()))).orElse(List.of());
+            if (shares.isEmpty() || !this.sharesReach(host)) {
+                return;
+            }
+            for (final ICliComputer.ShareInfo share : shares) {
                 out.add(new ICliComputer.NetworkShare(hostname, share));
             }
         });
@@ -358,7 +436,8 @@ public final class RemoteComputerService {
 
     /** Where a path on another machine of the network leads, followed on that machine's own shell. */
     public NetworkPathResolver paths() {
-        return new NetworkPathResolver(this.level, this::matching, this::networkShares, this.terminal.hostname());
+        return new NetworkPathResolver(this.level, this::computersNamed, this::networkShares, this::sharesReach,
+                this.terminal.hostname());
     }
 
     /**
@@ -396,8 +475,9 @@ public final class RemoteComputerService {
     }
 
     /*
-     * The Mainframe, the personal computers and mining rigs, and the blocks holding servers, in that order; with
-     * {@code managers}, the Cluster Management Computers met among the personal ones go there, from the same pass.
+     * The Mainframe, the personal computers and mining rigs, the blocks holding servers and those holding a
+     * supercomputer's nodes, in that order; with {@code managers}, the Cluster Management Computers met among the
+     * personal ones go there, from the same pass.
      */
     private static List<BlockEntity> gather(final ServerLevel level, final NetworkUuid network,
                                             @Nullable final List<BlockEntity> managers) {
@@ -416,10 +496,10 @@ public final class RemoteComputerService {
                 managers.add(be);
             }
         }
-        // A rack holds many servers; where each block holding servers stands is collected first, to look it up once.
+        // A rack holds many machines; where each block holding some stands is collected first, to look it up once.
         final Set<Long> holderPositions = new LinkedHashSet<>();
-        for (final ServerNode server : system.serversOf(network)) {
-            system.locationOf(server.nodeUuid()).ifPresent(loc -> holderPositions.add(loc.rackPos()));
+        for (final SeatedComputers.Seat seat : SeatedComputers.on(system, network)) {
+            holderPositions.add(seat.holder());
         }
         for (final long holderPos : holderPositions) {
             final BlockEntity holder = Loaded.blockEntity(level, BlockPos.of(holderPos));
@@ -430,28 +510,49 @@ public final class RemoteComputerService {
         return candidates;
     }
 
-    /** The name a machine's owner gave it, or {@code ""} when it has none. */
-    private static String nameOf(final BlockEntity machine) {
-        return machine instanceof IOsHost computer ? computer.customName() : "";
-    }
-
-    /** The short form of a machine's node id, or the dashes a machine with no node shows. */
-    private static String nodeIdOf(final BlockEntity machine) {
-        final NodeUuid node;
-        if (machine instanceof IOsHost computer) {
-            node = computer.nodeUuid();
-        } else if (machine instanceof MainframeBlockEntity mainframe) {
-            node = mainframe.nodeUuid();
-        } else {
-            node = null;
+    /*
+     * Whether {@code host} is the asking computer: its block, its server of it when it is a rack, its guest if one.
+     * Asked from inside a guest, the machine that runs it answers as that guest, so it is none but the asker either.
+     */
+    private boolean isSelf(final NetworkHosts.Host host) {
+        final int slot = this.terminal instanceof IServerHost rack ? rack.soleComputerSlot() : -1;
+        if (host.block() != this.terminal || host.slot() != slot) {
+            return false;
         }
-        return node == null ? "------" : ShortId.of(node.asString());
+        final boolean asGuest = this.terminal instanceof IOsHost machine && machine.guestRoot() != null;
+        return host.guest() == null || asGuest && host.hostname().equals(this.terminal.hostname());
     }
 
+    /* Whether a connection to {@code host} on {@code port} gets past this computer's firewall and through its own. */
+    private boolean firewallsLet(final NetworkHosts.Host host, final int port) {
+        final ComputerConsoleState own = this.terminal.console();
+        // A guest is a computer of its own on the network, so it is its own system's firewall that is asked.
+        final Firewall theirs = host.osHost().map(IOsHost::console).map(ComputerConsoleState::firewall)
+                .orElse(Firewall.OPEN);
+        return (own == null || own.firewall().allows(Firewall.Direction.OUT, PortProtocol.TCP, port, true))
+                && theirs.allows(Firewall.Direction.IN, PortProtocol.TCP, port, true);
+    }
+
+    /* Whether the folders {@code host} shares are reached from here: over the port its system shares them by. */
+    private boolean sharesReach(final NetworkHosts.Host host) {
+        final boolean unix = host.osHost().map(ServerCliComputer::shellFamilyOf).orElse(ShellFamily.DOS)
+                == ShellFamily.POSIX;
+        return firewallsLet(host, unix ? NFS_PORT : SMB_PORT);
+    }
+
+    /* The name a computer's owner gave it, or what it is a guest of; empty when it has none. */
+    private static String nameOf(final NetworkHosts.Host host) {
+        return host.guest() != null ? host.description() : host.osHost().map(IOsHost::customName).orElse("");
+    }
+
+    /* The short form of a computer's node id, or the dashes one with no node yet shows. */
+    private static String nodeIdOf(final NetworkHosts.Host host) {
+        return host.node() == null ? "------" : ShortId.of(host.node().asString());
+    }
 
     /**
      * Starts a compiled program from the other computer's disks, on that computer; null when it runs no programs. A
-     * server in a rack runs it as any computer does, its rack answering for the server it shows.
+     * server in a rack runs it as any computer does, its rack answering for the server the call is made as.
      */
     @Nullable
     public ProgramLauncher.Launch start(final ServerCliComputer remote, final String path, final List<String> arguments,

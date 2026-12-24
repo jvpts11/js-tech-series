@@ -142,8 +142,9 @@ final class SigmaPainter {
             case "ProgressBar" -> this.bar(g, skin, rect, widget.number(1), widget.number(2), widget.number(3));
             case "NumberBox" -> this.numberBox(g, font, skin, widget, rect, middle);
             case "Slider" -> {
-                final int least = widget.number(2);
-                final int most = Math.max(least + 1, widget.number(3));
+                // In longs, as the bar's: a least and a most far apart, or at the largest int, wrap in ints.
+                final long least = widget.number(2);
+                final long most = Math.max(least + 1, widget.number(3));
                 SigmaGlyphs.slider(g, font, skin, rect.x(), rect.y(), rect.w(), rect.h(),
                         (widget.number(1) - least) / (double) (most - least), true);
             }

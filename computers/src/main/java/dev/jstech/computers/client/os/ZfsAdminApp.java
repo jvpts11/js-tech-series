@@ -8,12 +8,15 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.PayloadNumbers;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskReport;
+import dev.jstech.computers.os.disk.DiskTexts;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -43,6 +46,8 @@ public final class ZfsAdminApp implements IDesktopApp {
 
     private static final int ROW_H = 12;
     private static final int MB_PER_GB = 1_024;
+    /* What a snapshot taken here is called, its number after it. */
+    private static final String SNAP = "snap";
 
     private static final TextKey TITLE = TextKey.of("jsc.zfs_admin.title", "ZFS Administration - Mozilla");
     private static final TextKey NAME = TextKey.of("jsc.zfs_admin.name", "ZFS Administration");
@@ -156,8 +161,7 @@ public final class ZfsAdminApp implements IDesktopApp {
             final int createX = scrubX - 4 - SunWebConsole.buttonWidth(font, GameText.resolve(CREATE_POOL));
             if (mouseX >= scrubX) {
                 final Pool pool = pools.get(chosen);
-                disks.change(DiskCommand.scrub(pool.disk().index(), pool.part().number()));
-                said = GameText.resolve(SCRUB_ASKED.with(pool.name()));
+                change(DiskCommand.scrub(pool.disk().index(), pool.part().number()), SCRUB_ASKED.with(pool.name()));
             } else if (mouseX >= createX) {
                 said = GameText.resolve(MADE_BY_INSTALLER);
             }
@@ -305,16 +309,37 @@ public final class ZfsAdminApp implements IDesktopApp {
     private void act(final TextKey label, final Pool pool) {
         final List<DiskReport.Snap> snaps = pool.part().snapshots();
         if (label == TAKE_SNAPSHOT) {
-            final String name = "snap" + (snaps.size() + 1);
-            disks.change(DiskCommand.snapshot(pool.disk().index(), pool.part().number(), "@" + name));
-            said = GameText.resolve(SNAPSHOT_TAKEN.with(pool.name() + "@" + name));
+            final String name = "@" + SNAP + (newestNumber(snaps) + 1);
+            change(DiskCommand.snapshot(pool.disk().index(), pool.part().number(), name),
+                    SNAPSHOT_TAKEN.with(pool.name() + name));
         } else if (label == ROLL_BACK && !snaps.isEmpty()) {
             final DiskReport.Snap newest = snaps.getLast();
-            disks.change(DiskCommand.rollBack(pool.disk().index(), pool.part().number(), newest.name(), false));
-            said = GameText.resolve(ROLLED_BACK.with(pool.name(), newest.name()));
+            change(DiskCommand.rollBack(pool.disk().index(), pool.part().number(), newest.name(), false),
+                    ROLLED_BACK.with(pool.name(), newest.name()));
         } else if (label == NEW_FILE_SYSTEM) {
             said = GameText.resolve(ONE_PER_POOL);
         }
+    }
+
+    /* Asks for a change, and says {@code done} once the machine has done it, or why it would not. */
+    private void change(final String path, final Text done) {
+        said = "";
+        disks.change(path, refusal -> said = GameText.resolve(refusal == null ? done : DiskTexts.reason(refusal)));
+    }
+
+    /*
+     * The highest number a snapshot taken here has, 0 for none. Counted from the names and not from how many there
+     * are: one destroyed at the prompt leaves fewer of them than the last one's number.
+     */
+    private static int newestNumber(final List<DiskReport.Snap> snaps) {
+        int newest = 0;
+        for (final DiskReport.Snap snap : snaps) {
+            final int at = snap.name().lastIndexOf('@') + 1;
+            if (snap.name().startsWith(SNAP, at)) {
+                newest = Math.max(newest, PayloadNumbers.of(snap.name().substring(at + SNAP.length()), 0));
+            }
+        }
+        return newest;
     }
 
     private static boolean hit(final double mouseY, final int y) {

@@ -195,6 +195,17 @@ public non-sealed class ImportBusPart extends AbstractBusPart {
         flushedAmount = 0L;
     }
 
+    /*
+     * What the network had not written yet was saved here, to be sent again: the write stops, or the network would
+     * store it once now and once more when the chunk is back.
+     */
+    @Override
+    public void unloaded(final ServerLevel level) {
+        if (activeOp != null && !activeOp.isDone()) {
+            activeOp.abandon();
+        }
+    }
+
     @Override
     public void save(final CompoundTag tag, final HolderLookup.Provider registries) {
         super.save(tag, registries);
@@ -272,6 +283,9 @@ public non-sealed class ImportBusPart extends AbstractBusPart {
     private void settle(@Nullable final ServerLevel level) {
         final long leftover = activeOp.leftover();
         final long now = level == null ? 0L : level.getGameTime();
+        if (level != null) {
+            activity.clock(now, level.getDayTime());
+        }
         if (flushedKey != null) {
             if (flushedAmount - leftover > 0L) {
                 activity.moved(now, flushedKey.id(), flushedAmount - leftover, leftover > 0L);

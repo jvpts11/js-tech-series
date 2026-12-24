@@ -34,10 +34,14 @@ final class HeldNumbers {
         }
     }
 
-    /** The number a thing is written under, or null for something that is not the program's to write. */
+    /**
+     * The number a thing is written under, or null for something that is not the program's to write. A text the runtime
+     * keeps in one of the program's objects without counting it, as a StringBuilder does the lines it appends, is
+     * numbered as it is met, and comes back as it was: held, and weighing nothing of its own.
+     */
     Integer numberOf(final Object thing) {
         final Integer known = this.numbers.get(thing);
-        if (known != null || !this.heap.isFreed(thing)) {
+        if (known != null || !(thing instanceof String) && !this.heap.isFreed(thing)) {
             return known;
         }
         return this.add(thing);

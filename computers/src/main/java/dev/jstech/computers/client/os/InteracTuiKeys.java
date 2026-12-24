@@ -11,6 +11,7 @@ import dev.jstech.computers.os.edit.TtyLook;
 import dev.jstech.computers.program.cli.interac.InteracScreen;
 import dev.jstech.computers.program.cli.interac.InteracState;
 import dev.jstech.computers.program.cli.interac.InteracView;
+import dev.jstech.computers.program.cli.interac.InteracWire;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
@@ -22,7 +23,8 @@ import org.lwjgl.glfw.GLFW;
  *
  * <p>Nothing of the network is held here. A key changes where the view stands, the machine is asked for that
  * view, and what comes back is what is shown: the same screen whether it is being read at a monitor, in a
- * window on a desktop, or over a session opened on a machine on the other side of the world.
+ * window on a desktop, or over a session opened on a machine on the other side of the world. It is laid out here,
+ * in the player's language.
  *
  * <p>The keys are the ones the file managers of that age had: arrows move, Tab goes to the next heading,
  * letters look for something, and the numbered keys along the foot do the ten things there are to do.
@@ -41,7 +43,7 @@ public final class InteracTuiKeys implements TtyEditor.IKeys {
     /** Whether the help page is up, which stands in place of the view until a key puts it away. */
     private boolean helping;
 
-    /** How many rows the list had when it was last drawn, read off the screen itself. */
+    /** How many rows the list had when it was last drawn, as the machine said. */
     private int rows;
 
     /** A plain glass with one line that talks, which is the whole of what this view draws round itself. */
@@ -90,14 +92,14 @@ public final class InteracTuiKeys implements TtyEditor.IKeys {
             editor.say(InteracTuiTexts.NO_NETWORK.with(Text.literal("interac")));
             return;
         }
-        caretOnThePickedRow(editor);
+        draw(editor, InteracState.of(editor.path()), editor.text());
     }
 
     /**
-     * The window was made another size, so the screen is asked for again at the width it now has.
+     * The window was made another size, so the screen is asked for again at the size it now has.
      *
-     * <p>The machine draws the screen, so a glass of another width is another screen and not the same one
-     * scrolled sideways: the columns have to be laid out again, and only the machine can do that.
+     * <p>The machine hands over the rows that are on the glass and fills the panel beside them, so a glass of
+     * another size is another screen and not the same one scrolled sideways.
      */
     @Override
     public void resized(final TtyEditor editor, final int columns, final int rows) {
@@ -176,14 +178,14 @@ public final class InteracTuiKeys implements TtyEditor.IKeys {
             return true;
         }
         if (row == InteracScreen.TAB_ROW) {
-            final int tab = InteracScreen.tabAt(column);
+            final int tab = InteracScreen.tabAt(column, GameText.LOADED);
             if (tab >= 0) {
                 show(editor, this.state.onTab(tab));
             }
             return true;
         }
         if (row == InteracScreen.screenRows(this.state) - 1) {
-            final int key = InteracScreen.keyAt(column);
+            final int key = InteracScreen.keyAt(column, GameText.LOADED);
             if (key >= 0) {
                 pressed(editor, key);
             }
@@ -283,12 +285,17 @@ public final class InteracTuiKeys implements TtyEditor.IKeys {
      * thing it is, since the view that is open already says that.
      */
     private void fetch(final TtyEditor editor, final InteracState wanted) {
-        editor.read(wanted.path().substring(InteracState.SCHEME.length()), (content, existed) -> {
-            editor.document().setText(content);
-            editor.toTheTop();
-            this.rows = InteracScreen.rowsSaid(List.of(content.split("\n", -1)));
-            caretOnThePickedRow(editor);
-        });
+        editor.read(wanted.path().substring(InteracState.SCHEME.length()),
+                (content, existed) -> draw(editor, wanted, content));
+    }
+
+    /* Lays out what the machine answered for that view, in the player's language, on the glass. */
+    private void draw(final TtyEditor editor, final InteracState wanted, final String content) {
+        final InteracScreen.Data data = InteracWire.read(content);
+        editor.document().setText(String.join("\n", InteracScreen.render(wanted, data, GameText.LOADED)));
+        editor.toTheTop();
+        this.rows = data.total();
+        caretOnThePickedRow(editor);
     }
 
     /** Puts the caret on the row that is picked, so a terminal that draws one draws it in the right place. */

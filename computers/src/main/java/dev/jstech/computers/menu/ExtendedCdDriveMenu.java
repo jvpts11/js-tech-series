@@ -19,7 +19,10 @@ import dev.jstech.core.menu.PlayerSlots;
 import dev.jstech.core.menu.SlotGroup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
 /**
@@ -40,11 +43,10 @@ public class ExtendedCdDriveMenu extends CoreMenu {
         this.tower = tower;
         final GuiLayout layout = ExtendedCdDriveLayout.layout();
         final GuiLayout.SlotPosition readAt = layout.slotAt("read");
-        final SlotGroup read = slots(new SlotItemHandler(tower.readTray(), 0, readAt.x(), readAt.y()));
+        final SlotGroup read = slots(new Tray(tower, tower.readTray(), 0, readAt));
         final Slot[] trays = new Slot[ExtendedCdDriveBlockEntity.TRAYS];
         for (int i = 0; i < trays.length; i++) {
-            final GuiLayout.SlotPosition at = layout.slotAt("tray" + i);
-            trays[i] = new SlotItemHandler(tower.writeTrays(), i, at.x(), at.y());
+            trays[i] = new Tray(tower, tower.writeTrays(), i, layout.slotAt("tray" + i));
         }
         final SlotGroup write = slots(trays);
         final PlayerSlots playerSlots = playerInventory(playerInventory, layout.playerInventoryAt());
@@ -63,5 +65,27 @@ public class ExtendedCdDriveMenu extends CoreMenu {
 
     public ExtendedCdDriveBlockEntity tower() {
         return tower;
+    }
+
+    /** One of the tower's trays, shut while it copies: the disc read and the blanks written stay in until it ends. */
+    private static final class Tray extends SlotItemHandler {
+
+        private final ExtendedCdDriveBlockEntity tower;
+
+        Tray(final ExtendedCdDriveBlockEntity tower, final IItemHandler trays, final int index,
+             final GuiLayout.SlotPosition at) {
+            super(trays, index, at.x(), at.y());
+            this.tower = tower;
+        }
+
+        @Override
+        public boolean mayPlace(final ItemStack stack) {
+            return tower.work() == ExtendedCdDriveBlockEntity.Work.IDLE && super.mayPlace(stack);
+        }
+
+        @Override
+        public boolean mayPickup(final Player player) {
+            return tower.work() == ExtendedCdDriveBlockEntity.Work.IDLE && super.mayPickup(player);
+        }
     }
 }

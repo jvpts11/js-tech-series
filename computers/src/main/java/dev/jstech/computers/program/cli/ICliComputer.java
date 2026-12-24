@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
@@ -163,36 +164,36 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliW
 
     /**
      * The result of a filesystem operation: either a success carrying optional entries + an optional
-     * text payload + an optional {@link OpResult}, or a failure carrying an error message.
+     * text payload + the answers of the statements a file ran, or a failure carrying an error message.
      */
     final class FsResult {
 
         private final boolean ok;
         private final Text message;
         private final List<FsEntry> entries;
-        private final OpResult opResult;
+        private final List<StatementResult> answers;
 
         private FsResult(final boolean ok, final Text message, final List<FsEntry> entries,
-                         final OpResult opResult) {
+                         final List<StatementResult> answers) {
             this.ok = ok;
             this.message = message;
             this.entries = entries != null ? entries : List.of();
-            this.opResult = opResult;
+            this.answers = List.copyOf(answers);
         }
 
         /** A listing result carrying one or more directory entries. */
         public static FsResult listing(final List<FsEntry> entries) {
-            return new FsResult(true, Text.EMPTY, entries, null);
+            return new FsResult(true, Text.EMPTY, entries, List.of());
         }
 
         /** A text-content result (for {@code type} / {@code cat}): the file's own words, which are data. */
         public static FsResult content(final String text) {
-            return new FsResult(true, Text.literal(text), null, null);
+            return new FsResult(true, Text.literal(text), null, List.of());
         }
 
         /** A simple confirmation message (for {@code del}). */
         public static FsResult ok(final Text message) {
-            return new FsResult(true, message, null, null);
+            return new FsResult(true, message, null, List.of());
         }
 
         /** A confirmation whose words are data, the same in every language. */
@@ -200,14 +201,17 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliW
             return ok(Text.literal(message));
         }
 
-        /** An IQL execution result forwarded from the dispatcher. */
-        public static FsResult iqlResult(final OpResult result) {
-            return new FsResult(result.ok(), result.message(), null, result);
+        /**
+         * What the statements of a file answered, in order, at least one: it went as the last of them did, which is
+         * the one refused when any was.
+         */
+        public static FsResult answered(final List<StatementResult> answers) {
+            return new FsResult(answers.getLast().ok(), answers.getLast().said(), null, answers);
         }
 
         /** A standard failure with a human-readable message. */
         public static FsResult fail(final Text message) {
-            return new FsResult(false, message, null, null);
+            return new FsResult(false, message, null, List.of());
         }
 
         /** A failure the machine read somewhere as English words, which travel as they are. */
@@ -223,8 +227,8 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliW
         public boolean ok() { return ok; }
         public Text message() { return message; }
         public List<FsEntry> entries() { return entries; }
-        /** The forwarded IQL result when this is an {@link #iqlResult}, or {@code null} otherwise. */
-        public OpResult opResult() { return opResult; }
+        /** What each statement of a file that was run answered, in order; empty for anything else. */
+        public List<StatementResult> answers() { return answers; }
     }
 
     /** Counts that describe the network at a glance. */
@@ -271,8 +275,9 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliW
      * @param name     its name, empty for none
      * @param owner    who took it, empty for a job
      * @param left     the time it has left, as a person says it; empty for one kept until unlocked
+     * @param id       the registry id of what it holds, which tells two things of one name apart; never drawn
      */
-    record LockRow(Text item, long quantity, String name, String owner, String left) {
+    record LockRow(Text item, long quantity, String name, String owner, String left, String id) {
     }
 
     /**
@@ -280,8 +285,9 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliW
      * is read in the player's language where it is a thing's name, and its English is what a search and a program
      * compare against.
      *
-     * <p>The id is the registry id of the thing the row is, or empty for a row that is not a thing the network
-     * holds; two things can share a name, and only the id says which of them a picked row was.
+     * <p>The id is the registry id of the thing the row is, the short id of the Operation a row of the operations
+     * table is, or empty for a row that is neither; two things can share a name, and only the id says which of them a
+     * picked row was.
      */
     record StoredItem(Text name, long quantity, Text detail, String id) {
 
@@ -480,19 +486,21 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliW
     /**
      * What a whole statement of the network's language answered: whether it was taken, what it says, the rows a
      * read brought back, and how long a big query holds the prompt before it answers (0 for at once), with what it
-     * says while it runs.
+     * says while it runs. A query of the databases, whose columns are its own, answers in {@code table} instead of
+     * rows of items.
      */
-    record StatementResult(boolean ok, Text said, List<StoredItem> rows, int waitTicks, Text running) {
+    record StatementResult(boolean ok, Text said, List<StoredItem> rows, IqlTable table, int waitTicks, Text running) {
 
         public StatementResult {
             said = said == null ? Text.EMPTY : said;
             rows = rows == null ? List.of() : List.copyOf(rows);
+            table = table == null ? IqlTable.NONE : table;
             running = running == null ? Text.EMPTY : running;
             waitTicks = Math.max(0, waitTicks);
         }
 
         public StatementResult(final boolean ok, final Text said, final List<StoredItem> rows) {
-            this(ok, said, rows, 0, Text.EMPTY);
+            this(ok, said, rows, IqlTable.NONE, 0, Text.EMPTY);
         }
     }
 }

@@ -21,10 +21,10 @@ import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
+import java.util.function.Consumer;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import static dev.jstech.computers.client.os.TabbedWindowLook.FIELD_H;
@@ -38,6 +38,7 @@ import static dev.jstech.computers.client.os.TabbedWindowLook.FIELD_H;
 final class CryptoWalletPay {
 
     private final IHostAddress host;
+    private final Consumer<WalletRequestPayload> ask;
     private final Popup popup;
     private final Button pay;
     private final Button reject;
@@ -56,8 +57,10 @@ final class CryptoWalletPay {
     private static final int SIGNED = 1;
     private static final int REJECTED = 2;
 
-    CryptoWalletPay(final IHostAddress host) {
+    /** The window of the wallet at {@code host}, which asks the computer for what is pressed through {@code ask}. */
+    CryptoWalletPay(final IHostAddress host, final Consumer<WalletRequestPayload> ask) {
         this.host = host;
+        this.ask = ask;
         popup = new Popup(() -> GameText.resolve(CryptoWalletPayTexts.TITLE), POPUP_W, POPUP_H)
                 .setLayouter(this::layout);
         pin = popup.add(new TextField(16)).setMasked(() -> true).setOnCommit(text -> confirm());
@@ -212,8 +215,8 @@ final class CryptoWalletPay {
         if (p == null) {
             return;
         }
-        PacketDistributor.sendToServer(new WalletRequestPayload(host, WalletRequestPayload.PAY, p.wallet(),
-                pin.edit(), "", p.request(), 0L, answer, 0));
+        ask.accept(new WalletRequestPayload(host, WalletRequestPayload.PAY, p.wallet(), pin.edit(), "", p.request(),
+                0L, answer, 0));
     }
 
     private String payLabel() {

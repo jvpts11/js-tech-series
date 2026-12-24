@@ -31,6 +31,15 @@ public final class BrowserWindows {
         return window;
     }
 
+    /**
+     * A new number for the window that had {@code window}, to ask for its next page under: what still comes for a page
+     * it asked for before is dropped, as it is no longer the one it waits for.
+     */
+    public static int renew(final int window) {
+        final Consumer<BrowsePayload> taker = OPEN.remove(window);
+        return taker == null ? window : open(taker);
+    }
+
     /** The window closed: what still comes for it is dropped. */
     public static void close(final int window) {
         OPEN.remove(window);

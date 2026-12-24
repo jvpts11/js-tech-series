@@ -73,8 +73,9 @@ final class StatementChecker {
             case IStmt.If branch -> branch.otherwise() != null
                     && alwaysReturns(branch.then(), switchable) && alwaysReturns(branch.otherwise(), switchable);
             case IStmt.While loop -> isAlwaysTrue(loop.condition()) && !breaksOut(loop.body());
-            case IStmt.DoWhile loop -> (alwaysReturns(loop.body(), switchable) || isAlwaysTrue(loop.condition()))
-                    && !breaksOut(loop.body());
+            // A continue goes on to the condition, which may end the loop with nothing given back.
+            case IStmt.DoWhile loop -> (isAlwaysTrue(loop.condition()) || alwaysReturns(loop.body(), switchable)
+                    && !continuesOut(loop.body())) && !breaksOut(loop.body());
             case IStmt.For loop -> (loop.condition() == null || isAlwaysTrue(loop.condition()))
                     && !breaksOut(loop.body());
             case IStmt.Switch choice -> choice.sections().stream().anyMatch(IStmt.SwitchSection::fallback)
@@ -117,6 +118,24 @@ final class StatementChecker {
             case IStmt.Unsafe unsafe -> breaksOut(unsafe.body());
             case IStmt.Try guarded -> breaksOut(guarded.body())
                     || guarded.catches().stream().anyMatch(one -> breaksOut(one.body()));
+            default -> false;
+        };
+    }
+
+    /* Whether a continue in this statement goes on to the next turn of the loop that holds it, a switch's included. */
+    private static boolean continuesOut(final IStmt statement) {
+        return switch (statement) {
+            case IStmt.Continue ignored -> true;
+            case IStmt.Labeled labeled -> continuesOut(labeled.statement());
+            case IStmt.Block block -> block.statements().stream().anyMatch(StatementChecker::continuesOut);
+            case IStmt.If branch -> continuesOut(branch.then())
+                    || branch.otherwise() != null && continuesOut(branch.otherwise());
+            case IStmt.Lock lock -> continuesOut(lock.body());
+            case IStmt.Unsafe unsafe -> continuesOut(unsafe.body());
+            case IStmt.Try guarded -> continuesOut(guarded.body())
+                    || guarded.catches().stream().anyMatch(one -> continuesOut(one.body()));
+            case IStmt.Switch choice -> choice.sections().stream()
+                    .anyMatch(section -> section.statements().stream().anyMatch(StatementChecker::continuesOut));
             default -> false;
         };
     }
@@ -273,12 +292,16 @@ final class StatementChecker {
             final ITypeSymbol type = one.type() == null ? root
                     : this.scope.declarations().resolve(one.type(), this.scope.currentType());
             final boolean anException = type instanceof NamedType named && named.isOrDescendsFrom(root);
-            if (!this.scope.rules().isError(type) && !anException) {
+            // A type nothing is called has been reported already, and says nothing of what the catches after it take.
+            final boolean known = !this.scope.rules().isError(type);
+            if (known && !anException) {
                 this.scope.report(one.line(), one.column(), SigmaError.CATCH_TYPE, type.describe());
-            } else if (taken.stream().anyMatch(before -> this.scope.rules().isAssignable(type, before))) {
+            } else if (known && taken.stream().anyMatch(before -> this.scope.rules().isAssignable(type, before))) {
                 this.scope.report(one.line(), one.column(), SigmaError.CATCH_UNREACHABLE, type.describe());
             }
-            taken.add(type);
+            if (known) {
+                taken.add(type);
+            }
             this.scope.model().setCaught(one, type);
             final Scope saved = this.scope.scope();
             this.scope.scope(new Scope(saved));

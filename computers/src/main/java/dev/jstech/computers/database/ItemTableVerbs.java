@@ -19,7 +19,6 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
-import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -115,8 +114,9 @@ public final class ItemTableVerbs {
                 final StorageKey key = TableHolds.keyFrom(kind, mainframe.getLevel().registryAccess());
                 if (key != null) {
                     final long moved = from.dbTable().held().getOrDefault(kind, 0L);
+                    final List<IqlValue> own = from.dbTable().own(kind);
                     TableHolds.give(mainframe, from.database(), from.dbTable(), key, moved);
-                    fired(mainframe, from, Place.NONE, key, moved, engine);
+                    fired(from, Place.NONE, kind, moved, own, engine);
                 }
             }
             store.changed();
@@ -152,6 +152,9 @@ public final class ItemTableVerbs {
                         : DatabaseTexts.NOT_ON_ITS_SERVERS).with(free + freed, name, to.shown()));
             }
         }
+        final String kind = TableHolds.keyOf(key, mainframe.getLevel().registryAccess());
+        final List<IqlValue> own = from.table() ? from.dbTable().own(kind) : List.of();
+        final List<IqlValue> written = from.table() ? from.dbTable().extras().get(kind) : null;
         if (from.table()) {
             TableHolds.give(mainframe, from.database(), from.dbTable(), key, wanted);
         }
@@ -159,11 +162,11 @@ public final class ItemTableVerbs {
             final long taken = TableHolds.take(mainframe, to.database(), to.dbTable(), key, wanted);
             if (taken < wanted && from.table()) {
                 // Nothing is lost: what the table could not take goes back where it came from.
-                TableHolds.take(mainframe, from.database(), from.dbTable(), key, wanted - taken);
+                takeBack(mainframe, from, key, kind, wanted - taken, written);
             }
         }
         store.changed();
-        final RowRunner.Done stopped = fired(mainframe, from, to, key, wanted, engine);
+        final RowRunner.Done stopped = fired(from, to, kind, wanted, own, engine);
         if (stopped != null) {
             return stopped;
         }
@@ -173,24 +176,24 @@ public final class ItemTableVerbs {
 
     /*
      * The triggers of the tables the items left and came into: DELETE on the one they left, INSERT on the one they
-     * came into, each reading the kind and how many; null when every one ran.
+     * came into, each reading the kind, how many and the table's own columns, {@code own} what those held as the items
+     * left; null when every one ran.
      */
     @Nullable
-    private static RowRunner.Done fired(final MainframeBlockEntity mainframe, final Place from, final Place to,
-                                        final StorageKey key, final long moved, final RowRunner.IEngine engine) {
-        final String id = DbTable.shownId(TableHolds.keyOf(key, mainframe.getLevel().registryAccess()));
-        final List<IqlValue> row = List.of(new IqlValue.Item(id), IqlValue.of(moved));
+    private static RowRunner.Done fired(final Place from, final Place to, final String kind, final long moved,
+                                        final List<IqlValue> own, final RowRunner.IEngine engine) {
         if (from.table()) {
             final RowRunner.Done stopped = RowRunner.fire(from.database(), from.dbTable(),
                     RowStatement.TriggerEvent.DELETE, from.dbTable().withRows(List.of()),
-                    from.dbTable().withRows(List.of(padded(row, from.dbTable()))), engine);
+                    from.dbTable().withRows(List.of(DbTable.itemRow(kind, moved, own))), engine);
             if (stopped != null) {
                 return RowRunner.Done.refused(DatabaseTexts.TRIGGER_AFTER_ITEMS.with(stopped.said()));
             }
         }
         if (to.table()) {
             final RowRunner.Done stopped = RowRunner.fire(to.database(), to.dbTable(),
-                    RowStatement.TriggerEvent.INSERT, to.dbTable().withRows(List.of(padded(row, to.dbTable()))),
+                    RowStatement.TriggerEvent.INSERT,
+                    to.dbTable().withRows(List.of(DbTable.itemRow(kind, moved, to.dbTable().own(kind)))),
                     to.dbTable().withRows(List.of()), engine);
             if (stopped != null) {
                 return RowRunner.Done.refused(DatabaseTexts.TRIGGER_AFTER_ITEMS.with(stopped.said()));
@@ -199,13 +202,12 @@ public final class ItemTableVerbs {
         return null;
     }
 
-    /* A kind's row with the table's own columns after it, empty. */
-    private static List<IqlValue> padded(final List<IqlValue> row, final DbTable table) {
-        final List<IqlValue> out = new ArrayList<>(row);
-        for (int c = 0; c < table.columns().size(); c++) {
-            out.add(IqlValue.NULL);
+    /* {@code amount} of {@code key} held for the table it was let go of again, with what its own columns said of it. */
+    private static void takeBack(final MainframeBlockEntity mainframe, final Place from, final StorageKey key,
+                                 final String kind, final long amount, @Nullable final List<IqlValue> written) {
+        if (TableHolds.take(mainframe, from.database(), from.dbTable(), key, amount) > 0L && written != null) {
+            from.dbTable().extras().put(kind, written);
         }
-        return out;
     }
 
     /* SELECT, DELETE or DROP from a table: the table lets the items go, and the verb takes them from the network. */
@@ -225,16 +227,19 @@ public final class ItemTableVerbs {
             return RowRunner.Done.refused(DatabaseTexts.NOT_ENOUGH_HELD.with(from.shown(), held,
                     GameText.of(key.displayName())));
         }
+        final String kind = TableHolds.keyOf(key, mainframe.getLevel().registryAccess());
+        final List<IqlValue> own = from.dbTable().own(kind);
+        final List<IqlValue> written = from.dbTable().extras().get(kind);
         TableHolds.give(mainframe, from.database(), from.dbTable(), key, wanted);
         final ICliComputer.OpResult result = engine.execute(operation.withFrom("").withQuantity(wanted));
         if (!result.ok()) {
             // Refused before anything moved: the items stay in the table.
-            TableHolds.take(mainframe, from.database(), from.dbTable(), key, wanted);
+            takeBack(mainframe, from, key, kind, wanted, written);
             store.changed();
             return done(result);
         }
         store.changed();
-        final RowRunner.Done stopped = fired(mainframe, from, Place.NONE, key, wanted, engine);
+        final RowRunner.Done stopped = fired(from, Place.NONE, kind, wanted, own, engine);
         return stopped != null ? stopped : done(result);
     }
 

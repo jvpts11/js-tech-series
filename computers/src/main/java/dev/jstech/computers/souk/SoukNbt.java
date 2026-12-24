@@ -13,8 +13,18 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 
-/** How an OpenSouk site is written into a save and read back. */
+/**
+ * How an OpenSouk site is written into a save and read back. What is on its way as it is written is counted where a
+ * world read from that save would have it: the networks' own save keeps the items, by the network whose hands they are
+ * in, so an order half across is neither sent whole again nor paid for twice.
+ */
 public final class SoukNbt {
+
+    /* Where an order in dispute stood before it, not in what an earlier version saved. */
+    private static final String BEFORE = "Before";
+    /* How much of a listing on its way was there, and how much of a closed one is still to go home; as above. */
+    private static final String ARRIVED = "Arrived";
+    private static final String GOING_HOME = "GoingHome";
 
     private SoukNbt() {
     }
@@ -71,6 +81,15 @@ public final class SoukNbt {
             l.putString("Origin", one.origin());
             l.putInt("Sold", one.sold());
             l.putBoolean("Closed", one.closed());
+            if (one.arriving()) {
+                l.putBoolean("Arriving", true);
+                l.putInt(ARRIVED, SoukTransfers.landed(saved.id(), SoukTransfers.Way.TO_SITE, one.id()));
+            }
+            final int goingHome = one.goingHome()
+                    - SoukTransfers.landed(saved.id(), SoukTransfers.Way.LISTING_HOME, one.id());
+            if (goingHome > 0) {
+                l.putInt(GOING_HOME, goingHome);
+            }
             listings.add(l);
         }
         tag.put("Listings", listings);
@@ -94,6 +113,17 @@ public final class SoukNbt {
             o.putString("Reason", one.reason());
             o.putBoolean("Released", one.released());
             o.putInt("Stars", one.stars());
+            final int sent = one.sent() + SoukTransfers.landed(saved.id(), SoukTransfers.Way.TO_BUYER, one.id())
+                    + SoukTransfers.landed(saved.id(), SoukTransfers.Way.ORDER_HOME, one.id());
+            if (sent > 0) {
+                o.putInt("Sent", sent);
+            }
+            if (one.state() == SoukSite.OrderState.DISPUTED) {
+                o.putString(BEFORE, one.before().serializedName());
+            }
+            if (one.goesBack()) {
+                o.putBoolean("GoesBack", true);
+            }
             orders.add(o);
         }
         tag.put("Orders", orders);
@@ -141,7 +171,8 @@ public final class SoukNbt {
                     l.getString("Seller"), l.getString("Title"), l.getString("Text"), l.getLong("Price"),
                     l.getString("Item"), l.getInt("Count"), l.getString("FileName"), l.getString("File"),
                     l.getInt("Copies"), l.getLong("Day"), l.getString("Place"), l.getString("Origin"),
-                    l.getInt("Sold"), l.getBoolean("Closed")));
+                    l.getInt("Sold"), l.getBoolean("Closed")).coming(l.getBoolean("Arriving"))
+                    .with(l.getInt(ARRIVED), l.getInt(GOING_HOME)));
         }
         final List<SoukSite.Order> orders = new ArrayList<>();
         for (final Tag element : tag.getList("Orders", Tag.TAG_COMPOUND)) {
@@ -151,7 +182,8 @@ public final class SoukNbt {
                     o.getString("Seller"), o.getLong("Price"), o.getLong("Fee"), o.getString("DeliverTo"),
                     o.getString("PaidFrom"), o.getLong("PaidAt"), o.getLong("Day"),
                     SoukSite.OrderState.named(o.getString("State")), o.getString("DeliveredTo"),
-                    o.getString("Reason"), o.getBoolean("Released"), o.getInt("Stars")));
+                    o.getString("Reason"), o.getBoolean("Released"), o.getInt("Stars")).alreadySent(o.getInt("Sent"))
+                    .settledFrom(before(o), o.getBoolean("GoesBack")));
         }
         final List<SoukSite.Message> messages = new ArrayList<>();
         for (final Tag element : tag.getList("Messages", Tag.TAG_COMPOUND)) {
@@ -169,5 +201,16 @@ public final class SoukNbt {
                 : SoukSite.DEFAULT_FEE, tag.getString("FeeAddress"), tag.getString("Escrow"),
                 tag.getString("EscrowKey"), tag.getInt("NextListing"), tag.getInt("NextOrder"), accounts, listings,
                 orders, messages, owed));
+    }
+
+    /*
+     * Where the saved order {@code o} stood before its dispute: as it says, or, saved by a version that did not say,
+     * at the terminal its items wait at when it names one.
+     */
+    private static SoukSite.OrderState before(final CompoundTag o) {
+        if (o.contains(BEFORE)) {
+            return SoukSite.OrderState.named(o.getString(BEFORE));
+        }
+        return o.getString("DeliveredTo").isEmpty() ? SoukSite.OrderState.PAID : SoukSite.OrderState.AT_TERMINAL;
     }
 }

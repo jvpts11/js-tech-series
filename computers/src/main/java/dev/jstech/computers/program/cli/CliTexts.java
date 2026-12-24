@@ -48,6 +48,9 @@ public final class CliTexts {
     public static final TextKey FILE_NOT_FOUND =
             TextKey.of("jsc.cli.dos.file_not_found", "The system cannot find the file specified.");
 
+    /** What {@code iqlengine} takes: words typed as they are in every language, so they are no text to translate. */
+    public static final String IQLENGINE_TAKES = "start|stop|status|role [orchestrator|subframe]";
+
     private CliTexts() {
     }
 }

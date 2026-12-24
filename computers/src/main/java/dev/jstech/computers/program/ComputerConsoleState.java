@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program;
 
+import dev.jstech.computers.api.machine.ITypedLine;
 import dev.jstech.computers.dialup.DialUpState;
 import dev.jstech.computers.internet.Firewall;
 import dev.jstech.computers.internet.FirewallTags;
@@ -91,6 +92,9 @@ public final class ComputerConsoleState {
      */
     private final Map<Integer, ProcessFigures.Priority> priorities = new HashMap<>();
     private final Set<String> endedProcesses = new HashSet<>();
+    /* The number each window's program goes by in this run, by the window's key, the first one of it opened first. */
+    private final Map<String, List<Integer>> windowNumbers = new HashMap<>();
+    private int nextWindowNumber;
     private long networkDownUntil;
     /* Who has each shared folder mounted, and since which tick, as an NFS server's mount table keeps it for the run. */
     private final Map<String, Map<String, Long>> mounts = new HashMap<>();
@@ -143,6 +147,10 @@ public final class ComputerConsoleState {
      */
     @Nullable
     private SetupJob setup;
+    /* The line of a program that follows that setup, or null when nobody does; neither this nor the next is saved. */
+    @Nullable
+    private LineRun setupRun;
+    private boolean promptBack;
     /* The machine's Defrag: the pass under way, the last one's end and the weekly schedule. Saved. */
     private final MachineDefrag defrag = new MachineDefrag();
     /* The machine's Teracoin miner: the address it pays, its pool and whether it runs in the background. Saved. */
@@ -171,6 +179,8 @@ public final class ComputerConsoleState {
     /* The guest of that machine the session reaches inside it, null for the machine itself. */
     @Nullable
     private GuestKey sshGuest;
+    /* Whether a session's far end went away under the line being typed, until that line's reply says so. */
+    private boolean sshLost;
 
     public static final int MAX_HISTORY = 100;
     /* The Rescue Stick not running, running from the stick, and running from memory. */
@@ -181,6 +191,8 @@ public final class ComputerConsoleState {
     public static final int MOST_TRUSTED = 32;
     /** How many printed lines the glass keeps: a screenful. */
     public static final int GLASS_LINES = 24;
+    /* How many programs' windows one run numbers before it counts them again from nought. */
+    private static final int MOST_NUMBERED = 256;
 
     private static final StableNames<PackageManagerKind> MANAGERS = StableNames.of(PackageManagerKind.class);
 
@@ -511,6 +523,46 @@ public final class ComputerConsoleState {
         return this.foreground;
     }
 
+    /** Has {@code typed} write down what the setup under way prints from here on, and how it ends. */
+    public void followSetup(final LineRun typed) {
+        this.setupRun = typed;
+    }
+
+    /** Whether the setup under way is the one {@code typed} follows. */
+    public boolean setupFollowedBy(final LineRun typed) {
+        return this.setupRun == typed;
+    }
+
+    /** That the setup printed {@code lines}, for whoever follows it. */
+    public void setupSaid(final List<WireLine> lines) {
+        if (this.setupRun != null) {
+            this.setupRun.lines(lines);
+        }
+    }
+
+    /** That the setup is over, done or cancelled, for whoever follows it. */
+    public void setupOver(final ITypedLine.End how) {
+        if (this.setupRun != null) {
+            this.setupRun.ended(how);
+            this.setupRun = null;
+        }
+    }
+
+    /**
+     * Says that what stood in front of the terminal was stopped by somebody at none of the terminals open on it, which
+     * are told at the next tick that the prompt is back.
+     */
+    public void promptBack() {
+        this.promptBack = true;
+    }
+
+    /** Whether that was said since this was last asked. */
+    public boolean takePromptBack() {
+        final boolean back = this.promptBack;
+        this.promptBack = false;
+        return back;
+    }
+
     /** Which run of this machine is on the glass. */
     public long session() {
         return this.session;
@@ -525,9 +577,28 @@ public final class ComputerConsoleState {
         return true;
     }
 
+    /**
+     * The number that window goes by in this run of the machine, given it the first time it is asked for: the
+     * {@code nth} open window of the program under {@code key}, counted from nought in the order they opened.
+     */
+    public int windowNumber(final String key, final int nth) {
+        // Windows are named by the players' games: past any real desktop's, the numbers are handed out afresh.
+        if (this.windowNumbers.size() >= MOST_NUMBERED && !this.windowNumbers.containsKey(key)) {
+            this.windowNumbers.clear();
+            this.nextWindowNumber = 0;
+        }
+        final List<Integer> given = this.windowNumbers.computeIfAbsent(key, fresh -> new ArrayList<>(1));
+        while (given.size() <= nth) {
+            given.add(this.nextWindowNumber++);
+        }
+        return given.get(nth);
+    }
+
     /** The machine started over: whatever a terminal printed belongs to the run that has just ended. */
     public void newSession() {
         this.session++;
+        this.windowNumbers.clear();
+        this.nextWindowNumber = 0;
         /* Whatever was running in front of it went down with the machine, unfinished. */
         this.foreground.clear();
         this.glass.clear();
@@ -680,6 +751,22 @@ public final class ComputerConsoleState {
     }
 
     /**
+     * Closes a session whose far end no longer answers, as the line typed into it finds out: that line was meant for
+     * the other machine, so the shell it comes back to drops it and says so ({@link #takeLostSession}).
+     */
+    public void loseSession() {
+        setSshTarget(null);
+        this.sshLost = true;
+    }
+
+    /** Whether the line about to be run was typed into a session that has just been lost; asking takes it back. */
+    public boolean takeLostSession() {
+        final boolean lost = this.sshLost;
+        this.sshLost = false;
+        return lost;
+    }
+
+    /**
      * Erases everything the software layer remembered, because the disk it conceptually lived on was just
      * formatted: command history, where the shells stood, installed programs, and any builds. The next system
      * starts from a genuinely clean console.
@@ -696,7 +783,18 @@ public final class ComputerConsoleState {
         // freshly formatted one.
         setup = null;
         // And the playlist named songs on that disk.
-        SoundfoundryStorage.load(soundfoundry, new CompoundTag());
+        final CompoundTag nothing = new CompoundTag();
+        SoundfoundryStorage.load(soundfoundry, nothing);
+        /*
+         * What the system knew of its network was in files of that disk too: its hostname, the rules of its firewall,
+         * the services installed on it, the authorities it trusted, its dialer's settings and the folders it shared.
+         */
+        setChosenHostname("");
+        firewall = Firewall.OPEN;
+        services.load(nothing);
+        trustedAuthorities.clear();
+        dialUp.load(nothing);
+        settings.setShares(List.of());
     }
 
     public void save(final CompoundTag tag) {
@@ -743,9 +841,8 @@ public final class ComputerConsoleState {
         if (!computerName.isEmpty()) {
             tag.putString("ComputerName", computerName);
         }
-        if (!chosenHostname.isEmpty()) {
-            tag.putString("Hostname", chosenHostname);
-        }
+        // Written empty too: a system with none was saved while a computer's name was its hostname.
+        tag.putString("Hostname", chosenHostname);
         FirewallTags.save(firewall, tag);
         services.save(tag);
         if (!trustedAuthorities.isEmpty()) {
@@ -799,7 +896,9 @@ public final class ComputerConsoleState {
         foreground.load(tag.getCompound("Foreground"));
         desktop.load(tag);
         computerName = tag.getString("ComputerName");
-        final String hostname = tag.getString("Hostname");
+        // Commands, shares and miners of a world from before hostnames were set apart go on finding it by its name.
+        final String hostname = tag.contains("Hostname") ? tag.getString("Hostname")
+                : Hostnames.normalize(computerName);
         chosenHostname = Hostnames.valid(hostname) ? hostname : "";
         firewall = FirewallTags.load(tag);
         services.load(tag);

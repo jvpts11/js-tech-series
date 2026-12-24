@@ -56,4 +56,9 @@ public final class WeatherReach {
         }
         return MANY;
     }
+
+    /** The fewest nodes that see {@code days} whole days ahead, at most the forty-eight that see ten. */
+    public static int nodesForDays(final int days) {
+        return nodesFor(Math.max(1, Math.min(days, FORTY_EIGHT_NODES / DAY)) * DAY);
+    }
 }

@@ -9,6 +9,8 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -99,6 +101,11 @@ final class FramesShellCommands {
             return MEGASHELL_USAGE.text();
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.word(0).equalsIgnoreCase("-Command") ? Offered.lineFrom(1)
+                    : at.following("[-File <script.ms1> | -Command]");
+        }
+
         @Override public List<Text> description() {
             return List.of(MEGASHELL_ABOUT.text());
         }
@@ -107,13 +114,19 @@ final class FramesShellCommands {
             final ICliComputer computer = ctx.computer();
             final String option = ctx.hasArgs() ? ctx.arg(0) : "";
             if (option.equalsIgnoreCase("-File") || option.equalsIgnoreCase("-Command")) {
-                // One script or one line in Megashell, and the prompt carries on after it.
+                // One script or one line in a Megashell of its own, and the shell it was typed at carries on after it.
+                final boolean inside = computer.megashell();
+                final boolean window = computer.megashellWindow();
                 computer.enterMegashell(false);
                 final CliShell.Response said = option.equalsIgnoreCase("-File")
                         ? MegashellShell.runScript(ctx.shell(), ctx.rest(1), computer, new CliOutput(
                                 ctx.shell().width()))
                         : MegashellShell.run(ctx.shell(), ctx.rest(1), computer);
-                computer.leaveMegashell();
+                if (inside) {
+                    computer.enterMegashell(window);
+                } else {
+                    computer.leaveMegashell();
+                }
                 for (final CliLine line : said.lines()) {
                     ctx.out().line(line);
                 }

@@ -108,7 +108,7 @@ final class ArkCommand implements ICliCommand {
             return;
         }
         final Map<String, StoredFile> going = new LinkedHashMap<>();
-        final ICliComputer.FsResult there = ctx.computer().readFile(archive);
+        final ICliComputer.FsResult there = ctx.computer().readFile(PosixPath.typed(ctx.computer(), archive));
         if (there.ok()) {
             final String held = there.message().english();
             if (!Archive.isArchive(held)) {
@@ -125,9 +125,10 @@ final class ArkCommand implements ICliCommand {
                 ctx.out().error(CliTexts.SAID_BY.with(name(), HOLDS_ITSELF.text()));
                 return;
             }
-            final ICliComputer.FsResult read = ctx.computer().readFile(path);
+            final ICliComputer.FsResult read = ctx.computer().readFile(PosixPath.typed(ctx.computer(), path));
             if (!read.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(name(), CANNOT_READ.with(path, read.message())));
+                ctx.out().error(CliTexts.SAID_BY.with(name(), CANNOT_READ.with(path,
+                        PosixPath.said(ctx.computer(), read.message(), path))));
                 return;
             }
             final String leaf = Archive.leaf(path.replace('\\', '/'));
@@ -141,7 +142,8 @@ final class ArkCommand implements ICliCommand {
             ctx.out().error(CliTexts.SAID_BY.with(name(), refused.text()));
             return;
         }
-        final ICliComputer.FsResult written = ctx.computer().writeMade(archive, packed);
+        final ICliComputer.FsResult written = ctx.computer().writeMade(PosixPath.typed(ctx.computer(), archive),
+                packed);
         if (!written.ok()) {
             ctx.out().error(CliTexts.SAID_BY.with(name(), written.message()));
             return;
@@ -167,11 +169,12 @@ final class ArkCommand implements ICliCommand {
         }
         for (final StoredFile file : inside) {
             final String to = into(folder, file.path());
-            if (ctx.computer().readFile(to).ok()) {
+            final String at = PosixPath.typed(ctx.computer(), to);
+            if (ctx.computer().readFile(at).ok()) {
                 ctx.out().warn(ALREADY_THERE.with(to));
                 continue;
             }
-            final ICliComputer.FsResult written = ctx.computer().writeMade(to, file.content());
+            final ICliComputer.FsResult written = ctx.computer().writeMade(at, file.content());
             if (!written.ok()) {
                 ctx.out().error(CliTexts.SAID_BY.with(name(), written.message()));
                 return;
@@ -202,9 +205,10 @@ final class ArkCommand implements ICliCommand {
 
     /* The text of {@code archive}, or null with the reason said when it cannot be read as one. */
     private String archiveText(final CliContext ctx, final String archive) {
-        final ICliComputer.FsResult read = ctx.computer().readFile(archive);
+        final ICliComputer.FsResult read = ctx.computer().readFile(PosixPath.typed(ctx.computer(), archive));
         if (!read.ok()) {
-            ctx.out().error(CliTexts.SAID_BY.with(name(), CANNOT_READ.with(archive, read.message())));
+            ctx.out().error(CliTexts.SAID_BY.with(name(), CANNOT_READ.with(archive,
+                    PosixPath.said(ctx.computer(), read.message(), archive))));
             return null;
         }
         final String held = read.message().english();

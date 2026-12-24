@@ -113,6 +113,10 @@ final class FramesPanels {
         for (int i = 0; i < strip.entries().size(); i++) {
             final TaskbarGroups.Entry entry = strip.entries().get(i);
             final int ix = strip.x()[i];
+            // Never under the notification area, where no click would reach it.
+            if (ix + DesktopScreen.WIN11_SLOT > strip.right()) {
+                break;
+            }
             final boolean hover = lmx >= ix && lmx < ix + DesktopScreen.WIN11_SLOT && lmy >= tbY;
             final boolean active = entry.state() == TaskbarGroups.State.ACTIVE;
             final boolean shown = entry.key().equals(desktop.openTaskPopup());

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
@@ -273,18 +274,21 @@ public final class ProgramService {
      * The machine a program's number is on: this one when no host is named, or the one of the network the name picks
      * out. Null when that one is not on the network any more, or cannot run programs at all.
      *
-     * <p>A server in a rack is reached through its rack, which answers for the server it shows, as a program started
-     * there from elsewhere is started on it: what that program prints, whether it runs and how it ended are asked of
-     * the same machine it was started on.
+     * <p>A server in a rack is that server, whichever of them the rack shows, as a program started there from elsewhere
+     * is started on it: what that program prints, whether it runs and how it ended are asked of the same machine it was
+     * started on.
      */
     @Nullable
     private IOsHost machineFor(final String host) {
         if (host == null || host.isEmpty()) {
             return this.machine;
         }
-        final ServerCliComputer remote = this.remotes.find(host);
+        final NetworkHosts.Host reached = this.remotes.computer(host);
+        if (reached == null) {
+            return null;
+        }
         // Another machine is reached only while it runs and lets programs from elsewhere in, as any remote call is.
-        return remote != null && remote.running() && remote.remoteAllowed()
-                && remote.machine() instanceof IOsHost there ? there : null;
+        final Boolean open = this.remotes.within(reached, remote -> remote.running() && remote.remoteAllowed());
+        return Boolean.TRUE.equals(open) ? reached.osHost().orElse(null) : null;
     }
 }

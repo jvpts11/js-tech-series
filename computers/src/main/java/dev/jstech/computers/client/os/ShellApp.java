@@ -143,10 +143,23 @@ public final class ShellApp implements IDesktopApp {
         return this.view.editorLowerText();
     }
 
-    /** An editor that has the terminal uses Escape for its own modes, so it must not close the desktop. */
+    /**
+     * An editor that has the terminal uses Escape for its own modes, and a line Tab has changed is taken back with it,
+     * so neither closes the desktop.
+     */
     @Override
     public boolean wantsEscape() {
-        return this.view.editing();
+        return this.view.editing() || this.view.completing();
+    }
+
+    /** What is on the command line now, typed or put there by Tab or the arrow keys. */
+    public String typed() {
+        return this.view.typed();
+    }
+
+    /** What is shown under the command line while Tab goes round what may stand there, one row after another. */
+    public List<String> choicesShown() {
+        return this.view.choicesShown();
     }
 
     /** Everything the terminal has printed so far, one line after another. */

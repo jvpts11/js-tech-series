@@ -34,6 +34,7 @@ import dev.jstech.computers.block.IPostScreenOpener;
 import dev.jstech.computers.block.ISystemBootScreenOpener;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
 import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.client.BootSequenceScreen;
 import dev.jstech.computers.client.FirmwareScreen;
@@ -49,6 +50,7 @@ import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.IsaSpec;
 import dev.jstech.computers.hardware.Isas;
+import dev.jstech.computers.hardware.Overclock;
 import dev.jstech.computers.hardware.ThermalState;
 import dev.jstech.computers.hardware.X86Level;
 import dev.jstech.computers.operation.payload.OpenPostPayload;
@@ -159,7 +161,7 @@ public final class FirmwarePayloads {
                                 payload.host(), payload.monitorPos(),
                                 FirmwareKind.byId(payload.firmwareKind()),
                                 payload.name(), payload.remainingTicks(), payload.halted(),
-                                GameText.resolve(payload.complaint()), payload.quince())));
+                                GameText.resolve(payload.complaint()), payload.quince(), payload.damaged())));
         // A finished installer still waiting for its reboot: the monitor comes back to that prompt.
         registrar.playToClient(OpenInstallDonePayload.TYPE, OpenInstallDonePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) ->
@@ -294,7 +296,32 @@ public final class FirmwarePayloads {
         return new FirmwareStatePayload(pos, EraCodecs.placeOf(era), machineOf(level, computer, pos),
                 computer.bootDiskSlot(),
                 computer.defaultInstallSlot(), entries, raidInfoOf(level, computer), psuOf(computer),
-                thermalOf(computer), networkEntry(level, computer, era));
+                thermalOf(computer), networkEntry(level, computer, era), tuningOf(computer));
+    }
+
+    /* What the processors are set to and what they were sold as; null for a machine that is not tuned. */
+    @Nullable
+    private static FirmwareStatePayload.Tuning tuningOf(final IOsHost computer) {
+        if (!(computer instanceof AbstractSmallComputerBlockEntity small) || !small.tunes()) {
+            return null;
+        }
+        int mhz = 0;
+        int watts = 0;
+        Era made = null;
+        for (final ItemStack part : computer.hardwareStacks()) {
+            final CpuSpec cpu = HardwareRegistry.cpu(part);
+            if (cpu != null) {
+                mhz = Math.max(mhz, cpu.freqMhz());
+                watts += cpu.tdpWatts();
+                made = made == null ? cpu.era() : made;
+            }
+        }
+        final ItemStack cooler = small.cpuCooler();
+        return mhz == 0 ? null : new FirmwareStatePayload.Tuning(small.overclock().clock(),
+                small.overclock().millivolts(), small.unlocked(), mhz, watts, small.nitrogen(),
+                small.overclockFailed(), small.cheapestProcessor(),
+                cooler.isEmpty() ? Text.EMPTY : GameText.of(cooler.getHoverName()), small.cpuCoolingWatts(),
+                small.keptOverclock(), EraCodecs.placeOf(made));
     }
 
     /*
@@ -358,6 +385,7 @@ public final class FirmwarePayloads {
         Text boardName = Text.EMPTY;
         Text gpuName = Text.EMPTY;
         Text ramName = Text.EMPTY;
+        int gpuMb = 0;
         for (final ItemStack part : computer.hardwareStacks()) {
             if (part.isEmpty()) {
                 continue;
@@ -369,6 +397,7 @@ public final class FirmwarePayloads {
                 boardName = GameText.of(part.getHoverName());
             } else if (HardwareRegistry.gpu(part) != null && gpuName.isEmpty()) {
                 gpuName = GameText.of(part.getHoverName());
+                gpuMb = HardwareRegistry.gpu(part).vramMb();
             } else if (HardwareRegistry.ram(part) != null && ramName.isEmpty()) {
                 ramName = GameText.of(part.getHoverName());
             }
@@ -387,7 +416,7 @@ public final class FirmwarePayloads {
                 x86 == null ? "" : x86.shown(),
                 boardName, (int) Math.min(Integer.MAX_VALUE, computer.ramTotalMb()),
                 build == null ? 0 : build.rams().size(), ramSlots, ramName, gpuName, monitors,
-                computer.ports(PortKind.VIDEO), era == null ? Text.EMPTY : era.text());
+                computer.ports(PortKind.VIDEO), era == null ? Text.EMPTY : era.text(), gpuMb);
     }
 
     /**
@@ -420,6 +449,12 @@ public final class FirmwarePayloads {
         }
         return new FirmwareStatePayload.RaidInfo(true, holder.raidModeOf(slot).id(),
                 holder.raidMemberCount(slot), sizes.size(), capacities);
+    }
+
+    /* The clock and the voltage an action about the processors carries. */
+    private static Overclock settingsOf(final FirmwareActionPayload payload) {
+        return new Overclock((int) Math.clamp(payload.ref(), Overclock.LEAST_CLOCK, Overclock.MOST_UNLOCKED),
+                payload.target());
     }
 
     private static void handleFirmwareAction(final FirmwareActionPayload payload, final ServerPlayer player,
@@ -456,6 +491,20 @@ public final class FirmwarePayloads {
                     machine.holdPost();
                 }
                 return;
+            }
+            case FirmwareActionPayload.ACTION_OVERCLOCK -> {
+                if (computer instanceof AbstractSmallComputerBlockEntity small && small.tunes()) {
+                    small.overclock(settingsOf(payload));
+                    // Leaving the setup with changes starts the machine over, as a real one does.
+                    computer.setNeedsPost(true);
+                    MonitorBlock.openPost(player, level, payload.monitorPos(), payload.hostPos());
+                    return;
+                }
+            }
+            case FirmwareActionPayload.ACTION_KEEP_PROFILE -> {
+                if (computer instanceof AbstractSmallComputerBlockEntity small) {
+                    small.keepOverclock(settingsOf(payload));
+                }
             }
             case FirmwareActionPayload.ACTION_RELEASE_POST -> {
                 if (computer instanceof AbstractComputerBlockEntity machine) {

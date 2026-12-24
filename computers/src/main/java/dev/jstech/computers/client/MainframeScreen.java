@@ -10,8 +10,6 @@ package dev.jstech.computers.client;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.gui.layout.AssemblyGeometry;
 import dev.jstech.computers.gui.layout.AssemblyGeometry.Box;
-import dev.jstech.computers.gui.layout.AssemblyGeometry.Seat;
-import dev.jstech.computers.gui.layout.AssemblyGeometry.SeatKind;
 import dev.jstech.computers.gui.layout.MainframeLayout;
 import dev.jstech.computers.menu.MainframeMenu;
 import dev.jstech.core.jstechseries.network.FailoverRole;
@@ -23,7 +21,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -210,7 +207,10 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
                 menu.networkState() == MainframeBlockEntity.NET_STATE_LINKED};
     }
 
-    /* Each queue's speed: the processor's, then each card's in its cage, a card that holds its queue in amber. */
+    /*
+     * Each queue's speed: the processor's, then each graphics card's or linked pair's in its cage, one that holds its
+     * queue in amber.
+     */
     private List<Component> queueLines() {
         if (menu.parallelQueues() <= 0) {
             return List.of();
@@ -219,13 +219,9 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
         final int cpu = menu.queueSpeed(0);
         lines.add(GameText.component(AssemblyTexts.QUEUE_CPU.with(JsTechTheme.fmt(cpu))));
         int queue = 1;
-        for (final Seat seat : geometry().seats(SeatKind.CARD)) {
-            final Slot slot = seatSlot(seat);
-            if (slot == null || !slot.hasItem()) {
-                continue;
-            }
+        for (final Component card : graphicsQueues()) {
             final int speed = menu.queueSpeed(queue);
-            lines.add(GameText.component(AssemblyTexts.QUEUE_GPU.with(queue, GameText.of(slot.getItem().getHoverName()),
+            lines.add(GameText.component(AssemblyTexts.QUEUE_GPU.with(queue, GameText.of(card),
                             JsTechTheme.fmt(speed)))
                     .withStyle(style -> style.withColor(speed < cpu ? JsTechTheme.amber() : JsTechTheme.text())));
             queue++;

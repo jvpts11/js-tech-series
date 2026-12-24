@@ -144,7 +144,7 @@ public final class LargeScalePrinters {
         final FileType type = FileType.ofPath(name);
         final BookJob job;
         if (type == FileType.BOOK) {
-            job = BookJob.of(BookFile.read(content), stem(name), copies, from, user);
+            job = BookJob.of(bookOf(content, user), stem(name), copies, from, user);
         } else if (type == FileType.ENCH) {
             final Optional<String> body = ScanSeal.key().map(key -> ScanFile.open(content, key));
             if (body.isEmpty()) {
@@ -173,6 +173,17 @@ public final class LargeScalePrinters {
         }
         return printer.submit(job).isPresent() ? new Answer(true, SENT.with(job.title()))
                 : Answer.no(QUEUE_FULL.text());
+    }
+
+    /*
+     * The book {@code content} holds. A signed one keeps its author only under this world's seal, which its scanner put
+     * there and any change to its words breaks: the file is a text anybody edits, and an author's name written into it
+     * would sign a book as somebody who never saw it. Any other is signed by {@code user}, who prints it.
+     */
+    private static BookFile bookOf(final String content, final String user) {
+        final BookFile book = BookFile.read(content);
+        final boolean asScanned = ScanSeal.key().map(key -> ScanFile.open(content, key) != null).orElse(false);
+        return asScanned || !book.signed() ? book : new BookFile(book.title(), user, book.pages());
     }
 
     /* A file's name without its extension, which a book printed from it is called by. */

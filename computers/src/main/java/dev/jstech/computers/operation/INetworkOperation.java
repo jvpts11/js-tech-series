@@ -11,6 +11,7 @@ import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
+import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 
 import java.util.List;
@@ -90,6 +91,30 @@ public interface INetworkOperation {
     default Map<StorageKey, Long> lose() {
         abandon();
         return Map.of();
+    }
+
+    /**
+     * What it has in hand now, out of the place it came from and not yet where it goes, and saves nowhere itself: by
+     * the network whose storage it goes back to if the Operation is never heard of again. The world's save writes it
+     * down, so a world closed in the middle of it comes back with nothing missing.
+     */
+    default Map<NetworkUuid, Map<StorageKey, Long>> inHand() {
+        return Map.of();
+    }
+
+    /**
+     * Settles the Operation because its machine leaves the world, unloaded or with the world itself: what it has in
+     * hand is answered for the caller to keep, and nobody is given any of it back, since whoever it came from may have
+     * been saved already. One with nothing in hand is let go of as {@link #abandon()} lets it go.
+     */
+    default Map<NetworkUuid, Map<StorageKey, Long>> handOver() {
+        final Map<NetworkUuid, Map<StorageKey, Long>> hand = inHand();
+        if (hand.isEmpty()) {
+            abandon();
+        } else {
+            lose();
+        }
+        return hand;
     }
 
     /**

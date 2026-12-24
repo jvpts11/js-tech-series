@@ -22,10 +22,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.WeakHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * Each network's index of its computers (computers/docs/design/internet.md), for the lookups every connection, message,
@@ -40,8 +42,11 @@ import net.minecraft.server.level.ServerLevel;
  */
 public final class HostIndex {
 
-    /* Each dimension's networks' indexes, with what they were built from: a dimension unloaded takes its own along. */
-    private static final Map<ServerLevel, Map<NetworkUuid, Built>> INDEXES = new WeakHashMap<>();
+    /*
+     * Each dimension's networks' indexes, with what they were built from. A dimension's go as it unloads: they hold its
+     * computers, which hold the dimension, so held by it alone they would keep it for as long as the game runs.
+     */
+    private static final Map<ServerLevel, Map<NetworkUuid, Built>> INDEXES = new HashMap<>();
     /* How often, in ticks, a name or address the index has not is looked for the long way, for one network. */
     private static final long WALK_EVERY = 20L;
 
@@ -78,6 +83,21 @@ public final class HostIndex {
         }
     }
 
+    /** Hears dimensions unload and the server stop, once, from the mod's constructor. */
+    public static void listen() {
+        NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, event -> {
+            if (event.getLevel() instanceof ServerLevel level) {
+                forget(level);
+            }
+        });
+        // The last word after the server's own: whatever still asked while it stopped leaves nothing either.
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
+            synchronized (INDEXES) {
+                INDEXES.clear();
+            }
+        });
+    }
+
     /**
      * {@code network}'s index, kept while its roster and its stamp of hostname, address and guest changes stay the
      * same, and built again on the first use after either moves.
@@ -105,6 +125,13 @@ public final class HostIndex {
             if (ofLevel != null) {
                 ofLevel.remove(network);
             }
+        }
+    }
+
+    /** Drops the index of every network of {@code level}, which is unloading. */
+    public static void forget(final ServerLevel level) {
+        synchronized (INDEXES) {
+            INDEXES.remove(level);
         }
     }
 
@@ -183,6 +210,13 @@ public final class HostIndex {
         final Map<String, Host> byIpv6 = new HashMap<>();
         final Map<String, List<DnsResolver.Host>> dns = new LinkedHashMap<>();
         final List<Host> hosts = NetworkHosts.on(level, network);
+        // Those that had an address ask for it before any that just joined, which is then never given one of theirs.
+        final Set<NodeUuid> known = Addresses.of(level.getServer(), network).leases().keySet();
+        for (final Host host : hosts) {
+            if (host.node() != null && known.contains(host.node())) {
+                host.address(level, network);
+            }
+        }
         for (final Host host : hosts) {
             if (host.node() != null) {
                 byNode.putIfAbsent(host.node(), host);

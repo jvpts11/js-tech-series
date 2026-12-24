@@ -69,6 +69,8 @@ final class NetworkManagerTexts {
     static final TextKey SERVERS = TextKey.of("jsc.network_manager.servers", "Servers");
     static final TextKey SUBFRAMES = TextKey.of("jsc.network_manager.subframes", "Subframes");
     static final TextKey SUPERCOMPUTERS = TextKey.of("jsc.network_manager.supercomputers", "Supercomputers");
+    static final TextKey SUPERCOMPUTER_NODES = TextKey.of("jsc.network_manager.supercomputer_nodes",
+            "Supercomputer nodes");
     static final TextKey CRAFTING_COMPUTERS =
             TextKey.of("jsc.network_manager.crafting_computers", "Crafting computers");
     static final TextKey PERSONAL_COMPUTERS =

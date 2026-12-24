@@ -10,6 +10,8 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.TextWall;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.RequestWelcomePayload;
+import dev.jstech.computers.operation.payload.WelcomePayload;
 import dev.jstech.computers.operation.payload.WelcomeStartupPayload;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.palette.Palette;
@@ -37,6 +39,7 @@ public final class CachyHelloApp implements IDesktopApp {
     private final IHostAddress host;
     /* Where each door was drawn last, {x, y, w, h}, with the program it opens. */
     private final List<Door> doors = new ArrayList<>();
+    /* Whether the machine brings Hello up at every start: as a new system does, until the machine says otherwise. */
     private boolean showAtStart = true;
     private int[] startBox;
 
@@ -69,9 +72,34 @@ public final class CachyHelloApp implements IDesktopApp {
             new DoorSpec(CLEANER, "disks"), new DoorSpec(GAMING, "command_prompt"), new DoorSpec(WIKI, "help_viewer"));
     private static final int PAD = 10;
     private static final int DOOR_H = 15;
+    private static final List<CachyHelloApp> OPEN = new ArrayList<>();
 
     public CachyHelloApp(final IHostAddress host) {
         this.host = host;
+        OPEN.add(this);
+        PacketDistributor.sendToServer(new RequestWelcomePayload(host));
+    }
+
+    /** Hands a machine's answer to the windows open on it: whether its welcome comes up at the next start. */
+    public static void accept(final WelcomePayload payload) {
+        for (final CachyHelloApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.hostPos())) {
+                app.showAtStart = payload.showAtStartup();
+            }
+        }
+    }
+
+    @Override
+    public void onClosed() {
+        OPEN.remove(this);
+    }
+
+    @Override
+    public void onRestored() {
+        if (!OPEN.contains(this)) {
+            OPEN.add(this);
+        }
+        PacketDistributor.sendToServer(new RequestWelcomePayload(this.host));
     }
 
     @Override

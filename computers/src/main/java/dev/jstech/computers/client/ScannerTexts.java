@@ -56,6 +56,8 @@ final class ScannerTexts {
     static final TextKey STATE_NO_SYSTEM = TextKey.of("jsc.scanner.state.no_system", "NO SYSTEM");
     static final TextKey STATE_DISK_FULL = TextKey.of("jsc.scanner.state.disk_full", "DISK FULL");
     static final TextKey STATE_NOT_SAVED = TextKey.of("jsc.scanner.state.not_saved", "NOT SAVED");
+    /** The state of a scanner its computer turned off in the Device Manager. */
+    static final TextKey STATE_DISABLED = TextKey.of("jsc.scanner.state.disabled", "TURNED OFF");
 
     private ScannerTexts() {
     }

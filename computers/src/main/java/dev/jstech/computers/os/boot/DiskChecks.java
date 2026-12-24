@@ -77,7 +77,9 @@ public final class DiskChecks {
             return DiskCheck.NONE;
         }
         // OpenBSD names its root disk by the bus it hangs on: wd on the IDE of the older machines, sd on SATA.
-        final DiskCheck.Look look = family == DiskCheck.Look.OPENBSD && machine.installedEra() != null
+        // ChromoOS replays its journal behind its mark, with no console to read it out on.
+        final DiskCheck.Look look = VerifiedBoot.guards(system) ? DiskCheck.Look.CHROMO
+                : family == DiskCheck.Look.OPENBSD && machine.installedEra() != null
                 && !Installers.ideDisk(machine.installedEra()) ? DiskCheck.Look.OPENBSD_SD : family;
         FileSystemType slowest = null;
         int slowestTicks = -1;

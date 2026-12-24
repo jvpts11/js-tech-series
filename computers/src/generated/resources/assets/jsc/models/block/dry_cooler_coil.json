@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/dry_cooler_coil"
+    "front": "jsc:block/chain/machine/dry_cooler_coil_front",
+    "side": "jsc:block/chain/machine/dry_cooler_coil_side",
+    "top": "jsc:block/chain/machine/dry_cooler_coil_top"
   }
 }

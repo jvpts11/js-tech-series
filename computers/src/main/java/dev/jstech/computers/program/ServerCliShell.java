@@ -47,6 +47,7 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.MachineMemory;
 import dev.jstech.computers.os.MachineSwap;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.ShellFamily;
@@ -55,6 +56,7 @@ import dev.jstech.computers.os.boot.BootLines;
 import dev.jstech.computers.os.devices.DeviceMap;
 import dev.jstech.computers.os.devices.DeviceMaps;
 import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.proc.ProcessTable;
 import dev.jstech.computers.program.cli.DosPath;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.IKeptConversations;
@@ -128,7 +130,8 @@ abstract class ServerCliShell implements ICliComputer {
                              @Nullable final ServerPlayer typist) {
         this.host = host;
         this.hostBlock = (BlockEntity) host;
-        this.level = level;
+        // A machine reached over a network linked from another dimension is in that one, its cables and disks with it.
+        this.level = hostBlock.getLevel() instanceof ServerLevel own ? own : level;
         this.typist = typist;
     }
 
@@ -419,7 +422,7 @@ abstract class ServerCliShell implements ICliComputer {
                 chrome != null ? chrome.displayName()
                         : NO_DESKTOP.with(KernelNames.terminal(os.platform())).english(),
                 computer.maxCpuMhz() + " MHz",
-                computer.ramTotalMb(),
+                MachineMemory.totalMb(computer),
                 Math.max(0L, totalMb - freeMb),
                 totalMb,
                 console == null ? 0 : console.installed().size(),
@@ -507,7 +510,11 @@ abstract class ServerCliShell implements ICliComputer {
                 continue;
             }
             final RamLedger.Swapped swapped = inSwap.get(entry);
-            programs.add(new SwapProgram(entry.id() > 0 ? entry.id() : stablePid(entry), entry.name(), entry.mb(),
+            // A window's program goes by the number a process list gives it, not by the window's own.
+            final int pid = entry.kind() == RamLedger.Kind.WINDOW
+                    ? ProcessTable.windowPid(entry.id(), computer.installedOs().platform() == Platform.FRAMES)
+                    : entry.id() > 0 ? entry.id() : stablePid(entry);
+            programs.add(new SwapProgram(pid, entry.name(), entry.mb(),
                     entry.heldBytes(), swapped == null ? 0 : swapped.inSwapMb(),
                     swapped == null ? 100 : swapped.speedPercent()));
         }

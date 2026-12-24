@@ -24,6 +24,8 @@ import java.util.List;
  */
 public record ChemicalChannel(IChemicalPort chemicals, StorageKey.Kind kind) implements IDataChannel {
 
+    private static final long MOST_ROOM = Long.MAX_VALUE / 1_024L;
+
     @Override
     public long insert(final StorageKey key, final long amount, final boolean simulate) {
         final ResourceLocation chemical = chemicalOf(key);
@@ -52,6 +54,30 @@ public record ChemicalChannel(IChemicalPort chemicals, StorageKey.Kind kind) imp
             }
         }
         return keys;
+    }
+
+    @Override
+    public int places() {
+        return speaksForThePort() ? chemicals.tanks() : 0;
+    }
+
+    @Override
+    public int placesUsed() {
+        return speaksForThePort() ? chemicals.tanksUsed() : 0;
+    }
+
+    @Override
+    public long room() {
+        // Held to what a network's sums can add up without going round, for a tank with no end.
+        return speaksForThePort() ? Math.min(MOST_ROOM, chemicals.room()) : 0L;
+    }
+
+    /*
+     * Whether this channel counts the port's tanks. Every kind of matter the chemical mod keeps has a channel over the
+     * same tanks, so one of them alone counts them, the one a block with such a port always has.
+     */
+    private boolean speaksForThePort() {
+        return kind == StorageKey.Kind.CHEMICAL;
     }
 
     /* The chemical a key of this channel's kind is known by in the chemical mod; null for any other key. */

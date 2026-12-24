@@ -8,6 +8,7 @@
 package dev.jstech.computers.os;
 
 import dev.jstech.computers.os.fs.SystemLayout;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The processes a system starts for itself before any program a player runs, and the numbers it gives them.
@@ -62,7 +63,15 @@ public final class SystemProcesses {
         if (platform == Platform.FRAMES) {
             return FRAMES_SYSTEM_NAME;
         }
-        return platform == Platform.LINUX && packages != PackageManagerKind.EMERGE ? "systemd" : "init";
+        return platform == Platform.LINUX && !openRc(platform, packages) ? "systemd" : "init";
+    }
+
+    /**
+     * Whether a {@code platform} system installing with {@code packages} comes up under OpenRC, as Gentoo does: its
+     * services are OpenRC's to keep, by its own tools, and nothing of systemd is on it.
+     */
+    public static boolean openRc(@Nullable final Platform platform, final PackageManagerKind packages) {
+        return platform == Platform.LINUX && packages == PackageManagerKind.EMERGE;
     }
 
     /** Where the first process's file is on a {@code platform} system: Frames' kernel, or a Unix's init. */

@@ -82,10 +82,14 @@ public final class VirtualHosts {
     private VirtualHosts() {
     }
 
-    /** The hypervisor this machine runs, by its system and its processor, if it runs one. */
+    /**
+     * The hypervisor this machine runs, by its system and its processor, if it runs one. A guest runs none: only the
+     * machine itself gives its guests a computer, an address and a share of what it has, so one made inside a guest
+     * would be said to run and be nowhere.
+     */
     public static Optional<Hypervisor> hypervisorOf(final IOsHost machine) {
         final OsDef system = machine.installedOs();
-        if (system == null) {
+        if (system == null || machine.guestRoot() != null) {
             return Optional.empty();
         }
         final Hypervisor hypervisor = BY_PLATFORM.get(system.platform());
@@ -181,6 +185,12 @@ public final class VirtualHosts {
             return fail(short1.get() == VmLedger.Shortfall.CORES
                     ? SHORT_CORES.with(name, guest.vcpus(), ledger.freeCores(), ledger.keptCores())
                     : SHORT_MEMORY.with(name, guest.memoryMb(), ledger.freeMb(), ledger.keptMb()));
+        }
+        // What the machine's own system, programs and containers hold is not the guests' to have either.
+        final int free = machine.ramLedger().promisableMb() - machine.ramLedger().usedMb()
+                - (ledger.givenMb() > 0 ? 0 : ledger.keptMb());
+        if (guest.memoryMb() > free) {
+            return fail(SHORT_MEMORY.with(name, guest.memoryMb(), Math.max(0, free), ledger.keptMb()));
         }
         guests.set(guests.indexOf(guest), guest.started(now));
         settings.setGuests(guests);

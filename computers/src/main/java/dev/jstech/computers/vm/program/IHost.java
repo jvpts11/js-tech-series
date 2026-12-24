@@ -75,7 +75,7 @@ public interface IHost {
      * @param process the name the program is listed under
      * @param line    the instruction it was on, or 0 when it was between instructions
      */
-    default void fault(final String process, final int line, final RuntimeException cause) {
+    default void fault(final String process, final int line, final Throwable cause) {
     }
 
     /**

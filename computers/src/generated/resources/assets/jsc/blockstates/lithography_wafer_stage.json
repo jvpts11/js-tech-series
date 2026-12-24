@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/lithography_wafer_stage",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/lithography_wafer_stage"
+    },
+    "facing=south": {
+      "model": "jsc:block/lithography_wafer_stage",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/lithography_wafer_stage",
+      "y": 270
     }
   }
 }

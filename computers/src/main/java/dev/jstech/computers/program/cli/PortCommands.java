@@ -17,6 +17,8 @@ import dev.jstech.computers.machine.PortService;
 import dev.jstech.computers.machine.PortTraffic;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.vm.program.ComponentValues;
 import dev.jstech.computers.vm.program.PortNumbers;
 import dev.jstech.core.text.Text;
@@ -200,6 +202,10 @@ final class PortCommands {
         @Override public CommandScope scope() { return NC_SCOPE; }
 
         @Override public Text usage() { return Text.literal("[-z] [-v] [-u] host port [message]"); }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("[-z] [-v] [-u] <host> <port> [<message>]");
+        }
 
         @Override public List<Example> examples() {
             return List.of(new Example("nc -zv srv-web 7000", NC_PROBE.text()),

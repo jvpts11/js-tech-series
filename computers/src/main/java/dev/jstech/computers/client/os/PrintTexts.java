@@ -39,6 +39,8 @@ public final class PrintTexts {
     public static final TextKey ENCHANTED_BOOK = TextKey.of("jsc.print.enchanted_book", "enchanted book");
     public static final TextKey PAPER_FEEDER = TextKey.of("jsc.print.paper_feeder", "Paper: %s sheets in the feeder");
     public static final TextKey USES_BOOKS = TextKey.of("jsc.print.uses_books", "Uses %s sheets, %s a book (%s left).");
+    public static final TextKey USES_MAPS = TextKey.of("jsc.print.uses_maps",
+            "Each copy takes an empty map from the tray.");
     public static final TextKey PREVIEW_PAGE = TextKey.of("jsc.print.preview_page", "%s of %s");
     public static final TextKey SENT_TITLE = TextKey.of("jsc.print.sent_title", "Printing");
     public static final TextKey FAILED_TITLE = TextKey.of("jsc.print.failed_title", "Could not print");

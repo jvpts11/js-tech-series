@@ -27,6 +27,7 @@ import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.FsPaths;
+import dev.jstech.computers.os.fs.MachineSeal;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.iql.IqlDefinition;
@@ -183,7 +184,7 @@ public final class BackupContents {
                 continue;
             }
             final UUID node = one.getUUID(NODE);
-            final NetworkMachines.Machine machine = NetworkMachines.find(level, network, new NodeUuid(node));
+            final NetworkMachines.Machine machine = NetworkMachines.writtenAs(level, network, new NodeUuid(node));
             if (machine != null && restoreMachine(machine.host(), one, parts, images.contains(node))) {
                 reached++;
             }
@@ -353,8 +354,8 @@ public final class BackupContents {
         if (system != null && !system.isEmpty()) {
             return system;
         }
-        final List<ItemStack> disks = host.diskStacks();
-        return disks.isEmpty() ? null : disks.getFirst();
+        // A bay with no disk in it is listed too, as an empty stack: what is written there is written nowhere.
+        return host.diskStacks().stream().filter(disk -> !disk.isEmpty()).findFirst().orElse(null);
     }
 
     /*
@@ -366,7 +367,8 @@ public final class BackupContents {
             DiskFilesystem.mkdirs(disk, dir, kind);
         }
         for (final StoredFile file : kept.files().values()) {
-            DiskFilesystem.write(disk, file.path(), file.type(), file.content(),
+            // The backup is the world's own, so what it kept of a kind a machine seals is as good as when it was kept.
+            DiskFilesystem.write(disk, file.path(), file.type(), MachineSeal.sealed(file.type(), file.content()),
                     DriveTable.freeWeightOf(disk) + DiskFilesystem.weightOf(disk, file.path()), kind,
                     file.modified());
         }

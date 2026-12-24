@@ -47,6 +47,18 @@ public final class QueryTexts {
     public static final TextKey DIVIDE_BY_ZERO = TextKey.of("jsc.iql.query.divide_by_zero", "a division by zero");
     public static final TextKey TOO_DEEP = TextKey.of("jsc.iql.query.too_deep",
             "subqueries go no deeper than %s");
+    public static final TextKey TOO_NESTED = TextKey.of("jsc.iql.query.too_nested",
+            "the statement goes more than %s brackets deep");
+    public static final TextKey TOO_MANY_SIGNS = TextKey.of("jsc.iql.query.too_many_signs",
+            "the statement joins more than %s values with + - * / %% and ||");
+    public static final TextKey STATEMENT_TOO_LONG = TextKey.of("jsc.iql.query.statement_too_long",
+            "a statement has at most %s letters");
+    public static final TextKey TEXT_TOO_LONG = TextKey.of("jsc.iql.query.text_too_long",
+            "a text a statement works out has at most %s letters");
+    public static final TextKey NUMBER_TOO_BIG = TextKey.of("jsc.iql.query.number_too_big",
+            "%s is too big a number");
+    public static final TextKey TOO_MUCH_WORK = TextKey.of("jsc.iql.query.too_much_work",
+            "the query compares too much, stopped after %s steps: narrow it with WHERE, or join on fewer rows");
     public static final TextKey TRIGGER_SHAPE = TextKey.of("jsc.iql.query.trigger_shape",
             "write CREATE TRIGGER name AFTER INSERT, UPDATE or DELETE ON table AS { statements }");
     public static final TextKey DROP_TRIGGER_SHAPE = TextKey.of("jsc.iql.query.drop_trigger_shape",

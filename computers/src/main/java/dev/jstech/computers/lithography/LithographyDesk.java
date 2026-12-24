@@ -265,7 +265,7 @@ public final class LithographyDesk {
         if (era == HardwareEra.LEGACY) {
             return KRF.text();
         }
-        return era == HardwareEra.ADVANCED ? EUV.text() : ARF.text();
+        return era.isAtLeast(HardwareEra.ADVANCED) ? EUV.text() : ARF.text();
     }
 
     /*

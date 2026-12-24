@@ -9,10 +9,14 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.program.cli.menushell.PaceCommand;
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The commands that are System V's own and no other family's.
@@ -63,6 +67,10 @@ public final class SystemVCommands {
         @Override public Text summary() { return SUMMARY.text(); }
 
         @Override public Text usage() { return USAGE.text(); }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("[<package>]", Map.of("package", MachineNames::onMedia));
+        }
 
         @Override public CommandScope scope() {
             return CommandScope.on(Platform.UNIX);

@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.backup;
 
-import dev.jstech.computers.blockentity.IServerHost;
+import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.RackUnitHost;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.os.IOsHost;
@@ -81,8 +81,10 @@ public final class NetworkLosses extends SavedData {
      */
     public static void lost(final ServerLevel level, final IOsHost host, final Map<StorageKey, Long> lost,
                             final LossCause cause, final int disk) {
-        final boolean server = host instanceof IServerHost || host instanceof RackUnitHost;
-        if (!server || host.nodeUuid() == null) {
+        final AbstractServerHostBlockEntity cabinet = host instanceof RackUnitHost unit ? unit.rack()
+                : host instanceof AbstractServerHostBlockEntity rack ? rack : null;
+        // A supercomputer's node is on the network and keeps nothing of it: what it loses was its own.
+        if (cabinet == null || !cabinet.seatsServers() || host.nodeUuid() == null) {
             return;
         }
         lost(level, host.networkUuid(), lost, cause,

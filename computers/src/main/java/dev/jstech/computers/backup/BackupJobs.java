@@ -83,16 +83,13 @@ public final class BackupJobs {
     }
 
     /**
-     * Reads the jobs back from {@code tag}, in place of whatever was kept. A job that was under way is read as
-     * interrupted: what waited at a library's drive is kept only while the world runs.
+     * Reads the jobs back from {@code tag}, in place of whatever was kept. One that was under way still is: its work is
+     * saved with the library it waits at, and the console tells one whose library lost it as interrupted.
      */
     public void load(final CompoundTag tag) {
         jobs.clear();
         for (final Tag one : tag.getList(KEY, Tag.TAG_COMPOUND)) {
-            BackupJob.CODEC.parse(NbtOps.INSTANCE, one).result()
-                    .map(job -> job.result() == BackupJob.RunState.RUNNING ? job.ended(BackupJob.RunState.INTERRUPTED)
-                            : job)
-                    .ifPresent(jobs::add);
+            BackupJob.CODEC.parse(NbtOps.INSTANCE, one).result().ifPresent(jobs::add);
         }
     }
 }

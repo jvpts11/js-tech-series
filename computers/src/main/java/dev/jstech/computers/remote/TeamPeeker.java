@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -59,9 +60,16 @@ public final class TeamPeeker {
             "That is not %s's code: the code changes each time its TeamPeeker opens.");
     static final TextKey NO_TEAMPEEKER = TextKey.of("jsc.teampeeker.no_teampeeker",
             "This computer does not have TeamPeeker on it.");
+    static final TextKey TOO_MANY_CODES = TextKey.of("jsc.teampeeker.too_many_codes",
+            "Too many wrong codes: TeamPeeker takes another from you in %s seconds.");
+    static final TextKey NOT_KEPT = TextKey.of("jsc.teampeeker.not_kept",
+            "The licence could not be kept on this computer: %s");
 
     /* Each computer's one-time code, made the first time someone asks for it after its TeamPeeker opened. */
     private static final Map<IHostAddress, String> CODES = new ConcurrentHashMap<>();
+    /* The wrong codes players tried lately, which make them wait. */
+    private static final CodeTries TRIES = new CodeTries();
+    private static final long TICKS_A_SECOND = 20L;
     private static final String LICENSED_TO = "Licensed to: ";
     private static final String KIND = "Kind: ";
     private static final String VALID = "Valid: ";
@@ -91,9 +99,26 @@ public final class TeamPeeker {
         return code != null && digits(code).equals(digits(typed));
     }
 
-    /** Forgets every code, as the server stops. */
+    /** Why no code of {@code player}'s is looked at at {@code now}, after too many wrong ones; null when one is. */
+    @Nullable
+    static Text waitFor(final UUID player, final long now) {
+        final long wait = TRIES.waits(player, now);
+        return wait <= 0L ? null : TOO_MANY_CODES.with((wait + TICKS_A_SECOND - 1) / TICKS_A_SECOND);
+    }
+
+    /** Whether {@code typed}, tried by {@code player} at {@code now}, is the code of the computer at {@code host}. */
+    static boolean tried(final UUID player, final IHostAddress host, final String typed, final long now) {
+        if (codeMatches(host, typed)) {
+            return true;
+        }
+        TRIES.wrong(player, now);
+        return false;
+    }
+
+    /** Forgets every code and every wrong try, as the server stops. */
     public static void forgetAll() {
         CODES.clear();
+        TRIES.clear();
     }
 
     /** Whether {@code machine} has TeamPeeker on it. */
@@ -139,8 +164,8 @@ public final class TeamPeeker {
             shell.makeDir("/etc");
         }
         // The program's own copy is a file it keeps, of a kind nobody edits as a document.
-        shell.writeMade(fileOf(shell), content);
-        return new Loaded(licence.get(), null);
+        final ICliComputer.FsResult kept = shell.writeMade(fileOf(shell), content);
+        return kept.ok() ? new Loaded(licence.get(), null) : Loaded.refused(NOT_KEPT.with(kept.message()));
     }
 
     /** A licence file's whole text for {@code licensee}, sealed, as the sticks left in abandoned places hold one. */

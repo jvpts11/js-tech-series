@@ -7,7 +7,11 @@
  */
 package dev.jstech.computers.os.fs;
 
+import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.OsDisks;
+import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.QuinceFamily;
 import dev.jstech.computers.registry.ComputingComponents;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -16,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Predicate;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -53,12 +58,17 @@ public final class RemovedFiles {
     }
 
     /**
-     * Gives back the generated file at {@code path} that went from {@code disk} with corruption, as a Defrag or a
-     * mirror's repair does: the system makes it again, so nothing is written for it. False when it was not one.
+     * Gives back the generated file {@code parked} stands for, that went from {@code disk} with corruption, as a Defrag
+     * or a mirror's repair does: the system makes it again, so nothing is written for it. So is one the system has made
+     * again already, installed once more since, whose parked file is as empty as every one of these is. False when it
+     * was not one, and its content is to be written.
      */
-    public static boolean giveBack(final ItemStack disk, final String path) {
-        final String key = SystemTree.key(path);
-        return removed(disk, path) && restoreWhere(disk, key::equals);
+    public static boolean giveBack(final ItemStack disk, final StoredFile parked) {
+        final String key = SystemTree.key(parked.path());
+        if (removed(disk, parked.path())) {
+            return restoreWhere(disk, key::equals);
+        }
+        return parked.content().isEmpty() && madeBySystem(disk, key);
     }
 
     /** Puts every deleted file back, as installing the system again does. */
@@ -137,6 +147,23 @@ public final class RemovedFiles {
             out.add(role.name().toLowerCase(Locale.ROOT));
         }
         return out;
+    }
+
+    /* Whether a system on the disk makes the file of that key itself. */
+    private static boolean madeBySystem(final ItemStack disk, final String key) {
+        for (final ResourceLocation id : OsDisks.systemsOn(disk).ids()) {
+            final OsDef os = OsRegistry.getOs(id);
+            if (os == null) {
+                continue;
+            }
+            final boolean classic = os.platform() == Platform.QUINCE && QuinceFamily.classic(os.familyRank());
+            for (final SystemTree.SystemFile file : SystemTree.files(os.platform(), classic)) {
+                if (SystemTree.key(file.path()).equals(key)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static void write(final ItemStack disk, final Set<String> paths) {

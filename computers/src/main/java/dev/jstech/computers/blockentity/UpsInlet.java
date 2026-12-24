@@ -53,9 +53,9 @@ final class UpsInlet implements IUpsLine {
         return JsEnergy.speaksFe() ? this.store.asFe() : null;
     }
 
-    /** Feeds {@code to}, a computer's energy port, as much of what it holds as the computer takes. */
-    void feed(final IEnergyPort to) {
-        final long given = to.receive(this.store.stored(), false);
+    /** Feeds {@code to}, a computer's energy port, up to {@code most} joules of what it holds, as it takes them. */
+    void feed(final IEnergyPort to, final long most) {
+        final long given = to.receive(Math.min(most, this.store.stored()), false);
         if (given > 0L) {
             this.store.spend(given);
         }
@@ -76,6 +76,11 @@ final class UpsInlet implements IUpsLine {
     @Override
     public boolean fed() {
         return this.store.stored() > this.left || this.leftFull;
+    }
+
+    /** What the line brought since the UPS's last tick, in joules. */
+    long arrived() {
+        return Math.max(0L, this.store.stored() - this.left);
     }
 
     /** The UPS's tick is over: what the store holds now is what the line's next delivery is told from. */

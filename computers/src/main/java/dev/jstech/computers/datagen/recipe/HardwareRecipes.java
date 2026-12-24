@@ -23,6 +23,8 @@ import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.of;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.product;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.recipe;
 
+import dev.jstech.computers.ArcoGraphics;
+import dev.jstech.computers.CelerProcessors;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.chain.BoardJigs;
 import dev.jstech.computers.chain.BoardParts;
@@ -203,6 +205,7 @@ final class HardwareRecipes {
      * from the Transition; its contacts' nugget; and a socket of its family. Quince's own take one chip each, and the
      * Q chips the memory in their package; Sun's processor modules the cache chips on their little board. The Exa's are
      * chiplets of sixteen cores bonded at the Hybrid Bonder on their base die, a controller chip, under a titanium lid.
+     * The later Celers have a lid of aluminium and are ranked among themselves, so no other model's chips move.
      */
     private static void processors(final RecipeOutput output) {
         final Map<List<Object>, Integer> chipsSoFar = new LinkedHashMap<>();
@@ -216,10 +219,11 @@ final class HardwareRecipes {
             final boolean quince = QUINCE_DIES.containsKey(arch);
             final String die = quince ? QUINCE_DIES.get(arch) : HOUSE_DIES.getOrDefault(arch, arch);
             final boolean exa = era.isAtLeast(HardwareEra.EXA);
+            final boolean celer = CelerProcessors.has(part.id());
             // Its performance cores, which the dies are counted by; the efficiency ones share them.
             int chips = Math.max(1, Math.ceilDiv(cpu.cores(), exa ? CORES_A_CHIPLET : CORES_A_CHIP));
             if (!quince) {
-                final List<Object> family = List.of(era, cpu.socket(), arch);
+                final List<Object> family = List.of(era, cpu.socket(), arch, celer);
                 chips = Math.max(chips, chipsSoFar.getOrDefault(family, 0) + 1);
                 chipsSoFar.put(family, chips);
             }
@@ -229,7 +233,7 @@ final class HardwareRecipes {
                 items.put(controller(era), 1);
                 items.put(titaniumPlate(), 1);
             } else {
-                items.put(of(Element.COPPER, Forms.PLATE), 1);
+                items.put(of(celer ? Element.ALUMINIUM : Element.COPPER, Forms.PLATE), 1);
             }
             if (PACKAGE_MEMORY_CHIPS.containsKey(die)) {
                 items.put(memory(era), PACKAGE_MEMORY_CHIPS.get(die));
@@ -255,7 +259,8 @@ final class HardwareRecipes {
      * A graphics card: its microarchitecture's chips, a bigger model of the same era and microarchitecture one more
      * than the one below it; memory chips by its video memory; two tantalum and four ceramic capacitors, two inductors,
      * an etched board, an aluminium plate as its heatsink, its era's case fan from the Legacy, and its contacts'
-     * nugget.
+     * nugget. The Arcos are ranked by line, each built its own way: the workstation's with a copper heatsink, the
+     * edge's with twice the aluminium and no fan.
      */
     private static void graphics(final RecipeOutput output) {
         final Map<List<Object>, Integer> chipsSoFar = new LinkedHashMap<>();
@@ -269,7 +274,8 @@ final class HardwareRecipes {
             }
             final GpuSpec gpu = part.spec();
             final Era era = gpu.era();
-            final List<Object> family = List.of(era, gpu.arch().id());
+            final ArcoGraphics.Line line = ArcoGraphics.lineOf(part.id());
+            final List<Object> family = List.of(era, gpu.arch().id(), line);
             final int chips = chipsSoFar.getOrDefault(family, 0) + 1;
             chipsSoFar.put(family, chips);
             final Map<ItemLike, Integer> items = new LinkedHashMap<>();
@@ -280,8 +286,9 @@ final class HardwareRecipes {
             items.put(ChainParts.CERAMIC_CAPACITOR.get(), 4);
             items.put(ChainParts.INDUCTOR.get(), 2);
             items.put(board(era), 1);
-            items.put(of(Element.ALUMINIUM, Forms.PLATE), 1);
-            if (era != HardwareEra.VINTAGE) {
+            items.put(of(line == ArcoGraphics.Line.WORKSTATION ? Element.COPPER : Element.ALUMINIUM, Forms.PLATE),
+                    line == ArcoGraphics.Line.EDGE ? 2 : 1);
+            if (era != HardwareEra.VINTAGE && line != ArcoGraphics.Line.EDGE) {
                 items.put(caseFan(era), 1);
             }
             items.put(plating(era), 1);
@@ -456,7 +463,8 @@ final class HardwareRecipes {
 
     /*
      * A sound card: its sound processor (its era's controller chip), four capacitors, the etched board, its edge (as
-     * many copper foils as its slot) and their plating; a wavetable card also its sample memory, a memory chip.
+     * many copper foils as its slot) and their plating; a wavetable card also its sample memory, a memory chip, and a
+     * Legacy one a foil more, for its front panel's header.
      */
     private static void soundCards(final RecipeOutput output) {
         for (final Part<SoundCardSpec> part : parts(SoundCardSpec.class)) {
@@ -470,10 +478,15 @@ final class HardwareRecipes {
             items.put(ChainParts.CERAMIC_CAPACITOR.get(), 4);
             items.put(board(era), 1);
             items.put(of(Element.COPPER, Forms.FOIL), BenchRecipes.contacts(BoardParts.byPath(
-                    expansionPath(card.bus()))));
+                    expansionPath(card.bus()))) + (panelled(card) ? 1 : 0));
             items.put(plating(era), 1);
             save(output, era, part, items);
         }
+    }
+
+    /* The Legacy's wavetable cards had a panel for the front of the case, which plugs into a header of its own. */
+    private static boolean panelled(final SoundCardSpec card) {
+        return card.era() == HardwareEra.LEGACY && card.synthesis() == SoundCardSpec.Synthesis.WAVETABLE;
     }
 
     /*

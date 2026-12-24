@@ -296,6 +296,9 @@ public final class SoundfoundryApp implements IDesktopApp {
     public boolean mouseScrolled(final double delta) {
         final int top = playerHeight();
         final double ly = mouseY - lastY - top;
+        if (vinylShown && ly >= 0) {
+            return vinyl.scrolled(delta);
+        }
         if (!playlistShown || listShaded || ly < 0) {
             return false;
         }

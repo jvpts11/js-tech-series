@@ -60,7 +60,8 @@ public final class BlazarTranspiler {
     private static final Pattern IDENTIFIER = Pattern.compile("[A-Za-z_]\\w*");
     private static final Pattern ATTRIBUTE = Pattern.compile("@(onclick|bind)\\s*=\\s*(\"[^\"]*\"|'[^']*')");
     /* A component used as a tag: a capital first letter, as Blazor tells a component from an element. */
-    private static final Pattern CHILD = Pattern.compile("<([A-Z]\\w*)((?:\\s+[^>]*?)?)\\s*/?>", Pattern.DOTALL);
+    private static final Pattern CHILD = Pattern.compile("<([A-Z]\\w*+)((?:[^>\"']++|\"[^\"]*+\"|'[^']*+')*+)>",
+            Pattern.DOTALL);
     private static final Pattern CHILD_END = Pattern.compile("</[A-Z]\\w*\\s*>");
     private static final Pattern PARAMETER = Pattern.compile("(\\w+)\\s*=\\s*(\"[^\"]*\"|'[^']*')");
     private static final String VAR = "var";
@@ -194,6 +195,12 @@ public final class BlazarTranspiler {
             foreachBlock();
         } else if (at + 1 < text.length() && text.charAt(at + 1) == '(') {
             final int close = balanced(at + 1, '(', ')');
+            if (close >= text.length()) {
+                // Half written, as it is while somebody types it: said, and nothing after it read as part of it.
+                problem(at, "BLZ001", BlazarTexts.NOT_CLOSED.with("@("));
+                at = text.length();
+                return;
+            }
             flush();
             emit("w.Text(\"\" + " + text.substring(at + 1, close + 1) + ");");
             at = close + 1;

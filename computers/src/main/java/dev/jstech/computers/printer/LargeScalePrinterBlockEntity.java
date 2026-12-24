@@ -161,6 +161,14 @@ public final class LargeScalePrinterBlockEntity extends ChainMachineBlockEntity 
         }
     }
 
+    /** Drops every job of its queue, the one printing too; the paper that one already used is spent. */
+    public void purge() {
+        if (!queue.get().isEmpty()) {
+            done.set(0);
+            setQueue(List.of());
+        }
+    }
+
     public void togglePaused() {
         paused.set(!paused.get());
     }

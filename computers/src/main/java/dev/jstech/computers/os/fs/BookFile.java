@@ -82,7 +82,8 @@ public record BookFile(String title, String author, List<String> pages) {
      * when they say so, and the rest is its pages; a text with no heading at all is one page.
      */
     public static BookFile read(@Nullable final String content) {
-        final String text = content == null ? "" : content;
+        // A scanned book's last line is its seal, which is no part of its last page.
+        final String text = content == null ? "" : ScanFile.body(content);
         final String[] lines = text.split("\n", -1);
         String title = "";
         String author = "";

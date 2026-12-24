@@ -130,7 +130,7 @@ public final class PlayerSystemBoot {
         if (programs != null && programs.runsKernel() && run.focus() != MachinePrograms.SYSTEM_PID) {
             final ProgramEntry<IMachineRuntime> front = programs.byId(run.focus());
             if (front != null) {
-                run.showConsole(front.id(), front.process().console());
+                run.showConsole(front.id(), front.process().console(), front.process().written());
             } else {
                 // The program in front has ended: the keyboard goes back to the system, and a line typed reaches none.
                 run.focus(MachinePrograms.SYSTEM_PID);
@@ -163,7 +163,8 @@ public final class PlayerSystemBoot {
     public static void panic(final IOsHost machine, @Nullable final OsDef os, final String message,
                              final List<String> trace) {
         final SystemRun run = machine.systemRun();
-        if (run == null || os == null) {
+        // Already going down: what the system does as it is stopped, a halt among it, starts nothing over.
+        if (run == null || os == null || !run.halted().isEmpty()) {
             return;
         }
         run.halt(message, trace);
@@ -194,9 +195,8 @@ public final class PlayerSystemBoot {
         }
         run.reset();
         final PlayerSystem system = PlayerSystems.withFiles(os.id());
-        // From the disk's root: a POSIX prompt starts in its home, and the system's folder is not there.
-        final String folder = "/" + (system == null ? "" : system.folder() + "/");
         final FileService files = machine.services() == null ? null : machine.services().files();
+        final String folder = folderOn(files, system);
         // A system built of parts comes up from its boot sector, which prints what it does before its kernel runs.
         final ICliComputer.FsResult sector = files == null ? null : files.readFile(folder + BOOT_SECTOR);
         if (sector != null && sector.ok()) {
@@ -222,6 +222,32 @@ public final class PlayerSystemBoot {
         if (!started.ok()) {
             panic(machine, os, WENT_DOWN.with(nameOf(os)).english(), List.of(started.message()));
         }
+    }
+
+    /*
+     * The folder of the disk the system starts from, from the disk's root, since a POSIX prompt starts in its home:
+     * the one its build was made from. Built again from a folder of another name since it was installed, it is still
+     * in the one it was installed into, which is the one at the root that holds a system's listing.
+     */
+    private static String folderOn(@Nullable final FileService files, @Nullable final PlayerSystem system) {
+        final String built = "/" + (system == null ? "" : system.folder() + "/");
+        if (files == null || system == null || holdsSystem(files, built)) {
+            return built;
+        }
+        final ICliComputer.FsResult root = files.listDisk("/");
+        if (root.ok() && root.entries() != null) {
+            for (final ICliComputer.FsEntry entry : root.entries()) {
+                final String folder = "/" + entry.name() + "/";
+                if (entry.isDir() && holdsSystem(files, folder)) {
+                    return folder;
+                }
+            }
+        }
+        return built;
+    }
+
+    private static boolean holdsSystem(final FileService files, final String folder) {
+        return files.readFile(folder + PlayerSystem.LISTING).ok() || files.readFile(folder + KERNEL_IMAGE).ok();
     }
 
     /* The system's name without its version, as its page names it: "Lantern OS". */

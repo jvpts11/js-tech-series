@@ -98,9 +98,10 @@ public final class ShopManagerPayloads {
                 if (price <= 0L) {
                     yield ShopManagerPayload.NOTE_NO_PRICE;
                 }
-                yield book.offer(ask.action() == ShopManagerPayload.ADD_BUY, SoukItems.encode(ask.item().get(),
-                        level.registryAccess()), price, terminals(arg(ask, 1))) ? ShopManagerPayload.NOTE_DONE
-                        : ShopManagerPayload.NOTE_NO_ITEM;
+                final boolean buying = ask.action() == ShopManagerPayload.ADD_BUY;
+                final String item = SoukItems.encode(ask.item().get(), level.registryAccess());
+                yield book.offer(buying, item, price, terminals(arg(ask, 1))) ? ShopManagerPayload.NOTE_DONE
+                        : notListed(book, buying, item);
             }
             case ShopManagerPayload.PRICE_SELL, ShopManagerPayload.PRICE_BUY -> {
                 final boolean buying = ask.action() == ShopManagerPayload.PRICE_BUY;
@@ -120,15 +121,18 @@ public final class ShopManagerPayloads {
                 yield index >= 0 && index < offers.size() && book.remove(buying, offers.get(index).item())
                         ? ShopManagerPayload.NOTE_DONE : ShopManagerPayload.NOTE_NO_ITEM;
             }
-            case ShopManagerPayload.RENAME -> rename(level, network, arg(ask, 0), arg(ask, 1));
+            case ShopManagerPayload.RENAME -> rename(level, network, book, arg(ask, 0), arg(ask, 1));
             case ShopManagerPayload.SET_NAME -> {
                 book.setName(arg(ask, 0));
                 yield ShopManagerPayload.NOTE_DONE;
             }
             case ShopManagerPayload.SET_PAYOUT, ShopManagerPayload.SET_BUY_WALLET -> {
                 final Optional<WalletFiles.Wallet> wallet = wallet(level, machine, arg(ask, 0));
-                if (wallet.isEmpty()) {
-                    yield ShopManagerPayload.NOTE_NO_ITEM;
+                // The shop pays from its buying wallet by itself: one whose key does not spend from it never could.
+                if (wallet.isEmpty() || ask.action() == ShopManagerPayload.SET_BUY_WALLET
+                        && !TeracoinState.of(level.getServer()).chain().owns(wallet.get().address(),
+                                wallet.get().key())) {
+                    yield ShopManagerPayload.NOTE_NO_WALLET;
                 }
                 final String label = label(wallet.get());
                 if (ask.action() == ShopManagerPayload.SET_PAYOUT) {
@@ -142,9 +146,13 @@ public final class ShopManagerPayloads {
         };
     }
 
-    /* Renames the terminal of the network called {@code from} to {@code to}, a name no other of them has. */
-    private static int rename(final ServerLevel level, final NetworkUuid network, final String from,
-                              final String to) {
+    /*
+     * Renames the terminal of the network called {@code from} to {@code to}, a name no other of them has. A listing
+     * says which terminals it is on by their names, so the listings on this one follow it: left with the old name they
+     * would be on none, until another terminal took that name.
+     */
+    private static int rename(final ServerLevel level, final NetworkUuid network, final ShopBook book,
+                              final String from, final String to) {
         final String named = to.trim();
         final CryptoShopTerminalBlockEntity terminal = ShopTerminals.of(level).named(network, from);
         if (terminal == null) {
@@ -154,8 +162,31 @@ public final class ShopManagerPayloads {
         if (named.isEmpty() || named.length() > ShopBook.NAME_MOST || other != null && other != terminal) {
             return ShopManagerPayload.NOTE_NAME_TAKEN;
         }
+        final String was = terminal.terminalName().toLowerCase(Locale.ROOT);
         terminal.rename(named);
+        follow(book, false, was, named.toLowerCase(Locale.ROOT));
+        follow(book, true, was, named.toLowerCase(Locale.ROOT));
         return ShopManagerPayload.NOTE_DONE;
+    }
+
+    /* Puts the terminal's new name in the place of its old one on every listing that names it. */
+    private static void follow(final ShopBook book, final boolean buying, final String was, final String now) {
+        for (final ShopBook.Offer offer : buying ? book.buys() : book.sells()) {
+            final Set<String> on = new HashSet<>();
+            for (final String terminal : offer.terminals()) {
+                on.add(terminal.equalsIgnoreCase(was) ? now : terminal);
+            }
+            if (!on.equals(offer.terminals())) {
+                book.offer(buying, offer.item(), offer.price(), on);
+            }
+        }
+    }
+
+    /* Why the book did not take a listing of {@code item}: it lists as many as it keeps, or there is no such item. */
+    private static int notListed(final ShopBook book, final boolean buying, final String item) {
+        final int listed = (buying ? book.buys() : book.sells()).size();
+        return !item.isBlank() && listed >= ShopBook.MOST_OFFERS ? ShopManagerPayload.NOTE_FULL
+                : ShopManagerPayload.NOTE_NO_ITEM;
     }
 
     private static ShopManagerPayload.State state(final ServerLevel level, final IOsHost machine,

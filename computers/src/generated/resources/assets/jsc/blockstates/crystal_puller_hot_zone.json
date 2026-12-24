@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/crystal_puller_hot_zone",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/crystal_puller_hot_zone"
+    },
+    "facing=south": {
+      "model": "jsc:block/crystal_puller_hot_zone",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/crystal_puller_hot_zone",
+      "y": 270
     }
   }
 }

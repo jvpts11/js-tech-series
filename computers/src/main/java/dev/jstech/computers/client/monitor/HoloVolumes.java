@@ -165,7 +165,8 @@ final class HoloVolumes {
             }
             final NetworkNodeInfo info = byId.get(node.id());
             final double tall = info == null ? 1.0 : switch (info.kind()) {
-                case NetworkNodeInfo.KIND_MAINFRAME, NetworkNodeInfo.KIND_SERVER, NetworkNodeInfo.KIND_SUBFRAME -> 2.0;
+                case NetworkNodeInfo.KIND_MAINFRAME, NetworkNodeInfo.KIND_SERVER, NetworkNodeInfo.KIND_SUBFRAME,
+                        NetworkNodeInfo.KIND_SUPERCOMPUTER_NODE -> 2.0;
                 default -> 1.0;
             };
             final int ink = node.state() == NetworkMapPayload.STATE_BUSY || node.state() == NetworkMapPayload.STATE_DOWN

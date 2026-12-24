@@ -169,7 +169,7 @@ final class VirtualStudioTexts {
     static final TextKey OPTIONS_ITEM = TextKey.of("jsc.virtual_studio.options_item", "Options...");
     static final TextKey ABOUT_ITEM = TextKey.of("jsc.virtual_studio.about_item", "About Virtual Studio");
     static final TextKey ABOUT =
-            TextKey.of("jsc.virtual_studio.about", "Virtual Studio, by Midsoft. Σ# 1.0 and Σ 1.0.");
+            TextKey.of("jsc.virtual_studio.about", "Virtual Studio, by Midsoft. Σ# 3.0 and Σ 3.0.");
     static final TextKey OPEN_SOLUTION_TITLE =
             TextKey.of("jsc.virtual_studio.open_solution_title", "Open Project/Solution");
     static final TextKey SOLUTIONS = TextKey.of("jsc.virtual_studio.solutions", "Solutions");

@@ -10,9 +10,7 @@ package dev.jstech.computers.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.jstech.computers.JsComputers;
-import dev.jstech.computers.item.SeismicMapItem;
-import dev.jstech.computers.seismic.SeismicMapData;
-import java.util.Optional;
+import dev.jstech.computers.registry.ComputingComponents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -54,15 +52,11 @@ public final class SeismicMapItemRenderer extends BlockEntityWithoutLevelRendere
     @Override
     public void renderByItem(final ItemStack stack, final ItemDisplayContext context, final PoseStack poses,
                              final MultiBufferSource buffers, final int light, final int overlay) {
-        final Optional<SeismicMapData> map = SeismicMapItem.data(stack);
-        final boolean picture = map.isPresent() && context != ItemDisplayContext.GUI
-                && context != ItemDisplayContext.GROUND;
-        if (!picture) {
-            quad(buffers.getBuffer(RenderType.entityCutoutNoCull(ICON)), poses, 0F, 1F, 0.5F, -1, light, overlay);
-            return;
-        }
+        final String map = context == ItemDisplayContext.GUI || context == ItemDisplayContext.GROUND ? null
+                : stack.get(ComputingComponents.SEISMIC_MAP.get());
+        final ResourceLocation picture = map == null ? null : SeismicMapPicture.of(map);
         // The picture carries its parchment and sheet round it, so one square draws the whole map.
-        quad(buffers.getBuffer(RenderType.entityCutoutNoCull(SeismicMapPicture.of(map.get()))), poses, 0F, 1F, 0.5F,
+        quad(buffers.getBuffer(RenderType.entityCutoutNoCull(picture == null ? ICON : picture)), poses, 0F, 1F, 0.5F,
                 -1, light, overlay);
     }
 

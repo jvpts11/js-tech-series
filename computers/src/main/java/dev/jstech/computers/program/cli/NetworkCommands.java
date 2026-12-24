@@ -10,16 +10,17 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
-import dev.jstech.computers.program.iql.IqlParseResult;
-import dev.jstech.computers.program.iql.IqlParser;
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.persistence.NetworkNameKey;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.text.TextLists;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
 
@@ -100,6 +101,10 @@ final class NetworkCommands {
             return USAGE.text();
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("[name <name>]");
+        }
+
         @Override public void run(final CliContext ctx) {
             final ICliComputer.NetSummary n = ctx.computer().network();
             if (!n.linked()) {
@@ -163,8 +168,6 @@ final class NetworkCommands {
         private static final TextKey USAGE = TextKey.of("jsc.cli.network.iql.usage", "<statement>");
         private static final TextKey USAGE_HINT = TextKey.of("jsc.cli.network.iql.usage_hint",
                 "usage: iql <statement>   e.g. iql SELECT 64 Cobblestone");
-        private static final TextKey SYNTAX = TextKey.of("jsc.cli.network.iql.syntax", "syntax: %s");
-        private static final TextKey NO_ROWS = TextKey.of("jsc.cli.network.iql.no_rows", "no rows");
 
         @Override public CommandScope scope() {
             return ON_THE_NETWORK;
@@ -203,52 +206,22 @@ final class NetworkCommands {
             }
             // The statement as typed: the shell's words have lost the quotes around a name of several words. Whole in
             // quotes, as other shells want it, it is the same one: no statement begins with a quote.
-            final String statement = unquoted(ctx.typed());
-            final IqlParseResult parsed = IqlParser.tryParse(statement);
-            if (!parsed.ok()) {
-                ctx.out().error(SYNTAX.with(parsed.error()));
-                return;
-            }
-            final boolean read = parsed.isRead();
-            if (read && !ctx.computer().onNetwork()) {
+            final String typed = unquoted(ctx.typed());
+            if (!ctx.computer().onNetwork()) {
                 ctx.out().error(NOT_ON_NETWORK);
                 return;
             }
             /*
-             * The whole statement goes to the network's engine, so a definition (a view, a procedure, a job) is
-             * answered here exactly as in the studio, instead of being parsed as an action it is not.
+             * What is typed goes to the network's engine as it is, one statement or several with semicolons between
+             * them, so a word of that engine's own, a definition or a query is read here exactly as in its studio.
              */
-            final ICliComputer.StatementResult outcome = ctx.computer().runStatement(statement, QUERY_LIMIT);
-            if (!outcome.ok()) {
-                ctx.out().error(outcome.said());
+            final List<ICliComputer.StatementResult> answers = ctx.computer().runStatements(typed, QUERY_LIMIT);
+            if (answers.isEmpty()) {
+                // A comment or a semicolon alone holds no statement to answer.
+                ctx.out().error(USAGE_HINT);
                 return;
             }
-            if (!read) {
-                ctx.out().styled(outcome.said(), CliStyle.OK);
-                return;
-            }
-            if (outcome.waitTicks() > 0) {
-                // A big query holds the prompt for its time, then answers: the rows are laid out now, shown then.
-                final CliOutput held = new CliOutput(ctx.out().width());
-                rows(held, outcome);
-                ctx.out().start(new WaitedAnswer(outcome.running(), outcome.said(), held.lines(),
-                        outcome.waitTicks()));
-                return;
-            }
-            rows(ctx.out(), outcome);
-        }
-
-        /* The rows of a read as the prompt lists them, or that there were none. */
-        private static void rows(final CliOutput out, final ICliComputer.StatementResult outcome) {
-            if (outcome.rows().isEmpty()) {
-                out.dim(NO_ROWS);
-                return;
-            }
-            for (final ICliComputer.StoredItem item : outcome.rows()) {
-                out.row(item.detail().isEmpty() ? item.name()
-                                : TextLists.join(" · ", List.of(item.name(), item.detail())),
-                        Text.literal(CliText.group(item.quantity())));
-            }
+            IqlAnswers.print(ctx.out(), answers);
         }
     }
 
@@ -289,6 +262,10 @@ final class NetworkCommands {
 
         @Override public Text usage() {
             return USAGE.text();
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("[<host>]", Map.of("host", MachineNames::runningHosts));
         }
 
         @Override public void run(final CliContext ctx) {

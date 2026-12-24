@@ -32,7 +32,8 @@ public record SurveyView(int id, String stationName, int x0, int z0, int side, i
     /** The bottom of the world, where every survey ends. */
     public static final int BOTTOM = OreCells.BOTTOM;
     private static final String CELL = "\\|";
-    private static final int KIND_BITS = 5;
+    /* The kinds an ore block's one number has room for; this, the last of them, says the kind is in the next number. */
+    private static final int KIND_FOLLOWS = 31;
 
     public SurveyView {
         Objects.requireNonNull(stationName, "stationName");
@@ -65,15 +66,39 @@ public record SurveyView(int id, String stationName, int x0, int z0, int side, i
         final List<Cell> cells = new ArrayList<>(numbers.size());
         final int x0 = number(h[2]);
         final int z0 = number(h[3]);
-        for (final int packed : numbers) {
+        for (int i = 0; i < numbers.size(); i++) {
+            final int packed = numbers.get(i);
+            int kind = packed >>> 27;
+            if (kind == KIND_FOLLOWS) {
+                i++;
+                if (i >= numbers.size()) {
+                    // An answer cut short of the kind that follows: a block of no kind is none to show.
+                    break;
+                }
+                kind = Math.max(0, numbers.get(i));
+            }
             cells.add(new Cell(x0 + (packed & 0x1FF), (packed >>> 18 & 0x1FF) + BOTTOM, z0 + (packed >>> 9 & 0x1FF),
-                    packed >>> 27 & (1 << KIND_BITS) - 1));
+                    kind));
         }
         final Optional<int[]> station = h[12].isEmpty() ? Optional.empty()
                 : Optional.of(new int[] {number(h[12]), number(h[13]), number(h[14])});
         return Optional.of(new SurveyView(number(h[0]), h[1], x0, z0, number(h[4]), number(h[5]), longNumber(h[6]),
                 number(h[7]), number(h[8]), h[9], number(h[10]), number(h[11]), station, number(h[15]),
                 longNumber(h[16]), longNumber(h[17]), h[18], longNumber(h[19]), kinds, bodies, cells));
+    }
+
+    /**
+     * Adds an ore block of a survey to an answer's {@code numbers}, as {@link #read} reads it: one number, its place in
+     * the square, its height and its kind, and its kind in a second for one of the many a modpack's ground holds past
+     * what the first has room for.
+     */
+    public static void pack(final long cell, final List<Integer> numbers) {
+        final int kind = OreCells.kind(cell);
+        numbers.add(OreCells.dx(cell) | OreCells.dz(cell) << 9 | (OreCells.y(cell) - BOTTOM & 0x1FF) << 18
+                | Math.min(kind, KIND_FOLLOWS) << 27);
+        if (kind >= KIND_FOLLOWS) {
+            numbers.add(kind);
+        }
     }
 
     /** Whether the whole of it is imaged. */

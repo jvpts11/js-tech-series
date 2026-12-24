@@ -67,7 +67,7 @@ public final class ControllerPage {
     static final TextKey STARTING = TextKey.of("jsc.controller.starting", "Starting: the power-on self-test");
     static final TextKey OFF = TextKey.of("jsc.controller.off", "Off: its processors are idle, its controller is not");
     static final TextKey POWER_ON_LINE = TextKey.of("jsc.controller.power_on_line", "On, from the rack's power");
-    static final TextKey STANDBY = TextKey.of("jsc.controller.standby", "6 W standby, from the rack's PDU");
+    static final TextKey STANDBY = TextKey.of("jsc.controller.standby", "6 W standby, from the rack's power");
     static final TextKey PARTS = TextKey.of("jsc.controller.parts", "%s x %s MHz, %s MB, %s disks");
     static final TextKey FANS = TextKey.of("jsc.controller.fans", "fans OK");
     static final TextKey POWER_ON = TextKey.of("jsc.controller.power_on", "Power on");

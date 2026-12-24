@@ -73,7 +73,17 @@ public sealed interface IqlValue extends Comparable<IqlValue>
 
     /**
      * A cell as a table's text gives it, read as what it looks like: a whole or real number, a truth, or else text; an
-     * empty cell is no value.
+     * empty cell is no value. Only what a table writes for a number is one, so a text a player chose that merely reads
+     * as one ({@code 007}, {@code 1e3}) stays as they wrote it.
+     */
+    static IqlValue cell(@Nullable final String cell) {
+        return cell == null || cell.isEmpty() || !Character.isDigit(cell.charAt(cell.length() - 1))
+                || IqlNumbers.WRITTEN.matcher(cell).matches() ? read(cell) : text(cell);
+    }
+
+    /**
+     * A text read as what it says: a whole or real number, however it is written, a truth, or else text; an empty one
+     * is no value.
      */
     static IqlValue read(@Nullable final String cell) {
         if (cell == null || cell.isEmpty()) {
@@ -81,6 +91,10 @@ public sealed interface IqlValue extends Comparable<IqlValue>
         }
         if ("true".equalsIgnoreCase(cell) || "false".equalsIgnoreCase(cell)) {
             return of(Boolean.parseBoolean(cell.toLowerCase(Locale.ROOT)));
+        }
+        if (!IqlNumbers.ANY.matcher(cell).matches()) {
+            // Java would read 2F and 3D as numbers too, which are a chest's and a room's names.
+            return text(cell);
         }
         final String plain = cell.replace(",", "");
         try {
@@ -107,6 +121,24 @@ public sealed interface IqlValue extends Comparable<IqlValue>
             return Double.compare(number(), other.number());
         }
         return shown().compareToIgnoreCase(other.shown());
+    }
+
+    /**
+     * The order values of any kinds sort in: none first, then the numbers, truths and times by what they are, then
+     * everything else by its text. A comparison reads a number beside a text as text, which is right for the two of
+     * them and no order for a column that holds both: 9 is before 10, 10 before 1x, and 1x before 9.
+     */
+    static int sorted(final IqlValue left, final IqlValue right) {
+        final int kinds = Integer.compare(left.sortsAmong(), right.sortsAmong());
+        return kinds != 0 ? kinds : left.compareTo(right);
+    }
+
+    private int sortsAmong() {
+        final IqlType type = type();
+        if (type == null) {
+            return 0;
+        }
+        return type.numeric() || type == IqlType.BOOL || type == IqlType.TIME ? 1 : 2;
     }
 
     /** Whether it equals {@code other} as a comparison does: the same number, the same text whatever its case. */

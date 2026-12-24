@@ -675,7 +675,7 @@ final class ExpressionWriter {
 
     private void createdArray(final IExpr.NewArray expression) {
         this.value(expression.length(), ITypeSymbol.Primitive.INT);
-        this.body.emit(Opcode.NEWARR, new IOperand.Type(expression.elementType().describe()));
+        this.body.emit(Opcode.NEWARR, new IOperand.Type(this.named(expression.elementType())));
     }
 
     private void cast(final IExpr.Cast expression) {
@@ -1092,7 +1092,7 @@ final class ExpressionWriter {
      * it rather than pretending an event is a kind of arithmetic.
      */
     private void subscribe(final IExpr.Assign expression, final IMemberSymbol.EventSymbol event) {
-        final String delegate = event.delegateType().qualifiedName();
+        final String delegate = event.delegateType().describe();
         if (!event.isStatic()) {
             this.receiverOf(expression.target());
             this.body.emit(Opcode.DUP);

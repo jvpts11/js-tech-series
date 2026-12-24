@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.os.install;
 
+import dev.jstech.computers.internet.Hostnames;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.os.IOsHost;
@@ -19,11 +21,11 @@ import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -66,16 +68,17 @@ public final class JumpStart {
             return Optional.empty();
         }
         final String client = terminal.hostname();
-        for (final Map.Entry<String, BlockEntity> entry : new RemoteComputerService(terminal, level).machines()
+        for (final Map.Entry<String, NetworkHosts.Host> entry : new RemoteComputerService(terminal, level).computers()
                 .entrySet()) {
-            if (!(entry.getValue() instanceof IOsHost server) || server == machine || !server.isRunning()) {
+            final IOsHost server = entry.getValue().osHost().orElse(null);
+            if (server == null || !server.isRunning()) {
                 continue;
             }
             final ComputerConsoleState console = server.console();
             final OsDef serverSystem = server.installedOs();
             if (console == null || serverSystem == null || !INSTALL_SERVERS.containsKey(serverSystem.platform())
                     || console.settings().jumpStartSystem().isEmpty()
-                    || !console.settings().jumpStartClients().contains(client)) {
+                    || !names(console.settings().jumpStartClients(), client)) {
                 continue;
             }
             final OsDef system = OsRegistry.getOs(ResourceLocation.tryParse(console.settings().jumpStartSystem()));
@@ -84,6 +87,14 @@ public final class JumpStart {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Whether {@code clients}, as an install server's admin wrote them, name the machine whose hostname is
+     * {@code hostname}: each is read as the hostname a machine called that has, so SunBox is sunbox.
+     */
+    public static boolean names(final List<String> clients, final String hostname) {
+        return clients.stream().anyMatch(client -> Hostnames.normalize(client).equals(hostname));
     }
 
     /**

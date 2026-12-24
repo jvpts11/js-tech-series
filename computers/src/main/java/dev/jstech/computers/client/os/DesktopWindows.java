@@ -10,8 +10,11 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.os.WorkspaceSet;
 import dev.jstech.core.motion.Motion;
 import dev.jstech.core.motion.MotionKinds;
+import dev.jstech.core.text.GameText;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -317,14 +320,40 @@ final class DesktopWindows {
         bringGroupToFront(key);
     }
 
-    /** Closes every window of a program, front first. */
+    /**
+     * Closes every window of a program, front first. The ones holding work that closing would lose are asked about
+     * one at a time, and one the player keeps leaves the rest as they are.
+     */
     void closeGroup(final String key) {
         final List<DesktopWindow> mine = group(key);
+        final Deque<DesktopWindow> holding = new ArrayDeque<>();
         for (int i = mine.size() - 1; i >= 0; i--) {
-            if (windows.contains(mine.get(i))) {
-                close(mine.get(i));
+            final DesktopWindow w = mine.get(i);
+            // A dialog goes with the window that asked it, or stays with it.
+            if (w.dialog() || !windows.contains(w)) {
+                continue;
+            }
+            if (w.app().unsavedWork()) {
+                holding.add(w);
+            } else {
+                close(w);
             }
         }
+        askCloseEach(holding);
+    }
+
+    /**
+     * Ends {@code w} as the player asked, by its title bar, the panel or the program's own Exit: a program holding
+     * work that closing would lose is brought forward and asked about first, and only Yes ends it.
+     */
+    void askClose(final DesktopWindow w) {
+        if (!windows.contains(w) || !w.app().unsavedWork()) {
+            close(w);
+            return;
+        }
+        final Deque<DesktopWindow> asked = new ArrayDeque<>();
+        asked.add(w);
+        askCloseEach(asked);
     }
 
     /**
@@ -370,12 +399,15 @@ final class DesktopWindows {
         }
     }
 
-    /** Ends the newest window of the program {@code key}, dialogs aside, when it has one. */
-    void closeNewest(final String key) {
+    /**
+     * Ends the newest window of the program {@code key}, dialogs aside, when it has one, asking first about work not
+     * saved as {@link #askClose} does.
+     */
+    void askCloseNewest(final String key) {
         for (int i = windows.size() - 1; i >= 0; i--) {
             final DesktopWindow w = windows.get(i);
             if (!w.dialog() && w.appKey().equals(key)) {
-                close(w);
+                askClose(w);
                 return;
             }
         }
@@ -410,5 +442,24 @@ final class DesktopWindows {
                     view.workAreaBottom());
             step++;
         }
+    }
+
+    /*
+     * Asks about the first of {@code holding}, the others after it once it is closed. The question is the desktop's
+     * own, over every window, so it reads the same whatever program holds the work.
+     */
+    private void askCloseEach(final Deque<DesktopWindow> holding) {
+        final DesktopWindow w = holding.poll();
+        if (w == null) {
+            return;
+        }
+        focus(w);
+        // The panel's popup of a program's windows takes clicks ahead of a question, so it goes first.
+        desktop.taskPopup().dismiss();
+        final String name = desktop.nameOf(w.appKey());
+        desktop.notices().ask(name, GameText.resolve(DesktopTexts.UNSAVED_CLOSE.with(name)), () -> {
+            close(w);
+            askCloseEach(holding);
+        });
     }
 }

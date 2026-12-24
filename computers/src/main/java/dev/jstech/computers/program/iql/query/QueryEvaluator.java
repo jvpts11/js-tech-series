@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -43,12 +44,21 @@ public final class QueryEvaluator {
     private final IntSupplier further;
     /* What further answered, or -1 before it was asked. */
     private int mostScanned = -1;
+    /* What the whole run has worked out so far: every value, every row read, every subquery's again. */
+    private long steps;
+    /* The subqueries that ask nothing of the row they are in, with their answer: the same for every row. */
+    private final Map<IqlSelect, QueryTable> settled = new IdentityHashMap<>();
     private int depth;
     @Nullable
     private QueryReads reads;
 
     /** The most joined rows a query reads on the machine that runs it alone. */
     public static final int MOST_SCANNED = 100_000;
+    /**
+     * The most a query works out for every joined row it may read: a join compares every pair of rows, few of which it
+     * may keep, and a subquery may run again for each. Past it the query is refused rather than held over the tick.
+     */
+    public static final int STEPS_A_ROW = 20;
     /** The most rows a WITH or a subquery keeps, a bound against runaway work; how many to show is the outer one's. */
     public static final int INNER_MOST_ROWS = 10_000_000;
     /* How deep subqueries go inside one another. */
@@ -323,15 +333,43 @@ public final class QueryEvaluator {
     }
 
     private void scanned(final int rows) {
-        if (rows <= MOST_SCANNED) {
-            return;
+        if (rows > MOST_SCANNED && rows > mostScanned()) {
+            throw new QueryError(QueryTexts.TOO_MANY_ROWS.with(mostScanned));
         }
+    }
+
+    /* Counts that much more worked out, over the whole run, and refuses a query that would go on past its share. */
+    private void worked(final long more) {
+        steps += more;
+        if (steps > (long) MOST_SCANNED * STEPS_A_ROW && steps > (long) mostScanned() * STEPS_A_ROW) {
+            throw new QueryError(QueryTexts.TOO_MUCH_WORK.with((long) mostScanned * STEPS_A_ROW));
+        }
+    }
+
+    /* How many joined rows the query may read, asked where it is taken further only once it reads that far. */
+    private int mostScanned() {
         if (mostScanned < 0) {
             mostScanned = Math.max(MOST_SCANNED, further.getAsInt());
         }
-        if (rows > mostScanned) {
-            throw new QueryError(QueryTexts.TOO_MANY_ROWS.with(mostScanned));
+        return mostScanned;
+    }
+
+    /*
+     * What a subquery answers for the row {@code scope} is on. One that never asked that row, nor any around it, for a
+     * column answers the same for every row, so it is run once: only in the outermost query, whose named queries are
+     * worked out once, since a deeper one's may themselves be of the row outside.
+     */
+    private QueryTable subquery(final IqlSelect query, final Scope scope) {
+        final QueryTable known = settled.get(query);
+        if (known != null) {
+            return known;
         }
+        final boolean[] asked = new boolean[1];
+        final QueryTable answer = select(query, scope.ctes(), scope.watched(asked));
+        if (!asked[0] && depth <= 1) {
+            settled.put(query, answer);
+        }
+        return answer;
     }
 
     private Frame load(final IqlSelect.Source from, final Map<String, QueryTable> ctes, @Nullable final Scope outer) {
@@ -359,6 +397,7 @@ public final class QueryEvaluator {
             rows.add(row.toArray(new IqlValue[0]));
         }
         scanned(rows.size());
+        worked(rows.size());
         return new Frame(columns, rows);
     }
 
@@ -439,7 +478,7 @@ public final class QueryEvaluator {
     private static Comparator<Projected> order(final List<IqlSelect.Order> orders) {
         return (a, b) -> {
             for (int i = 0; i < orders.size(); i++) {
-                final int c = a.keys().get(i).compareTo(b.keys().get(i));
+                final int c = IqlValue.sorted(a.keys().get(i), b.keys().get(i));
                 if (c != 0) {
                     return orders.get(i).descending() ? -c : c;
                 }
@@ -491,6 +530,7 @@ public final class QueryEvaluator {
     }
 
     private IqlValue eval(final IqlExpr expr, final Scope scope) {
+        worked(1L);
         return switch (expr) {
             case IqlExpr.Literal literal -> literal.value();
             case IqlExpr.Parameter parameter -> {
@@ -515,10 +555,10 @@ public final class QueryEvaluator {
             case IqlExpr.Aggregate sum -> aggregate(sum, scope);
             case IqlExpr.Case c -> caseOf(c, scope);
             case IqlExpr.In in -> in(in, scope);
-            case IqlExpr.Exists exists -> IqlValue.of(!select(exists.subquery(), scope.ctes(), scope).rows()
+            case IqlExpr.Exists exists -> IqlValue.of(!subquery(exists.subquery(), scope).rows()
                     .isEmpty() != exists.negated());
             case IqlExpr.Scalar scalar -> {
-                final QueryTable answer = select(scalar.subquery(), scope.ctes(), scope);
+                final QueryTable answer = subquery(scalar.subquery(), scope);
                 if (answer.rows().size() > 1) {
                     throw new QueryError(QueryTexts.SCALAR_ROWS.text());
                 }
@@ -608,8 +648,8 @@ public final class QueryEvaluator {
             case "SUM" -> values.isEmpty() ? IqlValue.NULL : total(values);
             case "AVG" -> values.isEmpty() ? IqlValue.NULL
                     : IqlValue.of(values.stream().mapToDouble(IqlValue::number).sum() / values.size());
-            case "MIN" -> values.stream().min(Comparator.naturalOrder()).orElse(IqlValue.NULL);
-            case "MAX" -> values.stream().max(Comparator.naturalOrder()).orElse(IqlValue.NULL);
+            case "MIN" -> values.stream().min(IqlValue::sorted).orElse(IqlValue.NULL);
+            case "MAX" -> values.stream().max(IqlValue::sorted).orElse(IqlValue.NULL);
             default -> IqlValue.NULL;
         };
     }
@@ -643,9 +683,10 @@ public final class QueryEvaluator {
         }
         final List<IqlValue> candidates = new ArrayList<>();
         if (in.subquery() != null) {
-            for (final List<IqlValue> row : select(in.subquery(), scope.ctes(), scope).rows()) {
+            for (final List<IqlValue> row : subquery(in.subquery(), scope).rows()) {
                 candidates.add(row.isEmpty() ? IqlValue.NULL : row.getFirst());
             }
+            worked(candidates.size());
         } else {
             for (final IqlExpr each : in.list()) {
                 candidates.add(eval(each, scope));
@@ -695,11 +736,27 @@ public final class QueryEvaluator {
         }
     }
 
-    /* Where an expression is worked out: the rows' columns, this row, its group when summing, and the outer row. */
+    /*
+     * Where an expression is worked out: the rows' columns, this row, its group when summing, and the outer row. A
+     * scope a subquery runs in is also told whether it was asked for anything, by itself or by one outside it.
+     */
     private record Scope(Frame frame, IqlValue[] row, @Nullable List<IqlValue[]> group, @Nullable Scope outer,
-                         Map<String, QueryTable> ctes) {
+                         Map<String, QueryTable> ctes, boolean @Nullable [] asked) {
+
+        Scope(final Frame frame, final IqlValue[] row, @Nullable final List<IqlValue[]> group,
+              @Nullable final Scope outer, final Map<String, QueryTable> ctes) {
+            this(frame, row, group, outer, ctes, null);
+        }
+
+        /* This scope, noting in {@code asked} that something was asked of it. */
+        Scope watched(final boolean[] asked) {
+            return new Scope(frame, row, group, outer, ctes, asked);
+        }
 
         IqlValue resolve(final IqlExpr.Column column) {
+            if (asked != null) {
+                asked[0] = true;
+            }
             final int at = frame.find(column.table(), column.name());
             if (at == -2) {
                 throw new QueryError(QueryTexts.AMBIGUOUS_COLUMN.with(column.name(), column.name()));

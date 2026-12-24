@@ -11,9 +11,12 @@ import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
+import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.portable.AlertKind;
+import dev.jstech.computers.power.UpsPanel;
 import dev.jstech.computers.power.UpsRating;
 import dev.jstech.computers.power.UpsReading;
+import dev.jstech.computers.power.UpsSelfTest;
 import dev.jstech.core.audio.Audio;
 import dev.jstech.core.blockentity.IFieldPart;
 import dev.jstech.core.energy.WrongClass;
@@ -23,6 +26,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -42,11 +46,24 @@ final class UpsService {
     private final Runnable markDirty;
     /* What its loads drew in its last tick, in watts, for what it says to a player looking at it. */
     private double load;
+    private final UpsSelfTest test = new UpsSelfTest();
+    /* The line as the battery sees it while it is tested: gone, so the battery carries the load. */
+    private final IUpsLine cutForTest;
+    /* What the line brought and the battery took in since the last second, in joules, and each in watts over it. */
+    private long arriving;
+    private long charging;
+    private int inWatts;
+    private int chargingWatts;
+    /* Whether its loads were told they run on the battery, since it last took over. */
+    private boolean told;
+
+    private static final int TICKS_A_SECOND = 20;
 
     UpsService(final UpsRating rating, final Runnable markDirty, final Consumer<WrongClass> struck) {
         this.rating = rating;
         this.markDirty = markDirty;
         this.inlet = new UpsInlet(rating, markDirty, struck);
+        this.cutForTest = new CutLine(this.inlet);
     }
 
     /** What it holds and carries. */
@@ -75,6 +92,26 @@ final class UpsService {
         return client ? battery.shown() : battery.reading(rating, load);
     }
 
+    /** Tests its battery, which carries the load for a few seconds, when the line is there to take it back. */
+    void test() {
+        if (battery.mode() == UpsReading.Mode.ON_LINE && ComputersServerConfig.drawEnergy()) {
+            test.start();
+        }
+    }
+
+    /** What its window shows besides how it stands, {@code loads} the computers it carries. */
+    UpsPanel panel(final List<AbstractComputerBlockEntity> loads) {
+        final List<UpsPanel.Load> carried = new ArrayList<>(loads.size());
+        for (final AbstractComputerBlockEntity computer : loads) {
+            if (carried.size() < UpsPanel.MOST_LOADS) {
+                carried.add(new UpsPanel.Load(NetworkEvents.machineName(computer.customName(), computer.machine(),
+                        computer.nodeUuid()), computer.isRunning() ? (int) Math.round(computer.lineWatts()) : 0,
+                        computer.isRunning()));
+            }
+        }
+        return new UpsPanel(inWatts, (int) Math.round(load), chargingWatts, test.state(), carried);
+    }
+
     /**
      * A tick of a UPS at {@code pos}, called {@code name}, feeding {@code loads}: true when what its players see of it
      * changed, so they are told.
@@ -85,22 +122,35 @@ final class UpsService {
         for (final AbstractComputerBlockEntity computer : loads) {
             watts += computer.isRunning() ? computer.lineWatts() : 0;
         }
+        arriving += inlet.arrived();
+        if (test.running() && !inlet.fed()) {
+            test.cutShort(); // the line went for good: the battery carries the load in earnest, and its loads are told
+        }
+        final boolean testing = test.running();
         final long chargeBefore = battery.charge();
         final UpsReading.Mode was = battery.mode();
-        final UpsReading.Mode mode = battery.carry(rating, inlet, watts);
-        for (final AbstractComputerBlockEntity computer : loads) {
-            inlet.feed(computer.energyPort());
-        }
+        final UpsReading.Mode mode = battery.carry(rating, testing ? cutForTest : inlet, watts);
+        feed(loads, mode == UpsReading.Mode.ON_BATTERY, level.getGameTime());
+        final long beforeCharging = battery.charge();
         battery.charge(rating, inlet, watts);
+        charging += battery.charge() - beforeCharging;
         inlet.settle();
         load = watts;
+        test.tick(!battery.low(rating) && battery.charge() > 0L);
+        measure(level.getGameTime());
         final UpsReading reading = battery.reading(rating, watts);
-        final boolean wentOnBattery = mode == UpsReading.Mode.ON_BATTERY && was != UpsReading.Mode.ON_BATTERY;
-        if (wentOnBattery || was == UpsReading.Mode.ON_BATTERY && mode != UpsReading.Mode.ON_BATTERY) {
+        final boolean tookOver = mode == UpsReading.Mode.ON_BATTERY && was != UpsReading.Mode.ON_BATTERY;
+        if (tookOver || was == UpsReading.Mode.ON_BATTERY && mode != UpsReading.Mode.ON_BATTERY) {
             // Its relay, as the battery takes the load over from the line and gives it back.
             Audio.at(level, pos, ComputingSounds.UPS_SWITCH);
         }
-        final boolean low = battery.low(rating);
+        /*
+         * A test is the UPS's own business: its loads are not told the power is gone, nor shut down when the battery
+         * fails it. A line that goes in the middle of one is told as soon as the test is cut short.
+         */
+        final boolean wentOnBattery = mode == UpsReading.Mode.ON_BATTERY && !testing && !told;
+        told = mode == UpsReading.Mode.ON_BATTERY && !testing;
+        final boolean low = !testing && battery.low(rating);
         for (final AbstractComputerBlockEntity computer : loads) {
             computer.upsTold(reading, name, level.getGameTime());
             // One already closing down, to switch off or to start over, is let finish: told again it would never end.
@@ -123,6 +173,38 @@ final class UpsService {
             markDirty.run();
         }
         return battery.shownChanged(reading);
+    }
+
+    /*
+     * Feeds its loads: each that runs its own tick first, and only then what is left over to any with room for more, as
+     * one paying for its cards' work or one just placed. Offered everything first, such a one took it all, and the
+     * computer beside it went dark. On the battery there is nothing left over: it puts in what the running ones draw
+     * and no more. Their turns go round, so the joule the rounding leaves short is never the same one's.
+     */
+    private void feed(final List<AbstractComputerBlockEntity> loads, final boolean onBattery, final long gameTime) {
+        final int first = loads.isEmpty() ? 0 : (int) (gameTime % loads.size());
+        for (int i = 0; i < loads.size(); i++) {
+            final AbstractComputerBlockEntity computer = loads.get((first + i) % loads.size());
+            if (computer.isRunning()) {
+                inlet.feed(computer.energyPort(), UpsRating.tickOf(computer.lineWatts()));
+            }
+        }
+        if (onBattery) {
+            return;
+        }
+        for (final AbstractComputerBlockEntity computer : loads) {
+            inlet.feed(computer.energyPort(), Long.MAX_VALUE);
+        }
+    }
+
+    /* Once a second: what came in and what the battery took, in joules over the second, are its watts. */
+    private void measure(final long gameTime) {
+        if (gameTime % TICKS_A_SECOND == 0L) {
+            inWatts = (int) Math.min(Integer.MAX_VALUE, arriving);
+            chargingWatts = (int) Math.min(Integer.MAX_VALUE, charging);
+            arriving = 0L;
+            charging = 0L;
+        }
     }
 
     /** The battery's charge in the save, and how it stands for the players who see it, {@code shown} on the server. */

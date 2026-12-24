@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/packaging_line_mould_press"
+    "front": "jsc:block/chain/machine/packaging_line_mould_press_front",
+    "side": "jsc:block/chain/machine/packaging_line_mould_press_side",
+    "top": "jsc:block/chain/machine/packaging_line_mould_press_top"
   }
 }

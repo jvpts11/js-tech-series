@@ -23,6 +23,7 @@ import dev.jstech.computers.portable.PortableSystem;
 import dev.jstech.computers.portable.Portables;
 import dev.jstech.computers.portable.app.AppRuns;
 import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.computers.registry.ItemSecrets;
 import dev.jstech.core.audio.Audio;
 import dev.jstech.core.blockentity.FieldItemHandler;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
@@ -32,6 +33,7 @@ import dev.jstech.core.energy.IEnergyPort;
 import dev.jstech.core.jstechseries.energy.JsEnergy;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.moving.MovingStructures;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,6 +41,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,7 +54,9 @@ public class ChargingDockBlockEntity extends SyncedBlockEntity {
 
     private final EnergyStore store = new EnergyStore("Energy", JsEnergy.ENERGY, JsEnergy.LOW, 0L, TAKES_A_TICK, 0L,
             this::setChanged);
-    private final FieldItemHandler device = fields().items("Device", 1).save().toClient().dropsWhenBroken();
+    /* The portable in it, shown to the players near without the Wi-Fi passwords it knows. */
+    private final FieldItemHandler device = fields().items("Device", 1).save().toClient(ItemSecrets::shown)
+            .dropsWhenBroken();
     /* Its lamp, which the client draws: whether it is charging this moment. */
     private final ValueField<Boolean> charging = fields().value("Charging", Codec.BOOL, false).toClient();
     private final TickDraw draw = new TickDraw();
@@ -63,6 +68,8 @@ public class ChargingDockBlockEntity extends SyncedBlockEntity {
 
     public ChargingDockBlockEntity(final BlockPos pos, final BlockState state) {
         super(PortableItems.CHARGING_DOCK_BE.get(), pos, state);
+        // Its supply is a computer's: on a line of a higher class it does not start, and nothing of it burns.
+        store.failsSafe();
         fields().part("Energy", store).save();
     }
 
@@ -144,6 +151,11 @@ public class ChargingDockBlockEntity extends SyncedBlockEntity {
             final int capacity = PortableBattery.capacity(portable.model());
             final int stored = Portables.battery(held, portable.model());
             filling = stored < capacity && draw.draw(store, PortableBattery.chargerWatts(era()));
+            // One that stood in it off, flat or put there by an earlier version, comes on as one carried does.
+            if (level != null && stored > 0 && !Portables.isOn(held)) {
+                Portables.switchOn(held, portable.model(), level.getGameTime());
+                deviceChanged();
+            }
             if (filling) {
                 Portables.setBattery(held, portable.model(), stored + PortableBattery.chargedATick(era()));
                 setChanged();
@@ -153,9 +165,7 @@ public class ChargingDockBlockEntity extends SyncedBlockEntity {
             }
             final int percent = PortableBattery.percent(Portables.battery(held, portable.model()), capacity);
             // Left held up with nobody near to use it, its screen is closed; then it locks after its auto-lock time.
-            if (level != null && Portables.shown(held).closedAt() == PortableShown.HELD_UP
-                    && level.getNearestPlayer(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5,
-                    worldPosition.getZ() + 0.5, PortableDocking.REACH, false) == null) {
+            if (level != null && Portables.shown(held).closedAt() == PortableShown.HELD_UP && nobodyNear(level)) {
                 held.set(ComputingComponents.PORTABLE_SHOWN.get(), Portables.shown(held).putDown(level.getGameTime()));
                 deviceChanged();
             }
@@ -178,6 +188,12 @@ public class ChargingDockBlockEntity extends SyncedBlockEntity {
             charging.set(filling);
             fields().syncToClients();
         }
+    }
+
+    /* Whether no player is within reach of it where it is in the world: aboard a train, its blocks are kept far off. */
+    private boolean nobodyNear(final Level at) {
+        final Vec3 there = MovingStructures.inWorld(at, Vec3.atCenterOf(worldPosition));
+        return at.getNearestPlayer(there.x, there.y, there.z, PortableDocking.REACH, false) == null;
     }
 
     /* A tick of a pair of augmented reality glasses on it, given what a telephone is; whether it was. */

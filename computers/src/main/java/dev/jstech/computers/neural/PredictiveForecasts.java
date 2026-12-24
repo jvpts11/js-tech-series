@@ -8,11 +8,15 @@
 package dev.jstech.computers.neural;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.operation.payload.IqlResultPayload;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
 
 /**
@@ -53,23 +57,54 @@ public final class PredictiveForecasts {
         return "";
     }
 
-    /** Loads the model called {@code name} on {@code machine} for its cache, the one before let go; none for empty. */
-    public static void choose(final ServerLevel level, final IOsHost machine, final String name) {
+    /**
+     * Loads the model called {@code name} on {@code machine} for its cache, the one before let go; none for empty. One
+     * that is refused leaves the one before where it was. Answers why it was refused, empty when it was not.
+     */
+    public static Text choose(final ServerLevel level, final IOsHost machine, final String name) {
         final NetworkUuid network = machine.networkUuid();
-        if (network == null || machine.nodeUuid() == null) {
-            return;
+        final NodeUuid node = machine.nodeUuid();
+        if (network == null || node == null) {
+            return Text.EMPTY;
         }
         final NeuralState state = NeuralState.of(level.getServer());
-        for (final NeuralState.Loaded loaded : List.copyOf(state.loaded(machine.nodeUuid()))) {
-            if (loaded.model().architecture().forecasts()) {
-                state.unload(machine.nodeUuid(), loaded.model().id());
-            }
+        if (name.isBlank()) {
+            letGo(state, node);
+            return Text.EMPTY;
+        }
+        // The name comes from a player's screen: only what the dialog offers is loaded, never another kind of model.
+        if (!models(level, machine).contains(name)) {
+            return NeuralTexts.NO_SUCH_MODEL.with(name);
         }
         final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
-        if (name.isBlank() || mainframe == null) {
-            return;
+        if (mainframe == null) {
+            return IqlResultPayload.NO_MAINFRAME.text();
         }
-        NeuralMachines.at(level, network, machine.nodeUuid()).ifPresent(found ->
-                NeuralWork.load(mainframe, name, found.name(), found.name()));
+        final Optional<NeuralMachines.Found> found = NeuralMachines.at(level, network, node);
+        if (found.isEmpty()) {
+            return NeuralTexts.NO_MACHINE.text();
+        }
+        // The one before makes room for the new one, and is put back when the new one is refused.
+        final List<NeuralState.Loaded> before = letGo(state, node);
+        final NeuralWork.Outcome load = NeuralWork.load(mainframe, name, found.get().name(), found.get().name());
+        if (load.ok()) {
+            return Text.EMPTY;
+        }
+        for (final NeuralState.Loaded one : before) {
+            state.load(node, one);
+        }
+        return load.said();
+    }
+
+    /* Unloads the forecasting models {@code node} has loaded, and answers them. */
+    private static List<NeuralState.Loaded> letGo(final NeuralState state, final NodeUuid node) {
+        final List<NeuralState.Loaded> gone = new ArrayList<>();
+        for (final NeuralState.Loaded loaded : List.copyOf(state.loaded(node))) {
+            if (loaded.model().architecture().forecasts()) {
+                state.unload(node, loaded.model().id());
+                gone.add(loaded);
+            }
+        }
+        return gone;
     }
 }

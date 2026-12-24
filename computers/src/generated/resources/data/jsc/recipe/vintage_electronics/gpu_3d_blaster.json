@@ -2,15 +2,37 @@
   "type": "jsc:vintage_electronics",
   "inputs": [
     {
-      "type": "neoforge:components",
-      "components": {
-        "jsc:chip_class": {
-          "SaveVersion": 1,
-          "Value": 2
+      "type": "neoforge:compound",
+      "children": [
+        {
+          "type": "neoforge:components",
+          "components": {
+            "jsc:chip_class": {
+              "SaveVersion": 1,
+              "Value": 2
+            }
+          },
+          "items": "jsc:graphics_chip_vintage_rendition"
+        },
+        {
+          "type": "neoforge:components",
+          "components": {
+            "minecraft:attribute_modifiers": {
+              "modifiers": []
+            },
+            "minecraft:enchantments": {
+              "levels": {}
+            },
+            "minecraft:lore": [],
+            "minecraft:max_stack_size": 64,
+            "minecraft:rarity": "common",
+            "minecraft:repair_cost": 0
+          },
+          "items": "jsc:graphics_chip_vintage_rendition",
+          "strict": true
         }
-      },
-      "count": 1,
-      "items": "jsc:graphics_chip_vintage_rendition"
+      ],
+      "count": 1
     },
     {
       "count": 1,

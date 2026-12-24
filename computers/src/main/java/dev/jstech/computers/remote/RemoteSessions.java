@@ -7,18 +7,27 @@
  */
 package dev.jstech.computers.remote;
 
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.menu.IMonitorMenu;
+import dev.jstech.computers.operation.payload.network.RemotePayload;
+import dev.jstech.computers.os.IOsHost;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The remote sessions on now (computers/docs/design/programs.md): each player's, the far computer they reach, the
@@ -27,7 +36,13 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
  */
 public final class RemoteSessions {
 
+    /* How often the racks sessions reach are asked which of their servers they show, in ticks. */
+    private static final int LOOK_AT_RACKS_EVERY = 20;
+    /* The row of a computer that is no rack's server. */
+    private static final int NO_ROW = -1;
     private static final Map<UUID, Session> SESSIONS = new ConcurrentHashMap<>();
+    /* The sessions over the whole screen whose player had no screen of the far computer up at the last look. */
+    private static final Map<UUID, Session> CLOSED = new HashMap<>();
 
     private RemoteSessions() {
     }
@@ -41,12 +56,21 @@ public final class RemoteSessions {
                 RemoteLocks.tellWatchers(level, gone.far());
             }
         });
-        NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, event -> SESSIONS.clear());
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
+            if (event.getServer().getTickCount() % LOOK_AT_RACKS_EVERY == 0 && !SESSIONS.isEmpty()) {
+                RemoteLocks.watchChannels(event.getServer());
+                endClosed(event.getServer());
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, event -> {
+            SESSIONS.clear();
+            CLOSED.clear();
+        });
     }
 
-    /** Starts {@code session}, ending any other its player had. */
-    public static void start(final Session session) {
-        SESSIONS.put(session.player(), session);
+    /** Starts {@code session}, ending any other its player had and answering it, so the monitor it locked is freed. */
+    public static Optional<Session> start(final Session session) {
+        return Optional.ofNullable(SESSIONS.put(session.player(), session));
     }
 
     /** Ends {@code player}'s session, if they have one. */
@@ -82,11 +106,41 @@ public final class RemoteSessions {
         return out;
     }
 
+    /** The sessions reaching a server of a rack, which is one of the several at its address. */
+    static List<Session> onRacks() {
+        final List<Session> out = new ArrayList<>();
+        for (final Session session : SESSIONS.values()) {
+            if (session.slot() >= 0) {
+                out.add(session);
+            }
+        }
+        return out;
+    }
+
     /** The sessions reaching the computer at {@code far}, for its monitor to say who is on it. */
     public static List<Session> on(final IHostAddress far) {
         final List<Session> out = new ArrayList<>();
         for (final Session session : SESSIONS.values()) {
             if (session.far().equals(far)) {
+                out.add(session);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The sessions {@code machine} shows its screen to, each some work of its processor: a server in a rack counts its
+     * own and none of the rack's others, and a File transfer reads the disk and shows no screen.
+     */
+    public static List<Session> watching(final IOsHost machine) {
+        if (SESSIONS.isEmpty() || machine.block() == null) {
+            return List.of();
+        }
+        final int row = machine.asItself(() -> machine.block() instanceof IServerHost rack ? rack.soleComputerSlot()
+                : NO_ROW);
+        final List<Session> out = new ArrayList<>();
+        for (final Session session : on(machine.hostAddress())) {
+            if (!session.transfer() && session.slot() == row) {
                 out.add(session);
             }
         }
@@ -119,11 +173,35 @@ public final class RemoteSessions {
     }
 
     /**
+     * Ends the sessions over the whole screen whose player closed the far desktop, with Esc or by walking away, as the
+     * bar's own button does: left on, one kept the far monitor locked and the near disk open to the far computer. Each
+     * is ended at the second look in a row that finds it so, since a screen of the far computer that gives way to
+     * another of its own, as it restarts, leaves neither up for a moment. Looked at once a second.
+     */
+    public static void endClosed(final MinecraftServer server) {
+        CLOSED.keySet().retainAll(SESSIONS.keySet());
+        for (final Session session : SESSIONS.values()) {
+            final ServerPlayer player = server.getPlayerList().getPlayer(session.player());
+            // One in a window lasts as its window does, and one of a pair of glasses ends as its desktop closes.
+            if (player == null || session.windowed() || session.fromGlasses()
+                    || player.containerMenu instanceof IMonitorMenu at && session.far().equals(at.hostAddress())) {
+                CLOSED.remove(session.player());
+            } else if (CLOSED.put(session.player(), session) == session) {
+                CLOSED.remove(session.player());
+                SESSIONS.remove(session.player(), session);
+                PacketDistributor.sendToPlayer(player, new RemotePayload.Ended(session.far()));
+                RemoteLocks.tellWatchers(player.serverLevel(), session.far());
+            }
+        }
+    }
+
+    /**
      * A remote session.
      *
      * @param player     who is on it
      * @param playerName their name, as the far monitor says it
      * @param far        the computer reached
+     * @param slot       which server of the rack at {@code far} it reaches, or -1 for a computer that is no rack
      * @param via        the computer it is reached from
      * @param fromGiven  the name the reaching computer's owner gave it, else its hostname
      * @param from       the reaching computer's full name, as the far monitor says it
@@ -133,9 +211,9 @@ public final class RemoteSessions {
      * @param drives     whether the near computer's disk is seen on the far one as a share for as long as it lasts
      * @param transfer   whether the far computer's disk is seen on the near one, as TeamPeeker's File transfer sees it
      */
-    public record Session(UUID player, String playerName, IHostAddress far, IHostAddress via, String fromGiven,
-                          String from, RemoteProtocol protocol, long since, boolean windowed, boolean drives,
-                          boolean transfer) {
+    public record Session(UUID player, String playerName, IHostAddress far, int slot, IHostAddress via,
+                          String fromGiven, String from, RemoteProtocol protocol, long since, boolean windowed,
+                          boolean drives, boolean transfer) {
 
         /** Whether it is from a pair of augmented reality glasses, which no computer is behind. */
         public boolean fromGlasses() {

@@ -77,7 +77,8 @@ public final class MonitorPictures {
                 // A machine standing at a failed self-test shows the end of it, which no clock runs out. The self-test
                 // shows no temperature, so its picture holds still while the machine warms.
                 yield new IMonitorPicture.Session(era, new OpenPostPayload(post.host(), post.monitorPos(),
-                        post.firmwareKind(), post.name(), 0, post.halted(), post.complaint(), post.quince()),
+                        post.firmwareKind(), post.name(), 0, post.halted(), post.complaint(), post.quince(),
+                        post.damaged()),
                         state(level, host, owner).withoutTemperature(),
                         post.halted() ? 0L : now + post.remainingTicks());
             }

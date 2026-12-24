@@ -112,6 +112,7 @@ public final class SmcSharesApp implements IDesktopApp {
     private static final TextKey NO_SHARES = TextKey.of("jsc.smc.no_shares", "No folder is shared.");
     private static final TextKey NO_MOUNTS = TextKey.of("jsc.smc.no_mounts",
             "No other machine of the network shares a folder.");
+    private static final TextKey MORE_MOUNTS = TextKey.of("jsc.smc.more_mounts", "and %s more");
     private static final TextKey FOLDER = TextKey.of("jsc.smc.folder", "Folder");
     private static final TextKey OK = TextKey.of("jsc.smc.ok", "OK");
     private static final TextKey CANCEL = TextKey.of("jsc.smc.cancel", "Cancel");
@@ -379,11 +380,15 @@ public final class SmcSharesApp implements IDesktopApp {
         if (reachable.isEmpty()) {
             Draw.text(g, font, GameText.resolve(NO_MOUNTS), x + 4, top + 12 + ROW_H, skin.dim());
         }
-        for (int i = 0; i < reachable.size(); i++) {
+        // Past what the page holds, its last line says how many shares are not listed.
+        final int fits = Math.max(1, (bottom - top - 24) / ROW_H);
+        final int listed = reachable.size() <= fits ? reachable.size() : fits - 1;
+        if (listed < reachable.size()) {
+            Draw.text(g, font, GameText.resolve(MORE_MOUNTS.with(reachable.size() - listed)), x + 4,
+                    top + 12 + ROW_H * (listed + 1), skin.dim());
+        }
+        for (int i = 0; i < listed; i++) {
             final int ry = top + 12 + ROW_H * (i + 1);
-            if (ry > bottom - 12) {
-                break;
-            }
             final String one = reachable.get(i);
             final int colon = one.indexOf(':');
             final String share = one.substring(one.lastIndexOf('/') + 1);

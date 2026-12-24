@@ -128,6 +128,9 @@ final class ProphetDbTexts {
             "Backup set of %s written to %s on %s: %s.");
     static final TextKey RESTORED = TextKey.of("jsc.prophet.rman.restored",
             "Database %s restored from %s, as of day %s; its tables of items came back empty, their items never do.");
+    static final TextKey RESTORED_CHAINS = TextKey.of("jsc.prophet.rman.restored_chains",
+            "Database %s restored from %s, as of day %s; its tables of items came back empty, their items never do,"
+                    + " and its blockchain tables stay as they are now.");
     static final TextKey NO_BACKUP = TextKey.of("jsc.prophet.rman.no_backup", "RMAN-06023: no backup of %s found");
     static final TextKey NO_DATABASE = TextKey.of("jsc.prophet.rman.no_database",
             "RMAN-06004: no database named %s on this network");

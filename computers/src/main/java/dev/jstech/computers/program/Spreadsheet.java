@@ -9,11 +9,14 @@ package dev.jstech.computers.program;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
+import java.util.regex.Pattern;
 
 /**
  * A sheet of cells: what is typed in them, what they work out to, and how they ask the network.
@@ -50,6 +53,10 @@ public final class Spreadsheet {
      * purpose, and short of what the game's stack holds when the sheet is drawn.
      */
     private static final int MOST_DEPTH = 256;
+
+    /* A number as a person writes one in a cell: a sign, digits with a point among them, and a power of ten. */
+    private static final Pattern PLAIN_NUMBER =
+            Pattern.compile("[-+]?+(?:\\d++(?:\\.\\d*+)?+|\\.\\d++)(?:[eE][-+]?+\\d++)?+");
 
     /**
      * What the machine last said about the network, which is what the asking functions are answered from.
@@ -112,6 +119,14 @@ public final class Spreadsheet {
     private INetworkFacts facts = NOTHING_KNOWN;
     /** Why the last cell that could not be worked out failed, which is what that cell then shows. */
     private String lastError = ERROR;
+    /* How many brackets, signs and cells deep the working out stands now, across every cell it went through. */
+    private int nesting;
+    /*
+     * What the file it was read from holds past the last row and the last column, which the sheet has no room to show:
+     * kept as it was and written back with the rest, or saving a longer file would throw the end of it away.
+     */
+    private final List<String> rowsBeyond = new ArrayList<>();
+    private final Map<Integer, List<String>> columnsBeyond = new HashMap<>();
 
     public Spreadsheet() {
         for (final String[] row : cells) {
@@ -196,19 +211,32 @@ public final class Spreadsheet {
         return total;
     }
 
-    /** The whole sheet as comma separated text, which is the file it is kept in. */
+    /**
+     * The whole sheet as comma separated text, which is the file it is kept in, with what the file it was read from
+     * held past the sheet's own rows and columns still in its place.
+     */
     public String toCsv() {
         final StringBuilder out = new StringBuilder();
-        final int lastRow = lastUsedRow();
+        int lastRow = rowsBeyond.isEmpty() ? lastUsedRow() : ROWS - 1;
+        for (final int row : columnsBeyond.keySet()) {
+            lastRow = Math.max(lastRow, row);
+        }
         final int lastColumn = lastUsedColumn();
         for (int row = 0; row <= lastRow; row++) {
-            for (int column = 0; column <= lastColumn; column++) {
+            final List<String> beyond = columnsBeyond.getOrDefault(row, List.of());
+            for (int column = 0; column <= (beyond.isEmpty() ? lastColumn : COLUMNS - 1); column++) {
                 if (column > 0) {
                     out.append(',');
                 }
                 out.append(escape(cells[row][column]));
             }
+            for (final String cell : beyond) {
+                out.append(',').append(escape(cell));
+            }
             out.append('\n');
+        }
+        for (final String line : rowsBeyond) {
+            out.append(line).append('\n');
         }
         return out.toString();
     }
@@ -218,16 +246,26 @@ public final class Spreadsheet {
         for (final String[] row : cells) {
             Arrays.fill(row, "");
         }
+        rowsBeyond.clear();
+        columnsBeyond.clear();
         forget();
         if (csv == null || csv.isEmpty()) {
             return;
         }
         final String[] lines = csv.split("\n", -1);
-        for (int row = 0; row < lines.length && row < ROWS; row++) {
+        // A file ends in a new line, after which there is no row.
+        final int rows = lines[lines.length - 1].isEmpty() ? lines.length - 1 : lines.length;
+        for (int row = 0; row < rows && row < ROWS; row++) {
             final List<String> values = splitCsvLine(lines[row]);
             for (int column = 0; column < values.size() && column < COLUMNS; column++) {
                 cells[row][column] = values.get(column);
             }
+            if (values.size() > COLUMNS) {
+                columnsBeyond.put(row, List.copyOf(values.subList(COLUMNS, values.size())));
+            }
+        }
+        for (int row = ROWS; row < rows; row++) {
+            rowsBeyond.add(lines[row]);
         }
     }
 
@@ -280,20 +318,24 @@ public final class Spreadsheet {
         }
     }
 
-    /** A cell holding a plain number counts as that number in a sum; anything else counts as nothing. */
+    /**
+     * A cell holding a plain number counts as that number in a sum; anything else counts as nothing, a word Java would
+     * read as a number among it: a column headed Infinity adds up to what is under it.
+     */
     private static Double plainNumber(final String text) {
-        if (text.isBlank()) {
+        final String typed = text.trim().replace(",", "");
+        if (!PLAIN_NUMBER.matcher(typed).matches()) {
             return 0.0;
         }
-        try {
-            return Double.parseDouble(text.trim().replace(",", ""));
-        } catch (final NumberFormatException notANumber) {
-            return 0.0;
-        }
+        final double read = Double.parseDouble(typed);
+        return Double.isFinite(read) ? read : 0.0;
     }
 
     /** Written without a decimal part when it has none, which is what a count should look like. */
     private static String number(final double value) {
+        if (!Double.isFinite(value)) {
+            return ERROR;
+        }
         if (value == Math.floor(value) && !Double.isInfinite(value) && Math.abs(value) < 1e15) {
             return String.format(Locale.ROOT, "%,d", (long) value);
         }
@@ -374,7 +416,6 @@ public final class Spreadsheet {
         private final String text;
         private final Set<Integer> visiting;
         private int at;
-        private int depth;
 
         Parser(final String formula, final Set<Integer> alreadyVisiting) {
             this.text = formula;
@@ -441,13 +482,14 @@ public final class Spreadsheet {
         }
 
         /*
-         * Every way a formula nests passes through here, a bracket as well as a sign, so its depth is counted here: a
-         * cell of a few thousand '(' or '-' overflowed the game's stack while the sheet was drawn.
+         * Every way a formula nests passes through here, a bracket as well as a sign, and so does every cell it
+         * names, so the depth of all of them together is counted here: a few cells naming each other from inside a
+         * few hundred brackets each overflowed the game's stack while the sheet was drawn.
          */
         private Double unary() {
-            depth++;
+            nesting++;
             try {
-                if (depth > MOST_DEPTH) {
+                if (nesting > MOST_DEPTH) {
                     lastError = ERROR;
                     return null;
                 }
@@ -459,7 +501,7 @@ public final class Spreadsheet {
                 }
                 return atom();
             } finally {
-                depth--;
+                nesting--;
             }
         }
 

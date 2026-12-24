@@ -56,6 +56,11 @@ final class PcPublicNodeStore implements INodeStore {
     }
 
     @Override
+    public void giveBack(final StorageKey key, final long amount) {
+        store.insert(key, amount);
+    }
+
+    @Override
     public long capacity() {
         return store.publicCapacity();
     }

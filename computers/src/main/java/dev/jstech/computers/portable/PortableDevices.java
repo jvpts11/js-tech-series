@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.os.fs.RecordingFile;
 import dev.jstech.computers.portable.app.OwnApp;
 import dev.jstech.computers.portable.app.OwnApps;
+import dev.jstech.computers.storage.SaveCopies;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.audio.media.MediaId;
 import dev.jstech.core.persistence.SaveLayout;
@@ -34,15 +35,23 @@ import org.jetbrains.annotations.Nullable;
  * What the save keeps of every portable device (computers/docs/design/wireless.md), by the id its item carries: its
  * apps and its alerts, what it watches, its own storage and its gallery. A device's state is made the first time it is
  * carried, with the apps it comes with, and let go when the device is lost: its item destroyed, or out of every
- * inventory too long.
+ * inventory too long. What was on one whose item was destroyed is kept aside for as long as a device may go unseen:
+ * its item may have been copied, and the one it was copied from be in a chest or with a player who is away.
  */
 public final class PortableDevices extends SavedData {
 
     private final Map<UUID, PortableState> devices = new HashMap<>();
+    private final Map<UUID, PortableState> destroyed = new HashMap<>();
+    /* The layout version of the file just read, until a copy of it is kept if it needs one; -1 with nothing to do. */
+    private int readAt = -1;
 
     public static final String DATA_NAME = "jsc_portables";
     /** The layout the file is saved in. */
-    public static final SaveLayout LAYOUT = SaveLayout.of(JsComputers.MODID + ":portables");
+    public static final SaveLayout LAYOUT = SaveLayout.builder(JsComputers.MODID + ":portables").version(2).build();
+    private static final String DEVICES = "Devices";
+    /* Not in a file an earlier version saved, which reads as none destroyed. */
+    private static final String DESTROYED = "Destroyed";
+    private static final String ID = "Id";
 
     public PortableDevices() {
     }
@@ -53,15 +62,37 @@ public final class PortableDevices extends SavedData {
 
     /** The server's store. */
     public static PortableDevices get(final MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(factory(), DATA_NAME);
+        final PortableDevices store = server.overworld().getDataStorage().computeIfAbsent(factory(), DATA_NAME);
+        if (store.readAt >= 0) {
+            // Before the first save over it, while the file is still as the other version left it.
+            SaveCopies.keep(server.overworld(), DATA_NAME, LAYOUT, store.readAt);
+            store.readAt = -1;
+        }
+        return store;
     }
 
-    /** The state of the device {@code id}, made new for one of {@code model} the first time it is asked for. */
+    /**
+     * The state of the device {@code id}, made new for one of {@code model} the first time it is asked for. One whose
+     * item was destroyed and is asked for again had another item, and is as it was.
+     */
     public PortableState of(final UUID id, final PortableModel model) {
         return devices.computeIfAbsent(id, key -> {
             setDirty();
-            return new PortableState(model);
+            final PortableState was = destroyed.remove(key);
+            return was != null ? was : new PortableState(model);
         });
+    }
+
+    /**
+     * The device {@code own} is a copy of the device {@code id}: it starts with all that one has but its items and its
+     * wallet, which stay with the one it was copied from.
+     */
+    public void separate(final UUID id, final UUID own, final HolderLookup.Provider registries) {
+        final PortableState state = devices.get(id);
+        if (state != null) {
+            devices.put(own, state.copied(registries));
+            setDirty();
+        }
     }
 
     /** The state of the device {@code id}, or null when it has none yet. */
@@ -291,15 +322,23 @@ public final class PortableDevices extends SavedData {
         }
     }
 
-    /** Lets the device {@code id} go, with everything on it; false when there was nothing to let go. */
+    /**
+     * Lets the device {@code id} go, its item destroyed, with everything on it, which is kept aside a while; false
+     * when there was nothing to let go.
+     */
     public boolean erase(final UUID id) {
-        return changed(devices.remove(id) != null);
+        final PortableState state = devices.remove(id);
+        if (state != null) {
+            destroyed.put(id, state);
+        }
+        return changed(state != null);
     }
 
     /**
      * Lets go every device not in an inventory nor a dock since {@code before}, and answers which they were. A device
      * holding a wallet is never let go, nor one last in the inventory of a player who is away, whom {@code online}
-     * says is not on the server: it is in their inventory still.
+     * says is not on the server: it is in their inventory still. What was kept aside of a destroyed one goes by then
+     * too, unless it holds a wallet.
      */
     public List<UUID> eraseUnseenSince(final long before, final Predicate<UUID> online) {
         final List<UUID> gone = new ArrayList<>();
@@ -312,7 +351,9 @@ public final class PortableDevices extends SavedData {
             }
             return false;
         });
-        changed(!gone.isEmpty());
+        final boolean forgot = destroyed.values()
+                .removeIf(state -> state.seenAt() < before && state.walletKey().isEmpty());
+        changed(forgot || !gone.isEmpty());
         return gone;
     }
 
@@ -323,26 +364,17 @@ public final class PortableDevices extends SavedData {
 
     @Override
     public CompoundTag save(final CompoundTag tag, final HolderLookup.Provider registries) {
-        final ListTag list = new ListTag();
-        for (final Map.Entry<UUID, PortableState> entry : devices.entrySet()) {
-            final CompoundTag one = entry.getValue().write(registries);
-            one.putUUID("Id", entry.getKey());
-            list.add(one);
-        }
-        tag.put("Devices", list);
+        tag.put(DEVICES, written(devices, registries));
+        tag.put(DESTROYED, written(destroyed, registries));
         return LAYOUT.stamp(tag);
     }
 
     private static PortableDevices load(final CompoundTag saved, final HolderLookup.Provider registries) {
         final PortableDevices store = new PortableDevices();
+        store.readAt = SaveLayout.versionOf(saved);
         final CompoundTag tag = LAYOUT.read(saved);
-        for (final Tag element : tag.getList("Devices", Tag.TAG_COMPOUND)) {
-            final CompoundTag one = (CompoundTag) element;
-            final PortableState state = one.hasUUID("Id") ? PortableState.read(one, registries) : null;
-            if (state != null) {
-                store.devices.put(one.getUUID("Id"), state);
-            }
-        }
+        read(tag.getList(DEVICES, Tag.TAG_COMPOUND), store.devices, registries);
+        read(tag.getList(DESTROYED, Tag.TAG_COMPOUND), store.destroyed, registries);
         return store;
     }
 
@@ -403,6 +435,29 @@ public final class PortableDevices extends SavedData {
             state.changed();
         }
         return changed(changed);
+    }
+
+    /* The devices of {@code from} as a list of the file has them, each with its id. */
+    private static ListTag written(final Map<UUID, PortableState> from, final HolderLookup.Provider registries) {
+        final ListTag list = new ListTag();
+        for (final Map.Entry<UUID, PortableState> entry : from.entrySet()) {
+            final CompoundTag one = entry.getValue().write(registries);
+            one.putUUID(ID, entry.getKey());
+            list.add(one);
+        }
+        return list;
+    }
+
+    /* The devices {@link #written} wrote in {@code list}, into {@code into}, less those this mod no longer makes. */
+    private static void read(final ListTag list, final Map<UUID, PortableState> into,
+                             final HolderLookup.Provider registries) {
+        for (final Tag element : list) {
+            final CompoundTag one = (CompoundTag) element;
+            final PortableState state = one.hasUUID(ID) ? PortableState.read(one, registries) : null;
+            if (state != null) {
+                into.put(one.getUUID(ID), state);
+            }
+        }
     }
 
     /* Marks the store to be saved when {@code changed}, and says so. */

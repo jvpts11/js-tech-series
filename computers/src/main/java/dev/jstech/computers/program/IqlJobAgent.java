@@ -7,8 +7,11 @@
  */
 package dev.jstech.computers.program;
 
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.eventlog.EventLevel;
+import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.eventlog.NetworkWorldEvents;
 import dev.jstech.computers.neural.NeuralForecasts;
 import dev.jstech.computers.operation.NetworkStorage;
@@ -44,7 +47,7 @@ import java.util.OptionalLong;
  * (so it fires once when the condition becomes true, not every tick it stays true), and
  * {@code WHEN EVENT <kind> COMING | UNDER WAY | ENDED} at that step of a world event the network sees
  * ({@link IqlEventTrigger}), and {@code WHEN ERA <era> REACHED} or {@code WHEN TIER <tier> REACHED} as the team
- * that owns the network reaches that step ({@link IqlReachedTrigger}). Firing runs the job's
+ * that owns the network reaches that step ({@link IqlReachedTrigger}). Firing runs the statements of the job's
  * body through the {@link IqlEngine}, producing ordinary network Operations, and there is no special per-job
  * cost beyond those Operations. The agent evaluates every {@value #EVAL_INTERVAL} ticks to keep the
  * condition checks cheap; its scheduling state is transient (a reload reschedules from the next tick).
@@ -54,6 +57,8 @@ public final class IqlJobAgent {
     private long clock;
     private final Map<String, Long> lastFired = new HashMap<>();
     private final Map<String, Boolean> lastCondition = new HashMap<>();
+    /* Why each job that did not run whole the last time stopped, so the event log says it once and not every run. */
+    private final Map<String, String> stopped = new HashMap<>();
     /* The steps the network's team reached since the agent last looked, each heard once by the jobs waiting on it. */
     private final List<Reached> reached = new ArrayList<>();
 
@@ -92,14 +97,23 @@ public final class IqlJobAgent {
             if (mainframe.isJobPaused(job.name())) {
                 continue; // a paused job never fires until it is restarted from the Processes tab
             }
-            if (shouldFire(job, mainframe, level)) {
+            // One whose last run is still at a WAIT is running, and a job runs once at a time: this turn is let go.
+            if (shouldFire(job, mainframe, level) && !mainframe.waitsFor(IqlEngine.jobActor(job.name()))) {
                 if (machine == null) {
                     machine = IqlEngine.viewOf(new ServerCliComputer(mainframe, level));
                 }
-                final IIqlView caller = machine;
-                // What the job sets on a bus is marked with the job's name.
-                IqlEngine.asJob(job.name(),
-                        () -> mainframe.networkOperations().query(caller, job.body(), QUERY_ROW_LIMIT));
+                try {
+                    // What the job sets on a bus is marked with the job's name.
+                    ran(mainframe, level, job.name(), IqlEngine.runJob(mainframe, machine, job.name(), job.body(),
+                            QUERY_ROW_LIMIT));
+                } catch (final RuntimeException | StackOverflowError broken) {
+                    // A job is kept with the world: one that breaks is passed over, or that world would never load.
+                    JsComputers.LOGGER.error("The job \"{}\" broke as it ran", job.name(), broken);
+                    continue;
+                } finally {
+                    // What it left open nobody is there to commit: it is undone, unless the rest of its body waits.
+                    IqlEngine.jobEnded(mainframe, job.name());
+                }
                 JscEvents.awardOperator(mainframe, JscEvents.IQL_JOB);
             }
         }
@@ -114,10 +128,27 @@ public final class IqlJobAgent {
         reached.add(new Reached(axis, step));
     }
 
+    /**
+     * Hears what a run of the job {@code jobName}, or the rest of one that went on after its WAIT, came to: nobody is
+     * there to be told that it stopped, so the network's event log says it, once until it stops for another reason or
+     * runs whole again.
+     */
+    public void ran(final MainframeBlockEntity mainframe, final ServerLevel level, final String jobName,
+                    final IqlEngine.Outcome outcome) {
+        if (outcome.ok()) {
+            stopped.remove(keyOf(jobName));
+        } else if (mainframe.runningEngine() != null
+                && !outcome.message().equals(stopped.put(keyOf(jobName), outcome.message()))) {
+            NetworkEvents.record(level, mainframe.networkUuid(), EventLevel.WARN, mainframe.nodeUuid(),
+                    mainframe.hostname(), outcome.said());
+        }
+    }
+
     /** Re-arms a job's trigger so it reschedules from now (EVERY) or resets its edge detector (WHEN). */
     public void rearm(final String jobName) {
         lastFired.remove(keyOf(jobName));
         lastCondition.remove(keyOf(jobName));
+        stopped.remove(keyOf(jobName));
     }
 
     private boolean shouldFire(final IqlSavedObject job, final MainframeBlockEntity mainframe,

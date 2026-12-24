@@ -48,6 +48,7 @@ public final class HarborerDesktopApp implements IDesktopApp {
     private final IHostAddress host;
     /* Each container's share of the processors, the last readings, for its line in the list. */
     private final Map<String, Deque<Integer>> history = new HashMap<>();
+    private final Every sampling = new Every(SAMPLE_GAP_MS);
     private List<HarborPayload.Row> rows = List.of();
     private List<HarborPayload.ImageRow> images = List.of();
     private List<String> logs = List.of();
@@ -75,6 +76,8 @@ public final class HarborerDesktopApp implements IDesktopApp {
     private static final int BUTTON = 9;
     private static final int CARD_H = 24;
     private static final int HISTORY = 24;
+    /* How soon after a sample the next may be taken: short of the second between two of this window's own. */
+    private static final long SAMPLE_GAP_MS = 750L;
     private static final long ASK_EVERY = 20L;
     /** Harborer Desktop's colours. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/harborer_desktop",
@@ -247,11 +250,14 @@ public final class HarborerDesktopApp implements IDesktopApp {
         if (!payload.said().isEmpty()) {
             said = payload.said();
         }
-        for (final HarborPayload.Row row : rows) {
-            final Deque<Integer> line = history.computeIfAbsent(row.name(), key -> new ArrayDeque<>());
-            line.addLast(row.cpuTenths());
-            while (line.size() > HISTORY) {
-                line.removeFirst();
+        // One sample a second whoever asked, so a second window on this machine does not double the pace.
+        if (history.isEmpty() || sampling.due()) {
+            for (final HarborPayload.Row row : rows) {
+                final Deque<Integer> line = history.computeIfAbsent(row.name(), key -> new ArrayDeque<>());
+                line.addLast(row.cpuTenths());
+                while (line.size() > HISTORY) {
+                    line.removeFirst();
+                }
             }
         }
         if (selected.isEmpty() && !rows.isEmpty()) {

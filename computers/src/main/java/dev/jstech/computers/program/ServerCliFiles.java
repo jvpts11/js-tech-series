@@ -9,6 +9,7 @@ package dev.jstech.computers.program;
 
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.PrinterBlockEntity;
+import dev.jstech.computers.operation.payload.files.FileAccess;
 import dev.jstech.computers.os.ConsoleIdentity;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
@@ -18,6 +19,7 @@ import dev.jstech.computers.printer.Printers;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.DosPath;
+import dev.jstech.computers.program.cli.NetPath;
 import dev.jstech.computers.program.cli.PosixPath;
 import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
@@ -85,20 +87,20 @@ abstract class ServerCliFiles extends ServerCliShell {
     @Override
     public boolean megashell() {
         final ComputerConsoleState console = host.console();
-        return console != null && console.locations().megashell(session);
+        return console != null && console.locations().megashell(windowOn(console));
     }
 
     @Override
     public boolean megashellWindow() {
         final ComputerConsoleState console = host.console();
-        return console != null && console.locations().megashellWindow(session);
+        return console != null && console.locations().megashellWindow(windowOn(console));
     }
 
     @Override
     public void enterMegashell(final boolean window) {
         final ComputerConsoleState console = host.console();
         if (console != null) {
-            console.locations().enterMegashell(session, window);
+            console.locations().enterMegashell(windowOn(console), window);
         }
     }
 
@@ -106,7 +108,7 @@ abstract class ServerCliFiles extends ServerCliShell {
     public void leaveMegashell() {
         final ComputerConsoleState console = host.console();
         if (console != null) {
-            console.locations().leaveMegashell(session);
+            console.locations().leaveMegashell(windowOn(console));
         }
     }
 
@@ -114,21 +116,21 @@ abstract class ServerCliFiles extends ServerCliShell {
     public void cmdInMegashell() {
         final ComputerConsoleState console = host.console();
         if (console != null) {
-            console.locations().cmdInMegashell(session);
+            console.locations().cmdInMegashell(windowOn(console));
         }
     }
 
     @Override
     public boolean returnsToMegashell() {
         final ComputerConsoleState console = host.console();
-        return console != null && console.locations().returnsToMegashell(session);
+        return console != null && console.locations().returnsToMegashell(windowOn(console));
     }
 
     @Override
     public void backToMegashell() {
         final ComputerConsoleState console = host.console();
         if (console != null) {
-            console.locations().backToMegashell(session);
+            console.locations().backToMegashell(windowOn(console));
         }
     }
 
@@ -139,7 +141,7 @@ abstract class ServerCliFiles extends ServerCliShell {
             return DosPath.Location.root('C');
         }
         // A fresh POSIX session starts in the home directory, a DOS one at the drive root.
-        return console.locations().where(session,
+        return console.locations().where(windowOn(console),
                 shellFamily() == ShellFamily.POSIX ? PosixPath.home(tree()) : null);
     }
 
@@ -147,7 +149,7 @@ abstract class ServerCliFiles extends ServerCliShell {
     public void setCurrentLocation(final DosPath.Location location) {
         final ComputerConsoleState console = host.console();
         if (console != null) {
-            console.locations().moveTo(session, location);
+            console.locations().moveTo(windowOn(console), location);
         }
     }
 
@@ -161,9 +163,20 @@ abstract class ServerCliFiles extends ServerCliShell {
         return files().changeDrive(drive, letter -> {
             final ComputerConsoleState console = host.console();
             if (console != null) {
-                console.locations().setDrive(letter);
+                console.locations().switchDrive(windowOn(console), letter);
             }
         });
+    }
+
+    @Override
+    @Nullable
+    public String openedAs(final String path) {
+        final NetPath net = NetPath.parse(path);
+        if (net != null) {
+            return FileAccess.netName(net);
+        }
+        final DosPath.Location at = DosPath.resolve(currentLocation(), path);
+        return hostBlock instanceof IOsHost computer ? FileAccess.nameOf(level, computer, at) : at.storagePath();
     }
 
     @Override
@@ -176,6 +189,8 @@ abstract class ServerCliFiles extends ServerCliShell {
         if (!(hostBlock instanceof IOsHost computer)) {
             return List.of();
         }
+        // The default printer comes first: its queue is the one MC-DOS's PRINT prints on and lists.
+        final PrinterBlockEntity byDefault = Printers.defaultOf(level, computer);
         final List<PrinterInfo> out = new ArrayList<>();
         for (final PrinterBlockEntity printer : Printers.of(level, computer)) {
             final List<PrintJobInfo> jobs = new ArrayList<>();
@@ -183,8 +198,8 @@ abstract class ServerCliFiles extends ServerCliShell {
                 jobs.add(new PrintJobInfo(Printers.requestId(printer, job), job.user(),
                         job.document().bytes() * job.copies(), job.submitted(), job.document().title()));
             }
-            out.add(new PrinterInfo(printer.model().queueName(), printer.model().displayName().english(),
-                    printer.printing(), jobs));
+            out.add(printer == byDefault ? 0 : out.size(), new PrinterInfo(printer.model().queueName(),
+                    printer.model().displayName().english(), printer.printing(), jobs));
         }
         return out;
     }
@@ -258,7 +273,7 @@ abstract class ServerCliFiles extends ServerCliShell {
 
     @Override
     public FsResult runScript(final String path) {
-        return iql().runFile(path);
+        return iql().runFile(path, typist == null ? null : typist.getUUID());
     }
 
     @Override
@@ -314,5 +329,14 @@ abstract class ServerCliFiles extends ServerCliShell {
             report(JscEvents.SYSTEM_ERASED, "");
         }
         return result;
+    }
+
+    /*
+     * Which terminal window this shell speaks for, among those the machine keeps: the window's number and who types
+     * in it, by the number their player has while they are on the server, since every player's game counts its own
+     * windows from one.
+     */
+    private ShellLocations.Window windowOn(final ComputerConsoleState console) {
+        return console.locations().window(typist == null ? 0 : typist.getId(), session);
     }
 }

@@ -12,10 +12,10 @@ import dev.jstech.core.gui.layout.GuiLayout;
 /**
  * Where the network boot's menu sits (computers/docs/design/operating-systems.md): the Legacy card's PXE agent, which
  * takes the whole screen with its addresses at the top and the Mirror's menu in the BIOS's blue under them, and the
- * Standard's HTTP Boot, which lists the Mirror's systems in the UEFI's own Boot Manager panel.
+ * HTTP Boot of the graphic firmwares, which lists the Mirror's systems in {@link FirmwareLayout#NETWORK}.
  *
- * <p>Positions are measured from the monitor's glass for the agent, and from the panel's corner for the HTTP Boot
- * list. This class is pure and carries no Minecraft dependency.
+ * <p>Positions are measured from the monitor's glass for the agent and for the HTTP Boot's title, and from its panel's
+ * corner for the list. This class is pure and carries no Minecraft dependency.
  */
 public final class NetBootLayout {
 
@@ -43,13 +43,20 @@ public final class NetBootLayout {
     public static final int NOTE_Y = LOCAL_Y + ROW_PITCH + 5;
     public static final int KEYS_Y = NOTE_Y + ROW_PITCH;
 
-    /* The HTTP Boot list inside the UEFI's panel: its rows, the line under them, and INSTALL and BACK. */
-    public static final int HTTP_ROWS_TOP = 20;
-    public static final int HTTP_ROW_PITCH = 16;
+    /* A graphic firmware's HTTP Boot: the title over the list, its rows, the line under them, INSTALL and BACK. */
+    public static final int HTTP_TITLE_Y = 12;
+    public static final int HTTP_ROWS_TOP = 6;
+    public static final int HTTP_ROW_PITCH = 17;
+    public static final int HTTP_ROW_H = 15;
     public static final int HTTP_ROWS = 8;
-    public static final int HTTP_NOTE_ABOVE = 12;
-    public static final int HTTP_BACK_X = 80;
-    public static final int HTTP_BACK_W = 64;
+    public static final int HTTP_TEXT_X = 8;
+    public static final int HTTP_TEXT_DY = 4;
+    public static final int HTTP_BUTTONS_Y = 176;
+    public static final int HTTP_NOTE_ABOVE = 11;
+    public static final int HTTP_BUTTON_W = 86;
+    public static final int HTTP_BUTTON_H = 18;
+    public static final int HTTP_BACK_X = 92;
+    public static final int HTTP_LABEL_DY = 5;
 
     private NetBootLayout() {
     }

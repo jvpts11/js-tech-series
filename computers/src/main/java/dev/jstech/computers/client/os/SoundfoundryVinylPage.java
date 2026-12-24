@@ -33,7 +33,10 @@ import org.jetbrains.annotations.Nullable;
 final class SoundfoundryVinylPage {
 
     private final IHostAddress host;
-    private int chosen = -1;
+    /* The recording picked, by its file: the list grows as another is made, and its place in it moves. */
+    private String chosen = "";
+    /* The first recording in view, when there are more than the page shows. */
+    private int top;
 
     private static final int PAD = 12;
     private static final int TITLE_Y = 12;
@@ -104,9 +107,18 @@ final class SoundfoundryVinylPage {
             SoundfoundryStandardSkin.text(g, font, words(SoundfoundryStandardTexts.VINYL_NONE), px + PAD,
                     py + ROWS_Y, c.inkDim(), c.base());
         }
-        for (int i = 0; i < all.size() && i < MOST_ROWS; i++) {
+        this.top = Math.max(0, Math.min(this.top, all.size() - MOST_ROWS));
+        if (all.size() > MOST_ROWS) {
+            // A thumb at the right of the rows says there are more of them, as the program's other tables have.
+            final int trackH = MOST_ROWS * ROW;
+            final int thumbH = Math.max(6, trackH * MOST_ROWS / all.size());
+            SoundfoundryStandardSkin.fill(g, right + 4, py + ROWS_Y - 2, 2, trackH, c.track());
+            SoundfoundryStandardSkin.fill(g, right + 4, py + ROWS_Y - 2 + (trackH - thumbH) * this.top
+                    / (all.size() - MOST_ROWS), 2, thumbH, c.inkDim());
+        }
+        for (int i = this.top; i < all.size() && i < this.top + MOST_ROWS; i++) {
             final VinylStatePayload.Recording one = all.get(i);
-            final int ry = py + ROWS_Y + i * ROW;
+            final int ry = py + ROWS_Y + (i - this.top) * ROW;
             if (one == cut) {
                 SoundfoundryStandardSkin.fill(g, px + PAD - 2, ry - 2, pw - 2 * PAD + 4, ROW, c.picked());
             }
@@ -175,8 +187,8 @@ final class SoundfoundryVinylPage {
             return;
         }
         final int row = (int) Math.floor((ly - ROWS_Y + 2) / ROW);
-        if (ly >= ROWS_Y - 2 && row >= 0 && row < Math.min(MOST_ROWS, state.recordings().size())) {
-            chosen = row;
+        if (ly >= ROWS_Y - 2 && row >= 0 && row < Math.min(MOST_ROWS, state.recordings().size() - top)) {
+            chosen = state.recordings().get(top + row).path();
             return;
         }
         final int by = buttonsY(0, state.recordings().size());
@@ -198,6 +210,14 @@ final class SoundfoundryVinylPage {
         } else if (lx >= PAD + BUTTON_W + 6 && lx < PAD + BUTTON_W + 6 + SMALL_BUTTON_W) {
             SoundfoundryVinyl.ask(host, VinylActionPayload.EJECT, "");
         }
+    }
+
+    /** The wheel over the page turns the recordings a row a notch. */
+    boolean scrolled(final double delta) {
+        final VinylStatePayload state = SoundfoundryVinyl.state(host);
+        final int most = state == null ? 0 : Math.max(0, state.recordings().size() - MOST_ROWS);
+        top = Math.max(0, Math.min(most, top - (int) Math.signum(delta)));
+        return most > 0;
     }
 
     /* The disc the cut under way becomes, by its item's name and its song ("Music Disc, C418 - cat"). */
@@ -225,8 +245,10 @@ final class SoundfoundryVinylPage {
     @Nullable
     private VinylStatePayload.Recording cutChoice(final VinylStatePayload state) {
         final List<VinylStatePayload.Recording> all = state.recordings();
-        if (chosen >= 0 && chosen < all.size() && all.get(chosen).fromDisc()) {
-            return all.get(chosen);
+        for (final VinylStatePayload.Recording one : all) {
+            if (one.fromDisc() && one.path().equals(chosen)) {
+                return one;
+            }
         }
         return all.stream().filter(VinylStatePayload.Recording::fromDisc).findFirst().orElse(null);
     }

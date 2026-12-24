@@ -162,17 +162,25 @@ public final class PlayerSystemService {
 
     /**
      * The desktop of that package, one of the mod's (KDE Plasma, GNOME, Cinnamon, CDE) or a player's, or null when
-     * there is none of that name.
+     * there is none of that name. The mod's own come first: a player's named like one of them never takes its place
+     * under every system that starts it.
      */
     @Nullable
     public ResourceLocation desktopNamed(final String name) {
-        final ResourceLocation player = PlayerDesktop.idOf(name);
-        if (PlayerSystems.knownDesktop(player) != null) {
-            return player;
+        final ResourceLocation mod = modDesktopNamed(name);
+        if (mod != null) {
+            return mod;
         }
-        final String path = name.toLowerCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
-        final ResourceLocation mod = ResourceLocation.fromNamespaceAndPath("jsc", path);
-        return OsRegistry.getDesktop(mod) != null ? mod : null;
+        final ResourceLocation player = PlayerDesktop.idOf(name);
+        return PlayerSystems.knownDesktop(player) != null ? player : null;
+    }
+
+    /** The mod's own desktop of that name, however its words are joined and whatever its case, or null for none. */
+    @Nullable
+    static ResourceLocation modDesktopNamed(final String name) {
+        final String path = name.strip().toLowerCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
+        final ResourceLocation mod = ResourceLocation.tryBuild("jsc", path);
+        return mod != null && OsRegistry.getDesktop(mod) != null ? mod : null;
     }
 
     /**
@@ -331,7 +339,7 @@ public final class PlayerSystemService {
         return info == null || info.disks().isEmpty() ? 0 : info.disks().getFirst().capacityMb();
     }
 
-    /** The other disks and media the system reaches, by where they are mounted. */
+    /** Every disk and medium the system reaches, its own disk among them, by where they are mounted. */
     public List<String> mounted() {
         final ComputerInfoService info = this.services.computer();
         final List<String> out = new ArrayList<>();

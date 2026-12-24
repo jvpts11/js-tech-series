@@ -12,6 +12,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.KernelDef;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.WrittenPaths;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.StorageProjection;
 import dev.jstech.computers.machine.DriveTable;
@@ -20,7 +21,10 @@ import dev.jstech.computers.os.media.IMediaDrive;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaVolume;
+import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.cli.DosPath;
+import dev.jstech.computers.program.cli.NetPath;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.ServerStorageContents;
 import dev.jstech.computers.storage.StorageKey;
@@ -30,6 +34,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -63,6 +68,30 @@ public final class FileAccess {
     /** An explorer path on the network ({@code net:host/share/rest}) as the shell writes it ({@code \\host\share\rest}). */
     static String netDos(final String path) {
         return "\\\\" + path.substring(NET_ROOT.length()).replace('/', '\\');
+    }
+
+    /** The other way about: a path on the network as the explorer and the editors ask the machine for it. */
+    public static String netName(final NetPath net) {
+        return NET_ROOT + String.join("/", Stream.of(net.host(), net.share(), net.rest())
+                .filter(part -> !part.isEmpty()).toList());
+    }
+
+    /**
+     * A place on one of the computer's drives as the file windows and the editors ask the machine for it: the path
+     * alone on the system disk, the volume's key before it on any other drive; null when no drive has that letter.
+     */
+    @Nullable
+    public static String nameOf(final ServerLevel level, final IOsHost computer, final DosPath.Location at) {
+        if (WrittenPaths.onSystemDisk(at)) {
+            return at.storagePath();
+        }
+        final String letter = String.valueOf(at.drive());
+        for (final DiskFilesPayload.WireVolume volume : FilePayloads.driveVolumes(computer, level)) {
+            if (volume.letter().equals(letter)) {
+                return at.isRoot() ? volume.key() : volume.key() + "/" + at.storagePath();
+            }
+        }
+        return null;
     }
 
     /** An explorer path on the system disk as the shell writes it. */

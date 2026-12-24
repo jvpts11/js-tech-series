@@ -234,7 +234,7 @@ public interface ICliPackages {
      * What the shell prints ahead of the next command, each returned once and then forgotten: what the machine
      * itself has to say, such as the programs a save could not bring back.
      */
-    default List<String> drainNotices() {
+    default List<Text> drainNotices() {
         return List.of();
     }
 

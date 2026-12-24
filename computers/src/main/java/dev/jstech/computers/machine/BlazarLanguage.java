@@ -70,12 +70,17 @@ public final class BlazarLanguage implements IProgrammingLanguage {
 
     @Override
     public CompileResult compile(final List<SourceText> sources, final CompileOptions options) {
+        return report(sources, options).result();
+    }
+
+    @Override
+    public CompileReport report(final List<SourceText> sources, final CompileOptions options) {
         final BlazarBuild.Built built = BlazarBuild.assemble(sources);
         if (!built.complaints().isEmpty()) {
-            return CompileResult.failed(built.complaints());
+            return new CompileReport(CompileResult.failed(built.complaints()), List.of(), false);
         }
         // A site serves HTTP, which came with Sigma# 3: it is built at the newest version whatever it was held to.
-        return SigmaLanguage.SIGMA_SHARP.compile(built.files(), new CompileOptions(options.isa(),
+        return SigmaLanguage.SIGMA_SHARP.report(built.files(), new CompileOptions(options.isa(),
                 CompileOptions.NEWEST, options.defined()));
     }
 

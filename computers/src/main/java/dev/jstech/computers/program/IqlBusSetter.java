@@ -90,7 +90,9 @@ public final class IqlBusSetter {
                 if (stacks == null) {
                     yield false;
                 }
-                yield filter(bus, filter.allBut(), stacks, by);
+                // FILTER NONE is no filter at all, so the tags it listed go with the items.
+                yield filter(bus, filter.allBut(), stacks, by)
+                        && (!stacks.isEmpty() || bus.tags().isEmpty() || bus.setTags(List.of(), by));
             }
             case IqlBusStatement.Tags tags -> bus.setTags(tags.tags().stream().map(IqlBusSetter::tag)
                     .filter(id -> id != null).toList(), by);
@@ -108,8 +110,14 @@ public final class IqlBusSetter {
                         ? bus.itemMax(slot) : quantities.max(), by);
             }
             case IqlBusStatement.Priority priority -> bus.setPriority(priority.value(), by);
-            case IqlBusStatement.Stock stock -> wait(bus, BusCondition.stock(subject(stock.subject()),
+            case IqlBusStatement.Stock stock -> known(stock) && wait(bus, BusCondition.stock(subject(stock.subject()),
                     stock.below()), by);
+            case IqlBusStatement.Always ignored -> {
+                for (int i = bus.conditions().size() - 1; i >= 0; i--) {
+                    bus.removeCondition(i, by);
+                }
+                yield bus.conditions().isEmpty();
+            }
             case IqlBusStatement.After after -> wait(bus, BusCondition.after(after.bus()), by);
             case IqlBusStatement.Hours hours -> hours(bus, hours.from(), hours.to(), by);
             case IqlBusStatement.Access access -> bus instanceof ExternalStorageBusPart storage
@@ -125,7 +133,15 @@ public final class IqlBusSetter {
         if (statement.change() instanceof IqlBusStatement.Filter filter && stacks(filter.items()) == null) {
             return IqlEngine.Outcome.fail(NO_ITEM.with(String.join(", ", filter.items())));
         }
+        if (statement.change() instanceof IqlBusStatement.Stock stock && !known(stock)) {
+            return IqlEngine.Outcome.fail(NO_ITEM.with(stock.subject()));
+        }
         return IqlEngine.Outcome.fail(CANNOT.with(statement.bus()));
+    }
+
+    /* Whether a stock condition names something: one of a mistyped item would hold for good, its stock always none. */
+    private static boolean known(final IqlBusStatement.Stock stock) {
+        return stock.subject().startsWith("#") || key(stock.subject()) != null;
     }
 
     /* Lists {@code stacks} in the filter's slots, the rest emptied, only these or all but these. */

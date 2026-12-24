@@ -17,13 +17,15 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * How each system writes a service down, read into a {@link ServiceUnit} (computers/docs/design/internet.md): a systemd
- * unit file on Linux, an rc.d script and its line in rc.conf on the BSDs, and the words {@code sc create} takes on
- * Frames. Pure text in, a service out; nothing here touches a machine.
+ * unit file on Linux, a script of OpenRC's on Gentoo, an rc.d script and its line in rc.conf on the BSDs, and the words
+ * {@code sc create} takes on Frames. Pure text in, a service out; nothing here touches a machine.
  */
 public final class ServiceFiles {
 
     /** Where a Linux system keeps the units its administrator wrote. */
     public static final String SYSTEMD_DIR = "/etc/systemd/system/";
+    /** Where OpenRC, Gentoo's init, keeps the scripts of its services. */
+    public static final String INIT_DIR = "/etc/init.d/";
     /** Where FreeBSD keeps the rc.d scripts of what was installed on it. */
     public static final String FREEBSD_RC_DIR = "/usr/local/etc/rc.d/";
     /** Where NetBSD and OpenBSD keep their rc.d scripts. */
@@ -44,6 +46,9 @@ public final class ServiceFiles {
     private static final Set<String> DAEMON_VALUED = Set.of("-P", "-p", "-t", "-u", "-o", "-T", "-l", "-s", "-m",
             "-R", "-c");
     private static final String DAEMON = "/usr/sbin/daemon";
+    /* OpenRC's own supervisor, and how long it waits before starting its program again when its script says nothing. */
+    private static final String SUPERVISE_DAEMON = "supervise-daemon";
+    private static final int RESPAWN_TICKS = 1;
 
     private ServiceFiles() {
     }
@@ -78,9 +83,15 @@ public final class ServiceFiles {
 
     /**
      * A systemd unit file, read as systemd does: its {@code Description=}, the program and words of {@code ExecStart=},
-     * {@code Restart=} and {@code RestartSec=}, and whether its {@code [Install]} section lets it be enabled.
+     * {@code Restart=} and {@code RestartSec=}, and whether its {@code [Install]} section lets it be enabled. A
+     * {@code MemoryMax=} given as a share of the machine's memory is of no machine here, and holds nothing.
      */
     public static Read systemd(final String name, final String text) {
+        return systemd(name, text, 0);
+    }
+
+    /** The same on a machine of {@code machineMb} of memory, which a {@code MemoryMax=50%} is a share of. */
+    public static Read systemd(final String name, final String text, final int machineMb) {
         if (!ServiceUnit.validName(name)) {
             return Read.failed(Problem.BAD_NAME);
         }
@@ -93,7 +104,8 @@ public final class ServiceFiles {
             return Read.failed(Problem.NOT_ABSOLUTE);
         }
         return Read.of(new ServiceUnit(name, keys.description, words.getFirst(), words.subList(1, words.size()),
-                keys.restart, keys.restartTicks, ServiceUnit.Startup.MANUAL, keys.memoryMaxMb), keys.installable);
+                keys.restart, keys.restartTicks, ServiceUnit.Startup.MANUAL, megabytesOf(keys.memoryMax, machineMb)),
+                keys.installable);
     }
 
     /**
@@ -121,6 +133,51 @@ public final class ServiceFiles {
         }
         return Read.of(new ServiceUnit(name, vars.getOrDefault("desc", name), launch.program(), launch.words(),
                 launch.restart(), launch.restartTicks(), ServiceUnit.Startup.MANUAL), true);
+    }
+
+    /**
+     * An OpenRC script of Gentoo's /etc/init.d, read for what openrc-run reads of it: its {@code description=}, its
+     * {@code command=} and {@code command_args=}. With {@code supervisor=supervise-daemon} its program is started again
+     * whenever it ends, after {@code respawn_delay=} seconds; {@code rc_cgroup_settings="memory.max 96M"} holds it to
+     * that memory, a share of the {@code machineMb} of the machine with a percent sign.
+     */
+    public static Read openRcScript(final String name, final String text, final int machineMb) {
+        if (!ServiceUnit.validName(name)) {
+            return Read.failed(Problem.BAD_NAME);
+        }
+        final Map<String, String> vars = rcVars(name, text);
+        final String command = vars.getOrDefault("command", "");
+        if (command.isEmpty()) {
+            return Read.failed(Problem.NO_PROGRAM);
+        }
+        if (!command.startsWith("/")) {
+            return Read.failed(Problem.NOT_ABSOLUTE);
+        }
+        final boolean watched = SUPERVISE_DAEMON.equals(vars.get("supervisor"));
+        final List<String> limits = words(vars.getOrDefault("rc_cgroup_settings", ""));
+        final int limit = limits.indexOf("memory.max");
+        return Read.of(new ServiceUnit(name, vars.getOrDefault("description", name), command,
+                words(vars.getOrDefault("command_args", "")),
+                watched ? ServiceUnit.Restart.ALWAYS : ServiceUnit.Restart.NO,
+                ticksOf(vars.getOrDefault("respawn_delay", ""), RESPAWN_TICKS), ServiceUnit.Startup.MANUAL,
+                limit < 0 || limit + 1 >= limits.size() ? 0 : megabytesOf(limits.get(limit + 1), machineMb)), true);
+    }
+
+    /** The script {@link #openRcScript} reads {@code unit} back from, as an installer writes one. */
+    public static String openRcScript(final ServiceUnit unit) {
+        final StringBuilder out = new StringBuilder("#!/sbin/openrc-run\n");
+        out.append("description=\"").append(unit.description()).append("\"\n");
+        out.append("command=\"").append(unit.path()).append("\"\n");
+        out.append("command_args=\"").append(String.join(" ", unit.args())).append("\"\n");
+        if (unit.restart() == ServiceUnit.Restart.NO) {
+            out.append("command_background=\"yes\"\npidfile=\"/run/").append(unit.name()).append(".pid\"\n");
+        } else {
+            out.append("supervisor=\"").append(SUPERVISE_DAEMON).append("\"\n");
+        }
+        if (unit.memoryMaxMb() > 0) {
+            out.append("rc_cgroup_settings=\"memory.max ").append(unit.memoryMaxMb()).append("M\"\n");
+        }
+        return out.toString();
     }
 
     /**
@@ -440,7 +497,7 @@ public final class ServiceFiles {
         private ServiceUnit.Restart restart = ServiceUnit.Restart.NO;
         private int restartTicks = SYSTEMD_RESTART_TICKS;
         private boolean installable;
-        private int memoryMaxMb;
+        private String memoryMax = "";
 
         private void take(final String section, final String key, final String value) {
             switch (section + "." + key) {
@@ -448,7 +505,7 @@ public final class ServiceFiles {
                 case "service.ExecStart" -> exec = value;
                 case "service.Restart" -> restart = ServiceUnit.Restart.byId(value).orElse(restart);
                 case "service.RestartSec" -> restartTicks = ticksOf(value, restartTicks);
-                case "service.MemoryMax" -> memoryMaxMb = megabytesOf(value);
+                case "service.MemoryMax" -> memoryMax = value;
                 case "install.WantedBy", "install.RequiredBy", "install.Alias" -> installable = !value.isEmpty();
                 default -> {
                 }
@@ -457,16 +514,18 @@ public final class ServiceFiles {
     }
 
     /*
-     * The megabytes a systemd size gives, as MemoryMax takes it: a number with K, M, G or T after it, bytes with none;
-     * 0 for "infinity" and anything it cannot read, which holds nothing.
+     * The megabytes a systemd size gives, as MemoryMax takes it: a number with K, M, G or T after it, bytes with a B or
+     * none, or a share of the {@code machineMb} of the machine with a %; 0 for "infinity" and for anything it cannot
+     * read, which holds nothing, as systemd leaves out a line it cannot read. A limit that is one is a megabyte at
+     * the least, the smallest a service is held to here.
      */
-    static int megabytesOf(final String value) {
+    static int megabytesOf(final String value, final int machineMb) {
         final String plain = value.strip().toUpperCase(Locale.ROOT);
         if (plain.isEmpty()) {
             return 0;
         }
         final char last = plain.charAt(plain.length() - 1);
-        final String digits = Character.isDigit(last) ? plain : plain.substring(0, plain.length() - 1);
+        final String digits = Character.isDigit(last) ? plain : plain.substring(0, plain.length() - 1).strip();
         final double amount;
         try {
             amount = Double.parseDouble(digits);
@@ -478,8 +537,15 @@ public final class ServiceFiles {
             case 'M' -> amount;
             case 'G' -> amount * 1024.0;
             case 'T' -> amount * 1024.0 * 1024.0;
+            case 'B' -> amount / (1024.0 * 1024.0);
+            case '%' -> amount * machineMb / 100.0;
             default -> Character.isDigit(last) ? amount / (1024.0 * 1024.0) : 0.0;
         };
-        return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, Math.round(mb)));
+        return mb <= 0.0 ? 0 : (int) Math.min(Integer.MAX_VALUE, Math.max(1L, Math.round(mb)));
+    }
+
+    /* The same with no machine to take a share of. */
+    static int megabytesOf(final String value) {
+        return megabytesOf(value, 0);
     }
 }

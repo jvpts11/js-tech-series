@@ -2,18 +2,18 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
+    "A": {
+      "item": "jscore:aluminium_plate"
+    },
     "C": {
       "item": "jsc:machine_casing"
     },
     "M": {
       "item": "jscore:electric_motor"
-    },
-    "P": {
-      "item": "jscore:steel_plate"
     }
   },
   "pattern": [
-    "PMP",
+    "AMA",
     " C "
   ],
   "result": {

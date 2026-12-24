@@ -31,7 +31,7 @@ public final class NeverstopPair {
     private final AbstractServerHostBlockEntity rack;
     /*
      * Each server's processes as its partner holds them, by the pair's order (the upper server first): what the last
-     * checkpoint caught, in memory as a backup process's state is; null before the first.
+     * checkpoint caught, in memory as a backup process's state is; null before the first and for one running none.
      */
     private final CompoundTag[] backups = new CompoundTag[2];
     /* The game tick of the last failover, -1 for none since the pair met. */
@@ -42,12 +42,19 @@ public final class NeverstopPair {
     private boolean inStep;
     /* The checkpoints taken since the two last came into step. */
     private long checkpoints;
+    /* The game tick the next checkpoint is due at while the two go on in step. */
+    private long nextCheckpoint;
 
     private static final TextKey FAILED_OVER = TextKey.of("jsc.event_log.neverstop_failover",
             "Neverstop: the NS16200 at %sU went down; its partner at %sU took its %s processes over from the last"
                     + " checkpoint");
-    /* A checkpoint every this many ticks a pair runs in step, which is also how often the pair is looked at. */
+    /* How often the pair is looked at, and the least there is between two checkpoints of it, in ticks. */
     private static final long CHECKPOINT_TICKS = 10L;
+    /* The most there is between two checkpoints of a pair whose processes take long to write down, in ticks. */
+    private static final long MOST_BETWEEN = 100L;
+    /* The next checkpoint waits this many times what the last one took, so they cost a hundredth of the time. */
+    private static final long SPARED = 100L;
+    private static final long NANOS_A_TICK = 50_000_000L;
     private static final long TICKS_A_DAY = 24_000L;
     private static final long TICKS_AN_HOUR = 1_000L;
     /* The game's day starts at six in the morning. */
@@ -65,7 +72,7 @@ public final class NeverstopPair {
     }
 
     /**
-     * Looks at the pair at each checkpoint: while the two run in step, each one's processes are checkpointed onto its
+     * Looks at the pair twice a second: while the two run in step, each one's processes are checkpointed onto its
      * partner; a server down while the other runs, after the two ran in step, is a failover, and the survivor takes the
      * fallen one's processes over, each from where the last checkpoint caught it.
      *
@@ -100,12 +107,10 @@ public final class NeverstopPair {
         }
         final boolean changed = inStep != both;
         inStep = both;
-        if (both) {
-            backups[0] = checkpointOf(pair[0]);
-            backups[1] = checkpointOf(pair[1]);
-            checkpoints++;
-        } else {
+        if (!both) {
             checkpoints = 0L;
+        } else if (changed || level.getGameTime() >= nextCheckpoint) {
+            checkpoint(pair, level.getGameTime());
         }
         return changed;
     }
@@ -177,14 +182,32 @@ public final class NeverstopPair {
         return chassis != null && chassis.neverstop();
     }
 
-    /* The processes of the server topped at {@code row} as a checkpoint catches them: each one's state now. */
+    /*
+     * Checkpoints each server's processes onto its partner. Writing down many or large ones takes the server a while,
+     * so the longer it took the later the next one comes, and a pair full of them never holds the game's tick up.
+     */
+    private void checkpoint(final int[] pair, final long now) {
+        final long before = System.nanoTime();
+        backups[0] = checkpointOf(pair[0]);
+        backups[1] = checkpointOf(pair[1]);
+        checkpoints++;
+        final long spent = System.nanoTime() - before;
+        nextCheckpoint = now + Math.clamp(spent * SPARED / NANOS_A_TICK, CHECKPOINT_TICKS, MOST_BETWEEN);
+    }
+
+    /*
+     * The processes of the server topped at {@code row} as a checkpoint catches them, each one's state now; null for a
+     * server running none, which is nothing to write down.
+     */
+    @Nullable
     private CompoundTag checkpointOf(final int row) {
         return rack.asUnit(row, () -> {
-            final CompoundTag caught = new CompoundTag();
             final MachinePrograms programs = rack.programs();
-            if (programs != null) {
-                programs.save(caught);
+            if (programs == null || programs.isEmpty()) {
+                return null;
             }
+            final CompoundTag caught = new CompoundTag();
+            programs.save(caught);
             return caught;
         });
     }

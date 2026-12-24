@@ -40,7 +40,10 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -103,7 +106,8 @@ public final class GatewayManagerApp implements IDesktopApp {
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/gateway_manager",
             new Colours(0xFF2A9D4A, 0xFFB5781A, 0xFFC0392B, 0xFF316AC5, 0xFFE0563A));
 
-    private static GatewayManagerApp active;
+    /* Every Gateway Manager open: more than one may be, each on a Gateway of its own. */
+    private static final Set<GatewayManagerApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
 
     private final IHostAddress host;
     private OsSkin skin = OsSkin.fallback();
@@ -318,46 +322,54 @@ public final class GatewayManagerApp implements IDesktopApp {
                 .setPrimary(true));
         renameCancel = renamePopup.add(new Button(GameText.resolve(GatewayManagerTexts.CANCEL), renamePopup::close));
 
+        OPEN.add(this);
         request();
     }
 
-    /** Routes a state from the server to the open window. */
+    /**
+     * Routes a state from the server to the windows it answers: those open on its computer and still on the Gateway
+     * it was asked about, so a window is never turned to the Gateway another one has picked.
+     */
     public static void accept(final GatewayManagerStatePayload payload) {
-        if (active == null) {
-            return;
-        }
-        active.state = payload;
-        if (payload.detail().present()) {
-            active.selected = payload.detail().pos();
-        } else if (!payload.gateways().isEmpty()) {
-            /*
-             * Nothing selected, or the selected Gateway is gone: the first one on the rail takes its place, so
-             * the window always opens on something rather than on an empty pane.
-             */
-            active.selected = payload.gateways().get(0).pos();
-            active.request();
-        } else {
-            active.selected = GatewayManagerStatePayload.NONE;
+        for (final GatewayManagerApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.hostPos()) && app.selected == payload.asked()) {
+                app.take(payload);
+            }
         }
     }
 
-    /* Asks how the gateways stand; the window that asked last is the one the answer goes to, of however many open. */
+    /* How the gateways stand, as the answer to what this window has picked. */
+    private void take(final GatewayManagerStatePayload payload) {
+        state = payload;
+        if (payload.detail().present()) {
+            return;
+        }
+        if (payload.gateways().isEmpty()) {
+            selected = GatewayManagerStatePayload.NONE;
+            return;
+        }
+        /*
+         * Nothing selected, or the selected Gateway is gone: the first one on the rail takes its place, so
+         * the window always opens on something rather than on an empty pane.
+         */
+        selected = payload.gateways().get(0).pos();
+        request();
+    }
+
     private void request() {
         lastRequestMillis = Util.getMillis();
-        active = this;
         PacketDistributor.sendToServer(new RequestGatewayManagerPayload(host, selected));
     }
 
     @Override
     public void onRestored() {
+        OPEN.add(this);
         request();
     }
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        OPEN.remove(this);
     }
 
     private void act(final int action) {

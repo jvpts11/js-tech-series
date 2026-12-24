@@ -115,6 +115,29 @@ public final class StartScreenLayout {
     public static final int HOUSE_Y = HEIGHT - 28;
     public static final int POWERED_Y = HEIGHT - 24;
 
+    /** ChromoOS's: the round mark, the name large under it, and the small word under that. */
+    public static final int CHROMO_MARK = 42;
+    public static final int CHROMO_MARK_Y = HEIGHT / 2 - 40;
+    public static final int CHROMO_NAME_Y = HEIGHT / 2 + 10;
+    public static final float CHROMO_NAME_SCALE = 1.5F;
+    public static final int CHROMO_SMALL_Y = HEIGHT / 2 + 26;
+    /** Its line of Verified Boot, where the name stands otherwise. */
+    public static final int CHROMO_LINE_Y = HEIGHT / 2 + 22;
+    /** Its sign-in: a white card, the player's face on a pale ground, the name, the machine and the bar under it. */
+    public static final int CHROMO_CARD_W = 150;
+    public static final int CHROMO_CARD_H = 108;
+    public static final int CHROMO_CARD_X = (WIDTH - CHROMO_CARD_W) / 2;
+    public static final int CHROMO_CARD_Y = 58;
+    public static final int CHROMO_FACE = 32;
+    public static final int CHROMO_FACE_EDGE = 3;
+    public static final int CHROMO_FACE_Y = 14;
+    public static final int CHROMO_WHO_Y = 56;
+    public static final int CHROMO_MACHINE_Y = 68;
+    public static final int CHROMO_SIGNING_Y = 82;
+    public static final int CHROMO_BAR_Y = 94;
+    public static final int CHROMO_BAR_W = 76;
+    public static final int CHROMO_BAR_H = 2;
+
     /** OpenWindows' banner: Sun's mark, the name, the version and the copyright; and the busy pointer under it. */
     public static final int BANNER_W = 250;
     public static final int BANNER_H = 160;
@@ -234,6 +257,35 @@ public final class StartScreenLayout {
         l.box("word", (WIDTH - WORD_W) / 2, WORD_Y, WORD_W, WORD_H);
         l.box("house", WIDTH / 2, HOUSE_Y, HOUSE_W, HOUSE_H);
         l.text("powered", WIDTH / 2 - 60, POWERED_Y, 12, 0.75F);
+        return l;
+    }
+
+    /** ChromoOS's start. */
+    public static GuiLayout chromo() {
+        final GuiLayout l = new GuiLayout(WIDTH, HEIGHT);
+        l.box("mark", (WIDTH - CHROMO_MARK) / 2, CHROMO_MARK_Y, CHROMO_MARK, CHROMO_MARK);
+        l.box("name", WIDTH / 2 - 27, CHROMO_NAME_Y, 54, 14);
+        l.box("small", WIDTH / 2 - 6, CHROMO_SMALL_Y, 12, 9);
+        return l;
+    }
+
+    /** ChromoOS putting its own files right: the mark and the one line under it. */
+    public static GuiLayout chromoRepair() {
+        final GuiLayout l = new GuiLayout(WIDTH, HEIGHT);
+        l.box("mark", (WIDTH - CHROMO_MARK) / 2, CHROMO_MARK_Y, CHROMO_MARK, CHROMO_MARK);
+        l.textBox("line", 20, CHROMO_LINE_Y, WIDTH - 40, 9);
+        return l;
+    }
+
+    /** The inside of ChromoOS's sign-in card. */
+    public static GuiLayout chromoSignIn() {
+        final GuiLayout l = new GuiLayout(CHROMO_CARD_W, CHROMO_CARD_H);
+        l.box("face", (CHROMO_CARD_W - CHROMO_FACE) / 2 - CHROMO_FACE_EDGE, CHROMO_FACE_Y - CHROMO_FACE_EDGE,
+                CHROMO_FACE + 2 * CHROMO_FACE_EDGE, CHROMO_FACE + 2 * CHROMO_FACE_EDGE);
+        l.textBox("who", 6, CHROMO_WHO_Y, CHROMO_CARD_W - 12, 9);
+        l.textBox("machine", 6, CHROMO_MACHINE_Y, CHROMO_CARD_W - 12, 7);
+        l.textBox("signing", 6, CHROMO_SIGNING_Y, CHROMO_CARD_W - 12, 7);
+        l.box("bar", (CHROMO_CARD_W - CHROMO_BAR_W) / 2, CHROMO_BAR_Y, CHROMO_BAR_W, CHROMO_BAR_H);
         return l;
     }
 

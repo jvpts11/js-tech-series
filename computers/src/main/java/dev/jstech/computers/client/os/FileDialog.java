@@ -367,6 +367,10 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
 
     @Override
     public void onListing(final DiskFilesPayload listing) {
+        if (!listing.dir().equals(this.dir)) {
+            // A folder the window has left since it asked.
+            return;
+        }
         this.listed.clear();
         this.listed.addAll(listing.files());
         this.volumes.clear();
@@ -541,6 +545,18 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
             path = path.substring(0, path.length() - 1);
         }
         return rootKey.isEmpty() ? path : (path.isEmpty() ? rootKey : rootKey + "/" + path);
+    }
+
+    /**
+     * Where a path typed in the name field leads: from the folder the window is on, the way a person means
+     * {@code notes\todo.txt}, unless it starts at a drive or at the top of one; null for a drive that is not there.
+     */
+    private String keyFrom(final String typed) {
+        final String path = typed.trim().replace('\\', '/');
+        if (path.startsWith("/") || path.length() >= 2 && path.charAt(1) == ':') {
+            return keyOf(typed);
+        }
+        return FolderPaths.from(this.dir, path);
     }
 
     private void goTyped(final String typed) {
@@ -821,10 +837,12 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         final String typed = this.name.edit().trim();
         if (this.mode == Mode.OPEN_FOLDER) {
             final Entry picked = selectedEntry();
-            final String chosen = picked != null && picked.file() != null && picked.file().directory()
-                    ? picked.file().path() : (typed.isEmpty() ? this.dir : join(this.dir, typed));
-            if (!tooLong(leaf(chosen), chosen)) {
-                finish(chosen);
+            if (picked != null && picked.file() != null && picked.file().directory()) {
+                finish(picked.file().path());
+            } else if (typed.isEmpty()) {
+                finish(this.dir);
+            } else {
+                confirmFolder(typed);
             }
             return;
         }
@@ -833,9 +851,15 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
             return;
         }
         if (typed.contains("/") || typed.contains("\\") || typed.contains(":")) {
-            final String key = keyOf(typed);
+            final String key = keyFrom(typed);
             if (key == null) {
                 this.message = FileDialogTexts.NO_SUCH_DRIVE.with(typed);
+                return;
+            }
+            if (typed.endsWith("/") || typed.endsWith("\\") || typed.endsWith("..")) {
+                // It ends in a folder, whatever is called that beside it: the window goes there.
+                this.name.set("");
+                go(key);
                 return;
             }
             final int slash = key.lastIndexOf('/');
@@ -882,6 +906,49 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
             return;
         }
         finish(path);
+    }
+
+    /*
+     * Picks the folder typed in the name field, once it is known to be there: the folder it is in is listed again for
+     * that, since the window only knows what is in the one it shows. One that is nowhere is said so, and stays open.
+     */
+    private void confirmFolder(final String typed) {
+        final String key = keyFrom(typed);
+        if (key == null) {
+            this.message = FileDialogTexts.NO_SUCH_DRIVE.with(typed);
+            return;
+        }
+        if (tooLong(leaf(key), key)) {
+            return;
+        }
+        final int slash = key.lastIndexOf('/');
+        if (slash < 0 && (key.isEmpty() || key.startsWith("media:"))) {
+            // A drive's own top is always there.
+            finish(key);
+            return;
+        }
+        final String parent = slash < 0 ? "" : key.substring(0, slash);
+        CodeFileReplies.expectListing(new CodeFileReplies.IReader() {
+            @Override
+            public void onListing(final DiskFilesPayload listing) {
+                folderFound(key, listing.files());
+            }
+        }, parent);
+        PacketDistributor.sendToServer(new RequestDiskFilesPayload(this.host, parent));
+    }
+
+    /* What the folder a typed one is in holds: the typed one picked when it is there. */
+    private void folderFound(final String key, final List<DiskFilesPayload.WireFile> beside) {
+        if (!this.open) {
+            return;
+        }
+        for (final DiskFilesPayload.WireFile file : beside) {
+            if (file.directory() && file.path().equalsIgnoreCase(key)) {
+                finish(file.path());
+                return;
+            }
+        }
+        this.message = FileDialogTexts.NOT_FOUND.with(shown(key));
     }
 
     private void finish(final String path) {

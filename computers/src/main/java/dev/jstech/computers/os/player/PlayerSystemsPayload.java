@@ -23,8 +23,10 @@ import java.util.List;
  *
  * @param systems  every player's system, as the installers see it
  * @param desktops every player's desktop, its look and its programs
+ * @param kernels  the kernels of their own some of those systems declared, which say where their folders stand
  */
-public record PlayerSystemsPayload(List<OsDef> systems, List<PlayerDesktop> desktops) implements CustomPacketPayload {
+public record PlayerSystemsPayload(List<OsDef> systems, List<PlayerDesktop> desktops, List<OwnKernel> kernels)
+        implements CustomPacketPayload {
 
     /** The most systems and desktops a world tells a client of, far more than players build. */
     public static final int MOST = 1024;
@@ -36,9 +38,12 @@ public record PlayerSystemsPayload(List<OsDef> systems, List<PlayerDesktop> desk
                     ByteBufCodecs.fromCodec(OsDef.CODEC).apply(ByteBufCodecs.list(MOST)), PlayerSystemsPayload::systems,
                     ByteBufCodecs.fromCodec(PlayerCodecs.DESKTOP).apply(ByteBufCodecs.list(MOST)),
                     PlayerSystemsPayload::desktops,
+                    ByteBufCodecs.fromCodec(OwnKernel.CODEC).apply(ByteBufCodecs.list(MOST)),
+                    PlayerSystemsPayload::kernels,
                     PlayerSystemsPayload::new);
 
     public PlayerSystemsPayload {
+        kernels = List.copyOf(kernels.size() > MOST ? kernels.subList(0, MOST) : kernels);
         systems = List.copyOf(systems.size() > MOST ? systems.subList(0, MOST) : systems);
         desktops = List.copyOf(desktops.size() > MOST ? desktops.subList(0, MOST) : desktops);
     }

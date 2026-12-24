@@ -99,6 +99,20 @@ public final class AddonDesktopApp implements IDesktopApp {
     }
 
     @Override
+    public int minWidth() {
+        final int least = this.app.leastWidth();
+        return least <= 0 ? IDesktopApp.super.minWidth() : Math.max(IDesktopApp.super.minWidth(),
+                this.app.fillsWindow() ? least + 2 : DesktopWindow.windowWidthFor(least));
+    }
+
+    @Override
+    public int minHeight() {
+        final int least = this.app.leastHeight();
+        return least <= 0 ? IDesktopApp.super.minHeight() : Math.max(IDesktopApp.super.minHeight(),
+                this.app.fillsWindow() ? least + DesktopWindow.TITLE_H + 1 : DesktopWindow.windowHeightFor(least));
+    }
+
+    @Override
     public boolean fillsWindow() {
         return this.app.fillsWindow();
     }
@@ -166,6 +180,16 @@ public final class AddonDesktopApp implements IDesktopApp {
     @Override
     public boolean charTyped(final char c) {
         return this.showsHere() && (this.surface != null ? this.surface.charTyped(c) : this.app.charTyped(c));
+    }
+
+    @Override
+    public boolean wantsEscape() {
+        return this.showsHere() && this.app.wantsEscape();
+    }
+
+    @Override
+    public boolean takesTyping() {
+        return this.showsHere() && this.app.takesTyping();
     }
 
     @Override

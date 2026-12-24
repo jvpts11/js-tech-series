@@ -30,7 +30,8 @@ import net.minecraft.resources.ResourceLocation;
 public record MiningPanelStatePayload(IHostAddress hostPos, WalletStatePayload.Chain chain, List<String> pools,
                                       int chosen, Pool pool) implements CustomPacketPayload {
 
-    public static final int MOST_POOLS = 8;
+    /** The most pools a panel names, well past what a network runs, so every one of them can be opened from it. */
+    public static final int MOST_POOLS = 64;
     public static final int MOST_ROWS = 32;
     private static final int MOST_TEXT = 128;
 

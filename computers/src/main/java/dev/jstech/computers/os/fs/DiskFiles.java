@@ -9,6 +9,7 @@ package dev.jstech.computers.os.fs;
 
 import dev.jstech.computers.registry.ComputingComponents;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -24,12 +25,34 @@ import org.jetbrains.annotations.Nullable;
  * render pass) a disk reads as holding none, and the summary is what there is to show; a disk made there, as a
  * creative tab makes one with a system on it, carries its files on the item until the server first reads them.
  *
- * <p>A copy of a disk's item is the same disk: both read the same files, as two items naming one id would. Copying a
- * disk onto another, as a disc copier does, writes the files under the other's own id.
+ * <p>A copy of a disk's item names the same id, so both read the same files until the two are told apart
+ * ({@code MachineIdentities}): in one player's pockets, or once each is in a machine or a drive, the copy takes files
+ * of its own, as they stood. Copying a disk onto another, as a disc copier does, writes the files under the other's
+ * own id.
  */
 public final class DiskFiles {
 
+    /* Whether what is worked on now is a draft: see {@link #drafting}. Only the server's thread reads or writes it. */
+    private static boolean draft;
+
     private DiskFiles() {
+    }
+
+    /**
+     * Does {@code work} on copies of disks to see what would come of it, writing nothing into the world's save: the
+     * files it writes ride on the copies, as on a disk made off the server, and are kept in the save when the server
+     * first reads one of them as a disk. The same work on the same disks gives the same stacks each time, and the
+     * disks the copies were made of keep their files as they are meanwhile. For a machine that shows, and compares,
+     * what it is about to write.
+     */
+    public static <T> T drafting(final Supplier<T> work) {
+        final boolean before = draft;
+        draft = true;
+        try {
+            return work.get();
+        } finally {
+            draft = before;
+        }
     }
 
     /**
@@ -44,7 +67,14 @@ public final class DiskFiles {
         if (store == null) {
             return disk.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
         }
-        moveFromTheItem(disk);
+        if (draft) {
+            final FilesystemContents carried = disk.get(ComputingComponents.FILESYSTEM.get());
+            if (carried != null) {
+                return carried;
+            }
+        } else {
+            moveFromTheItem(disk);
+        }
         final UUID id = disk.get(ComputingComponents.FILES_ID.get());
         return id == null ? FilesystemContents.EMPTY : store.files(id);
     }
@@ -59,6 +89,14 @@ public final class DiskFiles {
         final boolean none = files.files().isEmpty() && files.directories().isEmpty();
         if (store == null) {
             carry(disk, files, none);
+            return;
+        }
+        if (draft) {
+            carry(disk, files, none);
+            // A draft emptied of the files its disk has in the save says so itself, or they would be read there.
+            if (none && disk.has(ComputingComponents.FILES_ID.get())) {
+                disk.set(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+            }
             return;
         }
         disk.remove(ComputingComponents.FILESYSTEM.get());
@@ -97,6 +135,16 @@ public final class DiskFiles {
     /** What {@code disk}'s tooltip shows of its files, on either side. */
     public static FilesSummary summary(final ItemStack disk) {
         return disk.getOrDefault(ComputingComponents.FILES_SUMMARY.get(), FilesSummary.EMPTY);
+    }
+
+    /**
+     * The world's tick now, which every level of it shares, for what is written to say when; none off the server's
+     * thread, nor in a draft, whose stacks are the same each time the same work is done.
+     */
+    static long tick() {
+        final MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        return draft || server == null || !server.isSameThread() ? StoredFile.NO_TICK
+                : server.overworld().getGameTime();
     }
 
     /* The files put on the item itself, with the summary its tooltip shows. */

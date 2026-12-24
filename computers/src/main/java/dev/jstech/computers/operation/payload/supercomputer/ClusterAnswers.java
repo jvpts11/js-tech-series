@@ -9,7 +9,6 @@ package dev.jstech.computers.operation.payload.supercomputer;
 
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
@@ -35,6 +34,7 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.os.RamLedger;
+import dev.jstech.computers.os.VramLedger;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.seismic.SeismicSurveys;
@@ -141,6 +141,7 @@ public final class ClusterAnswers {
                 ClusterBook.alertOn(level.getServer(), network, parts[0], parts.length > 1 && "1".equals(parts[1]));
                 yield alerts(level, network, true);
             }
+            // J's Industrial's Research Router is what tells a network of a group: with none there is no group to list.
             case RESEARCH -> new SeismicAnswers.Answer(ModList.get().isLoaded(INDUSTRIAL), List.of(), List.of());
             default -> null;
         };
@@ -184,7 +185,7 @@ public final class ClusterAnswers {
         return new SeismicAnswers.Answer(ok, rows, List.of());
     }
 
-    /* A job sent from the Jobs tab: its kind, the machine, the days or the survey. */
+    /* A job sent from the Jobs tab: its kind, the machine, the days (none for the usual five) or the survey. */
     private static boolean submit(final ServerLevel level, final NetworkUuid network, final String[] parts,
                                   @Nullable final UUID player) {
         JobKind kind = null;
@@ -200,7 +201,7 @@ public final class ClusterAnswers {
         final Optional<HbwInterfaceBlockEntity> hub = Supercomputers.named(level, network, on)
                 .or(() -> Supercomputers.on(level, network).stream().findFirst());
         return switch (kind) {
-            case WEATHER -> NetworkForecasts.run(level, network, on, number(parts, 2), player).queued();
+            case WEATHER -> NetworkForecasts.runFor(level, network, on, number(parts, 2), player).queued();
             case HPL -> hub.isPresent() && Top500.run(level, network, hub.get(), player).queued();
             case SEISMIC -> hub.isPresent()
                     && SeismicSurveys.image(level, network, number(parts, 2), hub.get(), player).queued();
@@ -242,7 +243,9 @@ public final class ClusterAnswers {
             return false;
         }
         final String asked = parts[1].trim();
-        final String password = parts.length > 2 ? parts[2] : "";
+        // The password is the last thing sent and may hold a bar of its own, which the names before it may not.
+        final String password = parts.length > 2
+                ? String.join(CELL, List.of(parts).subList(2, parts.length)) : "";
         for (final Reached reached : reachable(level, network)) {
             final NetworkHosts.Host host = reached.host();
             final String fqdn = host.fqdn(level, reached.network());
@@ -342,7 +345,8 @@ public final class ClusterAnswers {
         final ClusterManagementComputerBlockEntity.ClusterRef ref = ClusterManagerPayloads.clusterRef(cmc,
                 number(pair, 0), number(pair, 1));
         final List<GroupInstalls.Target> targets = new ArrayList<>();
-        if (ref == null) {
+        // A card manages only the kinds of cabinet it reaches, here as in the manager's own window.
+        if (ref == null || !cmc.reaches(ref.kind())) {
             return targets;
         }
         for (final ClusterManagementComputerBlockEntity.NodeRef node : cmc.hostsOf(ref).keySet()) {
@@ -371,17 +375,17 @@ public final class ClusterAnswers {
                 shown.add(group);
             }
             final IOsHost os = reached.host().machineHost().orElse(null);
-            final AbstractComputerBlockEntity machine = reached.host().machine().orElse(null);
             final ThermalState heat = os == null ? null : os.thermal();
-            int cpu = 0;
+            // Every machine here is a server in its cabinet, which answers for each of its rows.
+            final int cpu = reached.host().block() instanceof AbstractServerHostBlockEntity cabinet
+                    ? cabinet.loadPercent(reached.host().slot()) : 0;
             int memory = 0;
             int video = 0;
-            if (machine != null) {
-                cpu = machine.loadPercent();
-                final RamLedger ram = machine.ramLedger();
+            if (os != null) {
+                final RamLedger ram = os.ramLedger();
                 memory = ram.totalMb() <= 0 ? 0 : 100 * ram.usedMb() / ram.totalMb();
-                final long total = VideoMemory.of(level, machine).ledger().totalKb();
-                video = total <= 0 ? 0 : (int) (100 * VideoMemory.of(level, machine).ledger().usedKb() / total);
+                final VramLedger graphics = VideoMemory.of(level, os).ledger();
+                video = graphics.totalKb() <= 0 ? 0 : (int) (100 * graphics.usedKb() / graphics.totalKb());
             }
             rows.add(String.join(CELL, "C", fqdn, Integer.toString(cpu), Integer.toString(memory),
                     Integer.toString(video), Integer.toString(os == null ? 0 : diskPercent(os)),

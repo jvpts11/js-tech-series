@@ -47,6 +47,8 @@ public final class StorageVolume {
     private final Map<StorageKey, Long> corrupted = new LinkedHashMap<>();
     /* How many of each key are synthetic, by the key's full id; nothing of it is written on the items. */
     private final SyntheticLedger synthetic = new SyntheticLedger();
+    /* Which of its items its owner's slider shows to the network, on a disk that shares a part of itself. */
+    private final PublishedShare<StorageKey> published = new PublishedShare<>(key -> key.weight(1L));
     private long usedWeight;
     /*
      * Running totals per kind, kept alongside the map so the usage summary never walks the contents:
@@ -63,11 +65,12 @@ public final class StorageVolume {
     /* The snapshots taken of it (computers/docs/design/storage-devices.md), oldest first. */
     private final List<VolumeSnapshot> snapshots = new ArrayList<>();
     /*
-     * The most any snapshot keeps of each key, and the weight of what they keep that the contents no longer hold.
-     * Snapshots share what they keep, so a key two of them hold weighs once, and a write moves that weight by its own
-     * key alone instead of walking every snapshot.
+     * The most any snapshot keeps of each key, and the weight of the good copies they keep of what is corrupted now, by
+     * key and in all. Snapshots share what they keep, so a key two of them hold weighs once, and a write moves that
+     * weight by its own key alone instead of walking every snapshot.
      */
     private final Map<StorageKey, Long> keptMost = new HashMap<>();
+    private final Map<StorageKey, Long> keptWeights = new HashMap<>();
     private long keptWeight;
     /* The snapshot btrfs starts from next, once one is set as its default; null when none is. */
     @Nullable
@@ -119,8 +122,8 @@ public final class StorageVolume {
 
     /**
      * The data weight of everything stored, in the same units a disk's capacity is measured in. Corrupted items count:
-     * they are still on the disk, taking their room, until a Defrag gives them back or loses them. So does what the
-     * snapshots keep that the contents no longer hold.
+     * they are still on the disk, taking their room, until a Defrag gives them back or loses them. So do the good
+     * copies the snapshots keep of them.
      */
     public long usedWeight() {
         return usedWeight + corruptedWeight + keptWeight;
@@ -147,7 +150,7 @@ public final class StorageVolume {
         }
         final long now = items.merge(key, amount, Long::sum);
         tally(key, amount);
-        reweigh(key, now - amount, now);
+        reweigh(key);
         SyntheticFlow.added(this, key, amount);
         dirty.run();
         return now;
@@ -211,10 +214,50 @@ public final class StorageVolume {
             items.put(key, have - taken);
         }
         tally(key, -taken);
-        reweigh(key, have, have - taken);
+        reweigh(key);
         SyntheticFlow.taken(key, taken, synthetic.take(key.fullId(), taken, have));
         dirty.run();
         return taken;
+    }
+
+    /** Whether its owner's slider shows a part of it to the network, neither all nor nothing. */
+    public boolean sharesPart() {
+        return published.partial();
+    }
+
+    /**
+     * What of the volume the network may read, on a disk of {@code capacityWeight} whose slider shares {@code permille}
+     * thousandths of it: the same items from one ask to the next, less what the network took of them, until the
+     * slider moves or the owner puts more in.
+     */
+    public Map<StorageKey, Long> publicItems(final long capacityWeight, final int permille) {
+        return readOnly ? new LinkedHashMap<>() : published.of(items, capacityWeight, permille);
+    }
+
+    /** Has {@code amount} of {@code key} its owner just put in fill the public share, as far as it has room. */
+    public void publish(final StorageKey key, final long amount, final long capacityWeight, final int permille) {
+        if (!readOnly && amount > 0L) {
+            published.added(items, key, amount, capacityWeight, permille);
+        }
+    }
+
+    /**
+     * Takes up to {@code amount} of {@code key} out of what the network may read; returns how many came out. What it
+     * takes is gone from the public share, which nothing private fills.
+     */
+    public long takePublic(final StorageKey key, final long amount, final long capacityWeight, final int permille) {
+        final long open = publicItems(capacityWeight, permille).getOrDefault(key, 0L);
+        final long held = count(key);
+        final long taken = take(key, Math.min(amount, open));
+        if (taken > 0L) {
+            published.taken(key, taken, held);
+        }
+        return taken;
+    }
+
+    /** Which of its items the slider shows, as the volume saves them. */
+    PublishedShare<StorageKey> published() {
+        return published;
     }
 
     /** Empties the volume. */
@@ -271,12 +314,12 @@ public final class StorageVolume {
         return Collections.unmodifiableList(snapshots);
     }
 
-    /** What the snapshots keep that the contents no longer hold, which takes room on the disk as the contents do. */
+    /** What the good copies the snapshots keep of what is corrupted weigh: room on the disk as the contents take. */
     public long keptWeight() {
         return keptWeight;
     }
 
-    /** What only {@code snapshot} keeps: what neither the contents nor another snapshot hold of it. */
+    /** What only {@code snapshot} keeps a good copy of: what neither the contents nor another snapshot hold of it. */
     public long heldOnlyBy(final VolumeSnapshot snapshot) {
         long weight = 0L;
         for (final Map.Entry<StorageKey, Long> kept : snapshot.items().entrySet()) {
@@ -286,7 +329,8 @@ public final class StorageVolume {
                     elsewhere = Math.max(elsewhere, other.items().getOrDefault(kept.getKey(), 0L));
                 }
             }
-            weight += kept.getKey().weight(Math.max(0L, kept.getValue() - elsewhere));
+            weight += kept.getKey().weight(Math.min(Math.max(0L, kept.getValue() - elsewhere),
+                    corrupted.getOrDefault(kept.getKey(), 0L)));
         }
         return weight;
     }
@@ -313,17 +357,20 @@ public final class StorageVolume {
     }
 
     /**
-     * Makes the contents what {@code snapshot} kept: its items come back, and what corruption had put aside goes, since
-     * the partition is again as it was before any of it. The snapshot stays, as it does on btrfs and ZFS.
+     * Gives back what corruption took since {@code snapshot} was taken: the items it kept come back good, as many as
+     * it held, and the corrupted system files go, the snapshot's own taking their place. What was taken out of the
+     * partition since stays out, since it is somewhere else now, and what was put in stays in. The snapshot stays, as
+     * it does on btrfs and ZFS.
      */
     public void rollBack(final VolumeSnapshot snapshot) {
         if (readOnly || dead) {
             return;
         }
-        corrupted.clear();
-        corruptedWeight = 0L;
+        for (final Map.Entry<StorageKey, Long> kept : snapshot.items().entrySet()) {
+            recover(kept.getKey(), givesBack(kept.getKey(), kept.getValue()));
+        }
         corruptedFiles = FilesystemContents.EMPTY;
-        replaceAll(snapshot.items());
+        dirty.run();
     }
 
     /** The snapshot btrfs starts from next, set as its default, or null for none. */
@@ -390,9 +437,11 @@ public final class StorageVolume {
             if (hit <= 0L) {
                 continue;
             }
-            removeIntact(key, hit);
             corrupted.merge(key, hit, Long::sum);
             corruptedWeight += key.weight(hit);
+            // Corruption reaches the public items alone, so those are the ones the share is short of.
+            published.taken(key, hit, count(key));
+            removeIntact(key, hit);
             weight += key.weight(hit);
         }
         if (weight > 0L) {
@@ -415,9 +464,9 @@ public final class StorageVolume {
     public long recover(final StorageKey key, final long amount) {
         final long back = settleCorrupted(key, amount);
         if (back > 0L) {
-            final long now = items.merge(key, back, Long::sum);
+            items.merge(key, back, Long::sum);
             tally(key, back);
-            reweigh(key, now - back, now);
+            reweigh(key);
             dirty.run();
         }
         return back;
@@ -427,6 +476,7 @@ public final class StorageVolume {
     public long lose(final StorageKey key, final long amount) {
         final long gone = settleCorrupted(key, amount);
         if (gone > 0L) {
+            reweigh(key);
             dirty.run();
         }
         return gone;
@@ -520,15 +570,26 @@ public final class StorageVolume {
             items.put(key, have - amount);
         }
         tally(key, -amount);
-        reweigh(key, have, Math.max(0L, have - amount));
+        reweigh(key);
     }
 
-    /* Moves the kept weight by one key's change in the contents, from {@code before} of it to {@code after}. */
-    private void reweigh(final StorageKey key, final long before, final long after) {
+    /* Works out again what the snapshots keep of one key, after its contents or its corrupted ones changed. */
+    private void reweigh(final StorageKey key) {
         final Long most = keptMost.get(key);
         if (most != null) {
-            keptWeight += key.weight(Math.max(0L, most - after)) - key.weight(Math.max(0L, most - before));
+            final long now = key.weight(givesBack(key, most));
+            final Long before = keptWeights.put(key, now);
+            keptWeight += now - (before == null ? 0L : before);
         }
+    }
+
+    /*
+     * How many of {@code key} a snapshot holding {@code kept} of it gives back: the good copies of the ones corrupted
+     * since, up to what it held. What was taken out of the volume left it for somewhere else, and no snapshot has it
+     * twice.
+     */
+    private long givesBack(final StorageKey key, final long kept) {
+        return Math.min(Math.max(0L, kept - count(key)), corrupted.getOrDefault(key, 0L));
     }
 
     /* Works the kept weight out afresh, after the snapshots or the whole contents changed. */
@@ -540,9 +601,8 @@ public final class StorageVolume {
             }
         }
         keptWeight = 0L;
-        for (final Map.Entry<StorageKey, Long> kept : keptMost.entrySet()) {
-            keptWeight += kept.getKey().weight(Math.max(0L, kept.getValue() - count(kept.getKey())));
-        }
+        keptWeights.clear();
+        keptMost.keySet().forEach(this::reweigh);
     }
 
     /*

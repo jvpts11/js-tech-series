@@ -18,8 +18,12 @@ import dev.jstech.computers.os.sunray.SunRayRegistry;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.connect.FacePorts;
+import dev.jstech.core.connect.FaceRule;
 import dev.jstech.core.content.Device;
 import dev.jstech.core.content.DeviceBlock;
+import dev.jstech.core.jstechseries.network.DataLine;
+import dev.jstech.core.jstechseries.network.DataLines;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -58,8 +62,9 @@ public class SunRayBlock extends DeviceBlock {
     public static final BooleanProperty CARD = BooleanProperty.create("card");
     public static final MapCodec<SunRayBlock> CODEC = simpleCodec(SunRayBlock::new);
 
-    /* Its data, peripheral and power sockets are on its back. */
-    private static final FacePorts PORTS = PeripheralSockets.back();
+    /* Its one socket is on its back: the cable of the data network, of any era, as the terminal is a small machine. */
+    private static final FacePorts PORTS = FacePorts.builder().port(FaceRule.BACK,
+            DataLines.upTo(HardwareEra.SERIES.getLast(), DataLine.ACCESS)).build();
     private static final Device<SunRayBlockEntity> DEVICE = Device.of(() -> ComputingModule.SUN_RAY_BE.get());
     private static final TextKey NO_SERVER = TextKey.of("jsc.sun_ray.no_server",
             "No Sun Ray server answers on this unit's network: a running Solarix with Sun Ray Server Software.");
@@ -98,10 +103,9 @@ public class SunRayBlock extends DeviceBlock {
                 stack.set(ComputingComponents.SMART_CARD_ID.get(), UUID.randomUUID());
                 stack.set(ComputingComponents.SMART_CARD_OWNER.get(), player.getGameProfile().getName());
             }
+            // It leaves the hand in creative too: a card left there would be the same one in two units.
             unit.insert(stack);
-            if (!player.getAbilities().instabuild) {
-                stack.shrink(1);
-            }
+            stack.shrink(1);
             level.setBlock(pos, state.setValue(CARD, true), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.5F, 1.6F);
             final IOsHost serverHost = unit.findServer();

@@ -104,6 +104,12 @@ public record GpuSpec(Era era,
         return new GpuSpec(era, bus, cores, vramMb, tdpWatts, clockMhz, arch, chip, link, matrix, false);
     }
 
+    /** The same card with video outputs, as every card had before there were compute cards. */
+    public GpuSpec withOutputs() {
+        return outputs ? this
+                : new GpuSpec(era, bus, cores, vramMb, tdpWatts, clockMhz, arch, chip, link, matrix, true);
+    }
+
     /** Its chip's matrix factor, what its AI power is its power times (computers/docs/design/ai.md). */
     public int matrixFactor() {
         return matrix >= 0 ? matrix : MatrixFactors.of(arch, chip);

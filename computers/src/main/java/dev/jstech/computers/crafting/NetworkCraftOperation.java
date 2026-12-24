@@ -53,6 +53,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -113,6 +114,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             }
         }
         tag.put("Pool", pool);
+        saveShare(tag, synthetic);
         return tag;
     }
 
@@ -151,11 +153,11 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     }
 
     /**
-     * The outcome of {@link #restore}: the operation now running the remaining demand, or none because the
-     * request was already fully delivered from the items in flight ({@code complete}) or could not be
-     * planned again ({@code complete} false, {@code operation} null).
+     * The outcome of {@link #restore}: the operation now running the remaining demand, or the {@link ResumingCraft}
+     * that will plan it, or none because the request was already fully delivered from the items in flight
+     * ({@code complete}) or could not be planned again ({@code complete} false, {@code operation} null).
      */
-    public record Restored(@Nullable NetworkCraftOperation operation, boolean complete) {
+    public record Restored(@Nullable INetworkOperation operation, boolean complete) {
     }
 
     /**
@@ -186,7 +188,8 @@ public final class NetworkCraftOperation implements IPersistentOperation {
      * Like {@link #restore(CompoundTag, MainframeBlockEntity, ServerLevel, NetworkUuid, HolderLookup.Provider)},
      * but when the craft had machine steps in flight (restored and still running), the items it held go back to
      * storage now and the re-plan waits until every one of those steps settles, so their output counts as stock.
-     * Such a craft is reported as not yet running ({@code operation} null, {@code complete} false).
+     * Such a craft is reported as the {@link ResumingCraft} that waits for them, which whoever waits on the craft
+     * follows to the one it becomes ({@link PendingCraftOperation#following}).
      */
     public static Restored restore(final CompoundTag tag, final MainframeBlockEntity mainframe,
                                    final ServerLevel level, final NetworkUuid network,
@@ -197,25 +200,11 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                 ? SavedValue.readOr(StorageKey.CODEC.parse(ops, tag.get("Result")),
                         JsComputers.LOGGER, "what a saved craft was making", null)
                 : null;
+        // What it had gathered goes back whether the craft goes on or not: this tag is the only place it is.
+        final long delivered = SyntheticFlow.crafting(savedShare(tag),
+                () -> handBack(tag.getList("Pool", Tag.TAG_COMPOUND), result, mainframe, level, network, ops));
         if (result == null) {
             return new Restored(null, false);
-        }
-        final NetworkStorage storage = NetworkStorage.of(level, network);
-        long delivered = 0;
-        final ListTag pool = tag.getList("Pool", Tag.TAG_COMPOUND);
-        for (int i = 0; i < pool.size(); i++) {
-            final CompoundTag row = pool.getCompound(i);
-            final StorageKey key = SavedValue.readOr(StorageKey.CODEC.parse(ops, row.get("Key")),
-                    JsComputers.LOGGER, "a thing a saved craft had gathered", null);
-            final long amount = row.getLong("Amount");
-            if (key != null && amount > 0) {
-                final long stored = storage.insert(key, amount);
-                // What storage cannot take now (full, or its chunks not loaded yet) is dropped, not lost.
-                spill(level, mainframe.getBlockPos(), key, amount - stored);
-                if (key.equals(result)) {
-                    delivered += stored;
-                }
-            }
         }
         final long remaining = tag.getLong("Requested") - delivered;
         if (remaining <= 0) {
@@ -258,7 +247,48 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             resuming.pause(true);
         }
         mainframe.trackResuming(resuming);
-        return new Restored(null, false);
+        return new Restored(resuming, false);
+    }
+
+    /*
+     * Puts what a saved craft had gathered, the rows of {@code pool}, back in the network's storage; how many of them
+     * were {@code result}, already made.
+     */
+    private static long handBack(final ListTag pool, @Nullable final StorageKey result,
+                                 final MainframeBlockEntity mainframe, final ServerLevel level,
+                                 final NetworkUuid network, final RegistryOps<Tag> ops) {
+        final NetworkStorage storage = NetworkStorage.of(level, network);
+        long delivered = 0L;
+        for (int i = 0; i < pool.size(); i++) {
+            final CompoundTag row = pool.getCompound(i);
+            final StorageKey key = SavedValue.readOr(StorageKey.CODEC.parse(ops, row.get("Key")),
+                    JsComputers.LOGGER, "a thing a saved craft had gathered", null);
+            final long amount = row.getLong("Amount");
+            if (key != null && amount > 0) {
+                final long stored = storage.insert(key, amount);
+                // What storage cannot take now (full, or its chunks not loaded yet) is dropped, not lost.
+                spill(level, mainframe.getBlockPos(), key, amount - stored);
+                if (key.equals(result)) {
+                    delivered += stored;
+                }
+            }
+        }
+        return delivered;
+    }
+
+    /** Keeps {@code share}, the synthetic share of a craft's ingredients, with the craft; nothing for one of none. */
+    static void saveShare(final CompoundTag tag, final SyntheticFlow.CraftShare share) {
+        if (share.synthetic() > 0L) {
+            tag.putLongArray(SHARE_KEY,
+                    new long[] {share.taken(), share.synthetic(), share.products(), share.credited()});
+        }
+    }
+
+    /** The share {@link #saveShare} kept; an empty one for a save without it, which had no synthetic ingredient. */
+    static SyntheticFlow.CraftShare savedShare(final CompoundTag tag) {
+        final long[] kept = tag.getLongArray(SHARE_KEY);
+        return kept.length == SHARE_PARTS ? new SyntheticFlow.CraftShare(kept[0], kept[1], kept[2], kept[3])
+                : new SyntheticFlow.CraftShare();
     }
 
     /** Plans {@code remaining} of {@code result} again as a fresh craft, at {@code priority}; null if it cannot be. */
@@ -289,6 +319,9 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     static final String PRIORITY_KEY = "Priority";
     /* Whether a saved craft was paused, which it is again once restored. */
     static final String PAUSED_KEY = "Paused";
+    /* The synthetic share of a saved craft's ingredients: how many it took, how many of them were, and its products. */
+    private static final String SHARE_KEY = "Share";
+    private static final int SHARE_PARTS = 4;
 
     private static final String MACHINE_STEPS_KEY = "MachineSteps";
 
@@ -337,6 +370,8 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     private final CraftingPattern embeddedPattern;
 
     private final Map<StorageKey, Long> pool = new HashMap<>();
+    /* What a run of each of its bench recipes leaves in the grid, by the recipe itself, found as each first runs. */
+    private final Map<CraftingPattern, Map<StorageKey, Long>> leaves = new IdentityHashMap<>();
     /*
      * The servers each ingredient's reservation was placed on, so the per-tick drain targets the same
      * servers and every release frees the matching reservation instead of silently missing.
@@ -350,6 +385,8 @@ public final class NetworkCraftOperation implements IPersistentOperation {
      */
     private final List<CraftingComputerBlockEntity> executors = new ArrayList<>();
     private HbwInterfaceBlockEntity orchestrator;
+    /* How many of its slots the supercomputer granted. */
+    private int slotsHeld;
     private boolean exclusiveClaim;
     private boolean locked;
     private boolean waiting = true;
@@ -509,6 +546,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         if (done) {
             return;
         }
+        followSupercomputer();
         // What it brings in from federated networks goes on; when some of it cannot come, the craft fails with it.
         if (supply != null) {
             supply.tick();
@@ -944,10 +982,24 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                 }
             }
         } else if (orchestrator != null) {
+            followSupercomputer();
             orchestrator.releaseCraftSlot(operationId);
             orchestrator = null;
         }
         executorsParked = true;
+    }
+
+    /*
+     * The supercomputer it holds its slots on, as it stands now: once its chunk was unloaded and loaded again its
+     * interface is another object, which counts nobody's slots, so it is told of these and is the one let go of at
+     * the end. Out of reach meanwhile, nothing is told until it is back.
+     */
+    private void followSupercomputer() {
+        if (orchestrator != null && orchestrator.isRemoved()
+                && Loaded.blockEntity(level, orchestrator.getBlockPos()) instanceof HbwInterfaceBlockEntity back) {
+            back.holdAgain(operationId, slotsHeld);
+            orchestrator = back;
+        }
     }
 
     /* Whether a craft it had made of what was gone from stock is still at it. */
@@ -1007,6 +1059,16 @@ public final class NetworkCraftOperation implements IPersistentOperation {
 
     private boolean tryLockIngredients() {
         lockedServers.clear();
+        /*
+         * Asked of every ingredient before any is reserved: a hold the craft may spend is spent as it reserves, and one
+         * that finds an ingredient held and waits would have let that hold go for others to take.
+         */
+        for (final Map.Entry<StorageKey, Long> entry : plan.rawConsumption().entrySet()) {
+            final long need = entry.getValue() - pool.getOrDefault(entry.getKey(), 0L);
+            if (need > 0L && index.lockable(operationId, entry.getKey(), null) < need) {
+                return false;
+            }
+        }
         boolean covered = true;
         for (final Map.Entry<StorageKey, Long> entry : plan.rawConsumption().entrySet()) {
             // What came in from a federated network is in its pool already, its own: only the rest is reserved.
@@ -1084,6 +1146,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
              * exclusive latch so a later machine-step park releases the cluster slot, not a no-op computer claim.
              */
             orchestrator = sc;
+            slotsHeld = granted;
             exclusiveClaim = false;
             executors.clear();
             executors.addAll(capable.subList(0, Math.min(granted, capable.size())));
@@ -1256,8 +1319,10 @@ public final class NetworkCraftOperation implements IPersistentOperation {
          * must come from the pool (its upstream step), so it is never pulled from the shared network under
          * another operation's reservation, and counting it here would let this craft bypass the lock system.
          */
-        for (final Map.Entry<StorageKey, Long> entry : pattern.ingredientTotals().entrySet()) {
-            final long perRun = entry.getValue();
+        final Map<StorageKey, Long> used = pattern.ingredientTotals();
+        // What a run leaves in the grid, the empty buckets or the tool it only uses, serves the next run or comes back.
+        final Map<StorageKey, Long> left = leaves.computeIfAbsent(pattern, BenchRecipes::leaves);
+        for (final Map.Entry<StorageKey, Long> entry : used.entrySet()) {
             final long pooled = pool.getOrDefault(entry.getKey(), 0L);
             /*
              * Count only the servers this operation locked (the same servers the extract below pulls from)
@@ -1265,14 +1330,15 @@ public final class NetworkCraftOperation implements IPersistentOperation {
              * counting the whole network would let this craft credit runs whose input it cannot actually remove.
              */
             final long networkHas = lockedServersHold(storage, entry.getKey());
-            executable = Math.min(executable, (pooled + networkHas) / perRun);
+            executable = Math.min(executable, new GridUse(entry.getValue(), left.getOrDefault(entry.getKey(), 0L))
+                    .covers(pooled + networkHas, runs));
         }
         if (executable <= 0) {
             return 0;
         }
-        for (final Map.Entry<StorageKey, Long> entry : pattern.ingredientTotals().entrySet()) {
+        for (final Map.Entry<StorageKey, Long> entry : used.entrySet()) {
             final StorageKey key = entry.getKey();
-            long need = entry.getValue() * executable;
+            long need = new GridUse(entry.getValue(), left.getOrDefault(key, 0L)).need(executable);
             final long fromPool = Math.min(need, pool.getOrDefault(key, 0L));
             if (fromPool > 0) {
                 pool.merge(key, -fromPool, Long::sum);
@@ -1296,6 +1362,10 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                 moved.forEach((server, amount) -> index.release(operationId, key, server, amount));
             }
         }
+        for (final Map.Entry<StorageKey, Long> after : left.entrySet()) {
+            pool.merge(after.getKey(), new GridUse(used.getOrDefault(after.getKey(), 0L), after.getValue())
+                    .after(executable), Long::sum);
+        }
         return executable;
     }
 
@@ -1318,6 +1388,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         }
         index.unlock(operationId);
         if (orchestrator != null) {
+            followSupercomputer();
             orchestrator.releaseCraftSlot(operationId);
         }
         if (exclusiveClaim) {
@@ -1486,8 +1557,8 @@ public final class NetworkCraftOperation implements IPersistentOperation {
      * Puts {@code amount} of {@code key} that network storage could not take into the world above {@code at}, as
      * stacks. A fluid or a chemical cannot be dropped, so its loss is logged rather than passing unseen.
      */
-    private static void spill(final ServerLevel level, @Nullable final BlockPos at, final StorageKey key,
-                              final long amount) {
+    static void spill(final ServerLevel level, @Nullable final BlockPos at, final StorageKey key,
+                      final long amount) {
         if (amount <= 0) {
             return;
         }

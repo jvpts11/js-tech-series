@@ -157,6 +157,20 @@ public final class QueryPlan {
         public Text said() {
             return said.text();
         }
+
+        /**
+         * Where a step ran, from what the plan's last column says; null for anything else. It is told by which word it
+         * is, so it is the same whatever language the reader has it in.
+         */
+        @Nullable
+        public static Where of(final Text cell) {
+            for (final Where where : values()) {
+                if (cell instanceof Text.Translated word && word.key().key().equals(where.said.key())) {
+                    return where;
+                }
+            }
+            return null;
+        }
     }
 
     /**

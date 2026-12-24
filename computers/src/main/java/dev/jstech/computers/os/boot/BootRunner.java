@@ -18,6 +18,7 @@ import dev.jstech.computers.machine.PlayerSystemBoot;
 import dev.jstech.computers.machine.ServiceRunner;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
 import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.os.IOsHost;
@@ -26,6 +27,7 @@ import dev.jstech.computers.os.NixGenerations;
 import dev.jstech.computers.os.OpenBsdServices;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.QuinceFamily;
 import dev.jstech.computers.os.fs.RemovedFiles;
@@ -199,10 +201,27 @@ public final class BootRunner {
          */
         timePost(machine, phases, level.getGameTime());
         if (machine.onScreen()) {
+            // Everybody at the machine, whoever asked for the restart: a desktop left up is of a run that is over.
             final IHostAddress at = machine.hostAddress();
-            ScreenSessions.eachWatcher(level, at,
+            ScreenSessions.eachAtMachine(level, at,
                     (player, monitor) -> MonitorBlock.openPost(player, level, monitor, at));
         }
+    }
+
+    /*
+     * Puts the self-test in front of the players still at a desktop, a prompt or a terminal of the run that ended,
+     * where a system with no goodbye to show starts over at once. A monitor's own screens change by themselves.
+     */
+    private static void takeDesktopsToPost(final IOsHost machine, final ServerLevel level) {
+        if (!machine.onScreen()) {
+            return;
+        }
+        final IHostAddress at = machine.hostAddress();
+        ScreenSessions.eachAtMachine(level, at, (player, monitor) -> {
+            if (!(player.containerMenu instanceof MonitorSessionMenu)) {
+                MonitorBlock.openPost(player, level, monitor, at);
+            }
+        });
     }
 
     /** Works out how long this machine's own self-test takes and says when it ends. */
@@ -223,6 +242,7 @@ public final class BootRunner {
         final long now = level.getGameTime();
         if (phases.postUntimed()) {
             timePost(machine, phases, now);
+            takeDesktopsToPost(machine, level);
             return;
         }
         // A machine at the start-up choices a sneaking power-on opened waits there for the player's choice.
@@ -262,6 +282,18 @@ public final class BootRunner {
         }
         machine.setBootedDesktopId(dosMode ? null : desktopAtBoot(machine));
         /*
+         * An installation the machine was restarted for comes before its own system. It is why the machine
+         * started over at all, so booting what is already installed first, and stopping at a boot manager to
+         * ask which of two systems that should be, is the machine answering a question nobody asked. It comes before
+         * the search for something to boot too: one brought over the network has no medium in a drive to be found.
+         */
+        if (machine.installationWaiting()) {
+            if (machine.onScreen()) {
+                ScreenSessions.bootWatchers(level, machine.hostAddress());
+            }
+            return;
+        }
+        /*
          * A machine with nothing to boot ends its self-test on the era's own failure and stays there, the way
          * one does: whoever is watching reads what happened instead of being dropped into the setup.
          */
@@ -284,17 +316,6 @@ public final class BootRunner {
              * watching ever saw, so looking at such a machine later opened its setup with no word about why.
              */
             phases.halt();
-            return;
-        }
-        /*
-         * An installation the machine was restarted for comes before its own system. It is why the machine
-         * started over at all, so booting what is already installed first, and stopping at a boot manager to
-         * ask which of two systems that should be, is the machine answering a question nobody asked.
-         */
-        if (machine.installationWaiting()) {
-            if (machine.onScreen()) {
-                ScreenSessions.bootWatchers(level, machine.hostAddress());
-            }
             return;
         }
         /*
@@ -430,7 +451,9 @@ public final class BootRunner {
             }
             // Disks a sudden shutdown left unclean are checked first, as long as their file system takes.
             final DiskCheck check = DiskChecks.atBoot(machine);
-            phases.timeBoot(now, players ? PlayerSystemBoot.BOOT_TICKS : bootLength(machine), check);
+            // ChromoOS puts its own files right with that, and shows the two as one wait.
+            phases.timeBoot(now, players ? PlayerSystemBoot.BOOT_TICKS : bootLength(machine),
+                    VerifiedBoot.putRight(machine, check));
             if (!check.isEmpty()) {
                 JscEvents.awardHost(machine, JscEvents.DISK_CHECKED, "");
             }
@@ -453,7 +476,9 @@ public final class BootRunner {
         final boolean checked = DiskChecks.cameUp(machine);
         // A Frames sizes its page file as it comes up, by the memory the machine has now.
         final boolean paged = MachineSwap.sizePageFile(machine);
-        if (checked || paged) {
+        // One installed by an earlier version gets what its system has come with since.
+        final boolean completed = OsDisks.completeShipped(machine.installedOs(), machine.console());
+        if (checked || paged || completed) {
             machine.setChanged();
         }
         machine.systemCameUp();

@@ -39,21 +39,24 @@ import net.minecraft.resources.ResourceLocation;
  * @param rules      its gateway's port forwarding
  * @param authority  its certificate authority; its name empty while it runs none
  * @param certificates the certificates the authority issued
+ * @param computers  how many computers the network has, more than {@code rows} lists on one larger than a tab lists
  */
 public record NetworkAddressingPayload(IHostAddress hostPos, List<String> domains, String publicIpv4, int gateways,
                                        String prefix, String inside, List<Row> rows, List<Domain> own, Text notice,
                                        String gateway, List<String> federated, List<Rule> rules, Authority authority,
-                                       List<Cert> certificates)
+                                       List<Cert> certificates, int computers)
         implements CustomPacketPayload {
 
-    /** The most computers a tab lists. */
-    public static final int MOST_ROWS = 128;
+    /** The most computers a tab lists; past it, the tab says how many of them it shows. */
+    public static final int MOST_ROWS = 512;
     /** The most domains a tab lists. */
     public static final int MOST_DOMAINS = 16;
     /** The most names one domain shows. */
     public static final int MOST_RECORDS = 64;
-    /** The most words one action carries: a forwarding rule's place and its six fields. */
+    /** The most words one action carries: the forwarding rule it is about and its six fields. */
     public static final int MOST_ARGS = 7;
+    /** What an action that puts a forwarding rule in place names instead of one, for a new rule. */
+    public static final String NEW_RULE = "-1";
     /** The most networks the gateway's lines are shown reaching. */
     public static final int MOST_FEDERATED = 32;
     /** The most forwarding rules a tab lists. */
@@ -131,18 +134,21 @@ public record NetworkAddressingPayload(IHostAddress hostPos, List<String> domain
      * @param name          the domain
      * @param everyComputer whether every computer is named under it too
      * @param names         the names set in it
+     * @param conflict      the network federated with this one that gave itself the same domain, empty for none
      */
-    public record Domain(String name, boolean everyComputer, List<Name> names) {
+    public record Domain(String name, boolean everyComputer, List<Name> names, String conflict) {
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Domain> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.stringUtf8(MOST_TEXT), Domain::name,
                 ByteBufCodecs.BOOL, Domain::everyComputer,
                 Name.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_RECORDS)), Domain::names,
+                ByteBufCodecs.stringUtf8(MOST_TEXT), Domain::conflict,
                 Domain::new);
 
         public Domain {
             name = TextBounds.clip(name, MOST_TEXT);
             names = List.copyOf(names.size() > MOST_RECORDS ? names.subList(0, MOST_RECORDS) : names);
+            conflict = TextBounds.clip(conflict, MOST_TEXT);
         }
     }
 
@@ -178,6 +184,11 @@ public record NetworkAddressingPayload(IHostAddress hostPos, List<String> domain
             protocol = TextBounds.clip(protocol, MOST_TEXT);
             inside = TextBounds.clip(inside, MOST_TEXT);
             insideIpv4 = TextBounds.clip(insideIpv4, MOST_TEXT);
+        }
+
+        /** What an action names it by, 8080/TCP: no two rules of a gateway take one port for one protocol. */
+        public String key() {
+            return outside + "/" + protocol;
         }
     }
 
@@ -271,12 +282,13 @@ public record NetworkAddressingPayload(IHostAddress hostPos, List<String> domain
                 RULES.encode(buf, payload.rules());
                 Authority.STREAM_CODEC.encode(buf, payload.authority());
                 CERTS.encode(buf, payload.certificates());
+                buf.writeVarInt(payload.computers());
             },
             buf -> new NetworkAddressingPayload(IHostAddress.STREAM_CODEC.decode(buf), DOMAIN_NAMES.decode(buf),
                     buf.readUtf(MOST_TEXT), buf.readVarInt(), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT),
                     ROWS.decode(buf), DOMAINS.decode(buf), TextCodecs.STREAM_CODEC.decode(buf),
                     buf.readUtf(MOST_TEXT), FEDERATED.decode(buf), RULES.decode(buf),
-                    Authority.STREAM_CODEC.decode(buf), CERTS.decode(buf)));
+                    Authority.STREAM_CODEC.decode(buf), CERTS.decode(buf), buf.readVarInt()));
 
     public NetworkAddressingPayload {
         domains = domains.stream().limit(MOST_DOMAINS + 1L).map(d -> TextBounds.clip(d, MOST_TEXT)).toList();
@@ -284,6 +296,7 @@ public record NetworkAddressingPayload(IHostAddress hostPos, List<String> domain
         gateways = Math.max(0, gateways);
         prefix = TextBounds.clip(prefix, MOST_TEXT);
         inside = TextBounds.clip(inside, MOST_TEXT);
+        computers = Math.max(computers, rows.size());
         rows = List.copyOf(rows.size() > MOST_ROWS ? rows.subList(0, MOST_ROWS) : rows);
         own = List.copyOf(own.size() > MOST_DOMAINS ? own.subList(0, MOST_DOMAINS) : own);
         gateway = TextBounds.clip(gateway, MOST_TEXT);
@@ -323,8 +336,8 @@ public record NetworkAddressingPayload(IHostAddress hostPos, List<String> domain
      * go back to a lease ({@code release node}), give a computer a hostname ({@code rename node hostname}), give the
      * network a domain ({@code add_domain name every}), take one away ({@code remove_domain name}), set a name in one
      * ({@code set_name domain name type target}) or take one out ({@code remove_name domain name}), and put a port
-     * forwarding rule in place ({@code put_rule index name outside protocol inside insidePort on}, index -1 for a new
-     * one) or take one out ({@code remove_rule index}).
+     * forwarding rule in place ({@code put_rule rule name outside protocol inside insidePort on}, the rule it takes the
+     * place of as {@link Rule#key}, or {@link #NEW_RULE} for a new one) or take one out ({@code remove_rule rule}).
      *
      * @param hostPos the Mainframe
      * @param verb    what is done

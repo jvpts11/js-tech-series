@@ -9,6 +9,8 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.teracoin.Coin;
 import dev.jstech.computers.teracoin.MinerConsole;
 import dev.jstech.computers.teracoin.MinerSettings;
@@ -47,6 +49,11 @@ public final class MinerCommand implements ICliCommand {
     @Override
     public Text usage() {
         return MinerTexts.USAGE.text();
+    }
+
+    @Override
+    public Offered next(final WordAt at) {
+        return at.following("[--coin trc|eta] [--address <address>] [--pool <pool>] [--alone] [status|start|stop]");
     }
 
     @Override

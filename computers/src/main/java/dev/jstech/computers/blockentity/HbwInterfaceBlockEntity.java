@@ -11,11 +11,16 @@ import com.mojang.serialization.Codec;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.block.DataWires;
+import dev.jstech.computers.eventlog.EventLevel;
+import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.hardware.PhiCoprocessorSpec;
+import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.supercomputer.SupercomputerNumbers;
+import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
@@ -29,6 +34,9 @@ import dev.jstech.core.jstechseries.network.DataLine;
 import dev.jstech.core.jstechseries.network.DataLines;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.persistence.HeldIdentities;
+import dev.jstech.core.persistence.IIdentified;
+import dev.jstech.core.persistence.IIdentityHolder;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
@@ -55,7 +63,7 @@ import java.util.UUID;
 /**
  * The HBW Interface: the uplink of a Supercomputer cluster.
  */
-public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
+public class HbwInterfaceBlockEntity extends SyncedBlockEntity implements IIdentityHolder {
 
     public static final int SLOT_NO_NODE = 0;
     public static final int SLOT_EMPTY = 1;
@@ -93,6 +101,8 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
 
     /** The cluster's identity on the network, made the first time it is asked for and kept from then on. */
     private final ValueField<NodeUuid> nodeUuid = fields().nullable("NodeUuid", NODE_UUID).save();
+    /* Whether that identity is its own, and not one it was copied with, by the world's book. */
+    private final HeldIdentities<HbwInterfaceBlockEntity> identities = new HeldIdentities<>(this);
     private NetworkUuid networkUuid;
     private NetworkUuid registeredNetwork;
     // The player's name for the cluster; empty means the manager numbers it (SC-1, SC-2 ...).
@@ -115,7 +125,13 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
      */
     private int jobNodes;
 
-    // operationId -> number of parallel slots it holds; one craft can hold several so it can fan out across CCs.
+    /* Whether another interface runs cabinets of its fabric, so the network's log is told once and not every tick. */
+    private boolean fabricShared;
+
+    /*
+     * operationId -> number of parallel slots it holds; one craft can hold several so it can fan out across CCs. Not
+     * saved: a craft that outlives the interface's chunk tells the interface that comes back what it holds.
+     */
     private final Map<UUID, Integer> activeCraftSlots = new LinkedHashMap<>();
 
     public HbwInterfaceBlockEntity(final BlockPos pos, final BlockState state) {
@@ -130,6 +146,7 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
     }
 
     private void tickCluster(final ServerLevel serverLevel) {
+        identities.tick(serverLevel);
         final boolean wasOnline = clusterOnline();
         survey(serverLevel);
         loadJobNodes(serverLevel);
@@ -145,12 +162,17 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
         if (registeredNetwork != null && !registeredNetwork.equals(resolved)) {
             system.unregisterSupercomputer(registeredNetwork, nodeUuid());
             registeredNetwork = null;
+            // The jobs are the other network's: its queue tells this machine nothing any more.
+            jobNodes = 0;
         }
         networkUuid = resolved;
         if (resolved != null && number.get() == 0) {
             number.set(nextNumber(serverLevel, system, resolved));
         }
         if (resolved != null) {
+            if (registeredNetwork == null) {
+                SupercomputerNumbers.note(serverLevel.getServer(), resolved, nodeUuid(), number.get());
+            }
             system.registerSupercomputer(new NetworkSystem.SupercomputerNode(
                     nodeUuid(), resolved, parallelCrafts, worldPosition.asLong()));
             registeredNetwork = resolved;
@@ -169,6 +191,8 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
         queue.add(new Reach(worldPosition, null));
         visited.add(worldPosition);
         int steps = 0;
+        // Whether some cabinet on the fabric is another interface's.
+        boolean taken = false;
         while (!queue.isEmpty() && steps++ < MAX_SURVEY_STEPS) {
             final Reach current = queue.poll();
             for (final Direction direction : Direction.values()) {
@@ -194,10 +218,16 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
                         && (current.fabric() == null || takes(portsOf(rack), current.fabric()))
                         && seenOrigins.add(rack.getBlockPos())) {
                     /*
-                     * The cabinet's link light: this survey already walks the whole fabric every tick, so
-                     * the cabinet is told here rather than walking it again itself.
+                     * The cabinet's network, which its nodes are computers of: this survey already walks the whole
+                     * fabric every tick, so the cabinet is told here rather than walking it again itself.
                      */
-                    rack.noteFabricUplink(serverLevel.getGameTime(), networkUuid != null);
+                    // Off any network it runs nothing, and leaves the nodes to an interface that is on one.
+                    if (networkUuid != null && !rack.ranBy(worldPosition.asLong(), serverLevel.getGameTime())) {
+                        taken = true;
+                        continue;
+                    }
+                    // Told by the one that runs it, so its nodes are on that one's network and no other's.
+                    rack.noteFabricUplink(serverLevel.getGameTime(), networkUuid);
                     for (final int row : rack.computerSlots()) {
                         final RackChassis chassis = ServerItem.chassisOf(rack.getServers().getStackInSlot(row));
                         if (chassis != null && chassis.isSupercomputerNode()) {
@@ -228,13 +258,29 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
                     crafts = i >= discovered.size() - jobNodes ? 0 : PhiCoprocessorSpec.craftsForSlot(i);
                     budget += crafts;
                 }
+                if (networkUuid != null) {
+                    rack.noteFabricSlot(node.row(), code);
+                }
             }
             surveyed.add(new ClusterSlot(node.rack(), node.row(), code, crafts));
+        }
+        for (int i = PhiCoprocessorSpec.SLOT_COUNT; i < discovered.size(); i++) {
+            final NodeRef node = discovered.get(i);
+            if (networkUuid != null
+                    && Loaded.blockEntity(serverLevel, node.rack()) instanceof ServerRackBlockEntity rack) {
+                rack.noteFabricSlot(node.row(), RackFabric.PAST_THE_SLOTS);
+            }
         }
         this.slots = List.copyOf(surveyed);
         this.nodes = List.copyOf(discovered);
         this.unslottedNodes = Math.max(0, discovered.size() - PhiCoprocessorSpec.SLOT_COUNT);
         this.parallelCrafts = budget;
+        if (taken && !fabricShared) {
+            // Said once, as it starts: the player wired it to have more, and would only see it add nothing.
+            NetworkEvents.record(serverLevel, networkUuid, EventLevel.WARN, nodeUuid(),
+                    Supercomputers.name(serverLevel, this), NetworkEvents.FABRIC_SHARED.text());
+        }
+        this.fabricShared = taken;
     }
 
     /*
@@ -346,6 +392,8 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
         }
         final NodeUuid made = new NodeUuid(UUID.randomUUID());
         nodeUuid.set(made);
+        // Written down at once: a copy made before it was would pass for the first, and the first for the copy.
+        identities.changed();
         return made;
     }
 
@@ -405,6 +453,16 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
         return Map.copyOf(activeCraftSlots);
     }
 
+    /**
+     * The craft {@code operationId} still runs on the {@code held} slots this interface granted it before its chunk was
+     * unloaded, which the interface loaded again knows nothing of: they are taken as they were.
+     */
+    public void holdAgain(final UUID operationId, final int held) {
+        if (held > 0) {
+            activeCraftSlots.put(operationId, held);
+        }
+    }
+
     public void releaseCraftSlot(final UUID operationId) {
         activeCraftSlots.remove(operationId);
     }
@@ -416,9 +474,26 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
         }
     }
 
+    /** What it holds with an identity: the cluster's node, once it has drawn one. */
+    @Override
+    public Map<Integer, IIdentified> identified() {
+        return MachineIdentities.node(nodeUuid::get, () -> {
+            nodeUuid.set(NodeUuid.random());
+            // The copy of a numbered cluster is another one: it is numbered as it joins, the name it was given kept.
+            number.set(0);
+        });
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        identities.unloading();
+    }
+
     @Override
     public void setRemoved() {
         super.setRemoved();
+        identities.removed();
         /*
          * Unregister the cluster on chunk unload too, not just on destruction (the block's onRemove),
          * so the Supercomputer never lingers in the still-loaded per-level network. onBroken is idempotent.
@@ -446,9 +521,10 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
         return number.get();
     }
 
-    /* One past the highest number of the other supercomputers on {@code network} that are loaded. */
+    /* One past the highest number of the other supercomputers of {@code network}, those out of reach too. */
     private int nextNumber(final ServerLevel serverLevel, final NetworkSystem system, final NetworkUuid network) {
-        int highest = 0;
+        int highest = SupercomputerNumbers.highest(serverLevel.getServer(), network);
+        // One numbered before the numbers were kept is on no record until it is loaded, as these are.
         for (final NetworkSystem.SupercomputerNode other : system.supercomputersOf(network)) {
             if (other.pos() != worldPosition.asLong() && Loaded.blockEntity(serverLevel,
                     BlockPos.of(other.pos())) instanceof HbwInterfaceBlockEntity hub) {

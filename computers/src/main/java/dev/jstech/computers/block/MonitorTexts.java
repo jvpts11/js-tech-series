@@ -25,9 +25,9 @@ final class MonitorTexts {
     static final TextKey AT_CAPACITY = TextKey.of("block.jsc.monitor.at_capacity",
             "The computer's video outputs are all in use");
     static final TextKey NO_POWER = TextKey.of("block.jsc.monitor.no_power", "No signal - the computer is powered off");
-    /* Switched on with parts that do not make a computer: it only beeps, and its assembly screen says why. */
+    /* Switched on with parts that do not make a computer: it only beeps, and its assembly screen shows them. */
     static final TextKey BUILD_INCOMPLETE = TextKey.of("block.jsc.monitor.build_incomplete",
-            "No signal - the computer is on, but its parts do not make a computer: its assembly screen lists why");
+            "No signal - the computer is on, but its parts do not make a computer: look at its assembly screen");
     /* Switched on with a board that came out of the chain blank: its fans turn and nothing more. */
     static final TextKey NO_FIRMWARE = TextKey.of("block.jsc.monitor.no_firmware",
             "No signal - the computer is on, but its motherboard has no firmware: a Preinstaller writes it");

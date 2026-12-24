@@ -31,6 +31,8 @@ final class ServiceStateNbt {
 
     private static final String MESSENGER = "MessengerLog";
     private static final String KNOT = "KnotFiles";
+    /* Whether a revision with an empty text is the file taken out of the repository, or a file with nothing in it. */
+    private static final String GONE = "Gone";
 
     private ServiceStateNbt() {
     }
@@ -75,7 +77,7 @@ final class ServiceStateNbt {
 
     /** Writes what a repository is keeping, or nothing at all when it is keeping nothing. */
     static void saveKnot(final CompoundTag tag, final KnotRepository repository) {
-        final List<String> files = repository.files();
+        final List<String> files = repository.everFiles();
         if (files.isEmpty()) {
             return;
         }
@@ -91,6 +93,10 @@ final class ServiceStateNbt {
                 one.putString("Msg", revision.message());
                 one.putLong("At", revision.at());
                 LongText.put(one, "Body", revision.content());
+                // Written with every empty text, which without it reads as a file that was taken out.
+                if (revision.content().isEmpty()) {
+                    one.putBoolean(GONE, revision.gone());
+                }
                 revisions.add(one);
             }
             entry.put("Revisions", revisions);
@@ -117,8 +123,11 @@ final class ServiceStateNbt {
                 if (number < 1 || author.isBlank()) {
                     continue;
                 }
-                kept.add(new KnotRepository.Revision(number, author, one.getString("Msg"),
-                        one.getLong("At"), LongText.get(one, "Body")));
+                final String body = LongText.get(one, "Body");
+                // Before the mark was written an empty text was how a file taken out was kept, and still reads so.
+                final boolean gone = body.isEmpty() && (!one.contains(GONE) || one.getBoolean(GONE));
+                kept.add(new KnotRepository.Revision(number, author, one.getString("Msg"), one.getLong("At"), body,
+                        gone));
             }
             repository.restore(file, kept);
         }

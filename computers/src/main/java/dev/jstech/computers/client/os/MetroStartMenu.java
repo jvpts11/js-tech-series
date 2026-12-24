@@ -51,8 +51,9 @@ final class MetroStartMenu {
     private final DesktopState desktop;
     /** The machine's tiles, as it last told them, changed here at once when the player arranges them. */
     private final List<StartTiles.Tile> tiles = new ArrayList<>();
-    /** How many rows the list is scrolled down. */
+    /** How many rows the list is scrolled down, and the search it was scrolled in. */
     private int listScroll;
+    private String listScrolledFor = "";
     /** Whether the rail is unfolded with its words, as its top button unfolds it. */
     private boolean railOpen;
     /** The tile the button went down on, where it went down, and whether it has moved far enough to be a drag. */
@@ -418,10 +419,14 @@ final class MetroStartMenu {
         return rows.get(i).launcher();
     }
 
-    /** What the list shows, top to bottom: headings and programs. */
+    /** What the list shows, top to bottom: headings and programs; another search starts from its best match. */
     private List<Row> listRows() {
         final List<Row> out = new ArrayList<>();
         final String typed = desktop.start().searchText();
+        if (!typed.equals(listScrolledFor)) {
+            listScrolledFor = typed;
+            listScroll = 0;
+        }
         if (!typed.isEmpty()) {
             final List<Launcher> hits = desktop.start().filtered();
             out.add(Row.titled(GameText.resolve(hits.isEmpty() ? DesktopTexts.NO_RESULTS : DesktopTexts.BEST_MATCH),

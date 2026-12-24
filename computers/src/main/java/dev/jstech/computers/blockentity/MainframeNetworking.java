@@ -14,6 +14,7 @@ import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
+import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.computers.internet.GoneNetworks;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OsRegistry;
@@ -30,6 +31,8 @@ import dev.jstech.core.jstechseries.network.MainframeNode;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.ServerNode;
 import dev.jstech.core.jstechseries.network.SubframeNode;
+import dev.jstech.core.persistence.Identity;
+import dev.jstech.core.persistence.IdentityLedger;
 import dev.jstech.core.persistence.NetworkRegistry;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.text.GameText;
@@ -40,7 +43,6 @@ import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuidState;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -50,6 +52,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -68,7 +71,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>None of that is simple. It is a big block, so it looks for cables across a whole footprint and bridges
  * every one it touches into a single network. Two running Mainframes on one segment are a conflict, and the
  * network collapses until they are pulled apart. Switched to standby, it waits for the one it is backing to
- * disappear and then, after a delay and only if it is the lowest-placed of the standbys, takes that same
+ * disappear and then, after a delay and only if it stands farthest west of the standbys, takes that same
  * network over. The last one out takes the network with it, its name and addresses freed; the servers keep their
  * files, and the new network a new Mainframe lays down finds them.
  *
@@ -116,6 +119,12 @@ final class MainframeNetworking {
     // The orchestrator a Subframe last saw run its network: what it tells the log of if that one falls.
     @Nullable
     private Seen orchestratorSeen;
+    // The orchestrator this one took the network over from, as a Subframe; it finds its place taken when it is back.
+    @Nullable
+    private NodeUuid tookOverFrom;
+    // Whether it was found to be a copy of another, made with its base: the cables copied with it say the other's
+    // network, which it lets go of the first time it is up.
+    private boolean copied;
     // The devices of this Mainframe's own place, this side of every long-distance line, and the grid read for them.
     @Nullable
     private Set<Long> thisSide;
@@ -167,13 +176,14 @@ final class MainframeNetworking {
         role = to;
         waitTicks = 0;
         orchestratorSeen = null;
+        tookOverFrom = null;
         mainframe.setChanged();
         return true;
     }
 
     /**
      * Who takes this orchestrator's network over should it fall: a Mainframe in failover standing by on it first, else
-     * a Subframe running the same engine, else one running another, the lowest-placed in each case; null for nobody.
+     * a Subframe running the same engine, else one running another, the farthest west in each case; null for nobody.
      */
     @Nullable
     MainframeBlockEntity successor(final ServerLevel level) {
@@ -188,7 +198,7 @@ final class MainframeNetworking {
         return best;
     }
 
-    /** The Mainframes standing by in failover on this one's network, running, the lowest-placed first. */
+    /** The Mainframes standing by in failover on this one's network, running, the farthest west first. */
     List<MainframeBlockEntity> standbys(final ServerLevel level) {
         final List<MainframeBlockEntity> found = new ArrayList<>();
         for (final MainframeBlockEntity peer : otherRunningMainframesOnSegment(level,
@@ -207,6 +217,10 @@ final class MainframeNetworking {
      * are there two owners for the network to be in conflict over.
      */
     void switchWith(final MainframeNetworking standby) {
+        final NetworkUuid running = mainframe.networkAttachment().registered();
+        if (running != null) {
+            mainframe.giveUp(running);
+        }
         failoverEnabled = true;
         failoverRole = FailoverRole.PASSIVE;
         waitTicks = 0;
@@ -225,8 +239,19 @@ final class MainframeNetworking {
         mainframe.setChanged();
     }
 
+    /** This Mainframe is a copy of one that stands elsewhere: what its cables say of a network is that one's. */
+    void copied() {
+        copied = true;
+        tookOverFrom = null;
+        orchestratorSeen = null;
+        mainframe.setChanged();
+    }
+
     void save(final CompoundTag tag) {
         tag.putBoolean("Failover", failoverEnabled);
+        if (copied) {
+            tag.putBoolean("Copied", true);
+        }
         tag.putByte("FailoverRole", (byte) failoverRole.id());
         tag.putInt("FailoverWaitTicks", waitTicks);
         tag.putByte("EngineRole", (byte) role.id());
@@ -236,7 +261,11 @@ final class MainframeNetworking {
             seen.putString("Name", orchestratorSeen.name());
             seen.putString("Engine", orchestratorSeen.engine());
             seen.putInt("InFlight", orchestratorSeen.inFlight());
+            seen.putLong("At", orchestratorSeen.at());
             tag.put("OrchestratorSeen", seen);
+        }
+        if (tookOverFrom != null) {
+            tag.putUUID("TookOverFrom", tookOverFrom.value());
         }
     }
 
@@ -249,6 +278,7 @@ final class MainframeNetworking {
      */
     void load(final CompoundTag tag) {
         failoverEnabled = tag.getBoolean("Failover");
+        copied = tag.getBoolean("Copied");
         if (tag.contains("FailoverRole")) {
             failoverRole = FailoverRole.byId(tag.getByte("FailoverRole"));
         }
@@ -258,11 +288,13 @@ final class MainframeNetworking {
         if (tag.contains("OrchestratorSeen")) {
             final CompoundTag seen = tag.getCompound("OrchestratorSeen");
             final UUID node = seen.hasUUID("Node") ? seen.getUUID("Node") : null;
-            if (node != null) {
+            // One noted with no place cannot be told gone from unloaded: it is noted anew once it is seen again.
+            if (node != null && seen.contains("At")) {
                 orchestratorSeen = new Seen(new NodeUuid(node), seen.getString("Name"), seen.getString("Engine"),
-                        seen.getInt("InFlight"));
+                        seen.getInt("InFlight"), seen.getLong("At"));
             }
         }
+        tookOverFrom = tag.hasUUID("TookOverFrom") ? new NodeUuid(tag.getUUID("TookOverFrom")) : null;
     }
 
     /**
@@ -277,6 +309,11 @@ final class MainframeNetworking {
         final Set<Long> cables = adjacentCables(level);
         index.bridge(mainframe.getBlockPos().asLong(), cables);
 
+        if (copied) {
+            letGoOf(index, cables);
+            copied = false;
+            mainframe.setChanged();
+        }
         NetworkUuid adopted = null;
         for (final long cable : cables) {
             final Optional<NetworkUuid> segment = index.joinedNetwork(cable);
@@ -306,14 +343,14 @@ final class MainframeNetworking {
                     standBy(system, null);
                     return;
                 }
-                for (final long cable : cables) {
-                    index.forgetNetworkOf(cable);
-                }
+                letGoOf(index, cables);
                 adopted = null;
             }
         }
+        adopted = keptOver(level, system, adopted);
+        settleReturn(level, adopted, peers);
         // A Subframe owns nothing and a standby only stands by, so only another owner contests the network.
-        final boolean primaryPeerPresent = peers.stream().anyMatch(MainframeNetworking::owns);
+        final boolean primaryPeerPresent = peers.stream().anyMatch(peer -> owns(peer) && !isFallen(peer));
 
         if (role == EngineRole.SUBFRAME) {
             updateAsSubframe(level, system, index, cables, adopted, peers);
@@ -325,6 +362,84 @@ final class MainframeNetworking {
             return;
         }
         updateAsStandby(level, system, index, cables, adopted, primaryPeerPresent, peers);
+    }
+
+    /*
+     * The network this Mainframe goes on running, when what its cables say now is less than that. A cable cut anywhere
+     * takes the id off both halves, and one that runs a network which is not the one it lays down itself (a standby in
+     * failover) would find none and the network would end there. And cables an old network left behind, which nobody
+     * runs nor holds, take the id of the network that is up when they are joined to it, never the other way round.
+     */
+    @Nullable
+    private NetworkUuid keptOver(final ServerLevel level, final NetworkSystem system,
+                                 @Nullable final NetworkUuid adopted) {
+        final NetworkUuid running = mainframe.networkAttachment().registered();
+        if (running == null || running.equals(adopted) || isElsewhere(ownerOf(system, running))) {
+            return adopted;
+        }
+        if (adopted == null) {
+            return failoverRole == FailoverRole.ACTIVE ? running : null;
+        }
+        return isElsewhere(ownerOf(system, adopted)) || heldElsewhere(level, adopted) != null ? adopted : running;
+    }
+
+    private boolean isElsewhere(@Nullable final BlockPos owner) {
+        return owner != null && !owner.equals(mainframe.getBlockPos());
+    }
+
+    /*
+     * The other Mainframe {@code network} belongs to, by the world's book of identities, or null for nobody else's.
+     * One whose chunk is not loaded is taken at the book's word; one that is loaded is asked.
+     */
+    @Nullable
+    private GlobalPos heldElsewhere(final ServerLevel level, final NetworkUuid network) {
+        final IdentityLedger.Holder holder = IdentityLedger.get(level.getServer())
+                .holderOf(new Identity(MachineIdentities.NETWORK, network.value()));
+        if (holder == null || holder.block().equals(GlobalPos.of(level.dimension(), mainframe.getBlockPos()))) {
+            return null;
+        }
+        final ServerLevel there = level.getServer().getLevel(holder.block().dimension());
+        if (there == null) {
+            return null;
+        }
+        return !Loaded.at(there, holder.block().pos())
+                || Loaded.blockEntity(there, holder.block().pos()) instanceof MainframeBlockEntity other
+                && network.equals(other.nativeNetworkUuid()) ? holder.block() : null;
+    }
+
+    private static void letGoOf(final ConnectivityIndex index, final Set<Long> cables) {
+        for (final long cable : cables) {
+            index.forgetNetworkOf(cable);
+        }
+    }
+
+    /*
+     * An orchestrator that fell and is back finds its network run by the Subframe that took it over
+     * (computers/docs/design/computers.md): it goes on as a Subframe of that one, and the two are no conflict, which
+     * would cost both their storage. The other then holds the network as any owner does.
+     */
+    private void settleReturn(final ServerLevel level, @Nullable final NetworkUuid adopted,
+                              final List<MainframeBlockEntity> peers) {
+        final NodeUuid node = mainframe.nodeUuid();
+        if (node != null && owns(mainframe) && peers.stream().anyMatch(peer -> owns(peer)
+                && peer.networking().tookOverFrom(node))) {
+            setRole(EngineRole.SUBFRAME);
+            NetworkEvents.record(level, adopted, EventLevel.INFO, node, NetworkEvents.machineName(
+                    mainframe.customName(), HostScope.MAINFRAME, node), NetworkEvents.BACK_AS_SUBFRAME.text());
+        } else if (tookOverFrom != null && peers.stream().anyMatch(peer -> tookOverFrom.equals(peer.nodeUuid())
+                && !owns(peer))) {
+            tookOverFrom = null;
+            mainframe.setChanged();
+        }
+    }
+
+    private boolean tookOverFrom(final NodeUuid node) {
+        return node.equals(tookOverFrom);
+    }
+
+    /* Whether {@code peer} is the orchestrator this one took over from, back and about to find so on its own tick. */
+    private boolean isFallen(final MainframeBlockEntity peer) {
+        return tookOverFrom != null && tookOverFrom.equals(peer.nodeUuid());
     }
 
     /*
@@ -351,7 +466,9 @@ final class MainframeNetworking {
             return;
         }
         lend(system, adopted, null);
-        if (orchestratorSeen == null || !firstInLine(peers)) {
+        // Where nobody is near it an orchestrator is unloaded, not fallen: it comes back as it was, still in charge.
+        if (orchestratorSeen == null || !Loaded.at(level, BlockPos.of(orchestratorSeen.at()))
+                || !firstInLine(peers)) {
             waitTicks = 0;
             return;
         }
@@ -396,7 +513,7 @@ final class MainframeNetworking {
                     && orchestrator.nodeUuid() != null) {
                 orchestratorSeen = new Seen(orchestrator.nodeUuid(), NetworkEvents.machineName(
                         orchestrator.customName(), HostScope.MAINFRAME, orchestrator.nodeUuid()),
-                        engineOf(orchestrator), orchestrator.liveOperations().size());
+                        engineOf(orchestrator), orchestrator.liveOperations().size(), pos);
             }
         });
     }
@@ -422,7 +539,13 @@ final class MainframeNetworking {
         role = EngineRole.ORCHESTRATOR;
         waitTicks = 0;
         orchestratorSeen = null;
+        tookOverFrom = fallen.node();
         stopLending(system);
+        // The network is this one's from now on, whatever happens to its cables; the fallen one takes another if back.
+        final BlockPos before = BlockPos.of(fallen.at());
+        if (Loaded.blockEntity(level, before) instanceof MainframeBlockEntity gone) {
+            gone.giveUp(network);
+        }
         orchestrate(level, system, index, cables, network);
         mainframe.setChanged();
         NetworkEvents.record(level, network, EventLevel.ERROR, fallen.node(), fallen.name(),
@@ -463,7 +586,7 @@ final class MainframeNetworking {
         return engineOf(candidate).equals(engine) ? SUBFRAME_SAME_ENGINE : SUBFRAME_OTHER_ENGINE;
     }
 
-    /* Whether {@code a} comes before {@code b} in that line: by its place, then the lower-placed first. */
+    /* Whether {@code a} comes before {@code b} in that line: by its place, then the one farther west first. */
     private static boolean before(final MainframeBlockEntity a, final MainframeBlockEntity b, final String engine) {
         final int placeA = place(a, engine);
         final int placeB = place(b, engine);
@@ -503,6 +626,10 @@ final class MainframeNetworking {
             unregister(system);
             return;
         }
+        // The network is its owner's, not of whoever ran it meanwhile and only stands by or lends again.
+        for (final MainframeBlockEntity peer : peers) {
+            peer.giveUp(effective);
+        }
         orchestrate(level, system, index, cables, effective);
     }
 
@@ -523,7 +650,7 @@ final class MainframeNetworking {
             return;
         }
         /*
-         * No owner present, so it is gone and the network is orphaned. The lowest-placed standby takes that
+         * No owner present, so it is gone and the network is orphaned. The standby farthest west takes that
          * SAME network over after the delay; the rest keep standing by.
          */
         final boolean superiorStandbyPresent = peers.stream()
@@ -552,6 +679,14 @@ final class MainframeNetworking {
             if (index.contains(cable) && !effective.equals(index.joinedNetwork(cable).orElse(null))) {
                 index.assignUuid(cable, effective);
             }
+        }
+        final NetworkUuid registered = mainframe.networkAttachment().registered();
+        if (registered != null && !registered.equals(effective)) {
+            unregister(system);
+        }
+        // A network that is nobody's any more, its Mainframe replaced or broken, is the one it lays down from now on.
+        if (!effective.equals(mainframe.nativeNetworkUuid()) && heldElsewhere(level, effective) == null) {
+            mainframe.takeAsItsOwn(level, effective);
         }
         // The cables it touches tell the index, when one goes, whether the rest still reaches this Mainframe.
         final long here = mainframe.getBlockPos().asLong();
@@ -595,56 +730,91 @@ final class MainframeNetworking {
     /**
      * What a Mainframe being broken leaves behind.
      *
-     * <p>While another one is still standing (a Subframe or a standby to take over), the network is simply that
-     * one's. The LAST one out takes the network with it: it disappears, its id, name and addresses freed, and a new
-     * Mainframe makes a new network; the servers keep their files, which the new network finds
-     * (computers/docs/design/computers.md).
+     * <p>While another one is still standing (a Subframe, a standby to take over, or the network's own switched off),
+     * the network is simply that one's. The LAST one out takes the network with it: it disappears, its id, name and
+     * addresses freed, and a new Mainframe makes a new network; the servers keep their files, which the new network
+     * finds (computers/docs/design/computers.md).
      */
     void onBroken(final ServerLevel level) {
         touching.forget();
         along.forget();
         final NetworkSystem system = NetworkSystem.get(level);
-        final boolean survivorPresent = !otherRunningMainframesOnSegment(
-                level, system.connectivity(), adjacentCables(level)).isEmpty();
-        if (!survivorPresent) {
-            endOwnedNetwork(level);
-        }
+        endNetworks(level, system.connectivity(), adjacentCables(level));
         unregister(system);
         stopLending(system);
         // Broken, it anchors its network to its cables no more: none of them reaches an owner through it.
         system.connectivity().unanchor(this.mainframe.getBlockPos().asLong());
     }
 
-    private void endOwnedNetwork(final ServerLevel level) {
+    /**
+     * Gives up the network this Mainframe runs, for one that is to stand by for another's: the network ends with
+     * nobody left to run it, and stays as it is where another Mainframe stands to. One it only lends to is not its own.
+     */
+    void giveUpOwnedNetwork(final ServerLevel level) {
         final NetworkSystem system = NetworkSystem.get(level);
-        final ConnectivityIndex index = system.connectivity();
-        final Set<NetworkUuid> owned = new LinkedHashSet<>();
-        final NetworkUuid registered = mainframe.networkAttachment().registered();
-        if (registered != null) {
-            owned.add(registered);
-        }
-        for (final long cable : adjacentCables(level)) {
-            index.joinedNetwork(cable).ifPresent(owned::add);
-        }
-        for (final NetworkUuid net : owned) {
-            index.clearNetwork(net);
-            GoneNetworks.forget(level, net);
-        }
-    }
-
-    /** Wipes the network out entirely rather than orphaning it, for a Mainframe told to forget it. */
-    void eraseOwnedNetwork(final ServerLevel level) {
-        final NetworkSystem system = NetworkSystem.get(level);
-        final ConnectivityIndex index = system.connectivity();
-        for (final NetworkUuid net : new LinkedHashSet<>(Arrays.asList(
-                mainframe.networkAttachment().network(), mainframe.networkAttachment().registered()))) {
-            if (net != null) {
-                index.clearNetwork(net);
-                GoneNetworks.forget(level, net);
-            }
+        if (mainframe.networkAttachment().registered() != null) {
+            endNetworks(level, system.connectivity(), adjacentCables(level));
         }
         mainframe.networkAttachment().attachTo(null);
         unregister(system);
+    }
+
+    /*
+     * Ends the networks that go with this Mainframe: the one it runs, or ran last by what its cables say, with all the
+     * server keeps for it. None ends while another Mainframe stands on its cables, running or not; one that belongs to
+     * a Mainframe elsewhere (cables copied with a base say so) only comes off these cables; and where another may
+     * stand out of sight, down cables whose chunks are not loaded, it is left orphaned, for whoever takes it up.
+     */
+    private void endNetworks(final ServerLevel level, final ConnectivityIndex index, final Set<Long> cables) {
+        for (final BlockPos at : mainframesAlong(level, index, cables)) {
+            if (!at.equals(mainframe.getBlockPos())) {
+                return;
+            }
+        }
+        final Set<NetworkUuid> ending = new LinkedHashSet<>();
+        addIfSet(ending, mainframe.networkAttachment().registered());
+        for (final long cable : cables) {
+            index.joinedNetwork(cable).ifPresent(ending::add);
+        }
+        final boolean outOfSight = anotherMayStandOutOfSight(level, index, cables);
+        for (final NetworkUuid network : ending) {
+            if (heldElsewhere(level, network) != null) {
+                for (final long cable : cables) {
+                    if (network.equals(index.joinedNetwork(cable).orElse(null))) {
+                        index.forgetNetworkOf(cable);
+                    }
+                }
+            } else if (outOfSight) {
+                NetworkRegistry.setNetworkState(level, network, NetworkUuidState.ORPHANED);
+            } else {
+                index.clearNetwork(network);
+                GoneNetworks.forget(level, network);
+            }
+        }
+    }
+
+    /*
+     * Whether another Mainframe may stand on these cables where nobody can see it: some of them go into chunks that
+     * are not loaded, and there is a Mainframe of this dimension in such a chunk.
+     */
+    private boolean anotherMayStandOutOfSight(final ServerLevel level, final ConnectivityIndex index,
+                                              final Set<Long> cables) {
+        boolean asleep = false;
+        for (final GlobalPos at : IdentityLedger.get(level.getServer()).blocksHolding(MachineIdentities.NETWORK)) {
+            asleep |= at.dimension().equals(level.dimension()) && !Loaded.at(level, at.pos());
+        }
+        if (!asleep) {
+            return false;
+        }
+        for (final long anchor : cables) {
+            for (final long wire : index.componentPositions(anchor)) {
+                final BlockPos base = Cables.blockOf(level, wire);
+                if (base != null && SIDES.stream().anyMatch(side -> !Loaded.at(level, base.relative(side)))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Takes this Mainframe off the network, and off every way through it: it is switched off, broken or unloaded. */
@@ -867,7 +1037,8 @@ final class MainframeNetworking {
      * @param name     what the network's log calls it
      * @param engine   the engine it ran, by its program's id; empty for none
      * @param inFlight the Operations it was carrying, which are lost with it
+     * @param at       where it stands, as a packed position: with its chunk unloaded it is out of sight, not gone
      */
-    private record Seen(NodeUuid node, String name, String engine, int inFlight) {
+    private record Seen(NodeUuid node, String name, String engine, int inFlight, long at) {
     }
 }

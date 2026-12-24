@@ -40,7 +40,7 @@ public final class FilesApps {
         OPEN.remove(app);
     }
 
-    /** Says every explorer is gone, which is what a desktop closing means for the ones it held. */
+    /** Says every explorer is gone, as when the player leaves the world their machines are in. */
     static void forgetAll() {
         OPEN.clear();
     }

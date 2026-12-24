@@ -24,6 +24,8 @@ import dev.jstech.core.client.model.kit.KitInstance;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.model.ModelAnimator;
 import dev.jstech.core.model.ModelPose;
+import dev.jstech.core.moving.MovingStructures;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -32,6 +34,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Draws a Mobile Device Charging Dock as the one of its era, with the portable it holds standing in it by its own
@@ -110,11 +113,14 @@ public final class ChargingDockRenderer implements IKitDriver<ChargingDockBlockE
         final int percent = PortableBattery.percent(Portables.battery(held, item.model()),
                 PortableBattery.capacity(item.model()));
         final boolean filling = dock.isCharging();
+        // A dock aboard a moving structure is seen where the structure has it in the world now.
+        final double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(
+                MovingStructures.inWorld(dock.getLevel(), Vec3.atCenterOf(dock.getBlockPos())));
         poses.pushPose();
         PortableBodies.seat(poses, dock.era(), item.model());
         PortableBodies.draw(held, item.model(), ItemDisplayContext.NONE, poses, buffers, light, overlay,
                 new Docked(dock.getBlockPos()), (g, width, height, partial) -> MobileDisplay.docked(g, held,
-                        item.model(), percent, filling));
+                        item.model(), percent, filling), distance);
         poses.popPose();
     }
 

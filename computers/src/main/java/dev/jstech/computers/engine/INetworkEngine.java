@@ -18,9 +18,12 @@ import dev.jstech.computers.operation.NetworkSelectOperation;
 import dev.jstech.computers.operation.NetworkUpdateOperation;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.iql.IIqlView;
+import dev.jstech.computers.program.iql.IqlReader;
+import dev.jstech.computers.program.iql.query.IqlDialect;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.workshop.UpdateRequest;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
@@ -144,6 +147,17 @@ public interface INetworkEngine {
      * @param rowLimit how many rows a read may bring back, when the statement sets no limit of its own
      */
     IqlEngine.Outcome query(MainframeBlockEntity core, IIqlView caller, String statement, int rowLimit);
+
+    /**
+     * Why the engine cannot read {@code statement}, or null when it can: what a script is looked over with before any
+     * of it runs. Nothing is done and nothing of the world is read, so a statement that reads may still be refused
+     * when it runs. An engine with statements of its own reads those first and leaves the rest to the language's core.
+     */
+    @Nullable
+    default Text unreadable(final String statement) {
+        final IqlReader.Unreadable wrong = IqlReader.unreadable(statement, IqlDialect.of(def().dialect()));
+        return wrong == null ? null : wrong.said();
+    }
 
     /**
      * Whether the engine on {@code core} holds {@code key} in memory, so reading it from the network's disks skips

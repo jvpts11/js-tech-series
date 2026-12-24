@@ -156,9 +156,9 @@ final class FireferretChrome implements IBrowserChrome {
         final BrowserLayout.Box search = new BrowserLayout.Box(cx - 110, page.y() + 82, 160, 14);
         ChromeKit.field(g, search, c.white(), c.panelEdge());
         Draw.text(g, font, GameText.resolve(BrowserTexts.DOODLE), search.x() + 4, search.y() + 3, c.panelEdge());
-        button(g, font, cx + 56, page.y() + 82, GameText.resolve(BrowserTexts.SEARCH), PageButton.Action.DETAILS,
-                c);
-        return List.of();
+        // The box hands what is typed to the address, and the button goes to it.
+        return List.of(PageButton.of(search, PageButton.Action.TYPE), button(g, font, cx + 56, page.y() + 82,
+                GameText.resolve(BrowserTexts.SEARCH), PageButton.Action.SEARCH, c));
     }
 
     /* Firefox 3: its menus, the toolbar with the round back button, the address with its star, the search box,

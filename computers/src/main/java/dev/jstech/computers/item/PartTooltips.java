@@ -19,6 +19,7 @@ import dev.jstech.computers.hardware.ModemCardSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.AnchorCardSpec;
 import dev.jstech.computers.hardware.NetworkCardSpec;
+import dev.jstech.computers.hardware.NpuCardSpec;
 import dev.jstech.computers.hardware.PhiCoprocessorSpec;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.hardware.QpuSpec;
@@ -92,6 +93,7 @@ public final class PartTooltips {
             case WorkshopCardSpec workshop -> WorkshopCardTooltip.append(workshop, lines);
             case ClusterInterfaceCardSpec cluster -> ClusterCardTooltip.append(cluster, lines);
             case PhiCoprocessorSpec phi -> CoprocessorTooltip.append(phi, lines);
+            case NpuCardSpec npu -> NeuralCardTooltip.append(npu, lines);
             default -> PlainCardTooltip.append(card, part.era(), lines);
         }
     }

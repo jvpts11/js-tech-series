@@ -132,7 +132,9 @@ public enum Opcode {
     STIND_R4("stind.r4", OperandShape.NONE, AsmProgram.VERSION),
     STIND_R8("stind.r8", OperandShape.NONE, AsmProgram.VERSION),
     /** A block of as many bytes as the stack says, zeroed, that goes when the call returns; its address is left. */
-    LOCALLOC("localloc", OperandShape.NONE, AsmProgram.VERSION);
+    LOCALLOC("localloc", OperandShape.NONE, AsmProgram.VERSION),
+    /** Calls the method it names and never the object's own override of it: what {@code base.Method()} does. */
+    CALLBASE("callbase", OperandShape.METHOD, AsmProgram.VERSION);
 
     /** What kind of operand an instruction takes, if any. */
     public enum OperandShape {

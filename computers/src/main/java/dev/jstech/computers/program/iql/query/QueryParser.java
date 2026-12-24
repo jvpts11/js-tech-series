@@ -29,6 +29,16 @@ public final class QueryParser {
     private final List<QueryLexer.Token> tokens;
     private final IqlDialect dialect;
     private int at;
+    /* How many brackets, calls, CASEs and queries are open where the reading is, and how many signs it has read. */
+    private int nested;
+    private int signs;
+
+    /** How deep a statement may nest: past what anybody writes, and far short of what the server's stack holds. */
+    static final int MOST_NESTED = 64;
+    /* The most values a statement joins with arithmetic and ||: each is worked out inside the one after it. */
+    private static final int MOST_SIGNS = 512;
+    /* The most digits a number held as a whole one has: a longer one is read as a real number. */
+    private static final int LONGEST_WHOLE = 18;
 
     /* The words a table's or a column's alias never is, as they begin the query's next part. */
     private static final Set<String> RESERVED = Set.of("FROM", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "FETCH",
@@ -91,6 +101,20 @@ public final class QueryParser {
     }
 
     IqlSelect query() {
+        deeper();
+        final IqlSelect read = readQuery();
+        nested--;
+        return read;
+    }
+
+    /* Goes one level further in, refusing a statement that nests past the most; the caller comes back out. */
+    private void deeper() {
+        if (++nested > MOST_NESTED) {
+            throw new QueryError(QueryTexts.TOO_NESTED.with(MOST_NESTED), peek().at());
+        }
+    }
+
+    private IqlSelect readQuery() {
         final List<IqlSelect.Cte> with = new ArrayList<>();
         if (accept("WITH")) {
             do {
@@ -239,26 +263,50 @@ public final class QueryParser {
     }
 
     IqlExpr expr() {
-        IqlExpr left = and();
-        while (accept("OR")) {
-            left = new IqlExpr.Binary("OR", left, and());
-        }
-        return left;
+        deeper();
+        final List<IqlExpr> parts = new ArrayList<>();
+        do {
+            parts.add(and());
+        } while (accept("OR"));
+        nested--;
+        return joined("OR", parts);
     }
 
     private IqlExpr and() {
-        IqlExpr left = not();
-        while (accept("AND")) {
-            left = new IqlExpr.Binary("AND", left, not());
+        final List<IqlExpr> parts = new ArrayList<>();
+        do {
+            parts.add(not());
+        } while (accept("AND"));
+        return joined("AND", parts);
+    }
+
+    /*
+     * The conditions of one AND or OR joined two halves at a time, in their order: which way they are paired changes
+     * nothing they come to, and a program may well join thousands, too many to stand each inside the next.
+     */
+    private static IqlExpr joined(final String word, final List<IqlExpr> parts) {
+        if (parts.size() == 1) {
+            return parts.getFirst();
         }
-        return left;
+        final int half = parts.size() / 2;
+        return new IqlExpr.Binary(word, joined(word, parts.subList(0, half)),
+                joined(word, parts.subList(half, parts.size())));
     }
 
     private IqlExpr not() {
-        if (accept("NOT")) {
-            return new IqlExpr.Unary("NOT", not());
+        boolean turned = false;
+        boolean any = false;
+        while (accept("NOT")) {
+            turned = !turned;
+            any = true;
         }
-        return predicate();
+        final IqlExpr read = predicate();
+        if (!any) {
+            return read;
+        }
+        // Two of them cancel out, but what they are on is still read as a truth.
+        final IqlExpr once = new IqlExpr.Unary("NOT", read);
+        return turned ? once : new IqlExpr.Unary("NOT", once);
     }
 
     private IqlExpr predicate() {
@@ -273,6 +321,10 @@ public final class QueryParser {
             final boolean negated = accept("NOT");
             word("NULL");
             return new IqlExpr.IsNull(left, negated);
+        }
+        if (peek().is("NOT") && peekAt(1).is("NULL")) {
+            // The NOT NULL of a column's definition, after the value it starts with.
+            return left;
         }
         final boolean negated = accept("NOT");
         if (accept("LIKE")) {
@@ -307,27 +359,39 @@ public final class QueryParser {
     private IqlExpr additive() {
         IqlExpr left = multiplicative();
         while (peek().sign("+") || peek().sign("-") || peek().sign("||")) {
-            final String op = next().text();
+            final String op = signRead();
             left = new IqlExpr.Binary(op, left, multiplicative());
         }
         return left;
     }
 
+    /* The sign the reading is at, counted against the most a statement has. */
+    private String signRead() {
+        if (++signs > MOST_SIGNS) {
+            throw new QueryError(QueryTexts.TOO_MANY_SIGNS.with(MOST_SIGNS), peek().at());
+        }
+        return next().text();
+    }
+
     private IqlExpr multiplicative() {
         IqlExpr left = unary();
         while (peek().sign("*") || peek().sign("/") || peek().sign("%")) {
-            final String op = next().text();
+            final String op = signRead();
             left = new IqlExpr.Binary(op, left, unary());
         }
         return left;
     }
 
     private IqlExpr unary() {
-        if (peek().sign("-") || peek().sign("+")) {
-            final String op = next().text();
-            return new IqlExpr.Unary(op, unary());
+        final List<String> before = new ArrayList<>();
+        while (peek().sign("-") || peek().sign("+")) {
+            before.add(signRead());
         }
-        return primary();
+        IqlExpr read = primary();
+        for (final String op : before.reversed()) {
+            read = new IqlExpr.Unary(op, read);
+        }
+        return read;
     }
 
     private IqlExpr primary() {
@@ -335,8 +399,7 @@ public final class QueryParser {
         switch (token.kind()) {
             case NUMBER -> {
                 next();
-                return new IqlExpr.Literal(token.text().contains(".") ? IqlValue.of(Double.parseDouble(token.text()))
-                        : IqlValue.of(Long.parseLong(token.text())));
+                return new IqlExpr.Literal(numberIn(token));
             }
             case TEXT -> {
                 next();
@@ -364,6 +427,18 @@ public final class QueryParser {
                 return word(token);
             }
             default -> throw expected(QueryTexts.AN_EXPRESSION.text());
+        }
+    }
+
+    /* The number a token is: a whole one too long to be held as one is a real one, as SQL reads it. */
+    private static IqlValue numberIn(final QueryLexer.Token token) {
+        try {
+            if (!token.text().contains(".") && token.text().length() <= LONGEST_WHOLE) {
+                return IqlValue.of(Long.parseLong(token.text()));
+            }
+            return IqlValue.of(Double.parseDouble(token.text()));
+        } catch (final NumberFormatException tooBig) {
+            throw new QueryError(QueryTexts.NUMBER_TOO_BIG.with(token.text()), token.at());
         }
     }
 
@@ -494,7 +569,10 @@ public final class QueryParser {
             throw expected(QueryTexts.A_NUMBER.text());
         }
         next();
-        return Long.parseLong(token.text());
+        if (numberIn(token) instanceof IqlValue.Int whole) {
+            return whole.value();
+        }
+        throw new QueryError(QueryTexts.NUMBER_TOO_BIG.with(token.text()), token.at());
     }
 
     QueryLexer.Token peek() {

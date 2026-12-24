@@ -56,8 +56,13 @@ final class ExternalNodeStore implements INodeStore {
     }
 
     @Override
+    public void giveBack(final StorageKey key, final long amount) {
+        bus.putBack(key, amount);
+    }
+
+    @Override
     public long capacity() {
-        return used() + bus.room() / StorageKey.MB_EQ_PER_ITEM;
+        return used() + bus.roomCounted() / StorageKey.MB_EQ_PER_ITEM;
     }
 
     /* In items' worth: an item is one, a liquid or a gas a bucket's worth to one, as the room the bus has is told. */

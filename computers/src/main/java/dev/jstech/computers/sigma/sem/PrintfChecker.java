@@ -50,7 +50,7 @@ final class PrintfChecker {
     /* What scanf reads, and how it is written. */
     private static final TextKey ONE_VALUE_A_CALL = TextKey.of("jsc.sigma.printf_checker.one_value_a_call",
             "one value a call: a format of one hole with nothing written around it, and the variable handed with "
-                    + "out, as %s(\"%%d\", out n)");
+                    + "out, as %s(\"%%d\", out n), or by its address in Σ, as (\"%%d\", &n)");
     private static final TextKey NO_SUCH_SCAN = TextKey.of("jsc.sigma.printf_checker.no_such_scan",
             "'%%%s' is no hole %s reads; it reads %%d, %%i, %%u, %%f, %%e, %%s and %%c, with no widths");
     /** The letters of the holes scanf reads. */

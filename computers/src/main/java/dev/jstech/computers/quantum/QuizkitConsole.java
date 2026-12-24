@@ -7,12 +7,10 @@
  */
 package dev.jstech.computers.quantum;
 
-import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.QuantumComputerBlockEntity;
 import dev.jstech.computers.hardware.QpuSpec;
-import dev.jstech.computers.machine.FileService;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.os.IOsHost;
@@ -23,29 +21,25 @@ import dev.jstech.computers.program.cli.CliSpan;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.teracoin.Coin;
 import dev.jstech.computers.teracoin.TeracoinAddress;
-import dev.jstech.computers.teracoin.TeracoinChain;
-import dev.jstech.computers.teracoin.TeracoinState;
 import dev.jstech.computers.teracoin.WalletFiles;
+import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.text.Text;
-import java.security.SecureRandom;
+import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.random.RandomGenerator;
+import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Quizkit as a computer's prompt reaches it (computers/docs/design/quantum.md): the quantum computers of its network
  * and their jobs, and the search for a wallet's key, whose answer it saves as a wallet's file on the computer that
- * asked. It waits for that answer while the computer is on; switched off, the search is let go of.
+ * asked ({@link KeyAsker}). It waits for that answer while the computer is on; switched off, the search is let go of.
  */
 public final class QuizkitConsole {
 
     private final IOsHost host;
-    @Nullable
-    private final BlockEntity machine;
     private final ServerLevel level;
     /* The name the network's log has for whoever asked. */
     private final String name;
@@ -53,15 +47,9 @@ public final class QuizkitConsole {
     /* The columns of a quantum computer's line, name, qubits, gates, status and jobs, and of a job's. */
     private static final int[] BACKEND_COLUMNS = {0, 16, 25, 42, 56};
     private static final int[] JOB_COLUMNS = {0, 30, 40, 56, 70};
-    /* The letters of an address a found wallet's file is named by, its start left out as every one has it. */
-    private static final int NAMED_FROM = 5;
-    private static final int NAMED_TO = 13;
-    private static final RandomGenerator RANDOM = new SecureRandom();
 
-    public QuizkitConsole(final IOsHost host, final @Nullable BlockEntity machine, final ServerLevel level,
-                          final String name) {
+    public QuizkitConsole(final IOsHost host, final ServerLevel level, final String name) {
         this.host = host;
-        this.machine = machine;
         this.level = level;
         this.name = name;
     }
@@ -94,6 +82,7 @@ public final class QuizkitConsole {
             for (final INetworkOperation operation : mainframe.liveOperations()) {
                 if (operation instanceof QuantumOperation quantum) {
                     out.add(job(quantum));
+                    kept(quantum).ifPresent(why -> out.add(new CliLine(why, CliStyle.ERROR)));
                 }
             }
         }
@@ -124,48 +113,15 @@ public final class QuizkitConsole {
             return new CliLine(barred, CliStyle.ERROR);
         }
         final QuantumTarget target = new QuantumTarget(Coin.of(address), address);
-        final CrackOperation sent = WalletSearches.search(mainframe, target, name, this::on, key -> keep(target, key));
+        // Asked for by this computer's own node: the rack's screen may show another server by the time it is found.
+        final CrackOperation sent = WalletSearches.searchFor(mainframe, target, name, host.nodeUuid());
         return sent == null ? new CliLine(QuizkitTexts.NO_NETWORK.text(), CliStyle.ERROR)
-                : new CliLine(QuizkitTexts.SENT.with(shown, fileName(target) + WalletFiles.EXTENSION), CliStyle.OK);
-    }
-
-    /* Whether the computer that asked still runs. */
-    private boolean on() {
-        return (machine == null || !machine.isRemoved()) && host.isRunning();
-    }
-
-    /*
-     * Saves the key found as a wallet's file. A wallet's file always has a Teracoin address: one found on Ethera's
-     * chain is kept beside a new one.
-     */
-    private void keep(final QuantumTarget target, final String key) {
-        if (key.isEmpty() || host.services() == null || host.services().files() == null) {
-            return;
-        }
-        JscEvents.awardHost(host, JscEvents.WALLET_CRACKED, "");
-        final FileService files = host.services().files();
-        final TeracoinChain.Keys found = new TeracoinChain.Keys(target.address(), key);
-        final boolean teracoin = target.coin() == Coin.TRC;
-        final TeracoinState state = TeracoinState.of(level.getServer());
-        final TeracoinChain.Keys kept = teracoin ? found : state.chain().createWallet(RANDOM);
-        final String path = WalletFiles.write(files, WalletFiles.folder(host), fileName(target), kept, (char) 0);
-        if (teracoin) {
-            return;
-        }
-        state.setDirty();
-        if (path == null) {
-            state.chain().forget(kept.address());
-        } else {
-            WalletFiles.read(files, path).ifPresent(wallet -> WalletFiles.addEthera(files, wallet, found));
-        }
+                : new CliLine(QuizkitTexts.SENT.with(shown, KeyAsker.fileName(target) + WalletFiles.EXTENSION),
+                        CliStyle.OK);
     }
 
     private @Nullable MainframeBlockEntity mainframe() {
         return DataWires.mainframeOf(level, host.networkUuid());
-    }
-
-    private static String fileName(final QuantumTarget target) {
-        return target.address().substring(NAMED_FROM, NAMED_TO);
     }
 
     private static CliLine job(final QuantumOperation quantum) {
@@ -175,6 +131,17 @@ public final class QuizkitConsole {
                 Text.literal(record.moves().getFirst().from()), Text.literal(grouped(quantum.problem().qubits())),
                 Text.literal(quantum.computerName().isEmpty() ? "-" : quantum.computerName()),
                 OperationRecord.statusText(record.status()), Text.literal(done + "%"));
+    }
+
+    /* Why a search whose key is found waits all the same: the key is not on the computer that asked for it yet. */
+    private static Optional<Text> kept(final QuantumOperation quantum) {
+        final OperationFailure cause = quantum.liveRecord().cause();
+        for (final TextKey why : List.of(KeyAsker.NO_ROOM, KeyAsker.OUT_OF_REACH)) {
+            if (why.key().equals(cause.key())) {
+                return Optional.of(why.with(cause.arguments().toArray()));
+            }
+        }
+        return Optional.empty();
     }
 
     private static CliLine cells(final int[] columns, final CliStyle style, final Text... texts) {

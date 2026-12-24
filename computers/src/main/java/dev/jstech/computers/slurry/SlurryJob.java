@@ -49,6 +49,19 @@ public record SlurryJob(int id, JobKind kind, String what, NodeUuid supercompute
                 detail, owner);
     }
 
+    /**
+     * This job on {@code onNodes} nodes, its work and what it did of it in proportion, so it takes as long as it
+     * would have: what takes a machine whole is as big as the machine it finds.
+     */
+    public SlurryJob sized(final int onNodes) {
+        if (onNodes < 1 || onNodes == nodes) {
+            return this;
+        }
+        final double by = (double) onNodes / nodes;
+        return new SlurryJob(id, kind, what, supercomputer, onNodes, cards, state, work * by, done * by, submitted,
+                started, ended, detail, owner);
+    }
+
     /** This job started on its nodes at {@code at}, with {@code usedCards} of their cards. */
     public SlurryJob startedAt(final long at, final int usedCards) {
         return new SlurryJob(id, kind, what, supercomputer, nodes, usedCards, JobState.RUNNING, work, done, submitted,

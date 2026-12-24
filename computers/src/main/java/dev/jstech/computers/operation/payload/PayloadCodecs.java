@@ -11,6 +11,7 @@ import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.core.id.StableCodecs;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import io.netty.buffer.ByteBuf;
+import java.util.List;
 import java.util.function.Function;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -33,7 +34,25 @@ public final class PayloadCodecs {
      */
     public static final StreamCodec<ByteBuf, String> PATH = ByteBufCodecs.stringUtf8(MOST_PATH)
             .map(Function.identity(), path -> path.length() > MOST_PATH ? NO_PATH : path);
+    /** The longest program id the wire carries. A setting may keep a longer word that was typed; no program has it. */
+    public static final int MOST_PROGRAM_ID = 96;
 
     private PayloadCodecs() {
+    }
+
+    /**
+     * The first {@code most} of {@code all}, copied. A list longer than its codec's cap is not cut on the way but
+     * throws as it is written, which drops the player from the game, so a payload holds its lists to their caps.
+     */
+    public static <T> List<T> first(final List<T> all, final int most) {
+        return List.copyOf(all.size() > most ? all.subList(0, most) : all);
+    }
+
+    /**
+     * The first {@code most} of {@code ids} that are no longer than {@code letters}, copied. A longer one is left out
+     * rather than cut, since an id cut short is another id.
+     */
+    public static List<String> fitting(final List<String> ids, final int letters, final int most) {
+        return ids.stream().filter(id -> id.length() <= letters).limit(most).toList();
     }
 }

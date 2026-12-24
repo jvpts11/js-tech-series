@@ -13,6 +13,7 @@ import dev.jstech.computers.guide.ComputersBooks;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.computers.printer.LargeScalePrinterBlockEntity;
 import dev.jstech.computers.printer.LargeScalePrinters;
@@ -97,7 +98,7 @@ public final class PrintPayloads {
                 // Its port is the peripheral cable, which the dialog names in its player's language.
                 final long pos = printer.getBlockPos().asLong();
                 rows.add(new PrintersPayload.Row(pos, LargeScalePrinters.MODEL, LargeScalePrinters.status(printer),
-                        "", printer.paperCount(), false, printer.jobs().size(), pos == chosen));
+                        "", printer.paperCount(), printer.paused(), printer.jobs().size(), pos == chosen));
             }
         }
         PacketDistributor.sendToPlayer(player, new PrintersPayload(at, machine, rows));
@@ -110,10 +111,15 @@ public final class PrintPayloads {
             return;
         }
         final PrinterBlockEntity printer = Printers.at(level, host, payload.printer());
+        // The folder lists the Large Scale Printers too, and what is done to one there is done to it as to a printer.
+        final LargeScalePrinterBlockEntity books = printer != null ? null
+                : LargeScalePrinters.at(level, host, payload.printer());
         switch (payload.action()) {
             case PrinterActionPayload.ACTION_PAUSE -> {
                 if (printer != null) {
                     printer.togglePaused();
+                } else if (books != null) {
+                    books.togglePaused();
                 }
             }
             case PrinterActionPayload.ACTION_PURGE -> {
@@ -121,6 +127,8 @@ public final class PrintPayloads {
                     for (final PrinterBlockEntity.PrintJob job : List.copyOf(printer.jobs())) {
                         printer.cancel(job.id());
                     }
+                } else if (books != null) {
+                    books.purge();
                 }
             }
             case PrinterActionPayload.ACTION_DEFAULT -> {
@@ -147,6 +155,15 @@ public final class PrintPayloads {
                     payload.copies(), Printers.machineName(host), player.getGameProfile().getName());
             PacketDistributor.sendToPlayer(player, new PrintedPayload(payload.hostPos(), answer.ok(),
                     answer.message()));
+            return;
+        }
+        // A scanned map comes with its file and its picture: the printer copies the map itself onto an empty map.
+        if (!payload.picture().isEmpty() && !payload.text().isEmpty()
+                && FileType.ofPath(payload.title()) == FileType.MAP) {
+            final Printers.Result map = Printers.printMap(level, Printers.at(level, host, payload.printer()),
+                    payload.title(), Printers.machineName(host), payload.program(), payload.text(), payload.copies(),
+                    player.getGameProfile().getName());
+            PacketDistributor.sendToPlayer(player, new PrintedPayload(payload.hostPos(), map.ok(), map.message()));
             return;
         }
         // The picture is kept on the printed sheet as it came, so what does not read as a picture is not printed.

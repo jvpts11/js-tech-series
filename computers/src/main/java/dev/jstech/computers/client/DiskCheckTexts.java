@@ -66,6 +66,9 @@ final class DiskCheckTexts {
     // Frames 10 and 11: the line under the mark.
     static final TextKey SCANNING = TextKey.of("jsc.disk_check.scanning",
             "Scanning and repairing drive (%s): %s complete");
+    // ChromoOS: Verified Boot putting the system's own files back.
+    static final TextKey REPAIRING = TextKey.of("jsc.disk_check.chromo_repairing",
+            "ChromoOS is repairing itself. Please wait.");
 
     private DiskCheckTexts() {
     }

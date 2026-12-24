@@ -10,6 +10,7 @@ package dev.jstech.computers.chain.machine;
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
 import dev.jstech.computers.neural.CastModels;
+import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.id.StableNames;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -32,8 +33,8 @@ import org.jetbrains.annotations.Nullable;
  * Writing a mask on a Lithography Station from the Legacy on (computers/docs/design/survival.md, "Masks"): the computer
  * linked to the station writes the mask its lithography program picks on the Mask Blank in the station, in one
  * exposure's time, half on a computer two eras newer, and never while the station exposes a wafer; the mask then
- * stands where its blank was, to expose through. A station offers the masks of the eras it serves that its computer may write, an
- * era's chips being made by the computers of the era before: a processor and a graphics mask for each
+ * stands where its blank was, to expose through. A station offers the masks of the eras it serves that its computer may
+ * write, an era's chips being made by the computers of the era before: a processor and a graphics mask for each
  * microarchitecture, the portables' families, the hashing die, the memory and controller chips, and the masks of the
  * laser diodes and the LEDs. The Vintage station, there being no era before it, writes its own masks by itself, picked
  * on its Masks tab.
@@ -185,10 +186,11 @@ public final class MaskWriting {
 
     /**
      * The work of {@code station} writing {@code mask} on the blank among {@code input}: the blank taken, the mask
-     * made, in one exposure's time at the station's draw for the mask's era; none without a blank or for a mask it does
-     * not write.
+     * made, carrying the model file {@code model} it is written from when it is one, in one exposure's time at the
+     * station's draw for the mask's era; none without a blank or for a mask it does not write.
      */
-    static Optional<Writing> work(final ChainMachine station, final ProcessingInput input, @Nullable final Item mask) {
+    static Optional<Writing> work(final ChainMachine station, final ProcessingInput input, @Nullable final Item mask,
+                                  final String model) {
         if (mask == null) {
             return Optional.empty();
         }
@@ -201,7 +203,12 @@ public final class MaskWriting {
         final Era era = offer.get().era();
         final int joules = ChainMachines.workedBy(station).stream().filter(worked -> worked.era() == era)
                 .mapToInt(ChainMachines.Worked::joulesATick).findFirst().orElse(0);
-        final Processing work = Processing.single(blank, new ItemStack(mask), station.seconds() * TICKS_A_SECOND)
+        // On the mask as it is made, so it carries its model wherever it goes from the station.
+        final ItemStack made = new ItemStack(mask);
+        if (!model.isEmpty()) {
+            made.set(ComputingComponents.CAST_MODEL.get(), model);
+        }
+        final Processing work = Processing.single(blank, made, station.seconds() * TICKS_A_SECOND)
                 .withEnergyPerTick(joules);
         return Optional.of(new Writing(blank, mask, era, work));
     }
@@ -317,10 +324,11 @@ public final class MaskWriting {
             return LithoLink.before(era);
         }
 
-        /** The era of the computer that writes it in half the time, two eras newer; none past the last era. */
+        /** The era of the computer that writes it in half the time, two eras newer; none past the Exa's, the last. */
         public Optional<Era> faster() {
             final int at = HardwareEra.SERIES.indexOf(computer()) + 2;
-            return at < HardwareEra.WITH_PARTS.size() ? Optional.of(HardwareEra.SERIES.get(at)) : Optional.empty();
+            return at <= HardwareEra.SERIES.indexOf(HardwareEra.EXA) ? Optional.of(HardwareEra.SERIES.get(at))
+                    : Optional.empty();
         }
     }
 

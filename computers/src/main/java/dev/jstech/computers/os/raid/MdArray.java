@@ -14,8 +14,9 @@ import java.util.Set;
 
 /**
  * A Linux software RAID 1 array, md (computers/docs/design/storage.md): two disks holding the same copy, told by the
- * bays they sit in. While both are in the array is clean; with one gone it is degraded and runs on the other; a disk
- * added in its place rebuilds the copy at the disks' speed, and the array is clean again when it is done.
+ * bays they sit in and by the array's own id, which each of them carries: another disk in the same bay is no member.
+ * While both are in the array is clean; with one gone it is degraded and runs on the other; a disk added in its place
+ * rebuilds the copy at the disks' speed, and the array is clean again when it is done.
  *
  * <p>Pure: a settings line holds it.
  *
@@ -25,17 +26,28 @@ import java.util.Set;
  * @param rebuilding  the bay whose copy is being rebuilt, or -1
  * @param rebuildFrom the tick the rebuild started
  * @param createdAt   the tick it was made
+ * @param id          what its disks carry to be known by; empty for one kept from before they carried anything
  */
 public record MdArray(String name, List<Integer> members, long sizeMb, int rebuilding, long rebuildFrom,
-                      long createdAt) {
+                      long createdAt, String id) {
 
     /** How fast a copy is rebuilt, in megabytes a second. */
     public static final int REBUILD_MB_S = 210;
 
     private static final char FIELD = '\u001F';
+    /* The fields of a line, and of one written before an array had an id. */
+    private static final int FIELDS = 7;
+    private static final int FIELDS_BEFORE = 6;
 
     public MdArray {
         members = List.copyOf(members);
+        id = id == null ? "" : id;
+    }
+
+    /** One whose disks carry nothing yet. */
+    public MdArray(final String name, final List<Integer> members, final long sizeMb, final int rebuilding,
+                   final long rebuildFrom, final long createdAt) {
+        this(name, members, sizeMb, rebuilding, rebuildFrom, createdAt, "");
     }
 
     /** How the array stands. */
@@ -54,7 +66,7 @@ public record MdArray(String name, List<Integer> members, long sizeMb, int rebui
         }
     }
 
-    /** How it stands at {@code now}, {@code present} the bays that hold a disk. */
+    /** How it stands at {@code now}, {@code present} the bays that hold a disk of the array. */
     public State state(final Set<Integer> present, final long now) {
         int in = 0;
         for (final int bay : members) {
@@ -99,7 +111,17 @@ public record MdArray(String name, List<Integer> members, long sizeMb, int rebui
         if (!placed) {
             next.add(bay);
         }
-        return new MdArray(name, next, sizeMb, bay, now, createdAt);
+        return new MdArray(name, next, sizeMb, bay, now, createdAt, id);
+    }
+
+    /** The same, known by {@code given}, which its disks are to carry. */
+    public MdArray known(final String given) {
+        return new MdArray(name, members, sizeMb, rebuilding, rebuildFrom, createdAt, given);
+    }
+
+    /** Whether the disk in {@code bay} holds the whole copy at {@code now}, rather than one still being rebuilt. */
+    public boolean inSync(final int bay, final long now) {
+        return bay != rebuilding || progressPercent(now) >= 100;
     }
 
     /** Its line in the machine's settings. */
@@ -109,13 +131,13 @@ public record MdArray(String name, List<Integer> members, long sizeMb, int rebui
             bays.add(String.valueOf(bay));
         }
         return name + FIELD + String.join(",", bays) + FIELD + sizeMb + FIELD + rebuilding + FIELD + rebuildFrom
-                + FIELD + createdAt;
+                + FIELD + createdAt + FIELD + id;
     }
 
     /** The array a settings line holds, or nothing. */
     public static Optional<MdArray> parse(final String line) {
         final String[] parts = line.split(String.valueOf(FIELD), -1);
-        if (parts.length != 6) {
+        if (parts.length != FIELDS && parts.length != FIELDS_BEFORE) {
             return Optional.empty();
         }
         try {
@@ -126,7 +148,7 @@ public record MdArray(String name, List<Integer> members, long sizeMb, int rebui
                 }
             }
             return Optional.of(new MdArray(parts[0], bays, Long.parseLong(parts[2]), Integer.parseInt(parts[3]),
-                    Long.parseLong(parts[4]), Long.parseLong(parts[5])));
+                    Long.parseLong(parts[4]), Long.parseLong(parts[5]), parts.length == FIELDS ? parts[6] : ""));
         } catch (final NumberFormatException e) {
             return Optional.empty();
         }

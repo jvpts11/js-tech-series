@@ -7,9 +7,11 @@
  */
 package dev.jstech.computers.chain.machine;
 
+import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.machine.ProcessingInput;
+import dev.jstech.core.machine.UpgradeEffect;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -41,6 +43,8 @@ public final class MoulderBlockEntity extends ChainMachineBlockEntity {
 
     /* The slot the Mould Blank goes in, at the main face's mould port, which the Pantograph tab shows too. */
     private static final int MOULD_SLOT = 0;
+    /* The slot its granulate goes in. */
+    private static final int MATERIAL_SLOT = 1;
 
     public MoulderBlockEntity(final ChainMachine machine, final BlockPos pos, final BlockState state) {
         super(machine, pos, state);
@@ -127,6 +131,20 @@ public final class MoulderBlockEntity extends ChainMachineBlockEntity {
         cuts.set(mould);
     }
 
+    /*
+     * A mould, a die, a jig or the blank one is cut on goes only where its window says MOULD. The material goes in the
+     * other input, and in the mould's only once that one holds another material, for a pack's recipe of two.
+     */
+    @Override
+    protected boolean goesIn(final int slot, final ItemStack stack) {
+        final boolean mould = MouldCutting.isTool(stack.getItem()) || stack.is(ChainChips.MOULD_BLANK.get());
+        if (slot != MOULD_SLOT) {
+            return !mould;
+        }
+        final ItemStack material = getInventory().getStackInSlot(MATERIAL_SLOT);
+        return mould || !material.isEmpty() && !ItemStack.isSameItemSameComponents(material, stack);
+    }
+
     /* The mould asked for when its blank is there and its computer runs; its recipes otherwise. */
     @Override
     protected Optional<Processing> process(final Level level, final ProcessingInput input) {
@@ -143,24 +161,18 @@ public final class MoulderBlockEntity extends ChainMachineBlockEntity {
     protected void madeThings(final int count, final long gameTime) {
         super.madeThings(count, gameTime);
         if (cutting != null) {
-            setInPlace(cutting);
+            setInPlace(cutting.slot(), cutting.mould());
             cuts.set(null);
             cutting = null;
         }
     }
 
-    /* The mould {@code cut} made, moved from its outputs to the slot its blank stood in once that is empty. */
-    private void setInPlace(final MouldCutting.Cutting cut) {
-        final int slot = layout().laneInput(0, cut.slot());
-        if (!getInventory().getStackInSlot(slot).isEmpty()) {
-            return;
-        }
-        for (int i = 0; i < layout().outputs(); i++) {
-            final int out = layout().laneOutput(0, i);
-            if (getInventory().getStackInSlot(out).is(cut.mould())) {
-                getInventory().setStackInSlot(slot, getInventory().extractItem(out, 1, false));
-                return;
-            }
-        }
+    /*
+     * A mould is asked for once and cut once, however many parts its upgrades mould side by side and whatever they add
+     * to what it makes: a second one would stand in the only output, and no part could come out after it.
+     */
+    @Override
+    protected UpgradeEffect effect() {
+        return cutting == null ? super.effect() : super.effect().withParallel(0).withYield(1.0);
     }
 }

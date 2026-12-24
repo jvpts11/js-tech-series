@@ -18,6 +18,9 @@ import dev.jstech.computers.program.cli.CommandGroup;
 import dev.jstech.computers.program.cli.CommandScope;
 import dev.jstech.computers.program.cli.ICliCommand;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.cli.tab.LineChoice;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.program.iql.IqlParseResult;
 import dev.jstech.computers.program.iql.IqlParser;
 import dev.jstech.core.text.Text;
@@ -25,6 +28,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * The network at the prompt: what it holds, where, what makes a thing, and the work in flight.
@@ -199,6 +203,18 @@ public final class InteracCommand implements ICliCommand, CliShell.IHandOver {
     @Override
     public List<String> seeAlso() {
         return List.of("iql", "net", "ssh");
+    }
+
+    @Override
+    public Offered next(final WordAt at) {
+        return at.following("status | list [<item>] [--sort count] | get <n> <item> [--to local] | put hand|<item>"
+                + " | put <n> <item> | fill <item> | fav [<item>] | where <item> | info <item> | craft <n> <item>"
+                + " | ops | cancel <operation> | lock [<n>] <item> [--as <name>] [--for <time>] | unlock"
+                + " <item>|<lock> | locks | stats", Map.of(
+                "operation", there -> Offered.choices(there.computer().activeOps().stream()
+                        .map(op -> new LineChoice(op.id(), false, op.id() + " " + op.item())).toList()),
+                "lock", there -> Offered.words(there.computer().lockRows().stream()
+                        .map(ICliComputer.LockRow::name).distinct().toList())));
     }
 
     /**
@@ -442,7 +458,7 @@ public final class InteracCommand implements ICliCommand, CliShell.IHandOver {
         if (one == null) {
             return;
         }
-        final String name = words.option("as", "");
+        final String name = words.typedOption("as", "");
         final String time = words.option("for", "");
         if (name.isEmpty() && time.isEmpty()) {
             say(ctx, ctx.computer().lock(one.id(), Math.max(0L, words.quantity())));

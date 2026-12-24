@@ -19,8 +19,15 @@ public interface ITerminal {
     /** The computer the terminal is of, which the program's messages name. */
     IHostAddress computer();
 
-    /** What the command that handed the terminal over told the program; empty for nothing. */
+    /**
+     * What the command that handed the terminal over told the program; empty for nothing. The server sends it, so a
+     * program that acts for the player on what it says (spends what is theirs, writes in their name) compares it with
+     * {@link #typedLine()} first, and waits for a key of theirs when the two differ.
+     */
     String argument();
+
+    /** The line its player typed in this terminal that opened the program, as they typed it on their own game. */
+    String typedLine();
 
     /** How many columns of characters the terminal showed last. */
     int columns();

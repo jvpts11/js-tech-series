@@ -89,6 +89,31 @@ public final class BlazarRuntime {
                 public static int Int(string piece) {
                     return (int) Long(piece);
                 }
+                public static int Place(string piece, int count) {
+                    long at = Long(piece);
+                    if (at < 0 || at >= count) {
+                        return -1;
+                    }
+                    return (int) at;
+                }
+                public static string At(List<string> lines, int place) {
+                    if (place < 0 || place >= lines.Count) {
+                        return "Nothing here";
+                    }
+                    return lines.Get(place);
+                }
+                public static string Short(string piece, int most) {
+                    if (piece.Length > most) {
+                        return piece.Substring(0, most);
+                    }
+                    return piece;
+                }
+                public static void Keep(List<string> lines, string line, int most) {
+                    lines.Add(Short(line, 500));
+                    while (lines.Count > most) {
+                        lines.RemoveAt(0);
+                    }
+                }
                 public static long Long(string piece) {
                     string digits = "0123456789";
                     string t = piece.Trim();
@@ -210,6 +235,16 @@ public final class BlazarRuntime {
                 public int Sessions() { return seen.Keys().Count; }
 
                 void Serve(HttpRequest request) {
+                    try {
+                        Answer(request);
+                    } catch (Exception failed) {
+                        Console.PrintLine("500 " + request.Path + ": " + failed.Message);
+                        request.SetHeader("Content-Type", "text/html");
+                        request.Respond(500, "<h1>500 Internal Server Error</h1>");
+                    }
+                }
+
+                void Answer(HttpRequest request) {
                     long now = Time.Tick;
                     Forget(now);
                     string cookie = "blazar" + port;

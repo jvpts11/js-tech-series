@@ -140,6 +140,8 @@ public record InterfaceView(String name, String shortId, Era skin, boolean linke
             buf.writeVarLong(entry.total());
             buf.writeByte(entry.kind());
             buf.writeUtf(cut(entry.note()), MOST_TEXT);
+            // Not a var long: a line of no known time of day says so with a number below nought.
+            buf.writeLong(entry.dayTime());
         }
         buf.writeVarInt(Math.min(MOST, view.marks.size()));
         view.marks.entrySet().stream().limit(MOST).forEach(mark -> {
@@ -183,7 +185,7 @@ public record InterfaceView(String name, String shortId, Era skin, boolean linke
         final List<CraftingLog.Entry> log = new ArrayList<>();
         for (int i = 0; i < logCount; i++) {
             log.add(new CraftingLog.Entry(buf.readVarLong(), buf.readUtf(MOST_TEXT), buf.readVarLong(),
-                    buf.readVarLong(), buf.readByte(), buf.readUtf(MOST_TEXT)));
+                    buf.readVarLong(), buf.readByte(), buf.readUtf(MOST_TEXT), buf.readLong()));
         }
         final int markCount = Math.min(MOST, buf.readVarInt());
         final Map<String, String> marks = new LinkedHashMap<>();

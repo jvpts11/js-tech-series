@@ -14,6 +14,8 @@ import dev.jstech.computers.hardware.IsaFit;
 import dev.jstech.computers.os.EraMemory;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.player.SystemRun;
+import dev.jstech.computers.operation.payload.WireLine;
+import dev.jstech.computers.program.LineRun;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.sigma.SigmaVersions;
@@ -41,6 +43,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
@@ -143,14 +146,19 @@ public final class MachinePrograms {
     private final ProgramTicker ticker = new ProgramTicker(this.table, this.focus, this::ended);
     /** How the machine tells a program on another machine that one it started here has ended. */
     private final ObjIntConsumer<IProgramParent.Remote> remoteEnded;
+    /** Whether the machine has left the world. */
+    private final BooleanSupplier away;
     /** What the machine has to tell its terminal the next time it is used, such as programs a save left out. */
-    private final List<String> notices = new ArrayList<>();
+    private final List<Text> notices = new ArrayList<>();
     /**
      * The prompt of the shell that started the program in front, in the folder it stood in, which is the one that comes
      * back when the program returns; null when no shell said, and then the machine's own prompt comes back.
      */
     @Nullable
     private CliLine heldPrompt;
+    /* The line of a program that follows the one in front of the terminal, or null when nobody does. */
+    @Nullable
+    private LineRun run;
     /*
      * The programs started at the terminal that did not take it, a script for one, by number, with how much of what
      * each printed the terminal has shown: what they print comes out at that terminal, as a background job's lines do
@@ -181,7 +189,24 @@ public final class MachinePrograms {
      *                    that program and the number of the one that ended
      */
     public MachinePrograms(final ObjIntConsumer<IProgramParent.Remote> remoteEnded) {
+        this(remoteEnded, () -> false);
+    }
+
+    /**
+     * @param remoteEnded how the machine tells a program on another machine that one it started here has ended
+     * @param away        whether the machine has left the world, broken or with the piece of world it stood in
+     */
+    public MachinePrograms(final ObjIntConsumer<IProgramParent.Remote> remoteEnded, final BooleanSupplier away) {
         this.remoteEnded = remoteEnded;
+        this.away = away;
+    }
+
+    /**
+     * Whether the machine these run on is out of the world: its piece of world was put away with its programs saved,
+     * which come back as others, so whatever still holds these talks to nobody.
+     */
+    public boolean gone() {
+        return this.away.getAsBoolean();
     }
 
     /** Whether any of the programs has run without stopping for at least {@code ticks} by the game tick {@code now}. */
@@ -320,11 +345,11 @@ public final class MachinePrograms {
     }
 
     /** What the machine has to tell its terminal, oldest first; each is handed over once. */
-    public List<String> drainNotices() {
+    public List<Text> drainNotices() {
         if (this.notices.isEmpty()) {
             return List.of();
         }
-        final List<String> told = List.copyOf(this.notices);
+        final List<Text> told = List.copyOf(this.notices);
         this.notices.clear();
         return told;
     }
@@ -332,7 +357,33 @@ public final class MachinePrograms {
     /** Lets the terminal go, clearing the program away if it had already finished. */
     public void release() {
         this.focus.release();
+        this.run = null;
         this.heldPrompt = null;
+    }
+
+    /** Has {@code typed} write down what the program in front prints from here on, and how it ends. */
+    public void follow(final LineRun typed) {
+        this.run = typed;
+    }
+
+    /** Whether the program in front is the one {@code typed} follows. */
+    public boolean followedBy(final LineRun typed) {
+        return this.run == typed;
+    }
+
+    /** The line that follows the program in front, which is then followed no more; null when none does. */
+    @Nullable
+    public LineRun unfollow() {
+        final LineRun typed = this.run;
+        this.run = null;
+        return typed;
+    }
+
+    /** That the program in front printed {@code lines}, for whoever follows it. */
+    public void heard(final List<WireLine> lines) {
+        if (this.run != null) {
+            this.run.lines(lines);
+        }
     }
 
     /** The shell that started the program in front gives the prompt that comes back when it returns. */
@@ -1140,8 +1191,7 @@ public final class MachinePrograms {
         this.ticker.load(new CompoundTag());
         LOGGER.warn("The programs saved on the machine at {} were left out: the save is not in a form this version "
                 + "reads", where(machine));
-        // Said in English until the terminal's notices carry text a player reads in their own language.
-        this.notices.add(NOT_BROUGHT_BACK.text().english());
+        this.notices.add(NOT_BROUGHT_BACK.text());
     }
 
     /** Where a machine is, for the log. */

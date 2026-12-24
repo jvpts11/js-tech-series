@@ -22,16 +22,20 @@ import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.disk.DiskMarks;
 import dev.jstech.computers.os.media.IMediaDrive;
 import dev.jstech.computers.os.media.InstallerStacks;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
+import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.util.Loaded;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -55,11 +59,15 @@ public final class OsInstallRunner {
 
     private static final TextKey MEDIUM_TAKEN_OUT = TextKey.of("jsc.install.os_install_runner.medium_taken_out",
             "The medium was taken out before the system was written.");
+    private static final TextKey DISK_TAKEN_OUT = TextKey.of("jsc.install.os_install_runner.disk_taken_out",
+            "The disk was taken out before the system was written.");
     private static final TextKey DISK_REFUSED = TextKey.of("jsc.install.os_install_runner.disk_refused",
             "The disk would not take the system.");
     private static final TextKey DEFAULT_DISK = TextKey.of("jsc.install.os_install_runner.default_disk",
             "the default disk");
     private static final TextKey DISK_SLOT = TextKey.of("jsc.install.os_install_runner.disk_slot", "Disk %s");
+    /* Where a disk says which system is being copied onto it. */
+    private static final String COPYING = "JscInstalling";
 
     private OsInstallRunner() {
     }
@@ -76,19 +84,32 @@ public final class OsInstallRunner {
             waitForDisk(machine, level, at, job, flow);
             return;
         }
+        if (readerAway(level, job)) {
+            return;
+        }
         if (mediumGone(machine, level, job, flow)) {
+            letGo(machine, targetOf(job, flow));
             machine.setInstalling(null);
             machine.setInstaller(null);
             tell(level, machine, at, job, system, MEDIUM_TAKEN_OUT.text());
+            return;
+        }
+        if (diskGone(machine, job, targetOf(job, flow))) {
+            machine.setInstalling(null);
+            machine.setInstaller(null);
+            tell(level, machine, at, job, system, DISK_TAKEN_OUT.text());
             return;
         }
         noteFound(machine, level, job);
         if (flow != null && !carry(machine, level, at, job, flow)) {
             return;
         }
-        if (flow == null && !job.tick()) {
-            machine.markUnsaved();
-            return;
+        if (flow == null) {
+            aim(machine, job, job.targetSlot());
+            if (!job.tick()) {
+                machine.markUnsaved();
+                return;
+            }
         }
         finish(machine, level, at, job, flow, system);
     }
@@ -117,6 +138,7 @@ public final class OsInstallRunner {
             if (done == 0) {
                 Installers.prepareDisk(machine, flow);
             }
+            aim(machine, job, flow.targetSlot());
             job.tick();
             machine.markUnsaved();
         }
@@ -126,6 +148,35 @@ public final class OsInstallRunner {
             show(level, machine, at, flow);
         }
         return over;
+    }
+
+    /* The disk slot the copy goes on, or -1 for the machine's default disk. */
+    private static int targetOf(final OsInstallJob job, @Nullable final InstallerFlow flow) {
+        return flow != null ? flow.targetSlot() : job.targetSlot();
+    }
+
+    /*
+     * Marks the disk in {@code slot} as the one the copy goes on, once: the system is written at the very end, and
+     * must land on the disk that was chosen and prepared, whatever has been put in its slot meanwhile.
+     */
+    private static void aim(final IOsHost machine, final OsInstallJob job, final int slot) {
+        if (!job.aimed() && slot >= 0 && slot < machine.diskSlots()) {
+            DiskMarks.write(machine.diskInSlot(slot), COPYING, job.osId());
+            job.aim();
+        }
+    }
+
+    /* Takes the copy's mark off the disk in {@code slot}: the copy is over, one way or the other. */
+    private static void letGo(final IOsHost machine, final int slot) {
+        if (slot >= 0 && slot < machine.diskSlots()) {
+            DiskMarks.write(machine.diskInSlot(slot), COPYING, "");
+        }
+    }
+
+    /* Whether the disk the copy was going on is no longer in its slot: taken out, or another in its place. */
+    private static boolean diskGone(final IOsHost machine, final OsInstallJob job, final int slot) {
+        return job.aimed() && slot >= 0 && (slot >= machine.diskSlots()
+                || !job.osId().equals(DiskMarks.read(machine.diskInSlot(slot), COPYING)));
     }
 
     /*
@@ -149,7 +200,8 @@ public final class OsInstallRunner {
                                @Nullable final OsDef system) {
         machine.setInstalling(null);
         final ResourceLocation id = ResourceLocation.tryParse(job.osId());
-        final int slot = flow != null ? flow.targetSlot() : job.targetSlot();
+        final int slot = targetOf(job, flow);
+        letGo(machine, slot);
         if (id == null || !machine.installOs(id, slot)) {
             machine.setInstaller(null);
             tell(level, machine, at, job, system, DISK_REFUSED.text());
@@ -253,6 +305,16 @@ public final class OsInstallRunner {
         if (!disk.isEmpty() && system != null) {
             OsDisks.keepOff(disk, system.id(), OpenBsdInstall.savedMb(leftOut, system.footprintMb()));
         }
+    }
+
+    /*
+     * Whether the copy reads a drive on a cable that stands in a part of the world that is not loaded: nobody can have
+     * touched it, so the copy waits where it is until the drive can be read again. A drive on the machine's own front
+     * is wherever the machine is.
+     */
+    private static boolean readerAway(final ServerLevel level, final OsInstallJob job) {
+        return job.hasReader() && job.volume().bay() >= MediaVolume.MEDIUM
+                && !Loaded.at(level, BlockPos.of(job.volume().readerPos()));
     }
 
     /**

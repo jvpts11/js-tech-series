@@ -16,6 +16,10 @@ final class LanguageTexts {
 
     /** A compiler's line: the file, the line, the column, the code and the message. */
     static final TextKey COMPLAINT = TextKey.of("jsc.language.complaint", "%s(%s,%s): error %s: %s");
+    /** The same line for what stops nothing. */
+    static final TextKey WARNING = TextKey.of("jsc.language.warning", "%s(%s,%s): warning %s: %s");
+    /** The last line of a compiler that gave up counting. */
+    static final TextKey MORE = TextKey.of("jsc.language.more", "too many errors; the rest were not reported");
 
     private LanguageTexts() {
     }

@@ -9,9 +9,11 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.FolderContentPayload;
+import dev.jstech.computers.operation.payload.files.FileUnansweredPayload;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Where a file the server sent back belongs, when more than one window could have asked for it.
@@ -60,46 +62,52 @@ public final class CodeFileReplies {
         }
     }
 
-    /** Somebody waiting for one particular answer. */
-    private record Waiting(IReader reader, String about) {
-    }
-
     /** A window waiting to hear how its save went, and when it asked. */
     private record Saving(IReader reader, long askedAt) {
     }
 
-    /** A window waiting for a whole folder, and when it asked. */
-    private record Reading(IReader reader, String dir, long askedAt) {
+    /** A window waiting for one particular file, listing or whole folder, by its path, and when it asked. */
+    private record Reading(IReader reader, String about, long askedAt) {
     }
 
     /* Who stands in for a window that closed while its answer was on its way: the answer still has to be taken. */
     private static final IReader GONE = new IReader() {
     };
-    /* How long a save or a folder is waited for before it is taken as never to be answered, in milliseconds. */
+    /* How long an answer is waited for before it is taken as never to come, in milliseconds. */
     private static final long ANSWER_WAIT_MS = 30_000L;
     /* The saves asked for, the oldest first: the server answers them in the order they were asked. */
     private static final List<Saving> SAVES = new ArrayList<>();
     /*
-     * The whole folders asked for, the oldest first. Two can be waited on at once, the studio's build reading a
-     * project and its editor reading the same folder again after a save, and the server answers them in the order
-     * they were asked, so each answer goes to the first that asked for that folder and has not heard yet.
+     * The files, the listings and the whole folders asked for, the oldest first. Several can be waited on at once, a
+     * studio reading its project while the player opens a picture beside it, and the server answers them in the order
+     * they were asked, so each answer goes to the first that asked for that path and has not heard yet.
      */
+    private static final List<Reading> CONTENTS = new ArrayList<>();
+    private static final List<Reading> LISTINGS = new ArrayList<>();
     private static final List<Reading> FOLDERS = new ArrayList<>();
-
-    private static Waiting content;
-    private static Waiting listing;
 
     private CodeFileReplies() {
     }
 
-    /** Says a window is about to ask for the content of {@code path}. */
+    /**
+     * Says a window is about to ask for the content of {@code path}. A window that asks again for a file it is still
+     * waiting for waits for it once, so a file clicked twice opens once.
+     */
     public static void expectContent(final IReader reader, final String path) {
-        content = new Waiting(reader, path);
+        final long now = System.currentTimeMillis();
+        CONTENTS.removeIf(waiting -> now - waiting.askedAt() > ANSWER_WAIT_MS);
+        for (int i = 0; i < CONTENTS.size(); i++) {
+            if (CONTENTS.get(i).reader() == reader && CONTENTS.get(i).about().equals(path)) {
+                CONTENTS.set(i, new Reading(reader, path, now));
+                return;
+            }
+        }
+        CONTENTS.add(new Reading(reader, path, now));
     }
 
     /** Says a window is about to ask for the listing of {@code dir}. */
     public static void expectListing(final IReader reader, final String dir) {
-        listing = new Waiting(reader, dir);
+        LISTINGS.add(new Reading(reader, dir, System.currentTimeMillis()));
     }
 
     /** Says a window is about to ask for everything in {@code dir}. */
@@ -118,18 +126,21 @@ public final class CodeFileReplies {
         SAVES.add(new Saving(reader, System.currentTimeMillis()));
     }
 
+    /**
+     * Says a file is about to be saved that no window waits to hear of, a build's output or a list of recent folders.
+     * The server answers for it all the same, and that answer must not be taken for the one of the save sent next.
+     */
+    public static void expectSavedUnheard() {
+        expectSaved(GONE);
+    }
+
     /** Stops a window that is closing from being handed anything it asked for. */
     public static void forget(final IReader reader) {
-        if (content != null && content.reader() == reader) {
-            content = null;
-        }
-        if (listing != null && listing.reader() == reader) {
-            listing = null;
-        }
-        // Its saves and folders on their way keep their places, so the answers after theirs still reach whoever asked.
+        // What it asked for keeps its place, so the answers after its own still reach whoever asked for them.
         SAVES.replaceAll(saving -> saving.reader() == reader ? new Saving(GONE, saving.askedAt()) : saving);
-        FOLDERS.replaceAll(reading -> reading.reader() == reader
-                ? new Reading(GONE, reading.dir(), reading.askedAt()) : reading);
+        forget(CONTENTS, reader);
+        forget(LISTINGS, reader);
+        forget(FOLDERS, reader);
     }
 
     /** Delivers a file's content, and says whether it was the one somebody was waiting for. */
@@ -140,11 +151,10 @@ public final class CodeFileReplies {
     /** The same, for a file the machine could not hand over because of its size. */
     public static boolean content(final String path, final String text, final boolean exists,
                                   final boolean tooLarge) {
-        if (content == null || !content.about().equals(path)) {
+        final IReader reader = firstFor(CONTENTS, path);
+        if (reader == null) {
             return false;
         }
-        final IReader reader = content.reader();
-        content = null;
         if (tooLarge) {
             reader.onContentTooLarge(path);
         } else {
@@ -155,32 +165,37 @@ public final class CodeFileReplies {
 
     /** Delivers a folder listing, and says whether it was the one somebody was waiting for. */
     public static boolean listing(final DiskFilesPayload payload) {
-        if (listing == null || !listing.about().equals(payload.dir())) {
+        final IReader reader = firstFor(LISTINGS, payload.dir());
+        if (reader == null) {
             return false;
         }
-        final IReader reader = listing.reader();
-        listing = null;
         reader.onListing(payload);
         return true;
     }
 
     /** Delivers a whole folder, and says whether it was the one somebody was waiting for. */
     public static boolean folder(final FolderContentPayload payload) {
-        // A folder the server never answered holds no place for long.
-        final long now = System.currentTimeMillis();
-        FOLDERS.removeIf(reading -> now - reading.askedAt() > ANSWER_WAIT_MS);
-        for (int i = 0; i < FOLDERS.size(); i++) {
-            final Reading reading = FOLDERS.get(i);
-            if (reading.dir().equals(payload.dir())) {
-                FOLDERS.remove(i);
-                if (reading.reader() == GONE) {
-                    return false;
-                }
-                reading.reader().onFolder(payload);
-                return true;
+        final IReader reader = firstFor(FOLDERS, payload.dir());
+        if (reader == null) {
+            return false;
+        }
+        reader.onFolder(payload);
+        return true;
+    }
+
+    /**
+     * Takes note that a file, a listing or a folder is not going to come: whoever asked first for it was refused, and
+     * keeps its place no longer, so the next answer about it goes to the window that asked after.
+     */
+    public static void unanswered(final FileUnansweredPayload payload) {
+        switch (payload.asked()) {
+            case FileUnansweredPayload.CONTENT -> firstFor(CONTENTS, payload.about());
+            case FileUnansweredPayload.LISTING -> firstFor(LISTINGS, payload.about());
+            case FileUnansweredPayload.FOLDER -> firstFor(FOLDERS, payload.about());
+            default -> {
+                // Nothing else is asked by a path.
             }
         }
-        return false;
     }
 
     /** Delivers the result of a save, and says whether anyone was waiting for it. */
@@ -197,5 +212,27 @@ public final class CodeFileReplies {
         }
         reader.onSaved(ok, message);
         return true;
+    }
+
+    /*
+     * Whoever asked first for {@code about} and has not heard yet, taken off the list; null when nobody did, or when
+     * whoever did has closed since. One the server never answered holds no place for long.
+     */
+    @Nullable
+    private static IReader firstFor(final List<Reading> asked, final String about) {
+        final long now = System.currentTimeMillis();
+        asked.removeIf(reading -> now - reading.askedAt() > ANSWER_WAIT_MS);
+        for (int i = 0; i < asked.size(); i++) {
+            if (asked.get(i).about().equals(about)) {
+                final IReader reader = asked.remove(i).reader();
+                return reader == GONE ? null : reader;
+            }
+        }
+        return null;
+    }
+
+    private static void forget(final List<Reading> asked, final IReader reader) {
+        asked.replaceAll(reading -> reading.reader() == reader
+                ? new Reading(GONE, reading.about(), reading.askedAt()) : reading);
     }
 }

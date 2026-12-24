@@ -13,8 +13,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Graphics cards linked into one (computers/docs/design/hardware.md): the link, which of a build's cards it joins,
- * what they give together times one of them, and the video memory the group has. The group takes one queue and has
- * one score.
+ * what they give together times one of them, and the video memory the group has. The group has one score, and takes
+ * one queue where a bridge links it.
  *
  * @param link   the link that joins them
  * @param cards  the joined cards' places in the build's card list, in the order they sit

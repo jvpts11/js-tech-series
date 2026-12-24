@@ -97,9 +97,10 @@ public final class UpdatePayloads {
         for (final Workshop.Offer offer : Workshop.offersFor(player, one)) {
             offers.add(WorkshopStatePayload.Offer.of(offer));
         }
-        final StorageKey wornKey = mostWorn(stock, key);
+        final StorageKey wornKey = mended(stock, key, name);
         final ItemStack worn = wornKey.stack(1);
-        final StorageKey materialKey = UpdateDoor.material(stock, worn);
+        // An anvil refuses a material laid beside an item that is not worn, and gives it no name either.
+        final StorageKey materialKey = worn.isDamaged() ? UpdateDoor.material(stock, worn) : null;
         final int used = UpdateDoor.materialNeeded(worn);
         final String given = name.isEmpty() ? worn.getHoverName().getString() : name;
         final Workshop.AnvilResult anvil = materialKey == null ? Workshop.anvilFor(player, worn, ItemStack.EMPTY, given)
@@ -189,13 +190,34 @@ public final class UpdatePayloads {
             }
         }
         final long quantity = Math.max(1L, Math.min(held, payload.quantity()));
-        final NetworkUpdateOperation operation = mainframe.networkOperations().update(new UpdateRequest(
-                computer.getBlockPos(), key, quantity, action, payload.offer(), payload.name(), with, null,
-                player.getUUID(), computer.originLabel(MoveLabels.TERMINAL)));
+        final UpdateRequest request = new UpdateRequest(computer.getBlockPos(), key, quantity, action, payload.offer(),
+                payload.name(), with, null, player.getUUID(), computer.originLabel(MoveLabels.TERMINAL));
+        // The offers they were shown go with their enchanting seed: enchanting anything else meanwhile changes them.
+        final NetworkUpdateOperation operation = mainframe.networkOperations().update(
+                action == UpdateAction.ENCHANT ? request.forOffersOf(player.getEnchantmentSeed()) : request);
         return operation == null ? Submitted.refusedWith(NOT_STARTED.text()) : new Submitted(null, quantity);
     }
 
-    /* The most worn of {@code key}'s kind the network holds, which a repair takes; the key itself with none worn. */
+    /*
+     * The copy the Repair tab works on: the one the window is open on when it is worn itself, or when it is being given
+     * another name; else the most worn of its kind, as long as something the network holds mends it.
+     */
+    private static StorageKey mended(final Map<StorageKey, Long> stock, final StorageKey key, final String name) {
+        final ItemStack own = key.stack(1);
+        if (own.isDamaged()) {
+            return key;
+        }
+        final StorageKey worn = mostWorn(stock, key);
+        final ItemStack other = worn.stack(1);
+        if (UpdateDoor.material(stock, other) == null) {
+            return key;
+        }
+        // A name typed that is neither copy's own is for the item the window was opened on.
+        return name.isEmpty() || name.equals(own.getHoverName().getString())
+                || name.equals(other.getHoverName().getString()) ? worn : key;
+    }
+
+    /* The most worn of {@code key}'s kind the network holds; the key itself with none worn. */
     private static StorageKey mostWorn(final Map<StorageKey, Long> stock, final StorageKey key) {
         StorageKey worn = key;
         int most = key.stack(1).getDamageValue();

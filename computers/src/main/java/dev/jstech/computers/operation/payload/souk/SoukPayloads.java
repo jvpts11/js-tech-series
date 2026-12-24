@@ -33,6 +33,7 @@ import dev.jstech.computers.teracoin.TeracoinState;
 import dev.jstech.computers.teracoin.Trc;
 import dev.jstech.computers.teracoin.WalletFiles;
 import dev.jstech.core.persistence.NetworkNames;
+import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.List;
@@ -195,6 +196,10 @@ public final class SoukPayloads {
             c.note = SoukActions.NOTE_NOT_YOURS;
             return;
         }
+        if (listing.kind() == SoukSite.Kind.ITEM && !SoukDelivery.inStock(c.level, c.site, c.state, listing)) {
+            c.note = SoukActions.NOTE_NOT_THERE;
+            return;
+        }
         final Optional<WalletFiles.Wallet> wallet = c.localWallet(c.arg(1));
         final SoukSite.Account account = c.state.account(c.account);
         if (wallet.isEmpty() || account == null || account.wallets().stream()
@@ -269,16 +274,37 @@ public final class SoukPayloads {
         c.note = SoukActions.NOTE_WALLET_ADDED;
     }
 
+    /*
+     * Takes a listing down, its items sent back where they came from. While the site may not send them there the
+     * listing stays up and the seller is told: closed, it would leave their items in the site's storage for good.
+     */
     private static void takeDown(final Asked c) {
         final SoukSite.Listing listing = c.state.listing(c.number(0));
+        if (listing != null && listing.seller().equalsIgnoreCase(c.account) && !listing.closed()
+                && !canGoBack(c, listing)) {
+            c.note = SoukActions.NOTE_CANNOT_RETURN;
+            c.noteText = NetworkUuid.parse(listing.origin()).map(origin -> NetworkNames.of(c.level.getServer(), origin)
+                    .orElse(ShortId.of(origin.asString()))).orElse("");
+            return;
+        }
         if (listing == null || !c.state.close(listing.id(), c.account)) {
             c.note = SoukActions.NOTE_NOT_YOURS;
             return;
         }
         if (listing.kind() == SoukSite.Kind.ITEM) {
-            SoukDelivery.back(c.level, c.site, listing);
+            SoukDelivery.takenDown(c.level, c.site, listing);
         }
         c.note = SoukActions.NOTE_TAKEN_DOWN;
+    }
+
+    /* Whether what {@code listing} holds can leave the site for the network it was put up from, or need not. */
+    private static boolean canGoBack(final Asked c, final SoukSite.Listing listing) {
+        // Items still on their way in turn round by themselves, and a file or words have none to send.
+        if (listing.kind() != SoukSite.Kind.ITEM || listing.arriving()) {
+            return true;
+        }
+        final Optional<NetworkUuid> origin = NetworkUuid.parse(listing.origin());
+        return origin.isEmpty() || SoukDelivery.maySend(c.level, c.site.network(), origin.get());
     }
 
     private static void setPassword(final Asked c) {

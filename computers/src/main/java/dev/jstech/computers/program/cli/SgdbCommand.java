@@ -59,7 +59,7 @@ public final class SgdbCommand implements ICliCommand {
             ctx.out().error(CliTexts.USAGE.with(this.name(), this.usage()));
             return;
         }
-        final ICliComputer.FsResult read = ctx.computer().readFile(path);
+        final ICliComputer.FsResult read = ctx.computer().readFile(SigmaCommands.at(ctx.computer(), path));
         if (!read.ok()) {
             ctx.out().error(CliTexts.SAID_BY.with(this.name(), read.message()));
             return;

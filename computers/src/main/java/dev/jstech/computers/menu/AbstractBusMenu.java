@@ -323,11 +323,13 @@ public abstract class AbstractBusMenu extends CoreMenu {
 
     /* Ties the bus by hand to the interface its window lists at {@code index}, or unties it from it. */
     private boolean tie(final ServerLevel level, final ReceivingBusPart bus, final int index) {
-        final List<UUID> ids = CraftingViews.pickIds(level, CraftingFloor.through(level, cablePos));
+        final CraftingFloor floor = CraftingFloor.through(level, cablePos);
+        final List<UUID> ids = CraftingViews.pickIds(level, floor);
         if (index < 0 || index >= ids.size()) {
             return false;
         }
-        final List<UUID> ties = new ArrayList<>(bus.tiedByHand());
+        // A tie to an interface taken down goes with the first change, since the window has no line to untie it at.
+        final List<UUID> ties = new ArrayList<>(floor.handTies(new CraftingFloor.Site(cablePos, face)));
         if (!ties.remove(ids.get(index))) {
             ties.add(ids.get(index));
         }

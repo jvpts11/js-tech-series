@@ -82,10 +82,16 @@ public final class Top500 {
         CoreStates.register(LIST);
     }
 
-    /** Sends LINPACK to the supercomputer {@code hub} of {@code network}, to run on every one of its ready nodes. */
+    /**
+     * Sends LINPACK to the supercomputer {@code hub} of {@code network}, to run on every node ready when it starts;
+     * refused while none is, since there is nothing to measure.
+     */
     public static Slurry.Submission run(final ServerLevel level, final NetworkUuid network,
                                         final HbwInterfaceBlockEntity hub, @Nullable final UUID owner) {
-        final int nodes = Math.max(1, Supercomputers.figures(level, hub).readyNodes());
+        final int nodes = Supercomputers.figures(level, hub).readyNodes();
+        if (nodes <= 0) {
+            return new Slurry.Submission(null, Slurry.Refusal.NOT_READY);
+        }
         return Slurry.submit(level, network, hub, JobKind.HPL, "", nodes, JobWork.of(nodes, RUN_SECONDS), "",
                 owner);
     }

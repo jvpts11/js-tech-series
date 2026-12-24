@@ -57,6 +57,11 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
                 || learnedSynthetic > learnedSamples) {
             throw new IllegalArgumentException("a model has parameters, a window and what it learned");
         }
+        // Each is a line of the file: a name with a line of its own in it could write down what the model knows.
+        name = oneLine(name);
+        icon = oneLine(icon);
+        tile = oneLine(tile);
+        parent = oneLine(parent);
         known = List.copyOf(known);
         seen = List.copyOf(seen);
         writtenPermille = Math.max(0, Math.min(WRITTEN, writtenPermille));
@@ -100,9 +105,12 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
         return !known.isEmpty();
     }
 
-    /** The synthetic share of all it learned, in basis points. */
+    /**
+     * The synthetic share of the samples it learned to generate from, in basis points. What it learned for anything
+     * else, a stock to forecast or plans to cost, says nothing of making items: it neither adds to it nor dilutes it.
+     */
     public int syntheticBp() {
-        return SyntheticCeiling.shareBp(learnedSynthetic, learnedSamples);
+        return SyntheticCeiling.shareBp(learnedSynthetic, generatingSamples(known));
     }
 
     /** Whether it learned from too many synthetic samples and collapsed. */
@@ -202,7 +210,7 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
         if (!found) {
             next.add(new Known(dataset.item(), 0, learned, use));
         }
-        final int share = SyntheticCeiling.shareBp(synthetic, samples);
+        final int share = SyntheticCeiling.shareBp(synthetic, generatingSamples(next));
         final List<Known> scored = new ArrayList<>();
         for (final Known k : next) {
             scored.add(new Known(k.item(), ModelCapacity.accuracyBp(architecture, parameters, next.size(), k.samples(),
@@ -275,6 +283,17 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
         return false;
     }
 
+    /* The samples of {@code known} that taught to make an item, which the synthetic share is a share of. */
+    private static long generatingSamples(final List<Known> known) {
+        long samples = 0L;
+        for (final Known k : known) {
+            if (k.use() == Use.GENERATES) {
+                samples = sat(samples, k.samples());
+            }
+        }
+        return samples;
+    }
+
     /* How much of the dataset {@code dataset} it learned; nothing of one it never saw. */
     private Seen seenOf(final UUID dataset) {
         for (final Seen each : seen) {
@@ -287,6 +306,10 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
 
     private static long sat(final long a, final long b) {
         return a > Long.MAX_VALUE - b ? Long.MAX_VALUE : a + b;
+    }
+
+    private static String oneLine(@Nullable final String text) {
+        return text == null ? "" : text.replace('\n', ' ').replace('\r', ' ');
     }
 
     /**

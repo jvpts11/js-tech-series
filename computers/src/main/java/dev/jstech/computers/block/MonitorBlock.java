@@ -38,6 +38,7 @@ import dev.jstech.computers.operation.payload.OpenComputerUiPayload;
 import dev.jstech.computers.operation.payload.OpenInstallerPayload;
 import dev.jstech.computers.operation.payload.OpenKvmPayload;
 import dev.jstech.computers.machine.PlayerSystemBoot;
+import dev.jstech.computers.operation.payload.desktop.DesktopListings;
 import dev.jstech.computers.operation.payload.desktop.GreeterPayload;
 import dev.jstech.computers.operation.payload.firmware.RescuePayloads;
 import dev.jstech.computers.portable.Continuity;
@@ -50,6 +51,7 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.QuinceStart;
+import dev.jstech.computers.os.SharedWindows;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.VramLedger;
 import dev.jstech.computers.os.boot.BootController;
@@ -84,6 +86,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
@@ -102,8 +105,11 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -293,11 +299,26 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
      */
     public static void touched(final ServerPlayer player, final ServerLevel level, final BlockPos pos) {
         if (!(level.getBlockState(pos).getBlock() instanceof MonitorBlock block) || !block.kind().touch()
-                || !(level.getBlockEntity(pos) instanceof MonitorBlockEntity clicked)) {
+                || !(level.getBlockEntity(pos) instanceof MonitorBlockEntity clicked)
+                || !mayTouch(player, level, pos)) {
             return;
         }
         final MonitorBlockEntity monitor = clicked.screen();
         block.openScreen(level, monitor.getBlockPos(), player, monitor);
+    }
+
+    /*
+     * Whether {@code player} may use the block at {@code pos}, asked of everything that has a say in a click, a claim
+     * round it as much as an owner: a touch comes on its own, and never goes through the game's own click.
+     */
+    private static boolean mayTouch(final ServerPlayer player, final ServerLevel level, final BlockPos pos) {
+        if (player.isSpectator() || !level.mayInteract(player, pos)) {
+            return false;
+        }
+        final Direction front = level.getBlockState(pos).getValue(FACING);
+        final PlayerInteractEvent.RightClickBlock asked = CommonHooks.onRightClickBlock(player,
+                InteractionHand.MAIN_HAND, pos, new BlockHitResult(Vec3.atCenterOf(pos), front, pos, false));
+        return !asked.isCanceled() && !asked.getUseBlock().isFalse();
     }
 
     /**
@@ -762,7 +783,10 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
                     title),
                     buf -> DesktopMenu.writeOpenBuffer(
                             buf, monitorPos, owner, osId, desktopId, name, ramTotalMb, ramReservedMb, era,
-                            DesktopWindowsPayload.of(owner, c.openWindows(), c.desktopWorkspace())));
+                            DesktopWindowsPayload.of(owner, c.openWindows(), c.desktopWorkspace()),
+                            c.console() == null ? 0 : DesktopListings.scaleOf(c, c.console().settings())));
+            // What this desktop has open, which its windows are told from another player's by from here on.
+            SharedWindows.told(player.getUUID(), owner, c.openWindows());
             // A Linux system with more than one desktop greets first, until it is logged in through this start.
             final GreeterPayload greeter = GreeterPayload.dueAt(c, owner, name);
             if (greeter != null) {

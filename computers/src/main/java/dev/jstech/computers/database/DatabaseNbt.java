@@ -109,6 +109,13 @@ final class DatabaseNbt {
         return tag;
     }
 
+    /** {@code tag}, a database's, saying it is the database {@code id}. */
+    static CompoundTag named(final CompoundTag tag, final UUID id) {
+        final CompoundTag out = tag.copy();
+        out.putUUID(ID, id);
+        return out;
+    }
+
     static Database load(final CompoundTag tag) {
         final Database database = new Database(tag.getUUID(ID), tag.getString(NAME));
         for (final Tag server : tag.getList(SERVERS, Tag.TAG_STRING)) {
@@ -221,12 +228,12 @@ final class DatabaseNbt {
             }
             case IqlValue.Int whole -> tag.putLong(VALUE, whole.value());
             case IqlValue.Real real -> tag.putDouble(VALUE, real.value());
-            case IqlValue.Text text -> tag.putString(VALUE, text.value());
+            case IqlValue.Text text -> LongText.put(tag, VALUE, text.value());
             case IqlValue.Bool truth -> tag.putBoolean(VALUE, truth.value());
             case IqlValue.Time time -> tag.putLong(VALUE, time.ticks());
             case IqlValue.Item item -> tag.putString(VALUE, item.id());
             case IqlValue.File file -> {
-                tag.putString(VALUE, file.path());
+                LongText.put(tag, VALUE, file.path());
                 tag.putLong(QTY, file.bytes());
             }
             case IqlValue.Vector vector -> {
@@ -248,11 +255,11 @@ final class DatabaseNbt {
         return switch (IqlType.byId(type, IqlType.TEXT)) {
             case INT -> IqlValue.of(tag.getLong(VALUE));
             case REAL -> IqlValue.of(tag.getDouble(VALUE));
-            case TEXT -> IqlValue.text(tag.getString(VALUE));
+            case TEXT -> IqlValue.text(LongText.get(tag, VALUE));
             case BOOL -> IqlValue.of(tag.getBoolean(VALUE));
             case TIME -> new IqlValue.Time(tag.getLong(VALUE));
             case ITEM -> new IqlValue.Item(tag.getString(VALUE));
-            case FILEPOINTER -> new IqlValue.File(tag.getString(VALUE), tag.getLong(QTY));
+            case FILEPOINTER -> new IqlValue.File(LongText.get(tag, VALUE), tag.getLong(QTY));
             case VECTOR -> {
                 final int[] bits = tag.getIntArray(VALUE);
                 final float[] values = new float[bits.length];

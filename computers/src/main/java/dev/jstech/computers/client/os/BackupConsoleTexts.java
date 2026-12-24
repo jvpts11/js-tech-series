@@ -92,6 +92,10 @@ final class BackupConsoleTexts {
     static final TextKey TO_DRIVE = TextKey.of("jsc.backup_console.to_drive", "Another server's disk: %s (%s free)");
     static final TextKey NO_LIBRARY = TextKey.of("jsc.backup_console.no_library", "The Tape Library: none here");
     static final TextKey NO_DRIVE = TextKey.of("jsc.backup_console.no_drive", "Another server's disk: none here");
+    static final TextKey LIBRARY_GONE = TextKey.of("jsc.backup_console.library_gone",
+            "The Tape Library: the saved one is gone");
+    static final TextKey DRIVE_GONE = TextKey.of("jsc.backup_console.drive_gone",
+            "Another server's disk: the saved one is gone");
     static final TextKey NEXT = TextKey.of("jsc.backup_console.next", "Next");
     static final TextKey WHEN_HEADING = TextKey.of("jsc.backup_console.when_heading", "When");
     static final TextKey AS_JOB = TextKey.of("jsc.backup_console.as_job", "As an Automation Engine job:");

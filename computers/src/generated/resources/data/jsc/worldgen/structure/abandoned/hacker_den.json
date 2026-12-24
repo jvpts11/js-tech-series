@@ -13,6 +13,5 @@
   },
   "spawn_overrides": {},
   "start_pool": "jsc:abandoned/hacker_den",
-  "step": "surface_structures",
-  "terrain_adaptation": "beard_thin"
+  "step": "surface_structures"
 }

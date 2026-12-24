@@ -18,6 +18,7 @@ import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanFederation;
 import dev.jstech.core.jstechseries.network.DataLine;
 import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.network.FailoverRole;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.Text;
@@ -359,6 +360,8 @@ public final class DialUpCalls {
 
     private static boolean owned(final ServerLevel level, final NetworkUuid network) {
         final MainframeBlockEntity mainframe = DataWires.mainframeOf(level, network);
-        return mainframe != null && mainframe.ownsANetwork();
+        // A standby that took the network over runs it as its owner did.
+        return mainframe != null && (mainframe.ownsANetwork()
+                || mainframe.isRunning() && mainframe.failoverRole() == FailoverRole.ACTIVE);
     }
 }

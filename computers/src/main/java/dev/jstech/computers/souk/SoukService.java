@@ -18,20 +18,19 @@ import dev.jstech.computers.internet.PortRoutes;
 import dev.jstech.computers.machine.BuiltInSites;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.rack.SeatedComputers;
 import dev.jstech.computers.teracoin.TeracoinChain;
 import dev.jstech.computers.teracoin.TeracoinState;
 import dev.jstech.computers.teracoin.Trc;
 import dev.jstech.computers.vm.program.HttpDelivery;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.persistence.NetworkNames;
-import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.security.SecureRandom;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -113,10 +112,10 @@ public final class SoukService {
             return Optional.empty();
         }
         for (final ServerLevel level : server.getAllLevels()) {
-            final NetworkSystem.ServerLocation where = NetworkSystem.get(level).locationOf(node).orElse(null);
-            if (where != null) {
-                return Loaded.blockEntity(level, BlockPos.of(where.rackPos())) instanceof IServerHost holder
-                        ? of(level, holder, where.slot()) : Optional.empty();
+            final SeatedComputers.Seat seat = SeatedComputers.find(NetworkSystem.get(level), node).orElse(null);
+            if (seat != null) {
+                final IServerHost holder = seat.host(level);
+                return holder == null ? Optional.empty() : of(level, holder, seat.slot());
             }
         }
         return Optional.empty();

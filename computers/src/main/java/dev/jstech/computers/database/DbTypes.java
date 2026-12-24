@@ -25,6 +25,8 @@ public final class DbTypes {
     /* What each kind of value weighs in a row, in bytes, beside a text's own. */
     private static final long NUMBER_BYTES = 8L;
     private static final long TRUTH_BYTES = 1L;
+    /* The first real number past the largest whole one, two to the sixty-third. */
+    private static final double WHOLE_END = 0x1p63;
 
     private DbTypes() {
     }
@@ -37,8 +39,7 @@ public final class DbTypes {
         }
         final IqlValue read = value instanceof IqlValue.Text text ? IqlValue.read(text.value()) : value;
         return switch (type) {
-            case INT -> read.type() != null && (read.type().numeric() || read.type() == IqlType.BOOL)
-                    && read.number() == Math.rint(read.number()) ? IqlValue.of((long) read.number()) : null;
+            case INT -> whole(read);
             case REAL -> read.type() != null && (read.type().numeric() || read.type() == IqlType.BOOL)
                     ? IqlValue.of(read.number()) : null;
             case TEXT -> IqlValue.text(value.shown());
@@ -67,5 +68,22 @@ public final class DbTypes {
             };
         }
         return total;
+    }
+
+    /*
+     * A number or a truth as a whole number, null when it is none or lies past what a whole number holds: it is
+     * refused, as SQL's arithmetic overflow is, and never kept as the largest one there is.
+     */
+    @Nullable
+    private static IqlValue whole(final IqlValue read) {
+        if (read instanceof IqlValue.Int) {
+            return read;
+        }
+        if (read.type() == null || !read.type().numeric() && read.type() != IqlType.BOOL) {
+            return null;
+        }
+        final double number = read.number();
+        return number == Math.rint(number) && number >= -WHOLE_END && number < WHOLE_END
+                ? IqlValue.of((long) number) : null;
     }
 }

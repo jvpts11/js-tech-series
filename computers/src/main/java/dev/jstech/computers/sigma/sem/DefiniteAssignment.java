@@ -73,9 +73,11 @@ final class DefiniteAssignment {
                 yield true;
             }
             case IStmt.If branch -> {
-                final boolean then = this.assignedBy(branch.then(), name, assigned);
+                // What the condition gives is given on both ways out of it: if (stock.TryGet(item, out count)) ...
+                final boolean asked = assigned || writesTo(branch.condition(), name);
+                final boolean then = this.assignedBy(branch.then(), name, asked);
                 final boolean otherwise = branch.otherwise() == null
-                        ? assigned : this.assignedBy(branch.otherwise(), name, assigned);
+                        ? asked : this.assignedBy(branch.otherwise(), name, asked);
                 yield then && otherwise;
             }
             case IStmt.DoWhile loop -> this.assignedBy(loop.body(), name, assigned);
@@ -94,7 +96,7 @@ final class DefiniteAssignment {
                 }
                 yield every || guarded.cleanup() != null && this.assignedBy(guarded.cleanup(), name, assigned);
             }
-            case IStmt.While loop -> this.aside(loop.body(), name, assigned);
+            case IStmt.While loop -> this.aside(loop.body(), name, assigned || writesTo(loop.condition(), name));
             case IStmt.For loop -> this.aside(loop.body(), name, assigned);
             case IStmt.ForEach loop -> this.aside(loop.body(), name, assigned);
             case IStmt.Switch choice -> {
@@ -162,9 +164,13 @@ final class DefiniteAssignment {
             case IExpr.Tuple tuple -> tuple.elements().stream().anyMatch(element -> writesTo(element, name));
             // A place handed with ref is read before it is written, so it has to have been given a value already.
             case IExpr.OutArgument outward -> !outward.ref() && outward.name().equals(name);
-            case IExpr.Binary binary -> writesTo(binary.left(), name) || writesTo(binary.right(), name);
+            // The right side of && and || may not run at all, so what it writes is not given for certain.
+            case IExpr.Binary binary -> writesTo(binary.left(), name)
+                    || binary.operator() != Operator.AND && binary.operator() != Operator.OR
+                    && writesTo(binary.right(), name);
             case IExpr.Unary unary -> writesTo(unary.operand(), name);
-            case IExpr.Conditional conditional -> writesTo(conditional.condition(), name);
+            case IExpr.Conditional conditional -> writesTo(conditional.condition(), name)
+                    || writesTo(conditional.whenTrue(), name) && writesTo(conditional.whenFalse(), name);
             case IExpr.Call call -> writesTo(call.callee(), name)
                     || call.arguments().stream().anyMatch(argument -> writesTo(argument, name));
             case IExpr.Member member -> writesTo(member.target(), name);

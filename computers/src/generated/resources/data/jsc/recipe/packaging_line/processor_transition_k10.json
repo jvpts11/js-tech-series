@@ -86,5 +86,6 @@
       "count": 4,
       "id": "jsc:processor_chip_transition_k10"
     }
-  ]
+  ],
+  "ticks": 400
 }

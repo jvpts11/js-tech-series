@@ -30,7 +30,10 @@ public final class QuantumNetwork {
     private final List<QuantumComputerBlockEntity> loaded = new ArrayList<>();
 
     private static final Map<ResourceKey<Level>, QuantumNetwork> LEVELS = new HashMap<>();
-    /* A queue this long is left alone: a planner is done with its own plan before its turn came. */
+    /*
+     * With this many problems before its own a computer is left alone: a planner is done with its own plan before its
+     * turn came. No more than {@link QuantumJob#SHOWN}, the head of a queue they are counted in.
+     */
     private static final int LONGEST_QUEUE = 3;
 
     private QuantumNetwork() {
@@ -72,17 +75,22 @@ public final class QuantumNetwork {
 
     /**
      * The quantum computer of {@code network} to hand {@code problem} to: one ready now, whose processor is big enough,
-     * with the shortest queue; none when every one is warm, too small or too busy.
+     * with the fewest problems before it and, of those alike, the shortest queue; none when every one is warm, too
+     * small or too busy. A search for a wallet's key keeps no planner out, since a planner's problem goes ahead of it.
      */
     public @Nullable QuantumComputerBlockEntity takerOf(final @Nullable NetworkUuid network,
                                                         final QuantumProblem problem) {
         QuantumComputerBlockEntity best = null;
+        int fewest = LONGEST_QUEUE;
         for (final QuantumComputerBlockEntity each : on(network)) {
             final QpuSpec spec = each.spec();
-            if (spec != null && each.ready() && each.queued() < LONGEST_QUEUE
-                    && problem.fits(spec.logicalQubits(), spec.gateBudget())
-                    && (best == null || each.queued() < best.queued())) {
+            if (spec == null || !each.ready() || !problem.fits(spec.logicalQubits(), spec.gateBudget())) {
+                continue;
+            }
+            final int ahead = ahead(each, problem);
+            if (ahead < fewest || best != null && ahead == fewest && each.queued() < best.queued()) {
                 best = each;
+                fewest = ahead;
             }
         }
         return best;
@@ -109,5 +117,22 @@ public final class QuantumNetwork {
             }
         }
         return best;
+    }
+
+    /*
+     * How many problems {@code computer} works before one like {@code problem} handed to it now: everything it holds
+     * for one that gives way, and for any other only the ones that do not give way either. Those stand first in its
+     * queue, so the head of it that its console shows has as many of them as {@link #LONGEST_QUEUE} counts.
+     */
+    private static int ahead(final QuantumComputerBlockEntity computer, final QuantumProblem problem) {
+        final int queued = computer.queued();
+        if (queued == 0 || problem.givesWay()) {
+            return queued;
+        }
+        int ahead = 0;
+        for (final QuantumJob job : computer.jobs()) {
+            ahead += job.problem().givesWay() ? 0 : 1;
+        }
+        return ahead;
     }
 }

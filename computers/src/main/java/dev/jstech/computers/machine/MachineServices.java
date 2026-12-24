@@ -46,6 +46,8 @@ public final class MachineServices implements IHost {
     private final IOsHost machine;
     /** The same machine as a block, which is where it stands in the world. */
     private final BlockEntity block;
+    /** The programs these services are for: a rack's block is many machines, each with programs of its own. */
+    private final MachinePrograms served;
 
     /**
      * The world the shell and the services over it were made for; null until one is first asked for, and while the
@@ -132,13 +134,14 @@ public final class MachineServices implements IHost {
     private PlayerSystemService system;
 
     /**
-     * The services of {@code machine}: a computer, or one server in a rack. A rack answers for whichever of its servers
-     * is being addressed, so each server keeps services of its own, and its programs are run with the rack addressing
-     * that server.
+     * The services of {@code machine}, which {@code served} reach it through: a computer, or one server in a rack. A
+     * rack answers for whichever of its servers is being addressed, so each server keeps services of its own, and its
+     * programs are run with the rack addressing that server.
      */
-    public <M extends BlockEntity & IOsHost> MachineServices(final M machine) {
+    public <M extends BlockEntity & IOsHost> MachineServices(final M machine, final MachinePrograms served) {
         this.machine = machine;
         this.block = machine;
+        this.served = served;
     }
 
     /* What a program did, as the advancement it earns whoever works this machine. */
@@ -207,7 +210,7 @@ public final class MachineServices implements IHost {
     /** A program here waits on the network: the machine is put among those told what happens on theirs. */
     @Override
     public void listensToNetwork() {
-        NetworkListening.wants(this.block);
+        NetworkListening.wants(this.block, this.served);
     }
 
     /** Whether another program of this machine has the port open, which a program cannot then take. */
@@ -238,7 +241,7 @@ public final class MachineServices implements IHost {
     }
 
     @Override
-    public void fault(final String process, final int line, final RuntimeException cause) {
+    public void fault(final String process, final int line, final Throwable cause) {
         LOGGER.error("Σ# program '{}' on the machine at {} failed inside the runtime at instruction {}",
                 process, this.block.getBlockPos(), line, cause);
     }

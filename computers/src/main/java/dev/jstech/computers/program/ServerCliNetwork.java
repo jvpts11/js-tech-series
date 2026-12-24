@@ -9,10 +9,8 @@ package dev.jstech.computers.program;
 
 import dev.jstech.computers.machine.IqlService;
 import dev.jstech.computers.machine.IqlTables;
+import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.operation.MoveLabels;
-import dev.jstech.computers.os.IOsHost;
-import dev.jstech.computers.supercomputer.ParallelQueries;
-import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.computers.program.iql.IIqlCondition;
 import dev.jstech.computers.program.iql.IIqlRequest;
 import dev.jstech.computers.program.iql.IIqlView;
@@ -30,6 +28,7 @@ import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -119,10 +118,14 @@ abstract class ServerCliNetwork extends ServerCliFiles {
     /**
      * Every machine on this network a remote shell can reach, keyed by host name: the Mainframe, the personal
      * computers, and the servers in their racks, for callers outside the CLI (Remote Control's list). The local
-     * machine is left out, since you cannot ssh into the terminal you are already sitting at.
+     * machine is left out, since you cannot ssh into the terminal you are already sitting at, and so is one that
+     * lets nobody in: {@code config remote off} keeps Remote Control out as it does ssh.
      */
     public Map<String, BlockEntity> remoteMachines() {
-        return remotes().machines();
+        final Map<String, BlockEntity> machines = remotes().machines();
+        machines.values().removeIf(machine -> machine instanceof IComputerTerminalHost there
+                && !RemoteComputerService.letsOthersIn(there));
+        return machines;
     }
 
     /** The machine on this network that {@code name} picks out, as its own shell; null when none or several. */
@@ -160,6 +163,12 @@ abstract class ServerCliNetwork extends ServerCliFiles {
     @Override
     public String sshSession() {
         return remotes().session();
+    }
+
+    @Override
+    public boolean takeLostSession() {
+        final ComputerConsoleState console = host.console();
+        return console != null && console.takeLostSession();
     }
 
     @Override
@@ -236,6 +245,11 @@ abstract class ServerCliNetwork extends ServerCliFiles {
     @Override
     public List<ItemMatch> matching(final String text) {
         return networkReads().matching(text);
+    }
+
+    @Override
+    public List<String> itemsBeginning(final String typed, final int most) {
+        return networkReads().itemsBeginning(typed, most);
     }
 
     @Override
@@ -397,15 +411,25 @@ abstract class ServerCliNetwork extends ServerCliFiles {
         return IqlRedstoneSetter.apply(level, host, statement, by);
     }
 
-    /**
-     * A statement typed at this prompt is read and done through the machine's own view, except what is the player's:
-     * the {@code inventory} table, an INSERT FROM INVENTORY and a MOVE TO INVENTORY, which only the player typing has.
-     */
     @Override
     public StatementResult runStatement(final String statement, final int rowLimit) {
         final IqlService iql = iql();
-        final IIqlView machine = iql.view();
-        final IqlEngine.Outcome outcome = iql.run(statement, rowLimit, new IIqlView() {
+        return iql.answerOf(iql.run(statement, rowLimit, typedView(iql.view())), typistId());
+    }
+
+    @Override
+    public List<StatementResult> runStatements(final String text, final int rowLimit) {
+        final IqlService iql = iql();
+        return iql.runScript(text, rowLimit, typedView(iql.view())).stream()
+                .map(answer -> iql.answerOf(answer.outcome(), typistId())).toList();
+    }
+
+    /*
+     * A statement typed at this prompt is read and done through the machine's own view, except what is the player's:
+     * the {@code inventory} table, an INSERT FROM INVENTORY and a MOVE TO INVENTORY, which only the player typing has.
+     */
+    private IIqlView typedView(final IIqlView machine) {
+        return new IIqlView() {
             @Override
             public List<StoredItem> queryObject(final String object, final IIqlCondition where, final String server,
                                                 final int limit) {
@@ -443,14 +467,17 @@ abstract class ServerCliNetwork extends ServerCliFiles {
             public OpResult setRedstone(final IqlRedstoneStatement redstone, final String by) {
                 return machine.setRedstone(redstone, by);
             }
-        });
-        if (!outcome.ok() || outcome.scanned() < ParallelQueries.BIG) {
-            return new StatementResult(outcome.ok(), outcome.said(), outcome.rows());
-        }
-        // A big query takes its time: on the network's supercomputer as an IQL job, or on this machine alone.
-        final double alone = host instanceof IOsHost os ? Supercomputers.aloneRmax(os.currentBuild().cpus()) : 0.0;
-        final ParallelQueries.Timing timing = ParallelQueries.time(level, host.networkUuid(), outcome.scanned(), alone,
-                typist == null ? null : typist.getUUID());
-        return new StatementResult(true, outcome.said(), outcome.rows(), timing.ticks(), timing.running());
+
+            @Override
+            public long fileSize(final String path) {
+                return ServerCliNetwork.this.fileSize(path);
+            }
+        };
+    }
+
+    /* Who is typing, for what a big query's work is credited to; none for a script. */
+    @Nullable
+    private UUID typistId() {
+        return typist == null ? null : typist.getUUID();
     }
 }

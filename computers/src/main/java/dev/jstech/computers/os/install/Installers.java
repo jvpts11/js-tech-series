@@ -30,6 +30,7 @@ import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -301,8 +302,20 @@ public final class Installers {
                 0L), false);
     }
 
-    /** Remembers where the player put the system with the rest of the installer's answers. */
+    /**
+     * Remembers where the player put the system with the rest of the installer's answers, and the Mirror that answered
+     * and the desktop chosen from it, which a machine that comes back before its network does could not ask for again.
+     */
     public static void savePlacement(final CompoundTag pages, final InstallerFlow flow) {
+        final InstallerFlow.Desktop desktop = flow.desktop();
+        if (flow.mirrorAnswers()) {
+            pages.putString("Mirror", flow.mirrorHost());
+        }
+        if (desktop != null) {
+            pages.putString("DesktopName", desktop.name());
+            pages.putInt("DesktopMb", desktop.sizeMb());
+            pages.putInt("DesktopTicks", desktop.ticks());
+        }
         final Placement placement = flow.placement();
         pages.putLong("Place", placement.startMb());
         pages.putString("Fs", placement.fileSystem());
@@ -437,6 +450,10 @@ public final class Installers {
         if (system.installerStyle() == InstallerStyle.OPENBSD) {
             flow.setUseMirror(false);
         }
+        // Trying the system first is for a machine that can run it from its medium, and is not doing so already.
+        if (machine.keepsLiveSessions() && !machine.liveSession()) {
+            flow.offerTry();
+        }
         return flow;
     }
 
@@ -444,20 +461,26 @@ public final class Installers {
      * An installation put back on a machine as it stands now, with the answers it had been given, including
      * bsdinstall's own pages.
      *
-     * <p>The disks and the desktops are read again rather than remembered, so a disk pulled out while the world
-     * was away is simply not on the list any more.
+     * <p>The disks are read again rather than remembered, so a disk pulled out while the world was away is simply not
+     * on the list any more; so are the desktops, but the one chosen, which stays with the installation it is part of
+     * whether the machine has found its network yet or not.
      */
     public static InstallerFlow restored(final IOsHost machine, final ServerLevel level, final OsDef system,
-                                         final int copyTicks, final int stageIndex, final int targetSlot,
-                                         final String computerName, final String desktopId, final int eraseSlot,
-                                         final boolean portsSelected, final boolean useMirror,
-                                         final boolean cronEnabled, final boolean sshdEnabled, final int options) {
-        final String mirror = system.installerStyle().asksMirror() ? mirrorHost(machine, level) : "";
-        final List<InstallerFlow.Desktop> desktops = desktopsServed(machine, level, system, mirror);
+                                         final CompoundTag memo) {
+        final String answers = system.installerStyle().asksMirror() ? mirrorHost(machine, level) : "";
+        final String mirror = answers.isEmpty() ? memo.getString("Mirror") : answers;
+        final List<InstallerFlow.Desktop> desktops = new ArrayList<>(desktopsServed(machine, level, system, answers));
+        final String chosen = memo.getString("Desktop");
+        if (memo.contains("DesktopName") && desktops.stream().noneMatch(one -> one.id().equals(chosen))) {
+            desktops.add(new InstallerFlow.Desktop(chosen, memo.getString("DesktopName"), memo.getInt("DesktopMb"),
+                    memo.getInt("DesktopTicks")));
+        }
         final InstallerFlow flow = InstallerFlow.restored(system.installerStyle(), system.id().toString(),
-                system.displayName(), system.footprintMb(), copyTicks, disksOf(machine, system.installerStyle()),
-                desktops, mirror, stageIndex, targetSlot, computerName, desktopId, eraseSlot, portsSelected, useMirror,
-                cronEnabled, sshdEnabled, options);
+                system.displayName(), system.footprintMb(), memo.getInt("Copy"),
+                disksOf(machine, system.installerStyle()), desktops, mirror, memo.getInt("Stage"),
+                memo.getInt("Slot"), memo.getString("Name"), chosen, memo.getInt("Erase"), memo.getBoolean("Ports"),
+                memo.getBoolean("UseMirror"), memo.getBoolean("Cron"), memo.getBoolean("Sshd"),
+                memo.getInt("Options"));
         flow.setFacts(factsFor(machine, system));
         return flow;
     }
@@ -511,14 +534,15 @@ public final class Installers {
      */
     /*
      * The disk's table as an installer reads it: the one written on it, or none at all for a new disk, nothing written
-     * to it and no table, which every setup shows as unallocated space. A disk used whole without a table, with files
-     * or a system on it, keeps the one partition over it all, so what it holds is never offered as empty space.
+     * to it and no table, which every setup shows as unallocated space. A disk used whole without a table, with stored
+     * items, files or a system on it, keeps the one partition over it all, so what it holds is never offered as empty
+     * space.
      */
     private static DiskLayout tableOf(final ItemStack disk) {
         final DiskLayout layout = DiskPartitions.layout(disk);
         final FilesystemContents files = DiskFiles.of(disk);
         if (DiskPartitions.written(disk) || !files.files().isEmpty() || !files.directories().isEmpty()
-                || !OsDisks.systemsOn(disk).ids().isEmpty()) {
+                || !OsDisks.systemsOn(disk).ids().isEmpty() || DriveVolumes.peek(disk).usedWeight() > 0L) {
             return layout;
         }
         return DiskLayout.empty(layout.scheme(), layout.diskMb());

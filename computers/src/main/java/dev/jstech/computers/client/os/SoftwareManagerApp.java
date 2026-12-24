@@ -26,8 +26,11 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -122,20 +125,21 @@ public final class SoftwareManagerApp implements IDesktopApp {
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/software_manager",
             new Colours(0xFF3E6A8A, 0xFF46749A, 0xFFFFFFFF, 0xFFD6E4EE, 0xFFFFFFFF, 0xFFE4E4E4, 0xFF3C6E1E));
 
-    /** The open Software Manager that takes the Mirror's answers, or null when none is up. */
-    @Nullable
-    private static SoftwareManagerApp active;
+    /* Every Software Manager open, each answered for its own computer: a second window never starves the first. */
+    private static final Set<SoftwareManagerApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
 
     SoftwareManagerApp(final IHostAddress host) {
         this.host = host;
-        active = this;
+        OPEN.add(this);
         PacketDistributor.sendToServer(new StorePayloads.Ask(host));
     }
 
-    /** Hands the open Software Manager what the Mirror serves. */
+    /** Hands every Software Manager open on that computer what the Mirror serves it. */
     public static void accept(final StorePayloads.Listing payload) {
-        if (active != null && active.host.equals(payload.host())) {
-            active.listing = payload;
+        for (final SoftwareManagerApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.host())) {
+                app.listing = payload;
+            }
         }
     }
 
@@ -161,9 +165,7 @@ public final class SoftwareManagerApp implements IDesktopApp {
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        OPEN.remove(this);
     }
 
     @Override

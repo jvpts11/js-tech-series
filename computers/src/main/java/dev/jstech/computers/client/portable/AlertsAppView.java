@@ -76,17 +76,22 @@ final class AlertsAppView implements IMobileAppView {
                             kind.serializedName()))));
         }
         y = kit.section(c, y + 3, say(AppTexts.WATCHED_ITEMS));
-        for (final PortableViewPayload.Watch watch : system.watched()) {
-            if (y + kit.rowPitch() > page.bottom() - 14) {
-                break;
-            }
+        // As many as fit over the last line, from where the list has been scrolled to.
+        final List<PortableViewPayload.Watch> watched = system.watched();
+        final int rows = Math.max(1, (int) ((page.bottom() - 14 - y) / kit.rowPitch()));
+        final int from = Math.min(page.frame().scroll(), Math.max(0, watched.size() - rows));
+        for (int n = from; n < watched.size() && n < from + rows; n++) {
+            final PortableViewPayload.Watch watch = watched.get(n);
             y = kit.row(c, y, watch.key().stack(1), watch.key().displayName().getString(),
                     say(AppTexts.UNDER.with(MobileParts.number(watch.level()))), Tone.DIM,
                     MobileTap.run(() -> page.state().watching(watch.key())), false);
         }
-        if (system.watched().size() < PortableState.MOST_WATCHED) {
+        if (watched.size() < PortableState.MOST_WATCHED) {
             c.text(say(AppTexts.WATCH_AN_ITEM), 5, y + 3, kit.ink(Tone.ACCENT), MobileCanvas.SMALL);
-            c.press(0, y, c.width(), 13, MobileTap.run(() -> page.state().pickWatch(true)));
+            c.press(0, y, c.width(), 13, MobileTap.run(() -> {
+                page.state().pickWatch(true);
+                page.session().scrolling().top();
+            }));
         } else {
             kit.note(c, y + 3, say(AppTexts.WATCHES_FULL), Tone.DIM);
         }

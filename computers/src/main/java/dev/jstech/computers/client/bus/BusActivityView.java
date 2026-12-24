@@ -109,7 +109,7 @@ final class BusActivityView {
     /* One line of the log: when and what on the first, why and how it ended on the second. */
     private void drawEntry(final GuiGraphics g, final BusActivity.Entry entry, final int left, final int y) {
         BusDraw.bar(g, left + BusLayout.LABEL_X, y, BusLayout.ROW_W, BusLayout.ENTRY_H - 1, false);
-        final String time = BusDraw.clock(entry.time());
+        final String time = BusDraw.clock(entry.time(), entry.dayTime());
         final int x = left + BusLayout.LABEL_X + 3;
         BusDraw.small(g, font, time, x, y + 2, JsTechTheme.dim());
         final int whatX = x + BusDraw.width(font, time) + 5;
@@ -126,7 +126,7 @@ final class BusActivityView {
     /* One arrival a Receiving Bus credited: when and what on the first line, where it went on the second. */
     private void drawCredit(final GuiGraphics g, final CraftingLog.Entry entry, final int left, final int y) {
         BusDraw.bar(g, left + BusLayout.LABEL_X, y, BusLayout.ROW_W, BusLayout.ENTRY_H - 1, false);
-        final String time = BusDraw.clock(entry.time());
+        final String time = BusDraw.clock(entry.time(), entry.dayTime());
         final int x = left + BusLayout.LABEL_X + 3;
         BusDraw.small(g, font, time, x, y + 2, JsTechTheme.dim());
         final int whatX = x + BusDraw.width(font, time) + 5;
@@ -173,6 +173,7 @@ final class BusActivityView {
             case BusActivity.MOVED -> menu.exports() ? BusTexts.INTO_CHEST.text() : BusTexts.INTO_NETWORK.text();
             case BusActivity.KEEPS -> BusTexts.CHEST_KEEPS.with(entry.detail());
             case BusActivity.FULL -> menu.exports() ? BusTexts.CHEST_FULL.text() : BusTexts.NETWORK_FULL.text();
+            case BusActivity.CLAIMED -> BusTexts.LAND_CLAIMED.text();
             default -> BusTexts.CONDITION_HOLDS.text();
         });
     }

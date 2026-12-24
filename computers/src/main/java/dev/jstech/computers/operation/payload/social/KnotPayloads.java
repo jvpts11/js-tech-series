@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -68,7 +69,8 @@ public final class KnotPayloads {
         final ServerServices.Host host = reach == null || !reach.see() ? null : reach.host();
         final KnotRepository repository = host == null ? null : host.holder().knotAt(host.slot());
         if (repository == null) {
-            PacketDistributor.sendToPlayer(player, KnotStatePayload.none());
+            PacketDistributor.sendToPlayer(player, KnotStatePayload.none().answering(payload.hostPos(),
+                    payload.where().folder()));
             return;
         }
         final Machine machine = machineOf(payload, level);
@@ -90,7 +92,8 @@ public final class KnotPayloads {
                 default -> Text.EMPTY;
             };
         }
-        PacketDistributor.sendToPlayer(player, stateOf(host, repository, machine, repo, folder, payload, note));
+        PacketDistributor.sendToPlayer(player, stateOf(host, repository, machine, repo, folder, payload, note)
+                .answering(payload.hostPos(), folder));
     }
 
     /* The machine the window is on, its system disk and the kind of its file system; or why there is none. */
@@ -116,15 +119,23 @@ public final class KnotPayloads {
                 payload.where().folder());
         final Map<String, String> changed = new LinkedHashMap<>();
         for (final String file : payload.files()) {
-            changed.put(repo + "/" + file, local.getOrDefault(file, ""));
+            // None when the folder no longer has it, which takes it out; a file with nothing in it is kept empty.
+            changed.put(repo + "/" + file, local.get(file));
         }
         final int number = repository.commitAll(changed, player.getGameProfile().getName(), payload.message(),
                 level.getDayTime());
         if (number == 0) {
+            // A file that did change and was not taken is one more than the hub keeps.
+            for (final Map.Entry<String, String> file : changed.entrySet()) {
+                if (!Objects.equals(file.getValue(), repository.head(file.getKey()))) {
+                    return KnotStatePayload.NO_ROOM_IN_HUB.text();
+                }
+            }
             return KnotStatePayload.NOTHING_CHANGED.text();
         }
         host.changed();
-        return KnotStatePayload.COMMITTED.with(changed.size(), number);
+        // Of the files ticked only those that differ are in the commit, so it is asked how many it saved.
+        return KnotStatePayload.COMMITTED.with(repository.filesOf(number).size(), number);
     }
 
     /*
@@ -136,7 +147,7 @@ public final class KnotPayloads {
         final String prefix = repo + "/";
         final List<String> files = new ArrayList<>();
         for (final String kept : repository.files()) {
-            if (kept.startsWith(prefix) && !repository.head(kept).isEmpty()) {
+            if (kept.startsWith(prefix)) {
                 files.add(kept);
             }
         }
@@ -147,6 +158,12 @@ public final class KnotPayloads {
         // As git does, a clone goes into a new folder or an empty one, never over files already there.
         if (clone && !local.isEmpty()) {
             return KnotStatePayload.NOT_EMPTY.with(folder);
+        }
+        final List<String> edited = KnotWorkingCopy.uncommitted(repository, repo, local);
+        if (!edited.isEmpty()) {
+            // As git does: what was written here and never committed is not written over.
+            return edited.size() == 1 ? KnotStatePayload.WOULD_OVERWRITE.with(edited.getFirst())
+                    : KnotStatePayload.WOULD_OVERWRITE_MORE.with(edited.getFirst(), edited.size() - 1);
         }
         int written = 0;
         for (final String kept : files) {

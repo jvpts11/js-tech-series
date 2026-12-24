@@ -21,7 +21,9 @@ import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.TestSoundPayload;
 import dev.jstech.computers.operation.payload.UninstallProgramPayload;
 import dev.jstech.computers.operation.payload.desktop.MachineAddressPayload;
+import dev.jstech.computers.operation.payload.network.RemotePayload;
 import dev.jstech.computers.operation.payload.program.UpdatePayloads;
+import dev.jstech.computers.gui.ChromoAge;
 import dev.jstech.computers.gui.EffectsPages;
 import dev.jstech.computers.gui.layout.SettingsLayout;
 import dev.jstech.computers.gui.layout.SettingsProgramsLayout;
@@ -30,9 +32,11 @@ import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.proc.ProcessDef;
 import dev.jstech.computers.program.Accents;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.ThemePreset;
+import dev.jstech.computers.remote.RemoteAccess;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Label;
@@ -48,6 +52,7 @@ import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -72,7 +77,7 @@ import java.util.function.BooleanSupplier;
 /**
  * The Settings desktop app: one per-computer control panel, drawn through the running OS skin so its
  * form changes with the OS (a basic bevel on Frames 95, the richest layout on Frames 11). A left nav
- * lists eight pages, seven live and one placeholder, and the right pane edits or shows each one.
+ * lists the pages, and the right pane edits or shows each one.
  *
  * <p>All editable knobs round-trip through the server: opening the app requests a
  * {@link SettingsSnapshotPayload}, and every change sends a {@link SetSettingPayload} and rebuilds the
@@ -83,7 +88,11 @@ public final class SettingsApp implements IDesktopApp {
     private static final List<TextKey> NAV = List.of(SettingsTexts.PERSONALIZE, SettingsTexts.SYSTEM,
             SettingsTexts.NETWORK, SettingsTexts.ADDRESS, SettingsTexts.STORAGE, SettingsTexts.DISPLAY,
             SettingsTexts.PROGRAMS, SettingsTexts.SOUND, SettingsTexts.USERS);
-    private static final int FIRST_SOON = 8;
+    /* The accounts a system runs its own work as, as its process list names them. */
+    private static final String FRAMES_SYSTEM = "SYSTEM";
+    private static final String UNIX_ROOT = "root";
+    /** The most sessions from other computers the Users page lists. */
+    private static final int SESSION_ROWS = 4;
     /* The Frames that came with Remote Desktop: XP and every one after it. */
     private static final Set<PanelStyle> REMOTE_DESKTOP_STYLES = EnumSet.of(PanelStyle.FRAMES_XP,
             PanelStyle.FRAMES_7, PanelStyle.FRAMES_10, PanelStyle.FRAMES_11);
@@ -117,11 +126,13 @@ public final class SettingsApp implements IDesktopApp {
     public static final int PAGE_USERS = 8;
     /** The system's effects page, which the list does not show: it is reached from its own page. */
     public static final int PAGE_EFFECTS = 9;
-    /* The pages the list shows, by the constants above; a Frames lists all but the Address page. */
+    /** ChromoOS's own page about itself, with its Powerwash, the last of its list and of no other system's. */
+    public static final int PAGE_ABOUT_CHROMO = 10;
+    /* The pages the list shows, by the constants above; ChromoOS lists its About page after them. */
     private static final List<Integer> NAV_PAGES = List.of(PAGE_PERSONALIZE, PAGE_SYSTEM, PAGE_NETWORK, PAGE_ADDRESS,
             PAGE_STORAGE, PAGE_DISPLAY, PAGE_PROGRAMS, PAGE_SOUND, PAGE_USERS);
-    private static final List<Integer> FRAMES_NAV_PAGES = List.of(PAGE_PERSONALIZE, PAGE_SYSTEM, PAGE_NETWORK,
-            PAGE_STORAGE, PAGE_DISPLAY, PAGE_PROGRAMS, PAGE_SOUND, PAGE_USERS);
+    private static final List<Integer> CHROMO_NAV_PAGES = List.of(PAGE_PERSONALIZE, PAGE_SYSTEM, PAGE_NETWORK,
+            PAGE_ADDRESS, PAGE_STORAGE, PAGE_DISPLAY, PAGE_PROGRAMS, PAGE_SOUND, PAGE_USERS, PAGE_ABOUT_CHROMO);
 
     private final IHostAddress host;
     private OsSkin skin = OsSkin.fallback();
@@ -190,6 +201,10 @@ public final class SettingsApp implements IDesktopApp {
     @Nullable
     private MachineAddressPayload address;
     private boolean addressAsked;
+    /* Who may use the computer from another and who does now, for the Users page, and whether this visit asked yet. */
+    @Nullable
+    private RemotePayload.Access access;
+    private boolean accessAsked;
     /* The Address page's four boxes (address, prefix, gateway, DNS server), and whether a fixed address is chosen. */
     private final List<TextField> addressFields = new ArrayList<>();
     private boolean addressFixed;
@@ -226,6 +241,8 @@ public final class SettingsApp implements IDesktopApp {
     private Button appearanceDarkButton;
     /** The system's own page for its visual effects, reached from the page that system kept them on. */
     private final EffectsPage effectsPage = new EffectsPage(this::set, this::leaveEffects);
+    /** ChromoOS's page about itself. */
+    private final ChromoAboutPage aboutChromo;
     /** The button that opens it, on that page, kept so a client test can find it after a rebuild. */
     @Nullable
     private Button effectsEntry;
@@ -335,7 +352,13 @@ public final class SettingsApp implements IDesktopApp {
                 return false;
             }
             // On Frames 7 the line under a category is a link of its own; Frames 10's entry is one thing.
-            page = SettingsApp.this.skin.form() == OsSkin.Form.AERO && my >= y() + 11 ? linePage : titlePage;
+            final int target = SettingsApp.this.skin.form() == OsSkin.Form.AERO && my >= y() + 11 ? linePage
+                    : titlePage;
+            if (target == PAGE_EFFECTS) {
+                openEffects();
+            } else {
+                page = target;
+            }
             return true;
         }
     }
@@ -411,6 +434,7 @@ public final class SettingsApp implements IDesktopApp {
             addressAsked = false;
             snapshots++;
         });
+        aboutChromo = new ChromoAboutPage(host, () -> snapshots++);
         OPEN.add(this);
         ask();
     }
@@ -486,6 +510,16 @@ public final class SettingsApp implements IDesktopApp {
         }
     }
 
+    /** Routes how a computer lets others use its screen to every Settings window open on it, for the Users page. */
+    public static void acceptAccess(final RemotePayload.Access payload) {
+        for (final SettingsApp open : List.copyOf(OPEN)) {
+            if (open.host.equals(payload.host()) && !payload.equals(open.access)) {
+                open.access = payload;
+                open.snapshots++;
+            }
+        }
+    }
+
     /** Routes a settings snapshot reply to every Settings window open on that computer. */
     public static void accept(final SettingsSnapshotPayload payload) {
         boolean shown = false;
@@ -545,12 +579,22 @@ public final class SettingsApp implements IDesktopApp {
         PacketDistributor.sendToServer(new SetSettingPayload(host, key, value));
     }
 
-    /*
-     * The pages the list shows: every one, but the Address page on a Frames, which sets its address where Frames
-     * itself does, in the TCP/IPv4 properties of its Network Connections.
-     */
+    /* The pages the list shows: the same on every system, and ChromoOS's own page only on it. */
     private List<Integer> navPages() {
-        return skin.frames() ? FRAMES_NAV_PAGES : NAV_PAGES;
+        return onChromo() ? CHROMO_NAV_PAGES : NAV_PAGES;
+    }
+
+    /* Whether the desktop the window is on is ChromoOS's. */
+    private static boolean onChromo() {
+        final DesktopState desktop = DesktopScreen.current();
+        return desktop != null && desktop.panelStyle() == PanelStyle.CHROMO;
+    }
+
+    /* Whether the desktop is one that is dark by its machine's age, with no light face to choose. */
+    private static boolean darkAlready() {
+        final DesktopState desktop = DesktopScreen.current();
+        return desktop != null && desktop.panelStyle() == PanelStyle.CHROMO
+                && ChromoAge.of(desktop.prefs().era()).dark();
     }
 
     private void navClicked(final int index, final int button, final double mx, final double my) {
@@ -567,9 +611,10 @@ public final class SettingsApp implements IDesktopApp {
         final EffectsPages.Page effects = page == PAGE_EFFECTS ? effectsDef() : null;
         final boolean sel = page == item || effects != null && effects.parent() == item;
         ctx.skin().listRow(g, x, y, w, h, hovered, sel);
-        final int tc = sel ? ctx.skin().listRowText(true) : (item >= FIRST_SOON ? ctx.skin().dim() : ctx.skin().text());
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(GameText.resolve(NAV.get(item)), w - 7), x + 5, y + 4,
-                tc);
+        final boolean about = item == PAGE_ABOUT_CHROMO;
+        final int tc = sel ? ctx.skin().listRowText(true) : ctx.skin().text();
+        final TextKey name = about ? ChromoAboutPage.NAV : NAV.get(item);
+        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(GameText.resolve(name), w - 7), x + 5, y + 4, tc);
     }
 
     // rendering
@@ -661,8 +706,11 @@ public final class SettingsApp implements IDesktopApp {
         cards.clear();
         nameField = null;
         effectsEntry = null;
-        if (page == PAGE_ADDRESS && skin.frames()) {
-            page = PAGE_NETWORK; // a Frames sets its address in its Network Connections, not here
+        if (page == PAGE_ABOUT_CHROMO && !onChromo()) {
+            page = PAGE_PERSONALIZE; // the page about ChromoOS is no other system's
+        }
+        if (page != PAGE_ABOUT_CHROMO) {
+            aboutChromo.leave();
         }
         if (page != PAGE_NETWORK) {
             shareField = null; // leaving the Network page lets go of what was typed there
@@ -676,6 +724,13 @@ public final class SettingsApp implements IDesktopApp {
         } else if (!addressAsked) {
             addressAsked = true;
             PacketDistributor.sendToServer(new MachineAddressPayload.Request(host));
+        }
+        // So does the Users page, of a real machine at its own screen: an example's and a face's are only looked at.
+        if (page != PAGE_USERS) {
+            accessAsked = false;
+        } else if (!accessAsked && !example && !OffscreenDesktop.drawingFace()) {
+            accessAsked = true;
+            PacketDistributor.sendToServer(new RemotePayload.AccessAsk(host));
         }
         if (data == null) {
             return;
@@ -692,7 +747,8 @@ public final class SettingsApp implements IDesktopApp {
             case PAGE_PROGRAMS -> programs(px, py, pw, ph, font);
             case PAGE_SOUND -> sound(px, py, pw, font);
             case PAGE_EFFECTS -> effects(px, py, pw, ph, font);
-            default -> comingSoon(px, py, pw, ph);
+            case PAGE_ABOUT_CHROMO -> aboutChromo.build(pagePanel, px, py, pw);
+            default -> users(px, py, pw, font);
         }
     }
 
@@ -725,11 +781,14 @@ public final class SettingsApp implements IDesktopApp {
         }
         final String label = GameText.resolve(def.entry());
         final int bw = Math.round(font.width(label) * SMALL) + 10;
-        effectsEntry = target.add(new Button(label, () -> {
-            effectsPage.open(data.effects());
-            page = PAGE_EFFECTS;
-        }).setLabelScale(SMALL));
+        effectsEntry = target.add(new Button(label, this::openEffects).setLabelScale(SMALL));
         effectsEntry.setBounds(x + w - bw, y - 2, bw, 11);
+    }
+
+    /* The effects page, holding what the machine has now: its Cancel goes back to that, and to nothing else. */
+    private void openEffects() {
+        effectsPage.open(data == null ? DesktopEffects.ALL_ON : data.effects());
+        page = PAGE_EFFECTS;
     }
 
     /** Leaves the effects page for the page it was reached from. */
@@ -787,9 +846,10 @@ public final class SettingsApp implements IDesktopApp {
             styles.add(offered.id());
         }
         final boolean richSkin = skin.form() != OsSkin.Form.BEVEL;
-        // The centred taskbar is Frames 11's alone; its dark theme Frames 10 had first.
-        final boolean taskbarRow = skin.form() == OsSkin.Form.FLAT;
-        final boolean appearanceRow = skin.flatForm();
+        // The centred taskbar is Frames 11's alone; its dark theme Frames 10 had first. ChromoOS's shelf is always
+        // centred, and on the Exa it is dark whatever was chosen.
+        final boolean taskbarRow = skin.form() == OsSkin.Form.FLAT && !onChromo();
+        final boolean appearanceRow = skin.hasDarkTheme() && !darkAlready();
         final SettingsLayout.Offsets o = SettingsLayout.of(w, styles.size(), richSkin, taskbarRow, appearanceRow);
 
         personalizeScroll.clear();
@@ -1282,6 +1342,11 @@ public final class SettingsApp implements IDesktopApp {
         return address;
     }
 
+    /** Whether the Users page heard who may use the screen from another computer. */
+    public boolean accessKnown() {
+        return access != null;
+    }
+
     /** Where the Address page's choice {@code index} is: 0 the Mainframe's lease, 1 a fixed address. */
     public int[] addressChoiceCenter(final int index) {
         final RadioGroup source = addressSource;
@@ -1366,6 +1431,16 @@ public final class SettingsApp implements IDesktopApp {
     /** The button that opens the system's effects page, or the origin while the page showing it is not up. */
     public int[] effectsEntryCenter() {
         return effectsEntry == null ? new int[] {0, 0} : effectsEntry.center();
+    }
+
+    /** Where Powerwash's Reset is on ChromoOS's About page, or the origin while it is not shown. */
+    public int[] powerwashCenter() {
+        return aboutChromo.resetCenter();
+    }
+
+    /** Where the button that agrees to Powerwash is, or the origin while nothing is asked. */
+    public int[] powerwashAgreeCenter() {
+        return aboutChromo.agreeCenter();
     }
 
     /** Whether the system's effects page is the one up. */
@@ -1483,7 +1558,7 @@ public final class SettingsApp implements IDesktopApp {
 
     /** Opens on {@code index}'s page instead of the first one. */
     public SettingsApp showPage(final int index) {
-        if (index >= 0 && index < NAV.size()) {
+        if (index >= 0 && index < NAV.size() || index == PAGE_ABOUT_CHROMO) {
             page = index;
             explicitPage = true;
         }
@@ -1729,11 +1804,64 @@ public final class SettingsApp implements IDesktopApp {
         testButton.setBounds(x, y, font.width(test) + 16, BTN_H);
     }
 
-    private void comingSoon(final int x, final int y, final int w, final int h) {
-        pagePanel.add(new Label(GameText.resolve(NAV.get(page))).setAlign(Label.Align.CENTER))
-                .setBounds(x, y + h / 2 - 10, w, 8);
-        pagePanel.add(new Label(GameText.resolve(SettingsTexts.COMING_SOON), Label.Tone.DIM)
-                .setAlign(Label.Align.CENTER)).setBounds(x, y + h / 2 + 2, w, 8);
+    /**
+     * The Users page (computers/docs/design/operating-systems.md): who is at the screen and the accounts the system
+     * has, then who may use the screen from another computer, as the computer's Remote settings say, and who does now.
+     */
+    private void users(final int x, final int top, final int w, final Font font) {
+        int y = top;
+        heading(SettingsTexts.USERS, x, y, w);
+        y += 13;
+        final String player = Minecraft.getInstance().player == null ? ""
+                : Minecraft.getInstance().player.getGameProfile().getName();
+        y = specRow(x, y, w, SettingsTexts.SIGNED_IN, Text.literal(player));
+        y = specRow(x, y, w, SettingsTexts.ACCOUNT, Text.literal(ProcessDef.PLAYER));
+        // The Quince systems of the classic years had one user and no account above them.
+        if (!skin.quince()) {
+            y = specRow(x, y, w, SettingsTexts.SYSTEM_ACCOUNT, Text.literal(skin.frames() ? FRAMES_SYSTEM
+                    : UNIX_ROOT));
+        }
+        y += 4;
+        caption(SettingsTexts.FROM_OTHERS, x, y, w);
+        y += 10;
+        final RemotePayload.Access a = access;
+        if (a == null) {
+            caption(SettingsTexts.LOADING, x, y, w);
+            return;
+        }
+        y += smallLines(font, GameText.resolve(!a.allow() ? SettingsTexts.NOBODY_ELSE.text()
+                : a.users().isEmpty() ? SettingsTexts.ANYONE_ELSE.text()
+                : SettingsTexts.ONLY_THESE.with(String.join(", ", a.users()))), Label.Tone.TEXT, x, y, w)
+                * SMALL_LINE_H;
+        if (a.allow() && a.vnc()) {
+            y += smallLines(font, GameText.resolve(SettingsTexts.VNC_TOO), Label.Tone.TEXT, x, y, w) * SMALL_LINE_H;
+        }
+        y += 6;
+        caption(SettingsTexts.USING_NOW, x, y, w);
+        y += 10;
+        if (a.sessions().isEmpty()) {
+            y += smallLines(font, GameText.resolve(SettingsTexts.NOBODY_NOW), Label.Tone.DIM, x, y, w) * SMALL_LINE_H;
+        }
+        for (int i = 0; i < a.sessions().size() && i < SESSION_ROWS; i++) {
+            final RemotePayload.SessionLine on = a.sessions().get(i);
+            y += smallLines(font, GameText.resolve(SettingsTexts.USING_FROM.with(on.who(), on.from())),
+                    Label.Tone.TEXT, x, y, w) * SMALL_LINE_H;
+        }
+        y += 6;
+        whereSet(x, y, w, font);
+    }
+
+    /* Where who may use the screen is set: System Properties' Remote tab where the Frames has one, else its file. */
+    private void whereSet(final int x, final int y, final int w, final Font font) {
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null && REMOTE_DESKTOP_STYLES.contains(desktop.panelStyle())) {
+            final String remoteDesktop = GameText.resolve(SettingsTexts.REMOTE_DESKTOP);
+            pagePanel.add(new Button(remoteDesktop, SystemPropertiesApp::openOnRemote)).setBounds(x, y,
+                    font.width(remoteDesktop) + 12, BTN_H);
+        } else {
+            smallLines(font, GameText.resolve(SettingsTexts.SET_IN.with(skin.frames() ? RemoteAccess.FRAMES_FILE
+                    : RemoteAccess.UNIX_FILE)), Label.Tone.DIM, x, y, w);
+        }
     }
 
     // small controls

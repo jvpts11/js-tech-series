@@ -8,6 +8,13 @@
       },
       "trigger": "jscore:event"
     },
+    "chromo_os": {
+      "conditions": {
+        "detail": "chromo_os",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
     "frames_10": {
       "conditions": {
         "detail": "frames_10",
@@ -151,6 +158,9 @@
     ],
     [
       "cachyos"
+    ],
+    [
+      "chromo_os"
     ],
     [
       "solarix_10"

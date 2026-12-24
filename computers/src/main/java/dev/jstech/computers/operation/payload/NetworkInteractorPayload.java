@@ -45,7 +45,6 @@ public record NetworkInteractorPayload(IHostAddress host, List<NetworkItemEntry>
                                        long capacityItems, long usedMb, long capacityMb)
         implements CustomPacketPayload {
 
-    public static final int MAX_ENTRIES = 512;
     public static final int MAX_FAVOURITES = ComputerSettings.MAX_FAVOURITES;
     public static final int MAX_ID = 128;
     /** How many of the network's items a monitor's face is sent: about what its glass shows of the grid. */
@@ -60,12 +59,13 @@ public record NetworkInteractorPayload(IHostAddress host, List<NetworkItemEntry>
 
     private static void encode(final RegistryFriendlyByteBuf buf, final NetworkInteractorPayload p) {
         IHostAddress.write(buf, p.host);
-        NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).encode(buf, p.networkItems);
-        NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).encode(buf, p.localItems);
+        NetworkItemEntry.LIST_CODEC.encode(buf, p.networkItems);
+        NetworkItemEntry.LIST_CODEC.encode(buf, p.localItems);
         buf.writeBoolean(p.mainframeOnline);
         buf.writeVarLong(p.usedItems);
         buf.writeVarInt(p.serverCount);
-        CraftCatalogPayload.Entry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).encode(buf, p.crafts);
+        CraftCatalogPayload.Entry.STREAM_CODEC.apply(ByteBufCodecs.list(CraftCatalogPayload.MAX_ENTRIES))
+                .encode(buf, p.crafts);
         ByteBufCodecs.stringUtf8(MAX_ID).apply(ByteBufCodecs.list(MAX_FAVOURITES)).encode(buf, p.favourites);
         buf.writeVarLong(p.capacityItems);
         buf.writeVarLong(p.usedMb);
@@ -74,13 +74,13 @@ public record NetworkInteractorPayload(IHostAddress host, List<NetworkItemEntry>
 
     private static NetworkInteractorPayload decode(final RegistryFriendlyByteBuf buf) {
         final IHostAddress host = IHostAddress.read(buf);
-        final List<NetworkItemEntry> network = NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).decode(buf);
-        final List<NetworkItemEntry> local = NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).decode(buf);
+        final List<NetworkItemEntry> network = NetworkItemEntry.LIST_CODEC.decode(buf);
+        final List<NetworkItemEntry> local = NetworkItemEntry.LIST_CODEC.decode(buf);
         final boolean online = buf.readBoolean();
         final long used = buf.readVarLong();
         final int servers = buf.readVarInt();
-        final List<CraftCatalogPayload.Entry> crafts =
-                CraftCatalogPayload.Entry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).decode(buf);
+        final List<CraftCatalogPayload.Entry> crafts = CraftCatalogPayload.Entry.STREAM_CODEC
+                .apply(ByteBufCodecs.list(CraftCatalogPayload.MAX_ENTRIES)).decode(buf);
         final List<String> favourites = ByteBufCodecs.stringUtf8(MAX_ID).apply(ByteBufCodecs.list(MAX_FAVOURITES)).decode(buf);
         final long capacity = buf.readVarLong();
         final long usedMb = buf.readVarLong();
@@ -91,13 +91,15 @@ public record NetworkInteractorPayload(IHostAddress host, List<NetworkItemEntry>
 
     /*
      * Copied, because this is built straight from the index the network keeps and then written to the client
-     * while the network goes on changing it. What the terminal shows is the picture it was sent.
+     * while the network goes on changing it. What the terminal shows is the picture it was sent. A star is any word a
+     * player typed at a prompt: one longer than any data's id stars nothing, and past the cap would drop whoever
+     * opened the window.
      */
     public NetworkInteractorPayload {
         networkItems = List.copyOf(networkItems);
         localItems = List.copyOf(localItems);
-        crafts = List.copyOf(crafts);
-        favourites = List.copyOf(favourites);
+        crafts = PayloadCodecs.first(crafts, CraftCatalogPayload.MAX_ENTRIES);
+        favourites = PayloadCodecs.fitting(favourites, MAX_ID, MAX_FAVOURITES);
     }
 
     @Override

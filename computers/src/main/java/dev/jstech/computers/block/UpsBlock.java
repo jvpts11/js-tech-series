@@ -12,6 +12,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.UpsBlockEntity;
 import dev.jstech.computers.item.HardwareTooltip;
+import dev.jstech.computers.menu.UpsMenu;
 import dev.jstech.computers.power.UpsRating;
 import dev.jstech.computers.power.UpsTexts;
 import dev.jstech.core.connect.FacePorts;
@@ -63,6 +64,7 @@ public final class UpsBlock extends DeviceBlock {
             .from(HardwareEra.EXA, UpsRating.POWERGUARD_1500_LI);
     private static final Device<UpsBlockEntity> DEVICE = Device.of(() -> ComputingModule.UPS_BE.get())
             .ticks(UpsBlockEntity::serverTick)
+            .opensMenu(UpsMenu::new)
             .ports(FacePorts.builder().port(INLET, SharedEnergy.LOW_VOLTAGE_LINE).build());
     private static final TextKey TOOLTIP = TextKey.of("block.jsc.ups.tooltip",
             "Carries the computers standing against it when the power goes; at 10% it shuts them down cleanly");

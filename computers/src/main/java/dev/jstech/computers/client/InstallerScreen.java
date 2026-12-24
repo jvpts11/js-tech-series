@@ -402,13 +402,15 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
                     ? FirmwareStatePayload.Machine.NONE : this.state.machine()));
         }
         final InstallerChrome chrome = this.flow.chrome();
-        if (chrome != InstallerChrome.TERMINAL && chrome != InstallerChrome.LIVE_DESKTOP) {
+        if (chrome != InstallerChrome.TERMINAL && chrome != InstallerChrome.LIVE_DESKTOP
+                && chrome != InstallerChrome.SPLIT_PAGE) {
             return null;
         }
         final InstallerStyle style = this.flow.style();
         final boolean keeps = switch (style) {
             case NETBSD -> this.own instanceof InstallerNetBsd;
             case CALAMARES_NIXOS, CALAMARES_CACHYOS -> this.own instanceof InstallerCalamares;
+            case CHROMO -> this.own instanceof InstallerChromo;
             default -> chrome == InstallerChrome.TERMINAL ? this.own instanceof InstallerOpenBsd
                     : this.own instanceof InstallerMint;
         };
@@ -425,6 +427,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             case NETBSD -> new InstallerNetBsd(this.flow, this.computerPos, this.monitorPos, this::send, machine);
             case CALAMARES_NIXOS, CALAMARES_CACHYOS ->
                     new InstallerCalamares(this.flow, this.computerPos, this.monitorPos, this::send, machine);
+            case CHROMO -> new InstallerChromo(this.flow, this.computerPos, this.monitorPos, this::send);
             default -> chrome == InstallerChrome.TERMINAL
                     ? new InstallerOpenBsd(this.flow, this.computerPos, this.monitorPos, this::send, memory, bits)
                     : new InstallerMint(this.flow, this.computerPos, this.monitorPos, this::send, memory);
@@ -435,6 +438,10 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     public boolean keyPressed(final int key, final int scan, final int modifiers) {
         if (this.own != null && key != GLFW.GLFW_KEY_ESCAPE) {
             return this.own.key(key) || super.keyPressed(key, scan, modifiers);
+        }
+        // Escape closes a form or a question open over the page first, and only then leaves the monitor.
+        if (this.own != null && this.own.escape()) {
+            return true;
         }
         if (this.erasePrompt != InstallerFlow.NO_DISK) {
             return this.eraseKey(key);
@@ -818,6 +825,10 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             }
             return;
         }
+        // The page opens on a line of its own, which ENTER takes as much as one the cursor was moved to.
+        if (this.flow.page() == InstallerPage.FORMAT) {
+            this.chose();
+        }
         this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
                 InstallerActionPayload.ACTION_NEXT));
     }
@@ -1145,6 +1156,11 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             final BsdDiskChoice choice = this.chosenBsdChoice();
             return choice == null ? null : choice.disk();
         }
+        // Ubuntu's rows are its ways to install, several of them on one disk: the disk is the one the row names.
+        if (this.flow.page() == InstallerPage.DISK && this.flow.style() == InstallerStyle.UBUNTU) {
+            final List<DiskChoices.Option> options = DiskChoices.ubuntuOptions(this.flow);
+            return this.selection >= 0 && this.selection < options.size() ? options.get(this.selection).disk() : null;
+        }
         final List<InstallerFlow.Disk> pool = this.flow.disks();
         return this.selection >= 0 && this.selection < pool.size() ? pool.get(this.selection) : null;
     }
@@ -1319,6 +1335,14 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             }
         }
         return pages;
+    }
+
+    /** The wheel moves the list of an installer that draws its own page, when the page has one longer than it shows. */
+    @Override
+    public boolean mouseScrolled(final double mouseX, final double mouseY, final double scrollX,
+                                 final double scrollY) {
+        return this.own != null && this.own.scrolled(scrollY)
+                || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     private void send(final InstallerActionPayload payload) {

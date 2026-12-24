@@ -298,7 +298,8 @@ public final class PaceKeys implements TtyEditor.IKeys {
         final String ext = entry.ext().toLowerCase(Locale.ROOT);
         if ("sg".equals(ext)) {
             return new Item(Text.literal(name), PaceTexts.SIGMA_LISTING.text(), PaceTexts.SAYS_SIGMA.with(name),
-                    () -> edit(name, whole), true, () -> run(Text.literal(name), "sigma " + whole));
+                    () -> edit(name, whole), true,
+                    () -> run(Text.literal(name), String.join(" ", "sigma", "run", whole)));
         }
         if ("sgs".equals(ext)) {
             return new Item(Text.literal(name), PaceTexts.SIGMA_SHARP_LISTING.text(),

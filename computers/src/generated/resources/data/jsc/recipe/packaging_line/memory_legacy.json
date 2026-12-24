@@ -70,5 +70,6 @@
       "count": 8,
       "id": "jsc:memory_chip_legacy"
     }
-  ]
+  ],
+  "ticks": 400
 }

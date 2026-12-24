@@ -132,7 +132,8 @@ public final class DialUpNetworkingApp implements IDesktopApp {
     private static final int[][] RIGHT_SEATS = {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {0, 2}};
     private static final int[] RELAY_SEAT = {1, 2};
 
-    private static DialUpNetworkingApp active;
+    /* The windows open, on whichever computers: each hears of its own, and one left behind hears again when back. */
+    private static final List<DialUpNetworkingApp> OPEN = new ArrayList<>();
 
     public DialUpNetworkingApp(final IHostAddress host) {
         this.host = host;
@@ -145,14 +146,16 @@ public final class DialUpNetworkingApp implements IDesktopApp {
             dialog.setDim(PALETTE.get().dialogDim());
         }
         applySkin(skin);
-        active = this;
+        OPEN.add(this);
         request();
     }
 
-    /** Takes what the server sent, if it is this window's computer's. */
+    /** Hands what the server sent to every window open on that computer. */
     public static void accept(final DialUpPayload payload) {
-        if (active != null && active.host.equals(payload.hostPos())) {
-            active.onData(payload);
+        for (final DialUpNetworkingApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.hostPos())) {
+                app.onData(payload);
+            }
         }
     }
 
@@ -314,17 +317,23 @@ public final class DialUpNetworkingApp implements IDesktopApp {
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
+        OPEN.remove(this);
+    }
+
+    @Override
+    public void onRestored() {
+        if (!OPEN.contains(this)) {
+            OPEN.add(this);
         }
+        request();
     }
 
     // what the client tests read and click
 
-    /** The window open on the desktop now, or null. */
+    /** The window opened last and still open, or null. */
     @Nullable
     public static DialUpNetworkingApp current() {
-        return active;
+        return OPEN.isEmpty() ? null : OPEN.getLast();
     }
 
     /** Whether the server has said what the window shows. */
@@ -559,10 +568,12 @@ public final class DialUpNetworkingApp implements IDesktopApp {
     }
 
     private void openServer() {
-        if (data != null) {
-            allowDraft = data.answer().allow();
-            rightsDraft = PortSettings.of(data.answer().rights());
+        if (data == null) {
+            // What the computer answers with now is not known yet, and OK would put the dialog's blanks in its place.
+            return;
         }
+        allowDraft = data.answer().allow();
+        rightsDraft = PortSettings.of(data.answer().rights());
         serverDialog.open();
     }
 
@@ -684,7 +695,7 @@ public final class DialUpNetworkingApp implements IDesktopApp {
         }
         if (menu == DialUpTexts.CONNECTIONS) {
             return List.of(new ContextMenu.Item(GameText.resolve(DialUpTexts.MAKE_NEW), true, this::makeNew),
-                    new ContextMenu.Item(GameText.resolve(DialUpTexts.SERVER_ITEM), true, this::openServer));
+                    new ContextMenu.Item(GameText.resolve(DialUpTexts.SERVER_ITEM), data != null, this::openServer));
         }
         return List.of(new ContextMenu.Item(GameText.resolve(DialUpTexts.HELP_TOPICS), true,
                 () -> ActiveDesktop.openProgramById("help_viewer")));

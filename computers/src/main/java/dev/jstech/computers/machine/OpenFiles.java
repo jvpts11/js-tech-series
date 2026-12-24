@@ -15,6 +15,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.WrittenPaths;
 import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.fs.MachineSeal;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.DosPath;
 import dev.jstech.computers.program.cli.ICliComputer;
@@ -52,10 +53,15 @@ final class OpenFiles implements IComputerFiles {
 
     @Override
     public FileAnswer write(final String path, final String content) {
-        // A kind no player edits by hand (a recording, a picture) is one a program lays down, as a package does.
-        final boolean byHand = FileType.ofPath(path.replace('\\', '/')).userEditable();
-        return with(path, (files, at) -> answer(byHand ? files.writeFile(at, content)
-                : files.installFile(at, content)));
+        /*
+         * A program lays down what programs make: a picture, a recording. Every other kind is refused where a player at
+         * the prompt would be refused it: a system's settings, a pattern, a model or a stock's own file is no text
+         * that somebody may put in its place.
+         */
+        final FileType kind = FileType.ofPath(path.replace('\\', '/'));
+        final boolean made = kind.writtenByPrograms() || kind.recording() || MachineSeal.made(kind, content);
+        return with(path, (files, at) -> answer(made ? files.installFile(at, content)
+                : files.writeFile(at, content)));
     }
 
     @Override

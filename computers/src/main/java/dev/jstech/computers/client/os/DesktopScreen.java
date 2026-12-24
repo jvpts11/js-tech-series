@@ -95,6 +95,8 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         super(menu, inventory, title);
         this.state = new DesktopState(this, menu.hostAddress(), menu.screenAddress(), menu.osId(), menu.desktopId(),
                 menu.ramTotalMb(), menu.ramReservedMb(), menu.era());
+        // Known before the windows are laid out, or they are pulled into the smaller area of the default scale.
+        this.state.view().setScalePercent(menu.openingScale());
         this.input = new DesktopInput(this, state);
     }
 
@@ -293,7 +295,7 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
             state.paint(g, lmx, lmy, lx, ly, partialTick);
         } else {
             remotePicture.paint(g, view.left(), view.top(), view.glassWidth(), view.glassHeight(),
-                    RemoteView.framesOf(remote.quality()), RemoteView.fewerColours(remote.quality()),
+                    remote.line().framesPerSecond(), remote.line().fewerColours(),
                     () -> state.paint(g, lmx, lmy, lx, ly, partialTick));
         }
         hoveredSlot = state.hoveredSlot();

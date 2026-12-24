@@ -66,11 +66,14 @@ public final class SessionOpenings {
          * deleted is found and will not start, and the screen says which file it wanted.
          */
         final Text complaint = machine == null ? Text.EMPTY : SystemIntegrity.check(machine).complaint();
+        final OsDef system = machine == null || complaint.isEmpty() ? null : machine.installedOs();
+        final String damaged = system == null ? "" : system.id().toString();
         final QuincePost quince = quince(machine);
         // A machine of Quince's switched on with parts that make no computer stands at the Sad Quince, naming why.
         return quince.fault()
-                ? new OpenPostPayload(owner, monitorPos, kind.id(), name, 0, true, machine.hardwareFault(), quince)
-                : new OpenPostPayload(owner, monitorPos, kind.id(), name, remaining, halted, complaint, quince);
+                ? new OpenPostPayload(owner, monitorPos, kind.id(), name, 0, true, machine.hardwareFault(), quince, "")
+                : new OpenPostPayload(owner, monitorPos, kind.id(), name, remaining, halted, complaint, quince,
+                        damaged);
     }
 
     /* What a machine of Quince's puts on the glass besides: its start, its start-up choices, its fault. */

@@ -72,9 +72,8 @@ public final class MobileBrowser implements IMobileTyping {
 
     private void fetch(final String method, final String url, final String body, final List<String> headers,
                        final boolean verify) {
-        if (window == 0) {
-            window = BrowserWindows.open(engine::accept);
-        }
+        // Each page is asked for under a number of its own, so a slow one cannot come in over the one after it.
+        window = window == 0 ? BrowserWindows.open(engine::accept) : BrowserWindows.renew(window);
         PacketDistributor.sendToServer(new PortableBrowsePayload(device, new BrowsePayload.Fetch(IHostAddress.NOWHERE,
                 window, method, url, body, headers, verify)));
     }

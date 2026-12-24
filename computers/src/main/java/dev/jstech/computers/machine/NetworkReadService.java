@@ -29,12 +29,14 @@ import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -57,6 +59,8 @@ public final class NetworkReadService {
 
     /** How many ways of making a thing, and things it goes into, one answer names before it stops. */
     private static final int MOST_RECIPE_LINES = 12;
+    /* The column of the operations table that names each Operation. */
+    private static final String ID_COLUMN = "id";
     /* The class of device a network is reached through, as a system's drivers name it. */
     private static final String NETWORK = "network";
 
@@ -148,10 +152,33 @@ public final class NetworkReadService {
     /** Every kind of thing the network holds, by its English name, which is what a program is handed. */
     public List<String> types() {
         final List<String> names = new ArrayList<>();
-        for (final ICliComputer.StoredItem item : this.query(null, "", EVERYTHING)) {
+        for (final ICliComputer.StoredItem item : this.everything()) {
             names.add(item.name().english());
         }
         return names;
+    }
+
+    /** Every kind of thing the network holds and how much of it, the most first. */
+    public List<ICliComputer.StoredItem> everything() {
+        return this.query(null, "", EVERYTHING);
+    }
+
+    /*
+     * The key a program's word stands for: an id as a player types one, or the English name the reads above hand a
+     * program, which has spaces no id has; null when neither names anything held here.
+     */
+    @Nullable
+    private StorageKey named(final String item) {
+        final StorageKey key = StorageKey.byName(item);
+        if (key != null || item == null) {
+            return key;
+        }
+        for (final ICliComputer.StoredItem held : this.everything()) {
+            if (held.name().english().equalsIgnoreCase(item)) {
+                return StorageKey.byName(held.id());
+            }
+        }
+        return null;
     }
 
     /**
@@ -353,9 +380,10 @@ public final class NetworkReadService {
         final IqlTable table = this.queryTable(object, where, "", limit, "", false);
         final List<ICliComputer.StoredItem> out = new ArrayList<>(table.rows().size());
         for (int i = 0; i < table.rows().size(); i++) {
+            // The operations table names each row by its id, which CANCEL, PAUSE and RETRY take; the others have none.
             out.add(new ICliComputer.StoredItem(table.cell(i, nameColumn),
                     countColumn == null ? 1L : parseCount(table.cell(i, countColumn).english()),
-                    table.cell(i, detailColumn)));
+                    table.cell(i, detailColumn), table.cell(i, ID_COLUMN).english()));
         }
         return out;
     }
@@ -371,7 +399,7 @@ public final class NetworkReadService {
     /** Which servers hold an item, and how much each holds; a server holding none of it is left out. */
     public List<ICliComputer.Holding> find(final String item) {
         final NetworkUuid net = this.terminal.networkUuid();
-        final StorageKey key = StorageKey.byName(item);
+        final StorageKey key = this.named(item);
         if (net == null || key == null) {
             return List.of();
         }
@@ -402,6 +430,32 @@ public final class NetworkReadService {
                     key.displayName().getString(), stored.getOrDefault(key, 0L)));
         }
         return out;
+    }
+
+    /**
+     * The things the network holds whose id begins with {@code typed}, those it holds most of first and {@code most} at
+     * most, each written as a command takes it: an item of the game's own by its name alone, everything else by its
+     * whole id. It reads what a listing of the network reads, and looks at nothing the network does not hold.
+     */
+    public List<String> itemsBeginning(final String typed, final int most) {
+        final NetworkUuid net = this.terminal.networkUuid();
+        if (net == null) {
+            return List.of();
+        }
+        final String wanted = typed.toLowerCase(Locale.ROOT);
+        final boolean whole = wanted.indexOf(':') >= 0;
+        final Map<String, Long> held = new HashMap<>();
+        NetworkStorage.of(this.level, net).query().forEach((key, count) -> {
+            final ResourceLocation id = key.registryId();
+            final String name = !whole && key.isItem() && ResourceLocation.DEFAULT_NAMESPACE.equals(id.getNamespace())
+                    ? id.getPath() : id.toString();
+            if (count > 0L && name.startsWith(wanted)) {
+                held.merge(name, count, Long::sum);
+            }
+        });
+        return held.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+                .limit(most).map(Map.Entry::getKey).toList();
     }
 
     /** Everything known about one thing the network holds: where it is, what makes it, what it goes into. */
@@ -461,7 +515,7 @@ public final class NetworkReadService {
      */
     public long stock(final String item) {
         final NetworkUuid net = this.terminal.networkUuid();
-        final StorageKey key = StorageKey.byName(item);
+        final StorageKey key = this.named(item);
         return net == null || key == null ? 0L : NetworkStorage.of(this.level, net).count(key);
     }
 

@@ -34,6 +34,7 @@ import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.util.BlockDrops;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.HashSet;
 import java.util.List;
@@ -44,7 +45,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -229,14 +229,14 @@ public class MiningComputerBlockEntity extends AbstractSmallComputerBlockEntity
             final ItemStack card = cardOn(i);
             if (!card.isEmpty()) {
                 getHardware().setStackInSlot(CARD_SLOTS_START + i, ItemStack.EMPTY);
-                Block.popResource(level, at, card);
+                BlockDrops.drop(level, at, card);
             }
         }
         for (int i = 0; i < MOST_RISERS; i++) {
             final ItemStack riser = risers.getStackInSlot(i);
             if (!riser.isEmpty()) {
                 risers.setStackInSlot(i, ItemStack.EMPTY);
-                Block.popResource(level, at, riser);
+                BlockDrops.drop(level, at, riser);
             }
         }
     }

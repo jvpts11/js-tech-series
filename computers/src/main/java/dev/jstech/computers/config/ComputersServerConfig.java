@@ -20,6 +20,7 @@ import dev.jstech.core.config.ConfigFile;
 import dev.jstech.core.config.ConfigFiles;
 import dev.jstech.core.config.ConfigKey;
 import dev.jstech.core.config.ConfigSide;
+import dev.jstech.core.config.ConfigTree;
 import dev.jstech.core.config.format.ConfigFormats;
 import dev.jstech.core.id.StableNames;
 import dev.jstech.core.jstechseries.network.DataLine;
@@ -50,6 +51,11 @@ public final class ComputersServerConfig {
     private static final int MAX_LATENCY_TICKS = 200;
     private static final double MIN_DISK_SCALE = 0.01;
     private static final double MAX_DISK_SCALE = 1000.0;
+    /*
+     * The drives' speed for a server from before they had one, high enough that no drive holds back what its cable
+     * carries.
+     */
+    private static final double DRIVES_AS_BEFORE = 400.0;
     private static final int MIN_MACHINE_MICROS = 50;
     private static final int MAX_MACHINE_MICROS = 1_000_000;
     private static final int MIN_SERVER_MICROS = 100;
@@ -270,6 +276,13 @@ public final class ComputersServerConfig {
             ConfigFile.builder(
             "jscomputers-server",
                     ConfigSide.SERVER, ConfigFormats.TOML)
+            .version(2)
+            // Layout 1 had no speed for the drives, which held nothing back: a server that had it keeps its pace.
+            .upgrade(1, values -> {
+                if (ConfigTree.get(values, ConfigTree.path(DISK_SPEED_SCALE.dottedPath())) == null) {
+                    ConfigTree.put(values, ConfigTree.path(DISK_SPEED_SCALE.dottedPath()), DRIVES_AS_BEFORE);
+                }
+            })
             .comment("How the computers of J's Computers behave, and what they lend the Operations engine, whose own "
                     + "settings live in the series' file beside this one.")
             .sectionNamed(BALANCE, "Disks and programs")

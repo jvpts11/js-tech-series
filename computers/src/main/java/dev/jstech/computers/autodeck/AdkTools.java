@@ -21,6 +21,9 @@ import java.util.Set;
  */
 public final class AdkTools {
 
+    /* The longest line walked cell by cell, many times across a drawing; past it only its cells in the box are. */
+    private static final int LONGEST_WALK = 4_096;
+
     private AdkTools() {
     }
 
@@ -39,9 +42,9 @@ public final class AdkTools {
         final int[] hi = {Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])};
         int changed = 0;
         drawing.begin();
-        for (int x = lo[0]; x <= hi[0]; x++) {
-            for (int y = lo[1]; y <= hi[1]; y++) {
-                for (int z = lo[2]; z <= hi[2]; z++) {
+        for (int x = first(lo[0]); x <= last(hi[0]); x++) {
+            for (int y = first(lo[1]); y <= last(hi[1]); y++) {
+                for (int z = first(lo[2]); z <= last(hi[2]); z++) {
                     final boolean shell = x == lo[0] || x == hi[0] || y == lo[1] || y == hi[1] || z == lo[2]
                             || z == hi[2];
                     if ((!hollow || shell) && drawing.put(x, y, z, block)) {
@@ -60,10 +63,12 @@ public final class AdkTools {
      */
     public static int wall(final AdkDrawing drawing, final int x0, final int z0, final int x1, final int z1,
                            final int y, final int tall, final String block) {
+        // No taller than the drawing is, however many blocks were typed.
+        final int layers = Math.min(Math.max(1, tall), AdkDrawing.SIDE);
         int changed = 0;
         drawing.begin();
         for (final int[] at : line(x0, z0, x1, z1)) {
-            for (int up = 0; up < Math.max(1, tall); up++) {
+            for (int up = 0; up < layers; up++) {
                 if (drawing.put(at[0], y + up, at[1], block)) {
                     changed++;
                 }
@@ -77,9 +82,9 @@ public final class AdkTools {
     public static int eraseBox(final AdkDrawing drawing, final int[] a, final int[] b) {
         int changed = 0;
         drawing.begin();
-        for (int x = Math.min(a[0], b[0]); x <= Math.max(a[0], b[0]); x++) {
-            for (int y = Math.min(a[1], b[1]); y <= Math.max(a[1], b[1]); y++) {
-                for (int z = Math.min(a[2], b[2]); z <= Math.max(a[2], b[2]); z++) {
+        for (int x = first(Math.min(a[0], b[0])); x <= last(Math.max(a[0], b[0])); x++) {
+            for (int y = first(Math.min(a[1], b[1])); y <= last(Math.max(a[1], b[1])); y++) {
+                for (int z = first(Math.min(a[2], b[2])); z <= last(Math.max(a[2], b[2])); z++) {
                     if (drawing.erase(x, y, z)) {
                         changed++;
                     }
@@ -139,8 +144,43 @@ public final class AdkTools {
         });
     }
 
-    /** The cells a straight line from one cell to another crosses, both ends included, in x and z. */
+    /**
+     * The cells a straight line from one cell to another crosses, both ends included, in x and z. An end can be typed
+     * millions of cells away, so of a line that long only the cells it crosses in the drawing's box are worked out.
+     */
     public static List<int[]> line(final int x0, final int z0, final int x1, final int z1) {
+        return Math.max(Math.abs((long) x1 - x0), Math.abs((long) z1 - z0)) > LONGEST_WALK
+                ? crossing(x0, z0, x1, z1) : walked(x0, z0, x1, z1);
+    }
+
+    /* The first cell of the drawing's box at or after {@code from}, and the last at or before {@code to}. */
+    private static int first(final int from) {
+        return Math.max(0, from);
+    }
+
+    private static int last(final int to) {
+        return Math.min(AdkDrawing.SIDE - 1, to);
+    }
+
+    /* Where a line too long to walk crosses the box, a cell for each row of the box along the way it runs most. */
+    private static List<int[]> crossing(final int x0, final int z0, final int x1, final int z1) {
+        final List<int[]> cells = new ArrayList<>();
+        final double dx = (double) x1 - x0;
+        final double dz = (double) z1 - z0;
+        final boolean alongX = Math.abs(dx) >= Math.abs(dz);
+        for (int at = 0; at < AdkDrawing.SIDE; at++) {
+            // How far along the line that row is, from 0 at its start to 1 at its end.
+            final double along = alongX ? ((double) at - x0) / dx : ((double) at - z0) / dz;
+            final long across = Math.round(alongX ? z0 + along * dz : x0 + along * dx);
+            if (along >= 0.0 && along <= 1.0 && across >= 0L && across < AdkDrawing.SIDE) {
+                cells.add(alongX ? new int[] {at, (int) across} : new int[] {(int) across, at});
+            }
+        }
+        return cells;
+    }
+
+    /* Every cell of a line, one step at a time. */
+    private static List<int[]> walked(final int x0, final int z0, final int x1, final int z1) {
         final List<int[]> cells = new ArrayList<>();
         final int dx = Math.abs(x1 - x0);
         final int dz = -Math.abs(z1 - z0);

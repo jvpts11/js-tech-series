@@ -8,6 +8,7 @@
 package dev.jstech.computers.crafting;
 
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.blockentity.FieldFluidTank;
 import dev.jstech.core.machine.ProcessingMachineBlockEntity;
 import dev.jstech.core.material.Material;
 import dev.jstech.core.material.MatterState;
@@ -69,15 +70,17 @@ final class MachineLeftovers {
                                final ICraftIo to) {
         long taken = 0L;
         for (int tank = 0; tank < machine.layout().inputTanks() && taken < most; tank++) {
-            final IFluidHandler held = machine.inputTank(tank);
+            final FieldFluidTank held = machine.inputTank(tank);
+            if (held.isEmpty() || !StorageKey.of(held.getFluid()).equals(key)) {
+                continue;
+            }
+            // Drawn from the inside: an input tank gives nothing back to whatever draws at it from outside.
             final int want = (int) Math.min(Integer.MAX_VALUE, most - taken);
-            final FluidStack there = held.drain(key.fluidStack(want), IFluidHandler.FluidAction.SIMULATE);
-            if (!there.isEmpty()) {
-                final long kept = to.insert(key, there.getAmount());
-                if (kept > 0) {
-                    held.drain(key.fluidStack((int) kept), IFluidHandler.FluidAction.EXECUTE);
-                    taken += kept;
-                }
+            final FluidStack there = held.drainInside(want, IFluidHandler.FluidAction.SIMULATE);
+            final long kept = there.isEmpty() ? 0L : to.insert(key, there.getAmount());
+            if (kept > 0) {
+                held.drainInside((int) kept, IFluidHandler.FluidAction.EXECUTE);
+                taken += kept;
             }
         }
         return taken;

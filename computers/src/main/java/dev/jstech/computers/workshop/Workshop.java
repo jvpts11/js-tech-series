@@ -13,6 +13,7 @@ import dev.jstech.core.blockentity.ValueField;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.NonNullList;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
@@ -44,7 +46,10 @@ import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.event.EventHooks;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -144,6 +149,10 @@ public final class Workshop {
         if (put == 0) {
             return stack;
         }
+        if (slot == ANVIL_LEFT && here.isEmpty()) {
+            // It takes its own name there, as one put down by hand does: with none, the anvil would take it off.
+            setAnvilName(stack.getHoverName().getString());
+        }
         slots.setStackInSlot(slot, here.isEmpty() ? stack.copyWithCount(put) : here.copyWithCount(here.getCount()
                 + put));
         return stack.getCount() == put ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - put);
@@ -222,17 +231,6 @@ public final class Workshop {
         };
     }
 
-    /** Gives the grid, the enchanting item and the anvil's two back to {@code player}, as a closed table does. */
-    public void giveBack(final Player player) {
-        for (int i = GRID; i < GRID + GRID_SIZE; i++) {
-            giveBackSlot(player, i);
-        }
-        giveBackSlot(player, ENCHANT_ITEM);
-        giveBackSlot(player, ANVIL_LEFT);
-        giveBackSlot(player, ANVIL_RIGHT);
-        setAnvilName("");
-    }
-
     /** Empties the crafting grid into {@code player}'s inventory. */
     public void clearGrid(final Player player) {
         for (int i = GRID; i < GRID + GRID_SIZE; i++) {
@@ -252,8 +250,12 @@ public final class Workshop {
         if (here.isEmpty()) {
             return;
         }
+        final ItemStack whole = here.copy();
         // The inventory takes what it can and leaves the stack holding the rest.
         player.getInventory().add(here);
+        if (slot == FURNACE_OUT && here.getCount() < whole.getCount()) {
+            smelted(player, whole.copyWithCount(whole.getCount() - here.getCount()));
+        }
         slots.setStackInSlot(slot, here.isEmpty() ? ItemStack.EMPTY : here);
         if (!here.isEmpty()) {
             return;
@@ -281,6 +283,12 @@ public final class Workshop {
         final RecipeHolder<CraftingRecipe> recipe = recipe(level);
         return recipe == null ? ItemStack.EMPTY
                 : recipe.value().assemble(CraftingInput.of(3, 3, grid()), level.registryAccess());
+    }
+
+    /** What the grid makes now for {@code player}, or an empty stack: nothing by a recipe the game keeps from them. */
+    public ItemStack craftResultFor(final ServerPlayer player) {
+        final RecipeHolder<CraftingRecipe> recipe = recipe(player.level());
+        return recipe == null || !mayCraft(player, recipe) ? ItemStack.EMPTY : craftResult(player.level());
     }
 
     /**
@@ -318,7 +326,7 @@ public final class Workshop {
         final int limit = all ? mostInCell() + moreFromInventory(player) + 1 : 1;
         while (made < limit) {
             final RecipeHolder<CraftingRecipe> recipe = recipe(level);
-            if (recipe == null) {
+            if (recipe == null || !mayCraft(player, recipe)) {
                 break;
             }
             final List<ItemStack> pattern = grid();
@@ -327,10 +335,16 @@ public final class Workshop {
             if (result.isEmpty()) {
                 break;
             }
-            final NonNullList<ItemStack> left = recipe.value().getRemainingItems(positioned.input());
+            crafted(player, recipe, pattern, result);
+            // As at a table, whose recipes may ask who crafts: a tool a recipe wears is worn by the player's hand.
+            CommonHooks.setCraftingPlayer(player);
+            final NonNullList<ItemStack> left;
+            try {
+                left = recipe.value().getRemainingItems(positioned.input());
+            } finally {
+                CommonHooks.setCraftingPlayer(null);
+            }
             consumeGrid(player, positioned, left);
-            result.onCraftedBy(level, player, result.getCount());
-            player.awardStat(Stats.ITEM_CRAFTED.get(result.getItem()), result.getCount());
             give(player, result);
             made++;
             if (!all || !refill(player, pattern)) {
@@ -529,6 +543,9 @@ public final class Workshop {
         player.onEnchantmentPerformed(item, price.levels());
         energy.oweEnergy(price.joules());
         final ItemStack enchanted = item.getItem().applyEnchantments(item, list);
+        // Told as a table tells it, with the levels a table takes for the offer.
+        CommonHooks.onPlayerEnchantItem(player, enchanted, list);
+        CriteriaTriggers.ENCHANTED_ITEM.trigger(player, enchanted, offer + 1);
         player.awardStat(Stats.ENCHANT_ITEM);
         player.level().playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS,
                 1.0F, player.getRandom().nextFloat() * 0.1F + 0.9F);
@@ -553,14 +570,15 @@ public final class Workshop {
 
     /**
      * What the anvil does with {@code left} given {@code right}: names it with nothing beside it, repairs it with what
-     * mends it or with another of it that carries no enchantment, and combines the two otherwise.
+     * mends it or with another of it that carries no enchantment, and combines the two otherwise. Only what wears is
+     * repaired, and an enchanted book, whose enchantments are stored rather than its own, is combined with another.
      */
     public static UpdateAction anvilAction(final ItemStack left, final ItemStack right) {
         if (right.isEmpty()) {
             return UpdateAction.NAME;
         }
-        final boolean mends = left.getItem().isValidRepairItem(left, right)
-                || right.is(left.getItem()) && !right.isEnchanted();
+        final boolean mends = left.isDamageableItem() && (left.getItem().isValidRepairItem(left, right)
+                || right.is(left.getItem()) && EnchantmentHelper.getEnchantmentsForCrafting(right).isEmpty());
         return mends ? UpdateAction.REPAIR : UpdateAction.COMBINE;
     }
 
@@ -619,8 +637,37 @@ public final class Workshop {
             return WorkshopPrice.FREE;
         }
         final int restored = left.isDamageableItem() ? left.getDamageValue() - result.getDamageValue() : 0;
-        return WorkshopPrice.anvil(ComputersServerConfig.updateCost(), anvilAction(left, right), cost, restored,
-                left.getMaxDamage());
+        final UpdateAction action = anvilAction(left, right);
+        // A repair of what was not worn gives nothing back: what the anvil still asks for is the name it gives.
+        return WorkshopPrice.anvil(ComputersServerConfig.updateCost(), action == UpdateAction.REPAIR && restored <= 0
+                ? UpdateAction.NAME : action, cost, restored, left.getMaxDamage());
+    }
+
+    /* Whether the game lets {@code player} craft {@code recipe}: any, unless its rule asks for it to be known first. */
+    private static boolean mayCraft(final ServerPlayer player, final RecipeHolder<CraftingRecipe> recipe) {
+        return recipe.value().isSpecial() || player.getRecipeBook().contains(recipe)
+                || !player.level().getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING);
+    }
+
+    /*
+     * Tells the game {@code player} crafted {@code result} by {@code recipe} from {@code pattern}, as a table does: its
+     * statistic, its advancements, its recipe book and whatever a pack or a mod listens for.
+     */
+    private static void crafted(final ServerPlayer player, final RecipeHolder<CraftingRecipe> recipe,
+                                final List<ItemStack> pattern, final ItemStack result) {
+        result.onCraftedBy(player.level(), player, result.getCount());
+        EventHooks.firePlayerCraftingEvent(player, result, new TransientCraftingContainer(player.containerMenu, 3, 3,
+                NonNullList.of(ItemStack.EMPTY, pattern.toArray(ItemStack[]::new))));
+        player.triggerRecipeCrafted(recipe, pattern);
+        if (!recipe.value().isSpecial()) {
+            player.awardRecipes(List.of(recipe));
+        }
+    }
+
+    /* Tells the game {@code player} took {@code made} out of the furnace, as a furnace does. */
+    private static void smelted(final ServerPlayer player, final ItemStack made) {
+        made.onCraftedBy(player.level(), player, made.getCount());
+        EventHooks.firePlayerSmeltedEvent(player, made);
     }
 
     /* The game's anvil over two items and a name, at no place, so nothing it does can wear a block. */
@@ -636,17 +683,22 @@ public final class Workshop {
 
     private void takeOutput(final ServerPlayer player, final AbstractContainerMenu menu, final ItemStack held,
                             final ItemStack here) {
+        // What it smelted for the network went back to the network: a click on the empty slot takes what that earned.
         if (here.isEmpty()) {
+            payExperience(player);
             return;
         }
-        if (held.isEmpty()) {
-            menu.setCarried(here.copy());
-        } else if (ItemStack.isSameItemSameComponents(held, here)
-                && held.getCount() + here.getCount() <= held.getMaxStackSize()) {
-            held.grow(here.getCount());
-            menu.setCarried(held);
-        } else {
+        if (!held.isEmpty() && (!ItemStack.isSameItemSameComponents(held, here)
+                || held.getCount() + here.getCount() > held.getMaxStackSize())) {
             return;
+        }
+        final ItemStack taken = here.copy();
+        smelted(player, taken);
+        if (held.isEmpty()) {
+            menu.setCarried(taken);
+        } else {
+            held.grow(taken.getCount());
+            menu.setCarried(held);
         }
         slots.setStackInSlot(FURNACE_OUT, ItemStack.EMPTY);
         payExperience(player);
@@ -803,6 +855,9 @@ public final class Workshop {
             if (costs[i] < i + 1) {
                 costs[i] = 0;
             }
+            // What a pack makes of a table's offers it makes of these, which stand where the player does.
+            costs[i] = EventHooks.onEnchantmentLevelSet(player.level(), player.blockPosition(), i,
+                    WorkshopRates.BOOKSHELVES, item, costs[i]);
         }
         return costs;
     }

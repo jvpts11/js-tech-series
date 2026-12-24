@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.install;
 
+import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.core.id.IStableName;
@@ -17,6 +18,9 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.function.Supplier;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * An installation done by hand from a live medium, as the shell of that medium drives it.
@@ -56,6 +60,11 @@ public final class LiveInstallState {
             "genkernel", "make", "hwclock", "hostname", "mkinitcpio", "grub-install", "grub-mkconfig", "exit",
             "reboot", "help");
 
+    /* The verbs only one of the two media answers to; typed at the other, its shell has never heard of them. */
+    private static final Set<String> OF_ARCH = Set.of("pacstrap", "pacman", "genfstab", "arch-chroot", "mkinitcpio");
+    private static final Set<String> OF_GENTOO = Set.of("wget", "tar", "emerge", "emerge-webrsync", "eselect",
+            "genkernel", "make");
+
     /**
      * What stands in front of the name of a file of the session wherever a file of the machine is named.
      *
@@ -70,6 +79,12 @@ public final class LiveInstallState {
     static final TextKey ZSH_NOT_FOUND = TextKey.of("jsc.install.live_install_state.zsh_not_found",
             "zsh: command not found: %s");
 
+    private static final TextKey NO_PIPES = TextKey.of("jsc.install.live_install_state.no_pipes",
+            "The live medium's shell has no pipes: type one command on a line.");
+    private static final TextKey SYNTAX_ERROR = TextKey.of("jsc.install.live_install_state.syntax_error",
+            "bash: syntax error near unexpected token `%s'");
+    private static final TextKey ON_ITS_OWN = TextKey.of("jsc.install.live_install_state.on_its_own",
+            "%s: type it on a line of its own.");
     private static final TextKey FDISK_BAD_USAGE = TextKey.of("jsc.install.live_install_state.fdisk_bad_usage",
             "fdisk: bad usage");
     private static final TextKey FDISK_TRY_HELP = TextKey.of("jsc.install.live_install_state.fdisk_try_help",
@@ -104,7 +119,7 @@ public final class LiveInstallState {
         this.distro = distro;
         this.overNetwork = overNetwork;
         this.files = new LiveFiles(distro == Distro.GENTOO ? "/mnt/gentoo" : "/mnt", LiveGuide.of(distro));
-        this.disks = new LiveDisks(this.files.root());
+        this.disks = new LiveDisks(this.files.root(), new OnTheDisks());
         this.gentoo = new GentooSteps(this.files, this.disks, this.progress);
         this.arch = new ArchSteps(this.files, this.disks, this.progress);
         this.bootloader = new BootloaderSteps(distro, this.files, this.disks, this.progress);
@@ -144,10 +159,16 @@ public final class LiveInstallState {
      * @param name   the device name the shell gives it, {@code sda} for the first
      * @param sizeMb how big it is, so the tools print the disk the player actually put in
      * @param speed  how many times faster than a mechanical disk it is, which is how long writing to it takes
+     * @param held   what is on it already, or null for a disk nothing was ever put on
      */
-    public record Device(String name, int sizeMb, int speed) {
+    public record Device(String name, int sizeMb, int speed, @Nullable DiskReport.Disk held) {
 
-        /** A mechanical disk of that size. */
+        /** A disk of that size with nothing on it. */
+        public Device(final String name, final int sizeMb, final int speed) {
+            this(name, sizeMb, speed, null);
+        }
+
+        /** A mechanical disk of that size with nothing on it. */
         public Device(final String name, final int sizeMb) {
             this(name, sizeMb, 1);
         }
@@ -183,6 +204,26 @@ public final class LiveInstallState {
                 }
             }
             return null;
+        }
+    }
+
+    /** The system being put together, as what is done to the disks tells it. */
+    private final class OnTheDisks implements LiveDisks.INewSystem {
+
+        @Override
+        public boolean laidOut() {
+            return LiveInstallState.this.progress.base;
+        }
+
+        @Override
+        public void rootGone() {
+            LiveInstallState.this.progress.startOver();
+            LiveInstallState.this.files.emptyNewSystem();
+        }
+
+        @Override
+        public void bootloaderGone() {
+            LiveInstallState.this.progress.bootloader = false;
         }
     }
 
@@ -293,50 +334,82 @@ public final class LiveInstallState {
         return this.files.read(this.files.resolve(typed));
     }
 
-    /** Writes a file of the session, which is what an editor closed on it does; false when the session is full. */
+    /**
+     * What a directory of the session holds, named as somebody standing in it names it, each directory in it with a
+     * stroke at its end; the one the session stands in when {@code typed} is empty.
+     */
+    public List<String> namesIn(final String typed) {
+        final String whole = this.files.resolve(typed);
+        final List<String> out = new ArrayList<>();
+        for (final String name : this.files.namesIn(whole)) {
+            out.add(this.files.isDir((whole.equals("/") ? "/" : whole + "/") + name) ? name + "/" : name);
+        }
+        return out;
+    }
+
+    /** Whether this distribution's medium has that verb: the two share most of them, and each has a few of its own. */
+    public boolean has(final String verb) {
+        return !(this.distro == Distro.ARCH ? OF_GENTOO : OF_ARCH).contains(verb);
+    }
+
+    /**
+     * The places a disk is mounted at while installing: the new system's root, and once that is mounted, the ones
+     * inside it the bootloader's partition goes to.
+     */
+    public List<String> mountPoints() {
+        final String root = this.files.root();
+        return this.disks.mounted() ? List.of(root, root + "/boot", root + "/boot/efi", root + "/efi")
+                : List.of(root);
+    }
+
+    /**
+     * The disks and partitions there are to name after {@code /dev/}: {@code disks}, each followed by the partitions
+     * the session has written onto it.
+     */
+    public List<String> deviceNames(final List<String> disks) {
+        final List<String> out = new ArrayList<>();
+        for (final String disk : disks) {
+            out.add(disk);
+            this.disks.table(disk).forEach(partition -> out.add(partition.on(disk)));
+        }
+        return out;
+    }
+
+    /**
+     * Writes a file of the session, which is what an editor closed on it does; false when the session is full, or
+     * when a file stands where a folder above it would.
+     */
     public boolean writeFileAt(final String typed, final String content) {
         final String whole = this.files.resolve(typed);
-        if (!this.files.roomFor(whole, content)) {
+        if (this.files.underAFile(whole) || !this.files.roomFor(whole, content)) {
             return false;
         }
         this.files.write(whole, content);
         return true;
     }
 
-    /** Runs one command line against the installation. */
+    /** Runs one command line against the installation, on a machine that is all the while as {@code env} has it. */
     public LiveTurn run(final String line, final Env env) {
-        final String[] parts = line.trim().split("\\s+");
-        final String verb = parts.length == 0 ? "" : parts[0].toLowerCase(Locale.ROOT);
-        final String first = parts.length > 1 ? parts[1] : "";
-        return switch (verb) {
-            case "ls" -> this.files.ls(List.of(parts).subList(1, parts.length));
-            case "du" -> this.files.du(List.of(parts).subList(1, parts.length));
-            case "cat" -> this.files.cat(first, false);
-            case "less", "more" -> this.files.cat(first, true);
-            case "cd" -> this.files.cd(first);
-            case "echo" -> this.files.echo(line.trim());
-            case "nano" -> this.nano(parts);
-            case "mkdir" -> this.mkdir(parts);
-            case "lsblk" -> this.files.redirected(line, this.disks.lsblk(env, this.distro == Distro.ARCH ? 1_126 : 749,
-                    this.distro == Distro.ARCH ? "/run/archiso/airootfs" : "/run/initramfs/live"));
-            case "blkid" -> this.files.redirected(line, this.disks.blkid(env));
-            case "fdisk" -> this.fdisk(first, env);
-            case "mkfs.fat", "mkfs.vfat" -> this.disks.mkfsFat(parts, env);
-            case "mkfs.ext4" -> this.disks.mkfsExt4(first, env);
-            case "mkfs" -> this.disks.mkfsExt4(parts.length > 2 ? parts[parts.length - 1] : "", env);
-            case "mount" -> this.disks.mount(parts, this.files);
-            case "umount", "source", "export", "env-update" -> LiveTurn.silent();
-            case "hwclock" -> this.settings.setClock();
-            case "arch-chroot", "chroot" -> this.enter(verb, first);
-            case "hostname" -> this.settings.hostname(parts);
-            case "grub-install" -> this.bootloader.install(parts, env);
-            case "grub-mkconfig" -> this.bootloader.config(line, env);
-            case "exit" -> this.exit();
-            case "reboot" -> this.reboot(env);
-            case "help" -> LiveTurn.said(LiveGuide.help(this.distro));
-            default -> this.distro == Distro.GENTOO ? this.gentooVerb(verb, parts, line, env)
-                    : this.archVerb(verb, parts, line, env);
-        };
+        return this.run(line, () -> env);
+    }
+
+    /**
+     * Runs one command line against the installation.
+     *
+     * @param world what the shell needs from the world, asked for again for a command of the line that is run once a
+     *              long one before it is done
+     */
+    public LiveTurn run(final String line, final Supplier<Env> world) {
+        // Said rather than passed over: the rest of a line with a pipe would be read as words of its first command.
+        if (piped(line)) {
+            return LiveTurn.refused(NO_PIPES.text());
+        }
+        final List<LiveLine.Command> commands = LiveLine.of(line);
+        if (commands == null) {
+            return LiveTurn.refused(SYNTAX_ERROR.with("&&"));
+        }
+        return commands.size() == 1 ? this.command(commands.getFirst().text(), world.get())
+                : this.commands(commands, true, false, world);
     }
 
     public String serialize() {
@@ -362,6 +435,94 @@ public final class LiveInstallState {
         state.disks.load(saved);
         state.progress.load(saved);
         return state;
+    }
+
+    /**
+     * Runs several commands of a line one after another, each as a shell has it: after {@code &&} only if the one
+     * before worked. The first that takes time holds the terminal, and the ones after it wait for it to be done.
+     *
+     * @param worked whether what was run before the first of them worked
+     * @param held   whether the terminal is being held for them, with nobody left to restart the machine or open an
+     *               editor
+     */
+    private LiveTurn commands(final List<LiveLine.Command> commands, final boolean worked, final boolean held,
+                              final Supplier<Env> world) {
+        final List<CliLine> said = new ArrayList<>();
+        boolean good = worked;
+        for (int i = 0; i < commands.size(); i++) {
+            final LiveLine.Command command = commands.get(i);
+            if (command.afterGood() && !good) {
+                continue;
+            }
+            final String verb = LiveLine.words(command.text())[0];
+            final LiveTurn turn = verb.equals("nano") || held && verb.equals("reboot")
+                    ? LiveTurn.refused(ON_ITS_OWN.with(verb)) : this.command(command.text(), world.get());
+            said.addAll(turn.lines());
+            if (turn.tool() != null) {
+                return new LiveTurn(true, said, new LiveChain(turn.tool(), commands.subList(i, commands.size()),
+                        (rest, went) -> this.commands(rest, went, true, world)), false);
+            }
+            if (turn.complete()) {
+                return new LiveTurn(true, said, null, true);
+            }
+            good = turn.ok();
+        }
+        return new LiveTurn(good, said, null, false);
+    }
+
+    /** Runs one command. */
+    private LiveTurn command(final String line, final Env env) {
+        this.disks.see(env);
+        final String[] parts = LiveLine.words(line);
+        final String verb = parts[0].toLowerCase(Locale.ROOT);
+        final String first = parts.length > 1 ? parts[1] : "";
+        return switch (verb) {
+            case "ls" -> this.files.ls(List.of(parts).subList(1, parts.length));
+            case "du" -> this.files.du(List.of(parts).subList(1, parts.length));
+            case "cat" -> this.files.cat(first, false);
+            case "less", "more" -> this.files.cat(first, true);
+            case "cd" -> this.files.cd(first);
+            case "echo" -> this.files.echo(line.trim());
+            case "nano" -> this.nano(parts);
+            case "mkdir" -> this.mkdir(parts);
+            case "lsblk" -> this.files.redirected(line, this.disks.lsblk(env, this.distro == Distro.ARCH ? 1_126 : 749,
+                    this.distro == Distro.ARCH ? "/run/archiso/airootfs" : "/run/initramfs/live"));
+            case "blkid" -> this.files.redirected(line, this.disks.blkid(env));
+            case "fdisk" -> this.fdisk(first, env);
+            case "mkfs.fat", "mkfs.vfat" -> this.disks.mkfsFat(parts, env);
+            case "mkfs.ext4" -> this.disks.mkfsExt4(first, env);
+            case "mkfs" -> this.disks.mkfsExt4(parts.length > 2 ? parts[parts.length - 1] : "", env);
+            case "mount" -> this.disks.mount(parts, this.files);
+            case "umount" -> this.disks.umount(parts, this.files);
+            // The screen is the terminal's to clear; what comes after it on the line is run all the same.
+            case "clear", "source", "export", "env-update" -> LiveTurn.silent();
+            case "hwclock" -> this.settings.setClock();
+            case "arch-chroot", "chroot" -> this.enter(verb, first);
+            case "hostname" -> this.settings.hostname(parts);
+            case "grub-install" -> this.bootloader.install(parts, env);
+            case "grub-mkconfig" -> this.bootloader.config(line, env);
+            case "exit" -> this.exit();
+            case "reboot" -> this.reboot(env);
+            case "help" -> LiveTurn.said(LiveGuide.help(this.distro));
+            default -> this.distro == Distro.GENTOO ? this.gentooVerb(verb, parts, line, env)
+                    : this.archVerb(verb, parts, line, env);
+        };
+    }
+
+    /* Whether the line joins commands with a pipe, one in quotes being a letter of what is said. */
+    private static boolean piped(final String line) {
+        char quote = 0;
+        for (int i = 0; i < line.length(); i++) {
+            final char c = line.charAt(i);
+            if (quote != 0) {
+                quote = c == quote ? 0 : quote;
+            } else if (c == '"' || c == '\'') {
+                quote = c;
+            } else if (c == '|') {
+                return true;
+            }
+        }
+        return false;
     }
 
     private LiveTurn gentooVerb(final String verb, final String[] parts, final String line, final Env env) {
@@ -419,7 +580,10 @@ public final class LiveInstallState {
     private LiveTurn mkdir(final String[] parts) {
         for (int i = 1; i < parts.length; i++) {
             if (!parts[i].startsWith("-")) {
-                this.files.makeDir(this.files.resolve(parts[i]));
+                final LiveTurn made = this.files.mkdir(parts[i]);
+                if (!made.ok()) {
+                    return made;
+                }
             }
         }
         return LiveTurn.silent();

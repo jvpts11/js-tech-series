@@ -40,9 +40,8 @@ import java.util.Locale;
  * The text editor every system here ships with, and the one a fresh install opens a {@code .txt} with.
  *
  * <p>It was a name field, a text area and a status line. It is now what a text editor is expected to be:
- * line numbers down the side, find and replace, go to line, a wrap that can be turned off, the line and
- * column in the bar, Open and Save As through the system's own file window, and more than one file open
- * at a time.
+ * line numbers down the side, find and replace, go to line, the line and column in the bar, Open and Save
+ * As through the system's own file window, and more than one file open at a time.
  *
  * <p>It stays a text editor. Syntax highlighting, completion, projects and a compiler are what tell the
  * five development environments apart, and they stay theirs.
@@ -259,12 +258,13 @@ public final class EditorApp implements IDesktopApp, CodeFileReplies.IReader {
     /**
      * Takes up a note left open on a phone, as Continuity hands it over (computers/docs/design/wireless.md): a new page
      * named {@code name} with its words, unsaved, and the band over it saying the phone {@code from} it came from.
+     * Answers false, with nothing taken up, when every page it may have is open already.
      */
-    public void pickUp(final String name, final String text, final String from) {
+    public boolean pickUp(final String name, final String text, final String from) {
         final Tab blank = current();
         final boolean untouched = blank.path.isEmpty() && !blank.dirty && body.text().isEmpty();
         if (!untouched && !newTab("", name)) {
-            return;
+            return false;
         }
         current().name = name;
         current().path = "";
@@ -273,6 +273,7 @@ public final class EditorApp implements IDesktopApp, CodeFileReplies.IReader {
         pickedUpFrom = from;
         this.status = GameText.resolve(EditorTexts.PICKED_UP.with(from));
         root.focus(body);
+        return true;
     }
 
     @Override
@@ -379,6 +380,16 @@ public final class EditorApp implements IDesktopApp, CodeFileReplies.IReader {
     @Override
     public void onClosed() {
         CodeFileReplies.forget(this);
+    }
+
+    @Override
+    public boolean unsavedWork() {
+        for (final Tab tab : tabs) {
+            if (tab.dirty) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void toggleFind(final EditorFindBar.Mode mode) {
@@ -667,7 +678,7 @@ public final class EditorApp implements IDesktopApp, CodeFileReplies.IReader {
             return find.keyPressed(key, scanCode, modifiers);
         }
         // What a qPhone copied, pasted here, says where it came from, as Continuity's shared clipboard did.
-        if (key == GLFW.GLFW_KEY_V && (modifiers & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0) {
+        if (key == GLFW.GLFW_KEY_V && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
             final String from = PhoneClipboard.pastedFrom(Minecraft.getInstance().keyboardHandler.getClipboard());
             if (!from.isEmpty()) {
                 pastedFrom = from;

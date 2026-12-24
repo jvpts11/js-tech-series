@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/assembly_standard_reflow_oven"
+    "front": "jsc:block/chain/machine/assembly_standard_reflow_oven_front",
+    "side": "jsc:block/chain/machine/assembly_standard_reflow_oven_side",
+    "top": "jsc:block/chain/machine/assembly_standard_reflow_oven_top"
   }
 }

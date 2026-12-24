@@ -20,7 +20,10 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.machine.OpenComputer;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.fs.MachineSeal;
 import dev.jstech.core.util.DeclarationError;
+import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -69,8 +72,8 @@ public final class SpokenModels {
 
     /** What the file of a copy of {@code model} holds. */
     public static String file(final LanguageModelDef model, final long window) {
-        return ModelFile.speaking(UUID.randomUUID(), model.name(), model.icon(), model.tile(), model.parameters(),
-                held(model, window), model.id().toString()).write();
+        return MachineSeal.sealed(FileType.MDL, ModelFile.speaking(UUID.randomUUID(), model.name(), model.icon(),
+                model.tile(), model.parameters(), held(model, window), model.id().toString()).write());
     }
 
     /** That medium with such a copy of {@code model} on it. */
@@ -128,7 +131,7 @@ public final class SpokenModels {
             if (computer == null) {
                 continue;
             }
-            for (final NeuralState.Loaded loaded : state.loaded(found.machine().node())) {
+            for (final NeuralState.Loaded loaded : state.loadedOn(found.machine().node(), network.id())) {
                 definition(loaded).ifPresent(model -> out.add(as(model, computer, found, loaded)));
             }
         }
@@ -139,13 +142,13 @@ public final class SpokenModels {
     public static Optional<ITokenLease> hold(final LoadedLanguageModel wanted, final String holder) {
         final ServerLevel level = wanted.computer().level();
         final NodeUuid node = OpenComputer.hostOf(wanted.computer()).nodeUuid();
-        final NeuralMachines.Found found = node == null ? null : wanted.computer().network()
-                .flatMap(network -> NeuralMachines.at(level, network, node))
-                .filter(each -> each.machine().running()).orElse(null);
+        final NetworkUuid network = wanted.computer().network().orElse(null);
+        final NeuralMachines.Found found = node == null || network == null ? null
+                : NeuralMachines.at(level, network, node).filter(each -> each.machine().running()).orElse(null);
         if (found == null) {
             return Optional.empty();
         }
-        for (final NeuralState.Loaded loaded : NeuralState.of(level.getServer()).loaded(node)) {
+        for (final NeuralState.Loaded loaded : NeuralState.of(level.getServer()).loadedOn(node, network)) {
             if (loaded.model().language().equals(wanted.model().id().toString())
                     && loaded.model().window() == wanted.window()
                     && as(wanted.model(), wanted.computer(), found, loaded).roomFor() > 0) {

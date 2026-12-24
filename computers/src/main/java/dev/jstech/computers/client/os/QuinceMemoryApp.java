@@ -129,7 +129,11 @@ final class QuinceMemoryApp implements IDesktopApp {
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
         if (mouseX >= this.listX && mouseX < this.listX + this.listW && mouseY >= this.listY
                 && mouseY < this.listY + LIST_H) {
-            this.chosen = this.top + (int) ((mouseY - this.listY - 1) / ROW);
+            // On a program's own row only: the room under the last one picks nothing to force quit.
+            final int row = (int) ((mouseY - this.listY - 1) / ROW);
+            if (row < SHOWN && this.top + row < this.desktop.memoryAsk().size()) {
+                this.chosen = this.top + row;
+            }
             return;
         }
         if (mouseX >= this.button[0] && mouseX < this.button[0] + this.button[2] && mouseY >= this.button[1]

@@ -106,6 +106,10 @@ final class ShopManagerTexts {
     static final TextKey NOTE_NO_ITEM = TextKey.of("jsc.shop_manager.note.no_item", "Pick an item first.");
     static final TextKey NOTE_NO_TERMINAL = TextKey.of("jsc.shop_manager.note.no_terminal",
             "No terminal of that name on the network.");
+    static final TextKey NOTE_FULL = TextKey.of("jsc.shop_manager.note.full",
+            "The shop lists as many items as it can. Take one off first.");
+    static final TextKey NOTE_NO_WALLET = TextKey.of("jsc.shop_manager.note.no_wallet",
+            "That wallet is not on this computer, or its key does not spend from it.");
 
     private ShopManagerTexts() {
     }

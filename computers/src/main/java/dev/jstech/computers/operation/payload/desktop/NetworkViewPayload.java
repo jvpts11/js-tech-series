@@ -8,8 +8,10 @@
 package dev.jstech.computers.operation.payload.desktop;
 
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.NetworkManagerPayload;
 import dev.jstech.core.text.TextBounds;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,11 +27,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param name     the cluster's name, or the network's for OverView
  * @param nodes    the nodes
  * @param packages the cluster's packages, none for OverView
+ * @param machines how many machines the network has, more than {@code nodes} names on one larger than a view lists
  */
 public record NetworkViewPayload(IHostAddress hostPos, boolean ask, String name, List<Node> nodes,
-                                 List<Package> packages) implements CustomPacketPayload {
+                                 List<Package> packages, int machines) implements CustomPacketPayload {
 
-    private static final int MAX = 32;
+    /** The most machines a view lists. */
+    public static final int MOST_NODES = NetworkManagerPayload.MAX_NODES;
+    private static final int MOST_PACKAGES = 32;
     private static final int TEXT_MAX = 96;
 
     public static final CustomPacketPayload.Type<NetworkViewPayload> TYPE =
@@ -39,13 +44,14 @@ public record NetworkViewPayload(IHostAddress hostPos, boolean ask, String name,
             StreamCodec.of(NetworkViewPayload::write, NetworkViewPayload::read);
 
     public NetworkViewPayload {
-        nodes = List.copyOf(nodes.subList(0, Math.min(MAX, nodes.size())));
-        packages = List.copyOf(packages.subList(0, Math.min(MAX, packages.size())));
+        machines = Math.max(machines, nodes.size());
+        nodes = listed(nodes);
+        packages = List.copyOf(packages.subList(0, Math.min(MOST_PACKAGES, packages.size())));
     }
 
     /** The window asking. */
     public static NetworkViewPayload asking(final IHostAddress hostPos) {
-        return new NetworkViewPayload(hostPos, true, "", List.of(), List.of());
+        return new NetworkViewPayload(hostPos, true, "", List.of(), List.of(), 0);
     }
 
     @Override
@@ -82,6 +88,19 @@ public record NetworkViewPayload(IHostAddress hostPos, boolean ask, String name,
     public record Package(String service, String on, String first) {
     }
 
+    /*
+     * The machines a view is sent: all of them, or on a network larger than a view lists the core and then those that
+     * stand worst, so an alarm is never the one left out.
+     */
+    private static List<Node> listed(final List<Node> nodes) {
+        if (nodes.size() <= MOST_NODES) {
+            return List.copyOf(nodes);
+        }
+        final List<Node> worstFirst = new ArrayList<>(nodes);
+        worstFirst.sort(Comparator.comparing(Node::core).thenComparing(Node::status).reversed());
+        return List.copyOf(worstFirst.subList(0, MOST_NODES));
+    }
+
     private static void write(final RegistryFriendlyByteBuf buf, final NetworkViewPayload p) {
         IHostAddress.STREAM_CODEC.encode(buf, p.hostPos());
         buf.writeBoolean(p.ask());
@@ -100,23 +119,24 @@ public record NetworkViewPayload(IHostAddress hostPos, boolean ask, String name,
             buf.writeUtf(TextBounds.clip(pkg.on(), TEXT_MAX), TEXT_MAX);
             buf.writeUtf(TextBounds.clip(pkg.first(), TEXT_MAX), TEXT_MAX);
         }
+        buf.writeVarInt(p.machines());
     }
 
     private static NetworkViewPayload read(final RegistryFriendlyByteBuf buf) {
         final IHostAddress hostPos = IHostAddress.STREAM_CODEC.decode(buf);
         final boolean ask = buf.readBoolean();
         final String name = buf.readUtf(TEXT_MAX);
-        final int nodeCount = Math.max(0, Math.min(buf.readVarInt(), MAX));
+        final int nodeCount = Math.max(0, Math.min(buf.readVarInt(), MOST_NODES));
         final List<Node> nodes = new ArrayList<>(nodeCount);
         for (int i = 0; i < nodeCount; i++) {
             nodes.add(new Node(buf.readUtf(TEXT_MAX), buf.readBoolean(), Status.byId(buf.readUtf(TEXT_MAX)),
                     buf.readUtf(TEXT_MAX)));
         }
-        final int pkgCount = Math.max(0, Math.min(buf.readVarInt(), MAX));
+        final int pkgCount = Math.max(0, Math.min(buf.readVarInt(), MOST_PACKAGES));
         final List<Package> packages = new ArrayList<>(pkgCount);
         for (int i = 0; i < pkgCount; i++) {
             packages.add(new Package(buf.readUtf(TEXT_MAX), buf.readUtf(TEXT_MAX), buf.readUtf(TEXT_MAX)));
         }
-        return new NetworkViewPayload(hostPos, ask, name, nodes, packages);
+        return new NetworkViewPayload(hostPos, ask, name, nodes, packages, buf.readVarInt());
     }
 }

@@ -386,7 +386,17 @@ public final class OsBootstrap {
                     .withRam(4_096).withInstaller(InstallerStyle.PLAIN).withIsas(Isas.ARM64, Isas.X86_64)
                     .withSplash(BootSplash.DROIDIX)
                     // Chromo is its house's browser, laid down with the system as any phone of it has it.
-                    .withPackages(rl("chromo"))
+                    .withPackages(rl("chromo")),
+            /*
+             * ChromoOS, Doodle's light system for small notebooks and, as ChromoOS Flex, for any PC
+             * (computers/docs/design/operating-systems.md): from the Standard, on x86-64 and ARM64 alike, a desktop of
+             * its own over a Linux kernel with a Debian beside it, so its terminal speaks bash and apt installs from
+             * the Mirror. It asks for little memory and little disk, and it puts its own files right at the next start.
+             */
+            OsDef.desktopSystem(rl("chromo_os"), rl("linux"), Platform.LINUX, STANDARD, 6_144, "ChromoOS",
+                            ShellKind.BASH, PackageManagerKind.APT, SoftwareHouse.DOODLE)
+                    .withRam(768).withInstaller(InstallerStyle.CHROMO).withIsas(Isas.X86_64, Isas.ARM64)
+                    .withSplash(BootSplash.CHROMO).withPackages(rl("chromo"))
             /*
              * OS case (c): PDA/Tablet/Smartphone portables ship with a factory mobile OS. Those item/block
              * types do not exist yet; register the mobile OS here once they do.
@@ -559,6 +569,16 @@ public final class OsBootstrap {
             rl("calculator"), rl("messenger"), rl("crypto_wallet"), rl("your_phone"), rl("help_viewer"),
             rl("chromo"));
 
+    /**
+     * What ChromoOS comes with: Chromo, Files, Messenger, the Calculator, the network, the notes, the wallet, Settings,
+     * the Terminal, the Gallery, Diagnostics, its help, and the Mainframe's Network Manager. Its own page about itself
+     * is in Settings.
+     */
+    private static final List<ResourceLocation> CHROMO_APPS = List.of(rl("chromo"), rl("files"), rl("messenger"),
+            rl("calculator"), rl("network"), rl("editor"), rl("crypto_wallet"), rl("settings"),
+            rl("command_prompt"), rl("media_player"), rl("system_monitor"), rl("help_viewer"),
+            rl("network_manager"));
+
     /** What CDE bundles: the same, its Workstation Info, which no other desktop has, its Audio and Netscope. */
     private static final List<ResourceLocation> CDE_APPS = List.of(
             rl("network"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
@@ -701,6 +721,13 @@ public final class OsBootstrap {
             new DesktopEnvironmentDef(rl("droidix"), "Droidix", PanelStyle.DROIDIX, DROIDIX_APPS,
                     Map.of(rl("help_viewer"), DesktopNames.DROIDIX_HELP),
                     SoftwareHouse.DOODLE, Set.copyOf(DROIDIX_APPS)),
+            // ChromoOS keeps no app on its wallpaper: they are on the shelf and in the launcher.
+            new DesktopEnvironmentDef(rl("chromo_os"), "ChromoOS", PanelStyle.CHROMO, CHROMO_APPS, Map.of(
+                    rl("help_viewer"), DesktopNames.CHROMO_HELP, rl("editor"), DesktopNames.CHROMO_EDITOR,
+                    rl("command_prompt"), DesktopNames.CHROMO_TERMINAL,
+                    rl("system_monitor"), DesktopNames.CHROMO_MONITOR,
+                    rl("media_player"), DesktopNames.CHROMO_MEDIA_PLAYER),
+                    SoftwareHouse.DOODLE, Set.copyOf(CHROMO_APPS)),
             /*
              * Quince's desktops, one per system under the system's id. Nothing of theirs lies on the desktop but the
              * disks and the Trash: their programs are opened from the Seeker, the fruit's menu and, from Quince OS X,
@@ -1012,7 +1039,7 @@ public final class OsBootstrap {
             ProgramSpec.of(rl("megashell"), "megashell", true, FRAMES_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Megashell")
                     .described("The Frames' second shell: cmdlets and scripts of its own, the prompt's commands too.")
-                    .withMinEra(TRANSITION).withHouse(SoftwareHouse.MIDSOFT),
+                    .withMinEra(TRANSITION).withEra(TRANSITION).withHouse(SoftwareHouse.MIDSOFT),
             ProgramSpec.of(rl("system_monitor"), "sysmon", true, DESKTOPS, 0, ProgramKind.APP, 0, HostScope.ANY)
                     .named("System Monitor").described("Live load, memory and running work on this machine."),
             ProgramSpec.of(rl("calculator"), "calc", true, DESKTOPS_AND_DROIDIX, 0, ProgramKind.APP, 0, HostScope.ANY)
@@ -1086,7 +1113,7 @@ public final class OsBootstrap {
                     .withEra(TRANSITION).withHouse(SoftwareHouse.FIREFERRET_FOUNDATION).withRam(48),
             ProgramSpec.of(rl("chromo"), "chrome", false, CHROMO_SYSTEMS, 120, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Chromo").described("Browse the web, fast, a tab to each site.")
-                    .withMinEra(STANDARD).withHouse(SoftwareHouse.DOODLE).withRam(96),
+                    .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.DOODLE).withRam(96),
             ProgramSpec.of(rl("safaro"), "safari", true, QUINCE_ONLY, 40, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Safaro").described("Browse the web, the address in the middle of the toolbar.")
                     .withEra(TRANSITION).withHouse(SoftwareHouse.QUINCE).withRam(40),
@@ -1115,9 +1142,9 @@ public final class OsBootstrap {
             ProgramSpec.of(rl("connections"), "gnome-connections", true, LINUX_ONLY, 0, ProgramKind.APP, 0,
                             HostScope.ANY)
                     .named("Connections").described("Use another computer's screen over VNC or RDP.")
-                    .withMinEra(STANDARD).withHouse(SoftwareHouse.GNOME_TRUST).withRam(32),
+                    .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.GNOME_TRUST).withRam(32),
             ProgramSpec.of(rl("krdc"), "krdc", true, LINUX_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
-                    .named("KRDC").described("Use another computer's screen over VNC or RDP, each in its own tab.")
+                    .named("KRDC").described("Use another computer's screen over VNC or RDP.")
                     .withEra(TRANSITION).withHouse(SoftwareHouse.KDE_GUILD).withRam(32),
             ProgramSpec.of(rl("vnc_viewer"), "vncviewer", true, VNC_VIEWER_SYSTEMS, 0, ProgramKind.APP, 0,
                             HostScope.ANY)
@@ -1132,13 +1159,13 @@ public final class OsBootstrap {
                             HostScope.ANY)
                     .named("TeamPeeker")
                     .described("Peek at a partner's computer by its name and code, or let someone peek at this one.")
-                    .withMinEra(LEGACY).withHouse(SoftwareHouse.TEAMPEEKER).withRam(48),
+                    .withMinEra(LEGACY).withEra(LEGACY).withHouse(SoftwareHouse.TEAMPEEKER).withRam(48),
             ProgramSpec.of(rl("postie"), "postie", false, DESKTOPS, 90, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Postie").described("Try a server's routes: send a request by hand and read the answer.")
-                    .withMinEra(STANDARD).withHouse(SoftwareHouse.POSTIE_LABS).withRam(64),
+                    .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.POSTIE_LABS).withRam(64),
             ProgramSpec.of(rl("quince_store"), "store", true, QUINCE_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Quince Store").described("Get the programs the network's Mirror serves, all for free.")
-                    .withMinEra(STANDARD).withHouse(SoftwareHouse.QUINCE),
+                    .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.QUINCE),
             ProgramSpec.of(rl("server_admin"), "serveradmin", true, QUINCE_ONLY, 0, ProgramKind.APP, 0,
                             HostScope.MAINFRAME)
                     .named("Server Admin").described("Start and stop the services this Mainframe runs.")
@@ -1151,29 +1178,34 @@ public final class OsBootstrap {
             ProgramSpec.of(rl("software_manager"), "mintinstall", true, LINUX_ONLY, 0, ProgramKind.APP, 0,
                             HostScope.ANY)
                     .named("Software Manager").described("Find and install the programs the network's Mirror serves.")
-                    .withMinEra(STANDARD).withHouse(SoftwareHouse.SPEARMINT).withRam(64),
+                    .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.SPEARMINT).withRam(64),
             ProgramSpec.of(rl("update_manager"), "mintupdate", true, LINUX_ONLY, 0, ProgramKind.APP, 0,
                             HostScope.ANY)
                     .named("Update Manager")
                     .described("Bring the programs and the desktop up to the Mirror's versions.")
-                    .withMinEra(STANDARD).withHouse(SoftwareHouse.SPEARMINT).withRam(32),
+                    .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.SPEARMINT).withRam(32),
             ProgramSpec.of(rl("software_sources"), "mintsources", true, LINUX_ONLY, 0, ProgramKind.APP, 0,
                             HostScope.ANY)
                     .named("Software Sources")
                     .described("Choose the mirrors the package manager installs from, here or across the federation.")
-                    .withMinEra(STANDARD).withHouse(SoftwareHouse.SPEARMINT).withRam(16),
+                    .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.SPEARMINT).withRam(16),
             ProgramSpec.of(rl("live_installer"), "ubiquity", true, LINUX_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Install Linux Mint").described("Install the system on this computer's disk.")
-                    .withMinEra(STANDARD).withHouse(SoftwareHouse.SPEARMINT),
-            // CachyOS Hello, which CachyOS lays down with it and opens on its first start.
+                    .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.SPEARMINT),
+            // CachyOS Hello, which CachyOS lays down with it and opens on its first start; of CachyOS's own era.
             ProgramSpec.of(rl("cachyos_hello"), "cachyos-hello", false, LINUX_ONLY, 4, ProgramKind.APP, 0,
                             HostScope.ANY)
                     .named("CachyOS Hello").described("Keep CachyOS up to date, and find your way around it.")
-                    .withHouse(SoftwareHouse.CACHY_WORKS),
+                    .withEra(ADVANCED).withHouse(SoftwareHouse.CACHY_WORKS),
             // Calamares, the installer NixOS's and CachyOS's live desktops offer, opening over the session as Mint's.
             ProgramSpec.of(rl("calamares"), "calamares", true, LINUX_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Installer").described("Install the system on this computer's disk.")
-                    .withMinEra(TRANSITION),
+                    .withMinEra(TRANSITION).withEra(TRANSITION),
+            // ChromoOS Flex's own, on the desktop it is tried on from its medium.
+            ProgramSpec.of(rl("chromo_installer"), "chromo-install", true, LINUX_ONLY, 0, ProgramKind.APP, 0,
+                            HostScope.ANY)
+                    .named("Install ChromoOS Flex").described("Install the system on this computer's disk.")
+                    .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.DOODLE),
 
             /*
              * Installables. The OS rank only gates the Frames editions (a Linux distribution ranks 0, so any
@@ -1426,7 +1458,7 @@ public final class OsBootstrap {
                     .named("Shop Manager")
                     .described("What this network's Crypto Shop Terminals sell and buy, at what prices in TRC, and"
                             + " what they sold.")
-                    .withMinEra(STANDARD).withEra(STANDARD).withRam(32),
+                    .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.BLOCKWRIGHT).withRam(32),
             ProgramSpec.of(rl("opensouk"), "opensouk", false, ALL_PLATFORMS, 96, ProgramKind.SERVICE, 2,
                             HostScope.SERVER)
                     .named("OpenSouk")

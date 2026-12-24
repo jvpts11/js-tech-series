@@ -47,6 +47,9 @@ public final class SystemIntegrity {
     // Droidix's recovery screen, which speaks to the person in front of it as Android's does.
     private static final TextKey DROIDIX_CORRUPT = TextKey.of("jsc.boot.system_integrity.droidix_corrupt",
             "Can't load Droidix system. Your data may be corrupt.");
+    // ChromoOS's recovery page, which says it large and in the middle of the glass.
+    private static final TextKey CHROMO_MISSING = TextKey.of("jsc.boot.system_integrity.chromo_missing",
+            "ChromoOS is missing or damaged.");
     private static final TextKey NO_INTERPRETER =
             TextKey.of("jsc.boot.system_integrity.no_interpreter", "Bad or missing command interpreter");
     private static final TextKey NON_SYSTEM = TextKey.of("jsc.boot.system_integrity.non_system",
@@ -106,6 +109,11 @@ public final class SystemIntegrity {
         if (!machine.runsSystem(os)) {
             return new Result(State.NO_SYSTEM, Text.EMPTY, "");
         }
+        // Verified Boot puts back everything but the kernel as the system comes up, so only that one stops the start.
+        if (VerifiedBoot.guards(os)) {
+            return VerifiedBoot.kernelGone(disk)
+                    ? new Result(State.NO_LOADER, CHROMO_MISSING.text(), loaderOf(os)) : FINE;
+        }
         final String folder = folderOf(os);
         final String loader = loaderOf(os);
         if (folder.isEmpty() && loader.isEmpty()) {
@@ -161,6 +169,10 @@ public final class SystemIntegrity {
      * the loader's and the kernel's own (computers/docs/design/operating-systems.md).
      */
     public static Text complaintOf(final OsDef os, final SystemTree.SystemFile gone) {
+        // ChromoOS stops at the one page whichever file it wanted.
+        if (VerifiedBoot.guards(os)) {
+            return CHROMO_MISSING.text();
+        }
         final String path = "/" + gone.path();
         return switch (os.platform()) {
             // Its boot manager is named bare, as the real one's "BOOTMGR is missing" names it; any other file whole.

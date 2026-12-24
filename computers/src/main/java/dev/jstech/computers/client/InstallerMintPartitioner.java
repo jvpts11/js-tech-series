@@ -61,6 +61,8 @@ final class InstallerMintPartitioner {
     private boolean rootFormat = true;
     private String rootFs = FileSystemType.EXT4.serializedName();
     private boolean noRoot;
+    /* The first row the table shows, of a list longer than it is. */
+    private int firstRow;
     @Nullable
     private Form form;
 
@@ -68,6 +70,8 @@ final class InstallerMintPartitioner {
     private static final int ROW = 9;
     private static final int BUTTON_H = 11;
     private static final int TABLE_ROWS = 7;
+    /* How wide the bar is that says where a longer table stands. */
+    private static final int BAR_W = 3;
     /* The columns of the table, from the left edge of the page. */
     private static final int[] COLUMNS = {PAD + 2, 58, 88, 126, 150, 186, 220};
     private static final int FORM_W = 180;
@@ -196,9 +200,7 @@ final class InstallerMintPartitioner {
 
     boolean key(final int key) {
         if (form != null) {
-            if (key == GLFW.GLFW_KEY_ESCAPE) {
-                form = null;
-            } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
                 form.ok();
             } else if (key == GLFW.GLFW_KEY_BACKSPACE && !form.size.isEmpty()) {
                 form.size.setLength(form.size.length() - 1);
@@ -209,7 +211,27 @@ final class InstallerMintPartitioner {
             installNow();
             return true;
         }
+        if (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) {
+            step(key == GLFW.GLFW_KEY_DOWN ? 1 : -1);
+            return true;
+        }
         return false;
+    }
+
+    /** Escape drops the form that is open, nothing of it done; false when none is. */
+    boolean escape() {
+        final boolean open = form != null;
+        form = null;
+        return open;
+    }
+
+    /** The wheel moves the table, when it has more rows than it shows; false when it does not. */
+    boolean scrolled(final double delta) {
+        if (form != null || flow == null || rows().size() <= TABLE_ROWS) {
+            return false;
+        }
+        scrollBy(delta > 0 ? -1 : 1);
+        return true;
     }
 
     boolean typed(final char letter) {
@@ -230,27 +252,76 @@ final class InstallerMintPartitioner {
         final int top = y + 10;
         g.fill(x + PAD, top, x + w - PAD, top + TABLE_ROWS * ROW, c.edge());
         g.fill(x + PAD + 1, top + 1, x + w - PAD - 1, top + TABLE_ROWS * ROW - 1, c.field());
-        int row = 0;
-        for (final InstallerFlow.Disk disk : flow.disks()) {
-            if (row >= TABLE_ROWS) {
-                break;
-            }
-            final int ry = top + 1 + row * ROW;
-            final boolean diskChosen = chosenSlot == disk.slot() && chosenStart < 0L;
-            if (diskChosen) {
-                g.fill(x + PAD + 1, ry, x + w - PAD - 1, ry + ROW, c.chosen());
-            }
-            TextWall.draw(g, font, "/dev/" + deviceOf(disk), x + COLUMNS[0], ry + 1, c.ink());
-            hits.add(new Hit(x + PAD, ry, w - 2 * PAD, ROW, () -> choose(disk.slot(), -1L)));
-            row++;
-            for (final DiskSpot spot : flow.spotsOn(disk)) {
-                if (row >= TABLE_ROWS) {
-                    break;
-                }
-                spotRow(g, font, c, disk, spot, x, top + 1 + row * ROW, w);
-                row++;
+        final List<Row> rows = rows();
+        final boolean longer = rows.size() > TABLE_ROWS;
+        firstRow = Math.max(0, Math.min(firstRow, rows.size() - TABLE_ROWS));
+        if (longer) {
+            // Marked before the rows, which run under it: its upper half goes a row up, its lower half a row down.
+            final int half = TABLE_ROWS * ROW / 2;
+            hits.add(new Hit(x + w - PAD - BAR_W - 2, top, BAR_W + 2, half, () -> scrollBy(-1)));
+            hits.add(new Hit(x + w - PAD - BAR_W - 2, top + half, BAR_W + 2, half, () -> scrollBy(1)));
+        }
+        for (int i = 0; i < TABLE_ROWS && firstRow + i < rows.size(); i++) {
+            final Row row = rows.get(firstRow + i);
+            final int ry = top + 1 + i * ROW;
+            if (row.spot() == null) {
+                diskRow(g, font, c, row.disk(), x, ry, w);
+            } else {
+                spotRow(g, font, c, row.disk(), row.spot(), x, ry, w);
             }
         }
+        if (longer) {
+            final int track = TABLE_ROWS * ROW - 2;
+            final int thumb = Math.max(ROW / 2, track * TABLE_ROWS / rows.size());
+            final int down = (track - thumb) * firstRow / (rows.size() - TABLE_ROWS);
+            final int bx = x + w - PAD - 1 - BAR_W;
+            g.fill(bx, top + 1, bx + BAR_W, top + 1 + track, c.header());
+            g.fill(bx, top + 1 + down, bx + BAR_W, top + 1 + down + thumb, c.dim());
+        }
+    }
+
+    /* Every row of the table: each disk, then its partitions and free spaces in order. */
+    private List<Row> rows() {
+        final List<Row> out = new ArrayList<>();
+        for (final InstallerFlow.Disk disk : flow.disks()) {
+            out.add(new Row(disk, null));
+            for (final DiskSpot spot : flow.spotsOn(disk)) {
+                out.add(new Row(disk, spot));
+            }
+        }
+        return out;
+    }
+
+    /* Moves the table by {@code by} rows; drawn, it is held to the rows there are. */
+    private void scrollBy(final int by) {
+        firstRow = Math.max(0, firstRow + by);
+    }
+
+    /* Picks the row {@code by} rows on from the one picked, the first when none is, and brings it into view. */
+    private void step(final int by) {
+        final List<Row> rows = flow == null ? List.of() : rows();
+        if (rows.isEmpty()) {
+            return;
+        }
+        int at = -1;
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).disk().slot() == chosenSlot && rows.get(i).start() == chosenStart) {
+                at = i;
+                break;
+            }
+        }
+        final int to = at < 0 ? 0 : Math.max(0, Math.min(rows.size() - 1, at + by));
+        choose(rows.get(to).disk().slot(), rows.get(to).start());
+        firstRow = Math.max(to - TABLE_ROWS + 1, Math.min(firstRow, to));
+    }
+
+    private void diskRow(final GuiGraphics g, final Font font, final Colours c, final InstallerFlow.Disk disk,
+                         final int x, final int ry, final int w) {
+        if (chosenSlot == disk.slot() && chosenStart < 0L) {
+            g.fill(x + PAD + 1, ry, x + w - PAD - 1, ry + ROW, c.chosen());
+        }
+        TextWall.draw(g, font, "/dev/" + deviceOf(disk), x + COLUMNS[0], ry + 1, c.ink());
+        hits.add(new Hit(x + PAD, ry, w - 2 * PAD, ROW, () -> choose(disk.slot(), -1L)));
     }
 
     private void spotRow(final GuiGraphics g, final Font font, final Colours c, final InstallerFlow.Disk disk,
@@ -639,6 +710,14 @@ final class InstallerMintPartitioner {
 
     /** Something drawn that a click lands on, and what it does. */
     private record Hit(int x, int y, int w, int h, Runnable action) {
+    }
+
+    /* A row of the table: a disk, or one of its partitions or free spaces; a disk's own row starts nowhere on it. */
+    private record Row(InstallerFlow.Disk disk, @Nullable DiskSpot spot) {
+
+        long start() {
+            return spot == null ? -1L : spot.startMb();
+        }
     }
 
     /** What a partition is used as: its file system, whether it is the EFI system partition, and its words. */

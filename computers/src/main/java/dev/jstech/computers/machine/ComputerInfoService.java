@@ -10,6 +10,7 @@ package dev.jstech.computers.machine;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.MachineMemory;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.boot.BootController;
 import dev.jstech.computers.program.ComputerConsoleState;
@@ -88,7 +89,7 @@ public final class ComputerInfoService {
 
     /** How much memory the machine has in all. */
     public int ramMb() {
-        return this.machine.ramTotalMb();
+        return MachineMemory.totalMb(this.machine);
     }
 
     /** How much of the machine's memory nothing holds. */

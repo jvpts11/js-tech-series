@@ -16,7 +16,11 @@ import java.util.function.ToLongFunction;
  *
  * <p>The public budget is a weight ceiling: {@code floor(capacityWeight * permille / 1000)}. The disk's contents are walked in their insertion order, accumulating weight; everything up to the budget is public and the remainder is private. Each type is assigned wholly to one side except the single type that straddles the budget boundary, which is split so the public weight matches the budget as closely as the unit weight allows. This makes the public/private split a pure function of (contents, capacityWeight, permille) with no movement of items between disks.</p>
  *
- * <p>The core algorithm is generic over the key type and a unit-weight function, so it can be unit-tested without Minecraft types; the {@link StorageKey} overloads simply supply {@code key -> key.weight(1L)}.</p>
+ * <p>This is how the split is chosen when the owner sets it; {@link PublishedShare} keeps what was chosen from then on,
+ * so that a taken item is not replaced by a private one.</p>
+ *
+ * <p>The algorithm is generic over the key type and a unit-weight function, so it can be unit-tested without Minecraft
+ * types.</p>
  */
 public final class DiskStorageView {
 
@@ -96,29 +100,5 @@ public final class DiskStorageView {
             sum += unitWeight.applyAsLong(entry.getKey()) * entry.getValue();
         }
         return sum;
-    }
-
-    // StorageKey overloads: the production callers; they reuse the generic core with the key's weight.
-
-    private static final ToLongFunction<StorageKey> STORAGE_KEY_WEIGHT = key -> key.weight(1L);
-
-    public static Map<StorageKey, Long> publicView(final Map<StorageKey, Long> contents,
-                                                   final long capacityWeight, final int permille) {
-        return publicView(contents, capacityWeight, permille, STORAGE_KEY_WEIGHT);
-    }
-
-    public static Map<StorageKey, Long> privateView(final Map<StorageKey, Long> contents,
-                                                    final long capacityWeight, final int permille) {
-        return privateView(contents, capacityWeight, permille, STORAGE_KEY_WEIGHT);
-    }
-
-    public static long publicWeight(final Map<StorageKey, Long> contents,
-                                    final long capacityWeight, final int permille) {
-        return publicWeight(contents, capacityWeight, permille, STORAGE_KEY_WEIGHT);
-    }
-
-    public static long privateWeight(final Map<StorageKey, Long> contents,
-                                     final long capacityWeight, final int permille) {
-        return privateWeight(contents, capacityWeight, permille, STORAGE_KEY_WEIGHT);
     }
 }

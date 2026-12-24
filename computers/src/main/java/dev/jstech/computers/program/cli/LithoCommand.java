@@ -20,10 +20,10 @@ import java.util.List;
 @TextHolder
 public final class LithoCommand implements ICliCommand, CliShell.IHandOver {
 
+    /** What the terminal is handed over as: the program's screen, which the computer is asked for as it runs. */
+    public static final String SCREEN = "litho:screen";
     /* The lithography program's id, by its text: the shell decides where the verb exists with no game loaded. */
     private static final String PACKAGE = "jsc:lithography";
-    /* What the terminal is handed over as: the program's screen, which the computer is asked for as it runs. */
-    private static final String SCREEN = "litho:screen";
     private static final TextKey SUMMARY = TextKey.of("jsc.cli.litho.summary",
             "show the Lithography Station linked to this computer and write its masks");
     private static final TextKey ABOUT = TextKey.of("jsc.cli.litho.about", "Takes the whole terminal and shows the"

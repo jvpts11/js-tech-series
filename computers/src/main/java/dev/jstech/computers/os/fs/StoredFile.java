@@ -29,15 +29,26 @@ import java.nio.charset.StandardCharsets;
  *                for FLAT, or {@code "scripts/daily.iql"} for HIERARCHICAL)
  * @param type    the file type
  * @param content the file's text content encoded as a UTF-8 string
- * @param modified the world game time (total ticks) the file was last written; {@code 0} means unknown
+ * @param modified the world's day time (total ticks) the file was last written, as the machines' clocks have it;
+ *                 {@code 0} means unknown
+ * @param tick     the world's own tick it was last written in, which no bed and no command moves; {@link #NO_TICK} for
+ *                 one written before that was kept
  */
-public record StoredFile(String path, FileType type, String content, long modified) {
+public record StoredFile(String path, FileType type, String content, long modified, long tick) {
+
+    /** The tick of a file nothing says the tick of. */
+    public static final long NO_TICK = -1L;
 
     /**
      * The most UTF-16 units a file holds. A disk travels to the player's game with every file on it, and the wire
      * refuses a longer string by dropping the player, so no file grows past it.
      */
     public static final int MOST_CHARS = 32_767;
+
+    /** A file whose clock's time is known and its world's tick is not. */
+    public StoredFile(final String path, final FileType type, final String content, final long modified) {
+        this(path, type, content, modified, NO_TICK);
+    }
 
     /** A file with an unknown modification time (0). */
     public StoredFile(final String path, final FileType type, final String content) {
@@ -46,7 +57,9 @@ public record StoredFile(String path, FileType type, String content, long modifi
 
     /**
      * What a file of that type holding that content weighs, in bytes: its text, except that a recording weighs the
-     * recording it names and an archive adds the recordings packed into it.
+     * recording it names and an archive adds the recordings packed into it. A backup's and a database's file say what
+     * they weigh in a text anyone can write, so neither ever weighs less than that text: one that says nothing at all
+     * would fill a world's save from a disk with no room.
      */
     public static long bytesOf(final FileType type, final String content) {
         final long text = content.getBytes(StandardCharsets.UTF_8).length;
@@ -56,7 +69,7 @@ public record StoredFile(String path, FileType type, String content, long modifi
         }
         if (type == FileType.BAK) {
             final BackupFile backup = BackupFile.read(content);
-            return backup == null ? text : backup.bytes();
+            return backup == null ? text : Math.max(text, backup.bytes());
         }
         // An AI's file weighs what it holds: a dataset its samples, a model and its checkpoints the model's weights.
         if (type == FileType.DS) {
@@ -74,9 +87,22 @@ public record StoredFile(String path, FileType type, String content, long modifi
         // A network engine's file weighs what the engine wrote into it, whatever its extension.
         final DatabaseFile data = DatabaseFile.read(content);
         if (data != null) {
-            return data.bytes();
+            return Math.max(text, data.bytes());
         }
         return type == FileType.ARK ? Sizes.plus(text, Archive.recordingBytes(content)) : text;
+    }
+
+    /**
+     * When the file last changed, as a program reads it: the world's tick, which is what a program's own clock counts.
+     * One written before that was kept answers with the clock's time it has, until it is written again.
+     */
+    public long changed() {
+        return tick == NO_TICK ? modified : tick;
+    }
+
+    /** The same file, as old as it was, by another path and as the kind that path makes it. */
+    public StoredFile at(final String newPath, final FileType newType) {
+        return new StoredFile(newPath, newType, content, modified, tick);
     }
 
     /** The file's size in bytes, as {@link #bytesOf} weighs it. */

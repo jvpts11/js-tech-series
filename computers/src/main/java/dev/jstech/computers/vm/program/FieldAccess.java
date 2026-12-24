@@ -149,7 +149,14 @@ final class FieldAccess {
 
     /** The holder of a type's static fields, made the first time the type is touched. */
     Values.Obj statics(final String owner) {
-        return this.statics.computeIfAbsent(owner, Values.Obj::new);
+        return this.statics.computeIfAbsent(owner, name -> {
+            final Values.Obj holder = new Values.Obj(name);
+            final TypeImage type = this.program.type(name);
+            if (type != null) {
+                type.startStatics(holder);
+            }
+            return holder;
+        });
     }
 
     /** Every holder made so far, by type, in the order they were made, for the save. */

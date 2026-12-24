@@ -35,5 +35,6 @@
       "count": 1,
       "id": "jsc:exposed_wafer_memory_exa"
     }
-  ]
+  ],
+  "ticks": 400
 }

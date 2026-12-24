@@ -53,6 +53,10 @@ public final class ShopManagerPayload {
     public static final int NOTE_NO_ITEM = 4;
     public static final int NOTE_NO_NETWORK = 5;
     public static final int NOTE_NO_TERMINAL = 6;
+    /** The shop lists as many items to sell, or to buy, as a shop keeps. */
+    public static final int NOTE_FULL = 7;
+    /** The computer has no such wallet, or, to buy with, one whose key does not spend from it. */
+    public static final int NOTE_NO_WALLET = 8;
 
     /** A terminal online, out of stock of a listing, or on no network. */
     public static final int ONLINE = 0;

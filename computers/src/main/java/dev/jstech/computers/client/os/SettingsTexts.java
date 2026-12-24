@@ -62,7 +62,23 @@ final class SettingsTexts {
     static final TextKey STORAGE_ABOUT = TextKey.of("jsc.settings.storage_about", "Disks and the system disk");
     static final TextKey PROGRAMS_ABOUT = TextKey.of("jsc.settings.programs_about", "Installed programs, uninstall");
     static final TextKey USERS_ABOUT = TextKey.of("jsc.settings.users_about", "The accounts on this computer");
-    static final TextKey COMING_SOON = TextKey.of("jsc.settings.coming_soon", "Coming in a future update");
+
+    // Users: the accounts, and who uses the screen from another computer.
+    static final TextKey SIGNED_IN = TextKey.of("jsc.settings.users.signed_in", "Signed in");
+    static final TextKey ACCOUNT = TextKey.of("jsc.settings.users.account", "Account");
+    static final TextKey SYSTEM_ACCOUNT = TextKey.of("jsc.settings.users.system_account", "System's");
+    static final TextKey FROM_OTHERS = TextKey.of("jsc.settings.users.from_others", "From other computers");
+    static final TextKey NOBODY_ELSE = TextKey.of("jsc.settings.users.nobody_else",
+            "Nobody may use this screen from another computer.");
+    static final TextKey ANYONE_ELSE = TextKey.of("jsc.settings.users.anyone_else",
+            "Anyone on the network may use this screen.");
+    static final TextKey ONLY_THESE = TextKey.of("jsc.settings.users.only_these",
+            "Only these may use this screen: %s.");
+    static final TextKey VNC_TOO = TextKey.of("jsc.settings.users.vnc_too", "VNC viewers may share it too.");
+    static final TextKey USING_NOW = TextKey.of("jsc.settings.users.using_now", "On it now");
+    static final TextKey NOBODY_NOW = TextKey.of("jsc.settings.users.nobody_now", "Nobody from another computer.");
+    static final TextKey USING_FROM = TextKey.of("jsc.settings.users.using_from", "%s, from %s");
+    static final TextKey SET_IN = TextKey.of("jsc.settings.users.set_in", "Set in %s.");
 
     // Personalize.
     static final TextKey WALLPAPER = TextKey.of("jsc.settings.wallpaper", "Wallpaper");
@@ -120,7 +136,7 @@ final class SettingsTexts {
     static final TextKey WRITE = TextKey.of("jsc.settings.write", "write");
     static final TextKey REMOVE = TextKey.of("jsc.settings.remove", "Remove");
     static final TextKey MORE_SHARES =
-            TextKey.of("jsc.settings.more_shares", "and %s more: config share at the prompt lists them all");
+            TextKey.of("jsc.settings.more_shares", "and %s more: config at the prompt lists them all");
     static final TextKey SHARE_HINT = TextKey.of("jsc.settings.share_hint", "folder to share, as C:\\pub");
     static final TextKey SHARE_READ_ONLY = TextKey.of("jsc.settings.share_read_only", "Share read-only");
     static final TextKey SHARE_FOR_WRITING = TextKey.of("jsc.settings.share_for_writing", "Share for writing");

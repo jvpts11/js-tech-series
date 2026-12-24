@@ -9,6 +9,10 @@ package dev.jstech.computers;
 
 import dev.jstech.computers.hardware.CaseFanSpec;
 import dev.jstech.computers.hardware.CoolerSpec;
+import dev.jstech.computers.hardware.LiquidNitrogen;
+import dev.jstech.computers.item.NitrogenDewarItem;
+import dev.jstech.computers.registry.ComputingContent;
+import dev.jstech.core.content.ItemEntry;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -75,6 +79,14 @@ public final class CoolingItems {
             new CoolerSpec(HardwareEra.EXA, CoolerSpec.Kind.WATER, 500)).named("MF AquaLoop 240 (Exa)").register();
     public static final DeferredItem<Item> EXA_AQUALOOP_360 = PartItems.cooler("aqualoop_360_exa",
             new CoolerSpec(HardwareEra.EXA, CoolerSpec.Kind.WATER, 500)).named("MF AquaLoop 360 (Exa)").register();
+
+    /** The overclocker's: a copper cup poured full of liquid nitrogen, and the flask the nitrogen comes in. */
+    public static final DeferredItem<Item> NITROGEN_POT = PartItems.cooler("nitrogen_pot",
+            new CoolerSpec(HardwareEra.TRANSITION, CoolerSpec.Kind.NITROGEN, LiquidNitrogen.DRY_WATTS))
+            .named("Nitrogen Pot").register();
+    public static final ItemEntry<NitrogenDewarItem> NITROGEN_DEWAR = ComputingContent.CONTENT.item("nitrogen_dewar",
+            NitrogenDewarItem::new).named("Nitrogen Dewar")
+            .tab(ComputingContent.shelf(ComputingContent.Shelf.PERIPHERALS, HardwareEra.TRANSITION)).register();
 
     private CoolingItems() {
     }

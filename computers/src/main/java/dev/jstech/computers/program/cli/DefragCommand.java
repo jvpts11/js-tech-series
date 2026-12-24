@@ -10,10 +10,13 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.defrag.DefragLook;
 import dev.jstech.computers.os.defrag.DefragState;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
+import java.util.Map;
 
 /**
  * {@code DEFRAG [drive:]}: MC-DOS's Defrag, which takes the whole terminal and shows the map of a disk's clusters while
@@ -61,6 +64,11 @@ public final class DefragCommand implements ICliCommand, CliShell.IHandOver {
     @Override
     public List<Example> examples() {
         return List.of(new Example("defrag", EXAMPLE), new Example("defrag d:", EXAMPLE_OTHER));
+    }
+
+    @Override
+    public Offered next(final WordAt at) {
+        return at.following("[<disk>]", Map.of("disk", DiskNames::toRepair));
     }
 
     /** The terminal goes to the screen on the disk named, the system disk when none is; kept for a drive not there. */

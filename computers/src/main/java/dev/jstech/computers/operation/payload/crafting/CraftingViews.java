@@ -279,7 +279,7 @@ public final class CraftingViews {
             if (part != null) {
                 names.add(part.name().isEmpty() ? GameText.of(part.partItem().getHoverName())
                         : Text.literal(part.name()));
-                byHand |= !part.tiedByHand().isEmpty();
+                byHand |= !floor.handTies(bus).isEmpty();
             }
         }
         if (names.isEmpty()) {
@@ -317,8 +317,8 @@ public final class CraftingViews {
                     lines.add(first ? line(ROUTES, routeText, Text.EMPTY)
                             : new CraftingView.Line(CraftingView.LIST, Text.EMPTY, routeText, Text.EMPTY));
                     first = false;
-                    if (route.why() == InterfaceRoutes.Why.CHOSEN && !router.filterKeys().isEmpty()
-                            && !router.filterKeys().contains(in.key())) {
+                    if (route.why() == InterfaceRoutes.Why.CHOSEN && !router.carriesAnything()
+                            && !router.carries(in.key())) {
                         warnings.add(box(CraftingView.WARN, FILTER_REFUSES.with(GameText.of(in.key().displayName()),
                                 pattern.displayText())));
                     }
@@ -358,7 +358,7 @@ public final class CraftingViews {
                     names.add(called.title(part, site));
                 }
             }
-            final boolean byHand = !bus.tiedByHand().isEmpty();
+            final boolean byHand = !floor.handTies(self).isEmpty();
             lines.add(line(TIED_TO, TextLists.join(", ", names), (byHand ? BY_HAND : BY_ITSELF).text()));
             if (byHand && tied.size() > 1) {
                 lines.add(box(CraftingView.INFO, ARRIVAL_ORDER.text()));
@@ -494,7 +494,8 @@ public final class CraftingViews {
         }
         final Text where = MACHINE_FACE.with(GameText.of(level.getBlockState(machine).getBlock().getName()),
                 faceWord(self.face().getOpposite()));
-        boolean accepts = router.filterKeys().isEmpty();
+        // What a tag or an "all but" lets through is no list to try at the port, so nothing says it takes none of it.
+        boolean accepts = router.filterKeys().isEmpty() || router.exclude() || !router.tags().isEmpty();
         for (final StorageKey key : router.filterKeys()) {
             accepts |= port.insert(key, 1L, true) > 0L;
         }
@@ -547,7 +548,7 @@ public final class CraftingViews {
                                    final CraftingFloor.Site self, final StorageKey key) {
         for (final CraftingFloor.Site site : reach.routers()) {
             final CraftingRouterPart other = site.part(level, CraftingRouterPart.class);
-            if (!site.equals(self) && other != null && other.filterKeys().contains(key)) {
+            if (!site.equals(self) && other != null && other.carries(key)) {
                 return other.name().isEmpty() ? GameText.of(other.partItem().getHoverName())
                         : Text.literal(other.name());
             }

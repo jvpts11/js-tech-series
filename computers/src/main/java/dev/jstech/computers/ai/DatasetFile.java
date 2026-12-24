@@ -9,6 +9,7 @@ package dev.jstech.computers.ai;
 
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.id.StableNames;
+import dev.jstech.core.util.Sizes;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,9 +80,20 @@ public record DatasetFile(Kind kind, String item, long samples, long synthetic, 
         return new DatasetFile(kind, item, samples, synthetic, source, series, earlier.id());
     }
 
-    /** What a model learns from it: its samples, or a stock series' readings. */
+    /**
+     * What a model learns from it: its samples, or a stock series' readings. A series that never saw one of its item
+     * says nothing of how its stock goes, and teaches nothing.
+     */
     public long learnable() {
-        return kind == Kind.STOCK ? series.size() : samples;
+        if (kind != Kind.STOCK) {
+            return samples;
+        }
+        for (final long reading : series) {
+            if (reading > 0L) {
+                return series.size();
+            }
+        }
+        return 0L;
     }
 
     /** Its synthetic share, in basis points. */
@@ -91,7 +103,7 @@ public record DatasetFile(Kind kind, String item, long samples, long synthetic, 
 
     /** What it weighs on its disk. */
     public long bytes() {
-        return kind == Kind.STOCK ? series.size() * BYTES_PER_READING : samples * BYTES_PER_SAMPLE;
+        return kind == Kind.STOCK ? series.size() * BYTES_PER_READING : Sizes.times(samples, BYTES_PER_SAMPLE);
     }
 
     /** The file's text. */

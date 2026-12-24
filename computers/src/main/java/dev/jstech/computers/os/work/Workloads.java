@@ -24,6 +24,8 @@ public final class Workloads {
 
     /** The process a Crafting Computer works a plan in, holding the plan's step tree. */
     public static final String CRAFT_PROCESS = "craftd";
+    /** What each remote session on its screen takes of the computer reached: about 4% of a core. */
+    public static final Workload REMOTE_SESSION = new Workload(40, 0, "", 0, 0, 0, 1);
     /* What the planner holds at least, and what each step of the plan adds, in kilobytes. */
     private static final int CRAFT_BASE_KB = 8 * 1_024;
     private static final int CRAFT_KB_PER_STEP = 256;

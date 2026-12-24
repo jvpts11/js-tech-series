@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * What a source repository keeps: a file's revisions, who wrote each of them, and what changed.
@@ -43,8 +44,19 @@ public final class KnotRepository {
     /** The most cells of comparison table a diff builds; past it the changed stretch reads as rewritten whole. */
     private static final int MAX_DIFF_CELLS = 4_000_000;
 
-    /** One saved state of a file. */
-    public record Revision(int number, String author, String message, long at, String content) {
+    /**
+     * One saved state of a file.
+     *
+     * @param gone whether the commit took the file out of the repository; an empty text alone says only that the
+     *             file has nothing written in it
+     */
+    public record Revision(int number, String author, String message, long at, String content, boolean gone) {
+
+        /** The file as it stood in that commit. */
+        public Revision(final int number, final String author, final String message, final long at,
+                        final String content) {
+            this(number, author, message, at, content, false);
+        }
 
         public Revision {
             if (number < 1) {
@@ -87,8 +99,22 @@ public final class KnotRepository {
         return name;
     }
 
-    /** Every file this repository is keeping, in the order they were first committed. */
+    /**
+     * Every file this repository is keeping, in the order they were first committed. One a commit took out is not
+     * among them, though its history stays.
+     */
     public List<String> files() {
+        final List<String> out = new ArrayList<>(files.size());
+        for (int i = 0; i < files.size(); i++) {
+            if (!history.get(i).getLast().gone()) {
+                out.add(files.get(i));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /** Every file with a history here, those a commit took out too, which is what is written to the disk. */
+    public List<String> everFiles() {
         return List.copyOf(files);
     }
 
@@ -108,7 +134,7 @@ public final class KnotRepository {
             return null;
         }
         final List<Revision> revisions = index < 0 ? new ArrayList<>() : history.get(index);
-        if (!revisions.isEmpty() && revisions.get(revisions.size() - 1).content().equals(content)) {
+        if (content.equals(head(file))) {
             return null;
         }
         final Revision revision = new Revision(nextNumber++, author,
@@ -128,7 +154,7 @@ public final class KnotRepository {
      * Saves many files as they stand now in one commit, under one number, the way a commit of a whole folder is one
      * thing in its history. Only the files that changed are kept; a commit where none did makes nothing.
      *
-     * @param changed each file's path and its text now
+     * @param changed each file's path and its text now, null for one that is gone
      * @return the commit's number, or 0 when nothing changed or the repository has no room
      */
     public int commitAll(final Map<String, String> changed, final String author, final String message,
@@ -136,11 +162,11 @@ public final class KnotRepository {
         final Map<String, String> kept = new LinkedHashMap<>();
         int added = 0;
         for (final Map.Entry<String, String> file : changed.entrySet()) {
-            final String head = head(file.getKey());
-            if (file.getValue() == null || file.getValue().equals(head)) {
+            // The same text as the newest, or gone from both: nothing to save.
+            if (Objects.equals(file.getValue(), head(file.getKey()))) {
                 continue;
             }
-            if (head == null) {
+            if (indexOf(file.getKey()) < 0) {
                 added++;
             }
             kept.put(file.getKey(), file.getValue());
@@ -153,7 +179,8 @@ public final class KnotRepository {
         for (final Map.Entry<String, String> file : kept.entrySet()) {
             final int index = indexOf(file.getKey());
             final List<Revision> revisions = index < 0 ? new ArrayList<>() : history.get(index);
-            revisions.add(new Revision(number, author, said, at, file.getValue()));
+            final boolean gone = file.getValue() == null;
+            revisions.add(new Revision(number, author, said, at, gone ? "" : file.getValue(), gone));
             while (revisions.size() > MAX_REVISIONS) {
                 revisions.remove(0);
             }
@@ -205,26 +232,31 @@ public final class KnotRepository {
         return sorted;
     }
 
-    /** The files a commit saved, each with whether it came new in that commit or was changed by it. */
+    /** The files a commit saved, each with whether it came new in that commit, was changed by it or went away. */
     public List<Changed> filesOf(final int number) {
         final List<Changed> out = new ArrayList<>();
         for (int i = 0; i < files.size(); i++) {
             final List<Revision> revisions = history.get(i);
             for (int r = 0; r < revisions.size(); r++) {
                 if (revisions.get(r).number() == number) {
-                    out.add(new Changed(files.get(i), r == 0 ? Changed.ADDED : Changed.MODIFIED));
+                    final boolean isNew = r == 0 || revisions.get(r - 1).gone();
+                    out.add(new Changed(files.get(i), revisions.get(r).gone() ? Changed.DELETED
+                            : isNew ? Changed.ADDED : Changed.MODIFIED));
                 }
             }
         }
         return out;
     }
 
-    /** The text a file had when that commit was made: its revision of that number, or the one before it. */
+    /**
+     * The text a file had when that commit was made: its revision of that number, or the one before it; null when the
+     * file was not in here then.
+     */
     public String at(final String file, final int number) {
         String found = null;
         for (final Revision revision : revisionsOf(file)) {
             if (revision.number() <= number) {
-                found = revision.content();
+                found = revision.gone() ? null : revision.content();
             }
         }
         return found;
@@ -265,10 +297,10 @@ public final class KnotRepository {
         public static final int DELETED = 2;
     }
 
-    /** What a file looked like at its newest revision, or null when it is not in here. */
+    /** What a file looked like at its newest revision, or null when it is not in here, or no longer is. */
     public String head(final String file) {
         final List<Revision> revisions = revisionsOf(file);
-        return revisions.isEmpty() ? null : revisions.get(revisions.size() - 1).content();
+        return revisions.isEmpty() || revisions.getLast().gone() ? null : revisions.getLast().content();
     }
 
     /** Every revision of a file, oldest first. */

@@ -56,7 +56,8 @@ public final class Branding {
             Map.entry("PK-UX 11i v3", 2007),
             Map.entry("NetBSD", 2024),
             Map.entry("NixOS", 2025),
-            Map.entry("CachyOS", 2025));
+            Map.entry("CachyOS", 2025),
+            Map.entry("ChromoOS", 2023));
 
     /**
      * The build a system gives for itself where its prompt names one, keyed by the name it prints of itself: the

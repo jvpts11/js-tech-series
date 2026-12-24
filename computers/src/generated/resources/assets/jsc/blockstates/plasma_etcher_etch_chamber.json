@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/plasma_etcher_etch_chamber",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/plasma_etcher_etch_chamber"
+    },
+    "facing=south": {
+      "model": "jsc:block/plasma_etcher_etch_chamber",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/plasma_etcher_etch_chamber",
+      "y": 270
     }
   }
 }

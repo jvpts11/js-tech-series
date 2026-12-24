@@ -182,8 +182,16 @@ public record IsmsSchemaPayload(int window, Text network, String host, Engine en
         }
     }
 
-    /** A saved view or procedure: its name and what it runs, as its statement wrote it. */
-    public record Saved(String name, String body) {
+    /**
+     * A saved view or procedure: its name, what it runs, and a procedure's parameters, empty for none, each as its
+     * statement wrote it.
+     */
+    public record Saved(String name, String body, String params) {
+
+        /** A view, or a procedure that takes nothing. */
+        public Saved(final String name, final String body) {
+            this(name, body, "");
+        }
     }
 
     /** A saved job: its name, whether it is paused, what fires it and what it runs, as its statement wrote them. */
@@ -366,6 +374,7 @@ public record IsmsSchemaPayload(int window, Text network, String host, Engine en
         for (final Saved object : objects) {
             string(buf, object.name());
             body(buf, object.body());
+            body(buf, object.params());
         }
     }
 
@@ -373,7 +382,7 @@ public record IsmsSchemaPayload(int window, Text network, String host, Engine en
         final int count = Math.min(buf.readVarInt(), MAX_OBJECTS);
         final List<Saved> out = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            out.add(new Saved(string(buf), body(buf)));
+            out.add(new Saved(string(buf), body(buf), body(buf)));
         }
         return out;
     }

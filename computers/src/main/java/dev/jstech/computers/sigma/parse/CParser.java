@@ -57,6 +57,8 @@ public final class CParser {
     private boolean script;
     /** Whether the file has a function the machine calls on a kernel, which makes it stand on the kernel's base. */
     private boolean kernel;
+    /** The name of the file's main, where it has one. */
+    private Token main;
 
     /** What the class a file's functions and globals are gathered in is called before the file's own name. */
     public static final String FILE_CLASS_PREFIX = "__sg_";
@@ -93,6 +95,16 @@ public final class CParser {
     private static final String TYPEDEF = "typedef";
     private static final String USE = "use";
     private static final String STACKALLOC = "stackalloc";
+    /** The types a file's const may be of, each a value the compiler knows and puts where it is read. */
+    private static final Set<String> CONSTANTS = Set.of("int", "long", "float", "double", "bool", "char", "byte");
+    /**
+     * The words of Σ# that are names like any other in C: "int out = in;" is a line C programs have, and "lock(&m);"
+     * a call of a function of the program's own.
+     */
+    private static final Set<TokenKind> FREE_IN_C = EnumSet.of(TokenKind.RECORD, TokenKind.EVENT, TokenKind.THIS,
+            TokenKind.BASE, TokenKind.VIRTUAL, TokenKind.OVERRIDE, TokenKind.ABSTRACT, TokenKind.PUBLIC,
+            TokenKind.PRIVATE, TokenKind.PROTECTED, TokenKind.INTERNAL, TokenKind.READONLY, TokenKind.IN,
+            TokenKind.OUT, TokenKind.IS, TokenKind.AS, TokenKind.LOCK, TokenKind.DISPOSE);
     /** What Σ# has and Σ does not, refused where it is written, each with what to write instead. */
     private static final Map<TokenKind, TextKey> NOT_IN_C = new LinkedHashMap<>();
 
@@ -112,7 +124,7 @@ public final class CParser {
     }
 
     public CParser(final List<Token> tokens, final DiagnosticBag diagnostics) {
-        this.cursor = new TokenCursor(tokens, diagnostics, 0);
+        this.cursor = new TokenCursor(asC(tokens), diagnostics, 0);
         this.diagnostics = diagnostics;
         this.types = new TypeParser(this.cursor, diagnostics);
         this.expressions = new ExpressionParser(this.cursor, diagnostics, this.types);
@@ -128,9 +140,24 @@ public final class CParser {
         final String stem = dot > leaf.lastIndexOf('/') ? leaf.substring(0, dot) : leaf;
         final StringBuilder out = new StringBuilder(FILE_CLASS_PREFIX);
         for (final char c : stem.toCharArray()) {
-            out.append(Character.isLetterOrDigit(c) ? c : '_');
+            // Every other mark by its number, so net-util.sg and net_util.sg are two classes; a folder's is two lines.
+            if (Character.isLetterOrDigit(c) || c == '_') {
+                out.append(c);
+            } else {
+                out.append(c == '/' ? "__" : "_" + Integer.toHexString(c) + "_");
+            }
         }
         return out.toString();
+    }
+
+    /** The word that brings {@code namespace} into a file ({@code use standard;}), or null when none does. */
+    public static String useWordOf(final String namespace) {
+        for (final Map.Entry<String, String> library : LIBRARIES.entrySet()) {
+            if (library.getValue().equals(namespace)) {
+                return library.getKey();
+            }
+        }
+        return null;
     }
 
     /** Whether a class is one a file of the new Σ gathered its functions and globals in. */
@@ -151,6 +178,10 @@ public final class CParser {
                 this.cursor.advance();
             }
         }
+        if (this.main != null && (this.script || this.kernel)) {
+            // One that stays up is called at on_tick, so its main would never run: it is said, not passed over.
+            this.diagnostics.error(this.main.line(), this.main.column(), SigmaError.C_ENTRY_POINT, 2);
+        }
         final List<CompilationUnit.Declared> declared = new ArrayList<>();
         for (final IDecl.ITypeDecl type : this.declaredTypes) {
             declared.add(new CompilationUnit.Declared(PROGRAM_NAMESPACE, type));
@@ -161,6 +192,22 @@ public final class CParser {
                 EnumSet.of(IDecl.Modifier.PUBLIC), fileClassOf(file), bases, this.members,
                 IDecl.ClassDecl.Flavour.CLASS, 1, 1)));
         return new CompilationUnit(file, this.usings, declared);
+    }
+
+    /*
+     * The file with the words that mean something to Σ# and nothing to C read as names, which a program may call
+     * anything it likes by. Only "dispose thing;" stays what it is, the one way to free an object the library gave.
+     */
+    private static List<Token> asC(final List<Token> tokens) {
+        final List<Token> out = new ArrayList<>(tokens.size());
+        for (int i = 0; i < tokens.size(); i++) {
+            final Token token = tokens.get(i);
+            final boolean frees = token.is(TokenKind.DISPOSE) && i + 1 < tokens.size()
+                    && tokens.get(i + 1).is(TokenKind.IDENTIFIER);
+            out.add(FREE_IN_C.contains(token.kind()) && !frees
+                    ? Token.of(TokenKind.IDENTIFIER, token.text(), token.line(), token.column()) : token);
+        }
+        return out;
     }
 
     /* A file that opens as the old Σ did, with using, a namespace or a class: told once to become Σ#. */
@@ -314,11 +361,7 @@ public final class CParser {
                 continue;
             }
             do {
-                TypeRef type = base;
-                while (this.cursor.check(TokenKind.STAR)) {
-                    final Token star = this.cursor.advance();
-                    type = TypeRef.pointer(type, 0, star.line(), star.column());
-                }
+                final TypeRef type = this.types.pastStars(base);
                 final Token field = this.cursor.peek();
                 final String named = this.cursor.expectIdentifier();
                 if (this.cursor.match(TokenKind.LEFT_BRACKET)) {
@@ -425,6 +468,9 @@ public final class CParser {
         }
         final Set<IDecl.Modifier> modifiers = EnumSet.of(local ? IDecl.Modifier.PRIVATE : IDecl.Modifier.PUBLIC,
                 IDecl.Modifier.STATIC);
+        if (MAIN.equals(name.text())) {
+            this.main = name;
+        }
         final String named = MAIN.equals(name.text()) ? "Main" : name.text();
         this.members.add(new IDecl.MethodDecl(modifiers, returned, named, parameters, body, name.line(),
                 name.column()));
@@ -472,11 +518,7 @@ public final class CParser {
      */
     private void globals(final boolean local, final boolean constant, final TypeRef base, final Token start) {
         do {
-            TypeRef type = base;
-            while (this.cursor.check(TokenKind.STAR)) {
-                final Token star = this.cursor.advance();
-                type = TypeRef.pointer(type, 0, star.line(), star.column());
-            }
+            final TypeRef type = this.types.pastStars(base);
             final Token at = this.cursor.peek();
             final String name = this.cursor.expectIdentifier();
             if (name.isEmpty()) {
@@ -487,6 +529,16 @@ public final class CParser {
             final Set<IDecl.Modifier> modifiers = EnumSet.of(local ? IDecl.Modifier.PRIVATE : IDecl.Modifier.PUBLIC,
                     IDecl.Modifier.STATIC);
             if (!declared.array()) {
+                if (declared.items() != null) {
+                    // Refused as a local's braces are, rather than passed over with the global left at zero.
+                    this.diagnostics.error(at.line(), at.column(), SigmaError.NOT_IN_THE_SUBSET,
+                            CTexts.BRACES_FOR_A_VALUE.text(), CTexts.FIELD_BY_FIELD.text());
+                }
+                if (constant && declared.value() != null && CONSTANTS.contains(type.name()) && type.equals(base)) {
+                    // The const of "const char *name" is what it points at's; that of "const int most" is its own.
+                    modifiers.remove(IDecl.Modifier.STATIC);
+                    modifiers.add(IDecl.Modifier.CONST);
+                }
                 this.members.add(new IDecl.FieldDecl(modifiers, type, name, declared.value(), at.line(),
                         at.column()));
                 continue;

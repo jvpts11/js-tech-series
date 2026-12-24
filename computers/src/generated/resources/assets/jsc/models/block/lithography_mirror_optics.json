@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/lithography_mirror_optics"
+    "front": "jsc:block/chain/machine/lithography_mirror_optics_front",
+    "side": "jsc:block/chain/machine/lithography_mirror_optics_side",
+    "top": "jsc:block/chain/machine/lithography_mirror_optics_top"
   }
 }

@@ -182,6 +182,10 @@ final class ExpressionChecker {
             known &= !this.scope.rules().isError(place) && place != ITypeSymbol.Special.NULL
                     && place != ITypeSymbol.Primitive.VOID;
         }
+        if (known && !Declarations.fitsATuple(places)) {
+            this.scope.report(tuple.line(), tuple.column(), SigmaError.TUPLE_TOO_BIG, Declarations.MOST_TUPLE_LETTERS);
+            return ITypeSymbol.Special.ERROR;
+        }
         return known ? new ITypeSymbol.TupleType(this.scope.declarations().tupleOf(places), List.of())
                 : ITypeSymbol.Special.ERROR;
     }
@@ -528,7 +532,7 @@ final class ExpressionChecker {
     private ITypeSymbol subscribe(final IExpr.Assign assign, final IMemberSymbol.EventSymbol event) {
         if (assign.operator() != Operator.ADD && assign.operator() != Operator.SUBTRACT) {
             this.scope.report(assign.line(), assign.column(), SigmaError.OPERATOR_ON_TYPE,
-                    assign.operator().assignmentText(), event.delegateType().name());
+                    assign.operator().assignmentText(), event.delegateType().describe());
             this.check(assign.value(), event.delegateType());
             return ITypeSymbol.Special.ERROR;
         }
@@ -565,8 +569,18 @@ final class ExpressionChecker {
             this.scope.report(at.line(), at.column(), SigmaError.CANNOT_ASSIGN_READONLY, field.name());
             return false;
         }
-        if (member.member() instanceof IMemberSymbol.PropertySymbol property && !property.writable()) {
+        if (!(member.member() instanceof IMemberSymbol.PropertySymbol property)) {
+            return true;
+        }
+        // One with a get alone is filled in by its own type's constructor, as C# has it.
+        if (!property.writable()
+                && !(this.scope.inConstructor() && property.owner() == this.scope.currentType())) {
             this.scope.report(at.line(), at.column(), SigmaError.CANNOT_ASSIGN_READONLY, property.name());
+            return false;
+        }
+        if (!this.members.settable(property)) {
+            this.scope.report(at.line(), at.column(), SigmaError.NOT_ACCESSIBLE, property.name() + ".set",
+                    MemberChecker.accessWord(property.setterModifiers()), property.owner().name());
             return false;
         }
         return true;

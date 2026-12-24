@@ -11,10 +11,13 @@ import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.disk.ZfsMirrors;
+import dev.jstech.computers.os.raid.MdMirrors;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.core.util.Sizes;
 import java.util.ArrayList;
 import java.util.Comparator;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -27,14 +30,20 @@ import java.util.Map;
  * literally the union of its volumes, a disk nothing has partitioned being one and a partitioned disk one for each
  * partition that holds data (computers/docs/design/storage-devices.md). A write touches one volume in place and
  * refreshes that volume's usage summary, whatever it holds.
+ *
+ * <p>The two disks of a mirror count as one, ZFS's or mdadm's: the second is where the first is copied, never a volume
+ * of its own, and a mirror of mdadm's takes no more than the smaller of the two could hold.
  */
 public final class LocalStore implements IWeightedStore {
 
     private final List<DiskPartitions.Volume> volumes;
     /* What each volume holds, in order: the stacks every reading below walks. */
     private final List<ItemStack> disks;
-    /* The machine's disks themselves, the second member of a ZFS mirror among them though it is no volume. */
+    /* The machine's disks themselves, the second member of a ZFS or an md mirror among them though it is no volume. */
     private final List<ItemStack> drives;
+    /* The md mirrors among those disks, and the volumes of the copy each has, which is no disk of its own. */
+    private final List<MdMirrors.Mirror> mirrors;
+    private final List<DiskPartitions.Volume> copies;
     private final Runnable onChanged;
     private final boolean balanced;
     private final int roomPercent;
@@ -61,7 +70,13 @@ public final class LocalStore implements IWeightedStore {
      */
     public LocalStore(final List<ItemStack> disks, final Runnable onChanged, final boolean balanced,
                       final int roomPercent) {
-        this.volumes = DiskPartitions.storeVolumes(disks);
+        final List<DiskPartitions.Volume> all = DiskPartitions.storeVolumes(disks);
+        final List<MdMirrors.Mirror> mirrored = MdMirrors.among(all);
+        this.mirrors = mirrored;
+        this.copies = mirrored.isEmpty() ? List.of()
+                : all.stream().filter(volume -> isCopy(mirrored, volume.disk())).toList();
+        this.volumes = mirrored.isEmpty() ? all
+                : all.stream().filter(volume -> !isCopy(mirrored, volume.disk())).toList();
         this.disks = this.volumes.stream().map(DiskPartitions.Volume::stack).toList();
         this.drives = List.copyOf(disks);
         this.onChanged = onChanged;
@@ -96,9 +111,74 @@ public final class LocalStore implements IWeightedStore {
         return DriveVolumes.usableCapacity(disk, DiskPartitions.capacityItems(disk));
     }
 
+    /* Whether {@code disk} is the copy of one of those mirrors. */
+    private static boolean isCopy(final List<MdMirrors.Mirror> mirrors, final ItemStack disk) {
+        for (final MdMirrors.Mirror mirror : mirrors) {
+            if (mirror.copy() == disk) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /* The mirror whose items that volume keeps, or null for a volume of a disk in none. */
+    @Nullable
+    private MdMirrors.Mirror mirrorOf(final ItemStack volume) {
+        if (mirrors.isEmpty()) {
+            return null;
+        }
+        for (final DiskPartitions.Volume each : volumes) {
+            if (each.stack() != volume) {
+                continue;
+            }
+            for (final MdMirrors.Mirror mirror : mirrors) {
+                if (mirror.original() == each.disk()) {
+                    return mirror;
+                }
+            }
+        }
+        return null;
+    }
+
+    /*
+     * The room a volume has here, in items: its own, or on a mirror what the smaller of its two disks has room for too,
+     * the first volumes of the disk before the last.
+     */
+    private long capacityHere(final ItemStack disk) {
+        final long own = diskCapacity(disk);
+        final MdMirrors.Mirror mirror = mirrorOf(disk);
+        if (mirror == null) {
+            return own;
+        }
+        long before = 0L;
+        for (final DiskPartitions.Volume each : volumes) {
+            if (each.stack() == disk) {
+                break;
+            }
+            before += each.disk() == mirror.original() ? diskCapacity(each.stack()) : 0L;
+        }
+        return Math.max(0L, Math.min(own, mirror.capacity() - before));
+    }
+
+    /*
+     * What is left to write on the mirror that volume is on, in data weight: however its volumes are filled, together
+     * they never hold more than either disk could. No bound for a volume in no mirror.
+     */
+    private long mirrorFree(final ItemStack disk) {
+        final MdMirrors.Mirror mirror = mirrorOf(disk);
+        if (mirror == null) {
+            return Long.MAX_VALUE;
+        }
+        long left = mirror.capacity() * roomPercent / PLAIN_ROOM * StorageKey.MB_EQ_PER_ITEM;
+        for (final DiskPartitions.Volume each : volumes) {
+            left -= each.disk() == mirror.original() ? DriveVolumes.peek(each.stack()).usedWeight() : 0L;
+        }
+        return left;
+    }
+
     /* The items a drive holds here: its room, packed tighter when a service compresses what it keeps. */
     private long room(final ItemStack disk) {
-        return diskCapacity(disk) * roomPercent / PLAIN_ROOM;
+        return capacityHere(disk) * roomPercent / PLAIN_ROOM;
     }
 
     /** What one item costs on that drive, in megabytes: its era's word size decides. */
@@ -126,7 +206,7 @@ public final class LocalStore implements IWeightedStore {
     public long capacityMb() {
         long total = 0L;
         for (final ItemStack disk : disks) {
-            total += diskCapacity(disk) * megabytesPerItem(disk);
+            total += capacityHere(disk) * megabytesPerItem(disk);
         }
         return total;
     }
@@ -186,8 +266,8 @@ public final class LocalStore implements IWeightedStore {
 
     /*
      * The owner-local view/insert/extract above is always the full contents, and the slider never blocks
-     * the owner at their own machine. The public/private split below is a read-only classification the
-     * network sees, computed per disk from its public-share permille; it never moves items.
+     * the owner at their own machine. The public/private split below is what the network sees of each disk by its
+     * public-share permille; it never moves items, and what the network takes of it no private item replaces.
      */
 
     public int diskCount() {
@@ -208,8 +288,9 @@ public final class LocalStore implements IWeightedStore {
     }
 
     /**
-     * Sets one volume's public share, written back with its disk; false for an index past them or an empty slot, where
-     * nothing is set.
+     * Sets one volume's public share, written back with its disk, and the same on the copy of a mirror, which has no
+     * share of its own to set and goes on with this one should its disk be left alone; false for an index past them or
+     * an empty slot, where nothing is set.
      */
     public boolean setPublicPermille(final int index, final int permille) {
         if (index < 0 || index >= disks.size() || !DriveVolumes.isDisk(disks.get(index))) {
@@ -217,6 +298,13 @@ public final class LocalStore implements IWeightedStore {
         }
         DriveVolumes.setPublicPermille(disks.get(index), permille);
         volumes.get(index).commit();
+        final MdMirrors.Mirror mirror = mirrorOf(disks.get(index));
+        for (final DiskPartitions.Volume copy : copies) {
+            if (mirror != null && copy.disk() == mirror.copy()) {
+                DriveVolumes.setPublicPermille(copy.stack(), permille);
+                copy.commit();
+            }
+        }
         return true;
     }
 
@@ -228,7 +316,7 @@ public final class LocalStore implements IWeightedStore {
     /** The capacity data weight of one disk. */
     public long diskCapacityWeight(final int index) {
         return index >= 0 && index < disks.size()
-                ? diskCapacity(disks.get(index)) * StorageKey.MB_EQ_PER_ITEM : 0L;
+                ? capacityHere(disks.get(index)) * StorageKey.MB_EQ_PER_ITEM : 0L;
     }
 
     /**
@@ -247,18 +335,15 @@ public final class LocalStore implements IWeightedStore {
 
     /** One disk's public view: what of it the network may read, and the only part of it corruption can reach. */
     public static Map<StorageKey, Long> publicViewOf(final ItemStack disk) {
-        return DiskStorageView.publicView(DriveVolumes.peek(disk).items(),
-                diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM, DriveVolumes.publicPermille(disk));
+        return DriveVolumes.peek(disk).publicItems(diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM,
+                DriveVolumes.publicPermille(disk));
     }
 
     /** The union of every disk's public view, what the network may read from this computer. */
     public Map<StorageKey, Long> publicView() {
         final Map<StorageKey, Long> merged = new LinkedHashMap<>();
         for (final ItemStack disk : disks) {
-            final long capacityWeight = diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM;
-            DiskStorageView.publicView(DriveVolumes.peek(disk).items(), capacityWeight,
-                            DriveVolumes.publicPermille(disk))
-                    .forEach((key, count) -> merged.merge(key, count, Long::sum));
+            publicViewOf(disk).forEach((key, count) -> merged.merge(key, count, Long::sum));
         }
         return merged;
     }
@@ -266,10 +351,8 @@ public final class LocalStore implements IWeightedStore {
     /** The total public weight across every disk. */
     public long publicWeight() {
         long total = 0L;
-        for (final ItemStack disk : disks) {
-            final long capacityWeight = diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM;
-            total += DiskStorageView.publicWeight(DriveVolumes.peek(disk).items(), capacityWeight,
-                    DriveVolumes.publicPermille(disk));
+        for (final Map.Entry<StorageKey, Long> open : publicView().entrySet()) {
+            total += open.getKey().weight(open.getValue());
         }
         return total;
     }
@@ -278,16 +361,20 @@ public final class LocalStore implements IWeightedStore {
     public Map<StorageKey, Long> privateView() {
         final Map<StorageKey, Long> merged = new LinkedHashMap<>();
         for (final ItemStack disk : disks) {
-            final long capacityWeight = diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM;
-            DiskStorageView.privateView(DriveVolumes.peek(disk).items(), capacityWeight,
-                            DriveVolumes.publicPermille(disk))
-                    .forEach((key, count) -> merged.merge(key, count, Long::sum));
+            final Map<StorageKey, Long> open = publicViewOf(disk);
+            DriveVolumes.peek(disk).items().forEach((key, count) -> {
+                final long kept = count - open.getOrDefault(key, 0L);
+                if (kept > 0L) {
+                    merged.merge(key, kept, Long::sum);
+                }
+            });
         }
         return merged;
     }
 
     /**
-     * Extracts up to {@code amount} of {@code key} but only from the public share of each disk, so a network pull can never reach a private item. Used by the network SELECT path; the owner-local {@link #extract} is unaffected.
+     * Extracts up to {@code amount} of {@code key} but only from the public share of each disk, so a network pull can
+     * never reach a private item. Used by the network SELECT path; the owner-local {@link #extract} is unaffected.
      */
     public long extractPublic(final StorageKey key, final long amount) {
         if (amount <= 0L) {
@@ -303,13 +390,8 @@ public final class LocalStore implements IWeightedStore {
             if (volume.isEmpty()) {
                 continue;
             }
-            final long capacityWeight = diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM;
-            final long publicHave = DiskStorageView.publicView(volume.items(), capacityWeight,
-                    DriveVolumes.publicPermille(disk)).getOrDefault(key, 0L);
-            if (publicHave <= 0L) {
-                continue;
-            }
-            final long got = volume.take(key, Math.min(amount - taken, publicHave));
+            final long got = volume.takePublic(key, amount - taken, diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM,
+                    DriveVolumes.publicPermille(disk));
             if (got > 0L) {
                 refreshed(disk, volume);
                 taken += got;
@@ -348,12 +430,16 @@ public final class LocalStore implements IWeightedStore {
                 // Off the server thread the volume is the read-only blank one; writing to it would lose the items.
                 continue;
             }
-            final long roomNative = (capacityWeight - volume.usedWeight()) / unitWeight;
+            final long roomNative = Math.min(capacityWeight - volume.usedWeight(), mirrorFree(disk)) / unitWeight;
             if (roomNative <= 0L) {
                 continue;
             }
             final long put = Math.min(remaining, roomNative);
             volume.add(key, put);
+            if (volume.sharesPart()) {
+                volume.publish(key, put, diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM,
+                        DriveVolumes.publicPermille(disk));
+            }
             refreshed(disk, volume);
             remaining -= put;
         }
@@ -397,6 +483,25 @@ public final class LocalStore implements IWeightedStore {
             }
         }
         return poured;
+    }
+
+    /** How much of up to {@code amount} of {@code key} {@link #pour} would find empty containers for here. */
+    public long pourable(final StorageKey key, final long amount) {
+        if (amount <= 0L || key.isItem()) {
+            return 0L;
+        }
+        long room = 0L;
+        for (final Map.Entry<StorageKey, Long> held : view().entrySet()) {
+            final StorageKey container = held.getKey();
+            if (room >= amount) {
+                break;
+            }
+            if (container.isItem() && held.getValue() > 0L && !DataContainers.holdsData(container.stack(1))) {
+                room = Sizes.plus(room, Sizes.times(DataContainers.roomFor(container.stack(1), key, amount),
+                        held.getValue()));
+            }
+        }
+        return Math.min(amount, room);
     }
 
     public long extract(final StorageKey key, final long amount) {

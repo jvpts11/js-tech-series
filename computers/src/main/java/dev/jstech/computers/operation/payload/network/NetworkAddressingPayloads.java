@@ -19,6 +19,7 @@ import dev.jstech.computers.internet.CertificateBook;
 import dev.jstech.computers.internet.DnsRecord;
 import dev.jstech.computers.internet.Domains;
 import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.DomainConflicts;
 import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.internet.Ipv4;
 import dev.jstech.computers.internet.MachineAddresses;
@@ -78,9 +79,11 @@ public final class NetworkAddressingPayloads {
             "%s is not a record type: A, AAAA or CNAME");
     private static final TextKey BAD_PROTOCOL = TextKey.of("jsc.addressing.bad_protocol",
             "%s is not a protocol: TCP or UDP");
+    private static final TextKey RULE_GONE = TextKey.of("jsc.addressing.rule_gone",
+            "that rule is no longer there: somebody took it out or changed it meanwhile");
     /* How many words setting a name takes: the domain, the name, the type and where it points. */
     private static final int MOST_NAME_ARGS = 4;
-    /* How many words putting a forwarding rule in place takes: its place and its six fields. */
+    /* How many words putting a forwarding rule in place takes: the rule it replaces and its six fields. */
     private static final int RULE_ARGS = 7;
     /* How many words issuing a certificate takes: the name it is for, the other it covers, the days it lasts. */
     private static final int CERT_ARGS = 3;
@@ -119,13 +122,14 @@ public final class NetworkAddressingPayloads {
         owned.forEach(domain -> domains.add(domain.name()));
         final Federated federated = federated(level, network);
         final CertificateBook book = NetworkCertificates.of(server, network);
+        final List<NetworkAddressingPayload.Row> rows = rows(level, network);
         return new NetworkAddressingPayload(mainframe.hostAddress(), domains,
                 Addresses.publicOf(server, network).map(Ipv4::toString).orElse(""), federated.gateways(),
                 Addresses.prefixOf(server, network),
-                AddressPlan.privateBase(network.value()) + "/" + AddressPlan.PREFIX_LENGTH, rows(level, network),
-                owned.stream().map(NetworkAddressingPayloads::domain).toList(), notice, federated.gateway(),
+                AddressPlan.privateBase(network.value()) + "/" + AddressPlan.PREFIX_LENGTH, rows,
+                owned.stream().map(one -> domain(level, network, one)).toList(), notice, federated.gateway(),
                 federated.names(), rules(level, network), authority(level, network, book),
-                certificates(server, book));
+                certificates(server, book), rows.size());
     }
 
     /* The network's computers, servers in their cabinets among them, each with its addresses; a shared name marked. */
@@ -142,9 +146,15 @@ public final class NetworkAddressingPayloads {
         return rows;
     }
 
-    private static NetworkAddressingPayload.Domain domain(final OwnDomain domain) {
+    /* A domain the network gave itself, with the network federated with it that holds the same one, if any does. */
+    private static NetworkAddressingPayload.Domain domain(final ServerLevel level, final NetworkUuid network,
+                                                          final OwnDomain domain) {
+        final MinecraftServer server = level.getServer();
+        final String conflict = DomainConflicts.with(level, network, domain.name())
+                .map(other -> NetworkNames.of(server, other).orElseGet(() -> NetworkDns.zone(server, other)))
+                .orElse("");
         return new NetworkAddressingPayload.Domain(domain.name(), domain.everyComputer(), domain.records().stream()
-                .map(r -> new NetworkAddressingPayload.Name(r.name(), r.type().id(), r.target())).toList());
+                .map(r -> new NetworkAddressingPayload.Name(r.name(), r.type().id(), r.target())).toList(), conflict);
     }
 
     /* The forwarding rules, each with the address its computer inside holds now, empty when none answers to it. */
@@ -258,7 +268,11 @@ public final class NetworkAddressingPayloads {
             }
             case "put_rule" -> args.size() < RULE_ARGS ? Optional.empty() : putRule(level, network, args);
             case "remove_rule" -> {
-                PortForwards.remove(level.getServer(), network, number(first));
+                final int place = rulePlace(level, network, first);
+                if (place < 0) {
+                    yield Optional.of(RULE_GONE.text());
+                }
+                PortForwards.remove(level.getServer(), network, place);
                 yield Optional.empty();
             }
             case "ca_setup" -> setUpAuthority(level, network, first);
@@ -307,16 +321,34 @@ public final class NetworkAddressingPayloads {
         return NetworkCertificates.issue(level.getServer(), network, args.getFirst(), args.get(1), validity.get());
     }
 
-    /* Puts a forwarding rule in place: its place (-1 for a new one), name, outside port, protocol, inside and on. */
+    /*
+     * Puts a forwarding rule in place: the rule it takes the place of (-1 for a new one), name, outside port, protocol,
+     * inside and on. An edit of a rule somebody took out meanwhile is refused rather than made a new one, or put over
+     * whichever rule stands where that one stood.
+     */
     private static Optional<Text> putRule(final ServerLevel level, final NetworkUuid network,
                                           final List<String> args) {
         final Optional<PortProtocol> protocol = PortProtocol.byId(args.get(3));
         if (protocol.isEmpty()) {
             return Optional.of(BAD_PROTOCOL.with(args.get(3)));
         }
-        return PortForwards.put(level.getServer(), network, number(args.getFirst()),
+        final boolean fresh = NetworkAddressingPayload.NEW_RULE.equals(args.getFirst());
+        final int place = fresh ? -1 : rulePlace(level, network, args.getFirst());
+        if (!fresh && place < 0) {
+            return Optional.of(RULE_GONE.text());
+        }
+        return PortForwards.put(level.getServer(), network, place,
                 new PortForward(args.get(1), number(args.get(2)), protocol.get(), args.get(4), number(args.get(5)),
                         "1".equals(args.get(6))));
+    }
+
+    /* Where the rule the tab names by its outside port and protocol, as 8080/tcp, is now; -1 when it is gone. */
+    private static int rulePlace(final ServerLevel level, final NetworkUuid network, final String named) {
+        final int slash = named.indexOf('/');
+        final Optional<PortProtocol> protocol = slash < 0 ? Optional.empty()
+                : PortProtocol.byId(named.substring(slash + 1));
+        return protocol.isEmpty() ? -1 : PortForwards.placeOf(level.getServer(), network,
+                number(named.substring(0, slash)), protocol.get());
     }
 
     /* A number the tab typed, or 0 when it is none, which every check after refuses as no port. */

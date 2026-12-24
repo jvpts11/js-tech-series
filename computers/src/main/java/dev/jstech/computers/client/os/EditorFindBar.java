@@ -203,7 +203,11 @@ public final class EditorFindBar {
             at = before.indexOf(what, at + what.length());
         }
         final int line = doc.cursorLine();
-        doc.setText(after);
+        // Put in the place of all of it, as one step, so one undo takes the whole replacement back.
+        doc.breakUndo();
+        doc.selectAll();
+        doc.insertText(after);
+        doc.breakUndo();
         doc.setCursor(Math.min(line, Math.max(0, doc.lineCount() - 1)), 0);
         this.found = GameText.resolve(EditorTexts.REPLACED.with(changed));
         this.onChanged.run();

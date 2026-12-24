@@ -189,7 +189,7 @@ final class InstallerScreenTexts {
 
     // The list of questions.
     static final TextKey HUB_FOOT = TextKey.of("jsc.installer.screen.hub_foot",
-            "A letter begins the installation once nothing is still wanted.");
+            "B begins the installation once nothing is still wanted.");
     static final TextKey NO_DISK_SELECTED = TextKey.of("jsc.installer.screen.no_disk_selected", "(no disk selected)");
     static final TextKey DISK_ANSWER = TextKey.of("jsc.installer.screen.disk_answer", "(Disk %s, %s)");
     static final TextKey NOT_SET = TextKey.of("jsc.installer.screen.not_set", "(not set)");

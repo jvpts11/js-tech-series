@@ -70,6 +70,9 @@ public enum BootSplash implements IStableName {
     /** Droidix's on the PC: the droid over its word, a light running through the letters. */
     DROIDIX("droidix"),
 
+    /** ChromoOS's: Doodle's round mark over its name on a plain glass, and then the sign-in over its wallpaper. */
+    CHROMO("chromo"),
+
     /** Frames 12's: four panes lit one after another, circles going out from them, and the sign-in. */
     FRAMES_12("frames_12");
 

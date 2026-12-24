@@ -8,6 +8,8 @@
 package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
@@ -56,6 +58,18 @@ public interface ICliCommand {
     /** What each of its switches does, for the OPTIONS part of the page. */
     default List<Option> options() {
         return List.of();
+    }
+
+    /**
+     * What may stand at a word of this command's line, which Tab offers while it is being typed: files, a name the
+     * machine or its network has, the command's own words. A command that says nothing here is taken at its usage: the
+     * verbs and switches written in it are offered as they stand, and {@code <file>}, {@code <folder>},
+     * {@code <service>} and their like as the files, folders and services there are. One whose line names something
+     * its usage does not say says so here, most simply with a line of its own given to {@link WordAt#following}. It
+     * never offers what the command would then refuse, and nothing where nobody can say what fits.
+     */
+    default Offered next(final WordAt at) {
+        return at.following(usage().english(), options());
     }
 
     /** Lines worth trying, with what each one shows, for the EXAMPLES part. */

@@ -67,6 +67,10 @@ final class ProcessSnapshotReader {
         final Heap heap = process.heap0();
         for (final Snapshot.IHeld written : heapShot.held()) {
             fill(written, byNumber);
+            if (byNumber.get(written.id()) instanceof Values.Obj object && program.type(object.type()) != null) {
+                // A save from before every field started as its type does has nothing in the ones never written.
+                program.type(object.type()).start(object);
+            }
             heap.restore(byNumber.get(written.id()), written.bytes(), written.line(), written.freed());
             if (byNumber.get(written.id()) instanceof RawMemory.Block block && !written.freed()) {
                 process.memory().adopt(block);
@@ -105,6 +109,10 @@ final class ProcessSnapshotReader {
             final Values.Obj holder = process.fieldAccess().statics(entry.getKey());
             for (final Map.Entry<String, Snapshot.IValue> field : entry.getValue().entrySet()) {
                 holder.set(field.getKey(), value(field.getValue(), byNumber));
+            }
+            final TypeImage owner = program.type(entry.getKey());
+            if (owner != null) {
+                owner.startStatics(holder);
             }
         }
         // What INTERCAL's words left switched comes back as it was left.
@@ -204,6 +212,7 @@ final class ProcessSnapshotReader {
             case Snapshot.IHeld.Text text -> new String(text.value().toCharArray());
             case Snapshot.IHeld.Object object -> new Values.Obj(object.type());
             case Snapshot.IHeld.Array array -> new Values.Arr(array.element(), array.values().size());
+            case Snapshot.IHeld.Packed packed -> new Values.Arr(packed.places());
             case Snapshot.IHeld.Listing ignored -> new Values.ListValue();
             case Snapshot.IHeld.Keyed ignored -> new Values.MapValue();
             case Snapshot.IHeld.Handler handler -> new Values.DelegateValue(handler.type(), List.of());

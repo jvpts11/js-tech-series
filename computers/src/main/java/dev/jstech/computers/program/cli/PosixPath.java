@@ -7,7 +7,9 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.UnixTree;
+import dev.jstech.core.text.Text;
 import java.util.List;
 import java.util.Locale;
 
@@ -46,6 +48,42 @@ public final class PosixPath {
     /** The home directory of a system that keeps that tree. */
     public static DosPath.Location home(final UnixTree tree) {
         return new DosPath.Location(SYSTEM_DRIVE, tree.home());
+    }
+
+    /**
+     * A path typed at {@code computer}'s prompt, as its own file calls take one: on a Unix, {@code ~} and the folders
+     * its other drives are mounted at are turned into what the drives understand, by the tree that system keeps; on any
+     * other system it is the path as it was typed.
+     *
+     * <p>Every command, and the shell itself for the files a line reads and writes, takes a typed path through here, so
+     * one path means one file whichever of them it is handed to.
+     */
+    public static String typed(final ICliComputer computer, final String path) {
+        return computer.shellFamily() == ShellFamily.POSIX ? toDos(computer.tree(), path) : path;
+    }
+
+    /**
+     * Why a file call failed, in the call's own words, with a path of the line named as the player typed it and not as
+     * the drive stores it: {@code ~/notes.txt}, never {@code C:\home\player\notes.txt}.
+     *
+     * @param message what the call answered
+     * @param typed   the paths of the line, as they were typed, whichever of them the call was about
+     */
+    public static Text said(final ICliComputer computer, final Text message, final String... typed) {
+        if (!(message instanceof Text.Translated translated)) {
+            return message;
+        }
+        final Object[] args = translated.args().toArray();
+        for (int i = 0; i < args.length; i++) {
+            final String named = translated.args().get(i).english();
+            for (final String path : typed) {
+                if (!named.isEmpty() && named.equals(typed(computer, path))) {
+                    args[i] = path;
+                    break;
+                }
+            }
+        }
+        return translated.key().with(args);
     }
 
     public static String toDos(final String input) {

@@ -173,8 +173,8 @@ final class DesktopPointers {
             // A player's desktop draws no pointers of its own, so it points with the plainest of today's.
             case KDE, PLAYER -> period ? KDE2 : PLASMA;
             case GNOME -> period ? GNOME1 : GNOME;
-            // Droidix points with the plain arrow GNOME's is drawn like.
-            case DROIDIX -> GNOME;
+            // Droidix and ChromoOS point with the plain arrow GNOME's is drawn like.
+            case DROIDIX, CHROMO -> GNOME;
             case CINNAMON -> CINNAMON;
             // OpenWindows pointed with the same X arrow CDE did after it.
             case CDE, OPEN_LOOK, CTWM -> CDE;

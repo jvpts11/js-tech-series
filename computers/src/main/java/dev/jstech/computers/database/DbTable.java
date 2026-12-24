@@ -24,8 +24,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * A table of a database (computers/docs/design/databases.md): a player's, with its columns and rows, held to its
  * types, its NOT NULL, its UNIQUE and its primary key; or a table of items, which holds real items, by kind, with the
- * items' columns and any columns of its own a kind's row carries (a shop's {@code price}). An item table's rows change
- * only by the item verbs: a row written into it would invent items.
+ * items' columns and any columns of its own a kind's row carries (a shop's {@code price}). An item table's rows come
+ * and go only by the item verbs, as a row written into it would invent items; an UPDATE writes its own columns.
  *
  * <p>Pure: no part of the game.
  */
@@ -34,7 +34,8 @@ public final class DbTable {
     private final String name;
     private final boolean items;
     private final List<DbColumn> columns = new ArrayList<>();
-    private final List<String> primaryKey;
+    /* Its primary key's columns, in order: a table made with none is given one by a column added as its key. */
+    private List<String> primaryKey;
     private final List<List<IqlValue>> rows = new KeyedRows();
     /*
      * The keys the rows hold, a map for the primary key and one for each UNIQUE column, each key with how many rows
@@ -133,16 +134,62 @@ public final class DbTable {
         }
         final List<List<IqlValue>> out = new ArrayList<>();
         for (final Map.Entry<String, Long> kind : held.entrySet()) {
-            final List<IqlValue> row = new ArrayList<>();
-            row.add(new IqlValue.Item(shownId(kind.getKey())));
-            row.add(IqlValue.of(kind.getValue()));
-            final List<IqlValue> own = extras.getOrDefault(kind.getKey(), List.of());
-            for (int c = 0; c < columns.size(); c++) {
-                row.add(c < own.size() ? own.get(c) : IqlValue.NULL);
-            }
-            out.add(row);
+            out.add(itemRow(kind.getKey(), kind.getValue(), own(kind.getKey())));
         }
         return new QueryTable(names, types, out);
+    }
+
+    /**
+     * What an item table's own columns hold for the kind {@code kind}, one value a column: what an UPDATE wrote, or
+     * each column's default where none did.
+     */
+    public List<IqlValue> own(final String kind) {
+        final List<IqlValue> written = extras.getOrDefault(kind, List.of());
+        final List<IqlValue> own = new ArrayList<>(columns.size());
+        for (int c = 0; c < columns.size(); c++) {
+            // A table saved before anything wrote these may hold a value under the wrong column: it is passed over.
+            final IqlValue typed = c < written.size() ? DbTypes.coerce(written.get(c), columns.get(c).type()) : null;
+            own.add(typed == null ? defaultOf(columns.get(c)) : typed);
+        }
+        return own;
+    }
+
+    /**
+     * Writes {@code values}, one for each of an item table's own columns, for the kind {@code kind}; they go with the
+     * last of that kind to leave the table.
+     */
+    public void writeOwn(final String kind, final List<IqlValue> values) {
+        extras.put(kind, new ArrayList<>(values));
+    }
+
+    /**
+     * Whether {@code values} would hold, for the kind {@code kind}, a value another kind's row of an item table holds
+     * in a column whose values must each be a row's own; null when it would not. Kinds with no value there share that.
+     */
+    @Nullable
+    public Refusal ownClash(final String kind, final List<IqlValue> values) {
+        for (int c = 0; c < columns.size(); c++) {
+            if (!columns.get(c).unique() || values.get(c).isNull()) {
+                continue;
+            }
+            final int[] at = {c};
+            final String key = keyOf(at, values);
+            for (final String other : held.keySet()) {
+                if (!other.equals(kind) && keyOf(at, own(other)).equals(key)) {
+                    return new Refusal(Refusal.Why.UNIQUE, columns.get(c).name());
+                }
+            }
+        }
+        return null;
+    }
+
+    /** A row of an item table as it is read: the item of the kind {@code kind}, {@code qty} of it, its own columns. */
+    public static List<IqlValue> itemRow(final String kind, final long qty, final List<IqlValue> own) {
+        final List<IqlValue> row = new ArrayList<>(ITEM_COLUMNS.size() + own.size());
+        row.add(new IqlValue.Item(shownId(kind)));
+        row.add(IqlValue.of(qty));
+        row.addAll(own);
+        return row;
     }
 
     /**
@@ -230,15 +277,33 @@ public final class DbTable {
 
     /** Adds a column, every row given its default. */
     public void addColumn(final DbColumn column) {
-        keysStale = true;
-        columns.add(column);
-        final IqlValue fallback = column.defaultValue() == null ? IqlValue.NULL : column.defaultValue();
-        for (final List<IqlValue> row : rows) {
-            row.add(fallback);
+        addColumn(column, column.defaultValue() == null ? IqlValue.NULL : column.defaultValue());
+    }
+
+    /**
+     * Adds a column to a table that may hold rows already, and makes it the table's key when {@code primary}: every
+     * row is given the column's default, as long as the rows still keep the table's rules with it. What they would
+     * break, the table left as it was, or null when the column was added.
+     */
+    @Nullable
+    public Refusal addColumn(final DbColumn column, final boolean primary) {
+        final IqlValue fallback = column.defaultValue() == null ? IqlValue.NULL
+                : DbTypes.coerce(column.defaultValue(), column.type());
+        if (fallback == null) {
+            return new Refusal(Refusal.Why.TYPE, column.name());
         }
-        for (final List<IqlValue> own : extras.values()) {
-            own.add(fallback);
+        if (!rows.isEmpty() && fallback.isNull() && (column.notNull() || primary)) {
+            return new Refusal(Refusal.Why.NULL, column.name());
         }
+        // Every row is given the same value, so two rows are enough to share one that must be each row's own.
+        if (rows.size() > 1 && (column.unique() || primary)) {
+            return new Refusal(primary ? Refusal.Why.PRIMARY_KEY : Refusal.Why.UNIQUE, column.name());
+        }
+        addColumn(column, fallback);
+        if (primary) {
+            primaryKey = List.of(column.name());
+        }
+        return null;
     }
 
     /** Drops the column at {@code at}, from every row. */
@@ -253,6 +318,8 @@ public final class DbTable {
                 own.remove(at);
             }
         }
+        // What was written for a kind and now holds nothing is as never written.
+        extras.values().removeIf(List::isEmpty);
     }
 
     /** Empties a player's table of its rows; an item table keeps its items, which only the item verbs move. */
@@ -298,6 +365,28 @@ public final class DbTable {
         final int first = kind.indexOf('|');
         final int second = kind.indexOf('|', first + 1);
         return kind.substring(first + 1, second < 0 ? kind.length() : second);
+    }
+
+    /* The column put last, and {@code given} its value in every row there is. */
+    private void addColumn(final DbColumn column, final IqlValue given) {
+        keysStale = true;
+        columns.add(column);
+        for (final List<IqlValue> row : rows) {
+            row.add(given);
+        }
+        // A kind no statement wrote for has no values of its own, and goes on reading each column's default.
+        for (final List<IqlValue> own : extras.values()) {
+            if (own.size() == columns.size() - 1) {
+                own.add(given);
+            }
+        }
+    }
+
+    /* What a column holds until a value is written in it: its default as its type reads it, or nothing. */
+    private static IqlValue defaultOf(final DbColumn column) {
+        final IqlValue typed = column.defaultValue() == null ? null
+                : DbTypes.coerce(column.defaultValue(), column.type());
+        return typed == null ? IqlValue.NULL : typed;
     }
 
     private List<String> columnNames() {

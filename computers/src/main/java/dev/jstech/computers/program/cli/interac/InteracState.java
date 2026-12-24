@@ -17,8 +17,8 @@ import java.util.Locale;
  * what the player has just asked it to do.
  *
  * <p>All of it in one small piece of text, because that is what travels: the terminal asks the machine for a
- * screen by naming the state it wants, and the machine draws that state and hands the rows back. A screen is
- * therefore never out of step with the machine, and the terminal keeps no copy of the network at all.
+ * screen by naming the state it wants, and the machine hands back what is on it for the terminal to lay out. A
+ * screen is therefore never out of step with the machine, and the terminal keeps no copy of the network at all.
  *
  * <p>Pure, so what a key does to the state is held to account without a world.
  *
@@ -27,8 +27,8 @@ import java.util.Locale;
  * @param search   what is being searched for, which narrows the rows
  * @param action   what was asked for: {@code get}, {@code put}, {@code craft}, {@code fav} or empty
  * @param amount   how many the action is for
- * @param columns  how wide the glass asking for it is, since the machine draws the screen and not the glass
- * @param rows     how many rows that glass holds, for the same reason
+ * @param columns  how wide the glass asking for it is, which says whether there is a panel to fill
+ * @param rows     how many rows that glass holds, which says how many of the list's are handed back
  */
 @TextHolder
 public record InteracState(int tab, int selected, String search, String action, long amount, int columns,
@@ -45,11 +45,10 @@ public record InteracState(int tab, int selected, String search, String action, 
      *
      * <p>Each one is something the machine can answer for outright, which is why the graphical program's
      * status page is not among them: what it says stands in the bar along the top of every tab instead, where
-     * it is read without leaving the list. They are in English, the language the machine draws the screen in.
+     * it is read without leaving the list.
      */
-    public static final List<String> TABS = List.of(TAB_NETWORK_NAME.text().english(),
-            TAB_SERVERS_NAME.text().english(), TAB_LOCKED_NAME.text().english(), TAB_OPS_NAME.text().english(),
-            TAB_STARRED_NAME.text().english());
+    public static final List<TextKey> TABS = List.of(TAB_NETWORK_NAME, TAB_SERVERS_NAME, TAB_LOCKED_NAME,
+            TAB_OPS_NAME, TAB_STARRED_NAME);
 
     /** Everything the network holds. */
     public static final int TAB_NETWORK = 0;
@@ -76,8 +75,8 @@ public record InteracState(int tab, int selected, String search, String action, 
     public static final int DEFAULT_ROWS = 24;
 
     /*
-     * The largest glass a screen is drawn for. The size comes from the path the player's screen asks for, and the
-     * machine draws every row of it, so a path naming two billion rows would have the server build them all.
+     * The largest glass a screen is made for. The size comes from the path the player's screen asks for, and the
+     * machine hands back every row on it, so a path naming two billion rows would have the server send them all.
      */
     static final int MOST_COLUMNS = 256;
     static final int MOST_ROWS = 128;
@@ -101,7 +100,7 @@ public record InteracState(int tab, int selected, String search, String action, 
     }
 
     /** The name of the tab that is up. */
-    public String tabName() {
+    public TextKey tabName() {
         return TABS.get(this.tab);
     }
 

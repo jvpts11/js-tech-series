@@ -215,7 +215,7 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
     private int lastGround() {
         final Era era = screenEra() == null ? HardwareEra.STANDARD : screenEra();
         if (checking()) {
-            return DiskCheckArt.ground(this.check);
+            return DiskCheckArt.ground(this.check, era);
         }
         if (desktopSplashUp()) {
             return DesktopSplashArt.ground(this.who, era);
@@ -239,7 +239,7 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
 
         // A sudden shutdown left disks unclean: the system checks them before anything else of its own.
         if (checking()) {
-            DiskCheckArt.draw(g, font, this.check, x, y, this.ticks, MotionClock.loopTicks());
+            DiskCheckArt.draw(g, font, this.check, x, y, this.ticks, MotionClock.loopTicks(), era);
             return;
         }
 

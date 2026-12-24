@@ -53,11 +53,32 @@ public final class ValidatorKeys {
     @Nullable
     public static String write(final FileService files, final String folder, final int number, final int index,
                                final String secret) {
-        final String path = WalletFiles.join(folder, fileName(number));
+        final String path = reserve(files, folder, number);
+        return path != null && fill(files, path, index, secret) ? path : null;
+    }
+
+    /**
+     * Makes the file a validator's key will go into, before anything is staked, so a stake never ends with no place
+     * for its key: the file of the wallet's {@code number}, or the next number no other wallet's key is under in
+     * {@code folder}. Its path, or null when the folder takes no file.
+     */
+    @Nullable
+    public static String reserve(final FileService files, final String folder, final int number) {
         if (!files.folderExists(folder)) {
             files.makeFolder(folder);
         }
-        return files.write(path, content(index, secret)) ? path : null;
+        int free = number;
+        while (files.exists(WalletFiles.join(folder, fileName(free)))) {
+            free++;
+        }
+        // As long as any key is, so the disk has the room when the key comes.
+        final String path = WalletFiles.join(folder, fileName(free));
+        return files.write(path, content(Integer.MAX_VALUE, "0".repeat(TeracoinAddress.KEY_LENGTH))) ? path : null;
+    }
+
+    /** Writes the key of the validator {@code index} into the file {@link #reserve} made. Whether it did. */
+    public static boolean fill(final FileService files, final String path, final int index, final String secret) {
+        return files.write(path, content(index, secret));
     }
 
     /** The validator key in the file at {@code path}, or none when it holds none. */

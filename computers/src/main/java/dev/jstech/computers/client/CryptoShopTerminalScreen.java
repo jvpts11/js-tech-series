@@ -344,6 +344,7 @@ public final class CryptoShopTerminalScreen extends AbstractContainerScreen<Cryp
             case NOTHING -> ShopTerminalTexts.RESULT_NOTHING;
             case SHOP_CANNOT_PAY -> ShopTerminalTexts.RESULT_SHOP_CANNOT_PAY;
             case NOT_FOR_YOU -> ShopTerminalTexts.RESULT_NOT_FOR_YOU;
+            case CHANGED -> ShopTerminalTexts.RESULT_CHANGED;
         };
     }
 

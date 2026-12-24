@@ -45,13 +45,15 @@ public final class JscDataGenerators {
                 .alsoNaming(JscDataGenerators::systemsAndPrograms)
                 .alsoNaming(JscAdvancementTabs::translations)
                 .alsoNaming(JscDataGenerators::chainMachines)
-                .alsoNaming(JscDataGenerators::classedChips);
+                .alsoNaming(JscDataGenerators::classedChips)
+                .staysPut();
         data.server(new JscAdvancementProvider(data.output(), data.lookup(), data.existingFiles()));
         data.server(new ConditionalAdvancementProvider(data.output(), data.lookup(), JscAdvancementTabs::all));
         data.server(new ComputersRecipes(data.output(), data.lookup()));
         data.server(new JobSiteTagsProvider(data.output(), data.lookup(), data.existingFiles()));
         data.server(new IntegrationPartTags(data.output(), data.lookup(), data.existingFiles()));
         data.server(new ComputersDataMaps(data.output(), data.lookup()));
+        data.server(new ComputersLootModifiers(data.output(), data.lookup()));
         data.alsoLoot(AbandonedLootTables::new, LootContextParamSets.CHEST);
         data.check();
     }

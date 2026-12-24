@@ -23,16 +23,19 @@ public final class AdkTexts {
     public static final TextKey WALL_END = TextKey.of("jsc.autodeck.ask.wall_end", "End of the wall");
     public static final TextKey ERASE_FIRST = TextKey.of("jsc.autodeck.ask.erase_first",
             "First corner, or Enter for the picked blocks");
+    public static final TextKey SELECT_FIRST = TextKey.of("jsc.autodeck.ask.select_first",
+            "First corner or [All/None]");
     public static final TextKey BASE_POINT = TextKey.of("jsc.autodeck.ask.base_point", "Base point");
     public static final TextKey SECOND_POINT = TextKey.of("jsc.autodeck.ask.second_point", "Second point");
     public static final TextKey BLOCKS = TextKey.of("jsc.autodeck.said.blocks", "%s blocks");
     public static final TextKey UNKNOWN = TextKey.of("jsc.autodeck.said.unknown",
             "Unknown command: %s. Type HELP for the commands");
     public static final TextKey HELP = TextKey.of("jsc.autodeck.said.help",
-            "BLOCK, FILL, WALL, ERASE, MOVE, COPY, MIRROR X|Z, ROTATE 90|180|270, LAYER n, USE block, UNDO, BOM,"
-                    + " REQUEST, PROJECT, SAVE, EXPORT, ZOOM");
+            "BLOCK, FILL, WALL, ERASE, SELECT, MOVE, COPY, MIRROR X|Z, ROTATE 90|180|270, LAYER n, USE block, UNDO,"
+                    + " BOM, REQUEST, PROJECT, SAVE, EXPORT, ZOOM");
+    public static final TextKey PICKED = TextKey.of("jsc.autodeck.said.picked", "%s blocks picked");
     public static final TextKey NOTHING_PICKED = TextKey.of("jsc.autodeck.said.nothing_picked",
-            "Nothing is picked: shift-click blocks first");
+            "Nothing is picked: SELECT blocks first, or shift-click them");
     public static final TextKey UNDONE = TextKey.of("jsc.autodeck.said.undone", "Undone");
     public static final TextKey NOTHING_TO_UNDO = TextKey.of("jsc.autodeck.said.nothing_to_undo", "Nothing to undo");
     public static final TextKey LAYER_NOW = TextKey.of("jsc.autodeck.said.layer", "Layer %s of %s");

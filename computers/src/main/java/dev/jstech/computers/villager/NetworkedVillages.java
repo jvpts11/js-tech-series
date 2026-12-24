@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.worldgen.modify.WorldgenModifiers;
 import dev.jstech.core.worldgen.structure.ITemplateChooser;
+import dev.jstech.core.worldgen.structure.OperatorStructures;
 import dev.jstech.core.worldgen.structure.StructureFit;
 import dev.jstech.core.worldgen.structure.Structures;
 import dev.jstech.core.worldgen.structure.TemplateChoosers;
@@ -105,7 +106,7 @@ public final class NetworkedVillages {
 
     /**
      * Puts the villages among the game's own in {@code registries}, each taking the place of a village of its kind as
-     * often as {@code chance}, 0 to 1; none at all at 0.
+     * often as {@code chance}, 0 to 1; none at all at 0, nor of a kind whose own a pack or the operator took out.
      */
     public static void join(final RegistryAccess registries, final double chance) {
         final int ours = (int) Math.round(chance * WEIGHTS);
@@ -117,6 +118,17 @@ public final class NetworkedVillages {
         // Worked out from the set as the game and its packs have it, so joining again changes the chance alone.
         final StructureSet own = WITHOUT_OURS.computeIfAbsent(villages.get(), Holder::value);
         final Registry<Structure> structures = registries.registryOrThrow(Registries.STRUCTURE);
+        final List<StructureSet.StructureSelectionEntry> joining = new ArrayList<>();
+        for (final String kind : VillageShops.KINDS) {
+            if (ours > 0 && standsInTheWorld(own, kind)) {
+                structures.getHolder(ResourceKey.create(Registries.STRUCTURE, structure(kind))).ifPresent(village ->
+                        joining.add(new StructureSet.StructureSelectionEntry(village, ours)));
+            }
+        }
+        if (joining.isEmpty()) {
+            WorldgenModifiers.rebind(villages.get(), own);
+            return;
+        }
         final List<StructureSet.StructureSelectionEntry> entries = new ArrayList<>();
         for (final StructureSet.StructureSelectionEntry entry : own.structures()) {
             if (ours < WEIGHTS) {
@@ -124,13 +136,19 @@ public final class NetworkedVillages {
                         * (WEIGHTS - ours)));
             }
         }
-        for (final String kind : VillageShops.KINDS) {
-            if (ours > 0) {
-                structures.getHolder(ResourceKey.create(Registries.STRUCTURE, structure(kind))).ifPresent(village ->
-                        entries.add(new StructureSet.StructureSelectionEntry(village, ours)));
-            }
-        }
+        entries.addAll(joining);
         WorldgenModifiers.rebind(villages.get(), new StructureSet(entries, own.placement()));
+    }
+
+    /*
+     * Whether the game's own village of {@code kind} is still made in this world: in {@code own}, the set as the packs
+     * left it, and not turned off by the operator. A networked one takes the place of one of those, so where a pack
+     * took them out it takes nobody's: alone in the set, it stood at every village's place.
+     */
+    private static boolean standsInTheWorld(final StructureSet own, final String kind) {
+        final ResourceLocation village = ResourceLocation.withDefaultNamespace("village_" + kind);
+        return !OperatorStructures.isOff(village)
+                && own.structures().stream().anyMatch(entry -> entry.structure().is(village));
     }
 
     /* The village's era, any of those with parts of their own, each as likely; the random is the piece's own. */

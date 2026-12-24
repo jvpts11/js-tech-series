@@ -42,6 +42,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -823,7 +824,8 @@ public final class CraftingManagerApp implements IDesktopApp {
         }
         final int place = choices.get(index);
         if (pickingMove) {
-            for (final int ref : selectedRefs) {
+            // One that leaves its place moves those after it up, so the last goes first and the rest stay put.
+            for (final int ref : highestFirst(selectedRefs)) {
                 PacketDistributor.sendToServer(new MoveCraftPayload(host, ref, place));
             }
             selectedRefs.clear();
@@ -949,14 +951,19 @@ public final class CraftingManagerApp implements IDesktopApp {
 
     /* The highest first, a batch at a time: removing them in that order never moves one still to go. */
     private void removeSelected() {
-        final List<Integer> highestFirst = new ArrayList<>(selectedRefs);
-        highestFirst.sort(Comparator.reverseOrder());
-        for (final List<Integer> batch : batches(highestFirst, RemoveRomCraftPayload.MAX_INDICES)) {
+        for (final List<Integer> batch : batches(highestFirst(selectedRefs), RemoveRomCraftPayload.MAX_INDICES)) {
             PacketDistributor.sendToServer(new RemoveRomCraftPayload(host, batch));
         }
         selectedRefs.clear();
         // A bench recipe taken away takes its copy under crafts/ on the computer's disk with it.
         request();
+    }
+
+    /* What is picked, the last of each place first, for whatever takes them out one after the other. */
+    private static List<Integer> highestFirst(final Collection<Integer> refs) {
+        final List<Integer> out = new ArrayList<>(refs);
+        out.sort(Comparator.reverseOrder());
+        return out;
     }
 
     /* What is picked, cut into batches no larger than a payload carries. */

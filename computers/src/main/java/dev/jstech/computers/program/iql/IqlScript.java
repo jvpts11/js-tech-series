@@ -7,12 +7,12 @@
  */
 package dev.jstech.computers.program.iql;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jetbrains.annotations.Nullable;
@@ -22,9 +22,11 @@ import org.jetbrains.annotations.Nullable;
  * comments running from two dashes to the end of their line, and template parameters written as
  * {@code <name, type, default>} waiting for a value. Pure logic, no Minecraft.
  *
- * <p>A semicolon inside quotes, or inside the braces of a procedure's body, ends nothing: a procedure is one statement
- * however many it holds. A comment is blanked out of the statement it sits in rather than cut, so every character of
- * a statement stands where it stood in the script and an error found in it can be pointed at in the editor.
+ * <p>A semicolon inside quotes, inside the braces of a procedure's body or inside a BEGIN ... END block ends nothing: a
+ * procedure is one statement however many it holds. A comment is blanked out of the statement it sits in rather than
+ * cut, so every character of a statement stands where it stood in the script and an error found in it can be pointed
+ * at in the editor. This is the one way a text of the language is cut, whoever hands it over: a prompt, a file, a
+ * program, a job or a studio.
  */
 public final class IqlScript {
 
@@ -35,7 +37,7 @@ public final class IqlScript {
             "SET", "OFFER", "WITH", "ASC", "DESC", "AND", "OR", "NOT", "ALL", "CONTAINS", "HAS", "LIKE", "IN", "ON",
             "CREATE", "VIEW", "PROCEDURE", "PROC", "JOB", "AS", "EVERY", "WHEN", "EXEC", "CALL", "TOP", "BUS",
             "INTERFACE", "REDSTONE", "OUT", "RUN", "PRIORITY", "INVENTORY", "SAMPLE", "TRAIN", "INFER", "LOAD",
-            "UNLOAD", "MODEL", "INTO", "USING", "STOCK", "PLANS", "OF", "AT", "CHECKPOINT");
+            "UNLOAD", "MODEL", "INTO", "USING", "STOCK", "PLANS", "OF", "AT", "CHECKPOINT", "WINDOW");
 
     private IqlScript() {
     }
@@ -54,59 +56,34 @@ public final class IqlScript {
     public record Parameter(String name, String type, String fallback) {
     }
 
-    /** The statements of {@code script}, in order; one that is empty or only a comment is left out. */
+    /**
+     * The statements of {@code script}, in order, each ended by its semicolon; one that is empty or only a comment is
+     * left out. A block of PL/IQL, from its BEGIN to its END, is one statement however many semicolons it holds.
+     */
     public static List<Statement> split(final String script) {
-        final List<Statement> out = new ArrayList<>();
-        final StringBuilder current = new StringBuilder();
-        int start = -1;
-        int depth = 0;
-        char quote = 0;
-        boolean comment = false;
-        final int n = script.length();
-        for (int i = 0; i < n; i++) {
-            final char c = script.charAt(i);
-            if (comment) {
-                comment = c != '\n';
-                current.append(comment ? ' ' : '\n');
-                continue;
-            }
-            if (quote != 0) {
-                current.append(c);
-                quote = c == quote ? 0 : quote;
-                continue;
-            }
-            if (c == '-' && i + 1 < n && script.charAt(i + 1) == '-') {
-                comment = true;
-                current.append(' ');
-                continue;
-            }
-            if (c == ';' && depth == 0) {
-                add(out, current, start, i);
-                current.setLength(0);
-                start = -1;
-                continue;
-            }
-            if (c == '"' || c == '\'') {
-                quote = c;
-            } else if (c == '{') {
-                depth++;
-            } else if (c == '}') {
-                depth = Math.max(0, depth - 1);
-            }
-            if (start < 0 && !Character.isWhitespace(c)) {
-                start = i;
-            }
-            current.append(c);
-        }
-        add(out, current, start, n);
-        return out;
+        return split(script, line -> false);
+    }
+
+    /**
+     * The same for a script whose statements may stand one a line with no semicolon between them, as an {@code .iql}
+     * file is often written: lines are statements of their own where {@code reads} takes every one of them by itself,
+     * and one statement written over several lines where it does not.
+     */
+    public static List<Statement> split(final String script, final Predicate<String> reads) {
+        return new ScriptSplitter(script, reads).split();
     }
 
     /** The statement of {@code script} the caret at {@code offset} stands in, or after; null for none. */
     @Nullable
     public static Statement at(final String script, final int offset) {
+        return at(script, offset, line -> false);
+    }
+
+    /** The same for a script cut as {@link #split(String, Predicate)} cuts it. */
+    @Nullable
+    public static Statement at(final String script, final int offset, final Predicate<String> reads) {
         Statement last = null;
-        for (final Statement statement : split(script)) {
+        for (final Statement statement : split(script, reads)) {
             if (offset <= statement.end()) {
                 return statement;
             }
@@ -177,13 +154,6 @@ public final class IqlScript {
     public static boolean keyword(final String word) {
         final String upper = word.toUpperCase(Locale.ROOT);
         return IqlVerb.fromKeyword(upper).isPresent() || KEYWORDS.contains(upper);
-    }
-
-    private static void add(final List<Statement> out, final StringBuilder current, final int start, final int end) {
-        final String text = current.toString().strip();
-        if (!text.isEmpty()) {
-            out.add(new Statement(text, start, end));
-        }
     }
 
     private static void csvLine(final StringBuilder out, final List<String> cells) {

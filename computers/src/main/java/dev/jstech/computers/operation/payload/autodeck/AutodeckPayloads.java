@@ -29,6 +29,7 @@ import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.autopilot.Autopilot;
+import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.printer.Printers;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.storage.StorageKey;
@@ -237,8 +238,15 @@ public final class AutodeckPayloads {
         final List<String> drawings = new ArrayList<>();
         final List<Long> shortBy = new ArrayList<>();
         for (final AdkAssist.Draft draft : AdkAssist.drafts(payload.arg(), stock)) {
-            drawings.add(AdkFile.write(draft.drawing()));
-            shortBy.add(draft.shortBy());
+            // A draft goes as a file's text and is saved as one, so one no file holds is left out rather than sent.
+            final String file = AdkFile.write(draft.drawing());
+            if (file.length() <= StoredFile.MOST_CHARS) {
+                drawings.add(file);
+                shortBy.add(draft.shortBy());
+            }
+        }
+        if (drawings.isEmpty()) {
+            return reply(payload, false, AdkTexts.TOO_LARGE.text(), List.of(), List.of());
         }
         return reply(payload, true, AdkTexts.DRAFTED.text(), drawings, shortBy);
     }
@@ -260,14 +268,16 @@ public final class AutodeckPayloads {
         }
         final String owner = player.getGameProfile().getName();
         final String file = SchematicTags.fileName(read.get().name());
-        if (!CreateComputers.schematics().keep(level, owner, file, SchematicTags.of(read.get()))) {
-            return reply(payload, false, AdkTexts.UNREADABLE.text(), List.of(), List.of());
-        }
-        final PrinterBlockEntity printer = Printers.of(level, computer).stream().findFirst().orElse(null);
+        final PrinterBlockEntity printer = Printers.defaultOf(level, computer);
         final Printers.Result printed = Printers.printSchematic(level, printer, read.get().name(),
                 Printers.machineName(computer), programName(), file, owner);
-        if (printed.job() == null) {
+        if (printer == null || printed.job() == null) {
             return reply(payload, false, printed.message(), List.of(), List.of());
+        }
+        // Written once a printer took the job, so a print nobody makes leaves no file on the server; it prints later.
+        if (!CreateComputers.schematics().keep(level, owner, file, SchematicTags.of(read.get()))) {
+            printer.cancel(printed.job().id());
+            return reply(payload, false, AdkTexts.UNREADABLE.text(), List.of(), List.of());
         }
         computer.reportLoad(1.0);
         return reply(payload, true, AdkTexts.PRINTING.with(file), List.of(), List.of());

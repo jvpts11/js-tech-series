@@ -67,5 +67,11 @@ public enum InstallerChrome {
      * A window on the desktop the live medium started, its page on white, a row of dots under it for the steps
      * and the buttons at its foot (Linux Mint's).
      */
-    LIVE_DESKTOP
+    LIVE_DESKTOP,
+
+    /**
+     * The whole screen in two, square and pale: the system's mark and name in a band down the left, the question on
+     * white at its right with its buttons at the foot (ChromoOS Flex's).
+     */
+    SPLIT_PAGE
 }

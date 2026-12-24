@@ -12,10 +12,12 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.NetworkStorageSink;
 import dev.jstech.computers.storage.IDataSink;
+import dev.jstech.computers.storage.INetworkView;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.FederationPath;
 import dev.jstech.computers.wan.WanFederation;
 import dev.jstech.computers.wan.WanRight;
+import dev.jstech.core.util.Sizes;
 import dev.jstech.core.uuid.NetworkUuid;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -40,12 +42,14 @@ import java.util.Set;
  * what the taking finds. Putting in stores into its own network at once. The slots are worked out once a tick, so a
  * Packager reading them and then taking from one finds the same item there.
  */
-final class UplinkInventory implements IItemHandler {
+final class UplinkInventory implements IItemHandler, INetworkView {
 
     private final LogisticsUplinkBlockEntity uplink;
     /* The kinds shown and how many each, as worked out at the tick {@code shownAt}. */
     private List<Shown> shown = List.of();
     private long shownAt = Long.MIN_VALUE;
+    /* Whether the slots are being worked out now, so something that reads them on the way finds none. */
+    private boolean working;
 
     UplinkInventory(final LogisticsUplinkBlockEntity uplink) {
         this.uplink = uplink;
@@ -129,6 +133,31 @@ final class UplinkInventory implements IItemHandler {
         return true;
     }
 
+    /**
+     * Whether its network has room for all of {@code items} together. A stack asked about alone counts the same free
+     * room as the next, so a package of nine kinds passed where one fitted, and Create let the rest of it go.
+     */
+    boolean fits(final List<ItemStack> items) {
+        final ServerLevel level = uplink.serverLevel();
+        final NetworkUuid network = uplink.network();
+        if (level == null || network == null) {
+            return false;
+        }
+        final NetworkStorage storage = NetworkStorage.of(level, network);
+        long promised = 0L;
+        for (final ItemStack stack : items) {
+            if (stack.isEmpty()) {
+                continue;
+            }
+            final StorageKey key = StorageKey.of(stack);
+            promised = Sizes.plus(promised, key.weight(stack.getCount()));
+            if (promised > Sizes.times(storage.roomFor(key), key.weight(1L))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Forgets the slots worked out this tick: what it shows changed under them. */
     void stale() {
         shownAt = Long.MIN_VALUE;
@@ -138,13 +167,24 @@ final class UplinkInventory implements IItemHandler {
     private List<Shown> slots() {
         final ServerLevel level = uplink.serverLevel();
         final NetworkUuid network = uplink.network();
-        if (level == null || network == null || !uplink.takesOrders()) {
+        if (level == null || network == null || working || !uplink.takesOrders()) {
             return List.of();
         }
         final long now = level.getGameTime();
         if (shownAt == now) {
             return shown;
         }
+        working = true;
+        try {
+            shown = workOut(level, network, now);
+            shownAt = now;
+        } finally {
+            working = false;
+        }
+        return shown;
+    }
+
+    private List<Shown> workOut(final ServerLevel level, final NetworkUuid network, final long now) {
         final Map<StorageKey, Shown> worked = new LinkedHashMap<>();
         final NetworkStorage here = NetworkStorage.of(level, network);
         final MainframeBlockEntity mainframe = DataWires.mainframeOf(level, network);
@@ -180,9 +220,7 @@ final class UplinkInventory implements IItemHandler {
         }
         final List<Shown> sorted = new ArrayList<>(worked.values());
         sorted.sort(Comparator.comparing(one -> one.key().fullId()));
-        shown = List.copyOf(sorted);
-        shownAt = now;
-        return shown;
+        return List.copyOf(sorted);
     }
 
     /* How much of {@code key} a network holds free of what its crafts hold reserved, read as taking reads it. */

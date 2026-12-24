@@ -52,6 +52,17 @@ public final class HyperScript {
 
     /* How many lines one run may run, so a script that loops on itself ends. */
     private static final int MOST_STEPS = 1_000;
+    /* The longest line it reads, several times what HyperCard's own editor took. */
+    private static final int MOST_LINE = 1_000;
+    /* The longest words a value may come to, as many letters as a file holds. */
+    private static final int MOST_WORDS = 32_767;
+    /* An if whose test is not written yet. */
+    private static final String EMPTY_IF = "if then";
+    /* Where what follows "put " starts in a line. */
+    private static final int PUT_WORD = 4;
+    /* What stands before and after the item whose count is asked of the network. */
+    private static final String COUNT_OF = "the count of ";
+    private static final String IN_THE_NETWORK = " in the network";
     /* Where what follows "craft " starts in a line. */
     private static final int CRAFT_WORD = 6;
     /* The comparisons a test makes, the two-letter signs first so "<=" is not read as "<". */
@@ -79,14 +90,23 @@ public final class HyperScript {
         final List<boolean[]> ifs = new ArrayList<>();
         int steps = 0;
         for (final String line : lines) {
-            if (++steps > MOST_STEPS) {
+            // A line past any a person writes is not read: its parts are read one inside the other, each a call deeper.
+            if (++steps > MOST_STEPS || line.length() > MOST_LINE) {
+                return new Outcome(false, line.substring(0, Math.min(line.length(), MOST_LINE)));
+            }
+            final String lower = lowered(line);
+            final boolean live = ifs.isEmpty() || ifs.getLast()[0];
+            if (lower.equals(EMPTY_IF)) {
                 return new Outcome(false, line);
             }
-            final String lower = line.toLowerCase(Locale.ROOT);
-            final boolean live = ifs.isEmpty() || ifs.getLast()[0];
             if (lower.startsWith("if ") && lower.endsWith(" then")) {
                 final boolean outer = live;
-                final boolean test = outer && test(line.substring(3, line.length() - 5).trim(), names, host);
+                final boolean test;
+                try {
+                    test = outer && test(line.substring(3, line.length() - 5).trim(), names, host);
+                } catch (final UnreadableException unread) {
+                    return new Outcome(false, line);
+                }
                 ifs.add(new boolean[] {test, outer});
                 continue;
             }
@@ -108,11 +128,27 @@ public final class HyperScript {
             if (!live) {
                 continue;
             }
-            if (!step(line, lower, names, host)) {
+            try {
+                if (!step(line, lower, names, host)) {
+                    return new Outcome(false, line);
+                }
+            } catch (final UnreadableException unread) {
                 return new Outcome(false, line);
             }
         }
         return new Outcome(true, "");
+    }
+
+    /*
+     * {@code line} in small letters, one for one: a place found in it is a place of the line, which it would not be
+     * past a letter whose small form is written with two.
+     */
+    private static String lowered(final String line) {
+        final char[] letters = line.toCharArray();
+        for (int i = 0; i < letters.length; i++) {
+            letters[i] = Character.toLowerCase(letters[i]);
+        }
+        return new String(letters);
     }
 
     /* One command; false for one the language does not know. */
@@ -120,8 +156,12 @@ public final class HyperScript {
                                 final IHost host) {
         if (lower.startsWith("put ") && lower.contains(" into ")) {
             final int into = lower.lastIndexOf(" into ");
+            // "put into x" puts nothing: the space before "into" is the one after "put".
+            if (into < PUT_WORD) {
+                return false;
+            }
             names.put(line.substring(into + 6).trim().toLowerCase(Locale.ROOT),
-                    value(line.substring(4, into).trim(), names, host));
+                    value(line.substring(PUT_WORD, into).trim(), names, host));
             return true;
         }
         if (lower.startsWith("craft ")) {
@@ -180,8 +220,13 @@ public final class HyperScript {
     static String value(final String expr, final Map<String, String> names, final IHost host) {
         final int amp = outsideQuotes(expr, '&');
         if (amp >= 0) {
-            return value(expr.substring(0, amp).trim(), names, host) + value(expr.substring(amp + 1).trim(), names,
-                    host);
+            final String joined = value(expr.substring(0, amp).trim(), names, host)
+                    + value(expr.substring(amp + 1).trim(), names, host);
+            // A name joined to itself line after line doubles each time, and would fill the game's memory.
+            if (joined.length() > MOST_WORDS) {
+                throw new UnreadableException();
+            }
+            return joined;
         }
         // Split at the last sign of either kind, so a run of sums and differences is read from left to right.
         final int sign = Math.max(outsideQuotes(expr, '-'), outsideQuotes(expr, '+'));
@@ -201,8 +246,13 @@ public final class HyperScript {
         if (lower.startsWith("field ")) {
             return host.field(atom(expr.substring(6).trim(), names, host));
         }
-        if (lower.startsWith("the count of ") && lower.endsWith(" in the network")) {
-            final String item = value(expr.substring(13, expr.length() - 15).trim(), names, host);
+        if (lower.startsWith(COUNT_OF) && lower.endsWith(IN_THE_NETWORK)) {
+            // With no item named the two share the space between them, and there is nothing to count.
+            if (expr.length() < COUNT_OF.length() + IN_THE_NETWORK.length()) {
+                throw new UnreadableException();
+            }
+            final String item = value(expr.substring(COUNT_OF.length(), expr.length() - IN_THE_NETWORK.length())
+                    .trim(), names, host);
             return String.valueOf(host.countInNetwork(item));
         }
         if (isNumber(expr)) {
@@ -264,6 +314,16 @@ public final class HyperScript {
             return Long.parseLong(text.trim());
         } catch (final NumberFormatException e) {
             return 0L;
+        }
+    }
+
+    /* A value the language cannot read, or will not make: the script stops on its line. */
+    private static final class UnreadableException extends RuntimeException {
+
+        private static final long serialVersionUID = 1L;
+
+        UnreadableException() {
+            super(null, null, false, false);
         }
     }
 }

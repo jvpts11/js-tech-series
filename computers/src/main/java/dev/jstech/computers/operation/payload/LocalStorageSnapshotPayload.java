@@ -21,7 +21,6 @@ import java.util.List;
 public record LocalStorageSnapshotPayload(List<NetworkItemEntry> items, List<DiskInfo> disks)
         implements CustomPacketPayload {
 
-    public static final int MAX_ENTRIES = 256;
     public static final int MAX_DISKS = 8;
 
     /**
@@ -41,8 +40,7 @@ public record LocalStorageSnapshotPayload(List<NetworkItemEntry> items, List<Dis
 
     public static final StreamCodec<RegistryFriendlyByteBuf, LocalStorageSnapshotPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)),
-                    LocalStorageSnapshotPayload::items,
+                    NetworkItemEntry.LIST_CODEC, LocalStorageSnapshotPayload::items,
                     DiskInfo.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_DISKS)),
                     LocalStorageSnapshotPayload::disks,
                     LocalStorageSnapshotPayload::new);

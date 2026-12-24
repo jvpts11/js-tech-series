@@ -14,12 +14,20 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.program.cli.man.ManPage;
 import dev.jstech.computers.program.cli.man.ManTopics;
 import dev.jstech.computers.program.cli.man.ManualEntries;
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Unix systems' file commands, in the words the distributions, UNIX and FreeBSD use.
@@ -47,7 +55,7 @@ final class PosixFileCommands {
     static final class Ls implements ICliCommand {
 
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.posix.ls.summary", "list directory contents");
-        private static final TextKey USAGE = TextKey.of("jsc.cli.posix.ls.usage", "[-l] [directory]");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.posix.ls.usage", "[-l] [file...]");
 
         @Override public CommandScope scope() {
             return POSIX_FILES;
@@ -61,24 +69,84 @@ final class PosixFileCommands {
 
         @Override public Text usage() { return USAGE.text(); }
 
+        /**
+         * Everything it was given, as ls lists it: the files first, by the names they were typed under, and then what
+         * each folder holds, under the folder's own name when there is more than one thing to tell apart.
+         */
         @Override public void run(final CliContext ctx) {
             boolean longFormat = false;
-            String dir = "";
-            for (int i = 0; i < ctx.argCount(); i++) {
-                final String a = ctx.arg(i);
+            final List<String> named = new ArrayList<>();
+            for (final String arg : ctx.args()) {
                 // Options are letters after a dash, run together or apart (-l, -la, -lh, -a -l), never a place.
-                if (a.length() > 1 && a.startsWith("-")) {
-                    longFormat |= a.indexOf('l') > 0;
+                if (arg.length() > 1 && arg.startsWith("-")) {
+                    longFormat |= arg.indexOf('l') > 0;
                 } else {
-                    dir = a;
+                    named.add(arg);
                 }
             }
-            final ICliComputer.FsResult result = ctx.computer().listDisk(dos(ctx, dir));
-            if (!result.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(name(), said(result, dir)));
-                return;
+            if (named.isEmpty()) {
+                named.add("");
             }
-            final List<ICliComputer.FsEntry> entries = result.entries();
+            final List<ICliComputer.FsEntry> files = new ArrayList<>();
+            final Map<String, List<ICliComputer.FsEntry>> folders = new LinkedHashMap<>();
+            // A star opens out into many names of one folder, which is read once for all of them.
+            final Map<String, ICliComputer.FsResult> read = new HashMap<>();
+            for (final String path : named) {
+                final ICliComputer.FsEntry file = fileAt(ctx, path, read);
+                if (file != null) {
+                    files.add(file);
+                    continue;
+                }
+                final ICliComputer.FsResult result = ctx.computer().listDisk(dos(ctx, path));
+                if (result.ok()) {
+                    folders.put(path, result.entries());
+                } else {
+                    ctx.out().error(said(ctx, this, result, path));
+                }
+            }
+            print(ctx, files, longFormat);
+            boolean between = !files.isEmpty();
+            for (final Map.Entry<String, List<ICliComputer.FsEntry>> folder : folders.entrySet()) {
+                if (between) {
+                    ctx.out().blank();
+                }
+                if (named.size() > 1) {
+                    ctx.out().line(folder.getKey() + ":");
+                }
+                print(ctx, folder.getValue(), longFormat);
+                between = true;
+            }
+        }
+
+        /*
+         * The file a path names, as the folder it is in lists it but called by what was typed; null for a folder, and
+         * for a path with nothing at it, which listing it then says.
+         */
+        @Nullable
+        private static ICliComputer.FsEntry fileAt(final CliContext ctx, final String path,
+                                                   final Map<String, ICliComputer.FsResult> read) {
+            final int cut = path.lastIndexOf('/') + 1;
+            final String name = path.substring(cut);
+            if (name.isEmpty()) {
+                return null;
+            }
+            final ICliComputer.FsResult folder = read.computeIfAbsent(path.substring(0, cut),
+                    at -> ctx.computer().listDisk(dos(ctx, at)));
+            if (!folder.ok() || folder.entries() == null) {
+                return null;
+            }
+            for (final ICliComputer.FsEntry entry : folder.entries()) {
+                if (!entry.isDir() && entry.name().equals(name)) {
+                    return new ICliComputer.FsEntry(path, entry.ext(), entry.weightMbEq(), entry.readOnly(), false,
+                            entry.modified());
+                }
+            }
+            return null;
+        }
+
+        /* The entries on one line, two spaces between them, or a line each with -l; nothing for none. */
+        private static void print(final CliContext ctx, final List<ICliComputer.FsEntry> entries,
+                                  final boolean longFormat) {
             if (entries.isEmpty()) {
                 return;
             }
@@ -153,7 +221,7 @@ final class PosixFileCommands {
             final String target = ctx.hasArgs() ? ctx.rest(0) : "~";
             final ICliComputer.FsResult result = ctx.computer().changeDir(dos(ctx, target));
             if (!result.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(name(), said(result, target)));
+                ctx.out().error(said(ctx, this, result, target));
             }
         }
     }
@@ -189,7 +257,7 @@ final class PosixFileCommands {
             for (final String named : ctx.args()) {
                 final ICliComputer.FsResult result = ctx.computer().readFile(dos(ctx, named));
                 if (!result.ok()) {
-                    ctx.out().error(CliTexts.SAID_BY.with(name(), result.message()));
+                    ctx.out().error(said(ctx, this, result, named));
                     continue;
                 }
                 for (final String line : result.message().english().split("\n", -1)) {
@@ -224,7 +292,7 @@ final class PosixFileCommands {
             }
             final ICliComputer.FsResult result = ctx.computer().deleteFile(dos(ctx, ctx.arg(0)));
             if (!result.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(name(), result.message()));
+                ctx.out().error(said(ctx, this, result, ctx.arg(0)));
             }
         }
     }
@@ -254,7 +322,7 @@ final class PosixFileCommands {
             }
             final ICliComputer.FsResult result = ctx.computer().makeDir(dos(ctx, ctx.rest(0)));
             if (!result.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(name(), result.message()));
+                ctx.out().error(said(ctx, this, result, ctx.rest(0)));
             }
         }
     }
@@ -284,7 +352,7 @@ final class PosixFileCommands {
             }
             final ICliComputer.FsResult result = ctx.computer().removeDir(dos(ctx, ctx.rest(0)));
             if (!result.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(name(), result.message()));
+                ctx.out().error(said(ctx, this, result, ctx.rest(0)));
             }
         }
     }
@@ -315,7 +383,7 @@ final class PosixFileCommands {
             }
             final ICliComputer.FsResult result = ctx.computer().copyPath(dos(ctx, ctx.arg(0)), dos(ctx, ctx.arg(1)));
             if (!result.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(name(), result.message()));
+                ctx.out().error(said(ctx, this, result, ctx.arg(0), ctx.arg(1)));
             }
         }
     }
@@ -347,7 +415,7 @@ final class PosixFileCommands {
             // An existing directory takes the source in; anything else is the new path, read from where we stand.
             final ICliComputer.FsResult result = ctx.computer().moveTo(dos(ctx, ctx.arg(0)), dos(ctx, ctx.arg(1)));
             if (!result.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(name(), result.message()));
+                ctx.out().error(said(ctx, this, result, ctx.arg(0), ctx.arg(1)));
             }
         }
     }
@@ -378,7 +446,7 @@ final class PosixFileCommands {
             // Adding nothing makes a missing file and stamps one that is there, and never touches what it holds.
             final ICliComputer.FsResult result = ctx.computer().appendFile(dos(ctx, ctx.arg(0)), "");
             if (!result.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(name(), result.message()));
+                ctx.out().error(said(ctx, this, result, ctx.arg(0)));
             }
         }
     }
@@ -409,7 +477,7 @@ final class PosixFileCommands {
             }
             final ICliComputer.FsResult result = ctx.computer().writeFile(dos(ctx, ctx.arg(0)), ctx.rest(1));
             if (!result.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(name(), result.message()));
+                ctx.out().error(said(ctx, this, result, ctx.arg(0)));
             } else if (!result.message().english().isEmpty()) {
                 ctx.out().ok(result.message());
             }
@@ -440,18 +508,11 @@ final class PosixFileCommands {
                 return;
             }
             final ICliComputer.FsResult result = ctx.computer().runScript(dos(ctx, ctx.arg(0)));
-            if (!result.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(name(), result.message()));
-                return;
-            }
-            if (result.opResult() != null) {
-                if (result.opResult().ok()) {
-                    ctx.out().ok(result.opResult().message());
-                } else {
-                    ctx.out().error(result.opResult().message());
-                }
-            } else if (!result.message().english().isEmpty()) {
-                ctx.out().line(result.message());
+            // Each statement of the file is answered as if it had been typed; a file that never ran says why.
+            if (result.answers().isEmpty()) {
+                ctx.out().error(said(ctx, this, result, ctx.arg(0)));
+            } else {
+                IqlAnswers.print(ctx.out(), result.answers());
             }
         }
     }
@@ -493,6 +554,10 @@ final class PosixFileCommands {
                 TextKey.of("jsc.cli.posix.man.which_page", "What manual page do you want?");
         private static final TextKey TRY_INTRO =
                 TextKey.of("jsc.cli.posix.man.try_intro", "For example, try 'man intro'.");
+        private static final TextKey TRY_MAN =
+                TextKey.of("jsc.cli.posix.man.try_man", "For example, try 'man man'.");
+        /* The page a newcomer is pointed at, on the systems that have it. */
+        private static final String INTRO = "intro";
         private static final TextKey NO_ENTRY = TextKey.of("jsc.cli.posix.man.no_entry", "No manual entry for %s");
 
         /*
@@ -517,6 +582,10 @@ final class PosixFileCommands {
             return List.of(new Example("man graphics-cards", ENTRY_EXAMPLE));
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("<page>", Map.of("page", MachineNames::manualPages));
+        }
+
         /**
          * The terminal goes to the pager when the manuals hold the page asked for: a command's own entry, which is its
          * page wherever it runs, or, on the two systems whose man reads the manuals, an entry named by a word that
@@ -529,7 +598,8 @@ final class PosixFileCommands {
         @Override public void run(final CliContext ctx) {
             if (!ctx.hasArgs()) {
                 ctx.out().error(WHICH_PAGE);
-                ctx.out().dim(TRY_INTRO);
+                // The systems with no intro of their own are pointed at the one page every one of them has: man's.
+                ctx.out().dim(ManTopics.find(INTRO, ctx.computer().platform()).isPresent() ? TRY_INTRO : TRY_MAN);
                 return;
             }
             if (manualEntry(ctx.computer(), ctx.arg(0)).isPresent()) {
@@ -661,17 +731,13 @@ final class PosixFileCommands {
     }
 
     /** A path as it was typed, turned into the form the drives understand, by the tree that system keeps. */
-    private static String dos(final CliContext ctx, final String posixPath) {
-        return PosixPath.toDos(ctx.computer().tree(), posixPath);
+    private static String dos(final CliContext ctx, final String typed) {
+        return PosixPath.typed(ctx.computer(), typed);
     }
 
-    /*
-     * Why a command on {@code typed} failed: a path that is not there named as the player typed it, not as the drive
-     * stores it; anything else as the drive said it.
-     */
-    private static Text said(final ICliComputer.FsResult result, final String typed) {
-        final boolean missing = result.message() instanceof Text.Translated translated
-                && translated.key().key().equals(CliTexts.NO_SUCH_FILE.key());
-        return missing ? CliTexts.NO_SUCH_FILE.with(typed) : result.message();
+    /* Why {@code command} failed on the paths typed after it: its name, then what is wrong ({@link PosixPath#said}). */
+    private static Text said(final CliContext ctx, final ICliCommand command, final ICliComputer.FsResult result,
+                             final String... typed) {
+        return CliTexts.SAID_BY.with(command.name(), PosixPath.said(ctx.computer(), result.message(), typed));
     }
 }

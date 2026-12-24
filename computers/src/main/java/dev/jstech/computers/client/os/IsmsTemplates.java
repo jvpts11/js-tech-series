@@ -78,9 +78,14 @@ final class IsmsTemplates {
         return table.indexOf('.') > 0 ? "QUERY * FROM " + table : "QUERY " + table;
     }
 
-    /** What the server {@code name} holds. */
+    /**
+     * What the server {@code name} holds. A name is whatever its owner typed, and a double quote in it would end the
+     * text and have the rest of the name run as statements of its own: such a name goes in single quotes, inside
+     * which the language reads two of them as one.
+     */
     static String queryServer(final String name) {
-        return "QUERY items WHERE server = \"" + name + "\"" + END;
+        final String quoted = name.indexOf('"') < 0 ? "\"" + name + "\"" : "'" + name.replace("'", "''") + "'";
+        return "QUERY items WHERE server = " + quoted + END;
     }
 
     /** The Operations log, newest first. */
@@ -93,14 +98,17 @@ final class IsmsTemplates {
         return "CREATE VIEW " + name + " AS " + body + END;
     }
 
-    /** The statement that makes the procedure {@code name} again. */
-    static String createProcedure(final String name, final String body) {
-        return "CREATE PROCEDURE " + name + " AS " + body + END;
+    /** The statement that makes the procedure {@code name} again, taking {@code params}, empty for none. */
+    static String createProcedure(final String name, final String params, final String body) {
+        return "CREATE PROCEDURE " + name + (params.isEmpty() ? "" : " " + params) + " AS " + body + END;
     }
 
-    /** The statements that replace the procedure {@code name} with what its editor now holds. */
-    static String modifyProcedure(final String name, final String body) {
-        return "DROP PROCEDURE " + name + END + "\n" + createProcedure(name, body);
+    /**
+     * The statement that puts what its editor now holds in the place of the procedure {@code name}. Making one under
+     * a name that is taken replaces it, so nothing is dropped first: a mistake in the new one leaves the old one be.
+     */
+    static String modifyProcedure(final String name, final String params, final String body) {
+        return createProcedure(name, params, body);
     }
 
     /** The statement that drops the view {@code name}. */

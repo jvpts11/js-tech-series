@@ -24,6 +24,8 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -79,6 +81,17 @@ public final class ChunkAnchor {
     /** Lets go of every chunk the machine at {@code source} kept, as a machine taken down does. */
     public static void letGo(final ServerLevel level, final BlockPos source) {
         ChunkLoaders.releaseAll(level, source);
+    }
+
+    /**
+     * Lets go of every chunk the machine at {@code source} kept as its block, {@code was}, gives its place to
+     * {@code next}, however it goes: broken, blown up, or lifted whole by a moving structure or a contraption, which
+     * takes its block entity away first and breaks nothing. Set down somewhere else, it asks for its chunks from there.
+     */
+    public static void leaving(final Level level, final BlockPos source, final BlockState was, final BlockState next) {
+        if (level instanceof ServerLevel server && !was.is(next.getBlock())) {
+            letGo(server, source);
+        }
     }
 
     /**

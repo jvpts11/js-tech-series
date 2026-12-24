@@ -60,5 +60,6 @@
       "count": 4,
       "id": "jsc:graphics_chip_legacy_curie"
     }
-  ]
+  ],
+  "ticks": 400
 }

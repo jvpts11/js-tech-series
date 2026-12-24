@@ -23,10 +23,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -43,6 +45,8 @@ public final class IsmsTraces {
 
     private static final Map<NetworkUuid, List<Listener>> LISTENERS = new HashMap<>();
     private static final ThreadLocal<Origin> ORIGIN = new ThreadLocal<>();
+    /** The most windows a player traces one network in at once. */
+    public static final int MOST_WINDOWS = 8;
     /** What a trace says asked for work nobody in particular asked for. */
     private static final String NETWORK = "network";
 
@@ -52,6 +56,9 @@ public final class IsmsTraces {
     /** Hands the game's bus what this answers, once, from the mod's constructor. */
     public static void listen() {
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, IsmsTraces::onServerStopped);
+        // Whoever left is told nothing more; on a network where nothing happens the next event would be long in coming.
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class,
+                event -> end(listener -> event.getEntity().getUUID().equals(listener.player())));
     }
 
     /**
@@ -65,23 +72,30 @@ public final class IsmsTraces {
     public record Origin(String requester, String computer) {
     }
 
-    /** Begins {@code player}'s trace in {@code window} on {@code network}, watching the groups {@code mask} picks. */
+    /**
+     * Begins {@code player}'s trace in {@code window} on {@code network}, watching the groups {@code mask} picks. A
+     * player has {@link #MOST_WINDOWS} traces on a network at most: past that the oldest ends, since a window's number
+     * is the player's own word and every trace is told everything that happens.
+     */
     public static void start(final ServerPlayer player, final NetworkUuid network, final int window, final int mask) {
         stop(player, window);
-        LISTENERS.computeIfAbsent(network, any -> new ArrayList<>()).add(new Listener(player.getUUID(), window,
-                mask, null));
+        final List<Listener> listeners = LISTENERS.computeIfAbsent(network, any -> new ArrayList<>());
+        final List<Listener> own = listeners.stream().filter(one -> player.getUUID().equals(one.player())).toList();
+        if (own.size() >= MOST_WINDOWS) {
+            listeners.removeAll(own.subList(0, own.size() - MOST_WINDOWS + 1));
+        }
+        listeners.add(new Listener(player.getUUID(), window, mask, null));
     }
 
     /** Ends {@code player}'s trace in {@code window}, wherever it was. */
     public static void stop(final ServerPlayer player, final int window) {
-        final Iterator<Map.Entry<NetworkUuid, List<Listener>>> networks = LISTENERS.entrySet().iterator();
-        while (networks.hasNext()) {
-            final List<Listener> listeners = networks.next().getValue();
-            listeners.removeIf(listener -> player.getUUID().equals(listener.player()) && listener.window() == window);
-            if (listeners.isEmpty()) {
-                networks.remove();
-            }
-        }
+        end(listener -> player.getUUID().equals(listener.player()) && listener.window() == window);
+    }
+
+    /** How many windows of the player {@code player} trace {@code network} now. */
+    public static int windowsOf(final UUID player, final NetworkUuid network) {
+        return (int) LISTENERS.getOrDefault(network, List.of()).stream().filter(one -> player.equals(one.player()))
+                .count();
     }
 
     /**
@@ -187,6 +201,18 @@ public final class IsmsTraces {
     /** Ends every trace when the server stops, so none outlives the world it watched. */
     public static void onServerStopped(final ServerStoppedEvent event) {
         LISTENERS.clear();
+    }
+
+    /* Ends the traces {@code which} picks, on every network. */
+    private static void end(final Predicate<Listener> which) {
+        final Iterator<List<Listener>> networks = LISTENERS.values().iterator();
+        while (networks.hasNext()) {
+            final List<Listener> listeners = networks.next();
+            listeners.removeIf(which);
+            if (listeners.isEmpty()) {
+                networks.remove();
+            }
+        }
     }
 
     /* The engine's name as its package is called, in the machine's language, which a trace keeps. */

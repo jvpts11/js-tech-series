@@ -15,6 +15,7 @@ import dev.jstech.core.persistence.SavedValue;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -22,6 +23,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A pool of its own, kept apart from the network, where another craft's planner could take a half-made intermediate:
@@ -39,6 +41,18 @@ public final class HeldIo implements ICraftIo {
     public HeldIo(final ServerLevel level, final NetworkUuid network) {
         this.level = level;
         this.network = network;
+    }
+
+    /**
+     * Puts {@code rows}, what a save kept of a run that cannot go on, back in the network's storage, and what that has
+     * no room for in the world above {@code at}: the save was the only place it was.
+     */
+    static void handBack(final ServerLevel level, final NetworkUuid network, final ListTag rows,
+                         final HolderLookup.Provider registries, @Nullable final BlockPos at) {
+        final HeldIo left = new HeldIo(level, network);
+        left.load(rows, registries);
+        left.flush();
+        left.drop().forEach((key, amount) -> NetworkCraftOperation.spill(level, at, key, amount));
     }
 
     @Override

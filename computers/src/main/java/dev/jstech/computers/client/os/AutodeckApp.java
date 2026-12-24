@@ -35,7 +35,9 @@ import dev.jstech.core.text.TextKey;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -83,7 +85,10 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
     private boolean askedStock;
     private int lastMouseX;
     private int lastMouseY;
-    private int draftsDrawn = -1;
+    /* The drafts the small views were made of: another answer's are other drawings, though as many. */
+    private List<AdkDrawing> draftsDrawn = List.of();
+    /* What follows each file sent to be written, the oldest first, once the machine says it is there. */
+    private final Deque<Runnable> writing = new ArrayDeque<>();
 
     private static final List<AutodeckApp> OPEN = new CopyOnWriteArrayList<>();
     private static final int MAX_LINE = 200;
@@ -244,9 +249,8 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
                         text.append(material.getValue()).append(' ').append(AutodeckSession.nameOf(material.getKey()))
                                 .append('\n');
                     }
-                    CodeFileReplies.expectSaved(this);
-                    PacketDistributor.sendToServer(new SaveFilePayload(this.host, target, text.toString()));
-                    this.session.say(AutodeckTexts.BOM_FILE.with(target));
+                    this.write(target, text.toString(),
+                            () -> this.session.say(AutodeckTexts.BOM_FILE.with(target)));
                 });
     }
 
@@ -320,8 +324,11 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
 
     @Override
     public void onSaved(final boolean ok, final Text message) {
+        final Runnable then = this.writing.poll();
         if (!ok) {
             this.session.say(message);
+        } else if (then != null) {
+            then.run();
         }
     }
 
@@ -331,6 +338,11 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
         CodeFileReplies.forget(this);
         this.view.dispose();
         this.draftViews.forEach(Viewport3D::dispose);
+    }
+
+    @Override
+    public boolean unsavedWork() {
+        return this.session.dirty();
     }
 
     @Override
@@ -553,7 +565,7 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
 
     /* Assist's three drafts, each in a small 3D view of its own, the chosen one framed. */
     private void drafts(final GuiGraphics g, final UiContext ctx, final AutodeckChrome chrome) {
-        if (this.draftsDrawn != this.session.drafts().size()) {
+        if (!this.draftsDrawn.equals(this.session.drafts())) {
             this.draftViews.forEach(Viewport3D::dispose);
             this.draftViews.clear();
             this.draftScenes.clear();
@@ -566,7 +578,7 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
                 this.draftScenes.add(scene);
                 this.draftViews.add(small);
             }
-            this.draftsDrawn = this.session.drafts().size();
+            this.draftsDrawn = List.copyOf(this.session.drafts());
         }
         for (int i = 0; i < this.draftViews.size(); i++) {
             final AutodeckLayout.Area slot = chrome.draftArea(i);
@@ -589,10 +601,18 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
             this.session.say(AdkTexts.TOO_LARGE.text());
             return;
         }
-        CodeFileReplies.expectSaved(this);
-        PacketDistributor.sendToServer(new SaveFilePayload(this.host, target, written));
+        final int sent = this.session.revision();
+        this.write(target, written, () -> this.session.saved(target, sent));
+    }
+
+    /* Sends a file to be written; {@code then} runs once the machine says it is there, and never when it refuses. */
+    private void write(final String target, final String text, final Runnable then) {
+        if (!FileSaves.send(this.host, target, text, this)) {
+            this.session.say(FileSaves.tooLong(target, text));
+            return;
+        }
+        this.writing.add(then);
         FilesApps.diskChanged();
-        this.session.saved(target);
     }
 
     /* The drawing written into the player's own schematics folder, for Create's Schematic Table to upload. */

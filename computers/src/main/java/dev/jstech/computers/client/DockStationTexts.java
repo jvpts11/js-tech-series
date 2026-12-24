@@ -29,7 +29,7 @@ final class DockStationTexts {
     static final TextKey DOCKED = TextKey.of("jsc.dock_station.docked", "docked");
     static final TextKey EMPTY = TextKey.of("jsc.dock_station.empty", "empty");
     static final TextKey EJECT = TextKey.of("jsc.dock_station.eject", "EJECT");
-    static final TextKey NOTE_1 = TextKey.of("jsc.dock_station.note_1", "Any era's disk: IDE and SATA in the bays,");
+    static final TextKey NOTE_1 = TextKey.of("jsc.dock_station.note_1", "IDE and SATA up to Standard in the bays,");
     static final TextKey NOTE_2 = TextKey.of("jsc.dock_station.note_2", "NVMe in the tray, a stick in the port.");
     static final TextKey LINKED = TextKey.of("jsc.dock_station.linked", "Linked to a computer");
     static final TextKey OFFLINE = TextKey.of("jsc.dock_station.offline", "No computer linked");

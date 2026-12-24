@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.client.os;
 
-import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.client.IComponentActions;
 import dev.jstech.computers.api.client.IComponentRenderer;
 import dev.jstech.computers.gui.layout.UiLayout;
@@ -137,7 +136,10 @@ final class SigmaInput {
     boolean mouseScrolled(final double delta) {
         final int step = delta > 0 ? -1 : 1;
         if (this.ui.popup == SigmaUiState.PopupKind.COMBO) {
-            this.ui.popupScroll = Math.max(0, this.ui.popupScroll + step);
+            // No further than its last entries, and back among them when the program has shortened the list since.
+            final UiWindowPayload.Widget owner = this.app.widgetOf(this.ui.popupOwner);
+            final int most = owner == null ? 0 : Math.max(0, owner.rows().size() - SigmaMenus.MOST_SHOWN);
+            this.ui.popupScroll = Math.clamp(this.ui.popupScroll + step, 0, most);
             return true;
         }
         final UiWindowPayload.Widget hit = this.widgetAt(this.pointerX, this.pointerY);
@@ -327,12 +329,13 @@ final class SigmaInput {
 
     /* A slider's value from where the pointer is along it, sent only when it moves onto another step. */
     private void slide(final UiWindowPayload.Widget slider, final UiLayout.Rect rect, final double x) {
-        final int least = slider.number(2);
-        final int most = Math.max(least, slider.number(3));
-        final int step = Math.max(1, slider.number(5));
+        // In longs: a slider's least and most may stand further apart than an int counts.
+        final long least = slider.number(2);
+        final long most = Math.max(least, slider.number(3));
+        final long step = Math.max(1, slider.number(5));
         final double fraction = Math.clamp((x - rect.x()) / Math.max(1, rect.w()), 0, 1);
-        int value = least + (int) Math.round(fraction * (most - least) / step) * step;
-        value = Math.clamp(value, least, most);
+        final long asked = least + Math.round(fraction * (most - least) / step) * step;
+        final int value = (int) Math.max(least, Math.min(most, asked));
         if (value != this.ui.dragSent) {
             this.ui.dragSent = value;
             this.app.send("number", slider.id(), "", value, 0);

@@ -8,6 +8,9 @@
 package dev.jstech.computers.program;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.api.machine.ITypedLine.End;
+import dev.jstech.computers.program.tty.IPlayedOnce;
+import dev.jstech.computers.program.tty.IRestOfALine;
 import dev.jstech.computers.program.tty.ITtyProcess;
 import dev.jstech.computers.program.tty.ITtySink;
 import java.util.ArrayList;
@@ -30,7 +33,8 @@ import org.jetbrains.annotations.Nullable;
  * the line that started it, the tick it started on, and what it was told when it asked. A tool does what it
  * was run for only at its end, so until then the machine is exactly as it was when the line was typed, and
  * typing the line again in the same place makes the same tool, which is then told the same answers at the
- * same ticks and moved along to now without printing any of it.
+ * same ticks and moved along to now without printing any of it. A line of several commands is written down
+ * from the one in front on, since the ones before it have done what they were run for.
  */
 public final class TerminalForeground {
 
@@ -44,6 +48,9 @@ public final class TerminalForeground {
      * the line is typed again after a load, and where the prompt it gives back stands.
      */
     private int session;
+    /* The line of a program that follows the tool in front, or null when nobody does; a load forgets it. */
+    @Nullable
+    private LineRun run;
 
     private static final String LINE = "Line";
     private static final String STARTED = "Started";
@@ -77,7 +84,8 @@ public final class TerminalForeground {
      */
     public void begin(final ITtyProcess tool, final String line, final long now, final int session) {
         this.tool = tool;
-        this.line = line;
+        // Kept without its line, one that may not be played twice is not written down, nor made again after a load.
+        this.line = tool instanceof IPlayedOnce ? "" : tool instanceof IRestOfALine rest ? rest.lineLeft() : line;
         this.startedAt = now;
         this.session = session;
         this.answers.clear();
@@ -94,13 +102,15 @@ public final class TerminalForeground {
             return false;
         }
         try {
-            this.tool.advance(now, out);
+            this.tool.advance(now, heard(out));
         } catch (final RuntimeException broken) {
             // As with an answer: a tool that fails as it goes lets go of the terminal, not the machine's every tick.
             JsComputers.LOGGER.warn("A terminal tool failed as it ran and was stopped: {}", broken.toString());
+            this.over(End.FAILED);
             this.clear();
             return true;
         }
+        this.keepUp();
         return this.settle();
     }
 
@@ -116,7 +126,7 @@ public final class TerminalForeground {
             return false;
         }
         try {
-            this.tool.answer(typed, now, out);
+            this.tool.answer(typed, now, heard(out));
         } catch (final RuntimeException broken) {
             // A tool that cannot take an answer lets go of the terminal rather than take the machine's tick with it,
             // and the answer is not kept, so it is not played to the tool again when the world is loaded.
@@ -125,19 +135,32 @@ public final class TerminalForeground {
             return true;
         }
         this.answers.add(new Answer(now, unseen ? "" : typed, unseen));
+        this.keepUp();
         return this.settle();
     }
 
     /** Ctrl+C. The tool stops and the prompt comes back; whatever it had not finished stays not done. */
     public void interrupt(final long now, @Nullable final ITtySink out) {
         if (this.tool != null) {
-            this.tool.interrupt(now, out);
+            this.tool.interrupt(now, heard(out));
         }
         this.clear();
     }
 
+    /** Has {@code typed} write down what the tool in front prints from here on, and how it ends. */
+    public void follow(final LineRun typed) {
+        this.run = typed;
+    }
+
+    /** Whether the tool in front is the one {@code typed} follows. */
+    public boolean followedBy(final LineRun typed) {
+        return this.run == typed;
+    }
+
     /** Lets go of whatever was in front, as a machine switched off does. */
     public void clear() {
+        // What had not said it was over by now was stopped before it was.
+        this.over(End.STOPPED);
         this.tool = null;
         this.line = "";
         this.session = 0;
@@ -173,6 +196,7 @@ public final class TerminalForeground {
             return;
         }
         this.tool = again;
+        this.keepUp();
         this.settle();
     }
 
@@ -209,12 +233,38 @@ public final class TerminalForeground {
         }
     }
 
+    /*
+     * Writes down what is still to be run once a line of several commands has gone on to another of them: what the
+     * ones before it did is done, and what they were told was theirs.
+     */
+    private void keepUp() {
+        if (this.tool instanceof IRestOfALine rest && !rest.lineLeft().equals(this.line)) {
+            this.line = rest.lineLeft();
+            this.startedAt = rest.frontSince();
+            this.answers.clear();
+        }
+    }
+
     private boolean settle() {
         if (this.tool != null && this.tool.over()) {
+            this.over(End.DONE);
             this.clear();
             return true;
         }
         return false;
+    }
+
+    /* What a tool prints to: whoever follows it hears it too, also when nobody is there to see it. */
+    @Nullable
+    private ITtySink heard(@Nullable final ITtySink out) {
+        return this.run == null ? out : this.run.hearing(out);
+    }
+
+    private void over(final End how) {
+        if (this.run != null) {
+            this.run.ended(how);
+            this.run = null;
+        }
     }
 
     /** What a tool was told, and when, so it can be told again; an answer not for showing is not kept, only marked. */

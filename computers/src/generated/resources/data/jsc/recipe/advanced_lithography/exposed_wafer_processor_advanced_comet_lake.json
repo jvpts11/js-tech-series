@@ -35,5 +35,6 @@
       "count": 1,
       "id": "jsc:exposed_wafer_processor_advanced_comet_lake"
     }
-  ]
+  ],
+  "ticks": 400
 }

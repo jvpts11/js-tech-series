@@ -63,7 +63,7 @@ public record HardwareMaker(String name, String legalName) {
     public static final HardwareMaker FORMWORK = new HardwareMaker("Formwork", "");
     /** The Snapdrake ARM processors of Frames notebooks. */
     public static final HardwareMaker QUADCOMM = new HardwareMaker("Quadcomm", "");
-    /** The TPX neural processor cards. */
+    /** The TPX neural processor cards, and the Chromobook Pixel and Pixelbook notebooks. */
     public static final HardwareMaker DOODLE = new HardwareMaker("Doodle", "");
     /** The Trainium neural processor cards. */
     public static final HardwareMaker AMAZONE = new HardwareMaker("Amazone", "");

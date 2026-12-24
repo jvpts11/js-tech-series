@@ -36,6 +36,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -391,6 +392,8 @@ public final class DiskManagementApp implements IDesktopApp {
     private void shrink(final DiskReport.Disk disk, final DiskReport.Part part) {
         final TextField amount = new TextField(12).set(Long.toString(part.freeMb() / 2L));
         final String name = volumeName(disk, part, letters(this.disks.report()));
+        // What the volume is left with: the size shown is the size asked for, never less than what it holds.
+        final LongSupplier after = () -> part.sizeMb() - Math.min(part.freeMb(), number(amount.edit()));
         // Each figure in a column of its own at the right, so the long labels never run under them.
         this.form = new DiskForm(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_TITLE.with(name)),
                 DiskToolLayout.SHRINK_W, DiskToolLayout.FORM_H)
@@ -398,12 +401,10 @@ public final class DiskManagementApp implements IDesktopApp {
                 .info(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_BEFORE), () -> Long.toString(part.sizeMb()))
                 .info(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_AVAILABLE), () -> Long.toString(part.freeMb()))
                 .control(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_AMOUNT), amount)
-                .info(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_AFTER),
-                        () -> Long.toString(part.sizeMb() - Math.min(part.freeMb(), number(amount.edit()))))
+                .info(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_AFTER), () -> Long.toString(after.getAsLong()))
                 .note(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_NOTE), this.skin.dim())
                 .buttons(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_BUTTON),
-                        () -> this.disks.change(DiskCommand.resize(disk.index(), part.number(),
-                                part.sizeMb() - number(amount.edit()))),
+                        () -> this.disks.change(DiskCommand.resize(disk.index(), part.number(), after.getAsLong())),
                         () -> GameText.resolve(DiskToolTexts.CANCEL));
         this.form.open();
     }

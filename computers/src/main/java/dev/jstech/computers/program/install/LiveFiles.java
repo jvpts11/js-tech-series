@@ -63,6 +63,11 @@ final class LiveFiles {
      * without a ceiling a line like cat f >> f, run again and again, doubles it every time.
      */
     static final int MOST_CHARS = 131_072;
+    /*
+     * The most files and folders the session makes, a ceiling of their own: an empty file and a folder hold no text,
+     * and every one of them is written with each save and gone through by each ls -l and du.
+     */
+    static final int MOST_NAMES = 1_024;
 
     /*
      * What the shell and its tools say when a path is wrong. The tool's name and the path go in front as data,
@@ -76,6 +81,12 @@ final class LiveFiles {
             "%s: Is a directory");
     private static final TextKey NOT_A_DIRECTORY = TextKey.of("jsc.install.live_files.not_a_directory",
             "%s: Not a directory");
+    private static final TextKey MKDIR_FILE_EXISTS = TextKey.of("jsc.install.live_files.mkdir_file_exists",
+            "mkdir: cannot create directory '%s': File exists");
+    private static final TextKey MKDIR_NOT_A_DIRECTORY = TextKey.of("jsc.install.live_files.mkdir_not_a_directory",
+            "mkdir: cannot create directory '%s': Not a directory");
+    private static final TextKey MKDIR_NO_SPACE = TextKey.of("jsc.install.live_files.mkdir_no_space",
+            "mkdir: cannot create directory '%s': No space left on device");
     private static final TextKey USAGE = TextKey.of("jsc.install.live_files.usage", "Usage: %s <file>");
     private static final TextKey SYNTAX_ERROR = TextKey.of("jsc.install.live_files.syntax_error",
             "bash: syntax error near unexpected token `newline'");
@@ -164,24 +175,50 @@ final class LiveFiles {
         return this.dirs.contains(whole);
     }
 
+    /** Whether the place at that whole path is the medium's own, its disc's mount or what is on it. */
+    boolean isMediums(final String whole) {
+        return this.medium.contains(whole);
+    }
+
+    /** Takes away all there is in the new system, as a filesystem made again on its disk does. */
+    void emptyNewSystem() {
+        final String under = this.root + "/";
+        this.files.keySet().removeIf(file -> file.startsWith(under) && !this.medium.contains(file));
+        this.dirs.removeIf(dir -> dir.startsWith(under) && !this.medium.contains(dir));
+    }
+
     /** What a file holds, or null when there is no such file. */
     String read(final String whole) {
         return this.files.get(whole);
     }
 
-    /** Writes a file, making the directories above it. */
+    /**
+     * Writes a file, making the directories above it. A file standing where one of them goes makes way: what a player
+     * types is refused there first ({@link #underAFile}), and what a step lays down is the system's.
+     */
     void write(final String whole, final String content) {
         this.files.put(whole, content);
+        this.dirsAbove(whole);
+        this.dirs.add("/");
+    }
+
+    /** Whether one of the places above that path is a file, under which there can be nothing. */
+    boolean underAFile(final String whole) {
         String at = whole;
         while (at.lastIndexOf('/') > 0) {
             at = at.substring(0, at.lastIndexOf('/'));
-            this.dirs.add(at);
+            if (this.files.containsKey(at)) {
+                return true;
+            }
         }
-        this.dirs.add("/");
+        return false;
     }
 
     /** Whether that content, written at that path, keeps the session's files within what the session holds. */
     boolean roomFor(final String whole, final String content) {
+        if (!this.namesFit(whole)) {
+            return false;
+        }
         long total = content.length();
         for (final Map.Entry<String, String> file : this.files.entrySet()) {
             if (!file.getKey().equals(whole) && !this.medium.contains(file.getKey())) {
@@ -191,13 +228,47 @@ final class LiveFiles {
         return total <= MOST_CHARS;
     }
 
+    /** Makes a directory and those above it, as a step of the installation lays it down: a file there makes way. */
     void makeDir(final String whole) {
+        this.files.remove(whole);
         this.dirs.add(whole);
-        String at = whole;
-        while (at.lastIndexOf('/') > 0) {
-            at = at.substring(0, at.lastIndexOf('/'));
-            this.dirs.add(at);
+        this.dirsAbove(whole);
+    }
+
+    /**
+     * {@code mkdir} of one place, the directories above it with it: refused over a file, under one, and once the
+     * session holds as many names as it does.
+     */
+    LiveTurn mkdir(final String typed) {
+        final String whole = this.resolve(typed);
+        if (this.files.containsKey(whole)) {
+            return LiveTurn.refused(MKDIR_FILE_EXISTS.with(typed));
         }
+        if (this.underAFile(whole)) {
+            return LiveTurn.refused(MKDIR_NOT_A_DIRECTORY.with(typed));
+        }
+        if (!this.namesFit(whole)) {
+            return LiveTurn.refused(MKDIR_NO_SPACE.with(typed));
+        }
+        this.makeDir(whole);
+        return LiveTurn.silent();
+    }
+
+    /** The names standing right inside the directory at that whole path, in order; none for a place that is not one. */
+    SortedSet<String> namesIn(final String whole) {
+        final SortedSet<String> here = new TreeSet<>();
+        final String prefix = whole.equals("/") ? "/" : whole + "/";
+        for (final String dir : this.dirs) {
+            if (dir.startsWith(prefix) && !dir.equals(whole)) {
+                here.add(firstStep(dir.substring(prefix.length())));
+            }
+        }
+        for (final String file : this.files.keySet()) {
+            if (file.startsWith(prefix)) {
+                here.add(firstStep(file.substring(prefix.length())));
+            }
+        }
+        return here;
     }
 
     LiveTurn ls(final String arg) {
@@ -221,18 +292,8 @@ final class LiveFiles {
         if (!this.dirs.contains(whole)) {
             return LiveTurn.refused(CANNOT_ACCESS.with(arg.isEmpty() ? this.asTyped(this.cwd) : arg));
         }
-        final SortedSet<String> here = new TreeSet<>();
+        final SortedSet<String> here = this.namesIn(whole);
         final String prefix = whole.equals("/") ? "/" : whole + "/";
-        for (final String dir : this.dirs) {
-            if (dir.startsWith(prefix) && !dir.equals(whole)) {
-                here.add(firstStep(dir.substring(prefix.length())));
-            }
-        }
-        for (final String file : this.files.keySet()) {
-            if (file.startsWith(prefix)) {
-                here.add(firstStep(file.substring(prefix.length())));
-            }
-        }
         if (!longFormat) {
             return here.isEmpty() ? LiveTurn.silent() : LiveTurn.said(String.join("  ", here));
         }
@@ -432,6 +493,9 @@ final class LiveFiles {
         if (this.dirs.contains(whole)) {
             return LiveTurn.refused(IS_A_DIRECTORY.with("bash: " + target));
         }
+        if (this.underAFile(whole)) {
+            return LiveTurn.refused(NOT_A_DIRECTORY.with("bash: " + target));
+        }
         final String had = after ? this.files.get(whole) : null;
         final String content = had == null || had.isEmpty() ? text : had + "\n" + text;
         if (!this.roomFor(whole, content)) {
@@ -467,6 +531,29 @@ final class LiveFiles {
                 this.files.put(line.getKey().substring(5), line.getValue());
             }
         }
+    }
+
+    /** The directories above that path, each made, a file standing in the place of one gone from it. */
+    private void dirsAbove(final String whole) {
+        String at = whole;
+        while (at.lastIndexOf('/') > 0) {
+            at = at.substring(0, at.lastIndexOf('/'));
+            this.files.remove(at);
+            this.dirs.add(at);
+        }
+    }
+
+    /** Whether the names that path adds, its own and those of the places above it, are within what is kept. */
+    private boolean namesFit(final String whole) {
+        int added = 0;
+        String at = whole;
+        while (at.length() > 1) {
+            if (!this.files.containsKey(at) && !this.dirs.contains(at)) {
+                added++;
+            }
+            at = at.substring(0, at.lastIndexOf('/'));
+        }
+        return added == 0 || this.files.size() + this.dirs.size() - this.medium.size() + added <= MOST_NAMES;
     }
 
     /** A path with its dots resolved and its trailing slash gone, so two ways of writing one agree. */

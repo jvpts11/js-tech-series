@@ -85,17 +85,16 @@ final class IsmsExplorer {
         final String key = selected == null ? null : selected.key;
         if (payload != null) {
             for (int i = 0; i < IqlTables.TABLES.size() && i < payload.tableRows().size(); i++) {
-                final String table = IqlTables.TABLES.get(i);
-                final int rows = payload.tableRows().get(i);
-                final Seen before = seen.get(table);
-                if (before == null || before.rows() != rows) {
-                    seen.put(table, new Seen(rows, now));
-                }
+                note(IqlTables.TABLES.get(i), payload.tableRows().get(i), now);
             }
             for (final IsmsSchemaPayload.OtherTable other : payload.otherTables()) {
-                final Seen before = seen.get(other.id());
-                if (before == null || before.rows() != other.rows()) {
-                    seen.put(other.id(), new Seen(other.rows(), now));
+                note(other.id(), other.rows(), now);
+            }
+            for (final IsmsSchemaPayload.Db database : payload.databases()) {
+                // By the name its node goes by, which is the one its last change is asked for by.
+                final String db = MASTER.equalsIgnoreCase(database.name()) ? MASTER : database.name();
+                for (final IsmsSchemaPayload.DbTable table : database.tables()) {
+                    note(db + "." + table.name(), table.rows(), now);
                 }
             }
         }
@@ -354,7 +353,10 @@ final class IsmsExplorer {
         return out;
     }
 
-    /** When {@code table}'s row count last changed while the studio watched, as the world's clock read. */
+    /**
+     * When {@code table}'s row count last changed while the studio watched, as the world's clock read; empty while it
+     * has not changed since the studio first saw it. A player's table goes by its full name ({@code shop.ores}).
+     */
     String lastChange(final String table) {
         final Seen when = seen.get(table);
         return when == null ? "" : when.at();
@@ -420,6 +422,16 @@ final class IsmsExplorer {
             }
         }
         return null;
+    }
+
+    /* Keeps how many rows a table has and when that changed: the first look at one finds it as it is, unchanged. */
+    private void note(final String table, final int rows, final String now) {
+        final Seen before = seen.get(table);
+        if (before == null) {
+            seen.put(table, new Seen(rows, ""));
+        } else if (before.rows() != rows) {
+            seen.put(table, new Seen(rows, now));
+        }
     }
 
     private int scrollStart(final int fit) {
@@ -750,7 +762,7 @@ final class IsmsExplorer {
     record Details(String crumbs, List<String> columns, List<List<String>> rows) {
     }
 
-    /** A table's row count as last seen, and when it was seen to change. */
+    /** A table's row count as last seen, and when it was seen to change, empty while it has not been. */
     private record Seen(int rows, String at) {
     }
 

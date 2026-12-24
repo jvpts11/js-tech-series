@@ -50,6 +50,10 @@ public final class DiskSnapshots {
         if (fs == null || !fs.snapshots()) {
             return DiskReport.Refusal.NO_SNAPSHOTS;
         }
+        // zroot@ and /.snapshots/ say where the snapshot goes and name none.
+        if (name.isBlank() || name.endsWith("@") || name.endsWith("/")) {
+            return DiskReport.Refusal.NAMELESS_SNAPSHOT;
+        }
         final StorageVolume store = DriveVolumes.of(volume);
         if (find(store, name) != null) {
             return DiskReport.Refusal.SNAPSHOT_EXISTS;

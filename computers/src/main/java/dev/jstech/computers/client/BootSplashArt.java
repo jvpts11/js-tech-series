@@ -8,6 +8,7 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.splash.ChromoSplash;
 import dev.jstech.computers.client.splash.DroidixSplash;
 import dev.jstech.computers.client.splash.Frames12Splash;
 import dev.jstech.computers.client.splash.QuinceClassicSplash;
@@ -208,6 +209,7 @@ public final class BootSplashArt {
             case QUINCE_OS -> QuinceLoginSplash.quinceOs(frame);
             case QUINCE_OS_30 -> QuinceLoginSplash.quinceOs30(frame);
             case DROIDIX -> DroidixSplash.draw(frame);
+            case CHROMO -> ChromoSplash.draw(frame);
             case PLAIN -> { }
         }
     }
@@ -289,6 +291,7 @@ public final class BootSplashArt {
             case QUINCE_OS -> QuinceLoginSplash.quinceOsGround();
             case QUINCE_OS_30 -> QuinceLoginSplash.quinceOs30Ground();
             case DROIDIX -> DroidixSplash.ground();
+            case CHROMO -> ChromoSplash.ground(era);
             case PLAIN -> LUNA.get().ground();
         };
     }

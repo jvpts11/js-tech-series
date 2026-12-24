@@ -347,14 +347,8 @@ public final class TerminalPayloads {
         final Map<StorageKey, Long> totals = network == null
                 ? Map.of()
                 : NetworkStorage.of(level, network).query();
-        final List<NetworkItemEntry> entries = new ArrayList<>(Math.min(totals.size(),
-                NetworkSnapshotPayload.MAX_ENTRIES));
-        /*
-         * Bounded by the wire cap so encoding never overflows the StreamCodec. The entry carries the
-         * full stack (components and all), so the terminal shows the enchanted item, not a bare one.
-         */
-        totals.entrySet().stream().limit(NetworkSnapshotPayload.MAX_ENTRIES)
-                .forEach(e -> entries.add(new NetworkItemEntry(e.getKey(), e.getValue())));
+        // An entry carries the full stack, components and all: the terminal shows the enchanted item, not a bare one.
+        final List<NetworkItemEntry> entries = NetworkItemEntry.ranked(totals, key -> List.of());
         PacketDistributor.sendToPlayer(player, new NetworkSnapshotPayload(entries));
     }
 }

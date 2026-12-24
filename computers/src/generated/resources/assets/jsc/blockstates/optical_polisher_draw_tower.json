@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/optical_polisher_draw_tower",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/optical_polisher_draw_tower"
+    },
+    "facing=south": {
+      "model": "jsc:block/optical_polisher_draw_tower",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/optical_polisher_draw_tower",
+      "y": 270
     }
   }
 }

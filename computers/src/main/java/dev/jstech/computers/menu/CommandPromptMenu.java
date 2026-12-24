@@ -59,6 +59,8 @@ public class CommandPromptMenu extends CoreMenu implements IMonitorMenu {
     private final long session;
     /** The machine's display scale in percent, 0 for the default, which its text is drawn at as its desktop is. */
     private final int scalePercent;
+    /* What the player picks up while the prompt stands, which a menu with no slots would not tell. */
+    private final ShownInventory shownInventory;
 
     /** The longest a shell's or a family's name travels at, and the longest a machine's or a system's does. */
     private static final int SHORT_NAME = 16;
@@ -89,7 +91,14 @@ public class CommandPromptMenu extends CoreMenu implements IMonitorMenu {
         this.console = console == null ? ConsoleIdentity.NONE : console;
         this.session = session;
         this.scalePercent = scalePercent;
+        this.shownInventory = new ShownInventory(playerInventory.player);
         IWatchedConsole.opened(playerInventory.player, host);
+    }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        this.shownInventory.tell();
     }
 
     @Override

@@ -168,7 +168,7 @@ public final class RedstoneInterfaceScreen extends AbstractComputerScreen<Redsto
          */
         nameField = new NameField(font, leftPos + MARGIN + 2, topPos + NAME_Y, WIDTH - 2 * MARGIN - 4, NAME_H,
                 GameText.component(RedstoneInterfaceTexts.NAME_FIELD), RedstoneInterfaceBlockEntity.MAX_NAME,
-                menu.opening().name(), name ->
+                NameField.startingWith(nameField, menu.opening().name()), name ->
                 PacketDistributor.sendToServer(new RenameRedstoneInterfacePayload(menu.sensorPos(), name)));
         addWidget(nameField.widget());
     }

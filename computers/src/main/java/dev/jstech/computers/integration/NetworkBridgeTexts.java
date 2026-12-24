@@ -35,6 +35,8 @@ public final class NetworkBridgeTexts {
             "Refined Storage's crafting task for %s ended short");
     public static final TextKey REFINED_NO_ROOM = TextKey.of("jsc.refined_interface.no_room",
             "Refined Storage has no room of its own for %s, so its crafting task could not finish: given up");
+    public static final TextKey REFINED_GONE = TextKey.of("jsc.refined_interface.gone",
+            "The Refined Computational Interface is gone or unloaded: what is made of %s stays in Refined Storage");
 
     private NetworkBridgeTexts() {
     }

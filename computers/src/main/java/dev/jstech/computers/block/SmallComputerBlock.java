@@ -28,7 +28,6 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
@@ -129,14 +128,5 @@ public class SmallComputerBlock extends AbstractSmallComputerBlock<SmallComputer
     @Override
     protected Component menuTitle() {
         return getName();
-    }
-
-    /* What the personal-use cards held, on a small computer that is a Personal Computer, falls out as it goes. */
-    @Override
-    protected void dropWhenRemoved(final ServerLevel level, final BlockPos pos,
-                                   final SmallComputerBlockEntity computer) {
-        for (final ItemStack held : computer.workshopDrops()) {
-            Block.popResource(level, pos, held);
-        }
     }
 }

@@ -8,10 +8,12 @@
 package dev.jstech.computers.api.language;
 
 import dev.jstech.core.text.Text;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -99,6 +101,12 @@ public interface IProgrammingLanguage {
             return LanguageTexts.COMPLAINT.with(this.file, this.line, this.column, this.code, this.message);
         }
 
+        /** How a person reads it when it stops nothing: {@code file(line,col): warning CODE: message}. */
+        @ApiStatus.Experimental
+        public Text warning() {
+            return LanguageTexts.WARNING.with(this.file, this.line, this.column, this.code, this.message);
+        }
+
         /** The same line in English, the form it takes as data: in a file, down a pipe, in a log. */
         public String format() {
             return this.text().english();
@@ -126,6 +134,31 @@ public interface IProgrammingLanguage {
         /** One that did not. */
         public static CompileResult failed(final List<Complaint> complaints) {
             return new CompileResult("", complaints);
+        }
+    }
+
+    /**
+     * All a compiler said of a build: what came of it, and what it said that stops nothing.
+     *
+     * @param warnings what the compiler warns about, whether the build worked or not
+     * @param more     whether it gave up counting, and more is wrong than the result's complaints say
+     */
+    @ApiStatus.Experimental
+    record CompileReport(CompileResult result, List<Complaint> warnings, boolean more) {
+
+        public CompileReport {
+            warnings = warnings == null ? List.of() : List.copyOf(warnings);
+        }
+
+        /** Every line a build prints, in a compiler's order: its warnings, its complaints, and that it gave up. */
+        public List<Text> lines() {
+            final List<Text> lines = new ArrayList<>();
+            this.warnings.forEach(one -> lines.add(one.warning()));
+            this.result.complaints().forEach(one -> lines.add(one.text()));
+            if (this.more) {
+                lines.add(LanguageTexts.MORE.text());
+            }
+            return lines;
         }
     }
 
@@ -198,6 +231,15 @@ public interface IProgrammingLanguage {
      */
     default CompileResult compile(final List<SourceText> sources, final CompileOptions options) {
         return options.isa().isEmpty() ? compile(sources) : compile(sources, options.isa());
+    }
+
+    /**
+     * The same build, with everything its compiler said of it. A language whose compiler warns, or gives up counting,
+     * overrides this; any other reports what {@link #compile(List, CompileOptions)} gives.
+     */
+    @ApiStatus.Experimental
+    default CompileReport report(final List<SourceText> sources, final CompileOptions options) {
+        return new CompileReport(compile(sources, options), List.of(), false);
     }
 
     /**

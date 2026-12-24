@@ -529,10 +529,11 @@ final class NetworkAddressingView {
         pair(g, f, x, y + NetworkAddressingLayout.lineY(1), w, NetworkAddressingTexts.PUBLIC, outside);
         pair(g, f, x, y + NetworkAddressingLayout.lineY(2), w, NetworkAddressingTexts.IPV6, data.prefix());
         pair(g, f, x, y + NetworkAddressingLayout.lineY(3), w, NetworkAddressingTexts.INSIDE, data.inside());
-        band(g, f, x, y + NetworkAddressingLayout.COMPUTERS_HEADING_Y, w,
-                GameText.resolve(NetworkAddressingTexts.COMPUTERS));
-        renderComputers(g, f, x, y, w);
         final int rows = data.rows().size();
+        band(g, f, x, y + NetworkAddressingLayout.COMPUTERS_HEADING_Y, w, rows < data.computers()
+                ? GameText.resolve(NetworkAddressingTexts.COMPUTERS_FIRST.with(rows, data.computers()))
+                : GameText.resolve(NetworkAddressingTexts.COMPUTERS));
+        renderComputers(g, f, x, y, w);
         renderNotice(g, f, x, y + NetworkAddressingLayout.noticeY(rows), w);
         note(g, f, x, y + NetworkAddressingLayout.hintY(rows), w, NetworkAddressingTexts.HINT,
                 NetworkAddressingLayout.HINT_LINES);
@@ -553,8 +554,11 @@ final class NetworkAddressingView {
             computerCell(g, f, x, w, c, columnsY + 2, headings.get(c), skin.dim());
         }
         for (int i = 0; i < data.rows().size(); i++) {
-            renderComputer(g, f, x, w, i, y + NetworkAddressingLayout.ROWS_Y + i * NetworkAddressingLayout.ROW_H,
-                    wide);
+            final int rowY = y + NetworkAddressingLayout.ROWS_Y + i * NetworkAddressingLayout.ROW_H;
+            // Only the rows in sight are drawn: a large network's list is many times taller than the window.
+            if (rowY < body.bottom() && rowY + NetworkAddressingLayout.ROW_H > body.y()) {
+                renderComputer(g, f, x, w, i, rowY, wide);
+            }
         }
     }
 
@@ -592,8 +596,11 @@ final class NetworkAddressingView {
             final TextKey what = i == 0 ? NetworkAddressingTexts.AUTOMATIC : data.own().get(i - 1).everyComputer()
                     ? NetworkAddressingTexts.OWN_EVERY : NetworkAddressingTexts.OWN;
             Draw.text(g, f, Texts.clip(f, zone, w / 2 - 8), x + NetworkAddressingLayout.PAD, rowY + 2, skin.text());
-            Draw.text(g, f, Texts.clip(f, GameText.resolve(what), w / 2 - 8), x + w / 2, rowY + 2,
-                    i == selectedZone ? skin.text() : skin.dim());
+            final String conflict = i == 0 ? "" : data.own().get(i - 1).conflict();
+            final String said = GameText.resolve(conflict.isEmpty() ? what.text()
+                    : NetworkAddressingTexts.DOMAIN_CONFLICT.with(conflict));
+            Draw.text(g, f, Texts.clip(f, said, w / 2 - 8), x + w / 2, rowY + 2, !conflict.isEmpty()
+                    ? PALETTE.get().conflict() : i == selectedZone ? skin.text() : skin.dim());
         }
         if (anyDuplicate()) {
             final int bannerY = y + NetworkAddressingLayout.bannerY(zones, addingDomain);

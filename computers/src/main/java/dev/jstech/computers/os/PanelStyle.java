@@ -80,6 +80,13 @@ public enum PanelStyle {
     DROIDIX(true),
 
     /**
+     * ChromoOS, Doodle's (computers/docs/design/operating-systems.md): a shelf along the foot with the launcher at its
+     * left, the pinned apps on it and the status at its right, the launcher and the quick settings rising from their
+     * ends of it; its face changes with the machine's age.
+     */
+    CHROMO(true),
+
+    /**
      * OpenWindows on Solarix 2, OPEN LOOK's desktop (computers/docs/design/operating-systems.md): no panel at all, the
      * Workspace menu under the right button anywhere on the backdrop, and a window put away lying as its icon along
      * the foot at the left.

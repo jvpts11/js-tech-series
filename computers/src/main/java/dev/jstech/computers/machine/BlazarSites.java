@@ -113,26 +113,26 @@ public final class BlazarSites {
             return null;
         }
         final int capacity = site.weight().capacity(site.limitMb());
-        if (site.sessions.size() >= capacity) {
-            site.refusedToday++;
-            site.log(server, FULL.with(remote, site.sessions.size(), capacity));
-            return new HttpDelivery(503, List.of(TEXT), FULL_BODY.english());
-        }
-        return null;
+        return site.sessions.size() >= capacity ? site.full(server, remote, capacity) : null;
     }
 
     /**
-     * The program {@code program} answered {@code target} on {@code port}: a site keeps the session its answer gives
-     * and the page it rendered, and its journal the request; a program that gives a Blazar session becomes a site.
+     * The program {@code program} answered {@code target} on {@code port} to {@code remote}: a site keeps the session
+     * its answer gives and the page it rendered, and its journal the request; a program that gives a Blazar session
+     * becomes a site. Browsers that asked together all found room as they arrived, none of them holding a session yet,
+     * so the room is counted again as each is given its own.
+     *
+     * @return the 503 to send in place of the program's answer when its new session finds no room left; null for none
      */
-    public static void answered(final MinecraftServer server, final MachinePrograms there, final int program,
-                                final int port, final String method, final String target, final int status,
-                                final List<String> headers, final int tookTicks) {
+    @Nullable
+    public static HttpDelivery answered(final MinecraftServer server, final MachinePrograms there, final int program,
+                                        final int port, final String method, final String target, final int status,
+                                        final List<String> headers, final int tookTicks, final String remote) {
         final Key key = new Key(there, port);
         final String given = cookie(setCookie(headers), port);
         Site site = SITES.get(key);
         if (site == null && given.isEmpty()) {
-            return;
+            return null;
         }
         final int now = server.getTickCount();
         if (site == null) {
@@ -140,6 +140,13 @@ public final class BlazarSites {
             SITES.put(key, site);
         }
         site.program = program;
+        if (!given.isEmpty() && !site.sessions.containsKey(given)) {
+            site.prune(now);
+            final int capacity = site.weight().capacity(site.limitMb());
+            if (site.sessions.size() >= capacity) {
+                return site.full(server, remote, capacity);
+            }
+        }
         if (!given.isEmpty()) {
             site.sessions.put(given, now);
         }
@@ -152,12 +159,21 @@ public final class BlazarSites {
         site.mostToday(server);
         final int pageMs = Math.max(1, tookTicks * MS_A_TICK);
         site.log(server, SERVED.with(method, HttpRoutes.pathOf(target), status, pageMs + 1, pageMs));
+        return null;
     }
 
     /** Program {@code program} of {@code programs} ended: its sites go with it. */
     public static void ended(final MachinePrograms programs, final int program) {
         SITES.entrySet().removeIf(one -> one.getKey().programs() == programs && one.getValue().program == program);
         LIMITS.remove(new Owner(programs, program));
+    }
+
+    /** Lets go the sites of the machines that left the world with them running: they come back as other programs. */
+    static void dropGone() {
+        if (!SITES.isEmpty() || !LIMITS.isEmpty()) {
+            SITES.keySet().removeIf(key -> key.programs().gone());
+            LIMITS.keySet().removeIf(owner -> owner.programs().gone());
+        }
     }
 
     /** Holds the site program {@code program} serves to {@code limitMb} of memory, as its service sets it. */
@@ -251,6 +267,13 @@ public final class BlazarSites {
                 oldest.next();
                 oldest.remove();
             }
+        }
+
+        /* Turns {@code remote}'s browser away, every session of the {@code capacity} there is room for being taken. */
+        HttpDelivery full(final MinecraftServer server, final String remote, final int capacity) {
+            refusedToday++;
+            log(server, FULL.with(remote, sessions.size(), capacity));
+            return new HttpDelivery(503, List.of(TEXT), FULL_BODY.english());
         }
 
         int perSecond() {

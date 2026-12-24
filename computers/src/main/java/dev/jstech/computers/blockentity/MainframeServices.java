@@ -12,6 +12,7 @@ import dev.jstech.computers.engine.INetworkEngine;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
+import dev.jstech.computers.mirror.OldMirror;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.IqlJobAgent;
@@ -34,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -110,6 +112,9 @@ final class MainframeServices {
 
     private boolean automationEngineInstalled;
 
+    /** The Mirror it ran by itself when it was last saved by a version that had it so, until that has moved. */
+    private final OldMirror oldMirror = new OldMirror();
+
     /** Each service by the program that installs it, the engines aside: those are looked up as they are asked for. */
     private final Map<ResourceLocation, IMainframeService> byProgram = Map.of(
             Programs.AUTOMATION_ENGINE, new Service(this::automationEngineInstalled, this::automationEngineActive,
@@ -150,19 +155,19 @@ final class MainframeServices {
         return activeEngine;
     }
 
+    /** Whether the active engine is started and nothing ended it since, whether or not the Mainframe is on. */
     boolean engineRunning() {
-        return engineRunning;
+        return engineRunning && (activeEngine == null || !mainframe.serviceEnded(activeEngine));
     }
 
     /**
      * The engine planning the network's work now: chosen, started, not being replaced, on a Mainframe that is running,
-     * and not ended by its kernel for want of memory or by a signal to its process, which leaves it down until the
-     * Mainframe starts over.
+     * and not ended by its kernel for want of memory or by a signal to its process, which leaves it down until
+     * somebody starts it again or the Mainframe starts over.
      */
     @Nullable
     INetworkEngine runningEngine() {
-        if (activeEngine == null || !engineRunning || replacement != null || !mainframe.isRunning()
-                || mainframe.serviceEnded(activeEngine)) {
+        if (activeEngine == null || !engineRunning() || replacement != null || !mainframe.isRunning()) {
             return null;
         }
         return NetworkEngines.get(activeEngine);
@@ -181,7 +186,7 @@ final class MainframeServices {
      */
     boolean replaceEngine(final ResourceLocation target, final long now, final int inFlight, final int itemTypes) {
         if (replacement != null || !engines.containsKey(target) || !mainframe.isRunning()
-                || target.equals(activeEngine) && engineRunning) {
+                || target.equals(activeEngine) && engineRunning()) {
             return false;
         }
         replacement = EngineReplacement.begin(activeEngine, target, now, inFlight, itemTypes);
@@ -254,22 +259,29 @@ final class MainframeServices {
      * carries on: an Operation belongs to the network once it is made, not to the engine that made it.
      */
     boolean activateEngine(final ResourceLocation program) {
-        if (replacement != null || !engines.containsKey(program) || program.equals(activeEngine) && engineRunning) {
+        if (replacement != null || !engines.containsKey(program) || program.equals(activeEngine) && engineRunning()) {
             return false;
         }
         activeEngine = program;
-        engineRunning = true;
-        mainframe.setChanged();
+        start();
         return true;
     }
 
-    /** Starts or stops the active engine; false when there is none, nothing to change, or a replacement is on. */
+    /**
+     * Starts or stops the active engine; false when there is none, nothing to change, or a replacement is on. One its
+     * kernel ended for want of memory, or a signal did, is down until this starts it: started again it runs, until the
+     * memory runs short once more.
+     */
     boolean setEngineRunning(final boolean running) {
-        if (replacement != null || activeEngine == null || engineRunning == running) {
+        if (replacement != null || activeEngine == null || engineRunning() == running) {
             return false;
         }
-        engineRunning = running;
-        mainframe.setChanged();
+        if (running) {
+            start();
+        } else {
+            engineRunning = false;
+            mainframe.setChanged();
+        }
         return true;
     }
 
@@ -285,10 +297,9 @@ final class MainframeServices {
         final long now = level.getGameTime();
         if (replacement != null && replacement.done(now)) {
             activeEngine = replacement.to();
-            engineRunning = true;
             replacement = null;
             engineStartedAt = now;
-            mainframe.setChanged();
+            start();
         }
         // A gap since the last tick means the Mainframe was off or unloaded, and its engine was down with it.
         if (runningEngine() == null) {
@@ -298,6 +309,7 @@ final class MainframeServices {
         }
         lastTickAt = now;
         jobAgent.tick(mainframe, level);
+        oldMirror.tick(mainframe, level);
         goOnWaiting(level, now);
         // The engine that plans the network's work gets its turn too: one that holds states reacts here.
         final INetworkEngine engine = runningEngine();
@@ -322,6 +334,16 @@ final class MainframeServices {
     /** How many bodies are left at a WAIT. */
     int waitingCount() {
         return waiting.size();
+    }
+
+    /** Whether the rest of a body run for {@code actor} is left at a WAIT. */
+    boolean waitsFor(final String actor) {
+        for (final IqlWait.Paused paused : waiting) {
+            if (paused.actor().equals(actor)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /*
@@ -351,10 +373,30 @@ final class MainframeServices {
         for (final IqlWait.Paused paused : gaveUp) {
             NetworkEvents.record(level, mainframe.networkUuid(), EventLevel.WARN, mainframe.nodeUuid(),
                     mainframe.hostname(), TIMED_OUT.with(paused.name()));
+            IqlEngine.ended(mainframe, paused.actor());
         }
         final IIqlView view = IqlEngine.viewOf(new ServerCliComputer(mainframe, level));
         for (final IqlWait.Paused paused : due) {
-            IqlEngine.goOn(mainframe, view, paused);
+            final IqlEngine.Outcome outcome = IqlEngine.goOn(mainframe, view, paused);
+            if (paused.actor().equals(IqlEngine.jobActor(paused.name()))) {
+                jobAgent.ran(mainframe, level, paused.name(), outcome);
+            }
+        }
+    }
+
+    /* The active engine started, whatever ended it in this run of the Mainframe forgotten. */
+    private void start() {
+        engineRunning = true;
+        mainframe.startService(activeEngine);
+        mainframe.setChanged();
+    }
+
+    /* The id a craft waited on by its whole id goes on under once its plan is made; any other id as it is. */
+    private String goesOnAs(final String id) {
+        try {
+            return mainframe.runningAs(UUID.fromString(id)).toString();
+        } catch (final IllegalArgumentException shortened) {
+            return id;
         }
     }
 
@@ -362,7 +404,7 @@ final class MainframeServices {
     private boolean holds(final IqlWait.Until until) {
         return switch (until.kind()) {
             case OPERATION -> {
-                final String wanted = until.operation().strip().toLowerCase(Locale.ROOT);
+                final String wanted = goesOnAs(until.operation().strip().toLowerCase(Locale.ROOT));
                 for (final INetworkOperation live : mainframe.liveOperations()) {
                     if (!wanted.isEmpty() && !live.isDone() && live.operationId().toString().startsWith(wanted)) {
                         yield false;
@@ -422,14 +464,18 @@ final class MainframeServices {
     }
 
     /**
-     * Drops a job from the catalog and forgets everything held about its name (its pause and its trigger state), so
-     * a job created later under the same name starts fresh instead of inheriting a pause nobody can see. Returns
-     * whether the job existed.
+     * Drops a job from the catalog and forgets everything held about its name (its pause, its trigger state and what
+     * of its body waits to go on), so a job created later under the same name starts fresh instead of inheriting a
+     * pause nobody can see. Returns whether the job existed.
      */
     boolean deleteJob(final String jobName) {
         final boolean removed = catalog.remove(IqlDefinition.ObjectType.JOB, jobName);
         pausedJobs.remove(jobName.toLowerCase(Locale.ROOT));
         jobAgent.rearm(jobName);
+        final String actor = IqlEngine.jobActor(jobName);
+        if (waiting.removeIf(paused -> paused.actor().equalsIgnoreCase(actor))) {
+            IqlEngine.jobEnded(mainframe, jobName);
+        }
         mainframe.setChanged();
         return removed;
     }
@@ -477,6 +523,7 @@ final class MainframeServices {
         tag.putLong("PlansDay", plansDay);
         tag.putInt("PlansToday", plansToday);
         tag.putBoolean("AutomationEngineInstalled", automationEngineInstalled);
+        oldMirror.save(tag);
         if (!catalog.isEmpty()) {
             final ListTag objects = new ListTag();
             for (final IqlSavedObject object : catalog.all()) {
@@ -565,6 +612,7 @@ final class MainframeServices {
         plansDay = tag.contains("PlansDay") ? tag.getLong("PlansDay") : -1L;
         plansToday = tag.getInt("PlansToday");
         automationEngineInstalled = tag.getBoolean("AutomationEngineInstalled");
+        oldMirror.load(tag);
         engineData.clear();
         final CompoundTag kept = tag.getCompound("EngineData");
         for (final String program : kept.getAllKeys()) {
@@ -573,6 +621,7 @@ final class MainframeServices {
                 engineData.put(id, kept.getCompound(program).copy());
             }
         }
+        statesToProphet();
         catalog.clear();
         final ListTag objects = tag.getList("IqlCatalog", Tag.TAG_COMPOUND);
         for (int i = 0; i < objects.size(); i++) {
@@ -613,6 +662,30 @@ final class MainframeServices {
         final IqlWait.Compare compare = IqlWait.Compare.named(on.getString("Compare"));
         return kind == null || compare == null ? null : new IqlWait.Until(kind, on.getString("Operation"),
                 on.getString("Item"), compare, on.getLong("Amount"));
+    }
+
+    /*
+     * The engine that keeps declared states was Prophet YourIQL while it was the only one of Prophet's. A network that
+     * declared any on it goes on holding them, with the engine that does so today, in the version of the Mainframe's
+     * age; a YourIQL with none stays the plain engine it is now.
+     */
+    private void statesToProphet() {
+        final ResourceLocation youriql = NetworkEngines.PROPHET_YOURIQL.program();
+        final ResourceLocation prophet = NetworkEngines.PROPHET_DATABASE.program();
+        final CompoundTag before = engineData.get(youriql);
+        if (before == null || engineData.containsKey(prophet)
+                || before.getList("Keeps", Tag.TAG_COMPOUND).isEmpty()
+                && before.getList("Watches", Tag.TAG_COMPOUND).isEmpty()) {
+            return;
+        }
+        engineData.put(prophet, engineData.remove(youriql));
+        final String version = NetworkEngines.PROPHET_DATABASE.versionFor(mainframe.cabinetEra());
+        if (version != null) {
+            engines.putIfAbsent(prophet, version);
+            if (youriql.equals(activeEngine)) {
+                activeEngine = prophet;
+            }
+        }
     }
 
     /**

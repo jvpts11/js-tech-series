@@ -155,6 +155,7 @@ public final class SoukPayload {
                 b.writeVarInt(card.sold());
                 b.writeVarInt(card.copies());
                 b.writeBoolean(card.open());
+                b.writeBoolean(card.arriving());
                 b.writeBoolean(card.item().isPresent());
                 card.item().ifPresent(key -> StorageKey.STREAM_CODEC.encode(b, key));
                 b.writeVarInt(card.count());
@@ -228,7 +229,7 @@ public final class SoukPayload {
                     text(buf), buf.readVarInt(), buf.readVarInt());
             final List<Card> cards = readList(buf, b -> new Card(b.readVarInt(), b.readVarInt(), text(b), text(b),
                     b.readVarLong(), text(b), b.readVarInt(), b.readVarInt(), b.readVarLong(), b.readVarInt(),
-                    b.readVarInt(), b.readBoolean(),
+                    b.readVarInt(), b.readBoolean(), b.readBoolean(),
                     b.readBoolean() ? Optional.of(StorageKey.STREAM_CODEC.decode(b)) : Optional.empty(),
                     b.readVarInt(), text(b), b.readVarInt(), text(b)));
             final List<OrderRow> orders = readList(buf, b -> new OrderRow(b.readVarInt(), b.readVarInt(), text(b),
@@ -319,10 +320,10 @@ public final class SoukPayload {
     /**
      * A listing as a card shows it: its kind ({@code SoukSite.Kind}'s ordinal), its words, price and seller with the
      * seller's rating, sales and first day, how many sold of how many copies, whether it can be bought, and its items,
-     * its file or the network it was listed from.
+     * its file or the network it was listed from; {@code arriving} while its items are still on their way to the site.
      */
     public record Card(int id, int kind, String title, String text, long price, String seller, int ratingTenths,
-                       int sellerSales, long sellerSince, int sold, int copies, boolean open,
+                       int sellerSales, long sellerSince, int sold, int copies, boolean open, boolean arriving,
                        Optional<StorageKey> item, int count, String fileName, int fileBytes, String place) {
     }
 

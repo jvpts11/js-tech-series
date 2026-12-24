@@ -15,7 +15,6 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
@@ -35,6 +34,7 @@ public class ChillerBlockEntity extends ChainMachineBlockEntity {
     public static final int TOWER_HEATED = 25;
     public static final int RACKS_CHILLED = 20;
     private static final int TICKS = 20;
+    private static final int INPUTS = 2;
     private static final int OUTPUTS = 2;
 
     public ChillerBlockEntity(final ChainMachine machine, final BlockPos pos, final BlockState state) {
@@ -43,11 +43,11 @@ public class ChillerBlockEntity extends ChainMachineBlockEntity {
 
     /* A second's chilling, as far as the racks' hot water, the tower's cold water and both outlets' room allow. */
     @Override
-    protected Optional<Processing> process(final Level level, final ProcessingInput input) {
-        final int racks = PlantTanks.holding(input, CoolingWater.HOT.get());
+    protected Optional<Processing> process(final Level level, final ProcessingInput held) {
         // Plain water at its COLD inlet is taken as Cold Water: how its loop is first filled.
-        final int cold = PlantTanks.holding(input, CoolingWater.COLD.get());
-        final int tower = cold >= 0 ? cold : PlantTanks.holding(input, Fluids.WATER);
+        final ProcessingInput input = PlantTanks.settle(this, held, INPUTS);
+        final int racks = PlantTanks.holding(input, CoolingWater.HOT.get());
+        final int tower = PlantTanks.holding(input, CoolingWater.COLD.get());
         final int towerCold = PlantTanks.amount(input, tower);
         final int towerRoom = PlantTanks.room(this, OUTPUTS, CoolingWater.HOT.get());
         final int chilled = Math.min(Math.min(MOST_A_SECOND, PlantTanks.amount(input, racks)),

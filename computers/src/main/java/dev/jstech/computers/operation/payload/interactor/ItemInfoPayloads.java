@@ -73,13 +73,15 @@ public final class ItemInfoPayloads {
 
     private static void handleRequestItemDetail(final RequestItemDetailPayload payload, final ServerPlayer player,
                                                 final ServerLevel level) {
-        if (!payload.item().isEmpty()) {
-            final var host = niHost(player, level, payload.host(), payload.monitorPos());
-            if (host != null && host.networkUuid() != null) {
-                PacketDistributor.sendToPlayer(player,
-                        collectItemDetail(level, host.networkUuid(), StorageKey.of(payload.item())));
-            }
+        if (payload.item().isEmpty()) {
+            return;
         }
+        final StorageKey key = StorageKey.of(payload.item());
+        final var host = niHost(player, level, payload.host(), payload.monitorPos());
+        // A computer on no network is answered too, with none of it held: its window would go on loading for ever.
+        PacketDistributor.sendToPlayer(player, host == null || host.networkUuid() == null
+                ? new ItemDetailPayload(key.stack(1), 0L, List.of(), List.of(), List.of())
+                : collectItemDetail(level, host.networkUuid(), key));
     }
 
     private static void handleItemDetail(final ItemDetailPayload payload, final Player player) {
@@ -172,8 +174,8 @@ public final class ItemInfoPayloads {
                 where.add(new ItemRecipesPayload.Where(row.table(), row.server(), row.qty(), row.away()));
             }
         }
-        PacketDistributor.sendToPlayer(player, new ItemRecipesPayload(payload.key(), payload.network(),
-                ItemRecipes.madeBy(mainframe, payload.key(), ItemRecipesPayload.MAX_LINES),
+        PacketDistributor.sendToPlayer(player, new ItemRecipesPayload(payload.hostPos(), payload.key(),
+                payload.network(), ItemRecipes.madeBy(mainframe, payload.key(), ItemRecipesPayload.MAX_LINES),
                 ItemRecipes.usedIn(mainframe, payload.key(), ItemRecipesPayload.MAX_LINES), where));
     }
 

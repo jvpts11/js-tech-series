@@ -21,13 +21,13 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.WorkspaceSet;
+import dev.jstech.computers.os.boot.BootPartitions;
 import dev.jstech.computers.os.boot.SystemWelcome;
+import dev.jstech.computers.os.boot.VerifiedBoot;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.os.disk.DiskPartitions;
-import dev.jstech.computers.os.disk.DiskSnapshots;
-import dev.jstech.computers.os.disk.PartitionEntry;
-import dev.jstech.computers.os.disk.ZfsMirrors;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.os.install.OsInstallJob;
@@ -36,6 +36,7 @@ import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.LiveMedium;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaVolume;
+import dev.jstech.computers.os.raid.MdArrays;
 import dev.jstech.computers.os.rescue.RescueStick;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.install.LiveInstallState;
@@ -228,11 +229,7 @@ final class OsSession {
             this.installerMemo = null;
             final OsDef system = OsRegistry.getOs(ResourceLocation.tryParse(memo.getString("Os")));
             if (system != null) {
-                this.installer = Installers.restored(this.machine, level, system, memo.getInt("Copy"),
-                        memo.getInt("Stage"), memo.getInt("Slot"), memo.getString("Name"),
-                        memo.getString("Desktop"), memo.getInt("Erase"), memo.getBoolean("Ports"),
-                        memo.getBoolean("UseMirror"), memo.getBoolean("Cron"), memo.getBoolean("Sshd"),
-                        memo.getInt("Options"));
+                this.installer = Installers.restored(this.machine, level, system, memo);
                 Installers.restorePlacement(memo, this.installer);
             }
         }
@@ -360,48 +357,18 @@ final class OsSession {
         if (partition > 0 && slot >= 0 && slot < diskCount()) {
             // The system now open keeps what its console holds: written back before its partition is put away.
             this.machine.setChanged();
+            OsDisks.keepStart(diskInSlot(slot));
             DiskPartitions.open(diskInSlot(slot), partition);
             this.machine.setChanged();
         }
     }
 
     /**
-     * Each disk opens the partition it starts as the self-test ends (computers/docs/design/storage-devices.md): on a
-     * Master Boot Record the active one, which is how a disk with no boot manager chooses between two systems; else the
-     * one it has open when that carries a system, and the first that does otherwise. A disk chosen for this boot only
-     * keeps the partition chosen.
-     *
-     * <p>Then each partition starts as its file system does: btrfs mounts the snapshot set as its default, and a ZFS
-     * mirror repairs the system files it reads from its other disk.
+     * Each disk opens the partition it starts as the self-test ends, and each partition starts as its file system does
+     * ({@link BootPartitions}). A disk chosen for this boot only keeps the partition chosen.
      */
     void openBootPartitions() {
-        // The system open until now keeps what its console holds: written back before another partition may open.
-        this.machine.setChanged();
-        final List<ItemStack> disks = new ArrayList<>();
-        for (int slot = 0; slot < diskCount(); slot++) {
-            final ItemStack disk = diskInSlot(slot);
-            if (!DriveVolumes.isDisk(disk)) {
-                continue;
-            }
-            disks.add(disk);
-            if (!(slot == this.bootOnce && this.bootOncePartition > 0) && OsDisks.openForBoot(disk)) {
-                this.machine.setChanged();
-            }
-        }
-        for (final ItemStack disk : disks) {
-            for (final PartitionEntry partition : DiskPartitions.layout(disk).partitions()) {
-                if (!partition.holdsData()) {
-                    continue;
-                }
-                final ItemStack volume = DiskPartitions.view(disk, partition.number());
-                final boolean rolledBack = DiskSnapshots.atStart(volume);
-                final boolean repaired = ZfsMirrors.healFiles(volume, disks) > 0L;
-                if (rolledBack || repaired) {
-                    DiskPartitions.commit(disk, volume);
-                    this.machine.setChanged();
-                }
-            }
-        }
+        BootPartitions.open(this.machine, this.bootOncePartition > 0 ? this.bootOnce : BootPartitions.NONE_CHOSEN);
     }
 
     /** The disk slot the firmware boots first, or -1 for "the first disk with a system". */
@@ -651,6 +618,10 @@ final class OsSession {
          */
         final boolean runningDisk = slot >= 0 && !diskInSlot(slot).isEmpty() && diskInSlot(slot) == systemDisk();
         final ComputerConsoleState runningConsole = runningDisk ? this.machine.console() : null;
+        // A disk of a software array leaves it as it is formatted, and the array goes on from the other one.
+        if (slot >= 0) {
+            MdArrays.diskLeaves(this.machine, diskInSlot(slot), ItemStack.EMPTY);
+        }
         // Write back through the handler so onContentsChanged fires (setChanged + build invalidation).
         final OsDisks.FormatResult result = OsDisks.formatDisk(
                 diskCount(), this::diskInSlot, this::putDisk, slot);
@@ -669,6 +640,33 @@ final class OsSession {
         }
         this.machine.setChanged();
         return true;
+    }
+
+    /**
+     * ChromoOS's Powerwash (computers/docs/design/operating-systems.md): the files, the installed programs and the
+     * settings of the partition the machine runs from go, and the system is laid down there again as new, with what it
+     * ships. The items stored on the disk stay, since they are no file of anybody's. Nothing is done from a live
+     * session, during an install, or on a partition another system shares, whose files these would be too.
+     */
+    boolean powerwash() {
+        final OsDef system = this.machine.installedOs();
+        final int slot = this.systemDiskSlot();
+        if (!VerifiedBoot.guards(system) || slot < 0 || this.installing != null || this.installer() != null
+                || OsDisks.systemsOn(this.diskInSlot(slot)).count() > 1) {
+            return false;
+        }
+        final ItemStack disk = this.diskInSlot(slot);
+        final ComputerConsoleState console = this.machine.console();
+        this.openWindows.clear();
+        this.desktopWorkspace = 0;
+        DiskFiles.clear(disk);
+        if (console != null) {
+            console.clear();
+        }
+        // The install reads the console off the disk to add what the system ships, so the old one leaves it first.
+        disk.remove(ComputingComponents.DISK_CONSOLE.get());
+        this.machine.onSystemErased();
+        return this.installOs(system.id(), slot);
     }
 
     /**
@@ -747,6 +745,9 @@ final class OsSession {
             if (this.installing.found()) {
                 copying.putBoolean("Found", true);
             }
+            if (this.installing.aimed()) {
+                copying.putBoolean("Aimed", true);
+            }
             tag.put("Installing", copying);
         }
         if (this.installer != null) {
@@ -795,6 +796,10 @@ final class OsSession {
                     : MediaVolume.MEDIUM, copying.getInt("Total"), copying.getInt("Left"));
             if (copying.getBoolean("Found")) {
                 this.installing.markFound();
+            }
+            // One saved before a copy marked its disk marks it as it goes on.
+            if (copying.getBoolean("Aimed")) {
+                this.installing.aim();
             }
         } else {
             this.installing = null;

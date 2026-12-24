@@ -29,6 +29,8 @@ final class EditorTexts {
     static final TextKey CTRL_S_TO_SAVE = TextKey.of("jsc.editor.ctrl_s_to_save", "Ctrl+S to save");
     static final TextKey NEW_FILE = TextKey.of("jsc.editor.new_file", "New file");
     static final TextKey NEW_FILE_NAMED = TextKey.of("jsc.editor.new_file_named", "New file %s");
+    static final TextKey NAME_TAKEN =
+            TextKey.of("jsc.editor.name_taken", "%s is already there, so it was opened");
     static final TextKey PICKED_UP = TextKey.of("jsc.editor.picked_up", "Picked up from %s");
     static final TextKey PICKED_UP_BAND = TextKey.of("jsc.editor.picked_up_band",
             "Picked up from %s, where you left off");
@@ -60,6 +62,10 @@ final class EditorTexts {
     static final TextKey REPLACED = TextKey.of("jsc.editor.replaced", "%s replaced");
     static final TextKey ONE_MATCH = TextKey.of("jsc.editor.one_match", "%s match");
     static final TextKey MATCHES = TextKey.of("jsc.editor.matches", "%s matches");
+
+    // What a file's margin says when the compiler itself broke on it.
+    static final TextKey COMPILER_BROKE = TextKey.of("jsc.editor.compiler_broke",
+            "the compiler could not read this file as it stands");
 
     private EditorTexts() {
     }

@@ -31,6 +31,7 @@ import dev.jstech.core.jstechseries.peripheral.PeripheralLine;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.multiblock.IBlockMatcher;
 import dev.jstech.core.multiblock.MultiblockPattern;
+import dev.jstech.core.util.BlockDrops;
 import dev.jstech.core.util.BlockEntityTickers;
 import java.util.List;
 import java.util.function.Supplier;
@@ -225,7 +226,7 @@ public class FloorServerBlock extends AbstractBigBlock implements IFaceConnector
     /* It is given back whole: its server, with every part in it, and the drives in its bays. */
     @Override
     protected void dropContents(final ServerLevel level, final BlockPos origin) {
-        Block.popResource(level, origin, level.getBlockEntity(origin) instanceof FloorServerBlockEntity floor
+        BlockDrops.drop(level, origin, level.getBlockEntity(origin) instanceof FloorServerBlockEntity floor
                 ? floor.asItem() : new ItemStack(asItem()));
     }
 
@@ -234,6 +235,12 @@ public class FloorServerBlock extends AbstractBigBlock implements IFaceConnector
         if (level.getBlockEntity(origin) instanceof FloorServerBlockEntity floor) {
             floor.onBroken(level); // its server leaves the network
         }
-        ChunkAnchor.letGo(level, origin);
+    }
+
+    @Override
+    protected void onRemove(final BlockState state, final Level level, final BlockPos pos,
+                            final BlockState newState, final boolean movedByPiston) {
+        ChunkAnchor.leaving(level, pos, state, newState);
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }

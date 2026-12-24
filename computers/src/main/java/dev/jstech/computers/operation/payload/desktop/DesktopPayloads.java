@@ -10,7 +10,9 @@ package dev.jstech.computers.operation.payload.desktop;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.SunRayBlockEntity;
 import dev.jstech.computers.blockentity.WindowKills;
 import dev.jstech.computers.client.SunRayWaitingScreen;
 import dev.jstech.computers.client.monitor.MonitorPainter;
@@ -52,17 +54,25 @@ import dev.jstech.computers.operation.payload.RequestFaceListingPayload;
 import dev.jstech.computers.operation.payload.MachineReadingsPayload;
 import dev.jstech.computers.operation.payload.RequestMachineReadingsPayload;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
+import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.operation.payload.SetDesktopPrefsPayload;
 import dev.jstech.computers.operation.payload.SetIconPositionPayload;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.TouchMonitorPayload;
+import dev.jstech.computers.internet.Hostnames;
+import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.menu.DesktopMenu;
+import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.monitor.IScreen;
 import dev.jstech.computers.os.GreeterSessions;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OpenBsdServices;
+import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.SharedWindows;
 import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.autopilot.Autopilot;
 import dev.jstech.computers.os.RamLedger;
@@ -71,6 +81,7 @@ import dev.jstech.computers.os.proc.ProcessActions;
 import dev.jstech.computers.os.cluster.Serviceward;
 import dev.jstech.computers.os.beacon.Beacon;
 import dev.jstech.computers.os.courier.Courier;
+import dev.jstech.computers.os.framer.Framer;
 import dev.jstech.computers.os.framer.FramerPrograms;
 import dev.jstech.computers.os.harbor.Container;
 import dev.jstech.computers.os.harbor.Harbor;
@@ -110,9 +121,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -136,6 +147,10 @@ public final class DesktopPayloads {
     private static final TextKey PACKAGE_MOVED = TextKey.of("jsc.overview.package_moved",
             "Package %s moved here from %s");
     private static final TextKey DISK_LOW = TextKey.of("jsc.overview.disk_low", "System disk almost full: %s MB free");
+    /* What a computer that cannot be powerwashed as it stands says in the corner of its desktop. */
+    private static final TextKey POWERWASH = TextKey.of("jsc.powerwash.title", "Powerwash");
+    private static final TextKey POWERWASH_REFUSED = TextKey.of("jsc.powerwash.refused",
+            "This computer cannot be reset from here.");
     private static final int LOW_DISK_MB = 512;
     /* The most items a HyperDeck catalog reads of the network. */
     private static final int HYPERDECK_ITEMS = 64;
@@ -179,6 +194,9 @@ public final class DesktopPayloads {
                 ComputerAccess.machineOrFace(RequestSettingsPayload::hostPos), DesktopPayloads::handleRequestSettings);
         ComputerAccess.accept(registrar, SetSettingPayload.TYPE, SetSettingPayload.STREAM_CODEC,
                 ComputerAccess.machine(SetSettingPayload::hostPos), DesktopPayloads::handleSetSetting);
+        // ChromoOS's Powerwash, from its page of Settings.
+        ComputerAccess.accept(registrar, PowerwashPayload.TYPE, PowerwashPayload.STREAM_CODEC,
+                ComputerAccess.machine(PowerwashPayload::hostPos), DesktopPayloads::handlePowerwash);
         // Frames 12's Autopilot: a request from the machine's own desktop, and what it answered.
         ComputerAccess.accept(registrar, AskAutopilotPayload.TYPE, AskAutopilotPayload.STREAM_CODEC,
                 ComputerAccess.machine(AskAutopilotPayload::hostPos), DesktopPayloads::handleAskAutopilot);
@@ -367,7 +385,7 @@ public final class DesktopPayloads {
 
     private static void handleSetDesktopPrefs(final SetDesktopPrefsPayload payload, final ServerPlayer player,
                                               final ServerLevel level) {
-        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer && computer.console() != null) {
             computer.console().desktop().setWallpaper(payload.wallpaper());
             computer.setCustomName(payload.computerName());
             computer.setChanged();
@@ -376,7 +394,8 @@ public final class DesktopPayloads {
 
     private static void handleRequestSettings(final RequestSettingsPayload payload, final ServerPlayer player,
                                               final ServerLevel level) {
-        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
+        // A rack that shows no one server, its only one pulled out under an open desktop, has no settings to send.
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer && computer.console() != null) {
             PacketDistributor.sendToPlayer(player, SettingsSnapshots.of(computer, payload.hostPos()));
         }
     }
@@ -401,7 +420,7 @@ public final class DesktopPayloads {
 
     private static void handleSetSetting(final SetSettingPayload payload, final ServerPlayer player,
                                          final ServerLevel level) {
-        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer && computer.console() != null
                 && computer instanceof IComputerTerminalHost host) {
             /*
              * Route through the same setConfig the MC-DOS 'config' command uses, so both front-ends
@@ -413,9 +432,26 @@ public final class DesktopPayloads {
         }
     }
 
+    /*
+     * The system laid down as new, and the machine started over into it. One that may not, a live session or an install
+     * under way, says so on its desktop rather than doing nothing.
+     */
+    private static void handlePowerwash(final PowerwashPayload payload, final ServerPlayer player,
+                                        final ServerLevel level) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost machine) || !machine.isRunning()) {
+            return;
+        }
+        if (machine.powerwash()) {
+            machine.restart();
+            return;
+        }
+        PacketDistributor.sendToPlayer(player, new DesktopBalloonPayload(payload.hostPos(), POWERWASH.text(),
+                POWERWASH_REFUSED.text(), ""));
+    }
+
     private static void handleAskAutopilot(final AskAutopilotPayload payload, final ServerPlayer player,
                                            final ServerLevel level) {
-        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost machine)
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost machine) || machine.console() == null
                 || !(machine instanceof IComputerTerminalHost terminal)) {
             return;
         }
@@ -465,17 +501,14 @@ public final class DesktopPayloads {
         }
         final Serviceward.View cluster = Serviceward.view(level, machine);
         final List<NetworkViewPayload.Node> nodes = new ArrayList<>();
-        new RemoteComputerService(terminal, level).machines().forEach((name, found) -> {
-            if (found instanceof IOsHost node) {
-                nodes.add(nodeOf(name, node, found instanceof MainframeBlockEntity, cluster));
-            }
-        });
+        new RemoteComputerService(terminal, level).computers().forEach((name, found) -> found.osHost().ifPresent(
+                node -> nodes.add(nodeOf(name, node, found.block() instanceof MainframeBlockEntity, cluster))));
         final List<NetworkViewPayload.Package> packages = new ArrayList<>();
         for (final Serviceward.Package pkg : cluster.packages()) {
             packages.add(new NetworkViewPayload.Package(pkg.service(), pkg.on(), pkg.first()));
         }
         PacketDistributor.sendToPlayer(player, new NetworkViewPayload(payload.hostPos(), false,
-                cluster.name().isEmpty() ? terminal.hostname() : cluster.name(), nodes, packages));
+                cluster.name().isEmpty() ? terminal.hostname() : cluster.name(), nodes, packages, nodes.size()));
     }
 
     /* How one machine stands, as OverView colours it, and what its alarm says. */
@@ -659,7 +692,10 @@ public final class DesktopPayloads {
         PacketDistributor.sendToPlayer(player, new MdPayload(payload.hostPos(), false, "", arrays));
     }
 
-    /* Framer's ask: the programs it set kept when it sends them, then what the machine keeps sent back. */
+    /*
+     * Framer's ask: the programs it set kept when it sends them, then what the machine keeps sent back, and which
+     * Frames programs are on it for Framer to run.
+     */
     private static void handleFramerOnServer(final FramerPayload payload, final ServerPlayer player,
                                              final ServerLevel level) {
         if (!payload.ask() || !(Hosts.at(level, payload.hostPos()) instanceof IOsHost machine)
@@ -673,7 +709,7 @@ public final class DesktopPayloads {
             machine.setChanged();
         }
         PacketDistributor.sendToPlayer(player, new FramerPayload(payload.hostPos(), false, false,
-                settings.lines(FramerPrograms.KEY)));
+                settings.lines(FramerPrograms.KEY), Framer.runsOn(machine)));
     }
 
     /* The Helmsman Dashboard's ask: the cluster its control plane keeps, its events at their time of day. */
@@ -738,19 +774,21 @@ public final class DesktopPayloads {
         }
         final String served = machine.console().settings().jumpStartSystem();
         final OsDef system = served.isEmpty() ? null : OsRegistry.getOs(ResourceLocation.tryParse(served));
-        final Map<String, BlockEntity> network = new RemoteComputerService(terminal, level).machines();
+        final Map<String, NetworkHosts.Host> network = new RemoteComputerService(terminal, level).computers();
         final List<NetInstallPayload.Client> clients = new ArrayList<>();
         for (final String name : machine.console().settings().jumpStartClients()) {
-            clients.add(clientState(name, network.get(name), system));
+            // Named by an earlier version as it was typed, a client is still the machine of that hostname.
+            final NetworkHosts.Host found = network.get(Hostnames.normalize(name));
+            clients.add(clientState(name, found == null ? null : found.osHost().orElse(null), system));
         }
         PacketDistributor.sendToPlayer(player, new NetInstallPayload(payload.hostPos(), false,
                 system == null ? "" : system.displayName(), clients));
     }
 
     /* How far a client of an install server has got: waiting, booting, copying, or done with the system. */
-    private static NetInstallPayload.Client clientState(final String name, @Nullable final BlockEntity found,
+    private static NetInstallPayload.Client clientState(final String name, @Nullable final IOsHost client,
                                                         @Nullable final OsDef system) {
-        if (!(found instanceof AbstractComputerBlockEntity client)) {
+        if (client == null) {
             return new NetInstallPayload.Client(name, NetInstallPayload.Stage.WAITING, 0);
         }
         final OsInstallJob job = client.installing();
@@ -787,12 +825,22 @@ public final class DesktopPayloads {
                 machine.setChanged();
             }
         }
+        // What came of a restart goes back with the answer, so the window says it was done only when it was.
+        String outcome = "";
+        if (payload.action().startsWith(SunRayAdminPayload.RESTART)) {
+            final String unit = payload.action().substring(SunRayAdminPayload.RESTART.length());
+            outcome = (restartUnit(level, machine, registry, unit) ? SunRayAdminPayload.RESTARTED
+                    : SunRayAdminPayload.UNANSWERED) + unit;
+        }
+        final List<SunRayRegistry.Unit> desks = registry.units();
+        final List<String> addresses = NetworkAddresses.hosts(desks.stream().map(SunRayRegistry.Unit::pos).toList());
         final List<SunRayAdminPayload.Desk> units = new ArrayList<>();
-        for (final SunRayRegistry.Unit unit : registry.units()) {
+        for (int i = 0; i < desks.size(); i++) {
+            final SunRayRegistry.Unit unit = desks.get(i);
             final SunRayRegistry.Session session = unit.card() == null ? null : registry.sessionOf(unit.card());
             units.add(new SunRayAdminPayload.Desk(unit.name(), unit.ethernet(),
                     unit.card() == null ? "" : unit.card().toString().substring(0, SHORT_CARD),
-                    session == null ? "" : session.user(), NetworkAddresses.host(unit.pos())));
+                    session == null ? "" : session.user(), addresses.get(i)));
         }
         final List<SunRayAdminPayload.Session> sessions = new ArrayList<>();
         for (final SunRayRegistry.Session session : registry.sessions()) {
@@ -800,8 +848,43 @@ public final class DesktopPayloads {
                     session.user(), session.startedAt(), session.startedOn(), session.movedAt(), session.unit()));
         }
         final String server = machine instanceof IComputerTerminalHost terminal ? terminal.hostname() : "";
-        PacketDistributor.sendToPlayer(player, new SunRayAdminPayload(payload.hostPos(), false, "", server, units,
+        PacketDistributor.sendToPlayer(player, new SunRayAdminPayload(payload.hostPos(), false, outcome, server, units,
                 sessions, machine.openWindows().size(), machine.ramLedger().usedMb(RamLedger.Kind.WINDOW)));
+    }
+
+    /*
+     * Starts the desktop unit {@code name} of {@code machine} over: whoever is at its glass is put off it, and it
+     * speaks to its server again, with the card in it taking up its session where it was. False when it does not
+     * answer: a unit taken away, off the server's network, or where nothing is loaded.
+     */
+    private static boolean restartUnit(final ServerLevel level, final IOsHost machine, final SunRayRegistry registry,
+                                       final String name) {
+        for (final SunRayRegistry.Unit listed : registry.units()) {
+            final BlockPos pos = BlockPos.of(listed.pos());
+            if (!listed.name().equals(name)) {
+                continue;
+            }
+            if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof SunRayBlockEntity unit)
+                    || unit.findServer() != machine) {
+                return false;
+            }
+            final IHostAddress glass = IHostAddress.of(pos);
+            for (final ServerPlayer at : List.copyOf(level.players())) {
+                if (at.containerMenu instanceof IMonitorMenu menu && glass.equals(menu.screenAddress())) {
+                    at.closeContainer();
+                }
+            }
+            final UUID card = unit.cardId();
+            if (card == null) {
+                registry.eject(name, listed.pos(), unit.ethernet());
+            } else {
+                registry.insert(name, listed.pos(), unit.ethernet(), card, unit.card().getOrDefault(
+                        ComputingComponents.SMART_CARD_OWNER.get(), ""), level.getGameTime());
+            }
+            machine.setChanged();
+            return true;
+        }
+        return false;
     }
 
     private static void handleNfsSharesOnClient(final NfsSharesPayload payload, final Player player) {
@@ -918,7 +1001,7 @@ public final class DesktopPayloads {
 
     private static void handleSetIconPosition(final SetIconPositionPayload payload, final ServerPlayer player,
                                               final ServerLevel level) {
-        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer && computer.console() != null) {
             computer.console().desktop().setIconCell(payload.iconKey(), payload.cell());
             computer.setChanged();
         }
@@ -931,21 +1014,48 @@ public final class DesktopPayloads {
     /** A player left the monitor: the layout they left behind becomes the machine's. */
     private static void handleDesktopWindowsOnServer(final DesktopWindowsPayload payload, final ServerPlayer player,
                                                      final ServerLevel level) {
-        if (Hosts.at(level, payload.host()) instanceof IOsHost computer
-                && computer.isRunning()) {
+        if (!(Hosts.at(level, payload.host()) instanceof IOsHost computer)) {
+            return;
+        }
+        final int row = ScreenSessions.closedRow(player, payload.host());
+        if (row >= 0 && computer instanceof IServerHost rack) {
+            // The windows are those of the server whose desktop it was, whichever the rack's monitor shows by now.
+            rack.asUnit(row, () -> {
+                keepWindows(computer, payload, player);
+                return row;
+            });
+        } else {
+            keepWindows(computer, payload, player);
+        }
+    }
+
+    /* The windows {@code player}'s desktop has open, or leaves open as it closes, kept by its machine. */
+    private static void keepWindows(final IOsHost computer, final DesktopWindowsPayload payload,
+                                    final ServerPlayer player) {
+        if (computer.isRunning()) {
             /*
              * A machine that has since been switched off or restarted keeps its empty desktop: the
              * layout in flight belongs to a session that no longer exists. The machine keeps only the
              * windows its RAM holds: a client that claims more than fits is trimmed to what does.
              */
             // Nor does a system that has crashed: its session went down with it.
-            if (!computer.needsPost() && computer.crashPage() == null) {
+            if (!computer.needsPost() && computer.crashPage() == null && !OpenBsdServices.desktopStopped(computer)) {
+                // What another player at this computer opened meanwhile stays open beside what this desktop has.
+                final List<OpenWindow> now = payload.toOpenWindows();
+                final List<OpenWindow> all = SharedWindows.merged(player.getUUID(), payload.host(),
+                        computer.openWindows(), now);
+                if (player.containerMenu instanceof DesktopMenu menu && menu.hostAddress().equals(payload.host())) {
+                    SharedWindows.told(player.getUUID(), payload.host(), now);
+                } else {
+                    // The desktop is closed, or is a remote session's: nothing tells when it comes back.
+                    SharedWindows.left(player.getUUID(), payload.host());
+                }
                 if (computer.killsForMemory()) {
                     // A kernel that ends programs for their memory lets every window open and makes the room after.
-                    computer.setOpenWindows(payload.toOpenWindows());
+                    computer.setOpenWindows(all);
                     computer.weighMemory();
                 } else {
-                    computer.setOpenWindows(computer.windowsWithinBudget(payload.toOpenWindows()));
+                    computer.setOpenWindows(computer.windowsWithinBudget(all));
                 }
                 // Which workspace was up is part of the layout left behind, so it is kept with the windows.
                 computer.setDesktopWorkspace(payload.workspace());

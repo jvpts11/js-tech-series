@@ -46,6 +46,8 @@ public final class Zones {
 
     private static final TextKey NO_ZONES = TextKey.of("jsc.virt.zones.none",
             "Zones need Solarix 10 or later.");
+    private static final TextKey INSIDE_A_GUEST = TextKey.of("jsc.virt.zones.inside_a_guest",
+            "Zones are made on the server itself, not inside a zone or a virtual machine.");
     private static final TextKey BAD_NAME = TextKey.of("jsc.virt.zones.bad_name",
             "%s: zone name must be letters, digits, - and _, up to 24, and not global.");
     private static final TextKey EXISTS = TextKey.of("jsc.virt.zones.exists", "%s: zone already exists");
@@ -79,6 +81,10 @@ public final class Zones {
     /** Does {@code verb} on the zone {@code name}; {@code shares} and {@code capMb} size one being made or set. */
     public static VirtualHosts.Result act(final IOsHost machine, final Verb verb, final String name, final int shares,
                                           final int capMb) {
+        // Only the machine itself gives a zone its place on the network; one made inside a guest would be nowhere.
+        if (machine.guestRoot() != null) {
+            return new VirtualHosts.Result(false, INSIDE_A_GUEST.text());
+        }
         final ComputerSettings settings = settings(machine);
         if (!available(machine) || settings == null) {
             return new VirtualHosts.Result(false, NO_ZONES.text());
@@ -116,7 +122,7 @@ public final class Zones {
         for (final ZoneDef zone : settings.zones()) {
             halted.add(zone.state() == ZoneDef.State.RUNNING ? zone.in(ZoneDef.State.INSTALLED) : zone);
         }
-        settings.setZones(halted);
+        settings.setZones(renumbered(halted));
     }
 
     /** The zone named {@code name} among {@code zones}, or null. */
@@ -193,13 +199,20 @@ public final class Zones {
         return -1;
     }
 
-    /* The running zones numbered from one in their order, as zoneadm numbers them; the rest have none. */
+    /*
+     * The running zones numbered as zoneadm numbers them: each keeps the number it booted with until it halts, since
+     * what runs in it goes by that number, and one just booted takes the next past all of them; the rest have none.
+     */
     private static List<ZoneDef> renumbered(final List<ZoneDef> zones) {
-        final List<ZoneDef> out = new ArrayList<>();
-        int number = 1;
+        int last = 0;
         for (final ZoneDef zone : zones) {
-            out.add(new ZoneDef(zone.name(), zone.state() == ZoneDef.State.RUNNING ? number++ : 0, zone.state(),
-                    zone.shares(), zone.capMb()));
+            last = Math.max(last, zone.state() == ZoneDef.State.RUNNING ? zone.number() : 0);
+        }
+        final List<ZoneDef> out = new ArrayList<>();
+        for (final ZoneDef zone : zones) {
+            final int number = zone.state() != ZoneDef.State.RUNNING ? 0
+                    : zone.number() > 0 ? zone.number() : ++last;
+            out.add(new ZoneDef(zone.name(), number, zone.state(), zone.shares(), zone.capMb()));
         }
         return out;
     }

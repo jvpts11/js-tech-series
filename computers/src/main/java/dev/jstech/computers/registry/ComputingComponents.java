@@ -14,6 +14,7 @@ import dev.jstech.computers.chain.ChipClasses;
 import dev.jstech.computers.crafting.CraftingEras;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.glasses.GlassesMark;
+import dev.jstech.computers.hardware.LiquidNitrogen;
 import dev.jstech.computers.hardware.PsuCondition;
 import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.os.DiskSystems;
@@ -30,12 +31,14 @@ import dev.jstech.computers.portable.PortableShown;
 import dev.jstech.computers.wireless.KnownWifi;
 import dev.jstech.computers.printer.PrintedDocument;
 import dev.jstech.computers.printer.PrintedDocuments;
+import dev.jstech.computers.program.RenamedPrograms;
 import dev.jstech.computers.storage.DiskHealth;
 import dev.jstech.computers.storage.DiskUsage;
 import dev.jstech.computers.storage.ServerStorageContents;
 import dev.jstech.computers.teracoin.ColdkeyData;
 import dev.jstech.core.id.StableCodecs;
 import dev.jstech.core.persistence.SaveLayout;
+import dev.jstech.core.text.LongText;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
@@ -195,7 +198,7 @@ public final class ComputingComponents {
 
     // Installer payload (OS_INSTALL / PROGRAM_INSTALL): the OS or program id.
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>>
-            MEDIA_PAYLOAD = saved("media_payload", ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC);
+            MEDIA_PAYLOAD = saved("media_payload", RenamedPrograms.CODEC, ResourceLocation.STREAM_CODEC);
 
     // Which disk of a system that comes on several this one is, counting from one; absent on the first or only one.
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>>
@@ -289,13 +292,19 @@ public final class ComputingComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<PrintedDocument>>
             PRINTED_DOCUMENT = saved("printed_document", PrintedDocuments.CODEC, PrintedDocuments.STREAM_CODEC);
 
-    /* What a Seismic Map carries: its title, its square and band, and the ore of each cell, as written. */
+    /*
+     * What a Seismic Map carries: its title, its square and band, and the ore of each cell, as written. The map of the
+     * largest square is longer than a string of a save may be, so it is kept as text of any length.
+     */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>>
-            SEISMIC_MAP = saved("seismic_map", Codec.STRING, ByteBufCodecs.stringUtf8(SEISMIC_MAP_CHARS));
+            SEISMIC_MAP = saved("seismic_map", LongText.CODEC, ByteBufCodecs.stringUtf8(SEISMIC_MAP_CHARS));
 
-    /* What a Vaultis Coldkey keeps: its Teracoin address and key, made the first time a computer sees it. */
+    /*
+     * What a Vaultis Coldkey keeps: its Teracoin address and key, made the first time a computer sees it. The key
+     * stays on the server: whoever sees the item would read it otherwise.
+     */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ColdkeyData>>
-            COLDKEY = saved("coldkey", ColdkeyData.CODEC, ColdkeyData.STREAM_CODEC);
+            COLDKEY = saved("coldkey", ColdkeyData.CODEC, ItemSecrets.COLDKEY);
 
     /*
      * The model a Tallas HX1 has cast into its silicon, or a mask set carries to cast, as its file reads: the card
@@ -318,6 +327,14 @@ public final class ComputingComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<CraftingPattern>>>
             RECIPE_ROM = saved("recipe_rom", CraftingPattern.CODEC.listOf(),
                     CraftingPattern.STREAM_CODEC.apply(ByteBufCodecs.list(CraftingEras.MAX_ROM_PER_CARD)));
+
+    /*
+     * What a Crafting Interface taken off its cable was: its patterns, its name and how it was set, as its own save
+     * writes them, so a pattern of a mod that is gone never costs the item. Absent on a new one.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CompoundTag>>
+            INTERFACE_SETUP = saved("interface_setup", CompoundTag.CODEC,
+                    ByteBufCodecs.fromCodecWithRegistries(CompoundTag.CODEC));
 
     /*
      * How worn a power supply is, its own life and each unit's wear: it rides on the supply, so the wear goes with it
@@ -351,6 +368,10 @@ public final class ComputingComponents {
      */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>>
             CHIP_CLASS = saved("chip_class", Codec.intRange(1, ChipClasses.MOST), ByteBufCodecs.VAR_INT);
+
+    /* The liquid nitrogen in a Dewar, in millibuckets; absent on an empty one. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>>
+            NITROGEN_HELD = saved("nitrogen_held", Codec.intRange(0, LiquidNitrogen.DEWAR), ByteBufCodecs.VAR_INT);
 
     /*
      * A portable device's id, which its state on the server is kept by (its apps, its alerts): given the first time
@@ -401,11 +422,11 @@ public final class ComputingComponents {
 
     /*
      * The Wi-Fi networks a device was joined to by its player, which it joins again by itself in reach: it rides on
-     * the device, so it remembers them whoever carries it.
+     * the device, so it remembers them whoever carries it. Their passwords stay on the server.
      */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<KnownWifi>>>
             KNOWN_WIFI = saved("known_wifi", KnownWifi.CODEC.listOf(),
-                    KnownWifi.STREAM_CODEC.apply(ByteBufCodecs.list(KnownWifi.MOST)));
+                    ItemSecrets.KNOWN_WIFI.apply(ByteBufCodecs.list(KnownWifi.MOST)));
 
     /* The machine a pair of augmented reality glasses leads its wearer to; absent while it leads to none. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlassesMark>>

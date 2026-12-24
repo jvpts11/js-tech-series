@@ -17,6 +17,9 @@ import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.ProgramVersions;
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.sigma.SigmaCompiler;
 import dev.jstech.computers.sigma.SigmaVersions;
@@ -95,6 +98,11 @@ public final class SigmaCommands {
             }
         }
         return false;
+    }
+
+    /** A path typed at the prompt as {@code computer}'s own file calls take it ({@link PosixPath#typed}). */
+    static String at(final ICliComputer computer, final String path) {
+        return PosixPath.typed(computer, path);
     }
 
     /**
@@ -276,7 +284,7 @@ public final class SigmaCommands {
                             written.mark(), this.verb, this.level.mark(), written.compiler())));
                     return;
                 }
-                final ICliComputer.FsResult read = ctx.computer().readFile(path);
+                final ICliComputer.FsResult read = ctx.computer().readFile(at(ctx.computer(), path));
                 if (!read.ok()) {
                     ctx.out().error(CliTexts.SAID_BY.with(this.verb, read.message()));
                     return;
@@ -309,7 +317,7 @@ public final class SigmaCommands {
                 return;
             }
             final String target = out != null ? out : compiled(paths.getFirst());
-            final ICliComputer.FsResult written = ctx.computer().writeFile(target, assembly);
+            final ICliComputer.FsResult written = ctx.computer().writeFile(at(ctx.computer(), target), assembly);
             if (!written.ok()) {
                 ctx.out().error(CliTexts.SAID_BY.with(this.verb, written.message()));
                 return;
@@ -481,6 +489,14 @@ public final class SigmaCommands {
         }
 
         @Override
+        public Offered next(final WordAt at) {
+            return at.following("run <program> [--heap <size>] | build [--release] [--listing] [--start] [<program>...]"
+                    + " [-o <out.asm>] [--isa <isa>] [--lang <version>] | build --os <folder> | build --desktop"
+                    + " <name> | package [<program>] | stop <number> | ps", Map.of("program",
+                    there -> Offered.filesEnding(this.runtime.extensions()), "number", MachineNames::programs));
+        }
+
+        @Override
         public CommandScope scope() {
             return CommandScope.everywhere().fromPackage(this.runtime.packageId());
         }
@@ -518,7 +534,8 @@ public final class SigmaCommands {
                 // Everything else after the file is the program's own: what Program.Args reads.
                 arguments.add(ctx.args().get(i));
             }
-            final ICliComputer.OpResult started = ctx.computer().startSigma(path, heapMb, arguments);
+            final ICliComputer.OpResult started = ctx.computer().startSigma(at(ctx.computer(), path), heapMb,
+                    arguments);
             if (started.ok()) {
                 /*
                  * A program that takes the terminal says nothing of its own; an empty line would sit under the
@@ -552,7 +569,7 @@ public final class SigmaCommands {
             }
             final List<IProgrammingLanguage.SourceText> texts = new ArrayList<>();
             for (final String path : sources) {
-                final ICliComputer.FsResult read = ctx.computer().readFile(path);
+                final ICliComputer.FsResult read = ctx.computer().readFile(at(ctx.computer(), path));
                 if (!read.ok()) {
                     ctx.out().error(CliTexts.SAID_BY.with(verb, read.message()));
                     return;
@@ -564,13 +581,12 @@ public final class SigmaCommands {
                 ctx.out().error(CliTexts.SAID_BY.with(verb, NOT_FOR_A_PROCESSOR.with(extensionOf(sources.getFirst()))));
                 return;
             }
-            final IProgrammingLanguage.CompileResult built = language.compile(texts,
+            final IProgrammingLanguage.CompileReport said = language.report(texts,
                     new IProgrammingLanguage.CompileOptions("", IProgrammingLanguage.CompileOptions.NEWEST,
                             List.of(SigmaVersions.symbolOf(ctx.computer().era().id()))));
+            final IProgrammingLanguage.CompileResult built = said.result();
             if (!built.ok()) {
-                for (final IProgrammingLanguage.Complaint complaint : built.complaints()) {
-                    ctx.out().error(complaint.text());
-                }
+                said.lines().forEach(ctx.out()::error);
                 return;
             }
             final BuiltProgram made = BuiltProgram.write(ctx.computer(), sources.getFirst(), built.binary(), true,
@@ -595,7 +611,8 @@ public final class SigmaCommands {
             final int slash = Math.max(sources.getFirst().lastIndexOf('/'), sources.getFirst().lastIndexOf('\\'));
             final String target = (slash < 0 ? "" : sources.getFirst().substring(0, slash + 1)) + "bin" + separator
                     + packed.fileName();
-            final ICliComputer.FsResult written = ctx.computer().writeMade(target, packed.write());
+            final ICliComputer.FsResult written = ctx.computer().writeMade(at(ctx.computer(), target),
+                    packed.write());
             if (!written.ok()) {
                 ctx.out().error(CliTexts.SAID_BY.with(verb, written.message()));
                 return;
@@ -696,7 +713,7 @@ public final class SigmaCommands {
             }
             final List<IProgrammingLanguage.SourceText> sources = new ArrayList<>();
             for (final String path : paths) {
-                final ICliComputer.FsResult read = ctx.computer().readFile(path);
+                final ICliComputer.FsResult read = ctx.computer().readFile(at(ctx.computer(), path));
                 if (!read.ok()) {
                     ctx.out().error(CliTexts.SAID_BY.with(verb, read.message()));
                     return;
@@ -714,18 +731,21 @@ public final class SigmaCommands {
             }
             final List<String> builds = new ArrayList<>();
             for (final String isa : targets) {
-                final IProgrammingLanguage.CompileResult built = language.compile(sources,
+                final IProgrammingLanguage.CompileReport said = language.report(sources,
                         new IProgrammingLanguage.CompileOptions(isa, version,
                                 List.of(SigmaVersions.symbolOf(ctx.computer().era().id()))));
+                final IProgrammingLanguage.CompileResult built = said.result();
                 if (!built.ok()) {
                     ctx.computer().report(JscEvents.SIGMA_COMPILE_ERROR, "");
-                    for (final IProgrammingLanguage.Complaint complaint : built.complaints()) {
-                        ctx.out().error(complaint.text());
-                    }
+                    said.lines().forEach(ctx.out()::error);
                     final int errors = built.complaints().size();
                     ctx.out().error(CliTexts.SAID_BY.with(verb,
                             errors == 1 ? Compile.ONE_ERROR : Compile.ERRORS.with(errors)));
                     return;
+                }
+                // The same sources say the same for every processor, so what stops nothing is said once.
+                if (builds.isEmpty()) {
+                    said.warnings().forEach(one -> ctx.out().warn(one.warning()));
                 }
                 builds.add(built.binary());
             }
@@ -733,7 +753,7 @@ public final class SigmaCommands {
             final String names = namesOf(builds);
             // Asked for a file by name with -o, the listing is written there, as before programs were built.
             if (out != null) {
-                final ICliComputer.FsResult written = ctx.computer().writeFile(out, program);
+                final ICliComputer.FsResult written = ctx.computer().writeFile(at(ctx.computer(), out), program);
                 if (!written.ok()) {
                     ctx.out().error(CliTexts.SAID_BY.with(verb, written.message()));
                     return;
@@ -755,7 +775,7 @@ public final class SigmaCommands {
             if (start) {
                 // What an editor's Run asks: the program started the moment it is built.
                 ctx.out().dim(STARTING.with(made.program()));
-                final ICliComputer.OpResult started = ctx.computer().startSigma(made.program(),
+                final ICliComputer.OpResult started = ctx.computer().startSigma(at(ctx.computer(), made.program()),
                         MachinePrograms.DEFAULT_HEAP_MB, List.of());
                 if (!started.ok()) {
                     ctx.out().error(started.message());
@@ -769,8 +789,8 @@ public final class SigmaCommands {
         private static List<String> sourcesOf(final ICliComputer computer, final String folder) {
             final String separator = computer.shellFamily() == ShellFamily.DOS ? "\\" : "/";
             final String within = folder.endsWith(separator) ? folder : folder + separator;
-            final List<String> own = sourcesIn(computer.fileNames(folder), within);
-            return own.isEmpty() ? sourcesIn(computer.fileNames(within + SOURCE_FOLDER),
+            final List<String> own = sourcesIn(computer.fileNames(at(computer, folder)), within);
+            return own.isEmpty() ? sourcesIn(computer.fileNames(at(computer, within + SOURCE_FOLDER)),
                     within + SOURCE_FOLDER + separator) : own;
         }
 
@@ -998,7 +1018,7 @@ public final class SigmaCommands {
                 ctx.out().error(CliTexts.USAGE.with(this.name(), PUBLISH_SYSTEMS_USAGE));
                 return;
             }
-            final ICliSystems.Published published = ctx.computer().publishSystems(folder);
+            final ICliSystems.Published published = ctx.computer().publishSystems(at(ctx.computer(), folder));
             if (published.packages().isEmpty()) {
                 ctx.out().error(CliTexts.SAID_BY.with(this.name(), published.failure()));
                 return;
@@ -1099,7 +1119,7 @@ public final class SigmaCommands {
                 final Manifest manifest = Manifest.read(read.message().english());
                 file = new Packed(manifest, Map.of()).fileName();
             }
-            final ICliComputer.OpResult published = ctx.computer().publishPackage(file);
+            final ICliComputer.OpResult published = ctx.computer().publishPackage(at(ctx.computer(), file));
             if (published.ok()) {
                 ctx.computer().report(JscEvents.SIGMA_PUBLISHED, "");
             }

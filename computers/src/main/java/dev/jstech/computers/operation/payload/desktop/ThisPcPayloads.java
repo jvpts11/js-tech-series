@@ -31,6 +31,7 @@ import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.operation.payload.CancelSetupPayload;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
+import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
 import dev.jstech.computers.operation.payload.EjectMediaPayload;
 import dev.jstech.computers.operation.payload.InstallFromMediaPayload;
 import dev.jstech.computers.operation.payload.RequestThisPcPayload;
@@ -113,7 +114,8 @@ public final class ThisPcPayloads {
         final List<ThisPcPayload.WireDisk> disks = new ArrayList<>();
         final List<ThisPcPayload.WireMedia> media = new ArrayList<>();
         final List<String> installed = new ArrayList<>();
-        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
+        // A rack that shows no one server, its only one pulled out under an open desktop, answers as no machine does.
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer && computer.console() != null) {
             final ItemStack sys = computer.systemDisk();
             int slot = 0;
             for (final ItemStack stack : computer.diskStacks()) {
@@ -175,7 +177,8 @@ public final class ThisPcPayloads {
         if (pl != null && kind == MediaKind.PROGRAM_INSTALL) {
             final ProgramSpec spec =
                     OsRegistry.getProgram(pl);
-            installable = !computer.console().isInstalled(pl.toString());
+            // A disc of a program no mod here has starts no Setup, so it is not offered as one that does.
+            installable = spec != null && !computer.console().isInstalled(pl.toString());
             if (spec != null) {
                 payloadName = spec.displayName();
                 payloadYear = Branding.year(spec.era());
@@ -364,7 +367,12 @@ public final class ThisPcPayloads {
         final IMediaDrive drive = MachineMedia.of(computer, level)
                 .find(new MediaVolume(payload.readerPos(), payload.bay()));
         if (drive != null) {
-            drive.eject(level, player);
+            final Text stays = drive.eject(level, player);
+            // The desktop says why nothing came out: the player at it does not see the drive's own words.
+            if (stays != null) {
+                PacketDistributor.sendToPlayer(player, new DesktopBalloonPayload(payload.hostPos(),
+                        drive.type().driveName(), stays, ""));
+            }
         }
     }
 

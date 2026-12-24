@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.operation.payload.wan;
 
-import dev.jstech.computers.operation.payload.NetworkInteractorPayload;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.PortSettings;
@@ -54,8 +53,7 @@ public record FederationStatePayload(IHostAddress hostPos, List<Peer> peers, Str
                     IHostAddress.STREAM_CODEC, FederationStatePayload::hostPos,
                     Peer.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_PEERS)), FederationStatePayload::peers,
                     ByteBufCodecs.stringUtf8(ID), FederationStatePayload::shown,
-                    NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(NetworkInteractorPayload.MAX_ENTRIES)),
-                    FederationStatePayload::items,
+                    NetworkItemEntry.LIST_CODEC, FederationStatePayload::items,
                     StorageKey.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_CRAFTABLE)),
                     FederationStatePayload::craftable,
                     FederationStatePayload::new);

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.vm.program.PackedPlaces;
 import dev.jstech.computers.vm.program.Snapshot;
 import dev.jstech.computers.vm.program.SnapshotException;
 import dev.jstech.core.text.LongText;
@@ -177,7 +178,7 @@ public final class SnapshotTag {
         tag.putBoolean(EXITED, identity.exited());
         tag.putInt(EXIT_CODE, identity.exitCode());
         tag.put(ON_MESSAGE, write(shot.listeners().onMessage()));
-        tag.put(WINDOWS, values(shot.windows().open()));
+        tag.put(WINDOWS, ValueRun.write(shot.windows().open()));
         tag.put(ON_GATEWAY_MESSAGE, write(shot.listeners().onGatewayMessage()));
         tag.putString(GATEWAY, shot.listeners().gateway());
         tag.put(ON_SETTLED, write(shot.listeners().onSettled()));
@@ -293,7 +294,7 @@ public final class SnapshotTag {
                 readNames(tag.getList(INPUT, Tag.TAG_STRING)),
                 new Snapshot.CallbacksShot(readFrames(tag.getList(WAITING, Tag.TAG_COMPOUND)),
                         tag.getLong(DROPPED)),
-                new Snapshot.WindowsShot(readValues(tag.getList(WINDOWS, Tag.TAG_COMPOUND)),
+                new Snapshot.WindowsShot(readValues(tag, WINDOWS),
                         Math.max(1, tag.getLong(NEXT_WINDOW)), Math.max(1, tag.getLong(NEXT_WIDGET)),
                         tag.getBoolean(END_WITH_WINDOWS)),
                 watches,
@@ -335,16 +336,27 @@ public final class SnapshotTag {
             case Snapshot.IHeld.Array array -> {
                 tag.putString(KIND, "array");
                 tag.putString(TYPE, array.element());
-                tag.put(VALUES, values(array.values()));
+                tag.put(VALUES, ValueRun.write(array.values()));
+            }
+            case Snapshot.IHeld.Packed packed -> {
+                tag.putString(KIND, "packed");
+                tag.putString(TYPE, packed.places().element());
+                if (packed.places().small() != null) {
+                    tag.putByteArray(VALUES, packed.places().small());
+                } else if (packed.places().whole() != null) {
+                    tag.putIntArray(VALUES, packed.places().whole());
+                } else {
+                    tag.putLongArray(VALUES, packed.places().wide());
+                }
             }
             case Snapshot.IHeld.Listing list -> {
                 tag.putString(KIND, "list");
-                tag.put(ITEMS, values(list.items()));
+                tag.put(ITEMS, ValueRun.write(list.items()));
             }
             case Snapshot.IHeld.Keyed keyed -> {
                 tag.putString(KIND, "map");
-                tag.put(KEYS, values(keyed.keys()));
-                tag.put(VALUES, values(keyed.values()));
+                tag.put(KEYS, ValueRun.write(keyed.keys()));
+                tag.put(VALUES, ValueRun.write(keyed.values()));
             }
             case Snapshot.IHeld.Handler handler -> {
                 tag.putString(KIND, "handler");
@@ -381,12 +393,18 @@ public final class SnapshotTag {
             case "object" -> new Snapshot.IHeld.Object(id, bytes, line, freed, tag.getString(TYPE),
                     readFields(tag.getList(FIELDS, Tag.TAG_COMPOUND)), readNames(tag.getList(IGNORED, Tag.TAG_STRING)));
             case "array" -> new Snapshot.IHeld.Array(id, bytes, line, freed, tag.getString(TYPE),
-                    readValues(tag.getList(VALUES, Tag.TAG_COMPOUND)));
-            case "list" -> new Snapshot.IHeld.Listing(id, bytes, line, freed,
-                    readValues(tag.getList(ITEMS, Tag.TAG_COMPOUND)));
-            case "map" -> new Snapshot.IHeld.Keyed(id, bytes, line, freed,
-                    readValues(tag.getList(KEYS, Tag.TAG_COMPOUND)),
-                    readValues(tag.getList(VALUES, Tag.TAG_COMPOUND)));
+                    readValues(tag, VALUES));
+            case "packed" -> {
+                final PackedPlaces places = PackedPlaces.read(tag.getString(TYPE), tag.getByteArray(VALUES),
+                        tag.getIntArray(VALUES), tag.getLongArray(VALUES));
+                if (places == null) {
+                    throw new SnapshotException("no snapshot packs an array of " + tag.getString(TYPE));
+                }
+                yield new Snapshot.IHeld.Packed(id, bytes, line, freed, places);
+            }
+            case "list" -> new Snapshot.IHeld.Listing(id, bytes, line, freed, readValues(tag, ITEMS));
+            case "map" -> new Snapshot.IHeld.Keyed(id, bytes, line, freed, readValues(tag, KEYS),
+                    readValues(tag, VALUES));
             case "handler" -> {
                 final List<Snapshot.BoundShot> chain = new ArrayList<>();
                 final ListTag written = tag.getList(CHAIN, Tag.TAG_COMPOUND);
@@ -417,8 +435,8 @@ public final class SnapshotTag {
             tag.put(PARAMETERS, names(frame.parameters()));
             tag.putInt(AT, frame.at());
             tag.put(SELF, write(frame.self()));
-            tag.put(SLOTS, values(frame.slots()));
-            tag.put(STACK, values(frame.stack()));
+            tag.put(SLOTS, ValueRun.write(frame.slots()));
+            tag.put(STACK, ValueRun.write(frame.stack()));
             tag.putBoolean(DISCARD, frame.discard());
             if (!frame.ignored().isEmpty()) {
                 tag.putIntArray(IGNORED, frame.ignored());
@@ -466,8 +484,8 @@ public final class SnapshotTag {
             final CompoundTag tag = written.getCompound(i);
             shots.add(new Snapshot.FrameShot(tag.getString(OWNER), tag.getString(NAME),
                     readNames(tag.getList(PARAMETERS, Tag.TAG_STRING)), tag.getInt(AT),
-                    readValue(tag.getCompound(SELF)), readValues(tag.getList(SLOTS, Tag.TAG_COMPOUND)),
-                    readValues(tag.getList(STACK, Tag.TAG_COMPOUND)), tag.getBoolean(DISCARD),
+                    readValue(tag.getCompound(SELF)), readValues(tag, SLOTS),
+                    readValues(tag, STACK), tag.getBoolean(DISCARD),
                     Arrays.stream(tag.getIntArray(IGNORED)).boxed().toList(),
                     readPendings(tag.getList(PENDINGS, Tag.TAG_COMPOUND)),
                     Arrays.stream(tag.getLongArray(BLOCKS)).boxed().toList()));
@@ -528,15 +546,12 @@ public final class SnapshotTag {
         };
     }
 
-    private static ListTag values(final List<Snapshot.IValue> values) {
-        final ListTag written = new ListTag();
-        for (final Snapshot.IValue value : values) {
-            written.add(write(value));
+    /* A run of values under {@code key}; a save of 0.6.9a and before has a tag for each of them there. */
+    private static List<Snapshot.IValue> readValues(final CompoundTag tag, final String key) {
+        if (tag.contains(key, Tag.TAG_COMPOUND)) {
+            return ValueRun.read(tag.getCompound(key));
         }
-        return written;
-    }
-
-    private static List<Snapshot.IValue> readValues(final ListTag written) {
+        final ListTag written = tag.getList(key, Tag.TAG_COMPOUND);
         final List<Snapshot.IValue> values = new ArrayList<>();
         for (int i = 0; i < written.size(); i++) {
             values.add(readValue(written.getCompound(i)));

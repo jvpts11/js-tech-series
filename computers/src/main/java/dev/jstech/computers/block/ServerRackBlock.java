@@ -14,8 +14,9 @@ import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.ChunkAnchor;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.item.RackUnitItem;
-import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.menu.ServerRackMenu;
+import dev.jstech.computers.plant.PlantTexts;
+import dev.jstech.computers.plant.WaterBuckets;
 import dev.jstech.computers.rack.IMountableRackUnit;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.rack.RackLayout;
@@ -36,8 +37,10 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.BlockDrops;
 import dev.jstech.core.util.BlockEntityTickers;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -48,6 +51,7 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -61,6 +65,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -202,9 +207,14 @@ public class ServerRackBlock extends AbstractBigBlock
     @Override
     protected void dropContents(final ServerLevel level, final BlockPos origin) {
         // Its own item, so a broken cabinet gives back its era, and a Supercomputer Rack never a Server Rack.
-        Block.popResource(level, origin, new ItemStack(asItem()));
+        final ItemStack cabinet = new ItemStack(asItem());
         if (level.getBlockEntity(origin) instanceof ServerRackBlockEntity rack) {
-            // Each server's drives go inside it, as when it is pulled out of a standing rack.
+            // With what it keeps of its own, as a tank its fluid.
+            cabinet.applyComponents(rack.collectComponents());
+        }
+        BlockDrops.drop(level, origin, cabinet);
+        if (level.getBlockEntity(origin) instanceof ServerRackBlockEntity rack) {
+            // Each server's session and drives go inside it, as when it is pulled out of a standing rack.
             rack.packDrivesIntoMachines();
             // The servers fall out with the cabinet rather than slide out of it, which is heard as the cabinet.
             rack.quietly(() -> BlockDrops.spill(level, origin, rack.getServers()));
@@ -218,7 +228,13 @@ public class ServerRackBlock extends AbstractBigBlock
         if (level.getBlockEntity(origin) instanceof ServerRackBlockEntity rack) {
             rack.onBroken(level); // unregister the housed Server nodes
         }
-        ChunkAnchor.letGo(level, origin);
+    }
+
+    @Override
+    protected void onRemove(final BlockState state, final Level level, final BlockPos pos,
+                            final BlockState newState, final boolean movedByPiston) {
+        ChunkAnchor.leaving(level, pos, state, newState);
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override
@@ -252,14 +268,27 @@ public class ServerRackBlock extends AbstractBigBlock
     }
 
     /**
-     * What the stack in a player's hand does used on any block of this cabinet, its origin's or a part's: a server or
-     * a unit is seated in the row under the crosshair, or the first free one. A cabinet of another shape answers on
-     * its own.
+     * What the stack in a player's hand does used on any block of this cabinet, its origin's or a part's: a bucket of
+     * water is poured into its COLD inlet when it is cooled by water, and a server or a unit is seated in the row under
+     * the crosshair, or the first free one. A cabinet of another shape answers on its own.
      */
     public ItemInteractionResult useHeld(final ServerRackBlockEntity rack, final BlockPos originPos,
                                          final BlockPos hitPos, final ItemStack stack, final Player player,
                                          final BlockHitResult hit) {
+        final IFluidHandler inlet = rack.waterInlet();
+        if (inlet != null && WaterBuckets.holdsWater(stack)) {
+            return WaterBuckets.pour(player, WaterBuckets.handOf(player, stack), inlet);
+        }
         return mountFromHand(rack, originPos, hitPos, stack, player, hit);
+    }
+
+    /** Where a cabinet cooled by water takes it and gives it back, which nothing else tells before it is placed. */
+    @Override
+    public void appendHoverText(final ItemStack stack, final Item.TooltipContext context,
+                                final List<Component> tooltip, final TooltipFlag flag) {
+        if (rackType() == RackChassis.RackType.SUPERCOMPUTER || rackType() == RackChassis.RackType.AI) {
+            tooltip.add(GameText.component(PlantTexts.RACK_PORTS).withStyle(ChatFormatting.GRAY));
+        }
     }
 
     /** Opens this cabinet's screen for {@code player}, from any block of it; a cabinet of its own kind its own. */
@@ -353,42 +382,14 @@ public class ServerRackBlock extends AbstractBigBlock
     }
 
     /**
-     * What the middle mouse button picks off a cabinet: the machine under the crosshair when there is one,
-     * otherwise the cabinet itself. Every block of the cabinet answers this (the part blocks delegate here),
-     * because a player aiming anywhere at a rack expects to pick the rack, since the parts have no item of their
-     * own, so picking them used to hand back nothing at all.
+     * The middle mouse button picks the cabinet, off any block of it (the parts, with no item of their own, answer with
+     * their origin's), and never a machine in it: the button asks the player's game, which is not told what stands in
+     * the rack, and a machine's copy would carry its identity.
      */
-    static ItemStack pickFrom(final ServerRackBlockEntity rack, final BlockPos originPos,
-                              final BlockPos hitPos, final HitResult target, final Item cabinetItem) {
-        if (target instanceof BlockHitResult hit) {
-            final int row = aimedRow(rack, originPos, hitPos, hit);
-            if (row >= 0) {
-                final ItemStack seated = rack.getServers().getStackInSlot(unitTopRow(rack, row));
-                if (!seated.isEmpty()) {
-                    return seated.copy();
-                }
-            }
-        }
-        return new ItemStack(cabinetItem);
-    }
-
-    /** The row holding the machine that occupies {@code row}; a 2U chassis is picked from either of its rows. */
-    private static int unitTopRow(final ServerRackBlockEntity rack, final int row) {
-        for (int i = 0; i < row; i++) {
-            final RackChassis chassis = ServerItem.chassisOf(rack.getServers().getStackInSlot(i));
-            if (chassis != null && row < i + chassis.heightU()) {
-                return i;
-            }
-        }
-        return row;
-    }
-
     @Override
     public ItemStack getCloneItemStack(final BlockState state, final HitResult target, final LevelReader level,
                                        final BlockPos pos, final Player player) {
-        return level.getBlockEntity(pos) instanceof ServerRackBlockEntity rack
-                ? pickFrom(rack, pos, pos, target, asItem())
-                : super.getCloneItemStack(state, target, level, pos, player);
+        return new ItemStack(asItem());
     }
 
     private static void tell(final Player player, final TextKey sentence) {

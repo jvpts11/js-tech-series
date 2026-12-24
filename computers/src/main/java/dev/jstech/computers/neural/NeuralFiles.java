@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.neural;
 
+import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
@@ -14,6 +15,8 @@ import dev.jstech.computers.os.KernelDef;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.fs.MachineSeal;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -66,22 +69,62 @@ public final class NeuralFiles {
         return Optional.empty();
     }
 
-    /** What the file at {@code path}, as node {@code via} reaches it, holds; empty when it cannot be read. */
+    /**
+     * What the dataset, the model or the checkpoint at {@code path}, as node {@code via} reaches it, holds; empty when
+     * it cannot be read, and for anything else, such as a text a player typed to pass for one.
+     */
     public static Optional<String> read(final ServerLevel level, final NetworkUuid network, final NodeUuid via,
                                         final String path) {
         return host(level, network, via).flatMap(host -> host.inShell(level, shell -> {
-            final ICliComputer.FsResult read = shell.readFile(onDisk(host, path));
-            return read.ok() ? read.message().english() : null;
+            final String file = onDisk(host, path);
+            final ICliComputer.FsResult read = shell.readFile(file);
+            // Only what a machine of this world wrote: a text typed under another extension is no dataset or model.
+            return read.ok() && MachineSeal.made(FileType.ofPath(file.replace('\\', '/')), read.message().english())
+                    ? read.message().english() : null;
         }));
     }
 
-    /** Writes {@code text} to the file at {@code path}, as node {@code via} reaches it, its folders made first. */
+    /**
+     * {@code path} as a file of {@code extension}, added when its name has another or none: a dataset or a model is
+     * read only from a file of its own kind, so one written under any other name would be lost.
+     */
+    public static String ofKind(final String path, final String extension) {
+        return path.isBlank() || path.toLowerCase(Locale.ROOT).endsWith("." + extension) ? path
+                : path + "." + extension;
+    }
+
+    /**
+     * What the file at {@code path}, as node {@code via} reaches it, weighs, or -1 when there is none there: a look
+     * that opens nothing, so the disk it is on is not heard working for it.
+     */
+    public static long sizeOf(final ServerLevel level, final NetworkUuid network, final NodeUuid via,
+                              final String path) {
+        return HostIndex.nodeOf(level, network, via).flatMap(host -> host.inShell(level, shell ->
+                shell.fileSize(onDisk(host, path)))).orElse(-1L);
+    }
+
+    /**
+     * Whether node {@code via} can say now what is at {@code path}: it is on the network, running, and the file is on
+     * a disk of its own that is in it. One it reaches on another machine's share, or on a disk taken out for a while,
+     * may only be out of reach, and says nothing.
+     */
+    public static boolean answers(final ServerLevel level, final NetworkUuid network, final NodeUuid via,
+                                  final String path) {
+        return !path.startsWith("\\\\") && HostIndex.nodeOf(level, network, via)
+                .filter(host -> host.running() && host.osHost().filter(IOsHost::hasOs).isPresent()
+                        && hasDriveOf(level, host, path)).isPresent();
+    }
+
+    /**
+     * Writes {@code text}, a model, a dataset or a checkpoint the network's machines made, to the file at {@code path},
+     * as node {@code via} reaches it, its folders made first, under the seal that says a machine wrote it.
+     */
     public static boolean write(final ServerLevel level, final NetworkUuid network, final NodeUuid via,
                                 final String path, final String text) {
         return host(level, network, via).flatMap(host -> host.inShell(level, shell -> {
             final String file = onDisk(host, path);
             makeFolders(shell, file);
-            return shell.writeMade(file, text).ok();
+            return shell.writeMade(file, MachineSeal.sealed(FileType.ofPath(file.replace('\\', '/')), text)).ok();
         })).orElse(false);
     }
 
@@ -147,6 +190,12 @@ public final class NeuralFiles {
                 }
             }
         }
+    }
+
+    /* Whether the drive {@code path} names by its letter is in {@code host} now; one that names none is its own. */
+    private static boolean hasDriveOf(final ServerLevel level, final NetworkHosts.Host host, final String path) {
+        return path.length() < 2 || path.charAt(1) != ':'
+                || host.inShell(level, shell -> shell.listDisk(path.substring(0, 2) + "\\").ok()).orElse(false);
     }
 
     /*

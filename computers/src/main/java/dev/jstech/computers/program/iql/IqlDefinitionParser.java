@@ -34,16 +34,18 @@ public final class IqlDefinitionParser {
      * bare statement (no braces) becomes a single-element list. Empty statements are dropped.
      */
     public static List<String> splitBody(final String body) {
-        String inner = body.strip();
-        if (inner.startsWith("{") && inner.endsWith("}")) {
-            inner = inner.substring(1, inner.length() - 1);
-        }
         final List<String> statements = new ArrayList<>();
         /* The same quote- and brace-aware split as a script, so a semicolon inside a name ends nothing. */
-        for (final IqlScript.Statement statement : IqlScript.split(inner)) {
+        for (final IqlScript.Statement statement : IqlScript.split(unbraced(body))) {
             statements.add(statement.text());
         }
         return statements;
+    }
+
+    /** What the braces round the whole of {@code body} hold, or the body as it is when none are round it. */
+    public static String unbraced(final String body) {
+        final String text = body.strip();
+        return text.startsWith("{") && text.endsWith("}") ? text.substring(1, text.length() - 1) : text;
     }
 
     /** A definition, or {@code null} when {@code input} is an ordinary action/query for the main parser. */
@@ -117,6 +119,10 @@ public final class IqlDefinitionParser {
         }
         if (spec.isEmpty()) {
             throw IqlError.of(IqlError.TRIGGER_NEEDS_VALUE);
+        }
+        if (useEvery && IqlDuration.toTicks(spec) <= 0) {
+            // One that reads as no time at all would be kept and never run.
+            throw IqlError.of(IqlError.NOT_A_DURATION, spec);
         }
         return IqlDefinition.create(IqlDefinition.ObjectType.JOB, name, body,
                 useEvery ? IqlDefinition.TriggerKind.EVERY : IqlDefinition.TriggerKind.WHEN, spec);

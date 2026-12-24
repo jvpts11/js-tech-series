@@ -31,6 +31,20 @@ public sealed interface IAdkCommand {
         }
     }
 
+    /** The blocks of the box between two corners picked, or every block when there are no corners; none unpicks all. */
+    record Pick(int[] a, int[] b, boolean none) implements IAdkCommand {
+
+        /** Whether the block at {@code x}, {@code y}, {@code z} is one of them. */
+        public boolean holds(final int x, final int y, final int z) {
+            return !this.none && (this.a == null || this.b == null || between(x, this.a[0], this.b[0])
+                    && between(y, this.a[1], this.b[1]) && between(z, this.a[2], this.b[2]));
+        }
+
+        private static boolean between(final int at, final int one, final int other) {
+            return at >= Math.min(one, other) && at <= Math.max(one, other);
+        }
+    }
+
     /** The picked cells moved, or copied, by a displacement. */
     record Shift(int dx, int dy, int dz, boolean copy) implements IAdkCommand {
     }

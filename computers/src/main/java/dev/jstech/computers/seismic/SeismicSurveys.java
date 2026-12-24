@@ -142,13 +142,17 @@ public final class SeismicSurveys {
                 nodes, JobWork.of(SeismicReach.BASE_NODES, SeismicReach.BASE_SECONDS) * SeismicReach.areaShare(side),
                 Integer.toString(id), owner);
         if (sent.queued() && sent.job() != null) {
-            replace(level, network, survey.get().imagedTo(0.0, sent.job().id(), Supercomputers.name(level, hub),
-                    nodes));
+            // Sent again, what is imaged of it already stays: the new job goes over the same layers, top down.
+            replace(level, network, survey.get().imagedTo(survey.get().imaged(), sent.job().id(),
+                    Supercomputers.name(level, hub), nodes));
         }
         return sent;
     }
 
-    /* The survey {@code job} images, imaged to {@code share}. */
+    /*
+     * The survey {@code job} images, imaged to {@code share} at least. Of two jobs on one survey both bring it on, and
+     * the one it says it is on is the last one sent.
+     */
     private static void image(final ServerLevel level, final NetworkUuid network, final SlurryJob job,
                               final double share) {
         final int id;
@@ -157,8 +161,11 @@ public final class SeismicSurveys {
         } catch (final NumberFormatException e) {
             return;
         }
-        get(level, network, id).ifPresent(survey -> replace(level, network,
-                survey.imagedTo(Math.max(survey.imaged(), share), job.id(), survey.machine(), job.nodes())));
+        get(level, network, id).ifPresent(survey -> {
+            final boolean last = job.id() >= survey.job();
+            replace(level, network, survey.imagedTo(Math.max(survey.imaged(), share), last ? job.id() : survey.job(),
+                    survey.machine(), last ? job.nodes() : survey.nodes()));
+        });
     }
 
     private static void replace(final ServerLevel level, final NetworkUuid network, final SeismicSurvey survey) {

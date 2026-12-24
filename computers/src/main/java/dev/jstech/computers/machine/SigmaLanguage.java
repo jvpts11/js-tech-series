@@ -98,11 +98,16 @@ public final class SigmaLanguage implements IProgrammingLanguage {
 
     @Override
     public CompileResult compile(final List<SourceText> sources, final String isa) {
-        return build(sources, isa, CompileOptions.NEWEST, List.of());
+        return build(sources, isa, CompileOptions.NEWEST, List.of()).result();
     }
 
     @Override
     public CompileResult compile(final List<SourceText> sources, final CompileOptions options) {
+        return report(sources, options).result();
+    }
+
+    @Override
+    public CompileReport report(final List<SourceText> sources, final CompileOptions options) {
         return build(sources, options.isa().isEmpty() ? this.baseline : options.isa(), options.languageVersion(),
                 options.defined());
     }
@@ -159,7 +164,7 @@ public final class SigmaLanguage implements IProgrammingLanguage {
      * Builds for {@code isa}, held to {@code version} of the language, the newest when it is none, with those symbols
      * defined for the directives besides the ones every build defines.
      */
-    private CompileResult build(final List<SourceText> sources, final String isa, final int version,
+    private CompileReport build(final List<SourceText> sources, final String isa, final int version,
                                 final List<String> defined) {
         /*
          * The oldest machines run the smaller language and nothing else, and that is kept true where a listing is
@@ -168,9 +173,9 @@ public final class SigmaLanguage implements IProgrammingLanguage {
          */
         if (this.level.full() && Isas.IA_16.id().equals(isa)) {
             final String first = sources.isEmpty() ? "" : sources.getFirst().name();
-            return CompileResult.failed(List.of(new Complaint(first, 1, 1,
+            return new CompileReport(CompileResult.failed(List.of(new Complaint(first, 1, 1,
                     SigmaError.OLDEST_MACHINES_TAKE_SIGMA.code(),
-                    SigmaError.OLDEST_MACHINES_TAKE_SIGMA.message(Isas.IA_16.name()))));
+                    SigmaError.OLDEST_MACHINES_TAKE_SIGMA.message(Isas.IA_16.name())))), List.of(), false);
         }
         final List<SourceFile> files = new ArrayList<>();
         for (final SourceText source : sources) {
@@ -178,15 +183,14 @@ public final class SigmaLanguage implements IProgrammingLanguage {
         }
         final SigmaCompiler.Result built =
                 SigmaCompiler.compile(files, isa, this.level, SigmaVersions.held(version), defined);
-        if (built.ok()) {
-            return CompileResult.of(built.assembly());
-        }
         final List<Complaint> complaints = new ArrayList<>();
+        final List<Complaint> warnings = new ArrayList<>();
         for (final Diagnostic one : built.diagnostics()) {
-            complaints.add(new Complaint(one.file(), one.line(), one.column(), one.code(), one.message(),
-                    one.arguments()));
+            (one.isError() ? complaints : warnings).add(new Complaint(one.file(), one.line(), one.column(),
+                    one.code(), one.message(), one.arguments()));
         }
-        return CompileResult.failed(complaints);
+        return built.ok() ? new CompileReport(CompileResult.of(built.assembly()), warnings, false)
+                : new CompileReport(CompileResult.failed(complaints), warnings, built.truncated());
     }
 
     /** What an editor should paint that piece of text as. */

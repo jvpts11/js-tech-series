@@ -17,12 +17,15 @@ import dev.jstech.computers.operation.payload.GatewayManagerStatePayload.Detail;
 import dev.jstech.computers.operation.payload.GatewayManagerStatePayload.WireComputer;
 import dev.jstech.computers.operation.payload.GatewayManagerStatePayload.WireGateway;
 import dev.jstech.computers.operation.payload.GatewayManagerStatePayload.WireLog;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.text.TextLists;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -162,6 +165,13 @@ public final class GatewayCommand implements ICliCommand {
     }
 
     @Override
+    public Offered next(final WordAt at) {
+        return at.following("list | <gateway> status|perms|computers|log|identify|clear|test | <gateway> rename <name>"
+                + " | <gateway> set read|operations on|off | <gateway> set priority low|medium|high"
+                + " | <gateway> set cap 4|8|16", Map.of("gateway", GatewayCommand::gateways));
+    }
+
+    @Override
     public void run(final CliContext ctx) {
         if (!(ctx.computer().hostBlock() instanceof BlockEntity host) || !(host.getLevel() instanceof ServerLevel level)) {
             ctx.out().error(CliTexts.SAID_BY.with(NAME, NOT_ON_COMPUTER));
@@ -191,6 +201,13 @@ public final class GatewayCommand implements ICliCommand {
             case "set" -> set(ctx, level, host, pos);
             default -> ctx.out().error(CliTexts.USAGE.with(NAME, usage()));
         }
+    }
+
+    /* The gateways this computer reaches, by the name find() finds them under. */
+    private static Offered gateways(final WordAt at) {
+        return at.computer().hostBlock() instanceof BlockEntity host && host.getLevel() instanceof ServerLevel level
+                ? Offered.words(GatewayManager.gatewaysOf(level, host).stream().map(NetworkGatewayBlockEntity::name)
+                        .toList()) : Offered.NOTHING;
     }
 
     private static NetworkGatewayBlockEntity find(final ServerLevel level, final BlockEntity host, final String name) {

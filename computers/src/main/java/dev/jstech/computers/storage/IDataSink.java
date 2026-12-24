@@ -21,4 +21,9 @@ public interface IDataSink {
     default long dropHeld() {
         return 0L;
     }
+
+    /** How much of what it was given it holds back now, nobody else keeping count of it. */
+    default long heldBack() {
+        return 0L;
+    }
 }

@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/air_separation_unit_column",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/air_separation_unit_column"
+    },
+    "facing=south": {
+      "model": "jsc:block/air_separation_unit_column",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/air_separation_unit_column",
+      "y": 270
     }
   }
 }

@@ -94,8 +94,9 @@ public final class SubsetRules {
      * second the advice after it. A construct named by its keyword or a type by its name is not here, since those
      * are code and read the same in every language.
      */
-    private static final TextKey LIBRARY_NAMED = TextKey.of("jsc.sigma.subset_rules.library", "the '%s' library");
-    private static final TextKey LIBRARY_INSTEAD = TextKey.of("jsc.sigma.subset_rules.library_instead",
+    private static final TextKey LIBRARY_NAMED = TextKey.of("jsc.sigma.subset_rules.library", "'%s' library");
+    /** What to write instead of a name Σ's library has not, which is also refused where a name is looked up. */
+    static final TextKey LIBRARY_INSTEAD = TextKey.of("jsc.sigma.subset_rules.library_instead",
             "everything Sigma has is in %s");
     private static final TextKey LIBRARY_MEMBERS = TextKey.of("jsc.sigma.subset_rules.library_members",
             "Sigma's %s has %s");
@@ -123,7 +124,7 @@ public final class SubsetRules {
     private static final TextKey TYPE_ARGUMENTS = TextKey.of("jsc.sigma.subset_rules.type_arguments",
             "types with arguments in angle brackets");
     private static final TextKey TYPE_ARGUMENTS_INSTEAD = TextKey.of("jsc.sigma.subset_rules.type_arguments_instead",
-            "write an array, or a class that holds exactly what you need");
+            "write an array, or a type of your own that holds exactly what you need");
     private static final TextKey LIST_INSTEAD = TextKey.of("jsc.sigma.subset_rules.list_instead",
             "use an array, and a count of your own beside it");
     private static final TextKey MAP_INSTEAD = TextKey.of("jsc.sigma.subset_rules.map_instead",

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation;
 
+import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.block.part.ExternalStorageBusPart;
 import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
@@ -17,6 +18,7 @@ import dev.jstech.computers.synthetic.SyntheticFlow;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.ServerNode;
 import dev.jstech.core.util.Loaded;
+import dev.jstech.core.util.Sizes;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.Collection;
@@ -83,17 +85,22 @@ public final class NetworkStorage {
     /* Another mod's storage network is filled last, after the network's own servers and its buses. */
     private static final int FOREIGN_PRIORITY = -1;
 
-    public static NetworkStorage of(final ServerLevel level, final NetworkUuid network) {
-        final long now = level.getGameTime();
+    /**
+     * The storage of {@code network} this tick, read in the dimension its Mainframe stands in: {@code asked}, or
+     * another one for a network reached over a link between dimensions.
+     */
+    public static NetworkStorage of(final ServerLevel asked, final NetworkUuid network) {
+        final long now = asked.getGameTime();
         final TickView cached = VIEWS.get(network);
-        if (cached != null && cached.level() == level && cached.gameTime() == now) {
+        if (cached != null && cached.gameTime() == now && cached.level().getServer() == asked.getServer()) {
             return cached.storage();
         }
+        final ServerLevel level = DataWires.homeOf(asked, network);
         /*
          * A view is good for one tick. Anything older only pins the hosts (and their drives) of a network
          * nobody is asking about any more, possibly in a level that has since unloaded.
          */
-        VIEWS.values().removeIf(view -> view.gameTime() != now || view.level() != level);
+        VIEWS.values().removeIf(view -> view.gameTime() != now || view.level().getServer() != level.getServer());
         final NetworkStorage built = build(level, network);
         VIEWS.put(network, new TickView(level, now, built));
         return built;
@@ -195,6 +202,17 @@ public final class NetworkStorage {
         return sum;
     }
 
+    /** How much of {@code key} the nodes that take things in have room for, by what one of it weighs. */
+    public long roomFor(final StorageKey key) {
+        long items = 0L;
+        for (final Entry entry : fillOrder) {
+            if (entry.acceptsInsert()) {
+                items += Math.max(0L, entry.store().capacity() - entry.store().used());
+            }
+        }
+        return Sizes.times(items, StorageKey.MB_EQ_PER_ITEM) / key.weight(1L);
+    }
+
     /** The same pair in megabytes: each node asked what its own drives charge for an item. */
     public long capacityMb() {
         long sum = 0L;
@@ -230,6 +248,19 @@ public final class NetworkStorage {
             entry.store().view().forEach((key, count) -> totals.merge(key, count, Long::sum));
         }
         return totals;
+    }
+
+    /** Everything held and how much of it on each storage, in the order they are read: every one is read once. */
+    public Map<StorageKey, Map<NodeUuid, Long>> heldWhere() {
+        final Map<StorageKey, Map<NodeUuid, Long>> held = new HashMap<>();
+        for (final Entry entry : entries) {
+            entry.store().view().forEach((key, count) -> {
+                if (count > 0L) {
+                    held.computeIfAbsent(key, any -> new LinkedHashMap<>()).merge(entry.node(), count, Long::sum);
+                }
+            });
+        }
+        return held;
     }
 
     public long count(final Item item) {
@@ -345,20 +376,30 @@ public final class NetworkStorage {
         return entry == null ? 0L : pull(entry.store(), key, amount, destination);
     }
 
-    /** Moves batches of {@code key} from one store into the destination until the amount, the store or the destination runs out. */
-    private static long pull(final INodeStore store, final StorageKey key, final long amount, final IDataSink destination) {
+    /**
+     * Moves batches of {@code key} from one store into the destination until the amount, the store or the destination
+     * runs out. Each batch leaves the store before it is handed over, and only what came out of it is: a store can
+     * count more than it lets go of, as an inventory with a face that gives nothing does.
+     */
+    private static long pull(final INodeStore store, final StorageKey key, final long amount,
+                             final IDataSink destination) {
         final long batchSize = key.batch();
         long moved = 0L;
         long available = store.count(key);
         while (moved < amount && available > 0L) {
             final long batch = Math.min(Math.min(amount - moved, available), batchSize);
-            final long accepted = destination.insert(key, batch, false);
-            if (accepted <= 0L) {
-                break; // destination full
+            final long room = Math.min(batch, destination.insert(key, batch, true));
+            final long out = room <= 0L ? 0L : store.extract(key, room);
+            if (out <= 0L) {
+                break; // the destination is full, or the store lets go of nothing
             }
-            store.extract(key, accepted);
+            final long accepted = destination.insert(key, out, false);
             moved += accepted;
-            available -= accepted;
+            available -= out;
+            if (accepted < out) {
+                store.giveBack(key, out - accepted);
+                break;
+            }
         }
         return moved;
     }

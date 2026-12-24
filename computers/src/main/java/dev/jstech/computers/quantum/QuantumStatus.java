@@ -32,7 +32,15 @@ public enum QuantumStatus implements IStableId {
     /** Cold and calibrated: it takes problems. */
     ONLINE(7, TextKey.of("jsc.quantum_computer.online", "ONLINE")),
     /** Its structure does not stand whole. */
-    NOT_BUILT(8, TextKey.of("jsc.quantum_computer.not_built", "NOT BUILT"));
+    NOT_BUILT(8, TextKey.of("jsc.quantum_computer.not_built", "NOT BUILT")),
+    /** On, its power port burnt or itself broken, until it is repaired. */
+    DAMAGED(9, TextKey.of("jsc.quantum_computer.damaged", "DAMAGED")),
+    /** On, its line at another voltage than the one it runs on. */
+    BAD_VOLTAGE(10, TextKey.of("jsc.quantum_computer.bad_voltage", "VOLTAGE")),
+    /** On, its fuse blown. */
+    BLOWN_FUSE(11, TextKey.of("jsc.quantum_computer.blown_fuse", "FUSE BLOWN")),
+    /** On, held still by redstone. */
+    HELD_BY_REDSTONE(12, TextKey.of("jsc.quantum_computer.held_by_redstone", "REDSTONE"));
 
     private static final StableIds<QuantumStatus> IDS = StableIds.of(QuantumStatus.class);
 
@@ -61,6 +69,9 @@ public enum QuantumStatus implements IStableId {
 
     /** Whether something it needs is missing, which is warming it. */
     public boolean lacking() {
-        return this == NO_POWER || this == NO_WATER || this == NO_HELIUM;
+        return switch (this) {
+            case NO_POWER, NO_WATER, NO_HELIUM, DAMAGED, BAD_VOLTAGE, BLOWN_FUSE, HELD_BY_REDSTONE -> true;
+            case OFF, NO_MODULE, COOLING, CALIBRATING, ONLINE, NOT_BUILT -> false;
+        };
     }
 }

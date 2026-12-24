@@ -75,7 +75,9 @@ public final class RamLedger {
      *
      * <p>Only a script process has a number: two of them can be started from the same file, so the name
      * alone cannot say which is which when one of them is to be ended. A service and a window have a key instead, the
-     * program a service is and the key a window goes by, which is what ends one of them.
+     * program a service is and the key a window goes by, which is what ends one of them; so do a guest, a container
+     * and a zone ({@link HeldGuests}) and the work of another mod's program. A process with neither is the system's.
+     * A window has a number beside its key, which a process list numbers its program by.
      */
     public record Entry(String name, int mb, long heldBytes, Kind kind, int id, String key) {
 
@@ -125,8 +127,13 @@ public final class RamLedger {
 
     /** The same, for a service or a window, which answers to the key of the program or of the window. */
     public RamLedger add(final String name, final int mb, final Kind kind, final String key) {
+        return add(name, mb, kind, 0, key);
+    }
+
+    /** The same, for a window told from the machine's others by a number of its own beside its key. */
+    public RamLedger add(final String name, final int mb, final Kind kind, final int id, final String key) {
         if (mb > 0) {
-            entries.add(new Entry(name, mb, mb * BYTES_PER_MB, kind, 0, key));
+            entries.add(new Entry(name, mb, mb * BYTES_PER_MB, kind, id, key));
         }
         return this;
     }

@@ -77,25 +77,28 @@ final class OperationsCalls {
                     services.operations().takeLastStarted();
                     final long amount = amount(arguments, 2);
                     final IqlParseResult parsed = IqlParser.tryParse("UPDATE " + (amount > 0L ? amount + " " : "")
-                            + item(arguments) + " SET " + (arguments.length < 2 ? "" : String.valueOf(arguments[1])));
+                            + quoted(item(arguments)) + " SET "
+                            + (arguments.length < 2 ? "" : String.valueOf(arguments[1])));
                     if (!parsed.ok() || parsed.operation() == null) {
                         return asked(ICliComputer.OpResult.fail(parsed.error()));
                     }
                     return started(services.operations(), services.iql().update(parsed.operation()));
                 }, STRING, STRING, LONG);
-        // The AI's asks, each written as its statement is, so a program asks exactly what IQL would.
+        // The AI's asks, each written as its statement is, so a program asks exactly what IQL would, and every name in
+        // quotes, so that an item named as the game shows it, spaces and all, is one name.
         operations(bindings, "Sample", (ops, call, target, arguments, line) -> ai(ops, "SAMPLE "
-                + amount(arguments) + " " + item(arguments) + " INTO '" + text(arguments, 2) + "'",
+                + amount(arguments) + " " + quoted(item(arguments)) + " INTO " + quoted(text(arguments, 2)),
                 MoveLabels.sigma(call.caller())), STRING, LONG, STRING);
-        operations(bindings, "Train", (ops, call, target, arguments, line) -> ai(ops, "TRAIN MODEL '"
-                + item(arguments) + "' ON '" + text(arguments, 1) + "'", MoveLabels.sigma(call.caller())),
+        operations(bindings, "Train", (ops, call, target, arguments, line) -> ai(ops, "TRAIN MODEL "
+                + quoted(item(arguments)) + " ON " + quoted(text(arguments, 1)), MoveLabels.sigma(call.caller())),
                 STRING, STRING);
         operations(bindings, "Infer", (ops, call, target, arguments, line) -> ai(ops, "INFER "
-                + amount(arguments) + " " + item(arguments), MoveLabels.sigma(call.caller())), STRING, LONG);
-        operations(bindings, "Load", (ops, call, target, arguments, line) -> ai(ops, "LOAD MODEL '"
-                + item(arguments) + "' ON " + text(arguments, 1), MoveLabels.sigma(call.caller())), STRING, STRING);
-        operations(bindings, "Unload", (ops, call, target, arguments, line) -> ai(ops, "UNLOAD MODEL '"
-                + item(arguments) + "' FROM " + text(arguments, 1), MoveLabels.sigma(call.caller())),
+                + amount(arguments) + " " + quoted(item(arguments)), MoveLabels.sigma(call.caller())), STRING, LONG);
+        operations(bindings, "Load", (ops, call, target, arguments, line) -> ai(ops, "LOAD MODEL "
+                + quoted(item(arguments)) + " ON " + text(arguments, 1), MoveLabels.sigma(call.caller())),
+                STRING, STRING);
+        operations(bindings, "Unload", (ops, call, target, arguments, line) -> ai(ops, "UNLOAD MODEL "
+                + quoted(item(arguments)) + " FROM " + text(arguments, 1), MoveLabels.sigma(call.caller())),
                 STRING, STRING);
         statements(bindings);
     }

@@ -35,6 +35,14 @@ public final class TowerBoards {
         return era == HardwareEra.VINTAGE ? VINTAGE : CONSUMER;
     }
 
+    /**
+     * The boards a Personal Computer of {@code era} took before there was a Workstation Computer: the workstation's
+     * EATX too, from the Transition on. One built on it then keeps running on it.
+     */
+    public static Set<FormFactor> personalComputerBefore(final Era era) {
+        return era == HardwareEra.VINTAGE ? VINTAGE : era == HardwareEra.LEGACY ? CONSUMER : CLUSTER;
+    }
+
     /** The boards a Workstation Computer of any era takes: the workstation's EATX, with one socket or two. */
     public static Set<FormFactor> workstationComputer(final Era era) {
         return WORKSTATION;

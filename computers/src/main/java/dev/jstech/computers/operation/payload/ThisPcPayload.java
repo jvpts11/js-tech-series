@@ -62,7 +62,12 @@ public record ThisPcPayload(IHostAddress host, WireMachine machine, List<WireDis
     public static final TextKey COUNTED = TextKey.of("jsc.this_pc.counted", "%s × %s");
     public static final TextKey WITH_CLOCK = TextKey.of("jsc.this_pc.with_clock", "%s · %s");
 
+    /** The most disks the page lists, which is more than any machine has bays for. */
     public static final int MAX = 64;
+    /** The most drives it lists, as many as a listing of files names volumes. */
+    public static final int MAX_MEDIA = DiskFilesPayload.MAX_VOLUMES;
+    /** The most installed programs it names, as many as the desktop does: a Linux alone takes well over a hundred. */
+    public static final int MAX_PROGRAMS = DesktopFilesPayload.MAX_PROGRAMS;
     /** The most requirements a medium's row carries, which is more than any installer has. */
     public static final int MAX_NEEDS = 12;
 
@@ -73,15 +78,19 @@ public record ThisPcPayload(IHostAddress host, WireMachine machine, List<WireDis
             IHostAddress.STREAM_CODEC, ThisPcPayload::host,
             WireMachine.STREAM_CODEC, ThisPcPayload::machine,
             WireDisk.STREAM_CODEC.apply(ByteBufCodecs.list(MAX)), ThisPcPayload::disks,
-            WireMedia.STREAM_CODEC.apply(ByteBufCodecs.list(MAX)), ThisPcPayload::media,
-            ByteBufCodecs.stringUtf8(96).apply(ByteBufCodecs.list(MAX)), ThisPcPayload::installedPrograms,
+            WireMedia.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_MEDIA)), ThisPcPayload::media,
+            ByteBufCodecs.stringUtf8(PayloadCodecs.MOST_PROGRAM_ID).apply(ByteBufCodecs.list(MAX_PROGRAMS)),
+            ThisPcPayload::installedPrograms,
             ThisPcPayload::new);
 
-    /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
+    /*
+     * Copied on the way in, so what the client is handed cannot change under it after it arrives, and held to what the
+     * packet carries, so a machine with more shows the first ones instead of dropping whoever opened its page.
+     */
     public ThisPcPayload {
-        disks = List.copyOf(disks);
-        media = List.copyOf(media);
-        installedPrograms = List.copyOf(installedPrograms);
+        disks = PayloadCodecs.first(disks, MAX);
+        media = PayloadCodecs.first(media, MAX_MEDIA);
+        installedPrograms = PayloadCodecs.fitting(installedPrograms, PayloadCodecs.MOST_PROGRAM_ID, MAX_PROGRAMS);
     }
 
     @Override

@@ -64,7 +64,7 @@ final class VsCodeTexts {
     static final TextKey WELCOME = TextKey.of("jsc.vs_code.welcome", "Welcome");
     static final TextKey KEYBOARD_SHORTCUTS = TextKey.of("jsc.vs_code.keyboard_shortcuts", "Keyboard Shortcuts");
     static final TextKey ABOUT_ITEM = TextKey.of("jsc.vs_code.about_item", "About");
-    static final TextKey ABOUT = TextKey.of("jsc.vs_code.about", "Virtual Studio Code, by Midsoft. Σ# 1.0.");
+    static final TextKey ABOUT = TextKey.of("jsc.vs_code.about", "Virtual Studio Code, by Midsoft. Σ# 3.0.");
 
     // The palette: a command under the name of what it belongs to.
     static final TextKey COMMAND = TextKey.of("jsc.vs_code.command", "%s: %s");

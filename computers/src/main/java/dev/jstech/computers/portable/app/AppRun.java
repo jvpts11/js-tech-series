@@ -187,13 +187,12 @@ public final class AppRun implements IHost {
     }
 
     /**
-     * A tick of it with the device at {@code at}, its battery holding {@code percent} hundredths, on its screen or
-     * not: as many instructions as its processor does, and no more real time than until {@code deadline}.
+     * A tick of it with the device at {@code at}, its battery holding {@code percent} hundredths, and in {@code front}
+     * while its screen shows it or the camera it opened: as many instructions as its processor does, and no more real
+     * time than until {@code deadline}.
      */
-    void tick(final BlockPos at, final int percent, final boolean shown, final boolean saving, final long deadline) {
+    void tick(final BlockPos at, final int percent, final boolean front, final boolean saving, final long deadline) {
         final long now = level.getGameTime();
-        // While the camera it opened is on the screen, it goes on waiting for the picture.
-        final boolean front = shown || handset.cameraOpen();
         handset.now(at, percent, front);
         if (front) {
             shownAt = now;
@@ -260,7 +259,7 @@ public final class AppRun implements IHost {
     }
 
     @Override
-    public void fault(final String program, final int line, final RuntimeException cause) {
+    public void fault(final String program, final int line, final Throwable cause) {
         LOGGER.error("The app '{}' on the device {} failed inside the runtime at instruction {}", app, device, line,
                 cause);
     }

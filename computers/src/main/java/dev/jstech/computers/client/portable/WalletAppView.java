@@ -84,6 +84,22 @@ final class WalletAppView implements IMobileAppView {
         }
     }
 
+    /**
+     * The wallet of the device {@code state} is of came: a send that went empties what was typed for it, and one that
+     * did not leaves it there with why.
+     */
+    static void answered(final MobileAppState state, final PortableWalletPayload wallet) {
+        switch (wallet.note()) {
+            case WalletStatePayload.NOTE_SENT -> state.walletSent();
+            case WalletStatePayload.NOTE_NONE, WalletStatePayload.NOTE_CREATED -> {
+                if (state.walletSending() && !wallet.connected()) {
+                    state.walletRefused(WalletStatePayload.NOTE_NOT_YOURS);
+                }
+            }
+            default -> state.walletRefused(wallet.note());
+        }
+    }
+
     /* No wallet yet: what one is, the warning whole on as many lines as it takes, and the button that makes it. */
     private static void first(final AppPage page, final float top) {
         final MobileCanvas c = page.c();
@@ -163,12 +179,22 @@ final class WalletAppView implements IMobileAppView {
                 MobileTap.run(() -> state.typeInto(MobileAppState.Field.WALLET_AMOUNT)));
         c.text(say(WalletAppTexts.AVAILABLE.with(Trc.format(wallet.balance(), PLACES))), 8, y + 3,
                 kit.ink(IAppKit.Tone.DIM), MobileCanvas.SMALL);
-        c.text(say(WalletAppTexts.NO_FEE), 8, y + 12, kit.ink(IAppKit.Tone.DIM), MobileCanvas.SMALL);
+        // Why the last send did not go stands in the place of what a send costs, until something else is typed.
+        final boolean refused = state.walletRefusal() != WalletStatePayload.NOTE_NONE;
+        c.text(c.fit(say(refused ? noteOf(state.walletRefusal()) : WalletAppTexts.NO_FEE), w - 16, MobileCanvas.SMALL),
+                8, y + 12, kit.ink(refused ? IAppKit.Tone.WARN : IAppKit.Tone.DIM), MobileCanvas.SMALL);
         button(page, 6, y + 24, w - 12, say(WalletAppTexts.SEND), true, MobileTap.run(() -> {
+            if (state.walletSending()) {
+                return;
+            }
             final long amount = Trc.parse(state.walletAmount());
+            if (amount <= 0L) {
+                state.walletRefused(WalletStatePayload.NOTE_NOTHING);
+                return;
+            }
+            state.walletSend();
             page.send(new PortableActionPayload(page.device(), Action.WALLET_SEND, state.walletTo().trim(), "",
-                    Optional.empty(), Math.max(0L, amount)));
-            state.walletSent();
+                    Optional.empty(), amount));
         }));
     }
 

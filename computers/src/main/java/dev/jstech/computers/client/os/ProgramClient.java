@@ -132,6 +132,11 @@ public final class ProgramClient {
             PacketDistributor.sendToServer(new LiveInstallPayload(mon, host));
             return null;
         });
+        // So does ChromoOS Flex's, on the desktop it is tried on.
+        register(rl("chromo_installer"), (host, mon, os) -> {
+            PacketDistributor.sendToServer(new LiveInstallPayload(mon, host));
+            return null;
+        });
         // CachyOS's welcome, which its first start opens.
         register(rl("cachyos_hello"), (host, mon, os) -> new CachyHelloApp(host));
         register(rl("calamares"), (host, mon, os) -> {

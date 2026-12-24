@@ -229,7 +229,7 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
      */
     private static LootTable.Builder vault(final Era era) {
         final LootPool.Builder models = LootPool.lootPool().setRolls(UniformGenerator.between(1, VAULT_MODELS_MAX))
-                .add(stack(AbandonedLoadouts.disk(era)).apply(PretrainedModelFunction.large(VAULT_ACCURACY,
+                .add(stack(AbandonedLoadouts.disk(era)).apply(PretrainedModelFunction.large(era, VAULT_ACCURACY,
                         VAULT_PARAMETERS.get(era))));
         final LootPool.Builder things = LootPool.lootPool().setRolls(UniformGenerator.between(VAULT_THINGS_MIN,
                 VAULT_THINGS_MAX));
@@ -265,7 +265,7 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
             return;
         }
         things.add(LootItem.lootTableItem(ComputingModule.USB_FLASH_DRIVE_64G.get())
-                .apply(PretrainedModelFunction.builder()).setWeight(1));
+                .apply(PretrainedModelFunction.builder(parts)).setWeight(1));
     }
 
     /*
@@ -301,8 +301,8 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
     private static List<Item> cards(final Era era) {
         final List<Item> out = new ArrayList<>();
         for (final Item item : HardwareRegistry.parts()) {
-            if (HardwareRegistry.gpu(new ItemStack(item)) instanceof GpuSpec gpu
-                    && HardwareEra.withParts(gpu.era()) == HardwareEra.withParts(era)) {
+            // The card's own era: a building of the Advanced was left before there was any of the Exa's.
+            if (HardwareRegistry.gpu(new ItemStack(item)) instanceof GpuSpec gpu && gpu.era() == era) {
                 out.add(item);
             }
         }
@@ -310,9 +310,10 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
         return out;
     }
 
-    /* The era's top graphics card: the most cores at the highest clock. */
+    /* The era's top graphics card, one that draws a picture: the most cores at the highest clock. */
     private static Item topCard(final Era era) {
-        return cards(era).stream().max(Comparator.comparingLong(item -> {
+        return cards(era).stream().filter(item -> HardwareRegistry.gpu(new ItemStack(item)) instanceof GpuSpec gpu
+                && gpu.outputs()).max(Comparator.comparingLong(item -> {
             final GpuSpec gpu = HardwareRegistry.gpu(new ItemStack(item));
             return (long) gpu.cores() * gpu.clockMhz();
         })).orElseThrow(() -> new IllegalStateException("no graphics card of the " + era.path()));

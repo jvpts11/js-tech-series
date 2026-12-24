@@ -13,7 +13,6 @@ import dev.jstech.computers.client.chain.ChainEmitters.Emitter;
 import dev.jstech.core.client.effect.ClientEffects;
 import dev.jstech.core.client.model.kit.IKitDriver;
 import dev.jstech.core.client.model.kit.KitBlockEntityRenderer;
-import dev.jstech.core.machine.MachineStatus;
 import dev.jstech.core.model.ModelAnimator;
 import dev.jstech.core.model.ModelPose;
 import dev.jstech.core.multiblock.Orientation;
@@ -21,6 +20,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -165,9 +166,9 @@ public final class ChainMachineRenderer implements IKitDriver<ChainMachineBlockE
         return name.startsWith(mark) || name.startsWith(MODE) && name.contains("_" + mark);
     }
 
-    /* Whether the machine stands formed and at work. */
+    /* Whether the machine stands formed and at work, damaged or not. */
     private static boolean working(final ChainMachineBlockEntity terminal) {
-        return terminal.formed() && terminal.status() == MachineStatus.WORKING;
+        return terminal.formed() && terminal.running();
     }
 
     /* A place on the machine as it stands facing north, turned as it was built. */
@@ -179,13 +180,15 @@ public final class ChainMachineRenderer implements IKitDriver<ChainMachineBlockE
 
     /*
      * Lets go of what removed machines hold, and those no longer formed and working, or of everything: a machine whose
-     * structure broke is no longer drawn, so its renderer never hears it stopped.
+     * structure broke is no longer drawn, so its renderer never hears it stopped. One of a world the player has left
+     * for another dimension is never told it is gone, and holding it would keep that whole world in memory.
      */
     private static void release(final boolean everything) {
+        final ClientLevel here = Minecraft.getInstance().level;
         HELD.entrySet().removeIf(entry -> {
             final ChainMachineBlockEntity terminal = entry.getKey();
-            if (everything || terminal.isRemoved() || !terminal.formed()
-                    || terminal.status() != MachineStatus.WORKING) {
+            final boolean left = terminal.getLevel() instanceof ClientLevel its && its != here;
+            if (everything || left || terminal.isRemoved() || !working(terminal)) {
                 entry.getValue().release();
                 return true;
             }

@@ -9,6 +9,7 @@ package dev.jstech.computers.sigma.edit;
 
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.sigma.SigmaVersions;
+import dev.jstech.computers.sigma.SourceFile;
 import dev.jstech.computers.sigma.ast.CompilationUnit;
 import dev.jstech.computers.sigma.ast.IDecl;
 import dev.jstech.computers.sigma.sem.BareFunctions;
@@ -26,7 +27,9 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -207,6 +210,28 @@ public final class SigmaCompletions {
             }
         }
         return out;
+    }
+
+    /**
+     * Where the caret is in {@code file}, as {@link #scopeAt(SemanticModel, CompilationUnit, String, int)} says, with
+     * the variables held to the blocks they were declared in: one whose block closed above the caret is out of reach,
+     * and its name is whatever else the program calls so.
+     */
+    public static Scope scopeAt(final SemanticModel model, final CompilationUnit unit, final SourceFile file,
+                                final int line) {
+        final Scope found = scopeAt(model, unit, file.name(), line);
+        if (found.variables().isEmpty()) {
+            return found;
+        }
+        final VariableReach reach = new VariableReach(file);
+        final Set<IBinding.Variable> gone = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (final SemanticModel.DeclaredVariable declared : model.variables()) {
+            if (declared.file().equals(file.name()) && declared.line() <= line
+                    && reach.lastLine(declared.site()) < line) {
+                gone.add(declared.variable());
+            }
+        }
+        return new Scope(found.enclosing(), found.variables().stream().filter(v -> !gone.contains(v)).toList());
     }
 
     /**
@@ -592,7 +617,7 @@ public final class SigmaCompletions {
             case IMemberSymbol.FieldSymbol field ->
                     field.name() + " : " + field.type().describe();
             case IMemberSymbol.EventSymbol event ->
-                    event.name() + " : " + event.delegateType().name();
+                    event.name() + " : " + event.delegateType().describe();
             case IMemberSymbol.ConstructorSymbol constructor -> constructor.name() + "()";
         };
     }

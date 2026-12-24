@@ -22,6 +22,9 @@ import net.minecraft.network.chat.Component;
 final class ProcessorTooltip {
 
     private static final TextKey CORES = TextKey.of("jsc.item.cpu.cores", "%s cores @ %s GHz");
+    private static final TextKey EFFICIENCY_CORES =
+            TextKey.of("jsc.item.cpu.efficiency_cores", "+ %s efficiency cores @ %s GHz");
+    private static final TextKey NPU = TextKey.of("jsc.item.cpu.npu", "Neural processor (NPU): %s TOPS");
     private static final TextKey THROUGHPUT = TextKey.of("jsc.item.cpu.throughput", "%s it/t  -  %s W");
     private static final TextKey SOCKET = TextKey.of("jsc.item.cpu.socket", "Socket %s");
     private static final TextKey GRAPHICS = TextKey.of("jsc.item.cpu.graphics",
@@ -37,10 +40,15 @@ final class ProcessorTooltip {
     }
 
     static void append(final CpuSpec spec, final List<Component> tooltip) {
-        tooltip.add(GameText.component(CORES.with(spec.cores(),
-                        String.format(Locale.ROOT, "%.2f", spec.freqMhz() / 1000.0)))
-                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(GameText.component(CORES.with(spec.cores(), ghz(spec.freqMhz()))).withStyle(ChatFormatting.GRAY));
+        if (spec.design().efficiencyCores() > 0) {
+            tooltip.add(GameText.component(EFFICIENCY_CORES.with(spec.design().efficiencyCores(),
+                            ghz(spec.design().efficiencyMhz()))).withStyle(ChatFormatting.GRAY));
+        }
         HardwareTooltip.appendDesign(tooltip, spec.design().label());
+        if (spec.npuTops() > 0) {
+            tooltip.add(GameText.component(NPU.with(spec.npuTops())).withStyle(ChatFormatting.GRAY));
+        }
         if (spec.hasIntegratedGraphics()) {
             tooltip.add(GameText.component(GRAPHICS.with(spec.design().graphics().model()))
                     .withStyle(ChatFormatting.GRAY));
@@ -64,5 +72,9 @@ final class ProcessorTooltip {
                         HardwareTooltip.MB_PER_ITEM.with(EraStorage.mbPerItem(spec.era()))))
                 .withStyle(ChatFormatting.DARK_GRAY));
         HardwareTooltip.appendEra(tooltip, spec.era());
+    }
+
+    private static String ghz(final int megahertz) {
+        return String.format(Locale.ROOT, "%.2f", megahertz / 1000.0);
     }
 }

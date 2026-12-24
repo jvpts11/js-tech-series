@@ -57,10 +57,12 @@ import dev.jstech.computers.operation.payload.RenameRedstoneInterfacePayload;
 import dev.jstech.computers.operation.payload.RenameServerPayload;
 import dev.jstech.computers.operation.payload.RenameSpeakerPayload;
 import dev.jstech.computers.operation.payload.MachineSoundPayload;
+import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.operation.payload.TestSoundPayload;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.remote.RemoteLocks;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
@@ -315,6 +317,14 @@ public final class MachinePayloads {
         // The switch has to be there for the monitor to address a bay at all.
         if (rack.computerSlots().size() > 1 && !rack.hasKvmSwitch()) {
             return;
+        }
+        /*
+         * The rack answers its address as the server it shows, so whoever is on the one shown until now, at a monitor
+         * or remotely, is taken off it first: their files, settings and windows would be the new server's.
+         */
+        if (payload.slot() != rack.shownRow() && rack.computerSlots().contains(payload.slot())) {
+            RemoteLocks.channelMoved(level, payload.rackPos(), payload.slot());
+            ScreenSessions.closeOthers(level, payload.rackPos(), player);
         }
         rack.setActiveChannel(payload.slot());
         // With the channel set, the rack answers as that machine: start its session.

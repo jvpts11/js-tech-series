@@ -55,11 +55,9 @@ final class PipeCommands {
             return ctx.input();
         }
         // A Unix path names the file the way the disk underneath names it only once it is put the disk's way.
-        final String path = ctx.computer().shellFamily() == ShellFamily.POSIX
-                ? PosixPath.toDos(ctx.computer().tree(), from) : from;
-        final ICliComputer.FsResult read = ctx.computer().readFile(path);
+        final ICliComputer.FsResult read = ctx.computer().readFile(PosixPath.typed(ctx.computer(), from));
         if (!read.ok()) {
-            ctx.out().error(read.message());
+            ctx.out().error(PosixPath.said(ctx.computer(), read.message(), from));
             return List.of();
         }
         return TextFilters.linesOf(read.message().english());

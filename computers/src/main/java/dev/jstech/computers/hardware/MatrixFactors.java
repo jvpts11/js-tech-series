@@ -28,6 +28,7 @@ public final class MatrixFactors {
             Map.entry(Microarchitectures.TURING, 3), Map.entry(Microarchitectures.AMPERE, 3),
             Map.entry(Microarchitectures.ADA, 3), Map.entry(Microarchitectures.BLACKWELL, 3),
             Map.entry(Microarchitectures.RDNA_3, 3), Map.entry(Microarchitectures.RDNA_4, 3),
+            Map.entry(Microarchitectures.ALCHEMIST, 3), Map.entry(Microarchitectures.BATTLEMAGE, 3),
             Map.entry(Microarchitectures.VOLTA, 5), Map.entry(Microarchitectures.HOPPER, 12));
     /* The chips that differ from their design: the Turings with no tensor cores, the datacenter chips. */
     private static final Map<String, Integer> BY_CHIP = Map.of("TU117", 1, "TU116", 1, "GV100", 5, "GA100", 12,

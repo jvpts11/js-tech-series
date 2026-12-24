@@ -127,6 +127,12 @@ public final class NotebookColours {
                     new Colours(0xFF2A2D33, 0xFF24272C, 0xFF141518, 0xFFE8343C, 0xFF121316)),
             Palettes.declare(JsComputers.MODID, "notebook/look/tokiba_portage_z930",
                     new Colours(0xFF2C3448, 0xFF3A3E46, 0xFF1E2026, 0xFFB0B6C2, 0xFF1A1C22)),
+            Palettes.declare(JsComputers.MODID, "notebook/look/doodle_chromobook_pixel",
+                    new Colours(0xFF8C9096, 0xFF8C9096, 0xFF1E1F22, 0xFFC8CCD2, 0xFF8C9096)),
+            Palettes.declare(JsComputers.MODID, "notebook/look/pakard_chromobook_11",
+                    new Colours(0xFFF4F5F6, 0xFFF1F2F3, 0xFFFAFAFB, 0xFF5F6368, 0xFFE9EAEC)),
+            Palettes.declare(JsComputers.MODID, "notebook/look/tokiba_chromobook_2",
+                    new Colours(0xFFC3C6CA, 0xFFC9CCD0, 0xFF26282C, 0xFFC8CCD2, 0xFF2A2C30)),
             Palettes.declare(JsComputers.MODID, "notebook/look/tokiba_portage_x30",
                     new Colours(0xFF2C3448, 0xFF3A3E46, 0xFF1E2026, 0xFFB0B6C2, 0xFF1A1C22)),
             Palettes.declare(JsComputers.MODID, "notebook/look/midsoft_surfaze_pro_x",
@@ -181,6 +187,12 @@ public final class NotebookColours {
                     new Colours(0xFF1E1F22, 0xFF232428, 0xFF1E1E20, 0xFF9A9AA0, 0xFF0A0A10)),
             Palettes.declare(JsComputers.MODID, "notebook/look/dwell_xpz_14",
                     new Colours(0xFF3A3D44, 0xFF3A3D44, 0xFF141416, 0xFFC0C0C4, 0xFF08080A)),
+            Palettes.declare(JsComputers.MODID, "notebook/look/doodle_pixelbook",
+                    new Colours(0xFFD4D7DB, 0xFFE9EBEE, 0xFFC9CCD1, 0xFF4A4C52, 0xFF8C9096)),
+            Palettes.declare(JsComputers.MODID, "notebook/look/dwell_chromobook_3100",
+                    new Colours(0xFF3A3D44, 0xFF33363C, 0xFF1B1C20, 0xFFB8BCC4, 0xFF1E2025)),
+            Palettes.declare(JsComputers.MODID, "notebook/look/legendo_flex_5_chromobook",
+                    new Colours(0xFF4A4D55, 0xFF42454C, 0xFF1C1D21, 0xFFC0C4CC, 0xFF101114)),
             Palettes.declare(JsComputers.MODID, "notebook/look/russet_book_pro_14_q6",
                     new Colours(0xFFC3C6CA, 0xFFC9CCD0, 0xFF1E1E20, 0xFF9A9AA0, 0xFF0A0A10)),
             Palettes.declare(JsComputers.MODID, "notebook/look/legendo_thinkpack_x1_nova",
@@ -200,7 +212,11 @@ public final class NotebookColours {
             Palettes.declare(JsComputers.MODID, "notebook/look/formwork_notebook_13_exa",
                     new Colours(0xFF8A8F96, 0xFF8E939A, 0xFF202226, 0xFFB4B8BE, 0xFF3FD6F0)),
             Palettes.declare(JsComputers.MODID, "notebook/look/legio_9",
-                    new Colours(0xFF8A8F96, 0xFF2A2C31, 0xFF16171A, 0xFF3FA8F0, 0xFF121316)));
+                    new Colours(0xFF8A8F96, 0xFF2A2C31, 0xFF16171A, 0xFF3FA8F0, 0xFF121316)),
+            Palettes.declare(JsComputers.MODID, "notebook/look/doodle_pixelbook_exa",
+                    new Colours(0xFFE8ECF0, 0xFFDDE2E8, 0xFFF6F8FA, 0xFF4A5562, 0xFF8C9096)),
+            Palettes.declare(JsComputers.MODID, "notebook/look/pakard_chromobook_exa_14",
+                    new Colours(0xFF8A8F96, 0xFF8E939A, 0xFF1C2026, 0xFF5EEAF4, 0xFF0A0A10)));
     /* Where each notebook's palette is, by the notebook's id, the last part of the palette's path. */
     private static final Map<String, Palette<Colours>> BY_ID = LOOKS.stream().collect(Collectors.toUnmodifiableMap(
             palette -> palette.path().substring(palette.path().lastIndexOf('/') + 1), palette -> palette));

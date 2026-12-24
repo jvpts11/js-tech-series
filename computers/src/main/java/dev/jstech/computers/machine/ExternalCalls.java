@@ -20,6 +20,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 
 /**
  * The calls a program makes into the other mods of the {@code External} namespaces (computers/docs/SIGMA.md,
@@ -80,13 +81,13 @@ final class ExternalCalls {
 
     private static void present(final Map<MemberId, MachineCalls.Binding<?>> bindings, final String owner,
                                 final BooleanSupplier on) {
-        MachineCalls.bind(bindings, MachineServices::devices, owner, "Present",
-                (devices, call, target, arguments, line) -> on.getAsBoolean());
+        // Asked of any machine: a server in a rack reaches no device of its own and still knows what is installed.
+        MachineCalls.bind(bindings, Function.identity(), owner, "Present",
+                (services, call, target, arguments, line) -> on.getAsBoolean());
     }
 
     private static void grid(final Map<MemberId, MachineCalls.Binding<?>> bindings, final Mod mod) {
-        MachineCalls.bind(bindings, MachineServices::devices, mod.type(), "Present",
-                (devices, call, target, arguments, line) -> mod.on().getAsBoolean());
+        present(bindings, mod.type(), mod.on());
         MachineCalls.bind(bindings, MachineServices::devices, mod.type(), "Nearest",
                 (devices, call, target, arguments, line) -> {
                     installed(mod.on().getAsBoolean(), mod.name(), line);

@@ -78,7 +78,8 @@ public final class SpeakerScreen extends AbstractComputerScreen<SpeakerMenu> {
          * renderLabels instead.
          */
         nameField = new NameField(font, leftPos + NAME_X + 2, topPos + NAME_Y, WIDTH - 2 * NAME_X - 4, NAME_H,
-                GameText.component(SpeakerTexts.NAME_FIELD), SpeakerBlockEntity.MAX_NAME, menu.opening().name(),
+                GameText.component(SpeakerTexts.NAME_FIELD), SpeakerBlockEntity.MAX_NAME,
+                NameField.startingWith(nameField, menu.opening().name()),
                 name -> PacketDistributor.sendToServer(new RenameSpeakerPayload(menu.speakerPos(), name)));
         addWidget(nameField.widget());
     }

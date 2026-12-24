@@ -280,7 +280,7 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
         for (int i = pane.scroll; i < rows.size() && i - pane.scroll < fit; i++) {
             final Row row = rows.get(i);
             final int ry = ly + TeamPeekerLayout.FILES_ROW + 1 + (i - pane.scroll) * TeamPeekerLayout.FILES_ROW;
-            if (i == pane.picked) {
+            if (pane.isPicked(row)) {
                 g.fill(x + 1, ry - 1, x + w - 1, ry + TeamPeekerLayout.FILES_ROW - 1, c.pick());
             }
             if (row.folder()) {
@@ -312,7 +312,12 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
 
         private String dir;
         private List<DiskFilesPayload.WireFile> files = List.of();
-        private int picked = -1;
+        /*
+         * The row picked, by what it leads to, null for none: the folder is listed again and again, and a row's place
+         * in it moves as files come and go.
+         */
+        @Nullable
+        private String picked;
         private int scroll;
         private long lastClick;
 
@@ -344,19 +349,26 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
 
         @Nullable
         DiskFilesPayload.WireFile picked() {
-            final List<Row> rows = rows();
-            return picked >= 0 && picked < rows.size() ? rows.get(picked).file() : null;
+            for (final DiskFilesPayload.WireFile file : files) {
+                if (file.path().equals(picked)) {
+                    return file;
+                }
+            }
+            return null;
         }
 
         boolean pick(final String name) {
-            final List<Row> rows = rows();
-            for (int i = 0; i < rows.size(); i++) {
-                if (rows.get(i).name().equalsIgnoreCase(name)) {
-                    picked = i;
+            for (final Row row : rows()) {
+                if (row.name().equalsIgnoreCase(name)) {
+                    picked = row.leadsTo();
                     return true;
                 }
             }
             return false;
+        }
+
+        boolean isPicked(final Row row) {
+            return row.leadsTo().equals(picked);
         }
 
         /* A click on the pane's list: a row is chosen, and a double click opens a folder or goes up. */
@@ -372,14 +384,14 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
                 return;
             }
             final long now = System.currentTimeMillis();
-            final boolean twice = index == picked && now - lastClick <= DOUBLE_CLICK_MS;
-            picked = index;
+            final boolean twice = isPicked(rows.get(index)) && now - lastClick <= DOUBLE_CLICK_MS;
+            picked = rows.get(index).leadsTo();
             lastClick = now;
             if (twice && rows.get(index).folder()) {
                 final DiskFilesPayload.WireFile file = rows.get(index).file();
                 dir = file == null ? up() : file.path();
                 files = List.of();
-                picked = -1;
+                picked = null;
                 scroll = 0;
                 ask();
             }
@@ -415,6 +427,11 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
     /** A row of a pane: its name, size and kind, whether it is a folder, and the file, none for the way up. */
     private record Row(String name, String size, String type, boolean folder,
                        @Nullable DiskFilesPayload.WireFile file) {
+
+        /* What the row leads to, which tells it from every other: a file's path, or nothing for the way up. */
+        private String leadsTo() {
+            return file == null ? "" : file.path();
+        }
     }
 
     /** A file gone across: which way, its name, where to, and its size. */

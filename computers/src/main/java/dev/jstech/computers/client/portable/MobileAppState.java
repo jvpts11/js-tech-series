@@ -45,6 +45,9 @@ public final class MobileAppState implements IMobileTyping {
     private int walletPage;
     private String walletTo = "";
     private String walletAmount = "";
+    /* Whether a send waits for the wallet's answer, and why the last one did not go, 0 for nothing to say. */
+    private boolean walletSending;
+    private int walletRefusal;
     /* The Wi-Fi network whose password is asked, by its id, and what has been typed of it. */
     private String wifiAsked = "";
     private String wifiPassword = "";
@@ -228,6 +231,8 @@ public final class MobileAppState implements IMobileTyping {
     public void walletPage(final int page) {
         walletPage = page;
         typing = Field.NONE;
+        walletSending = false;
+        walletRefusal = 0;
     }
 
     /** The address typed to send to. */
@@ -240,11 +245,40 @@ public final class MobileAppState implements IMobileTyping {
         return walletAmount;
     }
 
-    /** A send went: the form empties and the wallet's first page comes back. */
+    /** A send is asked: what was typed stays in its fields until the wallet says how it went. */
+    public void walletSend() {
+        walletSending = true;
+        walletRefusal = 0;
+    }
+
+    /** Whether a send still waits for the wallet's answer, so a second press never sends the same coins twice. */
+    public boolean walletSending() {
+        return walletSending;
+    }
+
+    /** A send went: the form empties and, unless the player has gone elsewhere since, the first page comes back. */
     public void walletSent() {
         walletTo = "";
         walletAmount = "";
-        walletPage(WALLET_MAIN);
+        walletSending = false;
+        walletRefusal = 0;
+        if (walletPage == WALLET_SEND) {
+            walletPage = WALLET_MAIN;
+        }
+        if (typing == Field.WALLET_TO || typing == Field.WALLET_AMOUNT) {
+            typing = Field.NONE;
+        }
+    }
+
+    /** A send did not go, for {@code why}, one of the wallet's notes: what was typed stays, to be put right. */
+    public void walletRefused(final int why) {
+        walletSending = false;
+        walletRefusal = why;
+    }
+
+    /** Why the last send did not go, one of the wallet's notes; 0 for nothing to say. */
+    public int walletRefusal() {
+        return walletRefusal;
     }
 
     /** Chooses the gallery's picture numbered {@code number}; -1 for none. */
@@ -273,11 +307,17 @@ public final class MobileAppState implements IMobileTyping {
         switch (typing) {
             case SEARCH -> search = clip(search + letter);
             case MESSAGE -> draft = clip(draft + letter);
-            case WALLET_TO -> walletTo = walletTo.length() < ADDRESS_LETTERS && Character.isLetterOrDigit(letter)
-                    ? walletTo + Character.toLowerCase(letter) : walletTo;
-            case WALLET_AMOUNT -> walletAmount = walletAmount.length() < MOST_AMOUNT
-                    && (Character.isDigit(letter) || letter == '.' && walletAmount.indexOf('.') < 0)
-                    ? walletAmount + letter : walletAmount;
+            case WALLET_TO -> {
+                walletTo = walletTo.length() < ADDRESS_LETTERS && Character.isLetterOrDigit(letter)
+                        ? walletTo + Character.toLowerCase(letter) : walletTo;
+                walletRefusal = 0;
+            }
+            case WALLET_AMOUNT -> {
+                walletAmount = walletAmount.length() < MOST_AMOUNT
+                        && (Character.isDigit(letter) || letter == '.' && walletAmount.indexOf('.') < 0)
+                        ? walletAmount + letter : walletAmount;
+                walletRefusal = 0;
+            }
             case WIFI_PASSWORD -> wifiPassword = wifiPassword.length() < NetworkWifi.MOST_PASSWORD
                     ? wifiPassword + letter : wifiPassword;
             case NOTE -> {
@@ -322,9 +362,15 @@ public final class MobileAppState implements IMobileTyping {
         switch (typing) {
             case SEARCH -> search = search.isEmpty() ? search : search.substring(0, search.length() - 1);
             case MESSAGE -> draft = draft.isEmpty() ? draft : draft.substring(0, draft.length() - 1);
-            case WALLET_TO -> walletTo = walletTo.isEmpty() ? walletTo : walletTo.substring(0, walletTo.length() - 1);
-            case WALLET_AMOUNT -> walletAmount = walletAmount.isEmpty() ? walletAmount
-                    : walletAmount.substring(0, walletAmount.length() - 1);
+            case WALLET_TO -> {
+                walletTo = walletTo.isEmpty() ? walletTo : walletTo.substring(0, walletTo.length() - 1);
+                walletRefusal = 0;
+            }
+            case WALLET_AMOUNT -> {
+                walletAmount = walletAmount.isEmpty() ? walletAmount
+                        : walletAmount.substring(0, walletAmount.length() - 1);
+                walletRefusal = 0;
+            }
             case WIFI_PASSWORD -> wifiPassword = wifiPassword.isEmpty() ? wifiPassword
                     : wifiPassword.substring(0, wifiPassword.length() - 1);
             case NOTE -> {
@@ -479,12 +525,17 @@ public final class MobileAppState implements IMobileTyping {
         sharing = open;
     }
 
-    /** Closes the note open, keeping what changed to be sent to the device. */
+    /**
+     * Closes the note open, keeping what changed to be sent to the device. A note of the device left with no words is
+     * sent empty, which deletes it, as a phone does; a new one never written to leaves nothing.
+     */
     public void closeNote() {
         if (noteOpen() && noteChanged && !noteText.isBlank()) {
             final int end = noteText.indexOf('\n');
             unsaved = new NoteDraft(noteNumber, end < 0 ? noteText : noteText.substring(0, end),
                     end < 0 ? "" : noteText.substring(end + 1));
+        } else if (noteChanged && noteNumber >= 0) {
+            unsaved = new NoteDraft(noteNumber, "", "");
         }
         noteNumber = NO_NOTE;
         noteText = "";
@@ -502,7 +553,7 @@ public final class MobileAppState implements IMobileTyping {
         return taken;
     }
 
-    /** The open note as it would be saved now, or null when nothing changed. */
+    /** The open note as it would be saved now, or null when nothing changed, or while it has no words. */
     @Nullable
     public NoteDraft draftIfChanged() {
         if (!noteOpen() || !noteChanged || noteText.isBlank()) {
@@ -539,6 +590,11 @@ public final class MobileAppState implements IMobileTyping {
      * @param text   the rest
      */
     public record NoteDraft(int number, String title, String text) {
+
+        /** Whether nothing is left of it, so it is deleted rather than written. */
+        public boolean empty() {
+            return title.isEmpty() && text.isEmpty();
+        }
     }
 
     /** Whether it is time to ask again what the open app shows, every {@code every} ticks, at {@code now}. */

@@ -12,6 +12,7 @@ import dev.jstech.computers.blockentity.CaseFront;
 import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.mainframe.IoModuleBlockEntity;
 import dev.jstech.computers.storage.ServerStorageContents;
+import dev.jstech.core.text.Text;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -42,9 +43,11 @@ public sealed interface IMediaDrive {
 
     /**
      * What the eject of a screen does: an optical drive opens its tray, the disc waiting on it for a hand; any other
-     * hands its medium to the player, or drops it by the drive when the player has no room.
+     * hands its medium to the player, or drops it by the drive when the player has no room. Answers why nothing
+     * moved, a tray that is out already or a disc being read, for the screen to say; null when it did as asked.
      */
-    void eject(ServerLevel level, ServerPlayer player);
+    @Nullable
+    Text eject(ServerLevel level, ServerPlayer player);
 
     /** The block the drive is in. */
     default BlockPos pos() {
@@ -111,14 +114,17 @@ public sealed interface IMediaDrive {
         }
 
         @Override
-        public void eject(final ServerLevel level, final ServerPlayer player) {
-            if (reader.driveType().ejectButton() != null) {
-                if (!reader.reading() && !reader.tray().isOpen()) {
-                    reader.tray().press(level, reader.getBlockPos());
-                }
-                return;
+        @Nullable
+        public Text eject(final ServerLevel level, final ServerPlayer player) {
+            if (reader.driveType().ejectButton() == null) {
+                give(level, player, pos(), reader.ejectMedia());
+                return null;
             }
-            give(level, player, pos(), reader.ejectMedia());
+            final Text stays = whyItStays(reader.reading(), reader.tray().isOpen());
+            if (stays == null) {
+                reader.tray().press(level, reader.getBlockPos());
+            }
+            return stays;
         }
     }
 
@@ -151,8 +157,10 @@ public sealed interface IMediaDrive {
         }
 
         @Override
-        public void eject(final ServerLevel level, final ServerPlayer player) {
+        @Nullable
+        public Text eject(final ServerLevel level, final ServerPlayer player) {
             give(level, player, pos(), dock.ejectDisk(bay));
+            return null;
         }
     }
 
@@ -189,8 +197,13 @@ public sealed interface IMediaDrive {
         }
 
         @Override
-        public void eject(final ServerLevel level, final ServerPlayer player) {
-            computer.front().eject(slot, level, player);
+        @Nullable
+        public Text eject(final ServerLevel level, final ServerPlayer player) {
+            final CaseFront front = computer.front();
+            final Text stays = slot < CaseFront.BAYS && hasTray(front.kind(slot))
+                    ? whyItStays(front.reading(slot), front.tray(slot).isOpen()) : null;
+            front.eject(slot, level, player);
+            return stays;
         }
     }
 
@@ -227,9 +240,24 @@ public sealed interface IMediaDrive {
         }
 
         @Override
-        public void eject(final ServerLevel level, final ServerPlayer player) {
+        @Nullable
+        public Text eject(final ServerLevel level, final ServerPlayer player) {
+            final Text stays = slot < IoModuleBlockEntity.BAYS && hasTray(module.kind(slot))
+                    ? whyItStays(false, module.tray(slot).isOpen()) : null;
             module.eject(slot, level, player);
+            return stays;
         }
+    }
+
+    /* Whether a bay's part is an optical drive, which gives its disc back on a tray. */
+    private static boolean hasTray(@Nullable final BayDriveSpec.Kind kind) {
+        return kind != null && kind.reads() != null;
+    }
+
+    /* Why a tray asked out does not move: its disc is being read, or it is out already; null when it comes out. */
+    @Nullable
+    private static Text whyItStays(final boolean reading, final boolean open) {
+        return reading ? MediaReaderBlock.READING_WAIT.text() : open ? MediaReaderBlock.TRAY_OUT.text() : null;
     }
 
     /** Puts what came out of a drive in the player's inventory, or by the drive when it has no room. */

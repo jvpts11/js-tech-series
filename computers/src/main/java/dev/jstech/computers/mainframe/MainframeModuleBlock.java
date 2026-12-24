@@ -11,18 +11,24 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.MainframeModules;
 import dev.jstech.computers.api.machine.OwnMainframeModule;
+import dev.jstech.computers.plant.PlantTexts;
 import dev.jstech.core.bigblock.AbstractBigBlock;
 import dev.jstech.core.bigblock.IBigBlockGeometry;
 import dev.jstech.core.id.StableCodecs;
+import dev.jstech.core.text.GameText;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -87,6 +93,15 @@ public class MainframeModuleBlock extends AbstractBigBlock {
     /** What kind of module it is. */
     public MainframeModuleKind kind() {
         return kind;
+    }
+
+    /** Where a Cooling Module takes its water and gives it back, which nothing else tells before it is placed. */
+    @Override
+    public void appendHoverText(final ItemStack stack, final Item.TooltipContext context,
+                                final List<Component> tooltip, final TooltipFlag flag) {
+        if (kind == MainframeModuleKind.COOLING) {
+            tooltip.add(GameText.component(PlantTexts.MODULE_PORTS).withStyle(ChatFormatting.GRAY));
+        }
     }
 
     @Override

@@ -23,6 +23,11 @@ import java.util.Map;
  */
 public final class Playbook {
 
+    /* Where the words of a play itself stand, before its tasks and its handlers. */
+    private static final String PLAY = "play";
+    /* The machines a play that says none is for. */
+    private static final String EVERY_HOST = "all";
+
     private Playbook() {
     }
 
@@ -48,7 +53,7 @@ public final class Playbook {
     public static List<Play> parse(final String text) {
         final List<Play> plays = new ArrayList<>();
         String name = "";
-        String hosts = "all";
+        String hosts = "";
         List<Task> tasks = new ArrayList<>();
         List<String> handlers = new ArrayList<>();
         String section = "";
@@ -65,19 +70,25 @@ public final class Playbook {
             }
             final String key = line.substring(0, colon).strip().toLowerCase(Locale.ROOT);
             final String value = unquote(line.substring(colon + 1).strip());
-            if (top && key.equals("name")) {
+            if (top) {
+                // Every item of the list is a play of its own, whichever of its words it is written with first.
                 if (task != null) {
                     tasks.add(task);
                 }
-                if (!name.isEmpty()) {
-                    plays.add(new Play(name, hosts, tasks, handlers));
-                }
-                name = value;
-                hosts = "all";
+                keep(plays, name, hosts, tasks, handlers);
+                name = "";
+                hosts = "";
                 tasks = new ArrayList<>();
                 handlers = new ArrayList<>();
-                section = "";
+                section = PLAY;
                 task = null;
+            }
+            if (section.isEmpty()) {
+                // Words before the first item of the list belong to no play.
+                continue;
+            }
+            if (section.equals(PLAY) && key.equals("name")) {
+                name = value;
                 continue;
             }
             switch (key) {
@@ -114,9 +125,7 @@ public final class Playbook {
         if (task != null) {
             tasks.add(task);
         }
-        if (!name.isEmpty()) {
-            plays.add(new Play(name, hosts, tasks, handlers));
-        }
+        keep(plays, name, hosts, tasks, handlers);
         return plays;
     }
 
@@ -142,7 +151,7 @@ public final class Playbook {
     /** The machines a play's {@code hosts} names in {@code inventory}: a group, "all", or one machine. */
     public static List<String> hostsOf(final String hosts, final Map<String, List<String>> inventory) {
         final List<String> out = new ArrayList<>();
-        if (hosts.equals("all")) {
+        if (hosts.equals(EVERY_HOST)) {
             inventory.values().forEach(machines -> machines.stream().filter(m -> !out.contains(m)).forEach(out::add));
             return out;
         }
@@ -152,6 +161,19 @@ public final class Playbook {
         }
         out.add(hosts);
         return out;
+    }
+
+    /*
+     * Adds the play read so far, when there is one: a play with no name goes by the machines it is for, as Ansible
+     * names it, and one that says no machines is for them all.
+     */
+    private static void keep(final List<Play> plays, final String name, final String hosts, final List<Task> tasks,
+                             final List<String> handlers) {
+        if (name.isEmpty() && hosts.isEmpty() && tasks.isEmpty()) {
+            return;
+        }
+        final String machines = hosts.isEmpty() ? EVERY_HOST : hosts;
+        plays.add(new Play(name.isEmpty() ? machines : name, machines, tasks, handlers));
     }
 
     private static String unquote(final String value) {

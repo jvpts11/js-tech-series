@@ -113,12 +113,7 @@ public record MultiStagePattern(List<Stage> stages, String name, String note) {
             return false;
         }
         for (int i = 0; i < stages.size(); i++) {
-            final Stage mine = stages.get(i);
-            final Stage theirs = other.stages.get(i);
-            final boolean same = mine.bench().isPresent()
-                    ? theirs.bench().isPresent() && mine.bench().get().sameRecipe(theirs.bench().get())
-                    : theirs.proc().isPresent() && mine.proc().orElseThrow().sameRecipe(theirs.proc().get());
-            if (!same) {
+            if (!sameStage(stages.get(i), other.stages.get(i))) {
                 return false;
             }
         }
@@ -198,6 +193,21 @@ public record MultiStagePattern(List<Stage> stages, String name, String note) {
         }
         takes.values().removeIf(amount -> amount <= 0L);
         return takes;
+    }
+
+    /*
+     * Whether two stages are the same recipe. A stage read from a file or a packet can come with neither a bench nor a
+     * machine recipe: it matches nothing but another as empty.
+     */
+    private static boolean sameStage(final Stage mine, final Stage theirs) {
+        if (mine.bench().isPresent()) {
+            return theirs.bench().isPresent() && mine.bench().get().sameRecipe(theirs.bench().get());
+        }
+        if (mine.proc().isPresent()) {
+            return theirs.bench().isEmpty() && theirs.proc().isPresent()
+                    && mine.proc().get().sameRecipe(theirs.proc().get());
+        }
+        return theirs.bench().isEmpty() && theirs.proc().isEmpty();
     }
 
     /** The primary result a stage yields per run: the bench result count, or the primary output's amount. */

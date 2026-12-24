@@ -85,7 +85,7 @@ final class CdeWindowMenu {
         if (twice) {
             this.lastPressed = null;
             this.menu.close();
-            this.desktop.wm().close(w);
+            this.desktop.wm().askClose(w);
             return;
         }
         this.lastPressed = w;
@@ -161,7 +161,7 @@ final class CdeWindowMenu {
                     () -> this.desktop.wm().occupy(w, WorkspaceSet.EVERY)));
             out.add(MotifMenu.Entry.line());
         }
-        out.add(new MotifMenu.Entry(words(CdeTexts.CLOSE), "", true, () -> this.desktop.wm().close(w)));
+        out.add(new MotifMenu.Entry(words(CdeTexts.CLOSE), "", true, () -> this.desktop.wm().askClose(w)));
         return out;
     }
 

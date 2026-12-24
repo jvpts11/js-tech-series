@@ -57,7 +57,8 @@ public final class ChainDeposits {
 
     /** Declares the veins, from the mod's constructor. */
     public static void declare() {
-        // Loading the class declares them.
+        // Loading the class declares them. The Exa's came once worlds were made with the others.
+        OF_THE_EXA.forEach(id -> Deposits.drawLater(id, 1));
     }
 
     private static ResourceLocation shallow(final Element element) {

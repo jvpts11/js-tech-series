@@ -541,7 +541,8 @@ public final class MobileSession {
 
     /** The device's gallery came: a picture newer than when an app opened the camera is the one it waits for. */
     void galleryCame(final PortableGalleryPayload gallery, final Consumer<PortableActionPayload> send) {
-        if (waits == null) {
+        // Under its lock the camera waits on, but nothing opens over the lock.
+        if (waits == null || page != MobilePage.APP || app() != MobileApp.CAMERA) {
             return;
         }
         if (newest < 0) {
@@ -632,8 +633,11 @@ public final class MobileSession {
         }
     }
 
-    /* Goes to {@code to}, at the top of it. */
+    /* Goes to {@code to}, at the top of it; away from the camera an app opened, that app waits for it no more. */
     private void go(final MobilePage to) {
+        if (to != MobilePage.APP) {
+            waits = null;
+        }
         page = to;
         scroll.top();
         slide = 0.0F;

@@ -13,8 +13,11 @@ import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskLayout;
 import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.disk.DiskTexts;
+import dev.jstech.computers.os.disk.PartitionNames;
 import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.disk.PartitionScheme;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -22,6 +25,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Each system's disk tools at its prompt (computers/docs/design/storage-devices.md): diskpart on Frames, FDISK on
@@ -93,6 +97,10 @@ public final class DiskToolCommands {
             return List.of(ABOUT.text());
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("-l [<disk>]", Map.of("disk", DiskNames::disks));
+        }
+
         @Override public void run(final CliContext ctx) {
             if (!ctx.hasArgs() || !"-l".equals(ctx.arg(0))) {
                 ctx.out().line(USAGE);
@@ -129,10 +137,10 @@ public final class DiskToolCommands {
                 final String device = name + part.number();
                 ctx.out().line(gpt
                         ? String.format(Locale.ROOT, "%-10s %10d %10d %10d %5s %s", device, start,
-                        start + sectors - 1, sectors, DiskToolLines.human(part.sizeMb()), DiskToolLines.gptType(part))
+                        start + sectors - 1, sectors, DiskToolLines.human(part.sizeMb()), PartitionNames.gpt(part))
                         : String.format(Locale.ROOT, "%-10s %4s %10d %10d %10d %5s %s", device,
                         part.active() ? "*" : "", start, start + sectors - 1, sectors,
-                        DiskToolLines.human(part.sizeMb()), DiskToolLines.dosType(part)));
+                        DiskToolLines.human(part.sizeMb()), PartitionNames.dos(part)));
             }
             ctx.out().line("");
         }
@@ -170,6 +178,10 @@ public final class DiskToolCommands {
             return List.of(ABOUT.text());
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("[-f] [<disk>]", Map.of("disk", DiskNames::disks));
+        }
+
         @Override public void run(final CliContext ctx) {
             boolean fs = false;
             int only = -1;
@@ -193,7 +205,7 @@ public final class DiskToolCommands {
                     final String branch = (i == disk.parts().size() - 1 ? "`-" : "|-") + name + part.number();
                     final String mount = mountOf(part, name, ctx.computer().era());
                     ctx.out().line(fs ? String.format(Locale.ROOT, "%-6s %-6s %-6s %s", branch,
-                            DiskToolLines.lsblkType(part), part.label(), mount)
+                            PartitionNames.lsblk(part), part.label(), mount)
                             : String.format(Locale.ROOT, "%-6s %6s part %s", branch,
                             DiskToolLines.human(part.sizeMb()), mount));
                 }
@@ -263,6 +275,10 @@ public final class DiskToolCommands {
             return List.of(ABOUT.text());
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("show [<disk>]", Map.of("disk", DiskNames::freeBsdDisks));
+        }
+
         @Override public void run(final CliContext ctx) {
             if (!ctx.hasArgs() || !"show".equals(ctx.arg(0))) {
                 ctx.out().line(USAGE);
@@ -330,6 +346,10 @@ public final class DiskToolCommands {
             return List.of(ABOUT.text());
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("<disk>", Map.of("disk", DiskNames::openBsdDisks));
+        }
+
         @Override public void run(final CliContext ctx) {
             final DiskReport.Disk disk = ctx.hasArgs()
                     ? DiskToolLines.report(ctx.computer()).disk(DiskToolLines.bsdDiskOf(ctx.arg(0))) : null;
@@ -352,7 +372,7 @@ public final class DiskToolCommands {
                 }
                 final boolean openBsd = part.fileSystem() == FileSystemType.UFS
                         || part.fileSystem() == FileSystemType.SWAP;
-                final String type = DiskToolLines.dosType(part);
+                final String type = PartitionNames.dos(part);
                 ctx.out().line(String.format(Locale.ROOT, "%s%d: %s %17d %13d ] %s", part.active() ? "*" : " ",
                         entry, openBsd ? "A6" : String.format(Locale.ROOT, "%2s", type.substring(0, 2).strip())
                                 .replace(' ', '0').toUpperCase(Locale.ROOT),
@@ -393,6 +413,10 @@ public final class DiskToolCommands {
 
         @Override public List<Text> description() {
             return List.of(ABOUT.text());
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("[-h] <disk>", Map.of("disk", DiskNames::openBsdDisks));
         }
 
         @Override public void run(final CliContext ctx) {
@@ -483,6 +507,10 @@ public final class DiskToolCommands {
 
         @Override public List<Text> description() {
             return List.of(ABOUT.text());
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("<partition>", Map.of("partition", DiskNames::freePartitions));
         }
 
         @Override public void run(final CliContext ctx) {

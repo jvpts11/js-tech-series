@@ -398,7 +398,7 @@ final class TaskPopup {
         }
         for (int i = 0; i < list.size(); i++) {
             if (thumbnails() && inRect(mx, my, closeRect(i))) {
-                desktop.wm().close(list.get(i));
+                desktop.wm().askClose(list.get(i));
                 if (key != null && desktop.wm().group(key).isEmpty()) {
                     dismiss();
                 }

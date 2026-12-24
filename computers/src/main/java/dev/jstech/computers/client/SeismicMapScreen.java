@@ -27,6 +27,8 @@ import net.minecraft.resources.ResourceLocation;
 public final class SeismicMapScreen extends Screen {
 
     private final SeismicMapData map;
+    /* The map as its item keeps it, which its picture goes by: written once, not each time it is drawn. */
+    private final String text;
 
     private static final int TITLE_GAP = 6;
     private static final int TICKS = 3;
@@ -34,6 +36,7 @@ public final class SeismicMapScreen extends Screen {
     public SeismicMapScreen(final SeismicMapData map) {
         super(Component.literal(map.title()));
         this.map = map;
+        this.text = map.encode();
     }
 
     @Override
@@ -46,7 +49,10 @@ public final class SeismicMapScreen extends Screen {
         final int top = (height - outer - words) / 2;
         // The picture carries its parchment and sheet; the map itself sits two bands in.
         final int texture = SeismicMapPicture.size(map.side());
-        g.blit(SeismicMapPicture.of(map), left, top, outer, outer, 0, 0, texture, texture, texture, texture);
+        final ResourceLocation picture = SeismicMapPicture.of(text);
+        if (picture != null) {
+            g.blit(picture, left, top, outer, outer, 0, 0, texture, texture, texture, texture);
+        }
         final int inset = outer * 2 * SeismicMapPicture.band(map.side()) / texture;
         final int px = left + inset;
         final int py = top + inset;

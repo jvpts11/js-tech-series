@@ -57,6 +57,8 @@ public final class NextgreStudioLayout {
     public static final int BOX_GAP = 8;
     public static final int LEVEL_GAP = 14;
     public static final int TREE_PAD = 6;
+    /** The columns of a QUERY's plan (step, object, rows, where it ran), each its share of the width in a hundred. */
+    public static final List<Integer> PLAN_SHARES = List.of(40, 22, 12, 26);
 
     private static final String TABS = "tabs";
     private static final String QUERY = "query";
@@ -100,6 +102,20 @@ public final class NextgreStudioLayout {
     /** The tree's width, leaving room for the list beside it. */
     public static int treeW(final int w) {
         return w - 3 * PAD - SIDE_W;
+    }
+
+    /**
+     * Where each of {@code count} columns begins when rows are shown in the tree's place, from {@code x} over
+     * {@code w}: a QUERY's plan by {@link #PLAN_SHARES}, anything else in even shares.
+     */
+    public static int[] rowColumns(final int x, final int w, final int count) {
+        final int[] xs = new int[count];
+        int before = 0;
+        for (int i = 0; i < count; i++) {
+            xs[i] = x + w * before / 100;
+            before += count == PLAN_SHARES.size() ? PLAN_SHARES.get(i) : 100 / count;
+        }
+        return xs;
     }
 
     /** Where the list of the plans weighed begins. */

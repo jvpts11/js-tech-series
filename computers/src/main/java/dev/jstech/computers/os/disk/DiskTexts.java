@@ -49,7 +49,9 @@ public final class DiskTexts {
     private static final TextKey NOT_IN_THIS_ERA = TextKey.of("jsc.disk.refusal.not_in_this_era",
             "This machine cannot make that file system yet.");
     private static final TextKey NO_SNAPSHOTS = TextKey.of("jsc.disk.refusal.no_snapshots",
-            "Its file system keeps no snapshots: btrfs, ZFS and APFS do.");
+            "Its file system keeps no snapshots: btrfs and ZFS do.");
+    private static final TextKey NAMELESS_SNAPSHOT = TextKey.of("jsc.disk.refusal.nameless_snapshot",
+            "A snapshot needs a name.");
     private static final TextKey SNAPSHOT_EXISTS = TextKey.of("jsc.disk.refusal.snapshot_exists",
             "A snapshot of that name is already there.");
     private static final TextKey TOO_MANY_SNAPSHOTS = TextKey.of("jsc.disk.refusal.too_many_snapshots",
@@ -82,6 +84,7 @@ public final class DiskTexts {
             case NOT_MBR -> NOT_MBR.text();
             case NOT_IN_THIS_ERA -> NOT_IN_THIS_ERA.text();
             case NO_SNAPSHOTS -> NO_SNAPSHOTS.text();
+            case NAMELESS_SNAPSHOT -> NAMELESS_SNAPSHOT.text();
             case SNAPSHOT_EXISTS -> SNAPSHOT_EXISTS.text();
             case TOO_MANY_SNAPSHOTS -> TOO_MANY_SNAPSHOTS.with(DiskSnapshots.MOST_KEPT);
             case NO_SUCH_SNAPSHOT -> NO_SUCH_SNAPSHOT.text();

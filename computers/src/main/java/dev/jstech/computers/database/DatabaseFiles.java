@@ -9,13 +9,13 @@ package dev.jstech.computers.database;
 
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
-import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.fs.DatabaseFile;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.query.IqlDialect;
+import dev.jstech.core.persistence.NetworkRegistry;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.List;
@@ -77,17 +77,18 @@ public final class DatabaseFiles {
     }
 
     /**
-     * Attaches to {@code network} every database whose network is gone (no Mainframe runs it any more) and whose files
-     * lie on a server that is now {@code network}'s, as a new Mainframe finds the databases on its servers' disks with
-     * their definitions and their items; whether any was attached.
+     * Attaches to {@code network} every database whose network is gone and whose files lie on a server that is now
+     * {@code network}'s, as a new Mainframe finds the databases on its servers' disks with their definitions and their
+     * items; whether any was attached. A network is gone when the server's registry of networks says that nobody runs
+     * it any more: one whose Mainframe is off, in a chunk not loaded or in another dimension keeps its databases.
      */
     public static boolean attachFound(final ServerLevel level, final NetworkUuid network) {
         final DatabaseStore store = DatabaseStore.of(level.getServer());
         boolean any = false;
         for (final Database database : store.all()) {
             final UUID was = database.network();
-            if (network.value().equals(was) || (was != null
-                    && NetworkLookup.resolveMainframe(level, new NetworkUuid(was)) != null)
+            if (network.value().equals(was)
+                    || (was != null && NetworkRegistry.isRun(level.getServer(), new NetworkUuid(was)))
                     || store.named(network.value(), database.name()) != null) {
                 continue;
             }
@@ -192,23 +193,39 @@ public final class DatabaseFiles {
 
     /**
      * Writes a file the engine makes beside its data (a backup set, an unplugged catalogue) on {@code host}, through
-     * its own shell with its folders made first; whether it was written.
+     * its own shell with its folders made first; whether it was written. A text longer than a file holds goes on in
+     * the files after it ({@link FileParts}); when it does not all fit, what was there before stays.
      */
     public static boolean writeText(final ServerLevel level, final NetworkHosts.Host host, final String path,
                                     final String text) {
+        final List<String> parts = FileParts.of(text);
+        if (parts.size() > FileParts.MOST) {
+            return false;
+        }
         return host.inShell(level, shell -> {
             makeFolders(shell, path);
-            return shell.writeMade(path, text).ok();
+            final String before = parts.size() > 1 ? readParts(shell, path) : null;
+            final int written = writeParts(shell, path, parts);
+            if (written == parts.size()) {
+                // What a longer text left after this one's last file is no part of it.
+                deleteParts(shell, path, written);
+                return true;
+            }
+            if (before == null) {
+                for (int part = 0; part < written; part++) {
+                    shell.deleteFile(FileParts.pathOf(path, part));
+                }
+            } else {
+                deleteParts(shell, path, writeParts(shell, path, FileParts.of(before)));
+            }
+            return false;
         }).orElse(false);
     }
 
-    /** What the file at {@code path} on {@code host} holds, or null when it cannot be read. */
+    /** What the file at {@code path} on {@code host} holds, with the files it goes on in, or null when unreadable. */
     @Nullable
     public static String readText(final ServerLevel level, final NetworkHosts.Host host, final String path) {
-        return host.inShell(level, shell -> {
-            final ICliComputer.FsResult read = shell.readFile(path);
-            return read.ok() ? read.message().english() : null;
-        }).orElse(null);
+        return host.inShell(level, shell -> readParts(shell, path)).orElse(null);
     }
 
     /** A path in the folder {@code dialect}'s engine keeps its data in on {@code host}, with {@code name} last. */
@@ -224,6 +241,48 @@ public final class DatabaseFiles {
             makeFolders(shell, path);
             return shell.writeMade(path, file.write()).ok();
         }).orElse(false);
+    }
+
+    /* Writes {@code parts} one after another from {@code path}; how many were written before one was refused. */
+    private static int writeParts(final ServerCliComputer shell, final String path, final List<String> parts) {
+        int written = 0;
+        while (written < parts.size()
+                && shell.writeMade(FileParts.pathOf(path, written), parts.get(written)).ok()) {
+            written++;
+        }
+        return written;
+    }
+
+    /*
+     * The text kept from {@code path} on, each full file going on in the next; null when the first cannot be read. One
+     * whose later files are gone comes back cut short, which whoever reads it finds is no whole set.
+     */
+    @Nullable
+    private static String readParts(final ServerCliComputer shell, final String path) {
+        final StringBuilder text = new StringBuilder();
+        for (int part = 0; part < FileParts.MOST; part++) {
+            final ICliComputer.FsResult read = shell.readFile(FileParts.pathOf(path, part));
+            if (!read.ok()) {
+                // A text that just fills its last file has none after it.
+                return part == 0 ? null : text.toString();
+            }
+            final String held = read.message().english();
+            text.append(held);
+            if (!FileParts.full(held)) {
+                break;
+            }
+        }
+        return text.toString();
+    }
+
+    /* Deletes the files a text went on in from the one number {@code first}, counted from 0, never its first. */
+    private static void deleteParts(final ServerCliComputer shell, final String path, final int first) {
+        for (int part = Math.max(1, first); part < FileParts.MOST; part++) {
+            final String at = FileParts.pathOf(path, part);
+            if (!shell.readFile(at).ok() || !shell.deleteFile(at).ok()) {
+                return;
+            }
+        }
     }
 
     /** Makes every folder on the way to {@code path} through {@code shell}, a drive letter left as it is. */

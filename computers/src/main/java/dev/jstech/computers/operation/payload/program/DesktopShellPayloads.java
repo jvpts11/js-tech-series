@@ -20,13 +20,20 @@ import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
 import dev.jstech.computers.operation.payload.DesktopShellRunPayload;
 import dev.jstech.computers.operation.payload.TerminalKeyboard;
 import dev.jstech.computers.operation.payload.WireLine;
+import dev.jstech.computers.operation.payload.files.SshFiles;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.install.SetupRunner;
+import dev.jstech.computers.os.virt.GuestKey;
+import dev.jstech.computers.os.virt.GuestVm;
+import dev.jstech.computers.os.virt.VirtualHosts;
+import dev.jstech.computers.os.virt.ZoneDef;
+import dev.jstech.computers.os.virt.Zones;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.SshTerminal;
+import dev.jstech.computers.program.tty.ITtyProcess;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import java.util.ArrayList;
 import java.util.List;
@@ -148,14 +155,19 @@ public final class DesktopShellPayloads {
             if (opensMegashell) {
                 computer.enterMegashell(true);
             }
+            final int before = SshProgram.inFront(target, shellOn);
             final var response = SshTerminal.within(target,
                     () -> shell.run(opensMegashell ? MEGASHELL : payload.line(), shellOn));
             clear = response.clearScreen();
-            handOver = response.handOver();
             for (final var cliLine : response.lines()) {
                 wire.add(WireLine.of(cliLine));
             }
-            prompt = SshTerminal.within(target, () -> SshTerminal.prompt(computer, shellOn));
+            // A file named on the far machine is read and written there, whichever machine's glass the editor is on.
+            handOver = SshFiles.across(target, response.handOver(), wire);
+            // A reboot typed into a session starts the far machine over and ends it: the prompt is this one's again.
+            prompt = target != null && restartFarEnd(computer, target, shellOn, level, wire)
+                    ? SshTerminal.prompt(computer, computer)
+                    : SshTerminal.within(target, () -> SshTerminal.prompt(computer, shellOn));
             /*
              * The command just run may have been one that starts a program at this terminal, in
              * which case the prompt does not come back with this reply.
@@ -163,11 +175,14 @@ public final class DesktopShellPayloads {
             busy = computer.foreground() != null;
             /*
              * Or one that leaves a tool running in front of it, which says first whatever it has to say at
-             * once; the rest arrives from the machine's own tick.
+             * once; the rest arrives from the machine's own tick. A program a session started on the far machine is
+             * in front of this terminal too, which is where it is read and answered.
              */
-            if (response.started() != null) {
-                final TerminalTools.Turn opening = TerminalTools.started(host, level, payload.line(),
-                        response.started(), payload.session());
+            final ITtyProcess tool = response.started() != null ? response.started()
+                    : SshProgram.startedBy(target, shellOn, before);
+            if (tool != null) {
+                final TerminalTools.Turn opening = TerminalTools.started(host, level, payload.line(), tool,
+                        payload.session());
                 wire.addAll(opening.lines());
                 keyboard = opening.keyboard();
                 busy = busy || keyboard.busy();
@@ -211,6 +226,25 @@ public final class DesktopShellPayloads {
             return false;
         }
         rebootNow(player, level, monitorPos, hostPos);
+        return true;
+    }
+
+    /**
+     * Carries out a reboot typed into the ssh session {@code session} open at {@code here}, whose line ran on
+     * {@code far}: what the session reaches starts over, and the session closes with a last word in {@code wire}, its
+     * other end having gone, as a real one's does. The computer the player is at is left alone. A restart into the
+     * firmware setup starts the far machine over all the same; its setup is for whoever sits at its own monitor.
+     *
+     * @return whether the line asked for a reboot
+     */
+    public static boolean restartFarEnd(final ServerCliComputer here, final SshTerminal.Session session,
+                                        final ServerCliComputer far, final ServerLevel level,
+                                        final List<WireLine> wire) {
+        if (!far.rebootRequested() && !far.firmwareRebootRequested()) {
+            return false;
+        }
+        startOver(session, level.getGameTime());
+        wire.add(new WireLine(here.sshDisconnect().message(), CliStyle.DIM.id()));
         return true;
     }
 
@@ -267,6 +301,43 @@ public final class DesktopShellPayloads {
         wire.add(new WireLine("^C",
                 CliStyle.DIM.id()));
         return false;
+    }
+
+    /* Starts over what a session reaches: its machine, its server when that is a rack, or only the guest inside it. */
+    private static void startOver(final SshTerminal.Session session, final long now) {
+        if (!(session.terminal() instanceof IOsHost machine)) {
+            return;
+        }
+        final GuestKey guest = session.guest();
+        // Run as the machine that holds the guest, not as the guest, which cannot start itself again once it is off.
+        new SshTerminal.Session(session.terminal(), session.slot(), null).run(() -> {
+            if (guest == null) {
+                machine.restart();
+            } else if (guest.zone()) {
+                restartZone(machine, guest.number());
+            } else {
+                restartVirtualMachine(machine, guest.number(), now);
+            }
+            return guest;
+        });
+    }
+
+    private static void restartZone(final IOsHost machine, final int number) {
+        for (final ZoneDef zone : List.copyOf(Zones.of(machine))) {
+            if (zone.number() == number && Zones.act(machine, Zones.Verb.HALT, zone.name(), 0, -1).ok()) {
+                Zones.act(machine, Zones.Verb.BOOT, zone.name(), 0, -1);
+                return;
+            }
+        }
+    }
+
+    private static void restartVirtualMachine(final IOsHost machine, final int number, final long now) {
+        for (final GuestVm guest : List.copyOf(VirtualHosts.guests(machine))) {
+            if (guest.number() == number && VirtualHosts.stop(machine, guest.name()).ok()) {
+                VirtualHosts.start(machine, guest.name(), now);
+                return;
+            }
+        }
     }
 
     private static void handleDesktopShellOutput(final DesktopShellOutputPayload payload, final Player player) {

@@ -17,6 +17,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -38,7 +39,9 @@ public final class EeKeys implements TtyEditor.IKeys {
     private Asking asking = Asking.NONE;
     private final StringBuilder answer = new StringBuilder();
     private String needle = "";
-    private String lastDeletedLine = "";
+    /* The line ^K took away last, which may be a blank one; null while none has been. */
+    @Nullable
+    private String lastDeletedLine;
     private String lastDeletedWord = "";
     private char lastDeletedChar;
     private boolean menuUp;
@@ -259,7 +262,9 @@ public final class EeKeys implements TtyEditor.IKeys {
     private void chooseLeaveItem(final TtyEditor editor, final int index) {
         this.leaveMenuUp = false;
         if (index == 0) {
-            editor.save();
+            // It leaves only once the file is on the disk: one too long to send, or refused, keeps its text open.
+            editor.save(null, editor::quit);
+            return;
         }
         editor.quit();
     }
@@ -290,7 +295,7 @@ public final class EeKeys implements TtyEditor.IKeys {
         if (index == 0) {
             ask(Asking.READ_NAME);
         } else {
-            writeFile(editor);
+            writeFile(editor, () -> { });
         }
     }
 
@@ -320,10 +325,12 @@ public final class EeKeys implements TtyEditor.IKeys {
         this.infoWindowOn = index == 0;
     }
 
-    /** Saves the file and says so the way opening one does, which is what "save" and {@code :write} both do. */
-    private void writeFile(final TtyEditor editor) {
-        editor.save();
-        editor.say(EeWords.opened(editor.name(), TtyLineCount.of(editor.document()), editor.text().length()));
+    /**
+     * Saves the file and says so the way opening one does, which is what "save" and {@code :write} both do, then does
+     * {@code then}: both only once the machine has the file.
+     */
+    private static void writeFile(final TtyEditor editor, final Runnable then) {
+        editor.save(EeWords.opened(editor.name(), TtyLineCount.of(editor.document()), editor.text().length()), then);
     }
 
     /** Pulls another file in at the caret, once the machine has said what is in it. */
@@ -394,12 +401,9 @@ public final class EeKeys implements TtyEditor.IKeys {
     /** Ee's own three command words: {@code write}, {@code quit} and {@code exit}, which is write then quit. */
     private void runCommand(final TtyEditor editor, final String typed) {
         switch (typed.trim()) {
-            case "write" -> writeFile(editor);
+            case "write" -> writeFile(editor, () -> { });
             case "quit" -> editor.quit();
-            case "exit" -> {
-                writeFile(editor);
-                editor.quit();
-            }
+            case "exit" -> writeFile(editor, editor::quit);
             default -> editor.say(EeWords.unknownCommand(typed.trim()));
         }
     }
@@ -516,7 +520,7 @@ public final class EeKeys implements TtyEditor.IKeys {
     }
 
     private void undeleteLine(final TtyEditor editor) {
-        if (this.lastDeletedLine.isEmpty()) {
+        if (this.lastDeletedLine == null) {
             return;
         }
         final TextDocument doc = editor.document();

@@ -20,16 +20,19 @@ import dev.jstech.computers.neural.NeuralWork;
 import dev.jstech.computers.operation.DataHandoff;
 import dev.jstech.computers.operation.HandLocks;
 import dev.jstech.computers.operation.INetworkOperation;
+import dev.jstech.computers.operation.InTransit;
 import dev.jstech.computers.operation.IndexUpkeep;
 import dev.jstech.computers.operation.ManualLocking;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.terminal.TerminalHosts;
+import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.ICliNetwork;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.iql.IqlAiStatement;
+import dev.jstech.computers.program.iql.IqlLifecycle;
 import dev.jstech.computers.program.iql.IqlOperation;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.storage.LocalStore;
@@ -309,9 +312,12 @@ public final class OperationsService {
         this.started(op.operationId());
         op.setPriority(priority);
         op.onSettle(() -> {
+            // A machine broken or filled up meanwhile takes back none of it, or less: the network keeps the rest.
             final long leftover = op.leftover();
-            if (leftover > 0L) {
-                this.terminal.localStore().insert(key, leftover);
+            final long back = leftover <= 0L || this.hostGone().getAsBoolean() ? 0L
+                    : this.terminal.localStore().insert(key, leftover);
+            if (mainframe.networkUuid() != null) {
+                InTransit.giveBack(this.level, mainframe.networkUuid(), key, leftover - back);
             }
         });
         return ICliComputer.OpResult.ok(INSERT_QUEUED.with(taken, key.displayName().getString()));
@@ -767,7 +773,8 @@ public final class OperationsService {
         for (final HandLocks.HandLock lock : mainframe.networkIndex().handLocks().all()) {
             final long left = lock.ticksLeft(now);
             rows.add(new ICliComputer.LockRow(GameText.of(lock.key().displayName()), lock.amount(), lock.name(),
-                    lock.ownerName(), left == HandLocks.FOREVER ? "" : NeuralMachines.duration(left)));
+                    lock.ownerName(), left == HandLocks.FOREVER ? "" : NeuralMachines.duration(left),
+                    lock.key().registryId().toString()));
         }
         return rows;
     }
@@ -802,16 +809,23 @@ public final class OperationsService {
     }
 
     /**
-     * {@code CANCEL id} cancels the Operation in flight with that id; {@code CANCEL *} every one in flight that
-     * {@code op}'s WHERE keeps, read by the columns of the operations table, at most its LIMIT of them. One that
-     * settles meanwhile is left as it ended, so it is not counted.
+     * {@code CANCEL id} cancels the Operation in flight with that id, {@code CANCEL @last} the last one whoever asks
+     * started; {@code CANCEL *} every one in flight that {@code op}'s WHERE keeps, read by the columns of the
+     * operations table, at most its LIMIT of them. One that settles meanwhile is left as it ended, so it is not
+     * counted.
      */
     public ICliComputer.OpResult cancel(final IqlOperation op) {
+        final MainframeBlockEntity mainframe = this.mainframe();
+        if (mainframe == null) {
+            return ICliComputer.OpResult.fail(NO_MAINFRAME);
+        }
+        if (IqlLifecycle.LAST.equalsIgnoreCase(op.item())) {
+            final UUID last = lastId(mainframe);
+            return last == null ? ICliComputer.OpResult.fail(IqlRequests.NOTHING_STARTED)
+                    : this.cancel(ShortId.of(last.toString()));
+        }
         if (!op.isAnyItem()) {
             return this.cancel(op.item());
-        }
-        if (this.mainframe() == null) {
-            return ICliComputer.OpResult.fail(NO_MAINFRAME);
         }
         int cancelled = 0;
         for (final ICliComputer.ActiveOp live : this.list()) {
@@ -896,6 +910,19 @@ public final class OperationsService {
     /** True once the machine has left the world: a pull into its storage stops there instead of feeding a ghost. */
     public BooleanSupplier hostGone() {
         return this.terminal instanceof BlockEntity be ? be::isRemoved : () -> false;
+    }
+
+    /**
+     * The id {@code @last} names on {@code mainframe}'s network: the last Operation the body running now started, or,
+     * asked outside one, the last that whoever is asking started, from whichever of its computers; null for none.
+     */
+    @Nullable
+    static UUID lastId(final MainframeBlockEntity mainframe) {
+        final String inBody = IqlEngine.bodyLast();
+        if (inBody == null) {
+            return mainframe.lastStartedBy(IqlEngine.actorNow());
+        }
+        return inBody.isEmpty() ? null : mainframe.runningAs(UUID.fromString(inBody));
     }
 
     /** The Mainframe of the machine's network, or null when it is on none, or none is running. */

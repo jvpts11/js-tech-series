@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -337,12 +338,87 @@ public final class SoukSite {
     /** Takes the listing {@code id} down, its seller asking. Whether it was the seller's and open. */
     public boolean close(final int id, final String seller) {
         final Listing one = listing(id);
-        if (one == null || !one.seller.equalsIgnoreCase(seller) || !one.open()) {
+        if (one == null || !one.seller.equalsIgnoreCase(seller) || one.closed) {
             return false;
         }
         one.closed = true;
         version++;
         return true;
+    }
+
+    /** The items of the listing {@code id} left their network for the site's: it opens once they are there. */
+    public void comingIn(final int id) {
+        final Listing one = listing(id);
+        if (one != null && !one.closed) {
+            one.arriving = true;
+            version++;
+        }
+    }
+
+    /**
+     * The items of the listing {@code id} are all in the site's network, when {@code whole}, and it opens; else they
+     * never were, and it closes. Whether it is open now.
+     */
+    public boolean cameIn(final int id, final boolean whole) {
+        final Listing one = listing(id);
+        if (one == null || !one.arriving) {
+            return false;
+        }
+        one.arriving = false;
+        one.closed |= !whole;
+        version++;
+        return !one.closed;
+    }
+
+    /** The listings whose items are still on their way in. */
+    public List<Listing> arriving() {
+        return listings.stream().filter(Listing::arriving).toList();
+    }
+
+    /** {@code count} of the items of the closed listing {@code id} are in the site's network, its seller's to have. */
+    public void goesHome(final int id, final long count) {
+        final Listing one = listing(id);
+        if (one != null && count > 0L) {
+            one.goingHome = (int) Math.min(one.count, count);
+            version++;
+        }
+    }
+
+    /** {@code count} more of the items of the listing {@code id} are home again; how many are left to go. */
+    public int wentHome(final int id, final long count) {
+        final Listing one = listing(id);
+        if (one == null) {
+            return 0;
+        }
+        one.goingHome = (int) Math.max(0L, one.goingHome - Math.max(0L, count));
+        version++;
+        return one.goingHome;
+    }
+
+    /** The closed listings whose items are still in the site's network, to go home to their sellers, oldest first. */
+    public List<Listing> listingsGoingHome() {
+        final List<Listing> out = new ArrayList<>();
+        for (final Listing one : listings) {
+            if (one.goingHome > 0) {
+                out.add(one);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * {@code count} more of the items of the order {@code id} left the site for good, there in the buyer's network, or
+     * home in the seller's once it was refunded; how many are left to go.
+     */
+    public int sent(final int id, final long count) {
+        final Order one = order(id);
+        final Listing listed = one == null ? null : listing(one.listing);
+        if (one == null || listed == null) {
+            return 0;
+        }
+        one.sent = (int) Math.min(listed.count, one.sent + Math.max(0L, count));
+        version++;
+        return listed.count - one.sent;
     }
 
     /**
@@ -488,13 +564,18 @@ public final class SoukSite {
                 || one.state == OrderState.REFUNDED || one.state == OrderState.DISPUTED) {
             return false;
         }
+        one.before = one.state;
         one.state = OrderState.DISPUTED;
         one.reason = clip(reason, TEXT_MOST);
         version++;
         return true;
     }
 
-    /** The admin decides the dispute of order {@code id}: the seller paid, or the buyer refunded. What it pays. */
+    /**
+     * The admin decides the dispute of order {@code id}: the seller paid, or the buyer refunded. What it pays. Items
+     * not delivered yet follow the TRC: their seller paid, the buyer still gets them, the order going on from where it
+     * stood; the buyer refunded, they go back to their seller ({@link #ordersGoingBack}).
+     */
     public List<Payout> decide(final int id, final boolean paySeller) {
         final Order one = order(id);
         if (one == null || one.state != OrderState.DISPUTED) {
@@ -502,14 +583,35 @@ public final class SoukSite {
         }
         version++;
         if (paySeller) {
-            one.state = OrderState.CONFIRMED;
+            one.state = one.kind == Kind.ITEM ? one.before : OrderState.CONFIRMED;
             return release(one);
         }
         one.state = OrderState.REFUNDED;
+        one.goesBack = one.kind == Kind.ITEM;
         one.released = true;
         final Payout refund = new Payout(one.paidFrom, one.price, one.id, PayoutKind.REFUND);
         owed.add(refund);
         return List.of(refund);
+    }
+
+    /** The orders refunded whose items are still in the site's network, to go back to their sellers, oldest first. */
+    public List<Order> ordersGoingBack() {
+        final List<Order> out = new ArrayList<>();
+        for (final Order one : orders) {
+            if (one.goesBack) {
+                out.add(one);
+            }
+        }
+        return out;
+    }
+
+    /** The items of the refunded order {@code id} are home in their seller's network, or it had none left to send. */
+    public void wentBack(final int id) {
+        final Order one = order(id);
+        if (one != null && one.goesBack) {
+            one.goesBack = false;
+            version++;
+        }
     }
 
     /** {@code buyer} rates the seller of order {@code id}, one to five stars, once. Whether it took. */
@@ -556,15 +658,27 @@ public final class SoukSite {
     public long heldOf(final String item) {
         long total = 0L;
         for (final Listing one : listings) {
-            if (one.kind == Kind.ITEM && one.open() && one.item.equals(item)) {
+            // One whose items are on their way counts too: they may be there already, and not yet heard of.
+            if (one.kind == Kind.ITEM && !one.closed && one.item.equals(item)) {
                 total += one.count;
+            } else if (one.item.equals(item)) {
+                // Taken down, what is still to go home to its seller is nobody else's to sell.
+                total += one.goingHome;
             }
         }
+        return total + owedOf(item, any -> true);
+    }
+
+    /** How many of {@code item} the orders paid so far still hold, of those {@code counted} says to count. */
+    public long owedOf(final String item, final Predicate<Order> counted) {
+        long total = 0L;
         for (final Order one : orders) {
             final Listing listed = listing(one.listing);
+            // One in dispute may still be delivered, and one refunded still has its seller's items here.
             if (one.kind == Kind.ITEM && listed != null && listed.item.equals(item)
-                    && (one.state == OrderState.PAID || one.state == OrderState.AT_TERMINAL)) {
-                total += listed.count;
+                    && (one.state == OrderState.PAID || one.state == OrderState.AT_TERMINAL
+                    || one.state == OrderState.DISPUTED || one.goesBack) && counted.test(one)) {
+                total += listed.count - one.sent;
             }
         }
         return total;
@@ -891,6 +1005,11 @@ public final class SoukSite {
         private final String origin;
         private int sold;
         private boolean closed;
+        private boolean arriving;
+        /* On its way as the world was saved, how many of its items were the site's network's by then. */
+        private int arrived;
+        /* Closed, how many of its items are still in the site's network and its seller's to have back. */
+        private int goingHome;
 
         public Listing(final int id, final Kind kind, final String seller, final String title, final String text,
                        final long price, final String item, final int count, final String fileName, final String file,
@@ -979,9 +1098,37 @@ public final class SoukSite {
             return closed;
         }
 
+        /** Whether its items are still on their way into the site's network: nobody buys it before they are there. */
+        public boolean arriving() {
+            return arriving;
+        }
+
         /** Whether it can still be bought. */
         public boolean open() {
-            return !closed;
+            return !closed && !arriving;
+        }
+
+        /** How many of its items are still in the site's network, closed, and on their way home or waiting to be. */
+        public int goingHome() {
+            return goingHome;
+        }
+
+        /** Of a listing that was on its way as the world was saved, how many of its items were there by then. */
+        int arrived() {
+            return arrived;
+        }
+
+        /** The listing, its items on their way when {@code coming}; the same one, for chaining. */
+        Listing coming(final boolean coming) {
+            this.arriving = coming;
+            return this;
+        }
+
+        /** The listing, {@code there} of its items there already and {@code home} to go home; for chaining. */
+        Listing with(final int there, final int home) {
+            this.arrived = Math.max(0, there);
+            this.goingHome = Math.max(0, home);
+            return this;
         }
 
         /** A listing as it was saved. */
@@ -1018,6 +1165,11 @@ public final class SoukSite {
         private String reason = "";
         private boolean released;
         private int stars;
+        private int sent;
+        /* Where it stood when it was disputed, which it goes on from when its seller is paid. */
+        private OrderState before = OrderState.PAID;
+        /* Refunded, whether its items are still to go back to their seller. */
+        private boolean goesBack;
 
         public Order(final int id, final int listing, final Kind kind, final String title, final String buyer,
                      final String seller, final long price, final long fee, final String deliverTo,
@@ -1106,6 +1258,37 @@ public final class SoukSite {
 
         public int stars() {
             return stars;
+        }
+
+        /**
+         * How many of its items have left the site for good, when they went in more than one go: there in the buyer's
+         * network, or, refunded, home in the seller's.
+         */
+        public int sent() {
+            return sent;
+        }
+
+        /** The order, {@code count} of its items gone from the site for good already; the same one, for chaining. */
+        Order alreadySent(final int count) {
+            this.sent = Math.max(0, count);
+            return this;
+        }
+
+        /** Where it stood when it was disputed: {@link OrderState#PAID} for one never disputed. */
+        OrderState before() {
+            return before;
+        }
+
+        /** Whether it was refunded and its items are still to go back to their seller. */
+        public boolean goesBack() {
+            return goesBack;
+        }
+
+        /** The order, disputed when it stood at {@code stood}, its items to go back when {@code back}; the same one. */
+        Order settledFrom(final OrderState stood, final boolean back) {
+            this.before = stood;
+            this.goesBack = back;
+            return this;
         }
 
         /** An order as it was saved. */

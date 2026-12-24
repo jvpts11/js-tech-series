@@ -25,7 +25,7 @@ final class MapGlyphs {
     static Kind of(final int kind) {
         return switch (kind) {
             case NetworkNodeInfo.KIND_MAINFRAME, NetworkNodeInfo.KIND_SUBFRAME -> Kind.MAINFRAME;
-            case NetworkNodeInfo.KIND_SERVER -> Kind.SERVER;
+            case NetworkNodeInfo.KIND_SERVER, NetworkNodeInfo.KIND_SUPERCOMPUTER_NODE -> Kind.SERVER;
             case NetworkNodeInfo.KIND_SUPERCOMPUTER, NetworkNodeInfo.KIND_CLUSTER_MANAGEMENT -> Kind.SUPERCOMPUTER;
             case NetworkNodeInfo.KIND_ACCESS_POINT -> Kind.AERIAL;
             case NetworkNodeInfo.KIND_WAN_GATEWAY -> Kind.GLOBE;

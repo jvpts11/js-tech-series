@@ -11,16 +11,21 @@ import com.mojang.serialization.Codec;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.block.AccessPointBlock;
 import dev.jstech.computers.block.DataWires;
+import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.computers.wireless.AccessPoints;
 import dev.jstech.computers.wireless.WirelessStandard;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.moving.MovingStructures;
+import dev.jstech.core.persistence.HeldIdentities;
+import dev.jstech.core.persistence.IIdentified;
+import dev.jstech.core.persistence.IIdentityHolder;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -35,9 +40,11 @@ import org.jetbrains.annotations.Nullable;
  * that it reaches and that has no nearer one. It draws no energy. It keeps no list of the computers: a computer asks the
  * access points of its level which reaches it ({@link AccessPoints}).
  */
-public class AccessPointBlockEntity extends SyncedBlockEntity {
+public class AccessPointBlockEntity extends SyncedBlockEntity implements IIdentityHolder {
 
     private final ValueField<String> node = fields().value("NodeUuid", Codec.STRING, "").save();
+    /* Whether its node is its own, and not one it was copied with, by the world's book. */
+    private final HeldIdentities<AccessPointBlockEntity> identities = new HeldIdentities<>(this);
     /* Its traffic lamps, which the client draws: whether it is on a network. */
     private final ValueField<Boolean> linked = fields().value("Linked", Codec.BOOL, false).toClient();
     @Nullable
@@ -73,6 +80,7 @@ public class AccessPointBlockEntity extends SyncedBlockEntity {
     @Override
     public void setRemoved() {
         super.setRemoved();
+        identities.removed();
         if (level instanceof ServerLevel server) {
             AccessPoints.remove(server, worldPosition);
         }
@@ -81,9 +89,17 @@ public class AccessPointBlockEntity extends SyncedBlockEntity {
     @Override
     public void onChunkUnloaded() {
         super.onChunkUnloaded();
+        identities.unloading();
         if (level instanceof ServerLevel server) {
             AccessPoints.remove(server, worldPosition);
         }
+    }
+
+    /** What it holds with an identity: the node it is known by, once it has drawn one. */
+    @Override
+    public Map<Integer, IIdentified> identified() {
+        return MachineIdentities.node(() -> node.get() == null || node.get().isEmpty() ? null
+                : NodeUuid.fromString(node.get()), () -> node.set(NodeUuid.random().asString()));
     }
 
     /** The Wi-Fi it gives, its era's. */
@@ -157,6 +173,8 @@ public class AccessPointBlockEntity extends SyncedBlockEntity {
     public NodeUuid nodeUuid() {
         if (node.get() == null || node.get().isEmpty()) {
             node.set(NodeUuid.random().asString());
+            // Written down at once: a copy made before it was would pass for the first, and the first for the copy.
+            identities.changed();
         }
         return NodeUuid.fromString(node.get());
     }
@@ -169,6 +187,7 @@ public class AccessPointBlockEntity extends SyncedBlockEntity {
 
     /* A tick: once a second the network off its cable, the traffic lamps following it. */
     private void tick(final ServerLevel level) {
+        identities.tick(level);
         if (--lookIn <= 0) {
             lookIn = TICKS_A_SECOND;
             final List<Long> found = cables(level);

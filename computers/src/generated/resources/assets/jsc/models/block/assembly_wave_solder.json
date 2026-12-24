@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/assembly_wave_solder"
+    "front": "jsc:block/chain/machine/assembly_wave_solder_front",
+    "side": "jsc:block/chain/machine/assembly_wave_solder_side",
+    "top": "jsc:block/chain/machine/assembly_wave_solder_top"
   }
 }

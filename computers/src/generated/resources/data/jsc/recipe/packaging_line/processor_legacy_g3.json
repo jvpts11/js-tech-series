@@ -30,5 +30,6 @@
       "count": 4,
       "id": "jsc:processor_chip_legacy_g3"
     }
-  ]
+  ],
+  "ticks": 400
 }

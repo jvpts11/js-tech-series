@@ -31,6 +31,15 @@ public final class PersonalComputerLayout {
         return AssemblyGeometry.tower(era, TowerBoards.personalComputer(era), cooling, READOUTS);
     }
 
+    /**
+     * The same, with a second row under the first when {@code secondRow}: one built on a workstation's board before
+     * the Workstation Computer took those, which still seats two processors and eight modules.
+     */
+    public static AssemblyGeometry geometry(final Era era, final CaseCooling cooling, final boolean secondRow) {
+        return AssemblyGeometry.tower(era, secondRow ? TowerBoards.personalComputerBefore(era)
+                : TowerBoards.personalComputer(era), cooling, READOUTS);
+    }
+
     /** The layout the menu seats its board's slots from: every seat, the panels, the inventory and the captions. */
     public static GuiLayout layout(final Era era, final CaseCooling cooling) {
         return geometry(era, cooling).layout("gpu");

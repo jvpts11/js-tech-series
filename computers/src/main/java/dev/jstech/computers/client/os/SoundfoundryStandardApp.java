@@ -335,6 +335,9 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
         if (!area.contains(mouseX - lastX, mouseY - lastY)) {
             return false;
         }
+        if (page == VINYL_PAGE) {
+            return vinyl.scrolled(delta);
+        }
         scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(delta) * 3));
         return true;
     }

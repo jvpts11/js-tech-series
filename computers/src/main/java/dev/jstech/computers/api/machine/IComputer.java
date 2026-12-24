@@ -15,8 +15,10 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,6 +42,13 @@ public interface IComputer {
 
     /** The name its player gave it, or its kind's mark with its id when it has none. */
     String name();
+
+    /**
+     * The id it is known by on every network, which stays its own wherever it is put: a rack's servers share the
+     * rack's address, and this is what tells one of them from the next. Empty for one that has none yet.
+     */
+    @ApiStatus.Experimental
+    Optional<NodeUuid> node();
 
     /** What kind of machine it is. */
     HostScope machine();
@@ -121,6 +130,21 @@ public interface IComputer {
      *               the Operations a line starts belong; null for nobody
      */
     IPrompt prompt(ResourceLocation owner, @Nullable ServerPlayer player);
+
+    /**
+     * The same, for a program that goes on working for the player of the id {@code acting} while they are not here:
+     * what is typed counts as theirs, so a permission they do not have refuses it, and the Operations it starts belong
+     * to them. Nothing is handed to them or taken from their hands.
+     */
+    @ApiStatus.Experimental
+    IPrompt promptFor(ResourceLocation owner, UUID acting);
+
+    /**
+     * Whether its owner lets the other computers of its network work on it: what the remote programs setting says, by
+     * {@code config remote} or in the system's own settings. A program that reaches it from another computer asks.
+     */
+    @ApiStatus.Experimental
+    boolean remoteAllowed();
 
     /** The players at a screen of it now: its desktop, its prompt or its network terminal. */
     List<ServerPlayer> players();

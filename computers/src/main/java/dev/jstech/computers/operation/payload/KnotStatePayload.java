@@ -7,7 +7,9 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -25,9 +27,13 @@ import net.minecraft.resources.ResourceLocation;
  *
  * <p>The comparison comes worked out rather than as two whole texts, because the window only draws it and
  * sending two texts to be compared on the client would cost several times as much for the same picture.
+ *
+ * @param hostPos the computer that asked, whose windows it is for
+ * @param asked   the working copy it asked about, by its folder: only a window still on that one takes the answer
  */
 @TextHolder
-public record KnotStatePayload(Hub hub, Copy copy, Log log, Diff diff) implements CustomPacketPayload {
+public record KnotStatePayload(IHostAddress hostPos, String asked, Hub hub, Copy copy, Log log, Diff diff)
+        implements CustomPacketPayload {
 
     // What the machine says about a commit, a pull or a clone; a file's or a repository's name is data.
     public static final TextKey NO_COMPUTER = TextKey.of("jsc.knot.note.no_computer", "No computer");
@@ -40,6 +46,10 @@ public record KnotStatePayload(Hub hub, Copy copy, Log log, Diff diff) implement
     public static final TextKey NO_ROOM = TextKey.of("jsc.knot.note.no_room", "Not enough free space");
     public static final TextKey COULD_NOT_WRITE = TextKey.of("jsc.knot.note.could_not_write", "Could not write %s");
     public static final TextKey PULLED = TextKey.of("jsc.knot.note.pulled", "Pulled %s files into %s");
+    public static final TextKey WOULD_OVERWRITE = TextKey.of("jsc.knot.note.would_overwrite",
+            "Not pulled: your changes to %s are not committed");
+    public static final TextKey WOULD_OVERWRITE_MORE = TextKey.of("jsc.knot.note.would_overwrite_more",
+            "Not pulled: your changes to %s and %s more are not committed");
     public static final TextKey CLONED = TextKey.of("jsc.knot.note.cloned", "Cloned %s into %s");
     public static final TextKey NOT_EMPTY = TextKey.of("jsc.knot.note.not_empty",
             "%s already holds files; a repository is cloned into a new folder or an empty one");
@@ -55,6 +65,18 @@ public record KnotStatePayload(Hub hub, Copy copy, Log log, Diff diff) implement
     public static final int MAX_LIST = 64;
     public static final int MAX_DIFF = 128;
     public static final int MAX_PATH = KnotActionPayload.MAX_PATH;
+    /** The longest name of who made a commit, or started a repository. */
+    public static final int MAX_AUTHOR = 48;
+
+    /** The state as it stands, an answer to nobody yet. */
+    public KnotStatePayload(final Hub hub, final Copy copy, final Log log, final Diff diff) {
+        this(IHostAddress.NOWHERE, "", hub, copy, log, diff);
+    }
+
+    /** The same state, as the answer to a window of {@code host} on the working copy in {@code folder}. */
+    public KnotStatePayload answering(final IHostAddress host, final String folder) {
+        return new KnotStatePayload(host, TextBounds.clip(folder, MAX_PATH), hub, copy, log, diff);
+    }
 
     /** No hub reached: what the window shows when the network has no KnotHub. */
     public static KnotStatePayload none() {
@@ -138,9 +160,14 @@ public record KnotStatePayload(Hub hub, Copy copy, Log log, Diff diff) implement
     /** A repository the hub keeps: its name, who started it, its commits, and when the newest was. */
     public record Repo(String name, String owner, int commits, long lastAt) {
 
+        public Repo {
+            name = TextBounds.clip(name, MAX_PATH);
+            owner = TextBounds.clip(owner, MAX_AUTHOR);
+        }
+
         public static final StreamCodec<RegistryFriendlyByteBuf, Repo> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.stringUtf8(MAX_PATH), Repo::name,
-                ByteBufCodecs.stringUtf8(48), Repo::owner,
+                ByteBufCodecs.stringUtf8(MAX_AUTHOR), Repo::owner,
                 ByteBufCodecs.VAR_INT, Repo::commits,
                 ByteBufCodecs.VAR_LONG, Repo::lastAt,
                 Repo::new);
@@ -149,9 +176,18 @@ public record KnotStatePayload(Hub hub, Copy copy, Log log, Diff diff) implement
     /** One commit of the history: its number, who made it, what they said, when, and how many files it saved. */
     public record Commit(int number, String author, String message, long at, int files) {
 
+        /*
+         * A script commits with a message of any length, and a machine with a long name signs with all of it. Each is
+         * cut to what travels, since one past its cap throws as it is written and drops whoever opens the window.
+         */
+        public Commit {
+            author = TextBounds.clip(author, MAX_AUTHOR);
+            message = TextBounds.clip(message, KnotActionPayload.MAX_MESSAGE);
+        }
+
         public static final StreamCodec<RegistryFriendlyByteBuf, Commit> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Commit::number,
-                ByteBufCodecs.stringUtf8(48), Commit::author,
+                ByteBufCodecs.stringUtf8(MAX_AUTHOR), Commit::author,
                 ByteBufCodecs.stringUtf8(KnotActionPayload.MAX_MESSAGE), Commit::message,
                 ByteBufCodecs.VAR_LONG, Commit::at,
                 ByteBufCodecs.VAR_INT, Commit::files,
@@ -189,6 +225,8 @@ public record KnotStatePayload(Hub hub, Copy copy, Log log, Diff diff) implement
 
     public static final StreamCodec<RegistryFriendlyByteBuf, KnotStatePayload> STREAM_CODEC =
             StreamCodec.composite(
+                    IHostAddress.STREAM_CODEC, KnotStatePayload::hostPos,
+                    ByteBufCodecs.stringUtf8(MAX_PATH), KnotStatePayload::asked,
                     Hub.STREAM_CODEC, KnotStatePayload::hub,
                     Copy.STREAM_CODEC, KnotStatePayload::copy,
                     Log.STREAM_CODEC, KnotStatePayload::log,

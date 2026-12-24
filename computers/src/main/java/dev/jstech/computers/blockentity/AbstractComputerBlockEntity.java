@@ -41,6 +41,7 @@ import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.computers.hardware.TowerBoards;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.ExpansionCardKind;
 import dev.jstech.computers.hardware.ExpansionSlotGroup;
@@ -58,6 +59,7 @@ import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.SoundCardSpec;
 import dev.jstech.computers.hardware.WorkshopCardSpec;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.computers.item.BayDriveItem;
 import dev.jstech.computers.item.GpuBridgeItem;
 import dev.jstech.computers.machine.BroughtWork;
@@ -113,6 +115,7 @@ import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaKind;
+import dev.jstech.computers.os.raid.MdArrays;
 import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.gui.term.TermBuffer;
 import dev.jstech.computers.portable.AlertKind;
@@ -121,6 +124,7 @@ import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliLine;
+import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.job.MachineJobs;
 import dev.jstech.computers.registry.ComputerRegistry;
 import dev.jstech.computers.registry.ComputingComponents;
@@ -157,8 +161,13 @@ import dev.jstech.core.jstechseries.peripheral.PeripheralPorts;
 import dev.jstech.core.jstechseries.peripheral.PeripheralReconciler;
 import dev.jstech.core.jstechseries.peripheral.PortKind;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.moving.BlockMove;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.persistence.HeldIdentities;
+import dev.jstech.core.persistence.IIdentified;
+import dev.jstech.core.persistence.IIdentityHolder;
+import dev.jstech.core.persistence.Identity;
 import dev.jstech.core.uuid.NodeUuid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -167,6 +176,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -183,6 +193,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -200,7 +211,7 @@ import java.util.function.Supplier;
  * kind settles for itself, and saves each part in turn.
  */
 public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
-        implements IPeripheralOwnerSupport, IOsHost, IKernelHost, IWatchedConsole {
+        implements IPeripheralOwnerSupport, IOsHost, IKernelHost, IWatchedConsole, IIdentityHolder {
 
     /** What this computer is, read from the computers registry by its block, which never changes under it. */
     private final ComputerDef computer;
@@ -240,6 +251,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private final MachineKernel kernel = new MachineKernel(power.phases());
     /** Where this computer stands on the data network: its node, its network, and the cable it reads. */
     private final NetworkAttachment attachment = new NetworkAttachment(this);
+    /** Which of its node and its disks are its own, and not copies of another's, by the world's book. */
+    private final HeldIdentities<AbstractComputerBlockEntity> identities = new HeldIdentities<>(this);
+    /** The client's copy of whether its case shows a second row it takes no more. */
+    private boolean clientSecondRow;
     /** On the client: the telephone call it is in, up, as the tray's modem lights show it; null for none. */
     @Nullable
     private ClientDialUp clientDialUp;
@@ -263,6 +278,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private final ClientReplication replication = new ClientReplication(this);
     /** What moves the tool in front of its terminal along, and sends what that tool prints. */
     private final TerminalFeed terminalFeed = TerminalFeed.of(this);
+    /** The tools its jobs left running, which nobody at a terminal sees. */
+    private final JobTools jobTools = new JobTools();
     /** What sends whoever is at its terminal what the program in front of it prints. */
     private final ProgramFeed programFeed = new ProgramFeed(IFedTerminal.of(this));
     /**
@@ -289,6 +306,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private int controlKeepIn;
     /** Whether it owned links on the industrial control cable at its last look, so a change is told to its cables. */
     private boolean wasController;
+    /* Whether the telephone directory was told where its modem is since this block came to stand here. */
+    private boolean modemListed;
     /*
      * Whether a power-on while sneaking asked for its firmware's start-up choices, which its self-test waits at until
      * one is made. Transient: a machine saved there starts again past them.
@@ -382,6 +401,9 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             hardware.markDirty();
             recordParts();
         })).save();
+        fields().part("SecondRow", IFieldPart.of(
+                (tag, registries) -> tag.putBoolean("SecondRow", hardware.keepsSecondRow()),
+                (tag, registries) -> clientSecondRow = tag.getBoolean("SecondRow"))).toClient();
         fields().part("Power", IFieldPart.of((tag, registries) -> power.save(tag),
                 (tag, registries) -> power.load(tag))).save();
         fields().part("Readings", IFieldPart.of((tag, registries) -> MachineReadingsNbt.save(readings, tag),
@@ -405,15 +427,18 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
                 (tag, registries) -> guests.load(tag, this))).save();
         fields().part("PlayerSystem", IFieldPart.of((tag, registries) -> systemRun.save(tag),
                 (tag, registries) -> systemRun.load(tag))).save();
-        // The console now rides on the disk; a machine saved before that still carries its own, read once here.
-        fields().part("LegacyConsole", IFieldPart.of((tag, registries) -> { },
-                (tag, registries) -> diskConsole.loadLegacy(tag))).save();
+        fields().part("JobTools", IFieldPart.of((tag, registries) -> jobTools.save(tag),
+                (tag, registries) -> jobTools.load(tag))).save();
+        // The console rides on the disk with the system; a machine with none, or of an older world, carries its own.
+        fields().part("LegacyConsole", IFieldPart.of((tag, registries) -> diskConsole.saveWithoutDisk(tag),
+                (tag, registries) -> diskConsole.loadWithoutDisk(tag))).save();
         fields().part("Sounds", new SoundsPart()).save().toClient();
         fields().part("DialUp", new DialUpPart()).toClient();
     }
 
     /* The parts installed have changed: the build is worked out again and the power reconsidered. */
     void hardwareChanged() {
+        identities.changed();
         if (level != null) {
             psuClock.restart(level.getGameTime());
         }
@@ -503,6 +528,16 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return 0;
     }
 
+    /** {@code cpu}, the processor {@code stack} is, as this machine runs it: as it was sold, unless it is tuned. */
+    protected CpuSpec tuned(final ItemStack stack, final CpuSpec cpu) {
+        return cpu;
+    }
+
+    /** How far under its surroundings its processors stand with no work, in °C: none, unless something chills them. */
+    protected double chill() {
+        return 0.0;
+    }
+
     /**
      * A disk went into a bay of the case's front or came out of one: to the machine it is a part put in or taken out,
      * so its build is worked out again, with all that follows from it, as for a part on the assembly screen.
@@ -532,6 +567,31 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     protected boolean isAcceptedBoard(final ItemStack stack) {
         final MotherboardSpec board = HardwareRegistry.board(stack);
         return board != null && computer.takesBoard(board);
+    }
+
+    /**
+     * Whether an earlier version let the machine take the board in {@code stack}, which its case takes no more: a
+     * workstation's EATX of its era, in a Personal Computer's tower ({@link TowerBoards#personalComputerBefore}). A
+     * world kept from then goes on running on it.
+     */
+    boolean tookBoardBefore(final ItemStack stack) {
+        final MotherboardSpec board = HardwareRegistry.board(stack);
+        return board != null && computer.formFactors().equals(TowerBoards.personalComputer(computer.era()))
+                && computer.machine() != HostScope.CRAFTING_COMPUTER
+                && PartFitting.boardFits(board, TowerBoards.personalComputerBefore(computer.era()), computer.era());
+    }
+
+    /** Its parts came with the item it was placed from. */
+    final void placedWithItsParts() {
+        hardware.placedWithItsParts();
+    }
+
+    /**
+     * Whether its window shows the second row of a workstation's board though its case takes none: one kept from an
+     * earlier version, and what is still in that row.
+     */
+    public boolean keepsSecondRow() {
+        return level != null && level.isClientSide ? clientSecondRow : hardware.keepsSecondRow();
     }
 
     /** Whether {@code stack} is a processor this machine's board can seat ({@link PartFitting#cpuFits}). */
@@ -564,7 +624,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      */
     public boolean seatsRefusedBoard() {
         final ItemStack stack = getHardware().getStackInSlot(layout().motherboardSlot());
-        return HardwareRegistry.board(stack) != null && !isAcceptedBoard(stack);
+        return HardwareRegistry.board(stack) != null && !isAcceptedBoard(stack) && !hardware.keepsOlderBoard();
     }
 
     /* The board in the board slot, or the one it is built on, or null when there is none yet. */
@@ -591,6 +651,9 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         }
         if (slot == layout().psuSlot()) {
             return HardwareRegistry.psu(stack) != null;
+        }
+        if (offTheBoard(slot)) {
+            return false;
         }
         if (layout().isCpu(slot)) {
             return isValidCpu(stack) && !sinkMeetsCooler(layout().cpuIndex(slot), stack);
@@ -632,6 +695,9 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         }
         if (slot == layout().motherboardSlot()) {
             return HardwareRegistry.board(stack) != null ? PartRefusals.BOARD : PartRefusals.NOT_THIS_SLOT;
+        }
+        if (offTheBoard(slot)) {
+            return PartRefusals.NOT_ON_THE_BOARD;
         }
         if (layout().isCpu(slot)) {
             if (HardwareRegistry.cpu(stack) == null) {
@@ -824,6 +890,27 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             return PartRefusals.tooWide(card.width());
         }
         return PartRefusals.CARD_BUS;
+    }
+
+    /*
+     * Whether {@code slot} is a processor's, a memory module's, a card's or a disk's seat past the ones the board in
+     * the machine wires, as its assembly window shows it closed: a part put there by a machine or a pipe would sit
+     * unseen and unread. With no board yet every seat is open, to stage parts in.
+     */
+    private boolean offTheBoard(final int slot) {
+        if (seatedBoard() == null) {
+            return false;
+        }
+        if (layout().isCpu(slot)) {
+            return layout().cpuIndex(slot) >= boardCpuSlots();
+        }
+        if (layout().isRam(slot)) {
+            return layout().ramIndex(slot) >= boardRamSlots();
+        }
+        if (layout().isPcie(slot)) {
+            return slot - layout().pcieStart() >= boardPcieSlots();
+        }
+        return layout().isDisk(slot) && slot - layout().diskStart() >= boardDiskSlots();
     }
 
     /*
@@ -1143,7 +1230,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
                 BootRunner.bootLength(this));
         // A system that says goodbye on its screen says it out loud too.
         systemSound(server, SystemSound.SHUTDOWN);
-        ScreenSessions.eachWatcher(server, hostAddress(), (player, monitor) -> {
+        ScreenSessions.eachAtMachine(server, hostAddress(), (player, monitor) -> {
             PacketDistributor.sendToPlayer(player,
                     new OpenSystemBootPayload(
                             hostAddress(), monitor, ticks, ticks, sequence, !restarting,
@@ -1183,6 +1270,9 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private void endSession() {
         session.drop();
         kernel.runEnded();
+        // A restart asked for in the run that ends is not owed by the next one, nor is what its jobs were at.
+        pendingReboot = null;
+        jobTools.clear();
         // A run that ends takes what it was running with it: a restart closes every program, as on any machine.
         if (!programs().isEmpty()) {
             programs().stopAll();
@@ -1584,9 +1674,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     /* Whether some memory module stays in the machine besides the one in {@code slot}. */
     private boolean memoryLeftWithout(final int slot) {
         final ComputerHardwareLayout layout = layout();
-        final List<ItemStack> parts = hardwareStacks();
-        for (int i = 0; i < parts.size(); i++) {
-            if (i != slot && layout.isRam(i) && HardwareRegistry.ram(parts.get(i)) != null) {
+        // By slot, not by the list of what is installed, which leaves the empty slots out and so counts them wrong.
+        final ItemStackHandler slots = getHardware();
+        for (int i = 0; i < slots.getSlots(); i++) {
+            if (i != slot && layout.isRam(i) && HardwareRegistry.ram(slots.getStackInSlot(i)) != null) {
                 return true;
             }
         }
@@ -2133,9 +2224,19 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     }
 
     @Override
+    public boolean keepsLiveSessions() {
+        return true;
+    }
+
+    @Override
     public boolean startLiveSession(final ResourceLocation systemId, final boolean overNetwork) {
         session.requestLive(systemId, overNetwork);
         return true;
+    }
+
+    @Override
+    public boolean powerwash() {
+        return session.powerwash();
     }
 
     @Override
@@ -2282,11 +2383,14 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         if (due != null && level.getGameTime() >= due.at()) {
             pendingReboot = null;
             final ServerPlayer asked = level.getServer().getPlayerList().getPlayer(due.player());
-            // Whoever asked is taken along only while still at that monitor; one who has left is not pulled back.
-            if (asked != null && asked.containerMenu instanceof IMonitorMenu at
+            /*
+             * Whoever asked is taken along only while still at that monitor; one who has left is not pulled back. A
+             * machine that went dark meanwhile has nothing to restart and no self-test to show.
+             */
+            if (isRunning() && asked != null && asked.containerMenu instanceof IMonitorMenu at
                     && due.monitor().equals(at.screenAddress())) {
                 DesktopShellPayloads.rebootNow(asked, level, due.monitor(), hostAddress());
-            } else {
+            } else if (isRunning()) {
                 restart();
             }
         }
@@ -2602,7 +2706,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         final boolean running = isRunning();
         // A processor under no cooler heats by itself, whatever the case takes away.
         if (heat.tick(level, getBlockPos(), level.getGameTime(), running, running ? parts : 0,
-                hardware.cooling().budgetWatts(), hardware.cooling().bareProcessors())) {
+                hardware.cooling().budgetWatts(), hardware.cooling().bareProcessors(), chill())) {
             stopSuddenly(CrashCause.THERMAL_TRIP, CrashPages.Moment.none());
             JscEvents.awardOperator(this, JscEvents.THERMAL_TRIP);
             logEvent(level, EventLevel.ERROR, NetworkEvents.THERMAL_TRIP.with(heat.lastTrip(),
@@ -2620,7 +2724,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         for (int slot = 0; slot < diskSlots(); slot++) {
             final ItemStack disk = diskInSlot(slot);
             if (DriveVolumes.isDisk(disk) && level.random.nextDouble() < Corruption.TRIP_CHANCE
-                    && DiskCorruption.corrupt(disk, Corruption.TRIP_SHARE, corruptible(disk), true, level.random)) {
+                    && corrupts(disk, Corruption.TRIP_SHARE, true, level.random)) {
                 hit++;
             }
         }
@@ -2637,6 +2741,21 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     @Nullable
     protected Map<StorageKey, Long> corruptible(final ItemStack disk) {
         return null;
+    }
+
+    /**
+     * Corrupts {@code share} of what corruption can reach on {@code disk}, and of its system files with
+     * {@code systemFiles}; whether anything was. A disk that dies of it takes with it only what a software array of the
+     * machine's keeps on no other disk.
+     */
+    protected boolean corrupts(final ItemStack disk, final double share, final boolean systemFiles,
+                               final RandomSource random) {
+        final MdArrays.Copied copied = MdArrays.copied(this, disk);
+        final boolean hit = DiskCorruption.corrupt(disk, share, corruptible(disk), systemFiles, random);
+        if (hit && !copied.isEmpty() && DriveVolumes.health(disk).dead()) {
+            MdArrays.outlive(this, disk, copied);
+        }
+        return hit;
     }
 
     @Override
@@ -2780,7 +2899,74 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         }
     }
 
+    /**
+     * Before anything reads what the machine holds: its node, or a disk just put in it, may be a copy of one that is
+     * elsewhere, made with its data by a creative player or a world editor, and then becomes its own.
+     */
+    protected final void settleIdentities(final ServerLevel level) {
+        identities.tick(level);
+    }
+
+    /**
+     * Tells the telephone directory where the machine's modem is, on its first tick where it stands: set down there by
+     * a contraption or a moving structure, no part of it changed to say so.
+     */
+    protected final void listModem(final ServerLevel level) {
+        if (modemListed) {
+            return;
+        }
+        modemListed = true;
+        if (TelephoneDirectory.seat(level, getBlockPos(), getHardware())) {
+            setChanged();
+        }
+    }
+
+    /** What the machine holds with an identity changed: it is settled again on its next tick. */
+    protected final void identitiesChanged() {
+        identities.changed();
+    }
+
+    /** The machine's own identities, those its kind has besides its node added by it. */
+    protected void ownIdentities(final List<Identity> into) {
+        final NodeUuid node = attachment.knownNode();
+        if (node != null) {
+            into.add(new Identity(MachineIdentities.NODE, node.value()));
+        }
+    }
+
+    /** It is a copy of a machine that stands elsewhere: it takes a node of its own, off the network it was read on. */
+    protected void becomeItsOwn() {
+        if (level instanceof ServerLevel server) {
+            attachment.separate(server);
+        }
+        setChanged();
+    }
+
+    /** What the machine holds with an identity: itself, its disks, and the media in its case's front. */
+    @Override
+    public Map<Integer, IIdentified> identified() {
+        final Map<Integer, IIdentified> out = new TreeMap<>();
+        out.put(0, new IIdentified() {
+
+            @Override
+            public List<Identity> identities() {
+                final List<Identity> own = new ArrayList<>(2);
+                ownIdentities(own);
+                return own;
+            }
+
+            @Override
+            public void becomeItsOwn() {
+                AbstractComputerBlockEntity.this.becomeItsOwn();
+            }
+        });
+        MachineIdentities.disks(out, diskStacks(), MachineIdentities.DISKS, this::setChanged);
+        return out;
+    }
+
     protected void tickNode(final ServerLevel level) {
+        settleIdentities(level);
+        listModem(level);
         drawEnergy(level);
         tickTerminal(level);
         tickBootPhases(level);
@@ -2801,7 +2987,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         // A computer whose cards read machines keeps its links on the industrial control cable, once a second.
         if (--controlKeepIn <= 0) {
             controlKeepIn = ControlLinks.KEEP_EVERY;
-            final boolean controller = linksOver(PeripheralCableType.INDUSTRIAL_CONTROL);
+            // Carried in the hand, it is in no block for a cable to meet.
+            final boolean controller = !attachment.carried() && linksOver(PeripheralCableType.INDUSTRIAL_CONTROL);
             if (controller != wasController) {
                 // A card put in or taken out makes it a controller or not: the control cables beside it look again.
                 wasController = controller;
@@ -3000,8 +3187,15 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     }
 
     @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        identities.unloading();
+    }
+
+    @Override
     public void setRemoved() {
         super.setRemoved();
+        identities.removed();
         /*
          * The block's onRemove only fires on destruction; a plain chunk unload removes the block entity
          * without it, so without this the node would stay registered in the still-loaded per-level
@@ -3013,6 +3207,16 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             voices.silence(serverLevel);
         } else if (level != null && level.isClientSide()) {
             MachineSoundSources.untrack(sounds);
+        }
+    }
+
+    /** Moved with a structure: a system being copied goes on from its reader, which moved with the machine. */
+    @Override
+    public void moved(final BlockPos was, final BlockMove move) {
+        super.moved(was, move);
+        final OsInstallJob job = installing();
+        if (job != null && job.hasReader()) {
+            setInstalling(job.readAt(move.where(BlockPos.of(job.readerPos())).asLong()));
         }
     }
 
@@ -3033,6 +3237,12 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     public String guestRoot() {
         final GuestSpaces.Space guest = guests.focused();
         return guest == null ? null : guest.root();
+    }
+
+    @Override
+    public int guestMemoryMb() {
+        final GuestSpaces.Space guest = guests.focused();
+        return guest == null ? 0 : guest.memoryMb();
     }
 
     /** What the system a player wrote has said while it runs here (computers/docs/design/player-systems.md). */
@@ -3101,6 +3311,9 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
          */
         if (level instanceof ServerLevel world && isRunning()) {
             tickJobs(world);
+            if (this instanceof IComputerTerminalHost terminal && jobTools.tick(terminal, world)) {
+                setChanged();
+            }
         }
         // Each running guest's programs run on their own, each guest in focus while its programs take their turn.
         guests.tick(this);
@@ -3132,7 +3345,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
          * Only a machine that is a terminal in its own right runs jobs, which is every computer a player
          * types at. A rack's bays keep theirs on the unit that owns the terminal, not on the rack.
          */
-        if (console == null || console.jobs().isEmpty() || !(this instanceof IComputerTerminalHost terminal)) {
+        if (console == null || console.jobs().isEmpty() || !(this instanceof IComputerTerminalHost terminal)
+                || jobTools.full()) {
             return;
         }
         final List<MachineJobs.Job> due = console.jobs().due(server.getDayTime(), console.settings().cronEnabled());
@@ -3144,12 +3358,51 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         final boolean clockwork = displayEra() == HardwareEra.VINTAGE && installedOs() != null
                 && installedOs().platform() == Platform.UNIX;
         for (final MachineJobs.Job job : due) {
-            CliCommands.shellFor(computer, TermBuffer.MONITOR_COLUMNS).run(job.line(), computer);
+            if (jobTools.runs(job)) {
+                // Its last run is not over yet, and a second one beside it would do the same work twice.
+                continue;
+            }
+            final CliShell.Response said = CliCommands.shellFor(computer, TermBuffer.MONITOR_COLUMNS)
+                    .run(job.line(), computer);
+            if (said.started() != null) {
+                jobTools.begin(said.started(), job, server.getGameTime());
+            }
             if (clockwork && !job.when().once()) {
                 JscEvents.awardOperator(this, JscEvents.CLOCKWORK);
             }
         }
         setChanged();
+    }
+
+    /**
+     * The machine's jobs as its {@code jobs} lists them, by number: what its list still holds, and what has left the
+     * list to be run and is not over yet. A job put in the background leaves it as soon as it begins, and goes on
+     * holding its number and its memory until it ends.
+     */
+    public List<MachineJobs.Job> listedJobs() {
+        final ComputerConsoleState console = console();
+        final Map<Integer, MachineJobs.Job> listed = new TreeMap<>();
+        // Its tools are the machine's own; a guest in focus has a list of its own and no tools of theirs.
+        if (guests.focused() == null) {
+            jobTools.jobs().forEach(job -> listed.put(job.id(), job));
+        }
+        if (console != null) {
+            console.jobs().all().forEach(job -> listed.put(job.id(), job));
+        }
+        // One left running by a machine saved before its tools were numbered has no number to be stopped by.
+        listed.remove(0);
+        return List.copyOf(listed.values());
+    }
+
+    /** Takes that job off the machine's list and stops what it is at; false when there was neither. */
+    public boolean stopJob(final int id) {
+        final ComputerConsoleState console = console();
+        final boolean listed = console != null && console.jobs().remove(id);
+        final boolean running = guests.focused() == null && level != null && jobTools.stop(id, level.getGameTime());
+        if (listed || running) {
+            setChanged();
+        }
+        return listed || running;
     }
 
     /** Says a Gateway linked to this machine has something waiting for its programs. */

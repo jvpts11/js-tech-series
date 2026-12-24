@@ -55,6 +55,7 @@ public final class AdkPrompt {
             case "FILL" -> first ? AdkTexts.FIRST_CORNER : AdkTexts.OPPOSITE_CORNER;
             case "WALL" -> first ? AdkTexts.WALL_START : AdkTexts.WALL_END;
             case "ERASE" -> first ? AdkTexts.ERASE_FIRST : AdkTexts.OPPOSITE_CORNER;
+            case "SELECT" -> first ? AdkTexts.SELECT_FIRST : AdkTexts.OPPOSITE_CORNER;
             case "MOVE", "COPY" -> first ? AdkTexts.BASE_POINT : AdkTexts.SECOND_POINT;
             default -> AdkTexts.POINT;
         };
@@ -75,9 +76,9 @@ public final class AdkPrompt {
     }
 
     /**
-     * A line typed while it waits: a point, Hollow at a Fill's first corner, or nothing (Enter) for an Erase of the
-     * picked blocks. The whole command when that finished it, null while it still waits; an Unknown command when the
-     * line is none of these, which stops the waiting.
+     * A line typed while it waits: a point, Hollow at a Fill's first corner, All or None at a Select's, or nothing
+     * (Enter) for an Erase of the picked blocks. The whole command when that finished it, null while it still waits;
+     * an Unknown command when the line is none of these, which stops the waiting.
      */
     public IAdkCommand typed(final String line, final int layer) {
         final String trimmed = line.trim();
@@ -89,6 +90,12 @@ public final class AdkPrompt {
                 || "H".equalsIgnoreCase(trimmed))) {
             this.hollow = true;
             return null;
+        }
+        final IAdkCommand picks = "SELECT".equals(this.word) && this.points.isEmpty()
+                ? AdkCommands.pickedBy(trimmed) : null;
+        if (picks != null) {
+            this.cancel();
+            return picks;
         }
         final int[] at = AdkCommands.point(trimmed, layer);
         if (at == null) {
@@ -105,6 +112,7 @@ public final class AdkPrompt {
             case "FILL" -> new IAdkCommand.Fill(a, b, this.hollow);
             case "WALL" -> new IAdkCommand.Wall(a[0], a[2], b[0], b[2], 1);
             case "ERASE" -> new IAdkCommand.Erase(a, b);
+            case "SELECT" -> new IAdkCommand.Pick(a, b, false);
             case "MOVE", "COPY" -> new IAdkCommand.Shift(b[0] - a[0], b[1] - a[1], b[2] - a[2],
                     "COPY".equals(this.word));
             default -> new IAdkCommand.Block(a[0], a[1], a[2]);

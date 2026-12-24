@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/laminator_press_crown",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/laminator_press_crown"
+    },
+    "facing=south": {
+      "model": "jsc:block/laminator_press_crown",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/laminator_press_crown",
+      "y": 270
     }
   }
 }

@@ -1,0 +1,17 @@
+{
+  "accent": "#FF1A73E8",
+  "accentLit": "#FF1967D2",
+  "band": "#FFE8F0FE",
+  "danger": "#FFC5221F",
+  "edge": "#FFDADCE0",
+  "haze": "#80202124",
+  "heading": "#FF202124",
+  "name": "#FF174EA6",
+  "onAccent": "#FFFFFFFF",
+  "page": "#FFFFFFFF",
+  "quiet": "#FF5F6368",
+  "radio": "#FF80868B",
+  "taken": "#FFE8F0FE",
+  "track": "#FFE8EAED",
+  "words": "#FF3C4043"
+}

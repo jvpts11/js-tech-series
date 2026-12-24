@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/board_etcher_spray_tunnel"
+    "front": "jsc:block/chain/machine/board_etcher_spray_tunnel_front",
+    "side": "jsc:block/chain/machine/board_etcher_spray_tunnel_side",
+    "top": "jsc:block/chain/machine/board_etcher_spray_tunnel_top"
   }
 }

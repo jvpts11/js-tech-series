@@ -422,7 +422,8 @@ final class ProgramEvents {
         }
         final List<Object> handed;
         try {
-            handed = arguments.get();
+            // Whole or not at all: what a request turned away had already put on the heap nothing would ever free.
+            handed = this.heap.whole(arguments);
         } catch (final Halt noRoom) {
             return false;
         }

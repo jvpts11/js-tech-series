@@ -7,7 +7,11 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.engine.INetworkEngine;
 import dev.jstech.computers.engine.NearData;
+import dev.jstech.computers.engine.NetworkEngines;
+import dev.jstech.computers.engine.QueryPlan;
+import dev.jstech.computers.engine.prophet.ProphetModes;
 import dev.jstech.computers.gui.layout.ProphetDeveloperLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.IqlResultPayload;
@@ -109,11 +113,8 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     private static final float SMALL = 0.75f;
     private static final String EXPLAIN_PLAN = "EXPLAIN PLAN FOR ";
     private static final String PLUG_TEMPLATE = "CREATE PLUGGABLE DATABASE new_catalogue USING 'catalogue.pdb'";
-    private static final String WHERE_DRIVE = "drive";
-    private static final String WHERE_MEMORY = "memory";
-    private static final String WHERE_PIM = "pim";
-    private static final String OPEN_READ_WRITE = "READ WRITE";
-    private static final String OPEN_READ_ONLY = "READ ONLY";
+    /* SHOW PDBS's column that says how each catalogue is open. */
+    private static final int MODE_AT = 2;
     /* A plan's columns as the engine answers them: the last says where each step ran. */
     private static final int PLAN_COLUMNS = 4;
     private static final int PLAN_WHERE_AT = 3;
@@ -345,12 +346,10 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     public void runWorksheet() {
         page = Page.WORKSHEET;
         searched = false;
-        for (final IqlScript.Statement statement : IqlScript.split(editor.text())) {
-            if (!statement.text().isBlank()) {
-                // A vector search's status bar names its index, its items and its model.
-                searched |= statement.text().toUpperCase(Locale.ROOT).contains(VECTOR_DISTANCE);
-                ask(ASK_WORKSHEET, statement.text().strip());
-            }
+        for (final IqlScript.Statement statement : statements()) {
+            // A vector search's status bar names its index, its items and its model.
+            searched |= statement.text().toUpperCase(Locale.ROOT).contains(VECTOR_DISTANCE);
+            ask(ASK_WORKSHEET, statement.text());
         }
         if (searched) {
             ask(ASK_VECTORS, SHOW_VECTORS);
@@ -360,10 +359,16 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     /** Explains the plan of the worksheet's first statement, with where each step ran. */
     public void explainWorksheet() {
         page = Page.WORKSHEET;
-        final List<IqlScript.Statement> statements = IqlScript.split(editor.text());
-        if (!statements.isEmpty() && !statements.getFirst().text().isBlank()) {
-            ask(ASK_WORKSHEET, EXPLAIN_PLAN + statements.getFirst().text().strip());
+        final List<IqlScript.Statement> statements = statements();
+        if (!statements.isEmpty()) {
+            ask(ASK_WORKSHEET, EXPLAIN_PLAN + statements.getFirst().text());
         }
+    }
+
+    /** The worksheet's statements as Run sends them: a block or a procedure whole, one a line where so written. */
+    public List<IqlScript.Statement> statements() {
+        final INetworkEngine prophet = NetworkEngines.get(NetworkEngines.PROPHET_DATABASE.program());
+        return IqlScript.split(editor.text(), line -> prophet != null && prophet.unreadable(line) == null);
     }
 
     /** Picks the catalogue {@code name}, as a click on its row does. */
@@ -541,8 +546,8 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     private int openCatalogues() {
         int open = 0;
         for (final List<Text> row : catalogues.rows()) {
-            final String mode = cell(row, 2);
-            if (mode.equals(OPEN_READ_WRITE) || mode.equals(OPEN_READ_ONLY)) {
+            final Text mode = said(row, MODE_AT);
+            if (ProphetModes.readWrite(mode) || ProphetModes.readOnly(mode)) {
                 open++;
             }
         }
@@ -678,7 +683,7 @@ public final class ProphetDeveloperApp implements IDesktopApp {
             }
             for (int i = 0; i < xs.length && i < row.size(); i++) {
                 final String said = cell(row, i);
-                final int ink = i == 2 ? modeInk(c, said) : c.text();
+                final int ink = i == MODE_AT ? modeInk(c, row.get(i)) : c.text();
                 final int room = (i + 1 < xs.length ? xs[i + 1] : px + pw) - xs[i] - 3;
                 Draw.text(g, font, Texts.clip(font, said, room), xs[i], ry, ink, ground);
             }
@@ -828,7 +833,7 @@ public final class ProphetDeveloperApp implements IDesktopApp {
             final List<Text> row = answer.rows().get(r);
             for (int i = 0; i < xs.length && i < row.size(); i++) {
                 final String said = cell(row, i);
-                final int ink = plan && i == PLAN_WHERE_AT ? whereInk(c, said) : c.text();
+                final int ink = plan && i == PLAN_WHERE_AT ? whereInk(c, row.get(i)) : c.text();
                 final int room = (i + 1 < xs.length ? xs[i + 1] : x + w) - xs[i] - 3;
                 Draw.text(g, font, Texts.clip(font, said, room), xs[i], ry, ink, c.card());
             }
@@ -862,15 +867,15 @@ public final class ProphetDeveloperApp implements IDesktopApp {
                 c.statusText(), c.status(), SMALL);
     }
 
-    private static int modeInk(final ProphetDeveloperPalette.Colours c, final String mode) {
-        return mode.equals(OPEN_READ_WRITE) ? c.open() : mode.equals(OPEN_READ_ONLY) ? c.readOnly() : c.dim();
+    private static int modeInk(final ProphetDeveloperPalette.Colours c, final Text mode) {
+        return ProphetModes.readWrite(mode) ? c.open() : ProphetModes.readOnly(mode) ? c.readOnly() : c.dim();
     }
 
     /* A plan's last cell, coloured by where the step ran: its words are the engine's, in the reader's language. */
-    private static int whereInk(final ProphetDeveloperPalette.Colours c, final String said) {
-        final String lower = said.toLowerCase(Locale.ROOT);
-        return lower.contains(WHERE_DRIVE) ? c.onDrive() : lower.contains(WHERE_MEMORY) || lower.contains(WHERE_PIM)
-                ? c.inMemory() : c.onServer();
+    private static int whereInk(final ProphetDeveloperPalette.Colours c, final Text said) {
+        final QueryPlan.Where where = QueryPlan.Where.of(said);
+        return where == QueryPlan.Where.DRIVE ? c.onDrive()
+                : where == QueryPlan.Where.MEMORY || where == QueryPlan.Where.PIM ? c.inMemory() : c.onServer();
     }
 
     private static boolean isPlan(final Answer answer) {
@@ -899,7 +904,12 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     }
 
     private static String cell(final List<Text> row, final int at) {
-        return at < row.size() ? GameText.resolve(row.get(at)) : "";
+        return GameText.resolve(said(row, at));
+    }
+
+    /* A cell as the engine answered it, before the player's language reads it. */
+    private static Text said(final List<Text> row, final int at) {
+        return at < row.size() ? row.get(at) : Text.EMPTY;
     }
 
     private static ContextMenu.Item item(final TextKey label, final Runnable action) {

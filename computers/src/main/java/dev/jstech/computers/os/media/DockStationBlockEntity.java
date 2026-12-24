@@ -14,6 +14,7 @@ import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.PartFitting;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.computers.machine.DriveTable;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.printer.Printers;
@@ -21,7 +22,10 @@ import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.audio.Audio;
 import dev.jstech.core.blockentity.FieldItemHandler;
 import dev.jstech.core.blockentity.ValueField;
+import dev.jstech.core.persistence.IIdentified;
 import dev.jstech.core.util.Loaded;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -77,6 +81,14 @@ public class DockStationBlockEntity extends MediaReaderBlockEntity {
         if (level instanceof ServerLevel server && server.getGameTime() % LETTER_TICKS == 0) {
             dock.readLetters(server);
         }
+    }
+
+    /** What it holds with an identity: the stick in its port, and the disks in its trays after it. */
+    @Override
+    public Map<Integer, IIdentified> identified() {
+        final Map<Integer, IIdentified> out = super.identified();
+        MachineIdentities.disks(out, List.of(disk(BAY_HDD), disk(BAY_SSD), disk(BAY_NVME)), 1, this::diskChanged);
+        return out;
     }
 
     /** The tray a disk goes in by its size, or -1 for what is not a disk. */
@@ -152,6 +164,7 @@ public class DockStationBlockEntity extends MediaReaderBlockEntity {
      * computer's system hears a device come or go, as it hears the stick.
      */
     private void bayMoved(final int bay) {
+        identitiesChanged();
         final ItemStack now = bays.getStackInSlot(bay);
         final boolean in = held[bay].isEmpty() && !now.isEmpty();
         final boolean out = !held[bay].isEmpty() && now.isEmpty();

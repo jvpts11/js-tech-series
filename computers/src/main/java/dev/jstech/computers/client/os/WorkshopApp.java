@@ -126,7 +126,8 @@ public final class WorkshopApp implements IInventoryBandApp {
     private WorkshopStatePayload state;
     private String status = "";
     private int statusFrames;
-    private int refreshFrames;
+    /* By the clock and not by the frame, or a faster screen asks the computer more often. */
+    private final Every refresh = new Every(REFRESH_MILLIS);
     private int tab;
     private boolean tabChosen;
     private int lastX;
@@ -155,7 +156,7 @@ public final class WorkshopApp implements IInventoryBandApp {
 
     private static final int CELL = WorkshopLayout.CELL;
     private static final int PAD = WorkshopLayout.PAD;
-    private static final int REFRESH_EVERY_FRAMES = 20;
+    private static final long REFRESH_MILLIS = 350L;
     private static final int STATUS_FRAMES = 200;
     private static final int TICKS_PER_SECOND = 20;
     private static final int OFFERS = 3;
@@ -179,7 +180,7 @@ public final class WorkshopApp implements IInventoryBandApp {
         tabs = root.add(new TabStrip(List.of(GameText.resolve(TAB_CRAFTING), GameText.resolve(TAB_FURNACE),
                 GameText.resolve(TAB_ENCHANTING), GameText.resolve(TAB_ANVIL)))
                 .fitToLabels(12)
-                .setDisabled(index -> state != null && !holds(state.cards(), index),
+                .setDisabled(index -> state != null && !holds(state.cards(), index) && !leftIn(index),
                         () -> GameText.resolve(NO_CARD))
                 .setOnSelect(index -> {
                     tab = index;
@@ -230,7 +231,7 @@ public final class WorkshopApp implements IInventoryBandApp {
         if (!active.anvilName.isFocused()) {
             active.anvilName.sync(payload.anvilName());
         }
-        if (!active.tabChosen || !holds(payload.cards(), active.tab)) {
+        if (!active.tabChosen || !holds(payload.cards(), active.tab) && !active.leftIn(active.tab)) {
             active.tab = firstCard(payload.cards(), active.tab);
         }
     }
@@ -347,8 +348,7 @@ public final class WorkshopApp implements IInventoryBandApp {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
         drawnCells.clear();
-        if (++refreshFrames >= REFRESH_EVERY_FRAMES && !OffscreenDesktop.drawingFace()) {
-            refreshFrames = 0;
+        if (!OffscreenDesktop.drawingFace() && refresh.due()) {
             send(WorkshopActionPayload.REFRESH, 0);
         }
         if (statusFrames > 0 && --statusFrames == 0) {
@@ -368,7 +368,8 @@ public final class WorkshopApp implements IInventoryBandApp {
         final WorkshopCard card = cardOf(tab);
         final boolean open = loaded && card.in(state.cards());
         layoutCrafting(sx, sy, dx, open && card == WorkshopCard.CRAFTING_TABLE);
-        layoutFurnace(sx, sy, open && card == WorkshopCard.FURNACE);
+        // What the furnace still holds stays in reach with its card gone, to be taken out and nothing put in.
+        layoutFurnace(sx, sy, card == WorkshopCard.FURNACE && (open || leftIn(tab)));
         layoutEnchanting(sx, sy, open && card == WorkshopCard.ENCHANTING);
         layoutAnvil(sx, sy, sw, dx, open && card == WorkshopCard.ANVIL);
         if (!loaded) {
@@ -394,6 +395,14 @@ public final class WorkshopApp implements IInventoryBandApp {
         if (offer >= 0) {
             send(WorkshopActionPayload.ENCHANT, offer);
             return;
+        }
+        /*
+         * The name typed for the anvil goes to the computer before what the click asks of it. The field otherwise
+         * keeps it until the keyboard leaves it, after the click: the item was taken without its new name, and the
+         * name stayed behind for the next one.
+         */
+        if (anvilName.isFocused() && !anvilName.contains(mouseX, mouseY)) {
+            root.focus(null);
         }
         root.mouseClicked(mouseX, mouseY, button);
     }
@@ -828,6 +837,15 @@ public final class WorkshopApp implements IInventoryBandApp {
     private static WorkshopCard cardOf(final int index) {
         final WorkshopCard card = WorkshopCard.byIndex(index);
         return card == null ? WorkshopCard.CRAFTING_TABLE : card;
+    }
+
+    /*
+     * Whether tab {@code index} has something on it though its card may be gone: only the furnace does, as the others
+     * give back what is on them when the window closes, and what it was smelting must not be shut in with it.
+     */
+    private boolean leftIn(final int index) {
+        return state != null && WorkshopCard.byIndex(index) == WorkshopCard.FURNACE
+                && !(state.slot(Workshop.FURNACE_IN).isEmpty() && state.slot(Workshop.FURNACE_OUT).isEmpty());
     }
 
     /* Whether {@code cards} holds the card of tab {@code index}. */

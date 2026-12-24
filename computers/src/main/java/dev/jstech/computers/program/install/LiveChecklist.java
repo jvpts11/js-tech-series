@@ -86,7 +86,8 @@ final class LiveChecklist {
                 out.add(FSTAB_READ.with(tableRead));
             }
         }
-        if (!progress.kernelBuilt) {
+        // Arch's kernel comes with its base system, so with none it is the base that is missing, which is said above.
+        if (gentoo && !progress.kernelBuilt) {
             out.add(NO_KERNEL.text());
         }
         if (!progress.bootloader) {

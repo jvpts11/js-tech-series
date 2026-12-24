@@ -14,7 +14,9 @@ import java.util.List;
  * Which waiting jobs of one supercomputer start now, as Slurm's scheduler decides with backfill: in the order they were
  * sent, a job starts when enough of the machine's ready nodes are free; one that does not fit waits, and a later job
  * small enough for the free nodes starts past it, unless the waiting one asks for the whole machine, which then
- * waits for every node and lets nothing past (LINPACK measures the machine whole).
+ * waits for the running jobs to end and lets nothing past (LINPACK measures the machine whole). The whole machine is
+ * the nodes ready when the job starts: one that broke while it waited does not keep it waiting for ever, and one that
+ * came up meanwhile is measured too.
  */
 public final class SlurryPlanner {
 
@@ -22,7 +24,8 @@ public final class SlurryPlanner {
     }
 
     /**
-     * The jobs of {@code queue} to start now, in the queue's order, on a machine of {@code ready} ready nodes.
+     * The jobs of {@code queue} to start now, in the queue's order, on a machine of {@code ready} ready nodes; one
+     * that takes the whole machine comes resized to those nodes.
      *
      * @param queue  one supercomputer's jobs, running, held and waiting, in the order they were sent
      * @param ready  how many of its nodes are ready for work
@@ -36,9 +39,9 @@ public final class SlurryPlanner {
                 continue;
             }
             if (wholes.contains(job.kind())) {
-                // The whole machine, every node free: nothing that comes after it goes past.
-                if (free == ready && job.nodes() <= ready) {
-                    start.add(job);
+                // The whole machine, every ready node free: nothing that comes after it goes past.
+                if (ready > 0 && free == ready) {
+                    start.add(job.sized(ready));
                     free = 0;
                 }
                 break;

@@ -39,7 +39,7 @@ final class DialUpCommands {
 
     /* The file at {@code path}, or empty when it cannot be read. */
     private static Optional<String> read(final ICliComputer computer, final String path) {
-        final ICliComputer.FsResult file = computer.readFile(path);
+        final ICliComputer.FsResult file = computer.readFile(PosixPath.typed(computer, path));
         return file.ok() ? Optional.of(file.message().english()) : Optional.empty();
     }
 

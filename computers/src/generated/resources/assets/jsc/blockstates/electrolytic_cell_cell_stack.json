@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/electrolytic_cell_cell_stack",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/electrolytic_cell_cell_stack"
+    },
+    "facing=south": {
+      "model": "jsc:block/electrolytic_cell_cell_stack",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/electrolytic_cell_cell_stack",
+      "y": 270
     }
   }
 }

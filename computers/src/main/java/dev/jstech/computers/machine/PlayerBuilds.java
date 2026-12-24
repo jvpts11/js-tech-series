@@ -36,6 +36,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * What a machine does with an operating system or a desktop a player built at its prompt
@@ -59,6 +60,13 @@ public final class PlayerBuilds {
             "nothing was built from %s here: build it with 'sigma build --os %s' first");
     private static final TextKey NO_MIRROR = TextKey.of("jsc.machine.player_builds.no_mirror",
             "no Mirror answers on this network");
+    private static final TextKey ANOTHER_PLAYERS = TextKey.of("jsc.machine.player_builds.another_players",
+            "%s is another player's system: build yours under another author, name or version");
+    private static final TextKey ANOTHER_PLAYERS_DESKTOP = TextKey.of(
+            "jsc.machine.player_builds.another_players_desktop",
+            "%s is another player's desktop: build yours under another name");
+    private static final TextKey TAKEN_DESKTOP = TextKey.of("jsc.machine.player_builds.taken_desktop",
+            "%s is the name of a desktop systems already install: build yours under another name");
 
     private PlayerBuilds() {
     }
@@ -66,15 +74,24 @@ public final class PlayerBuilds {
     /**
      * Keeps the system and writes its installer onto the first blank medium that can be written. An installer always
      * fits on its medium: what the system takes counts on the disk it is installed to, not on the medium.
+     *
+     * @param builder who builds it, null for a build with no player at it; another player's system of that author,
+     *                name and version is not built over, since the machines it is installed on run from what is kept
      */
     public static ICliSystems.Kept keepSystem(final IOsHost machine, final ServerLevel level, final SystemFacts facts,
-                                              final String folder, final Map<String, String> files) {
+                                              final String folder, final Map<String, String> files,
+                                              @Nullable final UUID builder) {
         if (!facts.kernel().own() && OsRegistry.getKernel(
                 ResourceLocation.fromNamespaceAndPath("jsc", facts.kernel().base())) == null) {
             return ICliSystems.Kept.refused(NO_KERNEL.with(facts.kernel().base()));
         }
         final PlayerSystem system = new PlayerSystem(PlayerSystem.idOf(facts), facts, leaf(folder), files);
-        PlayerSystems.get(level.getServer()).put(system);
+        final PlayerSystems store = PlayerSystems.get(level.getServer());
+        if (!store.mayBuild(system.id(), builder)) {
+            return ICliSystems.Kept.refused(ANOTHER_PLAYERS.with(facts.label()));
+        }
+        store.put(system);
+        store.builtBy(system.id(), builder);
         final int size = system.footprintMb();
         for (final IMediaDrive drive : MachineMedia.of(machine, level).drives()) {
             final ItemStack medium = drive.medium();
@@ -121,11 +138,22 @@ public final class PlayerBuilds {
         return said instanceof Text.Translated translated && translated.key().equals(BURNED);
     }
 
-    /** Keeps the desktop, for any machine to install as it installs one of the mod's desktop packages. */
+    /**
+     * Keeps the desktop, for any machine to install as it installs one of the mod's desktop packages; another
+     * player's of that name is not built over, as another's system is not.
+     */
     public static ICliSystems.Kept keepDesktop(final ServerLevel level, final DesktopFacts facts, final String folder,
-                                               final Map<String, String> files) {
+                                               final Map<String, String> files, @Nullable final UUID builder) {
+        if (PlayerSystemService.modDesktopNamed(facts.name()) != null) {
+            return ICliSystems.Kept.refused(TAKEN_DESKTOP.with(facts.name()));
+        }
         final PlayerDesktop desktop = new PlayerDesktop(PlayerDesktop.idOf(facts.name()), facts, leaf(folder), files);
-        PlayerSystems.get(level.getServer()).put(desktop);
+        final PlayerSystems store = PlayerSystems.get(level.getServer());
+        if (!store.mayBuild(desktop.id(), builder)) {
+            return ICliSystems.Kept.refused(ANOTHER_PLAYERS_DESKTOP.with(facts.name()));
+        }
+        store.put(desktop);
+        store.builtBy(desktop.id(), builder);
         long chars = 0;
         for (final String content : files.values()) {
             chars += content.length();

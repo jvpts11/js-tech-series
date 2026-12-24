@@ -27,7 +27,8 @@ public record CraftCatalogPayload(List<Entry> entries) implements CustomPacketPa
     public static final byte DOT_AMBER = 1;
     public static final byte DOT_RED = 0;
 
-    public static final int MAX_ENTRIES = 512;
+    /** The results a catalog lists at most, as many as a view of a storage lists kinds. */
+    public static final int MAX_ENTRIES = NetworkItemEntry.MAX_ENTRIES;
     /** The most characters of a recipe's own name an entry carries. */
     public static final int MAX_LABEL = 64;
 

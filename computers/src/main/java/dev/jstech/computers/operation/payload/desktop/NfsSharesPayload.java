@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation.payload.desktop;
 
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.NetworkManagerPayload;
 import dev.jstech.core.text.TextBounds;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +31,9 @@ import net.minecraft.resources.ResourceLocation;
 public record NfsSharesPayload(IHostAddress hostPos, boolean ask, String host, List<Row> shares,
                                List<String> reachable) implements CustomPacketPayload {
 
-    private static final int MAX = 32;
+    /* More shares than a machine can have; its mounts and what it reaches are other machines', as many as a map has. */
+    private static final int MOST_SHARES = 32;
+    private static final int MOST_MACHINES = NetworkManagerPayload.MAX_NODES;
     private static final int TEXT_MAX = 128;
 
     public static final CustomPacketPayload.Type<NfsSharesPayload> TYPE =
@@ -40,8 +43,8 @@ public record NfsSharesPayload(IHostAddress hostPos, boolean ask, String host, L
             StreamCodec.of(NfsSharesPayload::write, NfsSharesPayload::read);
 
     public NfsSharesPayload {
-        shares = List.copyOf(shares.subList(0, Math.min(MAX, shares.size())));
-        reachable = List.copyOf(reachable.subList(0, Math.min(MAX, reachable.size())));
+        shares = List.copyOf(shares.subList(0, Math.min(MOST_SHARES, shares.size())));
+        reachable = List.copyOf(reachable.subList(0, Math.min(MOST_MACHINES, reachable.size())));
     }
 
     /** The window asking for the machine's shares. */
@@ -64,7 +67,7 @@ public record NfsSharesPayload(IHostAddress hostPos, boolean ask, String host, L
     public record Row(String path, boolean writable, List<Mount> mounts) {
 
         public Row {
-            mounts = List.copyOf(mounts.subList(0, Math.min(MAX, mounts.size())));
+            mounts = List.copyOf(mounts.subList(0, Math.min(MOST_MACHINES, mounts.size())));
         }
     }
 
@@ -97,19 +100,19 @@ public record NfsSharesPayload(IHostAddress hostPos, boolean ask, String host, L
         final IHostAddress hostPos = IHostAddress.STREAM_CODEC.decode(buf);
         final boolean ask = buf.readBoolean();
         final String host = buf.readUtf(TEXT_MAX);
-        final int count = Math.max(0, Math.min(buf.readVarInt(), MAX));
+        final int count = Math.max(0, Math.min(buf.readVarInt(), MOST_SHARES));
         final List<Row> shares = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             final String path = buf.readUtf(TEXT_MAX);
             final boolean writable = buf.readBoolean();
-            final int mountCount = Math.max(0, Math.min(buf.readVarInt(), MAX));
+            final int mountCount = Math.max(0, Math.min(buf.readVarInt(), MOST_MACHINES));
             final List<Mount> mounts = new ArrayList<>(mountCount);
             for (int m = 0; m < mountCount; m++) {
                 mounts.add(new Mount(buf.readUtf(TEXT_MAX), buf.readVarLong()));
             }
             shares.add(new Row(path, writable, mounts));
         }
-        final int reachCount = Math.max(0, Math.min(buf.readVarInt(), MAX));
+        final int reachCount = Math.max(0, Math.min(buf.readVarInt(), MOST_MACHINES));
         final List<String> reachable = new ArrayList<>(reachCount);
         for (int i = 0; i < reachCount; i++) {
             reachable.add(buf.readUtf(TEXT_MAX));

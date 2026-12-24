@@ -106,6 +106,8 @@ public final class SnakeApp implements IDesktopApp {
     }
 
     private void newGame() {
+        // A game given up counts for what it reached, as one the snake died in does.
+        this.best = Math.max(best, game.score());
         this.game = new SnakeGame(System.nanoTime(), walls);
         this.started = false;
         this.lastStepMs = System.currentTimeMillis();
@@ -158,7 +160,9 @@ public final class SnakeApp implements IDesktopApp {
      */
     @Override
     public String saveState() {
-        return best > 0 ? String.valueOf(best) : "";
+        // The game on the board is not kept, so what it has reached counts already.
+        final int reached = Math.max(best, game.score());
+        return reached > 0 ? String.valueOf(reached) : "";
     }
 
     @Override

@@ -16,6 +16,7 @@ import dev.jstech.computers.operation.payload.NextgreStudioPayload;
 import dev.jstech.computers.os.edit.CodeRuns;
 import dev.jstech.computers.os.edit.InkPalette;
 import dev.jstech.computers.program.iql.IqlColouring;
+import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Panel;
@@ -39,7 +40,9 @@ import org.lwjgl.glfw.GLFW;
  * The Nextgre Planner Studio, NextgreIQL's own tool. On the Explain tab a statement's plan is shown as NextgreIQL
  * built it: each step a box, with the time reckoned for it against the time it took once it ran, the hints marked on
  * the boxes they changed, and beside the tree the plans the engine weighed with what each cost and why any was set
- * aside. Explain plans a statement; Explain Analyze runs it as well, and the boxes fill in as the craft goes.
+ * aside. Explain plans a statement; Explain Analyze runs it as well, and the boxes fill in as the craft goes. A
+ * QUERY's plan is a table in the tree's place, a row a step with where it ran, and an extension made or dropped, which
+ * has no plan, is done as typed.
  *
  * <p>The Statistics tab lists what the planner reckons with (the network it gathered, the times it measured, what
  * other mods measure); the Rules tab its rules, each switched on or off for this Mainframe, and the hints its dialect
@@ -63,6 +66,8 @@ public final class NextgreStudioApp implements IDesktopApp {
     private NextgreStudioPayload data;
     @Nullable
     private NextgrePlanView plan;
+    /* The rows of the QUERY explained last, a step of its plan each, in place of a craft's plan; none for no QUERY. */
+    private IqlTable table = IqlTable.NONE;
     private List<int[]> boxes = List.of();
     private Text status = Text.EMPTY;
     private boolean asking;
@@ -268,7 +273,7 @@ public final class NextgreStudioApp implements IDesktopApp {
     @Override
     public boolean mouseScrolled(final double delta) {
         final int step = delta > 0 ? -NextgreStudioLayout.ROW_H * 2 : NextgreStudioLayout.ROW_H * 2;
-        if (tabs.selected() == TAB_EXPLAIN) {
+        if (tabs.selected() == TAB_EXPLAIN && table.isNone()) {
             if (Screen.hasShiftDown()) {
                 scrollX = clampX(scrollX + step);
             } else {
@@ -407,6 +412,15 @@ public final class NextgreStudioApp implements IDesktopApp {
         return true;
     }
 
+    /** The rows shown in the tree's place, a step of the QUERY explained each, its cells joined; none for no QUERY. */
+    public List<String> tableLines() {
+        final List<String> out = new ArrayList<>();
+        for (final List<Text> row : table.rows()) {
+            out.add(String.join(SEPARATOR, row.stream().map(GameText::resolve).toList()));
+        }
+        return out;
+    }
+
     /** The lines of the Statistics tab, each name and value. */
     public List<String> statisticLines() {
         final List<String> out = new ArrayList<>();
@@ -454,6 +468,13 @@ public final class NextgreStudioApp implements IDesktopApp {
                 scrollX = 0;
                 scrollY = 0;
             }
+            table = IqlTable.NONE;
+        } else if (!payload.table().isNone()) {
+            // A QUERY's plan is rows, shown where a craft's tree stands until another plan is asked for.
+            table = payload.table();
+            plan = null;
+            boxes = List.of();
+            listScroll = 0;
         }
         if (!payload.message().isEmpty() || !payload.ok()) {
             status = payload.message();
@@ -507,6 +528,10 @@ public final class NextgreStudioApp implements IDesktopApp {
                           final int y, final int w, final int h) {
         g.fill(x, y, x + w, y + h, skin.fieldBg());
         Draw.outline(g, x, y, w, h, skin.edge());
+        if (!table.isNone()) {
+            drawRows(g, font, x, y, w, h);
+            return;
+        }
         if (plan == null || plan.nodes().isEmpty()) {
             final Text said = plan == null ? NextgreStudioTexts.NO_PLAN.text() : plan.outcome();
             int ly = y + 6;
@@ -542,6 +567,42 @@ public final class NextgreStudioApp implements IDesktopApp {
             drawBox(g, font, c, plan.nodes().get(i), ox + boxes.get(i)[0], oy + boxes.get(i)[1], most);
         }
         Draw.popScissor(g);
+    }
+
+    /* A QUERY's plan in the tree's place: its columns, a row for each step, and what the engine said under them. */
+    private void drawRows(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h) {
+        final int[] xs = NextgreStudioLayout.rowColumns(x + 4, w - 8, table.columns().size());
+        g.fill(x + 1, y + 1, x + w - 1, y + NextgreStudioLayout.COLUMNS_H, skin.panelBg());
+        g.fill(x + 1, y + NextgreStudioLayout.COLUMNS_H - 1, x + w - 1, y + NextgreStudioLayout.COLUMNS_H,
+                skin.edge());
+        for (int i = 0; i < xs.length; i++) {
+            Draw.text(g, font, Texts.clip(font, table.columns().get(i), room(xs, i, x + w)), xs[i], y + 2, skin.dim(),
+                    skin.panelBg());
+        }
+        final int fit = Math.max(1, (h - NextgreStudioLayout.COLUMNS_H) / NextgreStudioLayout.ROW_H);
+        listScroll = Math.max(0, Math.min(listScroll, Math.max(0, table.rows().size() - fit)));
+        int ry = y + NextgreStudioLayout.COLUMNS_H + 2;
+        for (int i = listScroll; i < table.rows().size() && i - listScroll < fit; i++) {
+            final List<Text> row = table.rows().get(i);
+            for (int k = 0; k < xs.length && k < row.size(); k++) {
+                Draw.text(g, font, Texts.clip(font, GameText.resolve(row.get(k)), room(xs, k, x + w)), xs[k], ry,
+                        skin.text(), skin.fieldBg());
+            }
+            ry += NextgreStudioLayout.ROW_H;
+        }
+        ry += 3;
+        for (final String line : wrap(font, GameText.resolve(status), w - 8)) {
+            if (ry + NextgreStudioLayout.ROW_H > y + h) {
+                return;
+            }
+            Draw.text(g, font, line, x + 4, ry, skin.dim(), skin.fieldBg());
+            ry += NextgreStudioLayout.ROW_H;
+        }
+    }
+
+    /* How wide a cell of column {@code at} may be before the next column, or the edge {@code right}, begins. */
+    private static int room(final int[] xs, final int at, final int right) {
+        return (at + 1 < xs.length ? xs[at + 1] : right) - xs[at] - 4;
     }
 
     private void drawBox(final GuiGraphics g, final Font font, final NextgreStudioPalette.Colours c,

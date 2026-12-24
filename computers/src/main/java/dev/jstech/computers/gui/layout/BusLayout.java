@@ -262,7 +262,11 @@ public final class BusLayout {
 
     /** What a bus of {@code era} in a window of that kind can be set to. */
     public static BusAbilities abilities(final Era era, final Window window) {
-        return window == Window.EXTERNAL ? BusAbilities.external(era) : BusAbilities.of(era);
+        return switch (window) {
+            case EXTERNAL -> BusAbilities.external(era);
+            case ROUTER -> BusAbilities.router(era);
+            case MOVER, RECEIVING -> BusAbilities.of(era);
+        };
     }
 
     /** The Configure rows of a bus of that shape, in order, from the top of the scrolled area. */

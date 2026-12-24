@@ -19,7 +19,6 @@ import dev.jstech.computers.internet.HttpRefusal;
 import dev.jstech.computers.internet.web.PageLayout;
 import dev.jstech.computers.internet.web.WebInline;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
-import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.MobileFamily;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -89,6 +88,8 @@ final class BrowserAppView implements IMobileAppView {
     private static final float CHROMO_BAR = 23.0F;
     private static final float POCKET_BAR = 16.0F;
     private static final float MENU_ROW = 12.0F;
+    /* How many pages a phone's browser has open, which Chromo's square counts: one, that goes back and forward. */
+    private static final int OPEN_PAGES = 1;
 
     @Override
     public int askEvery() {
@@ -166,9 +167,11 @@ final class BrowserAppView implements IMobileAppView {
                 MobileTap.run(engine::back));
         tool(c, FORWARD, w * 3 / 10, gy, engine.canGoForward() ? k.qBlue() : k.qOff(),
                 MobileTap.run(engine::forward));
-        tool(c, SHARE, w / 2, gy - 1, k.qBlue(), MobileTap.run(engine::reload));
+        // Nothing on the device takes a shared page and one page is open at a time: both are off, as an arrow is with
+        // nowhere to go. The bookmarks are the favourites, which the start page lists.
+        tool(c, SHARE, w / 2, gy - 1, k.qOff(), null);
         tool(c, BOOK, w * 7 / 10, gy, k.qBlue(), MobileTap.run(() -> engine.go(BrowserEngine.HOME)));
-        tool(c, TABS, w * 9 / 10, gy - 0.5F, k.qBlue(), MobileTap.run(() -> engine.go(BrowserEngine.HOME)));
+        tool(c, TABS, w * 9 / 10, gy - 0.5F, k.qOff(), null);
         final float y = top + SAFARO_BAR + 0.5F;
         return new Area(0, y, w, foot - y);
     }
@@ -200,7 +203,7 @@ final class BrowserAppView implements IMobileAppView {
         c.press(19, top + 3.5F, w - 52, 16, MobileTap.run(engine::retypeAddress));
         c.rect(w - 29, top + 6.5F, 10, 10, k.dSoft());
         c.rect(w - 28.5F, top + 7, 9, 9, k.dBar());
-        c.text(String.valueOf(1), w - 24, top + 8.5F, k.dInk(), MobileCanvas.SMALL, Align.CENTRE, false);
+        c.text(String.valueOf(OPEN_PAGES), w - 24, top + 8.5F, k.dInk(), MobileCanvas.SMALL, Align.CENTRE, false);
         c.glyph(DOTS, w - 10, top + 9, k.dSoft(), 1);
         c.press(w - 15, top + 3, 13, 17, MobileTap.run(page.state()::toggleMenu));
         c.rect(0, top + CHROMO_BAR, w, 0.5F, k.dLine());
@@ -277,11 +280,13 @@ final class BrowserAppView implements IMobileAppView {
         }
     }
 
-    /* A glyph of a toolbar centred on {@code cx}, and what pressing round it does. */
+    /* A glyph of a toolbar centred on {@code cx}, and what pressing round it does; null for one that does nothing. */
     private static void tool(final MobileCanvas c, final String[] glyph, final float cx, final float y,
-                             final int ink, final MobileTap tap) {
+                             final int ink, @Nullable final MobileTap tap) {
         c.glyph(glyph, cx - glyph[0].length() / 2.0F, y, ink, 1);
-        c.press(cx - 9, y - 6, 18, 18, tap);
+        if (tap != null) {
+            c.press(cx - 9, y - 6, 18, 18, tap);
+        }
     }
 
     // the page

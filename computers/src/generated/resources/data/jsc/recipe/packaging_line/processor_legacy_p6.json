@@ -60,5 +60,6 @@
       "count": 4,
       "id": "jsc:processor_chip_legacy_p6"
     }
-  ]
+  ],
+  "ticks": 400
 }

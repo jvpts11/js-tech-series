@@ -7,10 +7,11 @@
  */
 package dev.jstech.computers.os.sunray;
 
+import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
-import dev.jstech.core.jstechseries.network.ConnectivityIndex;
+import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -20,8 +21,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * Where a Sun Ray desktop unit finds its server (computers/docs/design/operating-systems.md): the data cable beside
- * it joins it to a network, and the server is that network's running Solarix machine with Sun Ray Server Software
+ * Where a Sun Ray desktop unit finds its server (computers/docs/design/operating-systems.md): the data cable on its
+ * back joins it to a network, and the server is that network's running Solarix machine with Sun Ray Server Software
  * installed.
  */
 public final class SunRayServers {
@@ -32,21 +33,15 @@ public final class SunRayServers {
     private SunRayServers() {
     }
 
-    /** The network the data cable beside {@code pos} joins it to, if any. */
-    public static Optional<NetworkUuid> networkAt(final ServerLevel level, final BlockPos pos) {
-        final ConnectivityIndex index = NetworkSystem.get(level).connectivity();
-        for (final Direction side : Direction.values()) {
-            final Optional<NetworkUuid> network = index.networkOf(pos.relative(side).asLong());
-            if (network.isPresent()) {
-                return network;
-            }
-        }
-        return Optional.empty();
+    /** The network the data cable on the {@code back} of the unit at {@code pos} joins it to, if any. */
+    public static Optional<NetworkUuid> networkAt(final ServerLevel level, final BlockPos pos, final Direction back) {
+        return Loaded.blockEntity(level, pos.relative(back)) instanceof CableBlockEntity cable
+                ? Optional.ofNullable(DataWires.networkOf(cable)) : Optional.empty();
     }
 
-    /** The Sun Ray server of the network the unit at {@code pos} is cabled to, if one runs. */
-    public static Optional<IOsHost> serverFor(final ServerLevel level, final BlockPos pos) {
-        final NetworkUuid network = networkAt(level, pos).orElse(null);
+    /** The Sun Ray server of the network the unit at {@code pos} is cabled to by its {@code back}, if one runs. */
+    public static Optional<IOsHost> serverFor(final ServerLevel level, final BlockPos pos, final Direction back) {
+        final NetworkUuid network = networkAt(level, pos, back).orElse(null);
         if (network == null) {
             return Optional.empty();
         }

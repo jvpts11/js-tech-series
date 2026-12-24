@@ -29,7 +29,8 @@ public record RunIqlPayload(IHostAddress hostPos, IHostAddress monitorPos, int w
         String statement)
         implements CustomPacketPayload {
 
-    public static final int MAX_LEN = 512;
+    /** Room for a procedure or a block of PL/IQL, which is one statement however long, inside what a packet carries. */
+    public static final int MAX_LEN = 8_192;
 
     public static final CustomPacketPayload.Type<RunIqlPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "run_iql"));

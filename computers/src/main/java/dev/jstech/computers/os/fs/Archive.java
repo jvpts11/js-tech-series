@@ -51,6 +51,8 @@ public final class Archive {
 
     private static final String SEPARATOR = "\t";
     private static final char NEWLINE = '\n';
+    /* The bytes a flushed deflate stream ends a stretch with, which a stream packed in one go has none of. */
+    private static final int FLUSH_MARK = 4;
 
     /* Why a set of files could not be packed, in the words the player is told. */
     private static final TextKey AT_LEAST_ONE =
@@ -169,7 +171,7 @@ public final class Archive {
         }
         header.append(NEWLINE);
         header.append(encode(joined.toString()));
-        return header.toString();
+        return MachineSeal.sealed(FileType.ARK, header.toString());
     }
 
     /**
@@ -211,18 +213,12 @@ public final class Archive {
      */
     public static List<StoredFile> unpack(final String content) {
         final List<Entry> entries = entries(content);
-        if (entries.isEmpty()) {
+        final byte[] bytes = payloadBytes(content, entries);
+        if (bytes == null) {
             return List.of();
         }
-        final String payload = payloadOf(content);
-        if (payload == null) {
-            return List.of();
-        }
-        final String joined = decode(payload);
-        if (joined == null) {
-            return List.of();
-        }
-        final byte[] bytes = joined.getBytes(StandardCharsets.UTF_8);
+        // What an archive this world packed holds is what it was as it went in, a model from before the seals too.
+        final boolean packedHere = MachineSeal.holds(FileType.ARK, content);
         final List<StoredFile> out = new ArrayList<>(entries.size());
         int at = 0;
         for (final Entry entry : entries) {
@@ -235,8 +231,9 @@ public final class Archive {
                 return List.of(); // the listing promises more than the payload holds
             }
             final int end = at + entry.originalBytes();
-            out.add(new StoredFile(entry.name(), entry.type(),
-                    new String(bytes, at, entry.originalBytes(), StandardCharsets.UTF_8)));
+            final String held = new String(bytes, at, entry.originalBytes(), StandardCharsets.UTF_8);
+            out.add(new StoredFile(entry.name(), entry.type(), packedHere ? MachineSeal.sealed(entry.type(), held)
+                    : held));
             at = end;
         }
         // A listing that leaves part of the payload unread has lost a line, and the files after it would be wrong.
@@ -251,6 +248,37 @@ public final class Archive {
             }
         }
         return null;
+    }
+
+    /**
+     * What packing saved of each file inside, in whole percent of what it weighed, in the listing's order. The files
+     * are packed together, so each counts for what it adds to the ones before it: a second log like the first adds
+     * next to nothing. A recording saves nothing, its song being as small as it gets. Empty for an archive that does
+     * not unpack.
+     */
+    public static List<Integer> savings(final String content) {
+        final List<Entry> entries = entries(content);
+        final byte[] bytes = payloadBytes(content, entries);
+        if (bytes == null) {
+            return List.of();
+        }
+        final List<Integer> out = new ArrayList<>(entries.size());
+        final Deflater deflater = new Deflater(Deflater.BEST_COMPRESSION);
+        try {
+            int at = 0;
+            for (final Entry entry : entries) {
+                if (entry.originalBytes() > bytes.length - at) {
+                    return List.of(); // the listing promises more than the payload holds
+                }
+                final long added = packedBytes(deflater, bytes, at, entry.originalBytes());
+                out.add(entry.type().recording() || entry.originalBytes() == 0 ? 0
+                        : (int) Math.max(0L, 100L - added * 100L / entry.originalBytes()));
+                at += entry.originalBytes();
+            }
+        } finally {
+            deflater.end();
+        }
+        return out;
     }
 
     /** What the files inside weighed before they were packed, in raw bytes. */
@@ -283,10 +311,43 @@ public final class Archive {
         return slash >= 0 ? path.substring(slash + 1) : path;
     }
 
+    /**
+     * The files of {@code entries} one after another, unpacked, or null when there is none or the payload is damaged.
+     * Taken out no further than the listing says there is: a few letters can be packed text of tens of megabytes.
+     */
+    private static byte[] payloadBytes(final String content, final List<Entry> entries) {
+        final String payload = entries.isEmpty() ? null : payloadOf(content);
+        if (payload == null) {
+            return null;
+        }
+        long promised = 0L;
+        for (final Entry entry : entries) {
+            promised += entry.originalBytes();
+        }
+        return decode(payload, promised);
+    }
+
+    /**
+     * What the next {@code length} bytes add to what {@code deflater} packed so far, as the archive writes it: its
+     * four letters for every three bytes, without the mark that parts one file from the next here and not there.
+     */
+    private static long packedBytes(final Deflater deflater, final byte[] bytes, final int from, final int length) {
+        final byte[] buffer = new byte[4096];
+        deflater.setInput(bytes, from, length);
+        long added = -FLUSH_MARK;
+        int made;
+        do {
+            made = deflater.deflate(buffer, 0, buffer.length, Deflater.SYNC_FLUSH);
+            added += made;
+        } while (made == buffer.length);
+        return Math.max(0L, added) * 4L / 3L;
+    }
+
     /** Everything after the blank line that ends the listing, or null when there is no such line. */
     private static String payloadOf(final String content) {
-        final int split = content.indexOf("\n\n");
-        return split < 0 ? null : content.substring(split + 2);
+        final String packed = ScanFile.body(content);
+        final int split = packed.indexOf("\n\n");
+        return split < 0 ? null : packed.substring(split + 2);
     }
 
     /** Compresses text and writes it as characters that cost one byte each on a disk. */
@@ -310,8 +371,11 @@ public final class Archive {
         }
     }
 
-    /** Takes the compressed text back, or null when it is not what it claims to be. */
-    private static String decode(final String encoded) {
+    /**
+     * Takes the compressed text back as its bytes, or null when it is not what it claims to be: damaged, or longer
+     * than the {@code most} bytes its listing says, where it stops.
+     */
+    private static byte[] decode(final String encoded, final long most) {
         final byte[] packed;
         try {
             packed = Base64.getDecoder().decode(encoded.strip());
@@ -328,9 +392,12 @@ public final class Archive {
                 if (read == 0 && (inflater.needsInput() || inflater.needsDictionary())) {
                     return null; // truncated payload
                 }
+                if (bytes.size() + (long) read > most) {
+                    return null; // more than the listing holds, so a line of it is lost or was never there
+                }
                 bytes.write(buffer, 0, read);
             }
-            return bytes.toString(StandardCharsets.UTF_8);
+            return bytes.toByteArray();
         } catch (final DataFormatException damaged) {
             return null;
         } finally {

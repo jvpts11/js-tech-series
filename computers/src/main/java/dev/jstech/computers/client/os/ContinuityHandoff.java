@@ -66,17 +66,22 @@ public final class ContinuityHandoff {
         return OFFERED.get(host);
     }
 
-    /** Takes the note offered up in TextPad on {@code desktop}: a new page of it, in the editor open or a new one. */
+    /**
+     * Takes the note offered up in TextPad on {@code desktop}: a new page of it, in the editor open or a new one. An
+     * editor with no room for another page comes forward saying so, and the note stays offered until it has some.
+     */
     static void pickUp(final DesktopState desktop) {
-        final ContinuityPayload note = OFFERED.remove(desktop.host());
+        final ContinuityPayload note = OFFERED.get(desktop.host());
         if (note == null) {
             return;
         }
         final String name = note.noteTitle() + TEXT;
         final DesktopWindow open = desktop.windowFor(EDITOR);
         if (open != null && open.app() instanceof EditorApp editor) {
-            editor.pickUp(name, note.noteText(), note.phone());
             desktop.wm().focus(open);
+            if (!editor.pickUp(name, note.noteText(), note.phone())) {
+                return;
+            }
         } else {
             desktop.opener().openOnce(EDITOR, () -> {
                 final EditorApp editor = new EditorApp(desktop.host());
@@ -84,6 +89,7 @@ public final class ContinuityHandoff {
                 return editor;
             });
         }
+        OFFERED.remove(desktop.host());
         desktop.notices().showBalloon(GameText.resolve(CONTINUITY), GameText.resolve(PICKED_UP.with(name)));
     }
 

@@ -42,6 +42,14 @@ public final class ForeignSupplies {
         published.put(block, new Published(network, supply, now));
     }
 
+    /**
+     * The block at {@code block} is gone: kept here its supply would hold its level, and every chunk of it, after the
+     * level closed.
+     */
+    public void forget(final long block) {
+        published.remove(block);
+    }
+
     /** The supplies standing for {@code network} at {@code now}, in the order their blocks first published. */
     public List<IForeignSupply> of(final NetworkUuid network, final long now) {
         final List<IForeignSupply> standing = new ArrayList<>();

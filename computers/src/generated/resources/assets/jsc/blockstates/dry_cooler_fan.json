@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/dry_cooler_fan",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/dry_cooler_fan"
+    },
+    "facing=south": {
+      "model": "jsc:block/dry_cooler_fan",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/dry_cooler_fan",
+      "y": 270
     }
   }
 }

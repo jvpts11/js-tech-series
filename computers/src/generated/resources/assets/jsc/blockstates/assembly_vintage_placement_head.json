@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/assembly_vintage_placement_head",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/assembly_vintage_placement_head"
+    },
+    "facing=south": {
+      "model": "jsc:block/assembly_vintage_placement_head",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/assembly_vintage_placement_head",
+      "y": 270
     }
   }
 }

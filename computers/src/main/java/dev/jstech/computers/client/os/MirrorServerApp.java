@@ -334,6 +334,10 @@ public final class MirrorServerApp implements IDesktopApp {
     public void openRepository(final String id) {
         open = id;
         missing = null;
+        // Its sections are its own: one picked in another repository would show whichever comes at the same place.
+        sectionAt = 0;
+        missingScroll = 0;
+        search.set("");
         PacketDistributor.sendToServer(new MirrorPayload.Expand(host, id));
     }
 

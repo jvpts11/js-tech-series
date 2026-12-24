@@ -75,6 +75,8 @@ public final class ArchiverApp implements IDesktopApp, CodeFileReplies.IReader {
     /* The archive being looked at. */
     private String archivePath = "";
     private List<Archive.Entry> entries = List.of();
+    /* What packing saved of each, in percent; empty for an archive that does not unpack. */
+    private List<Integer> savings = List.of();
     private long packedBytes;
     private long originalBytes;
     private int selected = -1;
@@ -156,6 +158,7 @@ public final class ArchiverApp implements IDesktopApp, CodeFileReplies.IReader {
             return;
         }
         this.entries = Archive.entries(content);
+        this.savings = Archive.savings(content);
         this.packedBytes = StoredFile.bytesOf(FileType.ARK, content);
         this.originalBytes = Archive.originalBytes(content);
         this.status = (entries.size() == 1 ? ArchiverTexts.ONE_FILE_INSIDE : ArchiverTexts.FILES_INSIDE)
@@ -237,8 +240,9 @@ public final class ArchiverApp implements IDesktopApp, CodeFileReplies.IReader {
         }
         this.pendingArchive = path;
         CodeFileReplies.expectSaved(this);
+        // The dialog asked already before a name that is there, so a file of that name gives way to the archive.
         PacketDistributor.sendToServer(
-                new ArchiveFilesPayload(host, path, List.copyOf(chosen), removeOriginals));
+                new ArchiveFilesPayload(host, path, List.copyOf(chosen), removeOriginals, true));
         this.status = ArchiverTexts.PACKING.with(chosen.size());
         this.statusGood = false;
     }
@@ -430,8 +434,9 @@ public final class ArchiverApp implements IDesktopApp, CodeFileReplies.IReader {
             Draw.text(g, font, font.plainSubstrByWidth(entry.name(), cols[1] - cols[0] - 6),
                     cols[0], ry + 2, ink);
             right(g, font, bytes(entry.weighs()), cols[1], ry + 2, ink);
-            right(g, font, entry.type().extension().isEmpty() ? GameText.resolve(ArchiverTexts.FILE)
-                    : entry.type().extension(), cols[2], ry + 2, on ? ink : skin.dim());
+            final int at = scroll + i;
+            right(g, font, at < savings.size() ? GameText.resolve(ArchiverTexts.PERCENT.with(savings.get(at))) : "-",
+                    cols[2], ry + 2, on ? ink : skin.dim());
         }
     }
 

@@ -1,0 +1,23 @@
+{
+  "type": "jsc:transition_electronics",
+  "inputs": [
+    {
+      "count": 6,
+      "item": "jscore:copper_plate"
+    },
+    {
+      "count": 2,
+      "item": "jscore:polycarbonate_sheet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:thermal_paste"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:nitrogen_pot"
+    }
+  ]
+}

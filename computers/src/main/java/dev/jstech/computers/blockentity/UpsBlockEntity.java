@@ -11,12 +11,14 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.UpsBlock;
 import dev.jstech.computers.client.audio.MachineSoundSources;
+import dev.jstech.computers.power.UpsPanel;
 import dev.jstech.computers.power.UpsRating;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.power.UpsTexts;
 import dev.jstech.core.audio.IAudible;
 import dev.jstech.core.audio.LoopRequest;
 import dev.jstech.core.bigblock.BigBlockPartBlockEntity;
+import dev.jstech.core.blockentity.BoolField;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.energy.EnergyFaults;
 import dev.jstech.core.energy.IEnergyPort;
@@ -53,6 +55,8 @@ public final class UpsBlockEntity extends SyncedBlockEntity implements IDescribe
     private final UpsService ups;
     /* The computers it fed this tick, kept so its tick makes no list of its own. */
     private final List<AbstractComputerBlockEntity> loads = new ArrayList<>(Direction.values().length);
+    /* Whether it beeps while it runs on its battery, which its window turns off and on. */
+    private final BoolField alarm = fields().flag("Alarm", true).save().toClient();
 
     public UpsBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.UPS_BE.get(), pos, state);
@@ -97,6 +101,26 @@ public final class UpsBlockEntity extends SyncedBlockEntity implements IDescribe
         return this.ups.reading(this.level != null && this.level.isClientSide());
     }
 
+    /** What its window shows besides how it stands. */
+    public UpsPanel panel() {
+        return this.ups.panel(this.loads);
+    }
+
+    /** Whether it beeps while it runs on its battery. */
+    public boolean alarm() {
+        return this.alarm.get();
+    }
+
+    /** Turns its beeping on or off. */
+    public void setAlarm(final boolean on) {
+        this.alarm.set(on);
+    }
+
+    /** Tests its battery: for a few seconds it carries the load with the line there. Nothing while the line is not. */
+    public void test() {
+        this.ups.test();
+    }
+
     /* On the player's game its alarm is heard while it runs on its battery. */
     @Override
     public void onLoad() {
@@ -129,10 +153,10 @@ public final class UpsBlockEntity extends SyncedBlockEntity implements IDescribe
         return this.worldPosition.getZ() + 0.5;
     }
 
-    /** Its alarm, beeping while it runs on its battery. */
+    /** Its alarm, beeping while it runs on its battery, unless it was silenced. */
     @Override
     public List<LoopRequest> loops() {
-        return reading().onBattery() ? List.of(LoopRequest.of(ComputingSounds.UPS_BEEP)) : List.of();
+        return alarm() && reading().onBattery() ? List.of(LoopRequest.of(ComputingSounds.UPS_BEEP)) : List.of();
     }
 
     /** What its battery holds, in joules. */

@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.operation.payload.firmware;
 
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.internet.MachineAddresses;
 import dev.jstech.computers.mirror.MirrorRepositories;
 import dev.jstech.computers.mirror.NetworkMirror;
 import dev.jstech.computers.os.IOsHost;
@@ -29,6 +31,7 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -91,8 +94,7 @@ public final class NetworkBoot {
                     jumpStart.system().house().name(), false, JUMPSTART_IMAGE.text()));
         }
         if (mirror.isEmpty()) {
-            final long seed = seedOf(machine);
-            return new Listing(jumpStart.server(), NetworkAddresses.card(seed), NetworkAddresses.host(seed), offers);
+            return new Listing(jumpStart.server(), cardOf(machine), addressOf(level, machine), offers);
         }
         final Set<String> images = reached.held(level, MirrorRepositories.BOOT).keySet();
         for (final OsDef os : OsRegistry.oses()) {
@@ -112,8 +114,7 @@ public final class NetworkBoot {
                         IMAGE.with(InstallMedia.forSystem(os.minEra()).text())));
             }
         }
-        final long seed = seedOf(machine);
-        return new Listing(mirror, NetworkAddresses.card(seed), NetworkAddresses.host(seed), offers);
+        return new Listing(mirror, cardOf(machine), addressOf(level, machine), offers);
     }
 
     /**
@@ -197,10 +198,23 @@ public final class NetworkBoot {
         return machine.installedEra() != null ? machine.installedEra() : HardwareEra.STANDARD;
     }
 
-    /* What the machine's addresses are worked out from: its number on the network, which stays with it. */
-    private static long seedOf(final IOsHost machine) {
+    /* The machine's card's hardware address, worked out from its number on the network, which stays with it. */
+    private static String cardOf(final IOsHost machine) {
         final NodeUuid node = machine.nodeUuid();
-        return node == null ? 0L : node.value().getMostSignificantBits() ^ node.value().getLeastSignificantBits();
+        return NetworkAddresses.card(node == null ? 0L
+                : node.value().getMostSignificantBits() ^ node.value().getLeastSignificantBits());
+    }
+
+    /* The address the network leases the machine, the one it goes by once its system is up, so no two read alike. */
+    private static String addressOf(final ServerLevel level, final IOsHost machine) {
+        final NodeUuid node = machine.nodeUuid();
+        final NetworkUuid network = machine.networkUuid();
+        if (node == null || network == null) {
+            return "";
+        }
+        final int reserved = machine instanceof AbstractComputerBlockEntity computer
+                ? MachineAddresses.reservedHost(computer) : 0;
+        return MachineAddresses.of(level.getServer(), network, node, null, reserved).ipv4().toString();
     }
 
     /**

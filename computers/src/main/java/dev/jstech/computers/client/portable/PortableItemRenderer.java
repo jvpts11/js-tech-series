@@ -16,6 +16,7 @@ import dev.jstech.core.client.live.ILivePainter;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.InteractionHand;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 /**
  * Draws a portable in a hand and on the ground as its model, held as the game holds an item (its item model says
@@ -77,12 +79,28 @@ public final class PortableItemRenderer extends BlockEntityWithoutLevelRenderer 
         final boolean lit = id != null && Portables.isOn(stack) && context != ItemDisplayContext.GROUND;
         final ILivePainter painter = lit ? (g, width, height, partialTick) -> MobileDisplay.paint(g, stack,
                 item.model(), null, -1.0, -1.0) : null;
+        final double distance = lit ? distance(stack, context, poses) : 0.0;
         poses.pushPose();
         poses.translate(0.5F, 0.0F, 0.5F);
         // The model's front looks north; a held item shows the face a flat item's picture is on, its south.
         poses.mulPose(Axis.YP.rotationDegrees(HALF_TURN));
-        PortableBodies.draw(stack, item.model(), context, poses, buffers, light, overlay, new Glance(id), painter);
+        PortableBodies.draw(stack, item.model(), context, poses, buffers, light, overlay, new Glance(id), painter,
+                distance);
         poses.popPose();
+    }
+
+    /*
+     * How far the device is seen from, squared, in blocks: nothing for the player's own, which is before their eyes
+     * wherever it is drawn, and for one in another's hand how far the pose is from the camera, which the game draws
+     * everything in the world from.
+     */
+    private static double distance(final ItemStack stack, final ItemDisplayContext context, final PoseStack poses) {
+        final LocalPlayer player = Minecraft.getInstance().player;
+        if (context.firstPerson() || player != null && (player.getMainHandItem() == stack
+                || player.getOffhandItem() == stack)) {
+            return 0.0;
+        }
+        return poses.last().pose().getTranslation(new Vector3f()).lengthSquared();
     }
 
     /* The picture a device shows at a glance, one for each device. */

@@ -121,10 +121,6 @@ public final class SigmaCompiler {
     }
 
     /**
-     * What the sources declare, a system or a desktop, read without making a listing: a desktop is a look and the
-     * programs that come with it, with nothing of its own to run. Its listing is null whatever is found.
-     */
-    /**
      * Checks sources that start nowhere, a library the programs of a system are built with, held to the language
      * they are written in; nothing is written out, and the result says only whether they are right.
      */
@@ -134,6 +130,10 @@ public final class SigmaCompiler {
         return new Result(null, bag.sorted(), bag.wasCapped());
     }
 
+    /**
+     * What the sources declare, a system or a desktop, read without making a listing: a desktop is a look and the
+     * programs that come with it, with nothing of its own to run. Its listing is null whatever is found.
+     */
     public static Result declared(final List<SourceFile> sources) {
         final DiagnosticBag bag = new DiagnosticBag("");
         final SigmaSemantics.Analysis analysis = SigmaSemantics.analyse(sources, bag, SigmaSemantics.Options.check());
@@ -151,8 +151,23 @@ public final class SigmaCompiler {
                 SigmaVersions.NEWEST, entry));
     }
 
+    /*
+     * The parser holds what it reads to so many levels deep, which the stages after it walk by calling themselves. If
+     * a source ever finds a shape that is deeper than it counts as, it is refused as too deep: a compiler runs on the
+     * server's tick and in the player's editor, and neither may go down with a program that does not build.
+     */
     private static Result compile(final List<SourceFile> sources, final String isa,
                                   final SigmaSemantics.Options options) {
+        try {
+            return build(sources, isa, options);
+        } catch (final StackOverflowError deep) {
+            final DiagnosticBag bag = SigmaSemantics.tooDeep(sources);
+            return new Result(null, bag.sorted(), bag.wasCapped());
+        }
+    }
+
+    private static Result build(final List<SourceFile> sources, final String isa,
+                                final SigmaSemantics.Options options) {
         final DiagnosticBag bag = new DiagnosticBag("");
         // Σ# is built from Σ# alone: a file of the new Σ is refused by name, with the compiler that builds it.
         if (options.level() == LanguageLevel.SIGMA_SHARP) {

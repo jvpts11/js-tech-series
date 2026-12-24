@@ -40,6 +40,8 @@ public final class OsInstallJob {
     private int ticksLeft;
     /* Whether the copy began from an installer found in an abandoned building. */
     private boolean found;
+    /* Whether the disk it goes on has been marked as the one, so another put in its slot is told from it. */
+    private boolean aimed;
 
     /**
      * A copy read from the medium of the reader at {@code readerPos}, or from no drive.
@@ -123,6 +125,25 @@ public final class OsInstallJob {
     /** Marks the copy as begun from an installer found in an abandoned building. */
     public void markFound() {
         this.found = true;
+    }
+
+    /** Whether the disk the copy goes on carries its mark, and the copy ends when the slot holds one that does not. */
+    public boolean aimed() {
+        return this.aimed;
+    }
+
+    /** Says the disk the copy goes on carries its mark from now on. */
+    public void aim() {
+        this.aimed = true;
+    }
+
+    /** The same copy as far along as it is, its reader now standing at {@code pos}, where a structure took it. */
+    public OsInstallJob readAt(final long pos) {
+        final OsInstallJob moved = new OsInstallJob(this.osId, this.targetSlot, pos, this.readerBay, this.ticksTotal,
+                this.ticksLeft);
+        moved.found = this.found;
+        moved.aimed = this.aimed;
+        return moved;
     }
 
     /** Whether this copy is being read from a drive, and so can lose what it is reading. */

@@ -45,6 +45,10 @@ public final class ComputerSettings {
     public static final int MAX_PINNED = 12;
     /** The most data the Network Interactor keeps starred on one machine. */
     public static final int MAX_FAVOURITES = 64;
+    /** The longest a program's id is on a pin or a tile: as long as travels to the desktops showing the machine. */
+    public static final int MOST_PROGRAM_ID = 96;
+    /** The longest a data id is on a star, for the same reason. */
+    public static final int MOST_DATA_ID = 128;
     /** The most items whose recipe choice one machine remembers; the oldest choice makes room past that. */
     public static final int MAX_RECIPE_CHOICES = 64;
     /** The most extensions one machine remembers a program for; the oldest choice makes room past that. */
@@ -62,6 +66,8 @@ public final class ComputerSettings {
 
     /** How many names the shell keeps on one machine, which is far more than anybody sets by hand. */
     public static final int MAX_VARIABLES = 64;
+    /** The most letters the value of one of them is kept with, longer than any path or list of folders. */
+    public static final int MOST_VARIABLE_LETTERS = 1024;
     /** The most programs whose memory block one classic Quince machine remembers. */
     public static final int MAX_PARTITIONS = 64;
     /** What a fresh machine pins: its file explorer. */
@@ -584,7 +590,8 @@ public final class ComputerSettings {
     /** Pins a program to the panel, at the end; a program already pinned stays where it is. */
     public boolean pin(final String id) {
         final String key = normalizeId(id);
-        if (key.isEmpty() || pinned.contains(key) || pinned.size() >= MAX_PINNED) {
+        if (key.isEmpty() || key.length() > MOST_PROGRAM_ID || pinned.contains(key)
+                || pinned.size() >= MAX_PINNED) {
             return false;
         }
         pinned.add(key);
@@ -633,7 +640,8 @@ public final class ComputerSettings {
     /** Stars a data id, at the end; one already starred stays where it is. False when there is no room. */
     public boolean favourite(final String id) {
         final String key = id == null ? "" : id.trim();
-        if (key.isEmpty() || favourites.contains(key) || favourites.size() >= MAX_FAVOURITES) {
+        if (key.isEmpty() || key.length() > MOST_DATA_ID || favourites.contains(key)
+                || favourites.size() >= MAX_FAVOURITES) {
             return false;
         }
         favourites.add(key);
@@ -798,7 +806,8 @@ public final class ComputerSettings {
      *
      * <p>The name is kept in upper case because that is how every one of these shells writes an environment
      * name, and it means {@code set path=...} and {@code set PATH=...} are the same name rather than two.
-     * The name set longest ago goes past the cap.
+     * The name set longest ago goes past the cap, and a value past {@link #MOST_VARIABLE_LETTERS} is cut there: a value
+     * made of itself twice over would otherwise double with every line typed.
      */
     public void setVariable(final String name, final String value) {
         if (name == null || name.isBlank()) {
@@ -812,7 +821,7 @@ public final class ComputerSettings {
         while (variables.size() >= MAX_VARIABLES) {
             variables.remove(variables.keySet().iterator().next());
         }
-        variables.put(key, value);
+        variables.put(key, value.length() > MOST_VARIABLE_LETTERS ? value.substring(0, MOST_VARIABLE_LETTERS) : value);
     }
 
     /** Replaces the names the shell knows (used on load). */

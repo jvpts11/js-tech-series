@@ -43,6 +43,14 @@ public final class ForeignStores {
         mounts.put(node, new Mount(node, network, store, now));
     }
 
+    /**
+     * The block that lends the store kept under {@code node} is gone: kept here the store would hold its level, and
+     * every chunk of it, after the level closed.
+     */
+    public void forget(final NodeUuid node) {
+        mounts.remove(node);
+    }
+
     /** The stores lent to {@code network} at {@code now}, in the order their blocks first published. */
     public List<Mount> of(final NetworkUuid network, final long now) {
         mounts.values().removeIf(mount -> mount.at() < now - STANDS_FOR);

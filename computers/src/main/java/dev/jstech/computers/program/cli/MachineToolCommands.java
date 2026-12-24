@@ -10,6 +10,8 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -108,7 +110,8 @@ final class MachineToolCommands {
                 + " 1 is the system's own first process: ended, it takes the whole system down with it.");
         private static final TextKey JOB_DONE = TextKey.of("jsc.cli.tool.kill.job_done", "[%s] done");
         private static final TextKey NO_SUCH_JOB = TextKey.of("jsc.cli.tool.kill.no_such_job", "no such job: %s");
-        private static final TextKey BAD_SIGNAL =
+        /** Said by killall as well, which reads its signal the same way. */
+        static final TextKey BAD_SIGNAL =
                 TextKey.of("jsc.cli.tool.kill.bad_signal", "%s: invalid signal specification");
 
         @Override public CommandScope scope() {
@@ -133,6 +136,10 @@ final class MachineToolCommands {
 
         @Override public List<Text> description() {
             return List.of(ABOUT.text(), ABOUT_SIGNALS.text());
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("-l | [-s <signal>] <pid>... | -<signal> <pid>...");
         }
 
         @Override public List<String> seeAlso() {
@@ -391,19 +398,22 @@ final class MachineToolCommands {
 
         /* The command after sudo's own switches, which until there are accounts change nothing. */
         @Override @Nullable public String lineToRun(final String typedAfter) {
-            final List<String> words = new ArrayList<>(List.of(typedAfter.split("\\s+")));
-            words.removeIf(String::isEmpty);
+            // Only the switches are taken off: the command is handed on as it was typed, its quotes and spacing kept.
+            String rest = typedAfter.strip();
             String as = "root";
-            while (!words.isEmpty() && words.getFirst().startsWith("-")) {
-                if (words.removeFirst().equals("-u") && !words.isEmpty()) {
-                    as = words.removeFirst();
+            while (rest.startsWith("-")) {
+                final String flag = CliContext.firstWord(rest);
+                rest = CliContext.after(rest, 1);
+                if (flag.equals("-u") && !rest.isEmpty()) {
+                    as = CliContext.firstWord(rest);
+                    rest = CliContext.after(rest, 1);
                 }
             }
             // Asked who it runs as, it says the user it runs the command as: root, or the one -u names.
-            if (words.size() == 1 && words.getFirst().equals("whoami")) {
+            if (rest.equals("whoami")) {
                 return "echo " + as;
             }
-            return words.isEmpty() ? null : String.join(" ", words);
+            return rest.isEmpty() ? null : rest;
         }
 
         /* What is left when there is nothing to run. */
@@ -454,7 +464,8 @@ final class MachineToolCommands {
     static final class Taskkill implements ICliCommand {
 
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.tool.taskkill.summary", "stop a running task");
-        private static final TextKey USAGE = TextKey.of("jsc.cli.tool.taskkill.usage", "/PID <number>");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.tool.taskkill.usage",
+                "/PID <number> | /IM <image name>");
 
         @Override public CommandScope scope() {
             return CommandScope.on(CommandScope.DOS_SYSTEMS).fromEdition(2);
@@ -480,16 +491,27 @@ final class MachineToolCommands {
             return List.of("tasklist");
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("/PID <pid> | /IM <process>");
+        }
+
         @Override public void run(final CliContext ctx) {
             String number = "";
+            String image = "";
             for (int i = 0; i < ctx.argCount(); i++) {
                 if (ctx.arg(i).equalsIgnoreCase("/pid") && i + 1 < ctx.argCount()) {
                     number = ctx.arg(i + 1);
                 } else if (ctx.arg(i).toLowerCase(Locale.ROOT).startsWith("/pid:")) {
                     number = ctx.arg(i).substring(5);
+                } else if (ctx.arg(i).equalsIgnoreCase("/im") && i + 1 < ctx.argCount()) {
+                    image = ctx.arg(i + 1);
                 }
             }
-            MachineFacts.stopProcess(ctx, number, ShellFamily.DOS);
+            if (number.isEmpty() && !image.isEmpty()) {
+                MachineFacts.stopNamed(ctx, image);
+            } else {
+                MachineFacts.stopProcess(ctx, number, ShellFamily.DOS);
+            }
         }
     }
 

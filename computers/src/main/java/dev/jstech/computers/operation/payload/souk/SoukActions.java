@@ -95,6 +95,10 @@ public final class SoukActions {
     public static final int NOTE_CANNOT_DELIVER = 34;
     /** A password needs four letters at least. */
     public static final int NOTE_SHORT_PASSWORD = 35;
+    /** The site may not send the listing's items back to the network they came from: that network's name. */
+    public static final int NOTE_CANNOT_RETURN = 36;
+    /** The items of the listing were taken out of the site's storage since they were put up: nothing is paid. */
+    public static final int NOTE_NOT_THERE = 37;
 
     /** Where a wallet is, as the site keeps it: a Coldkey, or a computer's Crypto Wallet followed by its name. */
     public static final String WHERE_COLDKEY = "coldkey";

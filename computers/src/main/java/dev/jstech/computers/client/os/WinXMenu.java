@@ -281,7 +281,8 @@ final class WinXMenu {
         POWER_OPTIONS(WinXMenu.POWER_OPTIONS, d -> d.opener().startProgram("settings")),
         SYSTEM(WinXMenu.SYSTEM, d -> d.opener().startProgram("settings")),
         DEVICE_MANAGER(WinXMenu.DEVICE_MANAGER, d -> d.opener().startProgram("device_manager")),
-        NETWORK_CONNECTIONS(WinXMenu.NETWORK_CONNECTIONS, d -> d.opener().startProgram("settings")),
+        // A Frames sets its connection on Settings' Address page, so that is what its Network Connections opens.
+        NETWORK_CONNECTIONS(WinXMenu.NETWORK_CONNECTIONS, d -> d.opener().openSettingsPage(SettingsApp.PAGE_ADDRESS)),
         DISK_MANAGEMENT(WinXMenu.DISK_MANAGEMENT, d -> d.opener().startProgram("disk_management")),
         SHELL(null, d -> d.opener().startProgram(SHELL_PROGRAM)),
         SHELL_ADMIN(null, d -> d.opener().startProgram(SHELL_PROGRAM)),

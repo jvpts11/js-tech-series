@@ -17,7 +17,11 @@ public final class NeuralTexts {
     public static final TextKey NOT_ON_LIST = TextKey.of("jsc.neural.not_on_list",
             "%s is not on the AI's list: it cannot be generated");
     public static final TextKey NO_SUCH_MODEL = TextKey.of("jsc.neural.no_such_model", "No model called %s");
+    public static final TextKey NO_SUCH_ARCHITECTURE = TextKey.of("jsc.neural.no_such_architecture",
+            "No such architecture on this server");
     public static final TextKey NO_SUCH_DATASET = TextKey.of("jsc.neural.no_such_dataset", "No dataset at %s");
+    public static final TextKey WAITS_TO_WRITE = TextKey.of("jsc.neural.waits_to_write",
+            "Trained, and waiting to write %s");
     public static final TextKey NOT_A_DATASET = TextKey.of("jsc.neural.not_a_dataset",
             "%s holds no dataset of items to train on");
     public static final TextKey NOT_MADE = TextKey.of("jsc.neural.not_made",
@@ -29,8 +33,16 @@ public final class NeuralTexts {
     public static final TextKey NOTHING_TO_SAMPLE = TextKey.of("jsc.neural.nothing_to_sample",
             "Nothing of %s to sample there");
     public static final TextKey NOT_WRITTEN = TextKey.of("jsc.neural.not_written", "Could not write %s");
+    public static final TextKey FILE_GONE = TextKey.of("jsc.neural.file_gone",
+            "The model at %s is gone, so what it learned was lost");
     public static final TextKey NOT_WRITTEN_GIVEN_BACK = TextKey.of("jsc.neural.not_written_given_back",
             "Could not write %s: the %s items read went back to storage");
+    public static final TextKey NOT_WRITTEN_SOME_WAIT = TextKey.of("jsc.neural.not_written_some_wait",
+            "Could not write %s: %s of the items read went back to storage, and %s go back as soon as there is room");
+    public static final TextKey NOTHING_IN_DATASET = TextKey.of("jsc.neural.nothing_in_dataset",
+            "%s holds nothing to learn from");
+    public static final TextKey PATH_TAKEN = TextKey.of("jsc.neural.path_taken",
+            "%s holds something else already: sample into another file");
     public static final TextKey LEARNED_ALREADY = TextKey.of("jsc.neural.learned_already",
             "%s learned all of %s already: SAMPLE more into it first");
     public static final TextKey NO_MACHINE = TextKey.of("jsc.neural.no_machine",
@@ -71,6 +83,8 @@ public final class NeuralTexts {
             "INFER %s %s queued on %s (%s)");
     public static final TextKey LOAD_QUEUED = TextKey.of("jsc.neural.load_queued",
             "LOAD %s on %s: %s in video memory, %s in memory (%s)");
+    public static final TextKey LOAD_QUEUED_WINDOW = TextKey.of("jsc.neural.load_queued_window",
+            "LOAD %s on %s with a window of %s of its %s tokens: %s in video memory, %s in memory (%s)");
     public static final TextKey UNLOADED = TextKey.of("jsc.neural.unloaded", "Unloaded %s from %s");
     public static final TextKey NOT_LOADED = TextKey.of("jsc.neural.not_loaded", "%s is not loaded on %s");
     public static final TextKey CREATING = TextKey.of("jsc.neural.creating",

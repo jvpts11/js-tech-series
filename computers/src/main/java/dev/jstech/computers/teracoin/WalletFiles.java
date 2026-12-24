@@ -201,9 +201,15 @@ public final class WalletFiles {
         return join(folder, name + EXTENSION);
     }
 
+    /** Where the copy of the wallet named {@code name} goes on the drive {@code drive}: at its top. */
+    public static String copyPath(final char drive, final String name) {
+        return drive + ":/" + name + EXTENSION;
+    }
+
     /**
      * Writes a new wallet holding {@code keys} as {@code name} in {@code folder}, and a copy at the top of the drive
-     * {@code copyTo} when it is not 0. The path written, or null when it could not be.
+     * {@code copyTo} when it is not 0 and nothing of that name is there. The path written, or null when it could not
+     * be.
      */
     @Nullable
     public static String write(final FileService files, final String folder, final String name,
@@ -218,8 +224,8 @@ public final class WalletFiles {
         if (!files.write(path, content(keys))) {
             return null;
         }
-        if (copyTo != 0) {
-            files.write(copyTo + ":/" + name + EXTENSION, content(keys));
+        if (copyTo != 0 && !files.exists(copyPath(copyTo, name))) {
+            files.write(copyPath(copyTo, name), content(keys));
         }
         return path;
     }

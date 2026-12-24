@@ -201,6 +201,8 @@ public final class ChainChips {
             graphics(HardwareEra.ADVANCED, "blackwell").named("Blackwell"),
             graphics(HardwareEra.ADVANCED, "rdna_4").named("RDNA 4"),
             graphics(HardwareEra.ADVANCED, "cdna_4").named("CDNA 4"),
+            graphics(HardwareEra.ADVANCED, "alchemist").named("Alchemist"),
+            graphics(HardwareEra.ADVANCED, "battlemage").named("Battlemage"),
             graphics(HardwareEra.EXA, "rubin").named("Rubin"),
             graphics(HardwareEra.EXA, "feynman").named("Feynman"),
             graphics(HardwareEra.EXA, "planck").named("Planck"),
@@ -222,7 +224,11 @@ public final class ChainChips {
             graphics(HardwareEra.EXA, "cdna_10").named("CDNA 10"),
             graphics(HardwareEra.EXA, "cdna_11").named("CDNA 11"),
             graphics(HardwareEra.EXA, "cdna_12").named("CDNA 12"),
-            graphics(HardwareEra.EXA, "cdna_13").named("CDNA 13"));
+            graphics(HardwareEra.EXA, "cdna_13").named("CDNA 13"),
+            graphics(HardwareEra.EXA, "celestial").named("Celestial"),
+            graphics(HardwareEra.EXA, "druid").named("Druid"),
+            graphics(HardwareEra.EXA, "enchanter").named("Enchanter"),
+            graphics(HardwareEra.EXA, "familiar").named("Familiar"));
 
     /** Blockwright's hashing die, a mining rig's, in the three eras it has one. */
     public static final List<Die> HASHING = List.of(

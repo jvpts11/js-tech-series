@@ -284,6 +284,10 @@ public class QuantumComputerScreen extends AbstractComputerScreen<QuantumCompute
             case NO_HELIUM -> QuantumComputerTexts.WANTS_HELIUM.with(computer.mixtureShown(),
                     QuantumComputerBlockEntity.MIXTURE);
             case NOT_BUILT -> QuantumComputerTexts.STRUCTURE_SHORT.text();
+            case DAMAGED -> QuantumComputerTexts.WANTS_REPAIR.text();
+            case BAD_VOLTAGE -> QuantumComputerTexts.WANTS_ITS_VOLTAGE.text();
+            case BLOWN_FUSE -> QuantumComputerTexts.WANTS_A_FUSE.text();
+            case HELD_BY_REDSTONE -> QuantumComputerTexts.HELD_STILL.text();
             case OFF, ONLINE -> Text.EMPTY;
         };
     }
@@ -300,7 +304,8 @@ public class QuantumComputerScreen extends AbstractComputerScreen<QuantumCompute
         return switch (status) {
             case ONLINE -> JsTechTheme.green();
             case COOLING, CALIBRATING, NO_MODULE -> JsTechTheme.amber();
-            case NO_POWER, NO_WATER, NO_HELIUM, NOT_BUILT -> JsTechTheme.red();
+            case NO_POWER, NO_WATER, NO_HELIUM, NOT_BUILT, DAMAGED, BAD_VOLTAGE, BLOWN_FUSE, HELD_BY_REDSTONE ->
+                    JsTechTheme.red();
             case OFF -> JsTechTheme.dim();
         };
     }

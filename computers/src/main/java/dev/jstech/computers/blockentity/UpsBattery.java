@@ -54,6 +54,9 @@ final class UpsBattery {
                     : this.charge > 0L ? UpsReading.Mode.ON_BATTERY : UpsReading.Mode.NONE;
         } else if (line.fed() && line.canRun(watts)) {
             this.mode = UpsReading.Mode.ON_LINE;
+        } else if (this.charge <= 0L) {
+            // An empty battery, one just put beside a machine that runs, carries nothing: the machine is on its own.
+            this.mode = UpsReading.Mode.NONE;
         } else {
             /*
              * The line is gone, or brings too little. Only what the tick lacks comes from the battery, the store run

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.vm.program.Halt;
 import dev.jstech.computers.vm.program.IWorldCall;
@@ -86,17 +87,20 @@ final class RemoteComputerCalls {
                 (remotes, call, target, arguments, line) -> {
                     final String host = target instanceof Values.Obj held && held.get("Host") instanceof String named
                             ? named : "";
-                    final ServerCliComputer remote = remotes.find(host);
-                    if (remote == null) {
+                    final NetworkHosts.Host reached = remotes.computer(host);
+                    if (reached == null) {
                         throw new Halt(Halt.Reason.NO_OBJECT, line, NO_SUCH_COMPUTER.with(host));
                     }
-                    if (!remote.running()) {
-                        throw new Halt(Halt.Reason.REFUSED, line, HOST_OFF.with(host));
-                    }
-                    if (!remote.remoteAllowed()) {
-                        throw new Halt(Halt.Reason.REFUSED, line, NO_REMOTE_PROGRAMS.with(host));
-                    }
-                    return function.call(remotes, remote, host, call, arguments, line);
+                    // Done as that computer: a server of a rack answers for itself, whichever the rack shows.
+                    return remotes.within(reached, remote -> {
+                        if (!remote.running()) {
+                            throw new Halt(Halt.Reason.REFUSED, line, HOST_OFF.with(host));
+                        }
+                        if (!remote.remoteAllowed()) {
+                            throw new Halt(Halt.Reason.REFUSED, line, NO_REMOTE_PROGRAMS.with(host));
+                        }
+                        return function.call(remotes, remote, host, call, arguments, line);
+                    });
                 }, parameters);
     }
 }

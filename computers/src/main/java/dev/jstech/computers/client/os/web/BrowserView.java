@@ -19,6 +19,7 @@ import dev.jstech.computers.internet.HttpRefusal;
  * @param title          the page's title, the window's and the tab's
  * @param phase          how far the page is
  * @param refusal        why no page came, {@link HttpRefusal#NONE} while one did
+ * @param details        whether the page for why none came shows its details
  * @param host           the computer the page is from, which the error pages name
  * @param security       how safe the page is, for the padlock
  * @param canBack        whether there is a page to go back to
@@ -29,9 +30,9 @@ import dev.jstech.computers.internet.HttpRefusal;
  * @param mouseX         the cursor, for what is under it
  * @param mouseY         the cursor
  */
-public record BrowserView(String address, boolean typing, String title, Phase phase, HttpRefusal refusal, String host,
-                          Security security, boolean canBack, boolean canForward, String status, boolean focused,
-                          int pressedControl, int mouseX, int mouseY) {
+public record BrowserView(String address, boolean typing, String title, Phase phase, HttpRefusal refusal,
+                          boolean details, String host, Security security, boolean canBack, boolean canForward,
+                          String status, boolean focused, int pressedControl, int mouseX, int mouseY) {
 
     /** How far a page is. */
     public enum Phase {

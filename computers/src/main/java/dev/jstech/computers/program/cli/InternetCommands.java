@@ -11,6 +11,8 @@ import dev.jstech.computers.internet.AddressPlan;
 import dev.jstech.computers.internet.Ipv4;
 import dev.jstech.computers.internet.NetTools;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -43,6 +45,8 @@ final class InternetCommands {
             "the way to the Mainframe, one hop inside the network");
     private static final CommandScope ANY_NETWORKED = CommandScope.everywhere().needing(CommandScope.Need.NETWORK);
     private static final int PINGS = 4;
+    /* How the tools that ask after one computer are typed: its name, or its address. */
+    private static final String TO_A_HOST = "<host>";
 
     private InternetCommands() {
     }
@@ -85,6 +89,10 @@ final class InternetCommands {
 
         @Override public CommandScope scope() {
             return CommandScope.on(Platform.FRAMES).needing(CommandScope.Need.NETWORK);
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("[/all]");
         }
 
         @Override public void run(final CliContext ctx) {
@@ -131,6 +139,10 @@ final class InternetCommands {
 
         @Override public List<Example> examples() {
             return List.of(new Example("ip addr"), new Example("ip route"));
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("[addr|route]");
         }
 
         @Override public void run(final CliContext ctx) {
@@ -185,6 +197,10 @@ final class InternetCommands {
             return List.of(new Example("ifconfig -a"));
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("[-a]");
+        }
+
         @Override public void run(final CliContext ctx) {
             final boolean solarix = ctx.computer().platform() == Platform.SOLARIX;
             final String card = solarix ? "e1000g0" : ctx.computer().platform() == Platform.PK_UX ? "lan0" : "le0";
@@ -218,6 +234,10 @@ final class InternetCommands {
 
         @Override public List<Example> examples() {
             return List.of(new Example("ping 10.24.0.2", PING_EXAMPLE.text()));
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following(TO_A_HOST);
         }
 
         @Override public void run(final CliContext ctx) {
@@ -291,6 +311,10 @@ final class InternetCommands {
             return List.of(new Example("nslookup localhost", NSLOOKUP_EXAMPLE.text()));
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following(TO_A_HOST);
+        }
+
         @Override public void run(final CliContext ctx) {
             if (!ctx.hasArgs()) {
                 ctx.out().error("Usage: nslookup name");
@@ -336,6 +360,10 @@ final class InternetCommands {
 
         @Override public List<Example> examples() {
             return List.of(new Example("dig localhost"));
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following(TO_A_HOST);
         }
 
         @Override public void run(final CliContext ctx) {
@@ -397,6 +425,10 @@ final class InternetCommands {
 
         @Override public List<Example> examples() {
             return List.of(new Example(name + " 10.24.0.2", TRACE_EXAMPLE.text()));
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following(TO_A_HOST);
         }
 
         @Override public void run(final CliContext ctx) {

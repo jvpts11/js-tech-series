@@ -36,8 +36,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The Cluster Manager's tabs (computers/docs/design/servers-and-racks.md): Inventory, Jobs, Images, Monitoring, Alerts
- * and, with J's Industrial, Research; the strip across the top, the status line along the bottom, a dialog over them
- * when one is open, and the answers of the window's computer handed to the tab they are for.
+ * and, once the network has a research group of J's Industrial, Research; the strip across the top, the status line
+ * along the bottom, a dialog over them when one is open, and the answers of the window's computer handed to the tab
+ * they are for.
  */
 final class ClusterSections implements SupercomputerApps.IWindow {
 
@@ -47,6 +48,11 @@ final class ClusterSections implements SupercomputerApps.IWindow {
     private final ClusterKit kit = new ClusterKit();
     private final List<IClusterTab> tabs = new ArrayList<>();
     private final ClusterInventoryTab inventory;
+    /* On the strip only while there is a group to show in it; null without J's Industrial. */
+    @Nullable
+    private final ClusterResearchTab research;
+    /* Whether the window asked for the groups yet; it asks again as each tab is opened. */
+    private boolean researchAsked;
     private final List<int[]> tabSpans = new ArrayList<>();
     private final Every refresh = new Every(REFRESH_MS);
     private IClusterTab shown;
@@ -68,10 +74,7 @@ final class ClusterSections implements SupercomputerApps.IWindow {
         tabs.add(new ClusterImagesTab(this, inventory, views));
         tabs.add(new ClusterMonitoringTab(this));
         tabs.add(new ClusterAlertsTab(this));
-        // The Research tab is there only with J's Industrial, whose research groups it shows.
-        if (ModList.get().isLoaded(ClusterAnswers.INDUSTRIAL)) {
-            tabs.add(new ClusterResearchTab(this));
-        }
+        this.research = ModList.get().isLoaded(ClusterAnswers.INDUSTRIAL) ? new ClusterResearchTab(this) : null;
         this.shown = inventory;
     }
 
@@ -87,6 +90,16 @@ final class ClusterSections implements SupercomputerApps.IWindow {
 
     @Override
     public void accept(final SupercomputerAppReplyPayload reply) {
+        if (research != null && research.takes(reply.action())) {
+            research.accept(reply);
+            // A tab with nothing to show is no tab: it comes with the network's first group and goes with its last.
+            if (!research.hasGroups() && shown != research) {
+                tabs.remove(research);
+            } else if (!tabs.contains(research)) {
+                tabs.add(research);
+            }
+            return;
+        }
         for (final IClusterTab tab : tabs) {
             if (tab.takes(reply.action())) {
                 tab.accept(reply);
@@ -115,6 +128,18 @@ final class ClusterSections implements SupercomputerApps.IWindow {
     /** A text field for a tab, kept with the window's others so the keyboard reaches it. */
     TextField field(final int maxLength) {
         final TextField field = new TextField(maxLength);
+        root.add(field);
+        return field;
+    }
+
+    /** The same for a name, which takes no bar: names travel to the computer with a bar between one and the next. */
+    TextField nameField(final int maxLength) {
+        final TextField field = new TextField(maxLength) {
+            @Override
+            protected boolean accepts(final char c) {
+                return c != '|' && super.accepts(c);
+            }
+        };
         root.add(field);
         return field;
     }
@@ -156,6 +181,10 @@ final class ClusterSections implements SupercomputerApps.IWindow {
         lastH = height + STRIP_H;
         if (!OffscreenDesktop.drawingFace() && refresh.due()) {
             shown.ask();
+            if (!researchAsked) {
+                researchAsked = true;
+                askResearch();
+            }
         }
         kit.begin(g, font, x, lastY);
         final ClusterKit.Colours c = kit.c();
@@ -246,7 +275,16 @@ final class ClusterSections implements SupercomputerApps.IWindow {
         if (tab != shown) {
             shown = tab;
             dialog = null;
+            tab.opened();
             tab.ask();
+            askResearch();
+        }
+    }
+
+    /* Whether the network has a research group by now, which is when the Research tab is there. */
+    private void askResearch() {
+        if (research != null && shown != research) {
+            research.ask();
         }
     }
 }

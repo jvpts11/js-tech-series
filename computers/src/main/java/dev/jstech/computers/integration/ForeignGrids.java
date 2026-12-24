@@ -48,6 +48,14 @@ public final class ForeignGrids {
     }
 
     /**
+     * The bridge at that place is gone, broken or its chunk unloaded: it stands for nothing from now on. What it
+     * published reaches its level, so kept here it would hold that level, and every chunk of it, after it closed.
+     */
+    public void forget(final BlockPos at) {
+        this.bridges.remove(at);
+    }
+
+    /**
      * The other network of that mod our network reaches through the bridge nearest {@code from}, or null when it
      * reaches none.
      */

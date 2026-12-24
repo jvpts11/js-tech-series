@@ -14,8 +14,8 @@ import java.util.UUID;
 /**
  * Something the Backup Service gave a Tape Library to do, waiting for its drive: a backup to write, or one to read back
  * and restore. Which tape and where on it is worked out when the drive takes it, from the tapes as they are then, so a
- * write queued behind another lands after it. Kept only while the world runs: a job under way when the world closes is
- * written down as interrupted.
+ * write queued behind another lands after it. Saved with the block that holds the library ({@link TapeWorkNbt}), so
+ * what waited as its chunk or the world went goes on when it is back, its tape wound again from where its head is.
  */
 public sealed interface TapeWork permits TapeWork.Write, TapeWork.Read {
 

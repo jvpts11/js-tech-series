@@ -43,20 +43,20 @@ record BuiltProgram(String program, String listing, Text failure) {
         final int dot = leaf.lastIndexOf('.');
         final String name = dot < 0 ? leaf : leaf.substring(0, dot);
         final String bin = folder + "bin" + separator + (release ? "Release" : "Debug");
-        computer.makeDir(folder + "bin");
-        computer.makeDir(bin);
+        computer.makeDir(SigmaCommands.at(computer, folder + "bin"));
+        computer.makeDir(SigmaCommands.at(computer, bin));
         final String built = bin + separator + MachineListing.builtName(name, computer.platform());
-        final ICliComputer.FsResult written = computer.writeMade(built, program);
+        final ICliComputer.FsResult written = computer.writeMade(SigmaCommands.at(computer, built), program);
         if (!written.ok()) {
             return new BuiltProgram("", "", written.message());
         }
-        computer.writeMade(built + ".config", MachineListing.config(computer.platform(), builtFor,
-                MachinePrograms.DEFAULT_HEAP_MB));
+        computer.writeMade(SigmaCommands.at(computer, built + MachineListing.CONFIG),
+                MachineListing.config(computer.platform(), builtFor, MachinePrograms.DEFAULT_HEAP_MB));
         String listing = "";
         if (withListing) {
-            computer.makeDir(folder + "obj");
+            computer.makeDir(SigmaCommands.at(computer, folder + "obj"));
             listing = folder + "obj" + separator + name + "." + MachineListing.EXTENSION;
-            final ICliComputer.FsResult kept = computer.writeFile(listing, program);
+            final ICliComputer.FsResult kept = computer.writeFile(SigmaCommands.at(computer, listing), program);
             if (!kept.ok()) {
                 return new BuiltProgram("", "", kept.message());
             }

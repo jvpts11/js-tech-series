@@ -11,11 +11,11 @@ import com.mojang.serialization.Codec;
 import dev.jstech.computers.advancement.HardwareMilestones;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.chain.ChipWafers;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.machine.ProcessingInput;
+import dev.jstech.core.machine.UpgradeEffect;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -161,8 +161,17 @@ public class WaferMachineBlockEntity extends ChainMachineBlockEntity {
             writing = null;
             return recipe;
         }
-        writing = MaskWriting.work(machine(), input, writes.get()).orElse(null);
+        writing = MaskWriting.work(machine(), input, writes.get(), casts.get()).orElse(null);
         return writing == null ? Optional.empty() : run(level, input, writing.work(), writing.era());
+    }
+
+    /*
+     * A mask is asked for once and written once, however many wafers its upgrades expose side by side and whatever they
+     * add to what it makes: a second one would stand in the only output, and no wafer could come out after it.
+     */
+    @Override
+    protected UpgradeEffect effect() {
+        return writing == null ? super.effect() : super.effect().withParallel(0).withYield(1.0);
     }
 
     /*
@@ -176,8 +185,9 @@ public class WaferMachineBlockEntity extends ChainMachineBlockEntity {
             return;
         }
         if (writing != null) {
-            setInPlace(writing);
+            setInPlace(writing.slot(), writing.mask());
             writes.set(null);
+            casts.set("");
             writing = null;
             JscEvents.awardOperator(this, JscEvents.MASK_WRITTEN);
             return;
@@ -195,26 +205,5 @@ public class WaferMachineBlockEntity extends ChainMachineBlockEntity {
     private Optional<ChipWafers.Stage> exposed() {
         return makes().stream().map(made -> ChipWafers.stageOf(BuiltInRegistries.ITEM.get(made)))
                 .flatMap(Optional::stream).filter(stage -> stage.step() == ChipWafers.Step.EXPOSED).findFirst();
-    }
-
-    /* The mask {@code written} made, moved from its outputs to the slot its blank stood in once that is empty. */
-    private void setInPlace(final MaskWriting.Writing written) {
-        final int slot = layout().laneInput(0, written.slot());
-        if (!getInventory().getStackInSlot(slot).isEmpty()) {
-            return;
-        }
-        for (int i = 0; i < layout().outputs(); i++) {
-            final int out = layout().laneOutput(0, i);
-            if (getInventory().getStackInSlot(out).is(written.mask())) {
-                final ItemStack mask = getInventory().extractItem(out, 1, false);
-                // A Tallas die's mask set carries the model its weights were written from.
-                if (!casts.get().isEmpty()) {
-                    mask.set(ComputingComponents.CAST_MODEL.get(), casts.get());
-                    casts.set("");
-                }
-                getInventory().setStackInSlot(slot, mask);
-                return;
-            }
-        }
     }
 }

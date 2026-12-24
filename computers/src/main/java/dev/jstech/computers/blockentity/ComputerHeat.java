@@ -55,6 +55,12 @@ final class ComputerHeat {
     /** The same, for a machine with {@code bare} of its processors under no cooler, which heat by themselves. */
     boolean tick(final Level level, final BlockPos pos, final long now, final boolean running,
                  final double heatWatts, final double budgetWatts, final int bare) {
+        return tick(level, pos, now, running, heatWatts, budgetWatts, bare, 0.0);
+    }
+
+    /** The same, for a machine whose processors stand {@code chill} degrees under its surroundings with no work. */
+    boolean tick(final Level level, final BlockPos pos, final long now, final boolean running,
+                 final double heatWatts, final double budgetWatts, final int bare, final double chill) {
         if (Double.isNaN(ambient)) {
             ambient = ComputersServerConfig.ambient(level.getBiome(pos).value().getBaseTemperature(),
                     level.dimension() == Level.NETHER);
@@ -67,9 +73,10 @@ final class ComputerHeat {
             curve.restart(now, reading.celsius(), ambient);
         }
         this.running = running;
-        curve.aim(now, running ? ThermalModel.raw(ambient, heatWatts, budgetWatts, bare) : ambient);
+        final double around = ambient - chill;
+        curve.aim(now, running ? ThermalModel.raw(around, heatWatts, budgetWatts, bare) : around);
         final double celsius = curve.at(now);
-        reading = running ? ThermalModel.read(ambient, celsius)
+        reading = running ? ThermalModel.read(around, celsius)
                 : new ThermalModel.Reading(celsius, 1.0, false, false);
         // Cool enough to start again; where the surroundings are too warm for that, once within 5 °C of them.
         if (cooling && reading.celsius() < ThermalModel.restartBelow(ComputersServerConfig.restartBelow(), ambient)) {

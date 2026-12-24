@@ -12,14 +12,17 @@ import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.IPeripheral;
+import dan200.computercraft.api.peripheral.NotAttachedException;
 import dev.jstech.computers.blockentity.NetworkGatewayBlockEntity;
 import dev.jstech.computers.gateway.GatewayRefusedException;
 import dev.jstech.computers.gateway.GatewayService;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -38,8 +41,11 @@ public final class GatewayPeripheral implements IPeripheral {
     public static final String TYPE = "jsc_gateway";
 
     private final NetworkGatewayBlockEntity gateway;
-    /** The computers attached right now, by id, so an event can be queued on each of them. */
-    private final Map<Integer, IComputerAccess> attached = new LinkedHashMap<>();
+    /**
+     * The computers attached right now, by id, so an event can be queued on each of them. ComputerCraft attaches and
+     * detaches on a thread of its own as a computer starts and stops, while the server queues events on them.
+     */
+    private final Map<Integer, IComputerAccess> attached = new ConcurrentHashMap<>();
 
     GatewayPeripheral(final NetworkGatewayBlockEntity gateway) {
         this.gateway = gateway;
@@ -47,20 +53,38 @@ public final class GatewayPeripheral implements IPeripheral {
 
     /** Queues {@code event} on every attached computer; how many got it. */
     int queueEvent(final String event, final Object... arguments) {
+        int told = 0;
         for (final IComputerAccess computer : attached.values()) {
-            computer.queueEvent(event, arguments);
+            told += queued(computer, event, arguments) ? 1 : 0;
         }
-        return attached.size();
+        return told;
     }
 
     /** Queues {@code event} on one attached computer; whether it is still attached. */
     boolean queueEventTo(final int computerId, final String event, final Object... arguments) {
         final IComputerAccess computer = attached.get(computerId);
-        if (computer == null) {
+        return computer != null && queued(computer, event, arguments);
+    }
+
+    /* Queues {@code event} on {@code computer}; false for one that went between being looked up and being told. */
+    private static boolean queued(final IComputerAccess computer, final String event, final Object... arguments) {
+        try {
+            computer.queueEvent(event, arguments);
+            return true;
+        } catch (final NotAttachedException gone) {
             return false;
         }
-        computer.queueEvent(event, arguments);
-        return true;
+    }
+
+    /* Runs {@code work} on the server's thread, at once when it is on it already or the Gateway is in no world. */
+    private void onServer(final Runnable work) {
+        final Level level = gateway.getLevel();
+        final MinecraftServer server = level == null ? null : level.getServer();
+        if (server == null) {
+            work.run();
+        } else {
+            server.execute(work);
+        }
     }
 
     private GatewayService service() throws LuaException {
@@ -78,6 +102,7 @@ public final class GatewayPeripheral implements IPeripheral {
     /** Runs one service call for the calling computer, turning a refusal into the error the program sees. */
     private <T> T answer(final IComputerAccess computer, final ServiceCall<T> call) throws LuaException {
         final GatewayService service = service();
+        gateway.ccSeen(computer.getID());
         try {
             return call.apply(service, caller(computer));
         } catch (final GatewayRefusedException refused) {
@@ -248,14 +273,23 @@ public final class GatewayPeripheral implements IPeripheral {
 
     @Override
     public void attach(final IComputerAccess computer) {
-        attached.put(computer.getID(), computer);
-        gateway.ccAttached(computer.getID());
+        final int id = computer.getID();
+        attached.put(id, computer);
+        onServer(() -> gateway.ccAttached(id));
     }
 
+    /* A computer shutting down detaches on ComputerCraft's own thread; what the Gateway keeps of it is the server's. */
     @Override
     public void detach(final IComputerAccess computer) {
-        attached.remove(computer.getID());
-        gateway.ccDetached(computer.getID());
+        final int id = computer.getID();
+        attached.remove(id);
+        onServer(() -> {
+            gateway.ccDetached(id);
+            // One that started again before the server came to this is attached once more, its old watches gone.
+            if (attached.containsKey(id)) {
+                gateway.ccAttached(id);
+            }
+        });
     }
 
     @Override

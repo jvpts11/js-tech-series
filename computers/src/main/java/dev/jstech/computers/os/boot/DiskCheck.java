@@ -257,7 +257,11 @@ public record DiskCheck(Look look, FileSystemType type, long usedMb, long capaci
         /** fsck of FFS on NetBSD's console. */
         NETBSD("netbsd"),
         /** VxFS replaying its log on PK-UX's console. */
-        PK_UX("pk_ux");
+        PK_UX("pk_ux"),
+        /** ChromoOS's mark alone while the journal is replayed: it says nothing of it, as the real one does not. */
+        CHROMO("chromo"),
+        /** The same mark over the one line Verified Boot has, while it puts the system's own files back. */
+        CHROMO_REPAIR("chromo_repair");
 
         private final String serializedName;
 

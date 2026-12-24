@@ -50,7 +50,7 @@ final class InstructionExecutor {
                         final MonitorTable locks, final FieldAccess fieldAccess, final CallDispatch calls,
                         final ObjectMaking objects, final Set<String> switchedOff, final Unwinder unwinder,
                         final RawMemory memory) {
-        this.values = new ValueSemantics(program);
+        this.values = new ValueSemantics(program, heap);
         this.types = new TypeChecks(program);
         this.heap = heap;
         this.scheduler = scheduler;
@@ -102,7 +102,7 @@ final class InstructionExecutor {
             case CONV_I8 -> frame.push(Numbers.toLong(frame.pop()));
             case CONV_R4 -> frame.push(Numbers.toFloat(frame.pop()));
             case CONV_R8 -> frame.push(Numbers.toDouble(frame.pop()));
-            case CEQ, CLT, CGT -> this.compare(frame, instruction.opcode());
+            case CEQ, CLT, CGT -> this.compare(frame, instruction.opcode(), line);
             case BR -> frame.at = frame.method.jump(line - 1);
             case BRTRUE -> this.jumpIf(frame, line, ValueSemantics.truth(frame.pop()));
             case BRFALSE -> this.jumpIf(frame, line, !ValueSemantics.truth(frame.pop()));
@@ -122,6 +122,7 @@ final class InstructionExecutor {
             case LDFN -> this.calls.handler(frame, (IOperand.Method) instruction.operand(), line);
             case CALL, CALLVIRT -> this.calls.call(frame, frame.method.call(line - 1),
                     instruction.opcode() == Opcode.CALLVIRT, line);
+            case CALLBASE -> this.calls.callBase(frame, frame.method.call(line - 1), line);
             case SYS -> throw new Halt(Halt.Reason.NO_NETWORK, line, NO_NETWORK.text());
             case RET -> this.calls.leave(frame, frame.method.gives() ? frame.pop() : null);
             case ABSTAIN -> this.switchedOff.add(frame.method.region(line - 1));
@@ -174,8 +175,8 @@ final class InstructionExecutor {
         final Object right = frame.pop();
         final Object left = frame.pop();
         final boolean go = switch (opcode) {
-            case BEQ -> this.values.same(left, right);
-            case BNE -> !this.values.same(left, right);
+            case BEQ -> this.values.same(left, right, line);
+            case BNE -> !this.values.same(left, right, line);
             case BLT -> Numbers.less(left, right);
             case BLE -> Numbers.atMost(left, right);
             case BGT -> Numbers.greater(left, right);
@@ -184,11 +185,11 @@ final class InstructionExecutor {
         this.jumpIf(frame, line, go);
     }
 
-    private void compare(final Frame frame, final Opcode opcode) {
+    private void compare(final Frame frame, final Opcode opcode, final int line) {
         final Object right = frame.pop();
         final Object left = frame.pop();
         frame.push(switch (opcode) {
-            case CEQ -> this.values.same(left, right);
+            case CEQ -> this.values.same(left, right, line);
             case CLT -> Numbers.less(left, right);
             default -> Numbers.greater(left, right);
         });

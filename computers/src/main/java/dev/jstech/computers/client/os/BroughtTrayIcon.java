@@ -53,7 +53,7 @@ public final class BroughtTrayIcon implements ITrayIcon {
 
     @Override
     public boolean clicked(final DesktopState desktop) {
-        ActiveDesktop.openProgramById(program.program().getPath());
+        ActiveDesktop.openProgramById(program.program().toString());
         return true;
     }
 }

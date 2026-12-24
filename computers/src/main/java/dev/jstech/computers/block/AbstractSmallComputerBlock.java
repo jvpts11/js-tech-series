@@ -10,6 +10,7 @@ package dev.jstech.computers.block;
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
 import dev.jstech.computers.blockentity.CaseFront;
 import dev.jstech.computers.blockentity.ChunkAnchor;
+import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.hardware.CaseFrontLayout;
 import dev.jstech.computers.hardware.CaseGlass;
@@ -19,6 +20,7 @@ import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.IFaceConnector;
 import dev.jstech.core.content.IStandingParts;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.util.BlockDrops;
 import dev.jstech.core.util.BlockEntityTickers;
 import java.util.ArrayList;
 import java.util.List;
@@ -261,15 +263,16 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
     @Override
     protected void onRemove(final BlockState state, final Level level, final BlockPos pos,
                             final BlockState newState, final boolean movedByPiston) {
+        // Before the computer is looked for: one lifted whole by what carries blocks has left its place already.
+        ChunkAnchor.leaving(level, pos, state, newState);
         final E computer = computerAt(level, pos);
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel && computer != null) {
             // Taken without a player (an explosion, a command, another mod's machine), it is given back whole here.
             if (!settled.remove(pos)) {
                 giveBack(serverLevel, pos, computer);
             }
-            // Drops this computer's network-node registration, and the chunks its anchor card kept.
+            // Drops this computer's network-node registration.
             computer.onBroken(serverLevel);
-            ChunkAnchor.letGo(serverLevel, pos);
             dropWhenRemoved(serverLevel, pos, computer);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
@@ -281,8 +284,17 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
     /** The title of that menu. */
     protected abstract Component menuTitle();
 
-    /** Whatever else the computer lets fall when it goes, besides its hardware; nothing unless a computer says. */
+    /**
+     * Whatever else the computer lets fall when it goes, besides its hardware. What the personal-use cards of any
+     * computer that takes them held is the player's, so it falls out however the computer goes, as a furnace's
+     * contents do.
+     */
     protected void dropWhenRemoved(final ServerLevel level, final BlockPos pos, final E computer) {
+        if (computer instanceof PersonalComputerBlockEntity personal) {
+            for (final ItemStack held : personal.workshopDrops()) {
+                BlockDrops.drop(level, pos, held);
+            }
+        }
     }
 
     /**
@@ -315,7 +327,7 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
      */
     private void giveBack(final ServerLevel level, final BlockPos pos, final E computer) {
         computer.spillFront(level, pos);
-        Block.popResource(level, pos, computer.asItem());
+        BlockDrops.drop(level, pos, computer.asItem());
     }
 
     @Nullable

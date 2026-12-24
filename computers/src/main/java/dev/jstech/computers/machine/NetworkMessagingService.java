@@ -70,11 +70,12 @@ public final class NetworkMessagingService {
         final String sender = NetworkEvents.machineName(this.machine.customName(), this.machine.machine(), node);
         final int here = this.block instanceof AbstractComputerBlockEntity computer
                 && computer.wirelessLink(this.level) != null ? 2 : 1;
-        NetworkListening.send(this.level, this.block.getBlockPos(), network, channel, sender, value, here);
+        // Asked while the block answers as the machine that sends, so only that one's programs do not hear it back.
+        final MachinePrograms from = this.machine.programs();
+        NetworkListening.send(this.level, from, network, channel, sender, value, here);
         for (final FederationPath path : WanFederation.of(this.level).reachable(network, this.level.getGameTime())) {
             if (path.allows(WanRight.SEND)) {
-                NetworkListening.send(this.level, this.block.getBlockPos(), path.target(), channel, sender, value,
-                        here + path.hops());
+                NetworkListening.send(this.level, from, path.target(), channel, sender, value, here + path.hops());
             }
         }
         return true;

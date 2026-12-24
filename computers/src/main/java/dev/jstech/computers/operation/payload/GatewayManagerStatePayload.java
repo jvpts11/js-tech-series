@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextCodecs;
 import java.util.ArrayList;
@@ -22,9 +23,12 @@ import net.minecraft.world.item.ItemStack;
  * Server to client: everything the Gateway Manager shows. The host and whether ComputerCraft is there
  * at all, every Gateway on the host's ports, the selected one in detail (its two sides, its buffer, its
  * permissions, the computers and shares it sees, its log), and a status line for the last action.
+ *
+ * @param hostPos the computer that was asked, whose windows it is for
+ * @param asked   the Gateway it was asked about, or {@link #NONE}: only a window still on that one takes the answer
  */
-public record GatewayManagerStatePayload(Head head, List<WireGateway> gateways, Detail detail, Text status)
-        implements CustomPacketPayload {
+public record GatewayManagerStatePayload(IHostAddress hostPos, long asked, Head head, List<WireGateway> gateways,
+                                         Detail detail, Text status) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<GatewayManagerStatePayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "gateway_manager_state"));
@@ -173,6 +177,8 @@ public record GatewayManagerStatePayload(Head head, List<WireGateway> gateways, 
 
     public static final StreamCodec<RegistryFriendlyByteBuf, GatewayManagerStatePayload> STREAM_CODEC =
             StreamCodec.composite(
+                    IHostAddress.STREAM_CODEC, GatewayManagerStatePayload::hostPos,
+                    ByteBufCodecs.VAR_LONG, GatewayManagerStatePayload::asked,
                     Head.STREAM_CODEC, GatewayManagerStatePayload::head,
                     WireGateway.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_GATEWAYS)), GatewayManagerStatePayload::gateways,
                     Detail.STREAM_CODEC, GatewayManagerStatePayload::detail,
@@ -182,6 +188,17 @@ public record GatewayManagerStatePayload(Head head, List<WireGateway> gateways, 
     /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
     public GatewayManagerStatePayload {
         gateways = List.copyOf(gateways);
+    }
+
+    /** The state as it stands, an answer to nobody yet: what a command line reads, and what a window is sent of it. */
+    public GatewayManagerStatePayload(final Head head, final List<WireGateway> gateways, final Detail detail,
+                                      final Text status) {
+        this(IHostAddress.NOWHERE, NONE, head, gateways, detail, status);
+    }
+
+    /** The same state, as the answer to a window of {@code host} that asked about the Gateway {@code gateway}. */
+    public GatewayManagerStatePayload answering(final IHostAddress host, final long gateway) {
+        return new GatewayManagerStatePayload(host, gateway, head, gateways, detail, status);
     }
 
     @Override

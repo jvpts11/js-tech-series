@@ -93,7 +93,7 @@ final class ConsoleTerminalTab extends AbstractTerminalTab {
      * <p>A terminal that let a key it had no use for fall through to the screen would be a terminal
      * nobody could type an 'e' at: the inventory key would shut the machine's whole interface mid-line.
      * Escape is the one key the screen keeps, so it still closes; an editor holding the glass takes even
-     * that, which is what {@link #wantsEscape()} says.
+     * that, and so does a line Tab has changed, which is what {@link #wantsEscape()} says.
      */
     @Override
     public boolean onKeyPressed(final int key, final int scanCode, final int modifiers) {
@@ -112,7 +112,7 @@ final class ConsoleTerminalTab extends AbstractTerminalTab {
 
     @Override
     public boolean wantsEscape() {
-        return shell().editing();
+        return shell().editing() || shell().completing();
     }
 
     /** Everything the prompt has printed here, one line after another, for a test to read. */

@@ -1,0 +1,13 @@
+{
+  "card": "#FFFFFFFF",
+  "cardEdge": "#FFDADCE0",
+  "faceGround": "#FFD2E3FC",
+  "fill": "#FF1A73E8",
+  "ground": "#FFFFFFFF",
+  "haze": "#30FFFFFF",
+  "machine": "#FF5F6368",
+  "name": "#FF5F6368",
+  "small": "#FF9AA0A6",
+  "track": "#FFE8EAED",
+  "who": "#FF202124"
+}

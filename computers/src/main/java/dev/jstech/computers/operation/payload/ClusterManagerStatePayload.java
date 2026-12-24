@@ -40,6 +40,13 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
     public static final int MAX_DESTS = 64;
     /** The longest full name or address a destination carries. */
     public static final int MOST_NAME = 253;
+    /**
+     * The longest name of a cluster, a medium, a job or a lane the state carries, and the longest word of who asked for
+     * a craft. Every one of them is cut to it as it is made: a name past its cap throws as it is written, and drops
+     * whoever has the manager open each time it asks again.
+     */
+    public static final int MOST_LABEL = 64;
+    public static final int MOST_REQUESTER = 48;
 
     public static final int KIND_SUPERCOMPUTER = 0;
     public static final int KIND_DATACENTER = 1;
@@ -51,10 +58,15 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
                 ByteBufCodecs.BOOL, Head::hasCard,
                 ByteBufCodecs.VAR_INT, Head::reach,
                 ByteBufCodecs.VAR_INT, Head::lanes,
-                ByteBufCodecs.stringUtf8(64), Head::mediumSystem,
-                ByteBufCodecs.stringUtf8(64), Head::mediumProgram,
+                ByteBufCodecs.stringUtf8(MOST_LABEL), Head::mediumSystem,
+                ByteBufCodecs.stringUtf8(MOST_LABEL), Head::mediumProgram,
                 TextCodecs.STREAM_CODEC, Head::status,
                 Head::new);
+
+        public Head {
+            mediumSystem = TextBounds.clip(mediumSystem, MOST_LABEL);
+            mediumProgram = TextBounds.clip(mediumProgram, MOST_LABEL);
+        }
     }
 
     /**
@@ -65,14 +77,19 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
                               int balance, Text sub, boolean reachable) {
         public static final StreamCodec<RegistryFriendlyByteBuf, WireCluster> STREAM_CODEC = StreamCodec.of(
                 (buf, c) -> {
-                    buf.writeVarInt(c.kind()).writeVarInt(c.index()).writeUtf(c.name(), 64).writeBoolean(c.online())
+                    buf.writeVarInt(c.kind()).writeVarInt(c.index()).writeUtf(c.name(), MOST_LABEL)
+                            .writeBoolean(c.online())
                             .writeVarInt(c.nodes()).writeVarLong(c.a()).writeVarLong(c.b()).writeVarInt(c.balance());
                     TextCodecs.STREAM_CODEC.encode(buf, c.sub());
                     buf.writeBoolean(c.reachable());
                 },
-                buf -> new WireCluster(buf.readVarInt(), buf.readVarInt(), buf.readUtf(64), buf.readBoolean(),
+                buf -> new WireCluster(buf.readVarInt(), buf.readVarInt(), buf.readUtf(MOST_LABEL), buf.readBoolean(),
                         buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt(),
                         TextCodecs.STREAM_CODEC.decode(buf), buf.readBoolean()));
+
+        public WireCluster {
+            name = TextBounds.clip(name, MOST_LABEL);
+        }
     }
 
     /** One rack row of the selected cluster. */
@@ -128,10 +145,15 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
     public record WireCraft(Text label, String requester, int slots, boolean waiting) {
         public static final StreamCodec<RegistryFriendlyByteBuf, WireCraft> STREAM_CODEC = StreamCodec.composite(
                 TextCodecs.STREAM_CODEC, WireCraft::label,
-                ByteBufCodecs.stringUtf8(48), WireCraft::requester,
+                ByteBufCodecs.stringUtf8(MOST_REQUESTER), WireCraft::requester,
                 ByteBufCodecs.VAR_INT, WireCraft::slots,
                 ByteBufCodecs.BOOL, WireCraft::waiting,
                 WireCraft::new);
+
+        public WireCraft {
+            // A hostname of up to 63 letters with the program that asked after it, or a program's whole class name.
+            requester = TextBounds.clip(requester, MOST_REQUESTER);
+        }
     }
 
     /** The selected cluster: which one, its header line, what it holds, and a datacenter section's diagnostics. */
@@ -139,7 +161,7 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
                          List<WireNode> nodes, List<WireCraft> queue, WireDiagnostics diagnostics) {
         public static final StreamCodec<RegistryFriendlyByteBuf, Detail> STREAM_CODEC = StreamCodec.of(
                 (buf, d) -> {
-                    buf.writeVarInt(d.kind()).writeVarInt(d.index()).writeUtf(d.name(), 64);
+                    buf.writeVarInt(d.kind()).writeVarInt(d.index()).writeUtf(d.name(), MOST_LABEL);
                     TextCodecs.STREAM_CODEC.encode(buf, d.sub());
                     buf.writeBoolean(d.online()).writeVarInt(d.balance());
                     // Cut to the caps the decoder reads, so a longer list can never put the rest of the buffer
@@ -159,7 +181,7 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
                 buf -> {
                     final int kind = buf.readVarInt();
                     final int index = buf.readVarInt();
-                    final String name = buf.readUtf(64);
+                    final String name = buf.readUtf(MOST_LABEL);
                     final Text sub = TextCodecs.STREAM_CODEC.decode(buf);
                     final boolean online = buf.readBoolean();
                     final int balance = buf.readVarInt();
@@ -179,6 +201,7 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
 
         /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
         public Detail {
+            name = TextBounds.clip(name, MOST_LABEL);
             nodes = List.copyOf(nodes);
             queue = List.copyOf(queue);
         }
@@ -284,9 +307,13 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
     /** One node being written by the job. */
     public record WireLane(String name, int permille) {
         public static final StreamCodec<RegistryFriendlyByteBuf, WireLane> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.stringUtf8(64), WireLane::name,
+                ByteBufCodecs.stringUtf8(MOST_LABEL), WireLane::name,
                 ByteBufCodecs.VAR_INT, WireLane::permille,
                 WireLane::new);
+
+        public WireLane {
+            name = TextBounds.clip(name, MOST_LABEL);
+        }
     }
 
     /** The bulk install in flight, or {@link #none()}. */
@@ -295,7 +322,8 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
                           Text lastSummary) {
         public static final StreamCodec<RegistryFriendlyByteBuf, WireJob> STREAM_CODEC = StreamCodec.of(
                 (buf, j) -> {
-                    buf.writeBoolean(j.active()).writeVarInt(j.kind()).writeUtf(j.label(), 64).writeVarInt(j.clusterKind())
+                    buf.writeBoolean(j.active()).writeVarInt(j.kind()).writeUtf(j.label(), MOST_LABEL)
+                            .writeVarInt(j.clusterKind())
                             .writeVarInt(j.clusterIndex()).writeVarInt(j.done()).writeVarInt(j.skipped()).writeVarInt(j.queued())
                             .writeVarInt(j.total()).writeVarInt(j.elapsedTicks()).writeBoolean(j.cancelled());
                     final List<WireLane> sentLanes = j.lanes().subList(0, Math.min(MAX_LANES, j.lanes().size()));
@@ -308,7 +336,7 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
                 buf -> {
                     final boolean active = buf.readBoolean();
                     final int kind = buf.readVarInt();
-                    final String label = buf.readUtf(64);
+                    final String label = buf.readUtf(MOST_LABEL);
                     final int clusterKind = buf.readVarInt();
                     final int clusterIndex = buf.readVarInt();
                     final int done = buf.readVarInt();
@@ -329,6 +357,7 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
 
         /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
         public WireJob {
+            label = TextBounds.clip(label, MOST_LABEL);
             lanes = List.copyOf(lanes);
         }
 
@@ -367,9 +396,9 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
 
     /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
     public ClusterManagerStatePayload {
-        clusters = List.copyOf(clusters);
-        items = List.copyOf(items);
-        dests = List.copyOf(dests);
+        clusters = PayloadCodecs.first(clusters, MAX_CLUSTERS);
+        items = PayloadCodecs.first(items, MAX_ITEMS);
+        dests = PayloadCodecs.first(dests, MAX_DESTS);
     }
 
     @Override

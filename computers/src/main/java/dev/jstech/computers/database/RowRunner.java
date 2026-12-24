@@ -37,13 +37,16 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -122,11 +125,19 @@ public final class RowRunner {
         return null;
     }
 
-    /** Lets every session go when the server stops: a USE and a transaction last as long as the server runs. */
+    /**
+     * Lets every session go when the server stops: a USE and a transaction last as long as the server runs. A player
+     * who leaves ends their transactions, as a real server undoes one whose client is gone.
+     */
     public static void listen() {
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
             USING.clear();
             TRANSACTIONS.clear();
+        });
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
+            if (event.getEntity().getServer() != null) {
+                rollBackAll(event.getEntity().getServer(), event.getEntity().getUUID());
+            }
         });
     }
 
@@ -154,6 +165,46 @@ public final class RowRunner {
     /** Whether {@code actor} has a transaction open on {@code network}, inside which no item moves. */
     public static boolean inTransaction(final NetworkUuid network, final String actor) {
         return TRANSACTIONS.containsKey(network.value() + "/" + actor);
+    }
+
+    /**
+     * Ends {@code actor}'s session on {@code network}: what a transaction it left open changed is undone, as when a
+     * real server loses who had it, and the database it used is let go.
+     */
+    public static void leave(final MinecraftServer server, final NetworkUuid network, final String actor) {
+        USING.remove(network.value() + "/" + actor);
+        rollBack(server, network, actor);
+    }
+
+    /**
+     * Undoes what {@code actor}'s transaction on {@code network} changed and closes it, when one is open; the
+     * database it uses stays chosen. What a job left open when its run ended, which nobody is there to commit.
+     */
+    public static void rollBack(final MinecraftServer server, final NetworkUuid network, final String actor) {
+        final List<Undo> undos = TRANSACTIONS.remove(network.value() + "/" + actor);
+        if (undos == null) {
+            return;
+        }
+        for (int i = undos.size() - 1; i >= 0; i--) {
+            undo(undos.get(i));
+        }
+        if (!undos.isEmpty()) {
+            DatabaseStore.of(server).changed();
+        }
+    }
+
+    /**
+     * The same on every network, for the player {@code player}. A program's session is the machine's: it runs on
+     * without its player, and ends when the program does.
+     */
+    public static void rollBackAll(final MinecraftServer server, final UUID player) {
+        final String actor = player.toString();
+        for (final String key : List.copyOf(TRANSACTIONS.keySet())) {
+            final int slash = key.indexOf('/');
+            if (key.substring(slash + 1).equals(actor)) {
+                rollBack(server, new NetworkUuid(UUID.fromString(key.substring(0, slash))), actor);
+            }
+        }
     }
 
     /** Everyone with a session on {@code network}'s databases: a database chosen by USE, or a transaction open. */
@@ -284,15 +335,23 @@ public final class RowRunner {
         if (host.isEmpty()) {
             return Done.refused(DatabaseTexts.NO_SERVER.with(alter.addFileOn()));
         }
-        if (takesLastMasterServer(List.of(host.get()))) {
+        /*
+         * One that shares the network's disks goes on sharing them, with a file on that server too: given servers of
+         * its own, it would hold its items on those alone, and what it holds on the others would be let go.
+         */
+        final boolean alone = !database.shared();
+        if (alone && takesLastMasterServer(List.of(host.get()))) {
             return Done.refused(DatabaseTexts.LAST_MASTER_SERVER.with(host.get().hostname()));
         }
-        final boolean added = !database.servers().contains(host.get().node().value());
+        final boolean added = alone && !database.servers().contains(host.get().node().value());
         if (added) {
             database.servers().add(host.get().node().value());
             store().changed();
         }
         final List<NetworkHosts.Host> on = serversOf(database);
+        if (on.stream().noneMatch(server -> server.node().equals(host.get().node()))) {
+            on.add(host.get());
+        }
         final NetworkHosts.Host log = logOf(database);
         // A file that did not land is not added: the database keeps the servers it had.
         if (log != null && !DatabaseFiles.write(level, database, dialect, on, log)) {
@@ -313,11 +372,18 @@ public final class RowRunner {
         if (database == null) {
             return Done.refused(DatabaseTexts.NO_DATABASE.with(name));
         }
+        // Its files and its items are gone for good, so no rollback could bring it back.
+        if (inTransaction(network, actor)) {
+            return Done.refused(DatabaseTexts.NOT_IN_TRANSACTION.with("DROP DATABASE"));
+        }
+        for (final DbTable table : database.tables().values()) {
+            final Done young = tooYoung(table, database.name() + "." + table.name());
+            if (young != null) {
+                return young;
+            }
+        }
         if (database.itemCount() > 0 && !withItems) {
             return holdsItems(database);
-        }
-        if (database.itemCount() > 0 && inTransaction(network, actor)) {
-            return Done.refused(DatabaseTexts.ITEMS_IN_TRANSACTION.with("DROP"));
         }
         destroyItems(database);
         final NetworkHosts.Host log = logOf(database);
@@ -325,7 +391,9 @@ public final class RowRunner {
             DatabaseFiles.delete(level, database, dialect, serversOf(database), log);
         }
         store().remove(database.id());
-        USING.values().removeIf(used -> used.equalsIgnoreCase(name));
+        // Another network's database of the same name is another database, and stays in use there.
+        USING.entrySet().removeIf(used -> used.getKey().startsWith(network.value() + "/")
+                && used.getValue().equalsIgnoreCase(name));
         return Done.ok(DatabaseTexts.DROPPED.with(name));
     }
 
@@ -337,15 +405,24 @@ public final class RowRunner {
         if (database == null) {
             return Done.refused(DatabaseTexts.NO_DATABASE.with(name));
         }
+        if (inTransaction(network, actor)) {
+            return Done.refused(DatabaseTexts.NOT_IN_TRANSACTION.with("TRUNCATE DATABASE"));
+        }
+        // A record nobody may change is not emptied with the rest: the whole statement is refused, nothing done.
+        for (final DbTable table : database.tables().values()) {
+            if (table.seal() == TableSeal.BLOCKCHAIN) {
+                return Done.refused(DatabaseTexts.BLOCKCHAIN_LOCKED.with(database.name() + "." + table.name()));
+            }
+        }
         if (database.itemCount() > 0 && !withItems) {
             return holdsItems(database);
         }
-        if (database.itemCount() > 0 && inTransaction(network, actor)) {
-            return Done.refused(DatabaseTexts.ITEMS_IN_TRANSACTION.with("TRUNCATE"));
-        }
         destroyItems(database);
         for (final DbTable table : database.tables().values()) {
-            table.truncate();
+            // A materialized view's rows are its query's, and only its refresh writes them.
+            if (table.seal() != TableSeal.MATERIALIZED) {
+                table.truncate();
+            }
         }
         store().changed();
         return Done.ok(DatabaseTexts.TRUNCATED.with(name, database.tables().size()));
@@ -386,8 +463,10 @@ public final class RowRunner {
             columns.add(new DbColumn(column.name(), column.type(), column.notNull(), column.unique(),
                     column.defaultValue()));
         }
-        database.putTable(new DbTable(create.name().table(), create.items(), columns, create.primaryKey()));
+        final DbTable table = new DbTable(create.name().table(), create.items(), columns, create.primaryKey());
+        database.putTable(table);
         store().changed();
+        note(new Created(database, table));
         return Done.ok(DatabaseTexts.TABLE_CREATED.with(create.name().shown()));
     }
 
@@ -401,12 +480,24 @@ public final class RowRunner {
             return Done.refused((table.seal() == TableSeal.BLOCKCHAIN ? DatabaseTexts.BLOCKCHAIN_LOCKED
                     : DatabaseTexts.MATERIALIZED).with(alter.name().shown()));
         }
+        // A column changes every row in its place, the rows a rollback would put back among them.
+        if (inTransaction(network, actor)) {
+            return Done.refused(DatabaseTexts.NOT_IN_TRANSACTION.with("ALTER TABLE"));
+        }
         if (alter.add() != null) {
             if (table.columnIndex(alter.add().name()) >= 0) {
                 return Done.refused(DatabaseTexts.TABLE_EXISTS.with(alter.add().name()));
             }
-            table.addColumn(new DbColumn(alter.add().name(), alter.add().type(), alter.add().notNull(),
-                    alter.add().unique(), alter.add().defaultValue()));
+            if (alter.add().primaryKey() && !table.primaryKey().isEmpty()) {
+                return Done.refused(DatabaseTexts.HAS_KEY.with(alter.name().shown()));
+            }
+            // The rows there are take the column by its rules, as a row written would, or it is not added.
+            final DbTable.Refusal broken = table.addColumn(new DbColumn(alter.add().name(), alter.add().type(),
+                    alter.add().notNull(), alter.add().unique(), alter.add().defaultValue()),
+                    alter.add().primaryKey());
+            if (broken != null) {
+                return Done.refused(refusalText(broken, 0));
+            }
             store().changed();
             return Done.ok(DatabaseTexts.COLUMN_ADDED.with(alter.add().name(), alter.name().shown()));
         }
@@ -431,18 +522,30 @@ public final class RowRunner {
             return Done.refused(DatabaseTexts.TABLE_HOLDS_ITEMS.with(name.shown(), found.table().itemCount(),
                     name.shown()));
         }
-        // A blockchain table goes only once its newest row is old enough: nobody wipes a record that is fresh.
-        if (found.table().seal() == TableSeal.BLOCKCHAIN) {
-            final long newest = BlockchainRows.newestDay(found.table());
-            final long age = newest < 0 ? BlockchainRows.RETENTION_DAYS : level.getDayTime() / TICKS_PER_DAY - newest;
-            if (age < BlockchainRows.RETENTION_DAYS) {
-                return Done.refused(DatabaseTexts.BLOCKCHAIN_YOUNG.with(name.shown(), age,
-                        BlockchainRows.RETENTION_DAYS));
-            }
+        final Done young = tooYoung(found.table(), name.shown());
+        if (young != null) {
+            return young;
         }
+        final Dropped dropped = Dropped.of(found.database(), found.table());
         found.database().removeTable(found.table().name());
         store().changed();
+        note(dropped);
         return Done.ok(DatabaseTexts.TABLE_DROPPED.with(name.shown()));
+    }
+
+    /*
+     * Why {@code table}, called {@code shown}, may not go yet, or null when it may: a blockchain table goes only once
+     * its newest row is old enough, by itself or with its database, so nobody wipes a record that is fresh.
+     */
+    @Nullable
+    private Done tooYoung(final DbTable table, final String shown) {
+        if (table.seal() != TableSeal.BLOCKCHAIN) {
+            return null;
+        }
+        final long newest = BlockchainRows.newestDay(table);
+        final long age = newest < 0 ? BlockchainRows.RETENTION_DAYS : level.getDayTime() / TICKS_PER_DAY - newest;
+        return age >= BlockchainRows.RETENTION_DAYS ? null
+                : Done.refused(DatabaseTexts.BLOCKCHAIN_YOUNG.with(shown, age, BlockchainRows.RETENTION_DAYS));
     }
 
     private Done truncateTable(final RowStatement.TableName name) {
@@ -457,6 +560,11 @@ public final class RowRunner {
         if (found.table().seal() != TableSeal.NONE) {
             return Done.refused((found.table().seal() == TableSeal.BLOCKCHAIN ? DatabaseTexts.BLOCKCHAIN_LOCKED
                     : DatabaseTexts.MATERIALIZED).with(name.shown()));
+        }
+        // Emptying a table takes out each of its rows: noted from the last, a rollback puts them back in their order.
+        final List<List<IqlValue>> rows = found.table().rows();
+        for (int i = rows.size() - 1; i >= 0; i--) {
+            note(new Deleted(found.table(), rows.get(i)));
         }
         found.table().truncate();
         store().changed();
@@ -600,7 +708,76 @@ public final class RowRunner {
         return Done.refused(why);
     }
 
+    /*
+     * An UPDATE of a table of items: its own columns written for the kinds its WHERE keeps, held to their types and
+     * rules as a row's are. What it holds, the item and how many, is the item verbs' to change.
+     */
+    private Done updateItems(final RowStatement.Update update, final Database database, final DbTable table) {
+        final int[] at = new int[update.set().size()];
+        final List<IqlExpr> values = new ArrayList<>(at.length);
+        for (int i = 0; i < at.length; i++) {
+            final String column = update.set().get(i).column();
+            at[i] = table.columnIndex(column);
+            if (at[i] < 0) {
+                return Done.refused(DbTable.ITEM_COLUMNS.contains(column.toLowerCase(Locale.ROOT))
+                        ? DatabaseTexts.ITEM_TABLE_ROWS.with(table.name()) : DatabaseTexts.NO_COLUMN.with(column));
+            }
+            values.add(update.set().get(i).value());
+        }
+        final List<String> kinds = List.copyOf(table.held().keySet());
+        final Map<String, List<IqlValue>> before = new LinkedHashMap<>(table.extras());
+        final List<OwnUpdated> made = new ArrayList<>();
+        final List<List<IqlValue>> was = new ArrayList<>();
+        final List<List<IqlValue>> changed = new ArrayList<>();
+        for (final QueryEvaluator.Matched one : evaluator().rowsWhere(table.asQuery(), update.table().table(),
+                update.where(), values)) {
+            final String kind = kinds.get(one.row());
+            final List<IqlValue> old = table.own(kind);
+            final List<IqlValue> own = new ArrayList<>(old);
+            for (int i = 0; i < at.length; i++) {
+                final DbColumn column = table.columns().get(at[i]);
+                final IqlValue typed = DbTypes.coerce(one.values().get(i), column.type());
+                if (typed == null || typed.isNull() && column.notNull()) {
+                    return undone(table, before, (typed == null ? DatabaseTexts.WRONG_TYPE
+                            : DatabaseTexts.NOT_NULL).with(column.name()));
+                }
+                own.set(at[i], typed);
+            }
+            final DbTable.Refusal clash = table.ownClash(kind, own);
+            if (clash != null) {
+                return undone(table, before, refusalText(clash, 0));
+            }
+            // What the kind had written for it, the very list, so undoing this change leaves the one before it found.
+            final List<IqlValue> kept = table.extras().get(kind);
+            table.writeOwn(kind, own);
+            made.add(new OwnUpdated(table, kind, kept != null && fits(table, kept) ? kept : old,
+                    table.extras().get(kind)));
+            final long qty = table.held().get(kind);
+            was.add(DbTable.itemRow(kind, qty, old));
+            changed.add(DbTable.itemRow(kind, qty, own));
+        }
+        final Done stopped = fire(database, table, RowStatement.TriggerEvent.UPDATE, table.withRows(changed),
+                table.withRows(was), engine);
+        if (stopped != null) {
+            return undone(table, before, DatabaseTexts.STATEMENT_UNDONE.with(stopped.said()));
+        }
+        store().changed();
+        made.forEach(this::note);
+        return Done.ok(affected(made.size()));
+    }
+
+    /* The own columns of the item table {@code table} put back as they were, and what refused the statement. */
+    private static Done undone(final DbTable table, final Map<String, List<IqlValue>> before, final Text why) {
+        table.extras().clear();
+        table.extras().putAll(before);
+        return Done.refused(why);
+    }
+
     private Done update(final RowStatement.Update update) {
+        final Found named = find(update.table());
+        if (named.refusal() == null && named.table().items()) {
+            return updateItems(update, named.database(), named.table());
+        }
         final Found found = changeable(update.table());
         if (found.refusal() != null) {
             return found.refusal();
@@ -739,13 +916,16 @@ public final class RowRunner {
                     return Done.refused(DatabaseTexts.NO_TRANSACTION.text());
                 }
                 int kept = 0;
+                int rows = 0;
                 for (int i = undos.size() - 1; i >= 0; i--) {
-                    if (!undo(undos.get(i))) {
-                        kept++;
+                    final int changed = undos.get(i).rows();
+                    if (undo(undos.get(i))) {
+                        rows += changed;
+                    } else {
+                        kept += changed;
                     }
                 }
                 store().changed();
-                final int rows = undos.size() - kept;
                 if (kept > 0) {
                     return Done.ok(DatabaseTexts.ROLLED_BACK_KEPT.with(rows, kept));
                 }
@@ -766,7 +946,8 @@ public final class RowRunner {
     /*
      * Undoes one change of a rolled-back transaction, on the row it made, found as that very row: a row someone else
      * changed or removed since is theirs now, and stays as they left it, and a row whose key another row took since is
-     * not put back over it, so no two rows ever share a key. Whether the change was undone.
+     * not put back over it, so no two rows ever share a key; nor is a row put back in a table whose columns someone
+     * else changed since. Whether the change was undone.
      */
     private static boolean undo(final Undo change) {
         return switch (change) {
@@ -776,20 +957,53 @@ public final class RowRunner {
             }
             case Updated updated -> {
                 final int at = indexOfSame(updated.table().rows(), updated.now());
-                if (at < 0 || updated.table().clash(updated.was(), at) != null) {
+                if (at < 0 || !fits(updated.table(), updated.was())
+                        || updated.table().clash(updated.was(), at) != null) {
                     yield false;
                 }
                 updated.table().rows().set(at, updated.was());
                 yield true;
             }
+            case OwnUpdated own -> {
+                // Written again by somebody else since, or gone with the last of its kind: theirs, and left as it is.
+                final boolean same = own.table().extras().get(own.kind()) == own.now()
+                        && fits(own.table(), own.was()) && own.table().ownClash(own.kind(), own.was()) == null;
+                if (same) {
+                    own.table().extras().put(own.kind(), own.was());
+                }
+                yield same;
+            }
             case Deleted deleted -> {
-                if (deleted.table().clash(deleted.row(), -1) != null) {
+                if (!fits(deleted.table(), deleted.row()) || deleted.table().clash(deleted.row(), -1) != null) {
                     yield false;
                 }
                 deleted.table().rows().add(deleted.row());
                 yield true;
             }
+            case Created created -> {
+                final String name = created.table().name();
+                // One somebody else wrote rows in or moved items to since is theirs too, and stays.
+                final boolean empty = created.table().rowCount() == 0;
+                if (empty && created.database().table(name) == created.table()) {
+                    created.database().removeTable(name);
+                }
+                yield empty;
+            }
+            case Dropped dropped -> {
+                if (dropped.database().table(dropped.table().name()) != null) {
+                    yield false;
+                }
+                dropped.database().putTable(dropped.table());
+                dropped.indexes().forEach(dropped.database().indexes()::putIfAbsent);
+                dropped.triggers().forEach(dropped.database().triggers()::putIfAbsent);
+                yield true;
+            }
         };
+    }
+
+    /* Whether {@code row} still has a value for each of {@code table}'s columns, no more and no fewer. */
+    private static boolean fits(final DbTable table, final List<IqlValue> row) {
+        return row.size() == table.columns().size();
     }
 
     private static int indexOfSame(final List<List<IqlValue>> rows, final List<IqlValue> row) {
@@ -888,8 +1102,7 @@ public final class RowRunner {
         }
         final List<NetworkHosts.Host> out = new ArrayList<>();
         for (final NetworkHosts.Host host : HostIndex.hostsOf(level, network)) {
-            if (host.slot() >= 0 && host.guest() == null && host.running()
-                    && !dedicated.contains(host.node().value())) {
+            if (host.storageServer() && host.running() && !dedicated.contains(host.node().value())) {
                 out.add(host);
             }
         }
@@ -1024,8 +1237,13 @@ public final class RowRunner {
     private record Found(@Nullable Database database, @Nullable DbTable table, @Nullable Done refusal) {
     }
 
-    /* A row change a transaction made, kept to undo it: the very row objects, found again by identity. */
-    private sealed interface Undo permits Inserted, Updated, Deleted {
+    /* A change a transaction made, kept to undo it: the very row and table objects, found again by identity. */
+    private sealed interface Undo permits Inserted, Updated, OwnUpdated, Deleted, Created, Dropped {
+
+        /** How many rows it changed. */
+        default int rows() {
+            return 1;
+        }
     }
 
     /* A row the transaction put in. */
@@ -1036,7 +1254,39 @@ public final class RowRunner {
     private record Updated(DbTable table, List<IqlValue> was, List<IqlValue> now) implements Undo {
     }
 
+    /* The own columns of the kind {@code kind} in a table of items, which the transaction changed. */
+    private record OwnUpdated(DbTable table, String kind, List<IqlValue> was, List<IqlValue> now) implements Undo {
+    }
+
     /* A row the transaction took out. */
     private record Deleted(DbTable table, List<IqlValue> row) implements Undo {
+    }
+
+    /* A table the transaction made. */
+    private record Created(Database database, DbTable table) implements Undo {
+
+        @Override
+        public int rows() {
+            return 0;
+        }
+    }
+
+    /* A table the transaction dropped, with the indexes and the triggers that went with it. */
+    private record Dropped(Database database, DbTable table, Map<String, Database.Index> indexes,
+                           Map<String, Database.Trigger> triggers) implements Undo {
+
+        /* {@code table} as it is in {@code database}, taken before it is dropped. */
+        static Dropped of(final Database database, final DbTable table) {
+            final Map<String, Database.Index> indexes = new LinkedHashMap<>(database.indexes());
+            indexes.values().removeIf(index -> !index.table().equalsIgnoreCase(table.name()));
+            final Map<String, Database.Trigger> triggers = new LinkedHashMap<>(database.triggers());
+            triggers.values().removeIf(trigger -> !trigger.table().equalsIgnoreCase(table.name()));
+            return new Dropped(database, table, indexes, triggers);
+        }
+
+        @Override
+        public int rows() {
+            return table.rowCount();
+        }
     }
 }

@@ -43,6 +43,7 @@ public final class HelmsmanDashboardApp implements IDesktopApp {
 
     private final IHostAddress host;
     private final Deque<Integer> cpuHistory = new ArrayDeque<>();
+    private final Every sampling = new Every(SAMPLE_GAP_MS);
     private HelmViewPayload view;
     private Page page = Page.DEPLOYMENTS;
     private long askedAt = Long.MIN_VALUE / 2;
@@ -54,6 +55,8 @@ public final class HelmsmanDashboardApp implements IDesktopApp {
     private static final int SIDE_W = 74;
     private static final int CARD_H = 42;
     private static final int HISTORY = 40;
+    /* How soon after a sample the next may be taken: short of the second between two of this window's own. */
+    private static final long SAMPLE_GAP_MS = 750L;
     private static final long ASK_EVERY = 20L;
     /** The dashboard's colours. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/helmsman_dashboard",
@@ -109,6 +112,10 @@ public final class HelmsmanDashboardApp implements IDesktopApp {
         for (final HelmsmanDashboardApp app : List.copyOf(OPEN)) {
             if (app.host.equals(payload.hostPos())) {
                 app.view = payload;
+                // One sample a second whoever asked, so a second dashboard on this machine does not double the pace.
+                if (!app.cpuHistory.isEmpty() && !app.sampling.due()) {
+                    continue;
+                }
                 app.cpuHistory.addLast(payload.cpuPercent());
                 while (app.cpuHistory.size() > HISTORY) {
                     app.cpuHistory.removeFirst();

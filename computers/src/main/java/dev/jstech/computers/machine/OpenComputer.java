@@ -16,6 +16,7 @@ import dev.jstech.computers.api.machine.IPrompt;
 import dev.jstech.computers.api.machine.PaintPicture;
 import dev.jstech.computers.api.web.IWebReply;
 import dev.jstech.computers.api.web.WebAnswer;
+import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.BehavingComputerBlockEntity;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.hardware.ComputerBuild;
@@ -43,9 +44,11 @@ import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -69,9 +72,25 @@ public final class OpenComputer implements IComputer {
         this.block = block;
     }
 
-    /** The computer {@code block} is, on the server; empty for anything else. */
+    /**
+     * The computer {@code block} is, on the server; empty for anything else. In a rack it is the server its screen is
+     * on now, and it stays that one: whoever keeps it goes on with the same server after the screen is turned.
+     */
     public static Optional<IComputer> of(@Nullable final BlockEntity block) {
+        if (block instanceof AbstractServerHostBlockEntity rack) {
+            final int shown = rack.soleComputerSlot();
+            return shown < 0 ? Optional.empty() : of(rack.unitHost(shown));
+        }
         return block instanceof IOsHost host ? of(host) : Optional.empty();
+    }
+
+    /** The computer of that id at {@code block}, whichever server its screen is on; empty when it is not there. */
+    public static Optional<IComputer> of(@Nullable final BlockEntity block, final NodeUuid node) {
+        if (block instanceof AbstractServerHostBlockEntity rack) {
+            return rack.computerSlots().stream().map(rack::unitHost).filter(unit -> node.equals(unit.nodeUuid()))
+                    .findFirst().flatMap(OpenComputer::of);
+        }
+        return of(block).filter(computer -> computer.node().filter(node::equals).isPresent());
     }
 
     /** That host as a computer: a machine of its own, or a server's row of its rack. */
@@ -96,6 +115,11 @@ public final class OpenComputer implements IComputer {
     public String name() {
         return host.nodeUuid() == null ? host.customName()
                 : NetworkEvents.machineName(host.customName(), host.machine(), host.nodeUuid());
+    }
+
+    @Override
+    public Optional<NodeUuid> node() {
+        return Optional.ofNullable(host.nodeUuid());
     }
 
     @Override
@@ -206,7 +230,17 @@ public final class OpenComputer implements IComputer {
 
     @Override
     public IPrompt prompt(final ResourceLocation owner, @Nullable final ServerPlayer player) {
-        return new ProgramPrompt(host, terminal, level(), owner, player);
+        return new ProgramPrompt(host, terminal, level(), owner, player, player == null ? null : player.getUUID());
+    }
+
+    @Override
+    public IPrompt promptFor(final ResourceLocation owner, final UUID acting) {
+        return new ProgramPrompt(host, terminal, level(), owner, null, acting);
+    }
+
+    @Override
+    public boolean remoteAllowed() {
+        return host.console() != null && host.console().settings().remoteAllowed();
     }
 
     @Override

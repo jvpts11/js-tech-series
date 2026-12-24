@@ -45,13 +45,21 @@ public final class HtmlReader {
     private List<WebBlock.Table.Row> rows;
     private List<List<WebInline>> cells;
     private boolean headerRow;
+    /* Whether the row being read goes on after a table that stood in the middle of it, its first cells kept empty. */
+    private boolean continued;
+    /* The tables the one being read stands inside, the nearest first. */
+    private final ArrayDeque<Outer> outer = new ArrayDeque<>();
     private Capture capture;
 
     /** The most of a page read; the rest is cut, as a slow line would cut it. */
     public static final int MOST_CHARS = 65_536;
     /** The most blocks a page keeps. */
     public static final int MOST_BLOCKS = 600;
+    /** The most cells a row of a table keeps: more would be too narrow to read at any width. */
+    public static final int MOST_COLUMNS = 64;
     private static final int TEXT_FIELD_SIZE = 20;
+    /* The space that is never collapsed, kept as it is until its block is done and then drawn as any other. */
+    private static final char HARD_SPACE = '\u00a0';
 
     private HtmlReader() {
     }
@@ -105,8 +113,11 @@ public final class HtmlReader {
             } else if (html.startsWith("<!--", i)) {
                 final int end = html.indexOf("-->", i + 4);
                 i = end < 0 ? html.length() : end + 3;
+            } else if (!opensTag(html, i)) {
+                characters("<");
+                i++;
             } else {
-                final int end = html.indexOf('>', i);
+                final int end = tagEnd(html, i);
                 if (end < 0) {
                     characters(decode(html.substring(i)));
                     break;
@@ -116,6 +127,37 @@ public final class HtmlReader {
             }
         }
         finish();
+    }
+
+    /* Whether the '<' at {@code at} starts a tag, as a browser tells it from a "less than" written in the text. */
+    private static boolean opensTag(final String html, final int at) {
+        final char next = at + 1 < html.length() ? html.charAt(at + 1) : ' ';
+        return next >= 'a' && next <= 'z' || next >= 'A' && next <= 'Z' || next == '/' || next == '!' || next == '?';
+    }
+
+    /*
+     * Where the tag that starts at {@code from} ends, a '>' inside a quoted value being part of the value; -1 when it
+     * is never closed. A value whose quote is never closed ends the tag at its first '>', so the page after it shows.
+     */
+    private static int tagEnd(final String html, final int from) {
+        char quote = 0;
+        boolean valueNext = false;
+        for (int i = from + 1; i < html.length(); i++) {
+            final char c = html.charAt(i);
+            if (quote != 0) {
+                if (c == quote) {
+                    quote = 0;
+                }
+            } else if (c == '>') {
+                return i;
+            } else if (valueNext && (c == '"' || c == '\'')) {
+                quote = c;
+                valueNext = false;
+            } else if (!Character.isWhitespace(c)) {
+                valueNext = c == '=';
+            }
+        }
+        return quote == 0 ? -1 : html.indexOf('>', from);
     }
 
     /* Where the text after the tag that closes what is skipped starts; the page's end when it is never closed. */
@@ -196,10 +238,7 @@ public final class HtmlReader {
                 closeBlock();
                 pre = new StringBuilder();
             }
-            case "table" -> {
-                closeBlock();
-                rows = new ArrayList<>();
-            }
+            case "table" -> openTable();
             case "tr" -> {
                 finishRow();
                 cells = new ArrayList<>();
@@ -256,6 +295,27 @@ public final class HtmlReader {
         itemNumber = list == null || list[0] == 0 ? 0 : list[0]++;
     }
 
+    /*
+     * A table begins. One inside another's cell is a block of its own between what the outer one has so far and the
+     * rest of it, so the page reads in the order it was written and nothing of either is lost.
+     */
+    private void openTable() {
+        final boolean inCell = mode == Mode.CELL;
+        closeBlock();
+        if (rows != null) {
+            final int written = cells == null ? 0 : cells.size();
+            outer.push(new Outer(inCell ? Math.max(0, written - 1) : written, inCell, headerRow));
+            continued = true;
+            finishRow();
+            if (!rows.isEmpty()) {
+                add(new WebBlock.Table(rows));
+            }
+        }
+        rows = new ArrayList<>();
+        cells = null;
+        headerRow = false;
+    }
+
     private void openCell(final boolean header) {
         if (rows == null) {
             return;
@@ -269,6 +329,10 @@ public final class HtmlReader {
     }
 
     private void lineBreak() {
+        if (pre != null) {
+            pre.append('\n');
+            return;
+        }
         final Mode kept = mode;
         final int keptLevel = level;
         if (kept == Mode.CELL) {
@@ -287,7 +351,7 @@ public final class HtmlReader {
         inlines.clear();
         spaced = true;
         if (mode == Mode.CELL) {
-            if (cells != null) {
+            if (cells != null && cells.size() < MOST_COLUMNS) {
                 cells.add(done);
             }
         } else if (!done.isEmpty()) {
@@ -308,10 +372,13 @@ public final class HtmlReader {
 
     private void finishRow() {
         finishCell();
-        if (rows != null && cells != null && !cells.isEmpty()) {
+        // The part of a row above or below a table that stands in it is a row only when something is written there.
+        if (rows != null && cells != null && !cells.isEmpty()
+                && (!continued || cells.stream().anyMatch(cell -> !cell.isEmpty()))) {
             rows.add(new WebBlock.Table.Row(headerRow, cells));
         }
         cells = null;
+        continued = false;
     }
 
     private void finishTable() {
@@ -320,13 +387,25 @@ public final class HtmlReader {
             add(new WebBlock.Table(rows));
         }
         rows = null;
+        final Outer around = outer.poll();
+        if (around != null) {
+            // The table it stood in goes on in the cell it was in, under the same columns.
+            rows = new ArrayList<>();
+            cells = new ArrayList<>();
+            for (int cell = 0; cell < around.before(); cell++) {
+                cells.add(List.of());
+            }
+            continued = true;
+            headerRow = around.header();
+            mode = around.inCell() ? Mode.CELL : Mode.PARAGRAPH;
+        }
     }
 
     private void finishPre() {
         if (pre == null) {
             return;
         }
-        String kept = pre.toString().replace("\r", "");
+        String kept = pre.toString().replace("\r", "").replace(HARD_SPACE, ' ');
         if (kept.startsWith("\n")) {
             kept = kept.substring(1);
         }
@@ -340,7 +419,9 @@ public final class HtmlReader {
     private void finish() {
         finishPre();
         finishCapture("");
-        finishTable();
+        do {
+            finishTable();
+        } while (rows != null);
         closeBlock();
     }
 
@@ -410,12 +491,15 @@ public final class HtmlReader {
         switch (done.tag.name()) {
             case "button" -> field(WebInline.Field.Kind.SUBMIT, done.tag.attribute("name"),
                     words.isEmpty() ? done.tag.attribute("value") : words, false, List.of(), 0);
+            // A text area and a list a page binds to one of its values say it as an input does, in a value.
             case "textarea" -> field(WebInline.Field.Kind.TEXTAREA, done.tag.attribute("name"),
-                    done.text.toString(), false, List.of(), size(done.tag));
+                    done.tag.has("value") ? done.tag.attribute("value") : done.text.toString(), false, List.of(),
+                    size(done.tag));
             default -> {
                 done.closeOption();
-                final String chosen = done.chosen.isEmpty() && !done.labels.isEmpty() ? done.labels.getFirst()
-                        : done.chosen;
+                final String bound = done.tag.attribute("value");
+                final String chosen = done.tag.has("value") && done.labels.contains(bound) ? bound
+                        : done.chosen.isEmpty() && !done.labels.isEmpty() ? done.labels.getFirst() : done.chosen;
                 field(WebInline.Field.Kind.SELECT, done.tag.attribute("name"), chosen, false, done.labels, 0);
             }
         }
@@ -459,11 +543,18 @@ public final class HtmlReader {
             out.set(out.size() - 1, new WebInline.Span(last.text().stripTrailing(), last.bold(), last.italic(),
                     last.code(), last.href()));
         }
+        // Nothing is left to collapse or to trim, so a space that never is becomes one the fonts draw.
+        for (int i = 0; i < out.size(); i++) {
+            if (out.get(i) instanceof WebInline.Span span && span.text().indexOf(HARD_SPACE) >= 0) {
+                out.set(i, new WebInline.Span(span.text().replace(HARD_SPACE, ' '), span.bold(), span.italic(),
+                        span.code(), span.href()));
+            }
+        }
         return out;
     }
 
     private static String collapse(final String words) {
-        return words.replaceAll("\\s+", " ");
+        return words.replaceAll("\\s+", " ").replace(HARD_SPACE, ' ');
     }
 
     private static String reference(final String name) {
@@ -471,7 +562,7 @@ public final class HtmlReader {
             try {
                 final int point = name.length() > 1 && (name.charAt(1) == 'x' || name.charAt(1) == 'X')
                         ? Integer.parseInt(name.substring(2), 16) : Integer.parseInt(name.substring(1));
-                return point >= 32 && point < 0x2000 ? String.valueOf((char) point) : "?";
+                return character(point);
             } catch (final NumberFormatException notANumber) {
                 return null;
             }
@@ -482,7 +573,7 @@ public final class HtmlReader {
             case "gt" -> ">";
             case "quot" -> "\"";
             case "apos" -> "'";
-            case "nbsp" -> " ";
+            case "nbsp" -> String.valueOf(HARD_SPACE);
             case "copy" -> "(c)";
             case "reg" -> "(R)";
             case "mdash", "ndash" -> "-";
@@ -490,6 +581,21 @@ public final class HtmlReader {
             case "middot" -> "\u00b7";
             default -> null;
         };
+    }
+
+    /* The character numbered {@code point}: the ones Unicode keeps for no character, and the controls, are "?". */
+    private static String character(final int point) {
+        final boolean space = point == '\t' || point == '\n' || point == '\r';
+        final boolean surrogate = point >= Character.MIN_SURROGATE && point <= Character.MAX_SURROGATE;
+        return space || point >= ' ' && Character.isValidCodePoint(point) && !surrogate ? Character.toString(point)
+                : "?";
+    }
+
+    /*
+     * A table that another stands inside, while that one is read: how many cells of the row it was in come before the
+     * one it goes on in, whether it was inside a cell, and whether the row is a heading one.
+     */
+    private record Outer(int before, boolean inCell, boolean header) {
     }
 
     /* What block the runs being written close into. */

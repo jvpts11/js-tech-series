@@ -16,6 +16,7 @@ import dev.jstech.computers.operation.payload.printer.PrintersPayload;
 import dev.jstech.computers.operation.payload.printer.RequestPrintersPayload;
 import dev.jstech.computers.os.press.PressDocument;
 import dev.jstech.computers.printer.LargeScalePrinters;
+import dev.jstech.computers.printer.PrintedDocument;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
@@ -25,9 +26,12 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.function.BiFunction;
 import net.minecraft.client.Minecraft;
@@ -51,6 +55,10 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
     private final FileDialog dialog;
     private final ContextMenu context = new ContextMenu(130, 11);
     private PressDocument doc = PressDocument.blank();
+    /* The publication as it was last on the disk, or as it began: one unlike it has work that is not saved. */
+    private PressDocument kept = doc;
+    /* What the machine is writing, the oldest first, so its answer is held against what was really sent. */
+    private final Deque<PressDocument> saving = new ArrayDeque<>();
     private int page;
     private Box chosen = Box.BODY;
     private int tool = 1;
@@ -82,7 +90,6 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
     private static final int SHEET_W = 300;
     private static final int SHEET_H = 186;
     private static final int MOST_COPIES = 99;
-    private static final String KEY = "jsc:quartzpress";
     private static final String UNTITLED = "Untitled.qxd";
     /* The tools' pictures, in the palette's order. */
     private static final List<String> TOOL_PICTURES = List.of("item", "content", "rotate", "zoom", "text_box",
@@ -129,6 +136,10 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
     private static final TextKey OPENED = TextKey.of("jsc.quartzpress.opened", "Opened %s");
     private static final TextKey TOO_LONG = TextKey.of("jsc.quartzpress.too_long",
             "The publication is too long to save here.");
+    private static final TextKey TOO_LONG_TO_PRINT = TextKey.of("jsc.quartzpress.too_long_to_print",
+            "The publication is too long to print. Take some pages out.");
+    private static final TextKey DISCARD_CHANGES = TextKey.of("jsc.quartzpress.discard_changes",
+            "This publication has changes that are not saved. Go on and lose them?");
     private static final TextKey DOCUMENTS = TextKey.of("jsc.quartzpress.documents", "QuartzPress documents");
     private static final TextKey PRINT = TextKey.of("jsc.quartzpress.print", "Print");
     private static final TextKey PRINT_STYLE = TextKey.of("jsc.quartzpress.print_style", "Print Style:");
@@ -214,14 +225,18 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
         if (file == null || file.isEmpty()) {
             return;
         }
-        CodeFileReplies.expectContent(this, file);
-        PacketDistributor.sendToServer(new RequestFileContentPayload(host, file));
+        // Opening replaces the whole publication, so work not yet saved only goes when the player says so.
+        unlessUnsaved(() -> {
+            CodeFileReplies.expectContent(this, file);
+            PacketDistributor.sendToServer(new RequestFileContentPayload(host, file));
+        });
     }
 
     @Override
     public void onContent(final String file, final String content, final boolean exists) {
         this.path = file;
         this.doc = PressDocument.read(content);
+        this.kept = doc;
         this.page = 0;
         this.status = GameText.resolve(OPENED.with(leaf(file)));
     }
@@ -234,6 +249,11 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
     @Override
     public void onSaved(final boolean ok, final Text message) {
         status = GameText.resolve(message);
+        final PressDocument sent = saving.pollFirst();
+        // What was typed after the save was sent is not on the disk, so a publication changed since is still unsaved.
+        if (ok && doc.equals(sent)) {
+            kept = doc;
+        }
     }
 
     @Override
@@ -732,7 +752,8 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
     private void clickSheet(final double rx, final double ry) {
         if (ry >= SHEET_H - 20 && ry < SHEET_H - 6) {
             if (rx >= 8 && rx < 78) {
-                paper = (paper + 1) % PAPERS.length;
+                // The page's setup, its paper and its binding, is the Setup tab.
+                tab = Tab.SETUP;
             } else if (rx >= SHEET_W - 128 && rx < SHEET_W - 72) {
                 closeSheet();
             } else if (rx >= SHEET_W - 66 && rx < SHEET_W - 8) {
@@ -784,7 +805,9 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
 
     /*
      * Prints it: to a Large Scale Printer as the book it makes, one book a copy, signed by whoever prints it; to a
-     * printer of pages as its words.
+     * printer of pages as its words. One longer than a print carries is not sent at all: cut to fit, it came out of
+     * the printer without its last pages and with nobody told. Its name is cut before its extension goes on, since one
+     * longer than the message takes drops the player from the game, and a disk allows names as long as that.
      */
     private void print() {
         final PrintersPayload.Row row = currentPrinter();
@@ -797,9 +820,16 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
                 : Minecraft.getInstance().player.getGameProfile().getName();
         final boolean book = books(row);
         final String text = book ? doc.toBook(author).write() : doc.plainText();
-        PacketDistributor.sendToServer(new PrintPayload(host, row.pos(), book ? name + ".book" : name + ".qxd",
-                GameText.resolve(TITLE_PROGRAM), text.length() > PrintPayload.MAX_TEXT
-                        ? text.substring(0, PrintPayload.MAX_TEXT) : text, "", "", count, false, 0, 0));
+        if (text.length() > PrintPayload.MAX_TEXT) {
+            status = GameText.resolve(TOO_LONG_TO_PRINT);
+            closeSheet();
+            return;
+        }
+        final String extension = book ? ".book" : ".qxd";
+        PacketDistributor.sendToServer(new PrintPayload(host, row.pos(),
+                TextBounds.clip(name, PrintedDocument.MAX_NAME - extension.length()) + extension,
+                TextBounds.clip(GameText.resolve(TITLE_PROGRAM), PrintedDocument.MAX_NAME), text, "", "", count,
+                false, 0, 0));
         status = GameText.resolve(SENT.with(name));
         closeSheet();
     }
@@ -897,14 +927,24 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
             return List.of(new ContextMenu.Item(GameText.resolve(FIT), true, () -> full = false),
                     new ContextMenu.Item(GameText.resolve(ACTUAL), true, () -> full = true));
         }
-        return List.of(new ContextMenu.Item(GameText.resolve(NEW), true, this::newDocument),
+        return List.of(new ContextMenu.Item(GameText.resolve(NEW), true, () -> unlessUnsaved(this::newDocument)),
                 new ContextMenu.Item(GameText.resolve(OPEN), true, this::chooseOpen),
                 new ContextMenu.Item(GameText.resolve(SAVE), true, this::save),
                 new ContextMenu.Item(GameText.resolve(SAVE_AS), true, this::chooseSaveAs),
                 ContextMenu.Item.separator(),
                 new ContextMenu.Item(GameText.resolve(PRINT_MENU), true, this::openSheet),
                 ContextMenu.Item.separator(),
-                new ContextMenu.Item(GameText.resolve(CLOSE), true, () -> ActiveDesktop.requestClose(KEY)));
+                new ContextMenu.Item(GameText.resolve(CLOSE), true,
+                        () -> unlessUnsaved(() -> ActiveDesktop.closeWindowFor(this))));
+    }
+
+    /* Does {@code then}, which throws the publication away, asking first when it has work that is not saved. */
+    private void unlessUnsaved(final Runnable then) {
+        if (doc.equals(kept)) {
+            then.run();
+            return;
+        }
+        ActiveDesktop.ask(GameText.resolve(TITLE_PROGRAM), GameText.resolve(DISCARD_CHANGES), then);
     }
 
     private void insert(final PressDocument.Master master) {
@@ -917,6 +957,7 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
 
     private void newDocument() {
         doc = PressDocument.blank();
+        kept = doc;
         page = 0;
         path = "";
         status = "";
@@ -946,6 +987,7 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
             status = GameText.resolve(TOO_LONG);
             return;
         }
+        saving.addLast(doc);
         CodeFileReplies.expectSaved(this);
         PacketDistributor.sendToServer(new SaveFilePayload(host, path, out));
         FilesApps.diskChanged();

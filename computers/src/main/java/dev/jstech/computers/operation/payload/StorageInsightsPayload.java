@@ -18,15 +18,17 @@ import java.util.List;
 
 /**
  * Server to client: the Storage Insights dashboard. Carries the network-wide totals (item count, distinct
- * types, server count), the biggest types for the bar chart ({@link #topItems}), the smallest non-empty
- * types as low-stock candidates the client filters against a threshold ({@link #lowItems}), and how much
- * each server holds ({@link #servers}). Sent in reply to {@link RequestStorageInsightsPayload}.
+ * types, server count), the types held for the bar chart, the biggest first ({@link #topItems}: the biggest few, or
+ * all of them for a window that searches), the smallest non-empty types as low-stock candidates the client filters
+ * against a threshold ({@link #lowItems}), and how much each server holds ({@link #servers}). Sent in reply to
+ * {@link RequestStorageInsightsPayload}.
  */
 public record StorageInsightsPayload(long totalItems, int typeCount, int serverCount,
                                      List<NetworkItemEntry> topItems, List<NetworkItemEntry> lowItems,
                                      List<NetworkItemEntry.StorageShare> servers, List<DiskHealth> serverHealth)
         implements CustomPacketPayload {
 
+    /** The biggest types the chart shows with nothing searched for. */
     public static final int MAX_TOP = 16;
     public static final int MAX_LOW = 24;
     public static final int MAX_SERVERS = 32;
@@ -42,7 +44,7 @@ public record StorageInsightsPayload(long totalItems, int typeCount, int serverC
         buf.writeVarLong(p.totalItems);
         buf.writeVarInt(p.typeCount);
         buf.writeVarInt(p.serverCount);
-        NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_TOP)).encode(buf, p.topItems);
+        NetworkItemEntry.LIST_CODEC.encode(buf, p.topItems);
         NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_LOW)).encode(buf, p.lowItems);
         NetworkItemEntry.StorageShare.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_SERVERS)).encode(buf, p.servers);
         DiskHealth.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_SERVERS)).encode(buf, p.serverHealth);
@@ -52,8 +54,7 @@ public record StorageInsightsPayload(long totalItems, int typeCount, int serverC
         final long totalItems = buf.readVarLong();
         final int typeCount = buf.readVarInt();
         final int serverCount = buf.readVarInt();
-        final List<NetworkItemEntry> top =
-                NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_TOP)).decode(buf);
+        final List<NetworkItemEntry> top = NetworkItemEntry.LIST_CODEC.decode(buf);
         final List<NetworkItemEntry> low =
                 NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_LOW)).decode(buf);
         final List<NetworkItemEntry.StorageShare> servers =
@@ -68,6 +69,11 @@ public record StorageInsightsPayload(long totalItems, int typeCount, int serverC
         lowItems = List.copyOf(lowItems);
         servers = List.copyOf(servers);
         serverHealth = List.copyOf(serverHealth);
+    }
+
+    /** Whether {@link #topItems} is every type the network holds, or as many as a view is ever sent. */
+    public boolean everything() {
+        return topItems.size() >= Math.min(typeCount, NetworkItemEntry.MAX_ENTRIES);
     }
 
     /** What corruption did to the server at {@code index} of {@link #servers}: sound when nothing did. */

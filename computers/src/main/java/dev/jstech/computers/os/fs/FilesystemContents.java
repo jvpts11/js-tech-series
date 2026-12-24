@@ -69,13 +69,14 @@ public record FilesystemContents(Map<String, StoredFile> files, Set<String> dire
      * One persisted line: path + extension string + content.
      * The extension is stored as a string so unknown extensions survive round-trips.
      */
-    private record Line(String path, String ext, String content, long mod) {
+    private record Line(String path, String ext, String content, long mod, long tick) {
         // A file of multi-byte text can pass what one string tag holds well before it reaches the most a file holds.
         static final Codec<Line> CODEC = RecordCodecBuilder.create(builder -> builder.group(
                 Codec.STRING.fieldOf("path").forGetter(Line::path),
                 Codec.STRING.fieldOf("ext").forGetter(Line::ext),
                 LongText.CODEC.fieldOf("content").forGetter(Line::content),
-                Codec.LONG.optionalFieldOf("mod", 0L).forGetter(Line::mod)
+                Codec.LONG.optionalFieldOf("mod", 0L).forGetter(Line::mod),
+                Codec.LONG.optionalFieldOf("tick", StoredFile.NO_TICK).forGetter(Line::tick)
         ).apply(builder, Line::new));
 
         static final StreamCodec<RegistryFriendlyByteBuf, Line> STREAM_CODEC = StreamCodec.composite(
@@ -83,6 +84,7 @@ public record FilesystemContents(Map<String, StoredFile> files, Set<String> dire
                 ByteBufCodecs.STRING_UTF8, Line::ext,
                 ByteBufCodecs.stringUtf8(StoredFile.MOST_CHARS), Line::content,
                 ByteBufCodecs.VAR_LONG, Line::mod,
+                ByteBufCodecs.VAR_LONG, Line::tick,
                 Line::new);
     }
 
@@ -93,7 +95,7 @@ public record FilesystemContents(Map<String, StoredFile> files, Set<String> dire
             final FileType type = FileType.of(line.ext());
             // A file that grew past what a file holds before there was a cap is cut to it, so the disk travels.
             final String content = TextBounds.clip(line.content(), StoredFile.MOST_CHARS);
-            map.put(line.path(), new StoredFile(line.path(), type, content, line.mod()));
+            map.put(line.path(), new StoredFile(line.path(), type, content, line.mod(), line.tick()));
         }
         return new FilesystemContents(map, new LinkedHashSet<>(dirs));
     }
@@ -105,7 +107,7 @@ public record FilesystemContents(Map<String, StoredFile> files, Set<String> dire
     private static List<Line> toLines(final FilesystemContents contents) {
         final List<Line> lines = new ArrayList<>(contents.files.size());
         contents.files.forEach((path, file) ->
-                lines.add(new Line(path, file.type().extension(), file.content(), file.modified())));
+                lines.add(new Line(path, file.type().extension(), file.content(), file.modified(), file.tick())));
         return lines;
     }
 

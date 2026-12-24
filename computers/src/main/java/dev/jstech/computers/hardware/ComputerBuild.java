@@ -194,6 +194,19 @@ public final class ComputerBuild {
         return new ComputerBuild(motherboard, cpus, cards, rams, psu, disks, frontDisks, seats, bridge);
     }
 
+    /**
+     * The same build with every card on a GPU baseboard, an AI Server's, instead of in the board's slots: each runs at
+     * the bus the board has for it, and no slot's width keeps one out or its lanes hold it back, so the baseboard's
+     * eight are eight whatever slots the board has.
+     */
+    public ComputerBuild onBaseboard() {
+        final List<Integer> seats = new ArrayList<>(pcieCards.size());
+        for (int i = 0; i < pcieCards.size(); i++) {
+            seats.add(motherboard.pcieSlots() + i);
+        }
+        return new ComputerBuild(motherboard, cpus, pcieCards, rams, psu, disks, frontDisks, seats, bridge);
+    }
+
     /** Every disk the build runs: those in the board's slots, then those in the case's hot-swap bays. */
     public List<DiskSpec> allDisks() {
         if (frontDisks.isEmpty()) {
@@ -240,8 +253,8 @@ public final class ComputerBuild {
     }
 
     /**
-     * The machine's graphics as its queues see them (computers/docs/design/hardware.md): each card on its own, and
-     * the cards linked into one as one, where its first card sits.
+     * The machine's graphics (computers/docs/design/hardware.md): each card on its own, and the cards linked into one
+     * as one, where its first card sits.
      */
     public List<Graphics> graphics() {
         final LinkedGraphics linked = linkedGraphics();
@@ -258,6 +271,25 @@ public final class ComputerBuild {
                     cut = Math.min(cut, slotFactorAt(at));
                 }
                 out.add(new Graphics(gpu, linked.cards().size(), cut, linked.gain(), linked.vramMb()));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The graphics as the parallel queues of Operations take them, one each: a card on its own, and the cards a bridge
+     * joins together. Cards that link over the bus by themselves keep a queue each: no bridge was put across them to
+     * trade their queues for one stronger, and a Mainframe full of them would work fewer Operations at once for it.
+     */
+    public List<Graphics> queueGraphics() {
+        final LinkedGraphics linked = linkedGraphics();
+        if (linked == null || linked.link().bridged()) {
+            return graphics();
+        }
+        final List<Graphics> out = new ArrayList<>();
+        for (int i = 0; i < pcieCards.size(); i++) {
+            if (pcieCards.get(i) instanceof GpuSpec gpu) {
+                out.add(new Graphics(gpu, 1, slotFactorAt(i), 1.0, gpu.vramMb()));
             }
         }
         return out;
@@ -374,10 +406,10 @@ public final class ComputerBuild {
 
     public int parallelQueues() {
         /*
-         * One base CPU queue plus one extra parallel queue per graphics card, cards linked into one counting as one:
-         * separate cards give more queues, linked ones a stronger single queue.
+         * One base CPU queue plus one extra parallel queue per graphics card, cards a bridge links into one counting
+         * as one: separate cards give more queues, bridged ones a stronger single queue.
          */
-        return 1 + graphics().size();
+        return 1 + queueGraphics().size();
     }
 
     /** The machine's memory, in buffer items: its modules', and what its processors carry in their packages. */
@@ -612,8 +644,7 @@ public final class ComputerBuild {
     }
 
     /**
-     * One of the machine's graphics queues (computers/docs/design/hardware.md): a card on its own, or cards linked
-     * into one.
+     * One of the machine's graphics (computers/docs/design/hardware.md): a card on its own, or cards linked into one.
      *
      * @param card   the card, the first of a linked group
      * @param cards  how many cards it is

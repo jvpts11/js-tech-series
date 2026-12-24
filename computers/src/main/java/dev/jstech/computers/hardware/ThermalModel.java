@@ -60,7 +60,18 @@ public final class ThermalModel {
     }
 
     /**
-     * The same, for a machine with {@code bare} of its processors under no cooler: such a processor has nothing to
+     * The watts a machine making {@code heatWatts} over {@code ambient} has to take away to keep its full clock:
+     * infinite where the surroundings alone are too warm for it.
+     */
+    public static double fullClockBudget(final double ambient, final double heatWatts) {
+        if (heatWatts <= 0.0) {
+            return 0.0;
+        }
+        return ambient >= FULL_UP_TO ? Double.POSITIVE_INFINITY : RISE_AT_BUDGET * heatWatts / (FULL_UP_TO - ambient);
+    }
+
+    /**
+     * Its temperature, for a machine with {@code bare} of its processors under no cooler: such a one has nothing to
      * take its heat away, whatever the case or the cabinet does, so a machine at work with one heats without end,
      * slowing from 90 °C and tripping at 100 °C.
      */

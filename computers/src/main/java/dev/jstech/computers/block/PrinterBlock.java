@@ -38,7 +38,6 @@ import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -166,7 +165,8 @@ public class PrinterBlock extends DeviceBlock implements IFaceConnector, IEraCha
     protected ItemInteractionResult useItemOn(final ItemStack heldStack, final BlockState state, final Level level,
                                               final BlockPos pos, final Player player, final InteractionHand hand,
                                               final BlockHitResult hit) {
-        if (!heldStack.is(Items.PAPER) && !heldStack.is(Items.MAP)) {
+        if (!(level.getBlockEntity(pos) instanceof PrinterBlockEntity tray)
+                || !tray.paper().isItemValid(0, heldStack)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (level.isClientSide()) {

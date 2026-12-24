@@ -246,6 +246,22 @@ final class InstallerMint implements IOwnInstallerPage {
         return this.flow.page() == InstallerPage.NAME;
     }
 
+    /** Escape is the dialog's way back: a partition's form is dropped, and the changes asked about are not written. */
+    @Override
+    public boolean escape() {
+        if (this.onPartitioner()) {
+            return this.partitioner.escape();
+        }
+        final boolean asked = this.confirming;
+        this.confirming = false;
+        return asked;
+    }
+
+    @Override
+    public boolean scrolled(final double delta) {
+        return this.onPartitioner() && this.partitioner.scrolled(delta);
+    }
+
     @Override
     public boolean typed(final char letter) {
         if (this.onPartitioner()) {

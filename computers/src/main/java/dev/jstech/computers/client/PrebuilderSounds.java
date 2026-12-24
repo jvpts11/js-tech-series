@@ -29,6 +29,11 @@ public final class PrebuilderSounds {
 
     /* The Prebuilders on the player's game, and the moment of its job's loop each was at last tick. */
     private static final Map<PrebuilderBlockEntity, Float> HEARD = new WeakHashMap<>();
+    /*
+     * More of the loop than a job's drawn work goes by between two ticks, sped up as far as it can be: further on than
+     * this, it went on unheard.
+     */
+    private static final float LEAP = 0.12F;
 
     private PrebuilderSounds() {
     }
@@ -55,11 +60,17 @@ public final class PrebuilderSounds {
                 each.setValue(PrebuilderCues.notYet());
                 continue;
             }
+            final float heard = each.getValue();
+            final float a = now.get().a();
+            each.setValue(a);
+            // Come upon mid-job, or gone on with after its power dipped, it is heard from there on.
+            if (a - (a < heard ? PrebuilderCues.START : Math.max(PrebuilderCues.START, heard)) > LEAP) {
+                continue;
+            }
             final BlockPos at = each.getKey().getBlockPos();
-            for (final PrebuilderCues.Sound sound : now.get().cues().crossed(each.getValue(), now.get().a())) {
+            for (final PrebuilderCues.Sound sound : now.get().cues().crossed(heard, a)) {
                 AudioEngine.playAt(soundOf(sound), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 1F, 1F);
             }
-            each.setValue(now.get().a());
         }
     }
 

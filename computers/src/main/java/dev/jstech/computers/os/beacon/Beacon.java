@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.os.beacon;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.machine.DiskTools;
 import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.os.IOsHost;
@@ -22,7 +22,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
  * What Beacon scrapes from the network every fifteen seconds (computers/docs/design/programs.md): how many machines
@@ -65,10 +64,11 @@ public final class Beacon {
                                   final IComputerTerminalHost terminal) {
         final Map<String, IOsHost> all = new LinkedHashMap<>();
         all.put(terminal.hostname(), machine);
-        for (final Map.Entry<String, BlockEntity> e : new RemoteComputerService(terminal, level).machines()
+        // Every machine, each server of a rack on its own; a guest is its machine's work, counted there already.
+        for (final Map.Entry<String, NetworkHosts.Host> e : new RemoteComputerService(terminal, level).computers()
                 .entrySet()) {
-            if (e.getValue() instanceof IOsHost other) {
-                all.putIfAbsent(e.getKey(), other);
+            if (e.getValue().guest() == null) {
+                e.getValue().osHost().ifPresent(other -> all.putIfAbsent(e.getKey(), other));
             }
         }
         final long now = level.getGameTime();
@@ -98,9 +98,9 @@ public final class Beacon {
                     }
                 }
             }
-            if (m instanceof AbstractComputerBlockEntity computer && running) {
-                watts += computer.lineWatts();
-                celsius = computer.thermal().celsius();
+            if (running) {
+                watts += lineWatts(m);
+                celsius = m.thermal().celsius();
             }
             final boolean hot = celsius >= HOT_CELSIUS;
             rows.add(new MachineRow(e.getKey(), running, hot || cpu >= BUSY_PERCENT, cpu, celsius));
@@ -117,5 +117,10 @@ public final class Beacon {
         }
         return new Snapshot(up, all.size(), items, watts, rows, alerts, used, total, net * IN_PERCENT / 100,
                 net - net * IN_PERCENT / 100);
+    }
+
+    /* What the machine takes from the line now: a server in a rack is asked of its rack, as that server alone. */
+    private static int lineWatts(final IOsHost machine) {
+        return machine.block() instanceof IComputerTerminalHost block ? machine.asItself(block::lineWatts) : 0;
     }
 }

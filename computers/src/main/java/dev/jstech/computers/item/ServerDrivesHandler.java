@@ -108,10 +108,14 @@ public final class ServerDrivesHandler implements IItemHandlerModifiable {
     /*
      * A drive of the server's era or an earlier one, as its rack's bays take: the server mounts only where it fits. An
      * AI Server's last one is its media slot, which takes a USB stick or an optical disc as well
-     * (computers/docs/design/ai.md).
+     * (computers/docs/design/ai.md). A bay the server does not have takes nothing, or what went in would be lost: the
+     * window may still show the bays of the one it was opened on.
      */
     @Override
     public boolean isItemValid(final int slot, final ItemStack stack) {
+        if (slot < 0 || slot >= getSlots()) {
+            return false;
+        }
         final RackChassis chassis = ServerItem.chassisOf(server.get());
         if (chassis != null && chassis.isAiServer() && slot == chassis.driveSlots() - 1
                 && stack.getItem() instanceof FormattedMediaItem media) {

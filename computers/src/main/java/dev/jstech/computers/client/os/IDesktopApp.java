@@ -143,6 +143,14 @@ public interface IDesktopApp {
     }
 
     /**
+     * Whether the program holds work of the player's that is on no disk and would be lost with its window: the
+     * desktop asks before it closes one that does.
+     */
+    default boolean unsavedWork() {
+        return false;
+    }
+
+    /**
      * Called when this app's window comes back with the machine's layout on a desktop entered again: the
      * instance outlived the screen it was created on, so whatever it fetched from the server when it started
      * may be stale (a disc put in a drive, a recipe loaded, a job finished in the meantime). An app that shows

@@ -84,6 +84,7 @@ public final class NeuralManagerTexts {
     public static final TextKey KNOWS = TextKey.of("jsc.neural_manager.knows", "Knows");
     public static final TextKey KNOWS_NOTHING = TextKey.of("jsc.neural_manager.knows_nothing",
             "Nothing yet: a TRAIN teaches it.");
+    public static final TextKey TALKS = TextKey.of("jsc.neural_manager.talks", "It talks, and comes trained.");
     public static final TextKey LINEAGE = TextKey.of("jsc.neural_manager.lineage", "Lineage");
     public static final TextKey LOADED_ON = TextKey.of("jsc.neural_manager.loaded_on", "on %s");
     public static final TextKey FINE_TUNE = TextKey.of("jsc.neural_manager.fine_tune", "Fine-tune...");
@@ -103,8 +104,8 @@ public final class NeuralManagerTexts {
     public static final TextKey SAMPLE_BUTTON = TextKey.of("jsc.neural_manager.sample_button", "Sample...");
     public static final TextKey TRAIN_BUTTON = TextKey.of("jsc.neural_manager.train_button", "Train...");
     public static final TextKey DATASETS_LEGEND = TextKey.of("jsc.neural_manager.datasets_legend",
-            "Green is non-synthetic, red synthetic: what models made. A model trained past half red collapses; one"
-                    + " trained on AI Slop makes AI Slop.");
+            "Green is non-synthetic, red synthetic: what models made. A model trained on half red or more collapses;"
+                    + " one trained on AI Slop makes AI Slop.");
     public static final TextKey NO_DATASETS = TextKey.of("jsc.neural_manager.no_datasets",
             "No datasets yet: SAMPLE reads one.");
 
@@ -239,7 +240,7 @@ public final class NeuralManagerTexts {
     public static final TextKey TUI_LOG = TextKey.of("jsc.neural_manager.tui_log", "LOG");
     public static final TextKey TUI_THIS_NETWORK = TextKey.of("jsc.neural_manager.tui_this_network", "This network");
     public static final TextKey TUI_KEYS = TextKey.of("jsc.neural_manager.tui_keys",
-            "F1 Help  F2 Models  F3 Datasets  F4 Train  F5 Sample  F6 Infer");
+            "F4 Train  F5 Sample  F6 Infer");
     public static final TextKey TUI_QUIT = TextKey.of("jsc.neural_manager.tui_quit", "F10 Quit");
     public static final TextKey TUI_TRAINING = TextKey.of("jsc.neural_manager.tui_training",
             "%s on %s   %s samples");

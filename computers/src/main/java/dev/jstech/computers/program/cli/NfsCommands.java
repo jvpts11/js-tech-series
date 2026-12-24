@@ -8,12 +8,16 @@
 package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Solarix's NFS at the prompt (computers/docs/design/operating-systems.md): share puts a folder on the network for
@@ -113,6 +117,10 @@ final class NfsCommands {
             return UNSHARE_USAGE.text();
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("<share>", Map.of("share", MachineNames::shares));
+        }
+
         @Override public void run(final CliContext ctx) {
             if (!ctx.hasArgs()) {
                 ctx.out().error(USAGE.with(name(), UNSHARE_USAGE.text()));
@@ -134,6 +142,10 @@ final class NfsCommands {
 
         @Override public Text summary() {
             return DFSHARES_SUMMARY.text();
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("[<host>]");
         }
 
         @Override public void run(final CliContext ctx) {

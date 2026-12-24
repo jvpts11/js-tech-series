@@ -71,9 +71,19 @@ public final class RemoteBar {
                 () -> new RemoteSessionApp(payload, monitor, clipboard)));
     }
 
-    /** {@code viewer} is connecting, and shows the session in its own window once it starts. */
-    public static void awaitIn(final IRemoteViewer viewer) {
+    /**
+     * {@code viewer} is connecting, and shows the session in its own window once it starts; null for a program that
+     * connects and shows none itself, whose session gets a window whoever was connecting before.
+     */
+    public static void awaitIn(@Nullable final IRemoteViewer viewer) {
         waiting = viewer;
+    }
+
+    /** {@code viewer} closed: a session it asked for that still starts is not shown in a window that is gone. */
+    static void waitNoMore(final IRemoteViewer viewer) {
+        if (waiting == viewer) {
+            waiting = null;
+        }
     }
 
     /** Whether the clipboard crosses in the session about to start, as Remote Desktop Connection's options say. */
@@ -95,6 +105,10 @@ public final class RemoteBar {
     /** The attempt from a computer did not start. */
     public static void refused(final RemotePayload.Refused payload) {
         refused = payload;
+        // The viewer that asked waits for nothing now: the next session from there may be another program's.
+        if (waiting != null && waiting.via().equals(payload.hostPos())) {
+            waiting = null;
+        }
     }
 
     /** The session on now that was connected from the computer at {@code via}, in a window or over the screen. */
@@ -128,9 +142,14 @@ public final class RemoteBar {
         return now.why();
     }
 
-    /** The session ended. */
-    public static void ended() {
-        session = null;
+    /**
+     * The session {@code which} ended. Only that one: a window left from a session before this one, closed now, must
+     * not take the bar and its Disconnect off the session over the screen.
+     */
+    public static void ended(final RemotePayload.Started which) {
+        if (session == which) {
+            session = null;
+        }
     }
 
     /**

@@ -330,7 +330,7 @@ public final class OsMotions {
             // A player's desktop moves its windows as the mod's own do, so it moves as Plasma.
             case KDE, PLAYER -> period ? KDE_CLASSIC : PLASMA;
             case GNOME -> period ? GNOME_CLASSIC : GNOME;
-            case DROIDIX -> GNOME;
+            case DROIDIX, CHROMO -> GNOME;
             case CINNAMON -> CINNAMON;
             case CDE, OPEN_LOOK, CTWM -> CDE;
             case QUINCE_CLASSIC -> QUINCE_CLASSIC;

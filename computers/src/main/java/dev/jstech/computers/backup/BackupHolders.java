@@ -17,7 +17,6 @@ import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -32,6 +31,14 @@ import org.jetbrains.annotations.Nullable;
  * What the Restore tab lists, newest first, and what a restore looks for its backup on.
  */
 public final class BackupHolders {
+
+    /** How many backups of a job that writes to a drive are kept that nothing in sight holds. */
+    public static final int KEPT_UNSEEN = 30;
+    /**
+     * How many of a job that writes to tapes: four full ones, since a tape is made to be taken out and put away in a
+     * chest, where it still has to hold what was written on it.
+     */
+    public static final int KEPT_UNSEEN_ON_TAPE = 4 * TapeContents.MOST_SPOTS;
 
     private BackupHolders() {
     }
@@ -107,18 +114,36 @@ public final class BackupHolders {
     }
 
     /**
-     * Lets the world's archive go of each of {@code ids} that no tape or drive of {@code network} holds any more: a
-     * backup another tape or a copy of its file on a drive still holds keeps what it holds, so that copy restores.
+     * The tape that held {@code spots} was erased. Nothing says it was the only one: another holding the same backups
+     * may lie in a chest, in another network's library or in a part of the world that is not loaded, and it would be
+     * left with a label and nothing to restore. So the backups stay in the world's archive as those of a tape put away
+     * do, and only the oldest of each job past what is kept of those go.
      */
-    public static void forgetUnheld(final ServerLevel level, final NetworkUuid network, final Collection<UUID> ids) {
+    public static void erased(final ServerLevel level, final NetworkUuid network,
+                              final List<TapeContents.Spot> spots) {
+        spots.stream().map(TapeContents.Spot::job).distinct()
+                .forEach(job -> prune(level, network, job, KEPT_UNSEEN_ON_TAPE));
+    }
+
+    /**
+     * Lets the world's archive go of the oldest backups the job called {@code job} of {@code network} made that no
+     * tape or drive there holds: their files were deleted, or what held them is gone. What holds one may also have been
+     * taken out and put away, so the newest {@code keep} of them stay.
+     */
+    public static void prune(final ServerLevel level, final NetworkUuid network, final String job, final int keep) {
+        final BackupArchive archive = BackupArchive.of(level);
+        final List<BackupArchive.Backup> made = archive.madeBy(network, job);
+        if (made.size() <= keep) {
+            return;
+        }
         final Set<UUID> held = new HashSet<>();
         for (final Held one : of(level, network)) {
             held.add(one.id());
         }
-        final BackupArchive archive = BackupArchive.of(level);
-        for (final UUID id : ids) {
-            if (!held.contains(id)) {
-                archive.remove(id);
+        int unseen = 0;
+        for (final BackupArchive.Backup backup : made) {
+            if (!held.contains(backup.id()) && ++unseen > keep) {
+                archive.remove(backup.id());
             }
         }
     }

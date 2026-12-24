@@ -12,7 +12,6 @@ import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.ExtractArchivePayload;
 import dev.jstech.computers.operation.payload.MkdirPayload;
 import dev.jstech.computers.operation.payload.RenameFilePayload;
-import dev.jstech.computers.operation.payload.SaveFilePayload;
 import dev.jstech.computers.os.fs.Archive;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.core.text.GameText;
@@ -39,6 +38,9 @@ final class DeskFiles implements CodeFileReplies.IReader {
 
     /** The desktop file being renamed in place, as an index into the desktop's own listing, or -1. */
     private int renaming = -1;
+
+    /** Where that file is: a listing that arrives while its name is typed may put another file at its place. */
+    private String renamingPath = "";
 
     /** What has been typed so far. */
     private final StringBuilder typed = new StringBuilder();
@@ -83,6 +85,7 @@ final class DeskFiles implements CodeFileReplies.IReader {
             return;
         }
         renaming = idx;
+        renamingPath = f.path();
         desktop.iconGrid().pick(desktop.deskIcons().size() + idx);
         typed.setLength(0);
         typed.append(DesktopIcons.baseName(f.path()));
@@ -90,18 +93,33 @@ final class DeskFiles implements CodeFileReplies.IReader {
 
     /** Ends a rename, sending it only when the name is neither empty nor the one the file already had. */
     void commitRename() {
-        final var files = desktop.deskFiles();
-        if (renaming >= 0 && renaming < files.size()) {
-            final DiskFilesPayload.WireFile f = files.get(renaming);
-            final String oldPath = f.path();
+        if (renaming >= 0) {
             final String newName = typed.toString().trim();
             final String newPath = desktop.deskDir() + "/" + newName;
-            if (!newName.isEmpty() && !newPath.equals(oldPath)) {
-                PacketDistributor.sendToServer(new RenameFilePayload(desktop.hostPos(), oldPath, newPath));
+            if (!newName.isEmpty() && !newPath.equals(renamingPath)) {
+                PacketDistributor.sendToServer(new RenameFilePayload(desktop.hostPos(), renamingPath, newPath));
                 FilesApps.diskChanged();
             }
         }
         renaming = -1;
+    }
+
+    /**
+     * Finds the file being renamed again in the listing that has just arrived, so its name is typed under its own icon
+     * wherever the listing now has it; one that is gone from the desktop has no name left to give.
+     */
+    void followListing() {
+        if (renaming < 0) {
+            return;
+        }
+        renaming = -1;
+        final List<DiskFilesPayload.WireFile> files = desktop.deskFiles();
+        for (int i = 0; i < files.size(); i++) {
+            if (files.get(i).path().equals(renamingPath)) {
+                renaming = i;
+                return;
+            }
+        }
     }
 
     /** Gives up on a rename, leaving the file with the name it had. */
@@ -204,7 +222,7 @@ final class DeskFiles implements CodeFileReplies.IReader {
     void newFile(final FileType type) {
         final String name = uniqueName(GameText.resolve(DesktopTexts.NEW_FILE), "." + type.extension());
         pending = name;
-        PacketDistributor.sendToServer(new SaveFilePayload(desktop.hostPos(), desktop.deskDir() + "/" + name, ""));
+        FileSaves.sendUnheard(desktop.hostPos(), desktop.deskDir() + "/" + name, "");
         FilesApps.diskChanged();
     }
 

@@ -13,6 +13,8 @@ import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.WorkspaceSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -73,18 +75,19 @@ final class WindowLayouts {
     private static final Map<IHostAddress, WelcomeApp> FACE_WELCOMES = new HashMap<>();
     /*
      * The programs a machine's face in the world is drawn with while this client has none of the machine's own, by
-     * window key: made as the machine's desktop makes them when it is opened, each handed what the machine remembers
-     * of it, and kept per machine so a face shown again as its layout changes keeps them. Access-ordered and bounded
-     * as the kept programs are; a program let go is closed, so it waits on no answer.
+     * window key, one to each window of the program: made as the machine's desktop makes them when it is opened, each
+     * handed what the machine remembers of it, and kept per machine so a face shown again as its layout changes keeps
+     * them. Access-ordered and bounded as the kept programs are; a program let go is closed, so it waits on no answer.
      */
-    private static final Map<IHostAddress, Map<String, IDesktopApp>> FACE_PROGRAMS =
+    private static final Map<IHostAddress, Map<String, List<IDesktopApp>>> FACE_PROGRAMS =
             new LinkedHashMap<>(16, 0.75f, true) {
                 @Override
-                protected boolean removeEldestEntry(final Map.Entry<IHostAddress, Map<String, IDesktopApp>> eldest) {
+                protected boolean removeEldestEntry(final Map.Entry<IHostAddress, Map<String,
+                        List<IDesktopApp>>> eldest) {
                     if (size() <= MAX_SAVED_DESKTOPS) {
                         return false;
                     }
-                    eldest.getValue().values().forEach(IDesktopApp::onClosed);
+                    eldest.getValue().values().forEach(apps -> apps.forEach(IDesktopApp::onClosed));
                     return true;
                 }
             };
@@ -101,7 +104,8 @@ final class WindowLayouts {
         SAVED_APPS.clear();
         FACE_WELCOMES.values().forEach(WelcomeApp::onClosed);
         FACE_WELCOMES.clear();
-        FACE_PROGRAMS.values().forEach(programs -> programs.values().forEach(IDesktopApp::onClosed));
+        FACE_PROGRAMS.values().forEach(programs -> programs.values().forEach(
+                apps -> apps.forEach(IDesktopApp::onClosed)));
         FACE_PROGRAMS.clear();
         BorderLinkApp.forget();
         NetworkInteractorApp.forget();
@@ -118,28 +122,22 @@ final class WindowLayouts {
     }
 
     /**
-     * The programs this client has for the machine at {@code host}, by window key: those of the desktop open on the
-     * player's screen when it is that machine's, otherwise those kept since its desktop was left; none at all for a
-     * machine this client never sat at.
+     * The programs this client has for the machine at {@code host}, by window key, one to each window in the order
+     * they were opened: those of the desktop open on the player's screen when it is that machine's, otherwise those
+     * kept since its desktop was left; none at all for a machine this client never sat at.
      */
-    static Map<String, IDesktopApp> programsOf(final IHostAddress host) {
+    static Map<String, List<IDesktopApp>> programsOf(final IHostAddress host) {
         final DesktopState open = DesktopScreen.current();
         if (open != null && open.hostPos().equals(host)) {
-            final Map<String, IDesktopApp> apps = new LinkedHashMap<>();
-            for (final DesktopWindow w : open.wm().all()) {
+            final Map<String, List<IDesktopApp>> apps = new LinkedHashMap<>();
+            for (final DesktopWindow w : byOpening(open.wm().all())) {
                 if (!w.dialog()) {
-                    apps.put(w.appKey(), w.app());
+                    apps.computeIfAbsent(w.appKey(), key -> new ArrayList<>()).add(w.app());
                 }
             }
             return apps;
         }
-        final Map<String, List<IDesktopApp>> kept = SAVED_APPS.get(host);
-        if (kept == null) {
-            return Map.of();
-        }
-        final Map<String, IDesktopApp> apps = new LinkedHashMap<>();
-        kept.forEach((key, instances) -> apps.put(key, instances.getFirst()));
-        return apps;
+        return SAVED_APPS.getOrDefault(host, Map.of());
     }
 
     /**
@@ -160,16 +158,16 @@ final class WindowLayouts {
         }
         // Only a desktop that has workspaces comes back on another than the first.
         wm.setWorkspace(desktop.hasWorkspaces() ? payload.workspace() : 0);
-        // Each window takes a kept instance of its own, in order: a program open twice comes back as two.
-        final Map<String, ArrayDeque<IDesktopApp>> savedApps = new HashMap<>();
-        SAVED_APPS.getOrDefault(host, Map.of()).forEach((key, instances) ->
-                savedApps.put(key, new ArrayDeque<>(instances)));
+        // Each window takes a kept instance of its own: a program open twice comes back as two.
+        final Map<String, ArrayDeque<IDesktopApp>> savedApps = waiting(SAVED_APPS.getOrDefault(host, Map.of()));
+        final List<OpenWindow> windows = payload.toOpenWindows();
+        final List<IDesktopApp> own = dealt(windows, savedApps);
         final DesktopViewport view = desktop.view();
         // The windows come back as they stacked; each is then put back at its place in the order they were opened.
         final Map<DesktopWindow, Integer> openedAt = new HashMap<>();
-        for (final OpenWindow ow : payload.toOpenWindows()) {
-            final ArrayDeque<IDesktopApp> waiting = savedApps.get(ow.key());
-            IDesktopApp app = waiting != null ? waiting.pollFirst() : null;
+        for (int i = 0; i < windows.size(); i++) {
+            final OpenWindow ow = windows.get(i);
+            IDesktopApp app = own.get(i);
             final boolean kept = app != null;
             if (app == null) {
                 app = desktop.opener().factoryFor(ow.key());
@@ -238,16 +236,24 @@ final class WindowLayouts {
         wm.all().clear();
         wm.setWorkspace(desktop.hasWorkspaces() ? workspace : 0);
         final DesktopViewport view = desktop.view();
-        final Map<String, IDesktopApp> programs = programsOf(host);
-        final Map<String, IDesktopApp> facedBefore = FACE_PROGRAMS.getOrDefault(host, Map.of());
-        final Map<String, IDesktopApp> faced = new LinkedHashMap<>();
+        // Two windows of one program have a program each: with one behind both they showed the same and moved as one.
+        final List<IDesktopApp> lives = dealt(windows, waiting(programsOf(host)));
+        final Map<String, ArrayDeque<IDesktopApp>> facedBefore = waiting(FACE_PROGRAMS.getOrDefault(host, Map.of()));
+        final List<IDesktopApp> befores = dealt(windows, facedBefore);
+        // By window rather than as they come, since the next layout deals them out in the order they were opened.
+        final IDesktopApp[] faced = new IDesktopApp[windows.size()];
         boolean welcomeOnFace = false;
-        for (final OpenWindow ow : windows) {
+        for (int i = 0; i < windows.size(); i++) {
+            final OpenWindow ow = windows.get(i);
             // A window no launcher or program names (the machine's own welcome) shows no title rather than its key.
             final String name = desktop.nameOf(ow.key());
-            final IDesktopApp live = programs.get(ow.key());
+            final IDesktopApp live = lives.get(i);
+            final IDesktopApp before = befores.get(i);
             final IDesktopApp own = live != null || WelcomeApp.KEY.equals(ow.key()) ? null
-                    : facedBefore.containsKey(ow.key()) ? facedBefore.get(ow.key()) : faceProgram(ow);
+                    : before != null ? before : faceProgram(ow);
+            if (before != null && own != before) {
+                before.onClosed();
+            }
             final IDesktopApp app;
             if (live != null) {
                 app = live;
@@ -256,7 +262,7 @@ final class WindowLayouts {
                 welcomeOnFace = true;
             } else if (own != null) {
                 app = own;
-                faced.put(ow.key(), own);
+                faced[i] = own;
             } else {
                 app = new MirroredWindowApp(name.equals(ow.key()) ? "" : name, ow.w(), ow.h());
             }
@@ -274,16 +280,58 @@ final class WindowLayouts {
                 gone.onClosed();
             }
         }
-        for (final Map.Entry<String, IDesktopApp> before : facedBefore.entrySet()) {
-            if (faced.get(before.getKey()) != before.getValue()) {
-                before.getValue().onClosed();
+        // A program of the face's own whose window is gone goes with it.
+        facedBefore.values().forEach(left -> left.forEach(IDesktopApp::onClosed));
+        final Map<String, List<IDesktopApp>> kept = new LinkedHashMap<>();
+        for (final int i : byOpened(windows)) {
+            if (faced[i] != null) {
+                kept.computeIfAbsent(windows.get(i).key(), key -> new ArrayList<>()).add(faced[i]);
             }
         }
-        if (faced.isEmpty()) {
+        if (kept.isEmpty()) {
             FACE_PROGRAMS.remove(host);
         } else {
-            FACE_PROGRAMS.put(host, faced);
+            FACE_PROGRAMS.put(host, kept);
         }
+    }
+
+    /* The programs waiting for a window, by window key, the first opened the first dealt out. */
+    private static Map<String, ArrayDeque<IDesktopApp>> waiting(final Map<String, List<IDesktopApp>> apps) {
+        final Map<String, ArrayDeque<IDesktopApp>> out = new HashMap<>();
+        apps.forEach((key, instances) -> out.put(key, new ArrayDeque<>(instances)));
+        return out;
+    }
+
+    /*
+     * The program each of {@code windows} takes from {@code waiting}, null for one with none left. The windows of one
+     * program are told apart by the order they were opened in, which bringing one of them forward leaves as it was;
+     * what stays in {@code waiting} belongs to no window.
+     */
+    private static List<IDesktopApp> dealt(final List<OpenWindow> windows,
+                                           final Map<String, ArrayDeque<IDesktopApp>> waiting) {
+        final IDesktopApp[] out = new IDesktopApp[windows.size()];
+        for (final int i : byOpened(windows)) {
+            final ArrayDeque<IDesktopApp> apps = waiting.get(windows.get(i).key());
+            out[i] = apps == null ? null : apps.pollFirst();
+        }
+        return Arrays.asList(out);
+    }
+
+    /* The places of {@code windows} in the list, in the order they were opened; as listed when that is not told. */
+    private static List<Integer> byOpened(final List<OpenWindow> windows) {
+        final List<Integer> places = new ArrayList<>(windows.size());
+        for (int i = 0; i < windows.size(); i++) {
+            places.add(i);
+        }
+        places.sort(Comparator.comparingInt(place -> windows.get(place).opened()));
+        return places;
+    }
+
+    /* The windows of a desktop in the order they were opened, whatever stands over what. */
+    private static List<DesktopWindow> byOpening(final List<DesktopWindow> windows) {
+        final List<DesktopWindow> out = new ArrayList<>(windows);
+        out.sort(Comparator.comparingInt(DesktopWindow::openedOrder));
+        return out;
     }
 
     /*
@@ -347,7 +395,7 @@ final class WindowLayouts {
             PacketDistributor.sendToServer(DesktopWindowsPayload.of(host, snapshot(), wm.workspace()));
         }
         final Map<String, List<IDesktopApp>> apps = new LinkedHashMap<>();
-        for (final DesktopWindow w : wm.all()) {
+        for (final DesktopWindow w : byOpening(wm.all())) {
             // A remote session in a window is the player's, not the machine's: it ends with the desktop around it.
             if (w.dialog() || w.app() instanceof RemoteSessionApp) {
                 w.app().onClosed();

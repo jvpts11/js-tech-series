@@ -9,6 +9,7 @@ package dev.jstech.computers.vm.program;
 
 import dev.jstech.computers.vm.listing.AsmMethod;
 import dev.jstech.computers.vm.listing.AsmType;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -47,6 +48,11 @@ public final class TypeImage {
     private final Map<Integer, MethodImage> dispatch = new HashMap<>();
     private Set<String> ancestors = Set.of();
     private long instanceSize;
+    /* What each field holds before the program puts anything in it, those of the classes it stands on first. */
+    private Map<String, Object> starting = Map.of();
+    private Map<String, Object> startingStatics = Map.of();
+    /* The fields of an object that are structs of the program's, each with its type. */
+    private Map<String, TypeImage> structs = Map.of();
 
     /**
      * Reads the type's own parts; {@code signatures} numbers every method shape of the program and gains this type's.
@@ -100,17 +106,27 @@ public final class TypeImage {
     void complete(final Map<String, TypeImage> types, final Map<String, Integer> signatures) {
         long bytes = Heap.HEADER;
         final Set<TypeImage> climbed = Collections.newSetFromMap(new IdentityHashMap<>());
+        final List<TypeImage> line = new ArrayList<>();
+        final Map<String, TypeImage> held = new LinkedHashMap<>();
         for (TypeImage at = this; at != null && climbed.add(at); at = at.base) {
+            line.add(at);
             for (final Map.Entry<String, MethodImage> method : at.methods.entrySet()) {
                 this.dispatch.putIfAbsent(signatures.get(method.getKey()), method.getValue());
             }
             for (final AsmType.Field field : at.fields) {
                 if (!field.isStatic()) {
                     bytes += Heap.sizeOf(field.type());
+                    final TypeImage type = types.get(field.type());
+                    if (type != null && type.kind == AsmType.Kind.STRUCT) {
+                        held.put(field.name(), type);
+                    }
                 }
             }
         }
         this.instanceSize = bytes;
+        this.structs = Collections.unmodifiableMap(held);
+        this.starting = startsOf(line, false, types);
+        this.startingStatics = startsOf(List.of(this), true, types);
         final Set<String> all = new HashSet<>();
         collect(this.name, types, all);
         this.ancestors = Collections.unmodifiableSet(all);
@@ -127,6 +143,55 @@ public final class TypeImage {
         if (this.invoke != null) {
             this.invoke.resolve(program);
         }
+    }
+
+    /**
+     * Gives every field of {@code made} that has none yet what its type starts as: zero for a number or an enum, false
+     * for a bool, nothing for the rest.
+     */
+    void start(final Values.Obj made) {
+        startIn(made, this.starting);
+    }
+
+    /** The fields of an object of it that are structs the program declares, each with its type. */
+    Map<String, TypeImage> structs() {
+        return this.structs;
+    }
+
+    /** The same for the holder of the fields the type keeps for itself. */
+    void startStatics(final Values.Obj holder) {
+        startIn(holder, this.startingStatics);
+    }
+
+    private static void startIn(final Values.Obj made, final Map<String, Object> starts) {
+        for (final Map.Entry<String, Object> field : starts.entrySet()) {
+            if (made.get(field.getKey()) == null) {
+                made.set(field.getKey(), field.getValue());
+            }
+        }
+    }
+
+    /* What the fields those types declare start as, the types given from the last derived to the first. */
+    private static Map<String, Object> startsOf(final List<TypeImage> climbed, final boolean onType,
+                                                final Map<String, TypeImage> types) {
+        final Map<String, Object> starts = new LinkedHashMap<>();
+        for (final TypeImage at : climbed.reversed()) {
+            for (final AsmType.Field field : at.fields) {
+                if (field.isStatic() == onType) {
+                    starts.put(field.name(), startOf(field.type(), types));
+                }
+            }
+        }
+        return Collections.unmodifiableMap(starts);
+    }
+
+    private static Object startOf(final String type, final Map<String, TypeImage> types) {
+        final TypeImage known = types.get(type);
+        if (known != null) {
+            return known.kind == AsmType.Kind.ENUM ? 0 : null;
+        }
+        // A letter runs as its number, and so starts as one.
+        return "char".equals(type) ? 0 : ProgramImage.defaultOf(type);
     }
 
     private static void collect(final String name, final Map<String, TypeImage> types, final Set<String> into) {
@@ -191,9 +256,15 @@ public final class TypeImage {
         return this.instanceSize;
     }
 
-    /** Its constructor taking that many arguments, or null. */
+    /** Its constructor taking that many arguments, or null; the first declared of several that do. */
     public MethodImage constructor(final int arguments) {
         return this.constructors.get(arguments);
+    }
+
+    /** Its constructor taking arguments of those very types, else the first that takes as many, or null. */
+    MethodImage constructor(final List<String> parameters) {
+        final MethodImage written = this.methods.get(ProgramImage.key(AsmMethod.CONSTRUCTOR, parameters));
+        return written != null ? written : this.constructor(parameters.size());
     }
 
     /** Whether it is that type, or stands on it, however far down. */

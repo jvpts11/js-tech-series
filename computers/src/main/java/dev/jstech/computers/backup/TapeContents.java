@@ -80,6 +80,17 @@ public record TapeContents(String label, List<Spot> spots, long head) {
         return new TapeContents(label, List.of(), 0L);
     }
 
+    /**
+     * The tape with nothing of {@code backup} on it. The room it took is the tape's again when nothing was written
+     * after it, as with a backup cut short; the head stays where it is, or at the end of what is left.
+     */
+    public TapeContents without(final UUID backup) {
+        final List<Spot> left = new ArrayList<>(spots);
+        left.removeIf(spot -> spot.backup().equals(backup));
+        final long end = left.isEmpty() ? 0L : left.getLast().start() + left.getLast().size();
+        return new TapeContents(label, left, Math.min(head, end));
+    }
+
     /** The spot of {@code backup} on this tape, its first part here, or null when it is not on it. */
     public Spot spotOf(final UUID backup) {
         for (final Spot spot : spots) {

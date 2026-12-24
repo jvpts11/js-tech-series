@@ -369,7 +369,7 @@ public final class PortableScreen extends Screen {
     private static ItemStack dockStack(final BlockPos dock) {
         final Minecraft game = Minecraft.getInstance();
         if (game.level == null || game.player == null
-                || game.player.blockPosition().distSqr(dock) > PortableDocking.REACH * PortableDocking.REACH
+                || !PortableDocking.near(game.player, dock)
                 || !(game.level.getBlockEntity(dock) instanceof ChargingDockBlockEntity held)) {
             return ItemStack.EMPTY;
         }

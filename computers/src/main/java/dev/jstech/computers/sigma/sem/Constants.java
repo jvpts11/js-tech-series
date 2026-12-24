@@ -11,6 +11,7 @@ import dev.jstech.computers.sigma.ast.IDecl;
 import dev.jstech.computers.sigma.ast.IExpr;
 import dev.jstech.computers.sigma.ast.Operator;
 import dev.jstech.computers.sigma.lex.TokenKind;
+import dev.jstech.computers.vm.program.Numbers;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -357,7 +358,8 @@ final class Constants {
         }
         final Known x = converted(new Known(a), wider);
         final Known y = converted(new Known(b), wider);
-        return x == null || y == null ? null : x.value().equals(y.value());
+        // As the program running would find it: no number at all is not even itself, and minus zero is zero.
+        return x == null || y == null ? null : Numbers.equal(x.value(), y.value());
     }
 
     private static Known compared(final Operator operator, final Object a, final Object b,
@@ -370,25 +372,11 @@ final class Constants {
         if (x == null || y == null) {
             return null;
         }
-        final int order = switch (wider) {
-            case LONG -> Long.compare((Long) x.value(), (Long) y.value());
-            case FLOAT -> Float.compare((Float) x.value(), (Float) y.value());
-            case DOUBLE -> Double.compare((Double) x.value(), (Double) y.value());
-            default -> Integer.compare((Integer) x.value(), (Integer) y.value());
-        };
-        final boolean unordered = wider == ITypeSymbol.Primitive.FLOAT && ((Float) x.value()).isNaN()
-                || wider == ITypeSymbol.Primitive.DOUBLE && ((Double) x.value()).isNaN()
-                || wider == ITypeSymbol.Primitive.FLOAT && ((Float) y.value()).isNaN()
-                || wider == ITypeSymbol.Primitive.DOUBLE && ((Double) y.value()).isNaN();
-        if (unordered) {
-            // Nothing is less than, more than or equal to a number that is not one.
-            return new Known(false);
-        }
         return new Known(switch (operator) {
-            case LESS -> order < 0;
-            case LESS_EQUAL -> order <= 0;
-            case GREATER -> order > 0;
-            default -> order >= 0;
+            case LESS -> Numbers.less(x.value(), y.value());
+            case LESS_EQUAL -> Numbers.atMost(x.value(), y.value());
+            case GREATER -> Numbers.greater(x.value(), y.value());
+            default -> Numbers.atLeast(x.value(), y.value());
         });
     }
 

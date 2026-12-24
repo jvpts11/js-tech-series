@@ -56,7 +56,8 @@ public final class DatabaseTexts {
     public static final TextKey SYSTEM_TABLE = TextKey.of("jsc.database.system_table",
             "%s is a system table: it changes only by the world.");
     public static final TextKey ITEM_TABLE_ROWS = TextKey.of("jsc.database.item_table_rows",
-            "%s holds items: its rows change only by INSERT, MOVE, SELECT and DROP of items.");
+            "%s holds items: its rows come and go only by MOVE, SELECT, DELETE and DROP of items, and an UPDATE writes "
+                    + "only the columns of its own.");
     public static final TextKey TABLE_DROPPED = TextKey.of("jsc.database.table_dropped",
             "Commands completed successfully: table %s dropped.");
     public static final TextKey TABLE_TRUNCATED = TextKey.of("jsc.database.table_truncated",
@@ -96,6 +97,10 @@ public final class DatabaseTexts {
             "A transaction is open already: COMMIT or ROLLBACK it first.");
     public static final TextKey ITEMS_IN_TRANSACTION = TextKey.of("jsc.database.items_in_transaction",
             "%s moves items for real and cannot be rolled back: no item verb inside a transaction.");
+    public static final TextKey NOT_IN_TRANSACTION = TextKey.of("jsc.database.not_in_transaction",
+            "%s statement not allowed within a transaction: COMMIT or ROLLBACK it first.");
+    public static final TextKey HAS_KEY = TextKey.of("jsc.database.has_key",
+            "Table '%s' already has a primary key defined on it.");
     public static final TextKey MOVED_IN = TextKey.of("jsc.database.moved_in", "%s %s moved into %s.");
     public static final TextKey MOVED_OUT = TextKey.of("jsc.database.moved_out", "%s %s moved out of %s, into %s.");
     public static final TextKey MOVED_ALL_OUT = TextKey.of("jsc.database.moved_all_out",

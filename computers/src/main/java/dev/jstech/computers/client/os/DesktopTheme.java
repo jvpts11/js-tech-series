@@ -87,6 +87,12 @@ public final class DesktopTheme {
                     0xFFF2F2F4, 0xFFC0C0C8, 0xFF3D7FD8, 0xFF000000, 0xFFE8E8EC,
                     0xFFFFFFFF, 0xFFF2F2F4, 0xFF000000, 0xFF3D7FD8)), true);
 
+    // ChromoOS: its shelf and launcher have palettes of their own, one an age; the captions are white over its hills.
+    static final DesktopTheme CHROMO = new DesktopTheme(Palettes.declare(JsComputers.MODID, "desktop/chromo_os",
+            new DesktopColours(
+                    0xFFF8F9FA, 0xFFDADCE0, 0xFF1A73E8, 0xFF3C4043, 0xFFE8F0FE,
+                    0xFFFFFFFF, 0xFFFFFFFF, 0xFF3C4043, 0xFF1A73E8)), true);
+
     // CDE in the scheme it ships with.
     static final DesktopTheme CDE_DEFAULT = cde(CdeScheme.DEFAULT);
 

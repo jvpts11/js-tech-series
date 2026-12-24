@@ -19,6 +19,8 @@ final class CraftPlannerTexts {
 
     static final TextKey SEARCH_ITEM = TextKey.of("jsc.craft_planner.search_item", "search item...");
     static final TextKey LOADING = TextKey.of("jsc.craft_planner.loading", "loading...");
+    /* The computer is on no network, or its network holds no recipe: there is nothing to pick. */
+    static final TextKey NOTHING_HERE = TextKey.of("jsc.craft_planner.nothing_here", "no recipes here");
     static final TextKey NO_MATCH = TextKey.of("jsc.craft_planner.no_match", "no match");
     static final TextKey PICK_AN_ITEM = TextKey.of("jsc.craft_planner.pick_an_item", "Pick an item to plan.");
     static final TextKey PLANNING = TextKey.of("jsc.craft_planner.planning", "planning...");

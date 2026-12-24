@@ -87,10 +87,15 @@ final class WifiAppView implements IMobileAppView {
             return;
         }
         float row = kit.section(c, y + 2, MobileTexts.say(IN_REACH));
-        for (final WifiInReach network : wifi.networks()) {
-            if (row + kit.rowPitch() > page.bottom() - 12) {
-                break;
-            }
+        // The note under the list, over as many lines as it takes, which the list leaves the room for.
+        final List<String> lines = c.wrap(MobileTexts.say(KNOWN), c.width() - 16, MobileCanvas.SMALL);
+        final float listEnd = page.bottom() - 4 - lines.size() * NOTE_LINE;
+        final List<WifiInReach> networks = wifi.networks();
+        final int rows = Math.max(1, (int) ((listEnd - row) / kit.rowPitch()));
+        // As many as fit, from where the list has been scrolled to.
+        final int from = Math.min(page.frame().scroll(), Math.max(0, networks.size() - rows));
+        for (int n = from; n < networks.size() && n < from + rows; n++) {
+            final WifiInReach network = networks.get(n);
             // Its name; what it is, the one it is on said so, and its signal in bars.
             final String said = (network.connected() ? MobileTexts.say(CONNECTED)
                     : MobileTexts.say(network.secured() ? SECURED : OPEN)) + "  " + "|".repeat(network.bars());
@@ -98,8 +103,6 @@ final class WifiAppView implements IMobileAppView {
                     network.connected() ? IAppKit.Tone.GOOD : IAppKit.Tone.DIM,
                     MobileTap.run(() -> pick(page, network)), network.connected());
         }
-        // The note under the list, over as many lines as it takes.
-        final List<String> lines = c.wrap(MobileTexts.say(KNOWN), c.width() - 16, MobileCanvas.SMALL);
         for (int i = 0; i < lines.size(); i++) {
             c.text(lines.get(i), 8, row + 4 + i * NOTE_LINE, kit.ink(IAppKit.Tone.DIM), MobileCanvas.SMALL);
         }

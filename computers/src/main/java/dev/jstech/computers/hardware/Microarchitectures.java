@@ -227,6 +227,16 @@ public final class Microarchitectures {
     public static final Microarchitecture BLACKWELL = new Microarchitecture("blackwell", "Blackwell", 1350);
     public static final Microarchitecture RDNA_4 = new Microarchitecture("rdna_4", "RDNA 4", 2100);
     /*
+     * Integra's graphics designs, the Arcos': the first did little a clock for its many cores, which the second made up
+     * for. The Exa's gain a tenth a generation, the first two by the names Integra has given them.
+     */
+    public static final Microarchitecture ALCHEMIST = new Microarchitecture("alchemist", "Alchemist", 800);
+    public static final Microarchitecture BATTLEMAGE = new Microarchitecture("battlemage", "Battlemage", 1200);
+    public static final Microarchitecture CELESTIAL = new Microarchitecture("celestial", "Celestial", 1350);
+    public static final Microarchitecture DRUID = new Microarchitecture("druid", "Druid", 1450);
+    public static final Microarchitecture ENCHANTER = new Microarchitecture("enchanter", "Enchanter", 1550);
+    public static final Microarchitecture FAMILIAR = new Microarchitecture("familiar", "Familiar", 1650);
+    /*
      * The Exa's graphics designs (computers/docs/design/new-parts.md): NVIDIA's keep the 1.35 of Ampere to Blackwell,
      * their gain showing in cores, clocks and the matrix factor; RDNA gains a tenth a generation; AMD's compute designs
      * are Hopper's class.
@@ -269,7 +279,8 @@ public final class Microarchitectures {
             KITTSON,
             VGA, RENDITION, NV3, RAGE, THREEDFX, FAHRENHEIT, CELSIUS, R100, R200, KELVIN, R300, RANKINE, CURIE, R400,
             R500, TESLA, TERASCALE, FERMI, TERASCALE_2, GCN, KEPLER, MAXWELL, PASCAL, VOLTA, TURING, RDNA, AMPERE,
-            RDNA_2, ADA, HOPPER, RDNA_3, BLACKWELL, RDNA_4,
+            RDNA_2, ADA, HOPPER, RDNA_3, BLACKWELL, RDNA_4, ALCHEMIST, BATTLEMAGE, CELESTIAL, DRUID, ENCHANTER,
+            FAMILIAR,
             RUBIN, FEYNMAN, DIRAC, PLANCK, NOETHER, BORN, RDNA_5, RDNA_6, RDNA_7, RDNA_8, RDNA_9, RDNA_10, CDNA_4,
             CDNA_5, CDNA_6, CDNA_7, CDNA_8, CDNA_9, CDNA_10, CDNA_11, CDNA_12, CDNA_13);
 

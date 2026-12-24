@@ -11,6 +11,7 @@ import dev.jstech.computers.program.cli.CommandGroup;
 import dev.jstech.computers.program.cli.CommandScope;
 import dev.jstech.core.text.Text;
 import java.util.List;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A command typed at a computer's prompt, or in one of its scripts.
@@ -52,6 +53,21 @@ public interface IShellCommand {
     /** Its page of the manual, which {@code man}, {@code help} and the {@code --help} of every command read. */
     default ShellManual manual() {
         return ShellManual.EMPTY;
+    }
+
+    /**
+     * What may be typed at the word a player pressed Tab at, for the names only this command knows. The usage and the
+     * options of its {@link #manual} are read without this: the verbs and switches written there are offered as they
+     * stand, and {@code <file>}, {@code <folder>}, {@code <service>}, {@code <host>}, {@code <package>} or
+     * {@code <item>} as what the computer has of each. What is answered here is offered beside them, each whole and
+     * with no quotes round it; which of them begin with what is typed is worked out for it.
+     *
+     * <p>It is asked on the server's thread each time Tab is pressed, so it reads what a listing would and no more,
+     * and it answers nothing where nobody can say what fits.
+     */
+    @ApiStatus.Experimental
+    default List<String> choices(final IShellTyping typing) {
+        return List.of();
     }
 
     /** Runs it. An error a player can cause is written with {@code call.out().error(...)}, never thrown. */

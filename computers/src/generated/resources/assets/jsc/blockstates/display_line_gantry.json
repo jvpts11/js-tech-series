@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/display_line_gantry",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/display_line_gantry"
+    },
+    "facing=south": {
+      "model": "jsc:block/display_line_gantry",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/display_line_gantry",
+      "y": 270
     }
   }
 }

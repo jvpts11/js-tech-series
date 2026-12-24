@@ -46,6 +46,9 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
             "the network had no room left for the %s");
 
     private final String sourceLabel;
+    private final NetworkIndex index;
+    /* What one of the thing written weighs, as the index counts the room it takes. */
+    private final long unitWeight;
     private final UUID operationId = UUID.randomUUID();
     /* Whether what it had not written yet went with a machine that went dark, leaving nothing to give back. */
     private boolean lost;
@@ -82,26 +85,24 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
                                   @Nullable final IOverflow overflowTo) {
         super(level, network, key, demand);
         this.sourceLabel = sourceLabel;
+        this.index = index;
+        this.unitWeight = Math.max(1L, key.weight(1L));
 
         /*
          * Choose where to write: the storage of the highest priority first, then the fastest-tier servers, up to each
          * one's free space. An external inventory whose bus will not take the item is no place for it.
          */
-        final long unitWeight = key.weight(1L);
-        final List<ItemLocation> free = new ArrayList<>();
+        final List<ItemLocation> free = index.roomFor(level, network, key, demand);
         final Map<NodeUuid, StorageTier> tiers = new HashMap<>();
         final Map<NodeUuid, Integer> ramLatencies = new HashMap<>();
-        for (final ItemLocation room : index.freeSpace(level, network)) {
-            final long roomNative = room.quantity() / unitWeight;
-            if (roomNative > 0L && !ExternalStores.refuses(level, room.server(), key)) {
-                free.add(room.withQuantity(roomNative));
-                tiers.put(room.server(), room.tier());
-                ramLatencies.put(room.server(), NetworkIndex.serverRamLatencyTicks(level, room.server()));
-            }
+        for (final ItemLocation room : free) {
+            tiers.put(room.server(), room.tier());
+            ramLatencies.put(room.server(), NetworkIndex.serverRamLatencyTicks(level, room.server()));
         }
         final Allocation plan = preferred == null ? StorageAllocator.allocateByPriority(free, demand)
                 : preferring(free, demand, preferred);
-        index.reserveRoom(plan.perServer(), unitWeight);
+        // Kept until it is written, so another INSERT meanwhile goes where there is room beside it.
+        index.reserveRoom(operationId, plan.perServer(), unitWeight);
         plan.perServer().forEach((server, quantity) ->
                 addSource(server, quantity, tiers.getOrDefault(server, StorageTier.HDD),
                         ramLatencies.getOrDefault(server, 0), scheduler));
@@ -144,6 +145,14 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
 
     @Override
     protected long moveFromSource(final NodeUuid server, final long planned) {
+        final long written = write(server, planned);
+        if (written > 0L) {
+            index.wroteRoom(operationId, server, written * unitWeight);
+        }
+        return written;
+    }
+
+    private long write(final NodeUuid server, final long planned) {
         final ServerStore store = storeOf(server);
         if (store != null) {
             return store.insert(key, planned);
@@ -194,6 +203,7 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
 
     @Override
     protected void finish() {
+        index.letRoomGo(operationId); // it writes nothing more here, whether what it sent far is over or not
         if (overflow != null && !overflow.isDone() && !lost) {
             return; // what it sent far is still on its way: it settles once that is over
         }
@@ -236,6 +246,14 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
         lost = true;
         finish();
         return carried > 0L ? Map.of(key, carried) : Map.of();
+    }
+
+    /* What it has not written yet; what it sent far is in the hands of the Operation that takes it there. */
+    @Override
+    public Map<NetworkUuid, Map<StorageKey, Long>> inHand() {
+        final long far = overflow != null && !overflow.isDone() ? sentFar : 0L;
+        final long left = settled() ? 0L : leftover() - far;
+        return left > 0L ? Map.of(network, Map.of(key, left)) : Map.of();
     }
 
     @Override

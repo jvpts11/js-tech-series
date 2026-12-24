@@ -9,6 +9,7 @@ package dev.jstech.computers.vm.program;
 
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -109,11 +110,34 @@ public final class Values {
     public static final class Arr {
 
         private final String element;
-        private final Object[] values;
+        private final int length;
+        /* The places of an array of numbers or letters; null for any other, or once one holds something else. */
+        private PackedPlaces packed;
+        private Object[] values;
 
+        /** An array whose places start as its type does: zero for a number, false for a bool, nothing for the rest. */
         public Arr(final String element, final int length) {
+            this(element, length, "bool".equals(element) ? Boolean.FALSE : null);
+        }
+
+        /** An array whose places start holding {@code start}, unless its type is a number's. */
+        Arr(final String element, final int length, final Object start) {
             this.element = element;
-            this.values = new Object[length];
+            this.length = length;
+            this.packed = PackedPlaces.of(element, length);
+            if (this.packed == null) {
+                this.values = new Object[length];
+                if (start != null) {
+                    Arrays.fill(this.values, start);
+                }
+            }
+        }
+
+        /** The array a save wrote down packed. */
+        Arr(final PackedPlaces places) {
+            this.element = places.element();
+            this.length = places.length();
+            this.packed = places.copy();
         }
 
         /** The type of what it holds. */
@@ -123,31 +147,78 @@ public final class Values {
 
         /** How many it holds. */
         public int length() {
-            return this.values.length;
+            return this.length;
         }
 
         /** What is at that place. */
         public Object get(final int index, final int line) {
             this.check(index, line);
-            return this.values[index];
+            return this.packed == null ? this.values[index] : this.packed.get(index);
         }
 
         /** Puts something at that place. */
         public void set(final int index, final Object value, final int line) {
             this.check(index, line);
+            if (this.packed != null && this.packed.holds(value)) {
+                this.packed.set(index, value);
+                return;
+            }
+            this.loosen();
             this.values[index] = value;
         }
 
+        /**
+         * Whether that value can be put in the array as the array is kept now. One that can't, as a number past 255 in
+         * an array of bytes, makes every place a reference, which weighs more on the program's heap.
+         */
+        boolean fits(final Object value) {
+            return this.packed == null || this.packed.holds(value);
+        }
+
+        /** The places of an array kept packed, or null for one that is not. */
+        PackedPlaces packed() {
+            return this.packed;
+        }
+
+        /** Everything it holds, in order, read off the array as it is asked for. */
+        public List<Object> all() {
+            return new AbstractList<>() {
+
+                @Override
+                public Object get(final int index) {
+                    return Arr.this.get(index, 0);
+                }
+
+                @Override
+                public int size() {
+                    return Arr.this.length;
+                }
+            };
+        }
+
+        /** What it reads as in a text: its type, as an object reads as its own. */
+        @Override
+        public String toString() {
+            return this.element + "[]";
+        }
+
         private void check(final int index, final int line) {
-            if (index < 0 || index >= this.values.length) {
-                throw new Halt(Halt.Reason.OUT_OF_RANGE, line, NO_PLACE_IN_ARRAY.with(index, this.values.length),
+            if (index < 0 || index >= this.length) {
+                throw new Halt(Halt.Reason.OUT_OF_RANGE, line, NO_PLACE_IN_ARRAY.with(index, this.length),
                         Halt.Thrown.INDEX_OUT_OF_RANGE);
             }
         }
 
-        /** Everything it holds, in order, for writing the array down. */
-        public List<Object> all() {
-            return new ArrayList<>(Arrays.asList(this.values));
+        /* Every place made a reference of its own, once one holds what the packed run has no room for. */
+        private void loosen() {
+            if (this.packed == null) {
+                return;
+            }
+            this.values = new Object[this.length];
+            for (int i = 0; i < this.length; i++) {
+                this.values[i] = this.packed.get(i);
+            }
+            this.packed = null;
         }
     }
 
@@ -202,6 +273,12 @@ public final class Values {
         public long bytes() {
             return Heap.HEADER + (long) Heap.REFERENCE * this.items.size();
         }
+
+        /** What it reads as in a text: the type it is, which keeps no note of what it holds. */
+        @Override
+        public String toString() {
+            return "List";
+        }
     }
 
     /** Values reached by a key. */
@@ -217,6 +294,12 @@ public final class Values {
         /** What the map costs: its own header and a pair of references for each entry. */
         public long bytes() {
             return Heap.HEADER + 2L * Heap.REFERENCE * this.entries.size();
+        }
+
+        /** What it reads as in a text: the type it is, which keeps no note of what it holds. */
+        @Override
+        public String toString() {
+            return "Map";
         }
     }
 
@@ -258,6 +341,12 @@ public final class Values {
         /** What it costs: its header, and a target and a method for each one in the run. */
         public long bytes() {
             return Heap.HEADER + 2L * Heap.REFERENCE * this.chain.size();
+        }
+
+        /** What it reads as in a text: its type. */
+        @Override
+        public String toString() {
+            return this.type;
         }
     }
 }

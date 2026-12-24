@@ -56,6 +56,24 @@ public final class ByNameProgram {
     }
 
     /**
+     * Whether a Unix prompt runs the file at {@code path}, typed whole with a stroke in it: a listing by its ending,
+     * and a built program, which has none but Quince's, by what it holds. A file of any other ending is not opened
+     * to see.
+     */
+    public static boolean runsAt(final ICliComputer computer, final String path) {
+        final String name = path.substring(path.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);
+        if (!computer.canRunPrograms()) {
+            return false;
+        }
+        if (name.endsWith("." + MachineListing.EXTENSION)) {
+            return true;
+        }
+        final boolean built = computer.platform() == Platform.QUINCE
+                ? name.endsWith("." + MachineListing.APPLICATION) : name.indexOf('.') < 0;
+        return built && runnable(computer, path);
+    }
+
+    /**
      * Whether an unknown word here is answered the way this family's own shell answers it (a real Unix shell
      * names the word itself, not a generic "command"), rather than this shell's usual wording.
      */
@@ -87,7 +105,7 @@ public final class ByNameProgram {
         if (path == null) {
             return null;
         }
-        final ICliComputer.OpResult started = computer.startSigma(path, 0, args);
+        final ICliComputer.OpResult started = computer.startSigma(PosixPath.typed(computer, path), 0, args);
         if (started.ok()) {
             /*
              * A program that takes the terminal says nothing of its own; an empty line would sit under the
@@ -229,7 +247,7 @@ public final class ByNameProgram {
 
     /* Whether the file is there and is something the machine runs: a listing, under its own name or a built one. */
     private static boolean runnable(final ICliComputer computer, final String path) {
-        final ICliComputer.FsResult read = computer.readFile(path);
+        final ICliComputer.FsResult read = computer.readFile(PosixPath.typed(computer, path));
         return read.ok() && (path.toLowerCase(Locale.ROOT).endsWith("." + MachineListing.EXTENSION)
                 || MachineListing.isListing(read.message().english()));
     }

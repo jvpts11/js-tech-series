@@ -12,6 +12,7 @@ import dev.jstech.computers.operation.payload.program.DebugRequestPayload;
 import dev.jstech.computers.operation.payload.program.DebugStatePayload;
 import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -49,8 +50,11 @@ public final class StudioDebug {
     /** The most lines of output and of events kept, the oldest going first. */
     private static final int MOST_KEPT = 200;
 
-    /** The debugger the machine's answers go to: the one that started the program being debugged. */
-    private static StudioDebug listening;
+    /**
+     * The debugger each machine's answers go to: the one that started the program being debugged there. A machine
+     * debugs one program at a time, and studios on two machines each debug their own.
+     */
+    private static final Map<IHostAddress, StudioDebug> LISTENING = new HashMap<>();
 
     public StudioDebug(final IHostAddress host) {
         this.host = host;
@@ -63,9 +67,15 @@ public final class StudioDebug {
 
     /** Hands a state the machine sent to the debugger it belongs to. */
     public static void deliver(final DebugStatePayload state) {
-        if (listening != null && listening.host.equals(state.hostPos())) {
+        final StudioDebug listening = LISTENING.get(state.hostPos());
+        if (listening != null) {
             listening.take(state);
         }
+    }
+
+    /** Lets every machine's debugger go, as the player leaves a world. */
+    static void forgetAll() {
+        LISTENING.clear();
     }
 
     /** Whether a program is being debugged and has not ended. */
@@ -112,7 +122,11 @@ public final class StudioDebug {
         this.name = name;
         this.output.clear();
         this.events.clear();
-        listening = this;
+        final StudioDebug before = LISTENING.put(this.host, this);
+        if (before != null && before != this) {
+            // Another studio's program on this machine gives way to this one, and its studio hears no more of it.
+            before.state = null;
+        }
         PacketDistributor.sendToServer(new DebugRequestPayload(this.host, DebugRequestPayload.START,
                 "/" + listing.replace('\\', '/'), this.written()));
         if (!this.watches.isEmpty()) {
@@ -165,9 +179,7 @@ public final class StudioDebug {
     /** Lets the machine go: the program being debugged ends with the window that debugged it. */
     public void close() {
         this.stop();
-        if (listening == this) {
-            listening = null;
-        }
+        LISTENING.remove(this.host, this);
     }
 
     /**

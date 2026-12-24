@@ -113,6 +113,10 @@ final class FramedApp implements IDesktopApp {
         inner.onClosed();
     }
 
+    @Override public boolean unsavedWork() {
+        return inner.unsavedWork();
+    }
+
     @Override public void onRestored() {
         inner.onRestored();
     }

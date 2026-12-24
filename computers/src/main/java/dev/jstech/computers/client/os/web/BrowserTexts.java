@@ -42,6 +42,7 @@ public final class BrowserTexts {
     public static final TextKey TRY_AGAIN = TextKey.of("jsc.browser.try_again", "Try Again");
     public static final TextKey GO_BACK = TextKey.of("jsc.browser.go_back", "Go back");
     public static final TextKey DETAILS = TextKey.of("jsc.browser.details", "Details");
+    public static final TextKey HIDE_DETAILS = TextKey.of("jsc.browser.hide_details", "Hide details");
     public static final TextKey ADVANCED = TextKey.of("jsc.browser.advanced", "Advanced");
     /** The search engine the modern browsers' start pages search with. */
     public static final TextKey DOODLE = TextKey.of("jsc.browser.doodle", "Doodle");

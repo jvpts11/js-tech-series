@@ -74,8 +74,8 @@ final class IqlRequests {
             "no Operation in flight has the id %s");
     private static final TextKey NO_SUCH_SETTLED = TextKey.of("jsc.iql.request.no_such_settled",
             "the log holds no failed, locked or discarded Operation with the id %s");
-    private static final TextKey NOTHING_STARTED = TextKey.of("jsc.iql.request.nothing_started",
-            "no Operation was started here yet for @last to name");
+    static final TextKey NOTHING_STARTED = TextKey.of("jsc.iql.request.nothing_started",
+            "you started no Operation on this network yet for @last to name");
     private static final TextKey PAUSED = TextKey.of("jsc.iql.request.paused", "%s %s paused");
     private static final TextKey RESUMED = TextKey.of("jsc.iql.request.resumed", "%s %s resumed");
     private static final TextKey CANNOT_PAUSE = TextKey.of("jsc.iql.request.cannot_pause",
@@ -132,10 +132,14 @@ final class IqlRequests {
         if (asked.action() == IqlLifecycle.Action.RETRY) {
             return retry(mainframe, asked);
         }
-        final INetworkOperation live = asked.last() ? lastStarted(mainframe) : live(mainframe, asked.id());
+        final UUID last = asked.last() ? OperationsService.lastId(mainframe) : null;
+        if (asked.last() && last == null) {
+            return ICliComputer.OpResult.fail(NOTHING_STARTED);
+        }
+        final INetworkOperation live = last == null ? live(mainframe, asked.id()) : mainframe.findOperation(last);
         if (live == null) {
-            return ICliComputer.OpResult.fail(asked.last() ? NOTHING_STARTED.text()
-                    : NO_SUCH_OPERATION.with(asked.id()));
+            return ICliComputer.OpResult.fail(NO_SUCH_OPERATION.with(last == null ? asked.id()
+                    : ShortId.of(last.toString())));
         }
         final String kind = OperationPalette.labelFor(live.liveRecord().type());
         final String id = ShortId.of(live.operationId().toString());
@@ -155,8 +159,11 @@ final class IqlRequests {
 
     /* A settled Operation's statement run again, the new Operations it starts written as a RETRY of the old. */
     private ICliComputer.OpResult retry(final MainframeBlockEntity mainframe, final IqlLifecycle asked) {
-        final String wanted = asked.last() && this.operations.lastStartedId() != null
-                ? this.operations.lastStartedId().toString() : asked.id();
+        final UUID last = asked.last() ? OperationsService.lastId(mainframe) : null;
+        if (asked.last() && last == null) {
+            return ICliComputer.OpResult.fail(NOTHING_STARTED);
+        }
+        final String wanted = last == null ? asked.id() : last.toString();
         OperationRecord found = null;
         for (final OperationRecord record : mainframe.recentOperations()) {
             final boolean ended = record.status() == OperationRecord.STATUS_FAILED
@@ -281,12 +288,6 @@ final class IqlRequests {
             }
         }
         return null;
-    }
-
-    @Nullable
-    private INetworkOperation lastStarted(final MainframeBlockEntity mainframe) {
-        final UUID last = this.operations.lastStartedId();
-        return last == null ? null : mainframe.findOperation(last);
     }
 
     private static boolean matches(final UUID id, final String wanted) {

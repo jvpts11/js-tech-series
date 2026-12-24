@@ -21,10 +21,11 @@ import dev.jstech.core.audio.media.MediaStore;
 import dev.jstech.core.audio.pcm.Tone;
 import dev.jstech.core.audio.pcm.Waveform;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -40,8 +41,9 @@ import org.jetbrains.annotations.Nullable;
 public final class ProgramSounds {
 
     private final AbstractComputerBlockEntity computer;
-    /** The recordings the machine's programs are playing, by the key each plays under. */
-    private final Set<String> recordings = new HashSet<>();
+    /* The recordings the machine's programs are playing, by the key each plays under, as each was last heard. */
+    private final Map<String, Heard> recordings = new HashMap<>();
+    private final SoundAllowance allowance = new SoundAllowance();
 
     private static final String KEY = JsComputers.MODID + ":program/";
     private static final long TICK_MILLIS = 50L;
@@ -53,7 +55,8 @@ public final class ProgramSounds {
     }
 
     /**
-     * A beep out of the speaker inside the case, which cuts off the one before it.
+     * A beep out of the speaker inside the case, which cuts off the one before it; of several in one tick, the first
+     * alone is heard.
      *
      * @param frequency its pitch in hertz, kept to what a speaker makes
      * @param millis    how long it lasts, kept to a minute
@@ -61,7 +64,7 @@ public final class ProgramSounds {
     public void beep(final ServerLevel level, final int frequency, final int millis) {
         final float volume = volume();
         final int length = Math.clamp(millis, 1, 60_000);
-        if (volume <= 0.0F) {
+        if (volume <= 0.0F || !allowance.beep(level.getGameTime())) {
             return;
         }
         final Tone beep = Tone.beep(Math.clamp(frequency, 20, 20_000), length);
@@ -78,7 +81,8 @@ public final class ProgramSounds {
      * chord taking a voice of its own, or from the case as square notes on a machine with no card, the first note of
      * each chord only.
      *
-     * @return whether it plays; a machine whose sound is off, or that makes no sound, plays nothing
+     * @return whether it plays; a machine whose sound is off, or that makes no sound, plays nothing, nor does one
+     *         whose programs start more tunes than anybody could hear
      * @throws IllegalArgumentException when the tune has an item that is no note, naming it
      */
     public boolean tones(final ServerLevel level, final String tune) {
@@ -90,20 +94,22 @@ public final class ProgramSounds {
         // The speaker in the case has one voice, so of each chord it plays the first note: the tune's own line.
         final List<List<Tone>> parts = inCase && read.size() > 1 ? read.subList(0, 1) : read;
         final float volume = volume();
-        if (parts.isEmpty() || !device.audible() || volume <= 0.0F) {
+        if (parts.isEmpty() || !device.audible() || volume <= 0.0F || !allowance.tune(level.getGameTime(),
+                parts.size(), parts.stream().mapToInt(List::size).sum())) {
             return false;
         }
         final long endsAt = level.getGameTime() + ticks(ToneNotation.millisOf(parts));
-        for (final List<Tone> part : parts) {
-            final String voice = voices.name("tones");
-            if (!voices.take(level, inCase, voice, 1, endsAt, stopTones(voice))) {
-                return false;
-            }
-            if (inCase) {
-                Audio.tones(level, computer.getBlockPos(), ComputingSounds.PC_SPEAKER, scaled(part, volume), voice);
-            } else {
-                Audio.tones(level, host, ComputingSounds.PROGRAM_TONES, part, voice);
-            }
+        final String voice = voices.name("tones");
+        if (!voices.take(level, inCase, voice, parts.size(), endsAt, stopTones(voice))) {
+            return false;
+        }
+        if (inCase) {
+            Audio.tones(level, computer.getBlockPos(), ComputingSounds.PC_SPEAKER,
+                    scaled(parts.getFirst(), volume), voice);
+        } else {
+            // A chord of more notes than the card has voices is played as far as they go, its first notes first.
+            Audio.chord(level, host, ComputingSounds.PROGRAM_TONES,
+                    parts.subList(0, Math.min(parts.size(), device.voices())), voice);
         }
         return true;
     }
@@ -121,9 +127,7 @@ public final class ProgramSounds {
             return false;
         }
         final String key = KEY + computer.getBlockPos().asLong();
-        MediaSessions.play(level, key, computer.audioHost(), ComputingSounds.MUSIC, song.media(), 1.0F, 0L,
-                () -> ended(key));
-        return started(level, key, song, computer.audioHost().audioDevice().stereo());
+        return started(level, key, song, computer.audioHost().audioDevice().stereo(), heard(null));
     }
 
     /**
@@ -137,29 +141,20 @@ public final class ProgramSounds {
         if (song == null) {
             return false;
         }
-        final AudioDevice device = computer.audioHost().audioDevice();
-        final Vec3 at = Vec3.atCenterOf(speaker.getBlockPos());
-        final StereoSide side = device.stereo() ? computer.speakerSide(speaker.getBlockPos()) : StereoSide.BOTH;
-        final MediaPlace place = new MediaPlace(at.x, at.y, at.z, side,
-                device.response().through(speaker.response(computer.hasSubwoofer())));
         final String key = KEY + computer.getBlockPos().asLong() + "/" + speaker.getBlockPos().asLong();
-        MediaSessions.play(level, key, ComputingSounds.MUSIC, song.media(), List.of(place),
-                computer.audioHost().audioVolume(), 0L, () -> ended(key));
-        return started(level, key, song, false);
+        return started(level, key, song, false, heard(speaker));
     }
 
     /** Stops every recording the machine's programs are playing. */
     public void stop(final ServerLevel level) {
-        for (final String key : List.copyOf(recordings)) {
-            MediaSessions.stop(level, key);
-            computer.voices().release(key);
+        for (final String key : List.copyOf(recordings.keySet())) {
+            stop(level, key);
         }
-        recordings.clear();
     }
 
     /** Whether a recording the machine's programs started is still playing. */
     public boolean playing(final ServerLevel level) {
-        return recordings.stream().anyMatch(key -> MediaSessions.has(level, key));
+        return recordings.keySet().stream().anyMatch(key -> MediaSessions.has(level, key));
     }
 
     /** The speaker of that name linked to the machine, or null when none is called so. */
@@ -173,7 +168,11 @@ public final class ProgramSounds {
         return null;
     }
 
-    /** Looks at the machine now and then: one that has gone off stops what its programs play. */
+    /**
+     * Looks at the machine now and then while its programs play: one that has gone off stops them, a speaker one
+     * plays on that is gone or linked no more stops its own, and new outputs or a new volume are heard from where the
+     * recording has got to, as a player's own music follows the system's sound.
+     */
     public void tick(final ServerLevel level) {
         if (recordings.isEmpty() || level.getGameTime() % LOOK_EVERY != 0) {
             return;
@@ -182,7 +181,29 @@ public final class ProgramSounds {
             stop(level);
             return;
         }
-        recordings.removeIf(key -> !MediaSessions.has(level, key));
+        for (final Map.Entry<String, Heard> each : List.copyOf(recordings.entrySet())) {
+            final String key = each.getKey();
+            final Heard was = each.getValue();
+            if (!MediaSessions.has(level, key)) {
+                recordings.remove(key);
+                continue;
+            }
+            final SpeakerBlockEntity on = was.speaker() == null ? null : linked(was.speaker());
+            if (was.speaker() != null && on == null) {
+                stop(level, key);
+                continue;
+            }
+            final Heard now = heard(on);
+            if (!now.equals(was)) {
+                recordings.put(key, now);
+                if (now.volume() == was.volume()) {
+                    // The machine or its speakers were carried about: the recording goes on without a gap.
+                    MediaSessions.follow(level, key, now.places());
+                } else {
+                    MediaSessions.replace(level, key, now.places(), now.volume());
+                }
+            }
+        }
     }
 
     /* The song at that path, when the machine can play it at all. */
@@ -195,10 +216,49 @@ public final class ProgramSounds {
         return song != null && MediaStore.current().map(store -> store.has(song.media())).orElse(false) ? song : null;
     }
 
-    /* A recording is under way: it takes its voices, two for stereo on a stereo device, until it ends. */
+    /*
+     * Where a recording is heard from now and how loud: out of {@code speaker} alone, or out of the machine's own
+     * outputs when it is null.
+     */
+    private Heard heard(@Nullable final SpeakerBlockEntity speaker) {
+        final IAudioHost host = computer.audioHost();
+        if (speaker == null) {
+            return new Heard(null, MediaSessions.placesOf(host), host.audioVolume());
+        }
+        final AudioDevice device = host.audioDevice();
+        final BlockPos stands = speaker.getBlockPos();
+        final Vec3 at = Vec3.atCenterOf(stands);
+        final StereoSide side = device.stereo() ? computer.speakerSide(stands) : StereoSide.BOTH;
+        return new Heard(stands, List.of(new MediaPlace(at.x, at.y, at.z, side,
+                device.response().through(speaker.response(computer.hasSubwoofer())))), host.audioVolume());
+    }
+
+    /* The speaker at {@code pos}, while it stands and is linked to the machine; null once it is not. */
+    @Nullable
+    private SpeakerBlockEntity linked(final BlockPos pos) {
+        for (final SpeakerBlockEntity speaker : computer.linkedSpeakers()) {
+            if (speaker.getBlockPos().equals(pos)) {
+                return speaker;
+            }
+        }
+        return null;
+    }
+
+    private void stop(final ServerLevel level, final String key) {
+        MediaSessions.stop(level, key);
+        computer.voices().release(key);
+        recordings.remove(key);
+    }
+
+    /*
+     * Starts a recording, heard as {@code from} says: it takes its voices, two for stereo on a stereo device, until it
+     * ends.
+     */
     private boolean started(final ServerLevel level, final String key, final RecordingFile song,
-                            final boolean stereoPlaces) {
-        recordings.add(key);
+                            final boolean stereoPlaces, final Heard from) {
+        MediaSessions.play(level, key, ComputingSounds.MUSIC, song.media(), from.places(), from.volume(), 0L,
+                () -> ended(key));
+        recordings.put(key, from);
         final int voices = stereoPlaces && song.info().channels() >= 2 ? 2 : 1;
         // A recording whose length nothing knows holds its voices till its session ends, which lets them go.
         final long millis = MusicPlayer.millisOf(song.media(), song.info());
@@ -235,5 +295,15 @@ public final class ProgramSounds {
 
     private static long ticks(final long millis) {
         return Math.max(1L, (millis + TICK_MILLIS - 1L) / TICK_MILLIS);
+    }
+
+    /**
+     * How a recording is heard.
+     *
+     * @param speaker the one speaker it plays on, or null for the machine's own outputs
+     * @param places  where it is heard from
+     * @param volume  how loud, the system's volume
+     */
+    private record Heard(@Nullable BlockPos speaker, List<MediaPlace> places, float volume) {
     }
 }

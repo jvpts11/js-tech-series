@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "jscore:steel_plate"
+            "items": "jscore:aluminium_plate"
           }
         ]
       },

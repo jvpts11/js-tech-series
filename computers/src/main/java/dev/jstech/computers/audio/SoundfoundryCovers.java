@@ -66,7 +66,7 @@ public final class SoundfoundryCovers {
     /*
      * Covers are made one at a time on a thread of their own, with a short line of requests waiting: making one can
      * read a long recording, and a client asking for covers without end must not take the game's own workers or its
-     * memory. A request past the line comes back with no cover.
+     * memory. A request past the line is not answered, and the window that made it makes it again.
      */
     private static final int MOST_WAITING = 64;
     private static final ThreadPoolExecutor MAKER = maker();
@@ -115,8 +115,9 @@ public final class SoundfoundryCovers {
     }
 
     /**
-     * The cover a key names, made on the covers' own thread, or {@link #NONE} at once when too many are already
-     * waiting to be made.
+     * The cover a key names, made on the covers' own thread, {@link #NONE} when there is none. When too many are
+     * already waiting to be made it fails at once instead: nothing may be answered then, since a window told there is
+     * no cover never asks again, while one not answered asks again a few seconds later.
      */
     public static CompletableFuture<byte[]> coverLater(final String key) {
         synchronized (MADE) {
@@ -142,7 +143,7 @@ public final class SoundfoundryCovers {
                     }
                 });
             } catch (final RejectedExecutionException full) {
-                return CompletableFuture.completedFuture(NONE);
+                return CompletableFuture.failedFuture(full);
             }
             MAKING.put(key, future);
             return future;

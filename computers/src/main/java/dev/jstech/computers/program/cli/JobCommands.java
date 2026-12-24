@@ -7,6 +7,9 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.program.job.JobWhen;
 import dev.jstech.computers.program.job.MachineJobs;
 import dev.jstech.core.text.Text;
@@ -14,6 +17,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Leaving a machine with work: a line to run now, without waiting for it, and a line to run at an hour.
@@ -124,6 +128,11 @@ final class JobCommands {
             return;
         }
         ctx.out().ok(dosStyle ? DOS_DELETED.with(id) : DONE.with(id));
+    }
+
+    /** Whether a word after the hour names days of the week, or is written as a list of them, not the command. */
+    static boolean namesDays(final String word) {
+        return !JobWhen.daysOf(word).isEmpty() || word.contains(",");
     }
 
     /** A number written on its own or after the mark a shell puts before a job's number. */
@@ -252,6 +261,11 @@ final class JobCommands {
             return List.of("jobs", "date");
         }
 
+        @Override public Offered next(final WordAt at) {
+            return JobWhen.hourOf(at.word(0)) >= 0 ? Offered.lineFrom(namesDays(at.word(1)) ? 2 : 1)
+                    : at.following("-l | -r <job>", Map.of("job", MachineNames::jobs));
+        }
+
         @Override public void run(final CliContext ctx) {
             if (!ctx.hasArgs() || ctx.arg(0).equals("-l")) {
                 list(ctx, false);
@@ -271,7 +285,7 @@ final class JobCommands {
              * A word naming days, or written as a list of them, must name every one: a day not understood would
              * otherwise be dropped, or the whole list run every day as part of the command.
              */
-            final boolean dayWord = !days.isEmpty() || ctx.arg(1).contains(",");
+            final boolean dayWord = namesDays(ctx.arg(1));
             if (dayWord && days.size() != ctx.arg(1).split(",", -1).length) {
                 ctx.out().error(CliTexts.SAID_BY.with(name(), NOT_DAYS.with(ctx.arg(1))));
                 return;
@@ -318,6 +332,10 @@ final class JobCommands {
 
         @Override public List<String> seeAlso() {
             return List.of("at");
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return Offered.lineFrom(0);
         }
 
         @Override public void run(final CliContext ctx) {
@@ -385,6 +403,17 @@ final class JobCommands {
 
         @Override public List<String> seeAlso() {
             return List.of("start");
+        }
+
+        /* A number alone is a job's, to be deleted, as much as it is an hour: the word after it says which it was. */
+        @Override public Offered next(final WordAt at) {
+            if (at.before().isEmpty()) {
+                return MachineNames.jobs(at);
+            }
+            if (at.before().size() == 1 && at.typed().startsWith("/")) {
+                return Offered.words("/DELETE").and(Offered.goingOn("/EVERY:"));
+            }
+            return Offered.lineFrom(at.word(1).toLowerCase(Locale.ROOT).startsWith("/every:") ? 2 : 1);
         }
 
         @Override public void run(final CliContext ctx) {

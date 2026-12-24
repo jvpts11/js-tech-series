@@ -8,12 +8,18 @@
 package dev.jstech.computers.os;
 
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.block.MonitorBlock;
+import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.menu.DesktopMenu;
+import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ComputerSettings;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -105,7 +111,13 @@ public final class OpenBsdServices {
         switch (name) {
             case "cron" -> console.settings().setCronEnabled(on);
             case "sshd" -> console.settings().setRemoteAllowed(on);
-            case XENODM -> machine.setBootedDesktopId(on ? machine.installedDesktopId() : null);
+            case XENODM -> {
+                if (on) {
+                    machine.setBootedDesktopId(machine.installedDesktopId());
+                } else {
+                    stopDesktop(machine);
+                }
+            }
             default -> {
                 final ProgramSpec service = serviceNamed(console, name);
                 if (on) {
@@ -116,6 +128,33 @@ public final class OpenBsdServices {
             }
         }
         return true;
+    }
+
+    /**
+     * Whether that machine has a desktop its xenodm is not running, so no window can be open on it: what a desktop
+     * that was still on a screen says as it closes is of a session that is over.
+     */
+    public static boolean desktopStopped(final IOsHost machine) {
+        return onOpenBsd(machine) && machine.bootedDesktopId() == null && machine.installedDesktopId() != null;
+    }
+
+    /*
+     * The display manager stops, and its session with it: the windows close and give their memory back, and whoever was
+     * at the desktop is put back at the console.
+     */
+    private static void stopDesktop(final IOsHost machine) {
+        machine.setOpenWindows(List.of());
+        machine.setDesktopWorkspace(0);
+        machine.setBootedDesktopId(null);
+        final BlockEntity block = machine.block();
+        if (block != null && block.getLevel() instanceof ServerLevel level && machine.onScreen()) {
+            final IHostAddress at = machine.hostAddress();
+            ScreenSessions.eachAtMachine(level, at, (player, monitor) -> {
+                if (player.containerMenu instanceof DesktopMenu) {
+                    MonitorBlock.openSession(player, level, monitor, at);
+                }
+            });
+        }
     }
 
     /** The system has come up: every installed service {@code rcctl} has not switched on is left stopped. */

@@ -46,7 +46,11 @@ public record DiskFilesPayload(IHostAddress host, String dir, List<WireFile> fil
     public static final TextKey NETWORK = TextKey.of("jsc.disk_files.network", "Network");
 
     public static final int MAX_FILES = 512;
-    public static final int MAX_VOLUMES = 32;
+    /**
+     * The most volumes a listing names, which is more than anybody builds: twelve docks of three disks, each with the
+     * dock's own port, are 48 before a hub is added. A machine with more shows the first ones.
+     */
+    public static final int MAX_VOLUMES = 256;
     /** The longest name of the machine's network that travels: what This PC calls its storage by. */
     public static final int MOST_NETWORK_NAME = 48;
 
@@ -73,10 +77,13 @@ public record DiskFilesPayload(IHostAddress host, String dir, List<WireFile> fil
                     FILES.decode(buf), VOLUMES.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf),
                     ByteBufCodecs.VAR_LONG.decode(buf), NETWORK_NAME.decode(buf)));
 
-    /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
+    /*
+     * Copied on the way in, so what the client is handed cannot change under it after it arrives, and held to what the
+     * packet carries: every window that lists files asks for this, and a list past its cap would drop the player.
+     */
     public DiskFilesPayload {
-        files = List.copyOf(files);
-        volumes = List.copyOf(volumes);
+        files = PayloadCodecs.first(files, MAX_FILES);
+        volumes = PayloadCodecs.first(volumes, MAX_VOLUMES);
         network = network.length() > MOST_NETWORK_NAME ? network.substring(0, MOST_NETWORK_NAME) : network;
     }
 

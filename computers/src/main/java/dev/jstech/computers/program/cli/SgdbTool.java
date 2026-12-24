@@ -248,7 +248,8 @@ final class SgdbTool implements ITtyProcess {
             say(out, SgdbTexts.AGAIN.text());
             this.endProgram();
         }
-        final DebugSession.Started started = this.computer.debugSigma(this.path, this.arguments);
+        final DebugSession.Started started = this.computer.debugSigma(SigmaCommands.at(this.computer, this.path),
+                this.arguments);
         if (started == null || !started.ok()) {
             say(out, started == null ? ICliProcesses.ProcessWords.NOT_INSTALLED.text() : started.refusal());
             return;
@@ -378,7 +379,7 @@ final class SgdbTool implements ITtyProcess {
         final int slash = Math.max(this.path.lastIndexOf('/'), this.path.lastIndexOf('\\'));
         final int fileSlash = Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\'));
         final String beside = (slash < 0 ? "" : this.path.substring(0, slash + 1)) + file.substring(fileSlash + 1);
-        final ICliComputer.FsResult read = this.computer.readFile(beside);
+        final ICliComputer.FsResult read = this.computer.readFile(SigmaCommands.at(this.computer, beside));
         return read.ok() ? new ArrayList<>(List.of(read.message().english().split("\n", -1))) : List.of();
     }
 

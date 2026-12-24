@@ -10,6 +10,8 @@ package dev.jstech.computers.os.edit;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.text.TextLists;
+import java.util.List;
 
 /**
  * What a run of held keys in Emacs asks for.
@@ -29,6 +31,7 @@ public final class EmacsChord {
     private static final TextKey UNDEFINED = TextKey.of("jsc.emacs.undefined", "%s is undefined");
     private static final TextKey MODIFIED_ON_QUIT =
             TextKey.of("jsc.emacs.modified_on_quit", "Modified buffers exist; exit anyway? (y or n)");
+    private static final TextKey ANSWER_Y_OR_N = TextKey.of("jsc.emacs.answer_y_or_n", "Please answer y or n.");
 
     /** What a finished chord does. */
     public enum Action {
@@ -141,8 +144,12 @@ public final class EmacsChord {
         return UNDEFINED.with(chord);
     }
 
-    /** How the echo area asks about leaving with changes unwritten, in the words the real thing uses. */
-    public static Text modifiedOnQuit() {
-        return MODIFIED_ON_QUIT.text();
+    /**
+     * How the echo area asks about leaving with changes unwritten, in the words the real thing uses: asked again after
+     * an answer that was neither of the two, it says so before the question, which stays there to be answered.
+     */
+    public static Text modifiedOnQuit(final boolean again) {
+        return again ? TextLists.join("  ", List.of(ANSWER_Y_OR_N.text(), MODIFIED_ON_QUIT.text()))
+                : MODIFIED_ON_QUIT.text();
     }
 }

@@ -12,8 +12,10 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** The item slots of a block face, as a data channel. */
@@ -94,6 +96,31 @@ public record ItemChannel(IItemHandler items) implements IDataChannel {
     }
 
     @Override
+    public long takeable(final StorageKey key) {
+        long total = 0L;
+        for (int slot = 0; key.isItem() && slot < items.getSlots(); slot++) {
+            final ItemStack inSlot = items.getStackInSlot(slot);
+            if (ItemStack.isSameItemSameComponents(inSlot, key.stack(1)) && letsGo(slot)) {
+                total += inSlot.getCount();
+            }
+        }
+        return total;
+    }
+
+    /* Read in one walk of the slots, however many kinds they hold. */
+    @Override
+    public Map<StorageKey, Long> takeable() {
+        final Map<StorageKey, Long> all = new LinkedHashMap<>();
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            final ItemStack inSlot = items.getStackInSlot(slot);
+            if (!inSlot.isEmpty() && letsGo(slot)) {
+                all.merge(StorageKey.of(inSlot), (long) inSlot.getCount(), Long::sum);
+            }
+        }
+        return all;
+    }
+
+    @Override
     public int places() {
         return items.getSlots();
     }
@@ -121,6 +148,11 @@ public record ItemChannel(IItemHandler items) implements IDataChannel {
         return free * StorageKey.MB_EQ_PER_ITEM;
     }
 
+    /* Whether a slot gives what it holds: one of it is enough to ask for, since a slot hands out a stack at a time. */
+    private boolean letsGo(final int slot) {
+        return !items.extractItem(slot, 1, true).isEmpty();
+    }
+
     /*
      * A simulated insert does not mutate the handler, so looping on it would see the same room every time. Each slot
      * is asked on its own instead, and the sum is what the executing loop would place, with the slot's own item
@@ -129,7 +161,8 @@ public record ItemChannel(IItemHandler items) implements IDataChannel {
     private long simulateInsert(final StorageKey key, final long amount, final int batch) {
         long accepted = 0L;
         for (int slot = 0; slot < items.getSlots() && accepted < amount; slot++) {
-            final int chunk = (int) Math.min(amount - accepted, batch);
+            // Asked for as much as the slot says it holds: a drawer's takes far more than a stack, a stack at a time.
+            final int chunk = (int) Math.min(amount - accepted, Math.max(batch, items.getSlotLimit(slot)));
             final ItemStack leftover = items.insertItem(slot, key.stack(chunk), true);
             accepted += chunk - leftover.getCount();
         }

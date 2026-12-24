@@ -8,6 +8,7 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.block.FibreReach;
 import dev.jstech.computers.block.ImmersionTankStructure;
 import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.plant.ColdInlet;
@@ -22,14 +23,17 @@ import dev.jstech.core.id.StableIds;
 import dev.jstech.core.inventory.FaceFluidHandler;
 import dev.jstech.core.inventory.FaceMode;
 import dev.jstech.core.inventory.ItemFilter;
+import dev.jstech.core.item.ItemStates;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
@@ -174,6 +178,12 @@ public class ImmersionTankBlockEntity extends ServerRackBlockEntity {
         return !(stack.getItem() instanceof RackUnitItem) && super.acceptsChassis(stack);
     }
 
+    /** The tank has the optical port every Exa machine has, as no Fibre Optic Interface goes in it. */
+    @Override
+    protected FibreReach ownFibre() {
+        return FibreReach.EXA;
+    }
+
     /** Its budget is what its water carries away, as far as its fluid takes the heat to it. */
     @Override
     public int thermalBudgetWatts() {
@@ -198,6 +208,12 @@ public class ImmersionTankBlockEntity extends ServerRackBlockEntity {
             return outlet;
         }
         return side == Direction.UP && ImmersionTankStructure.isTopLayer(worldPosition, part) ? fluid : null;
+    }
+
+    /** Its COLD inlet, on its end, which a bucket of water used on any of its blocks fills. */
+    @Override
+    public IFluidHandler waterInlet() {
+        return inlet;
     }
 
     /** The fluid the servers stand in, for a bucket poured in or drawn off. */
@@ -347,6 +363,25 @@ public class ImmersionTankBlockEntity extends ServerRackBlockEntity {
             }
         }
         setChanged();
+    }
+
+    /* Broken, it keeps its fluid in its item; placed from one that holds some, it starts with it. */
+    @Override
+    protected void collectImplicitComponents(final DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (!fluid.isEmpty()) {
+            components.set(ItemStates.FLUID.get(), SimpleFluidContent.copyOf(fluid.getFluid()));
+        }
+    }
+
+    @Override
+    protected void applyImplicitComponents(final DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        final SimpleFluidContent kept = input.getOrDefault(ItemStates.FLUID.get(), SimpleFluidContent.EMPTY);
+        if (ImmersionFluids.kindOf(kept.copy()) != null) {
+            fluid.setFluid(kept.copy());
+            setChanged();
+        }
     }
 
     /* One fluid at a time: the oil and the two-phase fluid never mix, and nothing else goes in. */

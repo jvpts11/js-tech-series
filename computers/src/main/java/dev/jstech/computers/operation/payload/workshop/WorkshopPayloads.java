@@ -69,7 +69,7 @@ public final class WorkshopPayloads {
             offers.add(WorkshopStatePayload.Offer.of(offer));
         }
         final Workshop.AnvilResult anvil = workshop.anvil(player);
-        return new WorkshopStatePayload(computer.workshopCards(), workshop.contents(), workshop.craftResult(level),
+        return new WorkshopStatePayload(computer.workshopCards(), workshop.contents(), workshop.craftResultFor(player),
                 workshop.moreFromInventory(player), speed, workshop.ticksPerItem(level, speed),
                 workshop.progressTicks(), workshop.smeltsInto(level), offers, anvil.result(), anvil.anvilLevels(),
                 anvil.price(), workshop.anvilName(), player.experienceLevel, player.experienceProgress,
@@ -85,8 +85,11 @@ public final class WorkshopPayloads {
         final Workshop workshop = computer.workshop();
         final int cards = computer.workshopCards();
         final AbstractContainerMenu menu = player.containerMenu;
+        final int action = payload.action();
+        // An open window asks for the state several times a second and changes nothing, so nothing is compared for it.
+        final List<ItemStack> before = action == WorkshopActionPayload.REFRESH ? List.of() : workshop.contents();
         Text status = Text.EMPTY;
-        switch (payload.action()) {
+        switch (action) {
             case WorkshopActionPayload.CLICK -> {
                 final WorkshopCard card = cardOf(payload.index());
                 // Taking out is always allowed: what a card left behind must never be stuck.
@@ -106,7 +109,7 @@ public final class WorkshopPayloads {
             }
             case WorkshopActionPayload.CRAFT -> {
                 if (WorkshopCard.CRAFTING_TABLE.in(cards)) {
-                    final ItemStack made = workshop.craftResult(level);
+                    final ItemStack made = workshop.craftResultFor(player);
                     final int times = workshop.craft(player, payload.index() == 1);
                     status = times <= 0 ? WorkshopTexts.NO_RECIPE.text() : times == 1
                             ? WorkshopTexts.CRAFTED_ONE.with(GameText.of(made.getHoverName()))
@@ -127,7 +130,8 @@ public final class WorkshopPayloads {
                 }
             }
             case WorkshopActionPayload.ANVIL_NAME -> {
-                if (WorkshopCard.ANVIL.in(cards)) {
+                // A name is for the item on the anvil: with none there it would be the next one's.
+                if (WorkshopCard.ANVIL.in(cards) && !workshop.slot(Workshop.ANVIL_LEFT).isEmpty()) {
                     workshop.setAnvilName(payload.text());
                 }
             }
@@ -141,11 +145,16 @@ public final class WorkshopPayloads {
                 }
             }
             case WorkshopActionPayload.CLOSED -> {
-                workshop.giveBack(player);
+                WorkshopHands.of(workshop).handBack(player, workshop);
                 menu.broadcastChanges();
             }
             default -> {
             }
+        }
+        if (!before.isEmpty()) {
+            // Crafting puts the player's own items down too, as it fills the grid again from the inventory.
+            WorkshopHands.of(workshop).note(player.getUUID(), before, workshop, action == WorkshopActionPayload.CLICK
+                    || action == WorkshopActionPayload.SHIFT_INSERT || action == WorkshopActionPayload.CRAFT);
         }
         PacketDistributor.sendToPlayer(player, state(player, computer, status));
     }
@@ -214,7 +223,7 @@ public final class WorkshopPayloads {
                 + moved));
         stack.shrink(moved);
         player.getInventory().setChanged();
-        if (target == Workshop.ANVIL_LEFT && workshop.anvilName().isEmpty()) {
+        if (target == Workshop.ANVIL_LEFT && there.isEmpty()) {
             workshop.setAnvilName(workshop.slot(Workshop.ANVIL_LEFT).getHoverName().getString());
         }
     }

@@ -104,8 +104,8 @@ final class VirtualStudioProperties {
     private static final int BUILD = 1;
     private static final int MEMORY = 2;
     private static final int DEBUG = 3;
-    /** The memory a program may ask for, in megabytes, 0 for the machine's own default. */
-    private static final List<Integer> HEAPS = List.of(0, 16, 32, 64, 128, 256);
+    /** The memory a program may ask for, in megabytes, 0 for the machine's default; the last is the most it gets. */
+    private static final List<Integer> HEAPS = List.of(0, 16, 32, MachinePrograms.MAX_HEAP_MB);
     /** Where the example error under the version buttons points, in the project's own source. */
     private static final int EXAMPLE_LINE = 4;
     private static final int EXAMPLE_COLUMN = 5;
@@ -456,7 +456,7 @@ final class VirtualStudioProperties {
 
     private String heapText() {
         final ProjectFile project = project();
-        final int heap = project == null ? 0 : project.heap();
+        final int heap = project == null ? 0 : Math.min(project.heap(), MachinePrograms.MAX_HEAP_MB);
         return GameText.resolve(heap > 0 ? HEAP_MB.with(heap) : HEAP_DEFAULT.with(MachinePrograms.DEFAULT_HEAP_MB))
                 + "  v";
     }

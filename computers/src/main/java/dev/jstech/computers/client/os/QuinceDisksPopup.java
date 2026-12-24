@@ -22,6 +22,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -262,14 +263,33 @@ final class QuinceDisksPopup extends Popup {
             this.asking = volume;
             setPreferredSize(ASK_WIDTH, ASK_HEIGHT);
         } else {
-            this.disks.change(DiskCommand.startup(volume.disk(), volume.number()));
-            close();
+            onVolume(volume, now -> DiskCommand.startup(now.disk(), now.number()));
         }
     }
 
     /* Erases the volume asked about, formatting it again in the file system it has. */
     private void erase(final Volume volume) {
-        this.disks.change(DiskCommand.format(volume.disk(), volume.number(), volume.fs()));
+        onVolume(volume, now -> DiskCommand.format(now.disk(), now.number(), now.fs()));
+    }
+
+    /*
+     * Asks for {@code change} of the very volume the dialog named. The list was read as the dialog came up, and a disk
+     * pulled or a partition deleted meanwhile gives its number to another volume: the disks are read again first, and
+     * a volume no longer there as it was is refused rather than another changed in its place.
+     */
+    private void onVolume(final Volume volume, final Function<Volume, String> change) {
+        final DiskToolClient tool = this.disks;
+        tool.readNow(report -> {
+            for (final DiskReport.Disk disk : report.disks()) {
+                for (final DiskReport.Part part : disk.parts()) {
+                    if (volume.place().equals(placeOf(disk, part))) {
+                        tool.change(change.apply(volume.at(disk.index(), part.number())));
+                        return;
+                    }
+                }
+            }
+            tool.refuse(DiskReport.Refusal.NO_SUCH_PARTITION);
+        });
         close();
     }
 
@@ -324,7 +344,7 @@ final class QuinceDisksPopup extends Popup {
                 final boolean startup = part.mounted();
                 final String detail = startup ? GameText.resolve(STARTUP_DISK)
                         : size(part.sizeMb()) + "  " + fs.displayName();
-                out.add(new Volume(disk.index(), part.number(), nameOf(part), part.fs(), detail,
+                out.add(new Volume(disk.index(), part.number(), placeOf(disk, part), nameOf(part), part.fs(), detail,
                         !startup && fs.formattableIn(era), startup));
             }
         }
@@ -348,11 +368,17 @@ final class QuinceDisksPopup extends Popup {
                 if (running && !startup && disk.scheme() != PartitionScheme.MBR) {
                     continue;
                 }
-                out.add(new Volume(disk.index(), part.number(), nameOf(part), part.fs(), part.system(), true,
-                        startup));
+                out.add(new Volume(disk.index(), part.number(), placeOf(disk, part), nameOf(part), part.fs(),
+                        part.system(), true, startup));
             }
         }
         return out;
+    }
+
+    /* What tells a volume from every other whatever its disk is numbered now: the bay, the disk, and where it lies. */
+    private static String placeOf(final DiskReport.Disk disk, final DiskReport.Part part) {
+        return String.join("\t", Integer.toString(disk.slot()), disk.model(), Long.toString(disk.sizeMb()),
+                Long.toString(part.startMb()), Long.toString(part.sizeMb()), part.fs(), part.label(), part.system());
     }
 
     private static String nameOf(final DiskReport.Part part) {
@@ -368,6 +394,7 @@ final class QuinceDisksPopup extends Popup {
      *
      * @param disk      its disk, by the index the disk tools give it
      * @param number    its partition's number on that disk
+     * @param place     what tells it from every other, whatever the two before are when it is looked for again
      * @param name      its label, or "untitled"
      * @param fs        its file system by its serialized name
      * @param detail    what the row says at its right: its size and file system, the system on it, or that it is
@@ -375,6 +402,12 @@ final class QuinceDisksPopup extends Popup {
      * @param choosable whether it can be picked
      * @param startup   whether the machine runs from it now
      */
-    record Volume(int disk, int number, String name, String fs, String detail, boolean choosable, boolean startup) {
+    record Volume(int disk, int number, String place, String name, String fs, String detail, boolean choosable,
+                  boolean startup) {
+
+        /* The same volume where it is found now. */
+        private Volume at(final int nowOn, final int nowNumber) {
+            return new Volume(nowOn, nowNumber, place, name, fs, detail, choosable, startup);
+        }
     }
 }

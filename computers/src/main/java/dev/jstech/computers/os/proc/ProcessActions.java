@@ -13,16 +13,21 @@ import dev.jstech.computers.os.SystemProcesses;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.remote.RemoteLocks;
+import dev.jstech.computers.remote.RemoteSessions;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.IntPredicate;
+import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * What ending a process, or giving it a priority, does on a machine (computers/docs/design/operating-systems.md). A
  * window's program closes; a process the system cannot go without brings it down (Frames asks first); the Frames shell
  * takes the taskbar and the icons with it until it is run again; the process keeping the network up takes the network
- * down, which systemd brings back five seconds later and no other init does; the rest end for the run.
+ * down, which systemd brings back five seconds later and no other init does; a remote session's server takes that
+ * session with it; the rest end for the run.
  */
 public final class ProcessActions {
 
@@ -94,6 +99,13 @@ public final class ProcessActions {
             final int window = ProcessTable.windowIdOf(process.pid(), frames);
             if (window >= 0) {
                 closeWindow.test(window);
+            }
+            return;
+        }
+        final Optional<RemoteSessions.Session> session = ProcessTable.remoteSession(machine, process.pid(), frames);
+        if (session.isPresent()) {
+            if (machine.block() != null && machine.block().getLevel() instanceof ServerLevel level) {
+                RemoteLocks.cut(level, session.get());
             }
             return;
         }

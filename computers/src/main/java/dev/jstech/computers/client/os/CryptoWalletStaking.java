@@ -32,10 +32,10 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import static dev.jstech.computers.client.os.TabbedWindowLook.FIELD_H;
@@ -57,7 +57,7 @@ final class CryptoWalletStaking {
     private final IHostAddress host;
     private final Supplier<WalletStatePayload> state;
     private final Supplier<String> wallet;
-    private final Runnable sent;
+    private final Consumer<WalletRequestPayload> ask;
     private final ColumnHeader columns;
     private final ListView<WalletStatePayload.ValidatorRow> list;
     private final Button newValidator;
@@ -94,14 +94,14 @@ final class CryptoWalletStaking {
      * @param root   the wallet's panel, which the tab's controls join
      * @param state  the computer's last answer, or null before the first
      * @param wallet the path of the wallet shown
-     * @param sent   told when a request went to the computer
+     * @param ask    sends what is asked to the computer, once until it answers
      */
     CryptoWalletStaking(final Panel root, final IHostAddress host, final Supplier<WalletStatePayload> state,
-                        final Supplier<String> wallet, final Runnable sent) {
+                        final Supplier<String> wallet, final Consumer<WalletRequestPayload> ask) {
         this.host = host;
         this.state = state;
         this.wallet = wallet;
-        this.sent = sent;
+        this.ask = ask;
         columns = root.add(TabbedWindowLook.header(words(CryptoWalletEtheraTexts.COLUMN_NUMBER,
                 CryptoWalletEtheraTexts.COLUMN_KEY, CryptoWalletEtheraTexts.COLUMN_RUNS_ON,
                 CryptoWalletEtheraTexts.COLUMN_BALANCE, CryptoWalletEtheraTexts.COLUMN_STATUS,
@@ -276,9 +276,7 @@ final class CryptoWalletStaking {
     }
 
     private void request(final int action, final String text, final long units, final int count) {
-        PacketDistributor.sendToServer(new WalletRequestPayload(host, action, wallet.get(), text, "", units, 0L, count,
-                1));
-        sent.run();
+        ask.accept(new WalletRequestPayload(host, action, wallet.get(), text, "", units, 0L, count, 1));
     }
 
     @Nullable

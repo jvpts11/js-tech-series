@@ -20,6 +20,7 @@ import dev.jstech.computers.operation.payload.LocalStorageSnapshotPayload;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.RequestServerBreakdownPayload;
+import dev.jstech.computers.operation.payload.ServerBreakdownPayload;
 import dev.jstech.computers.operation.payload.TerminalDiskPrivacyPayload;
 import dev.jstech.computers.operation.payload.TerminalInsertPayload;
 import dev.jstech.computers.operation.payload.TerminalLocalDepositPayload;
@@ -53,6 +54,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.client.gui.Font;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -184,6 +186,8 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
 
     /** Which mod's items the grid is showing, or the empty string for every one of them. */
     private String modFilter = "";
+    /* The heading that mod was picked on: each of the two grids has the mods of its own things. */
+    private int modFilterTab = -1;
 
     /* The two buttons at the foot of the panel beside the grid, which the panel draws and the click reads. */
     /* The panel's two buttons, from the layout, which is where every reader of them now looks. */
@@ -196,6 +200,18 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
     /** The entry the panel beside the grid is describing, or null when nothing is picked out. */
     @Nullable
     private NetworkItemEntry selectedEntry;
+    /*
+     * The snapshot it was last looked for in, whether which servers hold it is to be asked again since its count
+     * changed, and the ticks before it may be: a busy network's counts change with every snapshot.
+     */
+    @Nullable
+    private List<NetworkItemEntry> selectedFrom;
+    private boolean holdersStale;
+    private int holdersWait;
+    private static final int HOLDERS_EVERY = 20;
+    /** What the menu's breakdown is while the network has been asked and has not answered; its answer may be empty. */
+    static final List<ServerBreakdownPayload.ServerHolding> ASKING_HOLDERS =
+            Collections.unmodifiableList(new ArrayList<>());
 
     /*
      * Storage: the public/private slider band, one compact track per disk (a personal computer has two).
@@ -780,9 +796,50 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
      */
     private void selectEntry(final NetworkItemEntry entry) {
         selectedEntry = entry;
-        menu.setServerBreakdown(List.of());
+        selectedFrom = menu.networkItems();
+        menu.setServerBreakdown(ASKING_HOLDERS);
+        askHolders(entry);
+    }
+
+    private void askHolders(final NetworkItemEntry entry) {
+        holdersStale = false;
+        holdersWait = HOLDERS_EVERY;
         PacketDistributor.sendToServer(new RequestServerBreakdownPayload(
                 menu.hostAddress(), menu.screenAddress(), entry.key()));
+    }
+
+    /*
+     * Keeps the thing picked out as the network has it now: each snapshot brings its new count, and when that changed
+     * which servers hold it is asked again, once a second at most; one the network has no more of is picked out no
+     * longer. A question that is up reads the same rows, so they stand still until it is answered.
+     */
+    private void followSelection() {
+        if (holdersWait > 0) {
+            holdersWait--;
+        }
+        if (selectedEntry == null || menu.activeTab() != ComputerTerminalMenu.TAB_NETWORK || anyQuestionOpen()) {
+            return;
+        }
+        final List<NetworkItemEntry> items = menu.networkItems();
+        if (items != selectedFrom) {
+            selectedFrom = items;
+            NetworkItemEntry now = null;
+            for (final NetworkItemEntry item : items) {
+                if (item.key().equals(selectedEntry.key())) {
+                    now = item;
+                    break;
+                }
+            }
+            if (now == null) {
+                selectedEntry = null;
+                return;
+            }
+            holdersStale |= now.total() != selectedEntry.total();
+            selectedEntry = now;
+        }
+        if (holdersStale && holdersWait == 0) {
+            askHolders(selectedEntry);
+        }
     }
 
     /**
@@ -1037,8 +1094,9 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
     /** Steps the Mod button on, wrapping back to every mod at the end of the list. */
     private void cycleModFilter(final int step) {
         final List<String> mods = modsPresent();
-        final int at = Math.max(0, mods.indexOf(modFilter));
-        modFilter = mods.get(Math.floorMod(at + step, mods.size()));
+        final int at = mods.indexOf(modFilter);
+        // A mod whose last thing has gone is nowhere in the list: from it the button goes back to every mod.
+        modFilter = at < 0 ? "" : mods.get(Math.floorMod(at + step, mods.size()));
         netScrollRow = 0;
     }
 
@@ -1713,6 +1771,12 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
             sendButton(fallback);
             syncSearchBoxVisibility();
         }
+        if (isGridTab() && menu.activeTab() != modFilterTab) {
+            modFilterTab = menu.activeTab();
+            modFilter = "";
+            netScrollRow = 0;
+        }
+        followSelection();
         craft.tick();
         final ITerminalTab heading = showing();
         if (heading != null) {

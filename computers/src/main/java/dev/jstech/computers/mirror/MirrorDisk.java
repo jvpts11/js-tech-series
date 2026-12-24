@@ -90,6 +90,9 @@ public final class MirrorDisk {
      */
     public static boolean publish(final ServerCliComputer shell, final MirrorRepository repository,
                                   final MirrorIndex.Entry entry, final String packed, final MirrorChange change) {
+        if (!MirrorIndex.isName(entry.name())) {
+            return false;
+        }
         final String file = packageFile(shell, repository, entry.name());
         int part = 0;
         int from = 0;

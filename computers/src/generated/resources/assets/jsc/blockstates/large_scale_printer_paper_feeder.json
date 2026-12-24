@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/large_scale_printer_paper_feeder",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/large_scale_printer_paper_feeder"
+    },
+    "facing=south": {
+      "model": "jsc:block/large_scale_printer_paper_feeder",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/large_scale_printer_paper_feeder",
+      "y": 270
     }
   }
 }

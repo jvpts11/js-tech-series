@@ -383,7 +383,7 @@ final class ProcessCalls {
         bind(bindings, file, "ReadLine", null, (process, target, arguments, line) ->
                 OpenFile.readLine(process, (Values.Obj) target, arguments, line), "out " + STRING);
         bind(bindings, file, "Read", null, (process, target, arguments, line) ->
-                OpenFile.read((Values.Obj) target, line));
+                OpenFile.read(process, (Values.Obj) target, line));
         for (final String kind : SCANNED) {
             bind(bindings, file, "Scan", null, (process, target, arguments, line) -> {
                 final Object value = OpenFile.scan(process, (Values.Obj) target, kind, line);

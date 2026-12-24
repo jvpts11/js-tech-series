@@ -740,7 +740,8 @@ public final class ExposureApp implements IDesktopApp {
         final String text = doc.area().text();
         final List<Outline> rows = new ArrayList<>();
         if (LanguageLevel.ofSource(doc.path()) != null) {
-            for (final NamedType type : SigmaSemantics.check(
+            // Tolerantly, as completion reads it: a file being typed seldom parses, and is when the outline is needed.
+            for (final NamedType type : SigmaSemantics.checkTolerant(
                     List.of(new SourceFile(doc.name(), text))).model().declaredTypes()) {
                 rows.add(new Outline(0, type.name(), 0));
                 for (final IMemberSymbol member : type.members()) {
@@ -762,7 +763,7 @@ public final class ExposureApp implements IDesktopApp {
             case IMemberSymbol.PropertySymbol property ->
                     property.name() + " : " + property.type().describe();
             case IMemberSymbol.FieldSymbol field -> field.name() + " : " + field.type().describe();
-            case IMemberSymbol.EventSymbol event -> event.name() + " : " + event.delegateType().name();
+            case IMemberSymbol.EventSymbol event -> event.name() + " : " + event.delegateType().describe();
             case IMemberSymbol.ConstructorSymbol constructor -> constructor.name() + "()";
         };
     }
@@ -866,12 +867,8 @@ public final class ExposureApp implements IDesktopApp {
             return;
         }
         final ProblemReport.Row row = rows.get(index);
-        openFile(row.path());
-        final CodeWorkspace.Doc doc = this.workspace.current();
-        if (doc != null && doc.path().equals(row.path())) {
-            doc.area().document().setCursor(row.complaint().line() - 1,
-                    Math.max(0, row.complaint().column() - 1));
-        }
+        this.workspace.openAt(row.path(), row.complaint().line() - 1, row.complaint().column() - 1);
+        applyScale();
     }
 
     /* The window */
@@ -941,6 +938,11 @@ public final class ExposureApp implements IDesktopApp {
     public void onClosed() {
         this.workspace.release();
         this.dialog.release();
+    }
+
+    @Override
+    public boolean unsavedWork() {
+        return this.workspace.anyDirty();
     }
 
     @Override
@@ -1072,10 +1074,14 @@ public final class ExposureApp implements IDesktopApp {
         return this.ask.isOpen() || this.askClose.isOpen() || this.wizard.isOpen();
     }
 
-    /** Escape closes whatever menu or window is up before it means anything to the desktop. */
+    /**
+     * Escape closes whatever menu or window is up, and takes back what Tab wrote at the console, before it means
+     * anything to the desktop.
+     */
     @Override
     public boolean wantsEscape() {
-        return modal() || this.editorContext.isOpen() || this.treeContext.isOpen() || this.menuBar.isOpen();
+        return modal() || this.editorContext.isOpen() || this.treeContext.isOpen() || this.menuBar.isOpen()
+                || consoleTyping() && this.console.completing();
     }
 
     @Override

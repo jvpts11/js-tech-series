@@ -45,7 +45,7 @@ public final class OomKiller {
         long over = (long) ledger.usedMb() + Math.max(0, needMb) - ledger.promisableMb();
         final List<RamLedger.Entry> left = new ArrayList<>();
         for (final RamLedger.Entry entry : ledger.entries()) {
-            if (killable(entry.kind())) {
+            if (killable(entry)) {
                 left.add(entry);
             }
         }
@@ -73,10 +73,15 @@ public final class OomKiller {
         return platform.shortfall() == MemoryShortfall.END_HEAVIEST;
     }
 
-    /** Whether the killer may end an entry of that kind: only what was started on top of the system. */
-    public static boolean killable(final RamLedger.Kind kind) {
-        return switch (kind) {
-            case WINDOW, PROCESS, SERVICE -> true;
+    /**
+     * Whether the killer may end {@code entry}: only what was started on top of the system, and of its processes those
+     * that answer to a number or a key. What the system holds for itself or for a device linked to it answers to
+     * neither: ending it would free nothing, and the killer would pick it again for ever.
+     */
+    public static boolean killable(final RamLedger.Entry entry) {
+        return switch (entry.kind()) {
+            case WINDOW, SERVICE -> true;
+            case PROCESS -> entry.id() != 0 || !entry.key().isEmpty();
             case SYSTEM, DESKTOP, GRAPHICS -> false;
         };
     }

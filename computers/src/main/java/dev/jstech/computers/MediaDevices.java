@@ -20,6 +20,7 @@ import dev.jstech.computers.item.CabinetBlockItem;
 import dev.jstech.computers.registry.ComputingContent.Shelf;
 import dev.jstech.core.content.BlockBuilder;
 import dev.jstech.core.content.BlockEntry;
+import dev.jstech.core.content.Drops;
 import dev.jstech.core.content.IBlockLook;
 import dev.jstech.core.content.IBlockModel;
 import dev.jstech.core.content.IItemLook;
@@ -125,7 +126,10 @@ public final class MediaDevices {
                 .itemLook(IItemLook.DRAWN_BY_ENTITY).tab(shelf(Shelf.PERIPHERALS, era));
     }
 
-    /* An Extended CD Drive, a tower two blocks tall drawn by its lower block's entity; its item shows it at rest. */
+    /*
+     * An Extended CD Drive, a tower two blocks tall drawn by its lower block's entity; its item shows it at rest. Its
+     * loot table, written by hand, drops it from the lower block alone, so a tower broken at either half drops once.
+     */
     private static BlockBuilder<ExtendedCdDriveBlock> extendedCdDrive(final String id, final MapColor color,
                                                                      final Era era) {
         final String model = ComputingLooks.extendedCdDrive(era);
@@ -137,7 +141,7 @@ public final class MediaDevices {
                 .geo(ComputingLooks.EXTENDED_CD_DRIVE)
                 .item((block, properties) -> new CabinetBlockItem(block, properties, ComputingLooks.EXTENDED_CD_DRIVE,
                         model, ComputingModule.DEVICE_FIT, ComputingLooks.EXTENDED_CD_DRIVE_AT_REST))
-                .itemLook(IItemLook.DRAWN_BY_ENTITY).tab(shelf(Shelf.PERIPHERALS, era));
+                .itemLook(IItemLook.DRAWN_BY_ENTITY).drops(Drops.HANDMADE).tab(shelf(Shelf.PERIPHERALS, era));
     }
 
     /* A Vinyl RW Drive, drawn by its block entity; its item shows it at rest, nothing on its platter, its lamp dark. */

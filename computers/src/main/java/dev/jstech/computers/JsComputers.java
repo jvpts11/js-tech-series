@@ -31,12 +31,14 @@ import dev.jstech.computers.chain.machine.MaskTooltip;
 import dev.jstech.computers.chain.machine.WaferTooltip;
 import dev.jstech.computers.audio.MusicImports;
 import dev.jstech.computers.audio.VinylUploads;
+import dev.jstech.computers.backup.BackupSchedule;
 import dev.jstech.computers.block.BroughtDevices;
 import dev.jstech.computers.block.SmallComputerBlock;
 import dev.jstech.computers.block.part.ComputingParts;
 import dev.jstech.computers.audio.catalog.SoundfoundryCatalog;
 import dev.jstech.computers.audio.catalog.SoundfoundryCommand;
 import dev.jstech.computers.config.ComputersServerConfig;
+import dev.jstech.computers.crafting.BenchRecipes;
 import dev.jstech.computers.database.RowRunner;
 import dev.jstech.computers.database.VectorIndexes;
 import dev.jstech.computers.datagen.JscDataGenerators;
@@ -51,14 +53,18 @@ import dev.jstech.computers.integration.create.CreateComputers;
 import dev.jstech.computers.integration.jei.payload.JeiPayloads;
 import dev.jstech.computers.integration.refined.RefinedComputers;
 import dev.jstech.computers.internet.Addresses;
+import dev.jstech.computers.internet.DomainConflicts;
 import dev.jstech.computers.internet.Domains;
+import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkCertificates;
 import dev.jstech.computers.internet.PortForwards;
+import dev.jstech.computers.internet.SharedNames;
 import dev.jstech.computers.item.PartTooltips;
 import dev.jstech.computers.machine.BlazarLanguage;
 import dev.jstech.computers.machine.DiscCopies;
 import dev.jstech.computers.mirror.MirrorJobs;
 import dev.jstech.computers.slurry.Slurry;
+import dev.jstech.computers.supercomputer.SupercomputerNumbers;
 import dev.jstech.computers.supercomputer.SupercomputerUses;
 import dev.jstech.computers.synthetic.SyntheticFlow;
 import dev.jstech.computers.neural.AiSlop;
@@ -81,6 +87,7 @@ import dev.jstech.computers.machine.SigmaLanguage;
 import dev.jstech.computers.notebook.NotebookCords;
 import dev.jstech.computers.notebook.NotebookMachines;
 import dev.jstech.computers.operation.ComputingOperations;
+import dev.jstech.computers.operation.InTransit;
 import dev.jstech.computers.operation.payload.ComputingPayloads;
 import dev.jstech.computers.operation.payload.PatternStudioPayloads;
 import dev.jstech.computers.operation.payload.ScreenSessions;
@@ -103,6 +110,7 @@ import dev.jstech.computers.portable.app.AppShelf;
 import dev.jstech.computers.portable.PortableEvents;
 import dev.jstech.computers.program.iql.query.QueryEvaluator;
 import dev.jstech.computers.storage.ShownNames;
+import dev.jstech.computers.storage.StorageVolumes;
 import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.program.cli.man.CommandGuidePages;
 import dev.jstech.computers.registry.ComputerRegistry;
@@ -232,6 +240,8 @@ public class JsComputers {
         CoreStates.register(Domains.DOMAINS);
         CoreStates.register(PortForwards.RULES);
         CoreStates.register(NetworkCertificates.BOOKS);
+        // The changes to timed backups the Automation Engines out of reach are still to be told.
+        CoreStates.register(BackupSchedule.OWED);
         // The world's telephone directory: every modem's number and where it was last put in.
         CoreStates.register(TelephoneDirectory.DIRECTORY);
         // Where each network's interdimensional gateway stands, for gateways in other dimensions to dial.
@@ -266,6 +276,11 @@ public class JsComputers {
         SoundfoundryCommand.listen();
         FileCopyJobs.listen();
         DiscCopies.listen();
+        InTransit.listen();
+        SharedNames.listen();
+        DomainConflicts.listen();
+        HostIndex.listen();
+        BackupSchedule.listen();
         TeracoinMining.listen();
         EtheraMining.listen();
         SoukService.listen();
@@ -281,6 +296,7 @@ public class JsComputers {
         // The supercomputers' job queue and the kinds of work it runs.
         Slurry.listen();
         SupercomputerUses.declare();
+        SupercomputerNumbers.listen();
         // The AI: the synthetic items followed through the stores, and the models being made and loaded.
         SyntheticFlow.listen();
         VectorIndexes.listen();
@@ -291,6 +307,9 @@ public class JsComputers {
         RemoteSessions.listen();
         TeamPeekerNags.listen();
         CraftingPayloads.listen();
+        BenchRecipes.listen();
+        // What the disks hold is written every few seconds while it changes, as the game writes the chunks around them.
+        StorageVolumes.listen();
         ScreenSessions.listen();
         IsmsTraces.listen();
         NetworkWorldEvents.listen();

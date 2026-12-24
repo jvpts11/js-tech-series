@@ -78,7 +78,8 @@ final class TerminalRequestPopup {
         this.advanced = false;
         this.deselectedServers.clear();
         this.destServerIndex = 0;
-        menu.setServerBreakdown(List.of());  // clear stale rows; the reply repopulates
+        // Clear stale rows; the reply repopulates.
+        menu.setServerBreakdown(ComputerTerminalScreen.ASKING_HOLDERS);
         menu.setNetworkServers(List.of());   // ditto the destination picker's computer list
         start(picked);
         PacketDistributor.sendToServer(new RequestServerBreakdownPayload(

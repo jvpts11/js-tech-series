@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/fibre_draw_tower_capstan"
+    "front": "jsc:block/chain/machine/fibre_draw_tower_capstan_front",
+    "side": "jsc:block/chain/machine/fibre_draw_tower_capstan_side",
+    "top": "jsc:block/chain/machine/fibre_draw_tower_capstan_top"
   }
 }

@@ -181,7 +181,8 @@ public final class MediaPlayerApp implements IDesktopApp {
 
     @Override
     public String saveState() {
-        return fps + ";" + sequence.folder();
+        // Only what is on: a sequence or a video left for a song would play over that song when the window came back.
+        return fps + ";" + (mode == Mode.SEQUENCE ? sequence.folder() : "");
     }
 
     @Override

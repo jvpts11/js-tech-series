@@ -41,6 +41,9 @@ public final class TtyScriptProcess implements ITtyProcess {
     @Nullable
     private CliLine owedFinish;
 
+    /** Whether it ended before what it was run for, stopped from outside or told not to go ahead. */
+    private boolean gaveUp;
+
     /** What the tool said when it was stopped from outside, which the real ones print as they go. */
     private static final CliLine INTERRUPTED = new CliLine("^C", CliStyle.DIM);
 
@@ -119,6 +122,7 @@ public final class TtyScriptProcess implements ITtyProcess {
             return;
         }
         this.steps.clear();
+        this.gaveUp = true;
         this.settle(out);
         if (out != null) {
             out.line(INTERRUPTED);
@@ -128,6 +132,16 @@ public final class TtyScriptProcess implements ITtyProcess {
     @Override
     public boolean over() {
         return this.steps.isEmpty();
+    }
+
+    /** Whether it ended before what it was run for, which to a shell is a command that did not work. */
+    public boolean gaveUp() {
+        return this.gaveUp;
+    }
+
+    /** The tick it ended on, once it is over: when its last step was due, however late it was moved along. */
+    public long endedAt() {
+        return this.cursor;
     }
 
     private static boolean said(final TtyScript.Say say, @Nullable final ITtySink out) {
@@ -208,6 +222,7 @@ public final class TtyScriptProcess implements ITtyProcess {
     }
 
     private boolean stopped() {
+        this.gaveUp = true;
         this.steps.clear();
         return true;
     }

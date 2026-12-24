@@ -38,6 +38,7 @@ import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.DesktopLayout;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.remote.RemoteSessions;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -78,9 +79,10 @@ public final class DesktopListings {
     /**
      * The scale the machine's desktop is drawn at: the one its settings chose, or, without its display driver (a
      * system file of its own the player deleted), the basic one, as large as it is drawn with the fewest pixels. The
-     * desktop and the Settings window both answer with this, so a scale chosen there is the one drawn at once.
+     * desktop, its opening and the Settings window all answer with this, so a scale chosen there is the one drawn at
+     * once.
      */
-    static int scaleOf(final IOsHost computer, final ComputerSettings settings) {
+    public static int scaleOf(final IOsHost computer, final ComputerSettings settings) {
         return computer.missingRoles().contains(SystemTree.Role.VIDEO) ? BASIC_SCALE : settings.guiScale();
     }
 
@@ -98,12 +100,14 @@ public final class DesktopListings {
     /**
      * The listing for that machine.
      *
-     * @param computer the machine as a system host, or null when it is not one, which gets an empty desktop
+     * @param computer the machine as a system host, or null when it is not one, which gets an empty desktop, as a
+     *                 rack showing no one server does
      * @param terminal the machine as a terminal host, whose console lists the programs players published
      */
     static DesktopFilesPayload of(@Nullable final IOsHost computer, @Nullable final IComputerTerminalHost terminal) {
         final List<DesktopFilesPayload.WireCommunity> community = community(terminal);
-        if (computer == null) {
+        // A rack that shows no one server (none left in it, or two and no KVM Switch) has no desktop to list either.
+        if (computer == null || computer.console() == null) {
             return new DesktopFilesPayload(List.of(), "", "", "", List.of(), List.of(), List.of(),
                     new DesktopFilesPayload.Prefs(0, 100, false, true, false, 0, DesktopEffects.ALL_ON), community,
                     List.of(), List.of(), Map.of(),
@@ -147,7 +151,9 @@ public final class DesktopListings {
         for (final OpenWindow window : computer.openWindows()) {
             open.add(window.key());
         }
-        final double busy = Workloads.slowdown(Workloads.demand(open), computer.cpuCores());
+        // The screens it draws again for its remote sessions are work beside its programs'.
+        final int remote = RemoteSessions.watching(computer).size() * Workloads.REMOTE_SESSION.cpuPermille();
+        final double busy = Workloads.slowdown(Workloads.demand(open) + remote, computer.cpuCores());
         final ComputerBuild build = computer.currentBuild();
         final X86Level level = build == null || build.cpus().isEmpty() ? null : X86Level.of(build.cpus().getFirst());
         final OsDef system = computer.installedOs();

@@ -82,10 +82,11 @@ public final class RemoteControlApp implements IDesktopApp {
     /** Receives the reachable-host list the server sent for the open window. */
     public static void accept(final RemoteHostsPayload payload) {
         if (active != null) {
+            // The machine picked stays picked wherever it stands in the new list; gone from it, none is.
+            final RemoteHostsPayload.Entry picked = active.selected >= 0 && active.selected < active.hosts.size()
+                    ? active.hosts.get(active.selected) : null;
             active.hosts = payload.hosts();
-            if (active.selected >= active.hosts.size()) {
-                active.selected = -1;
-            }
+            active.selected = picked == null ? -1 : active.hostPositions().indexOf(picked.pos());
         }
     }
 

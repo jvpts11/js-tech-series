@@ -22,6 +22,9 @@ import java.util.Map;
  */
 public final class ShWords {
 
+    /** The most letters a word comes out with once every name in it is filled in, as many as a file holds. */
+    public static final int MOST_LETTERS = 32_767;
+
     private ShWords() {
     }
 
@@ -30,13 +33,14 @@ public final class ShWords {
      * family that writes it that way.
      *
      * <p>A name nothing stands for comes out as nothing, which is what every shell does and what makes a
-     * misspelt name show itself at once.
+     * misspelt name show itself at once. A word that would come out longer than {@link #MOST_LETTERS} is cut there.
      */
     public static String expand(final String word, final Map<String, String> named, final boolean dosStyle) {
         if (word == null || word.isEmpty()) {
             return "";
         }
-        return dosStyle ? expandPercent(word, named) : expandDollar(word, named);
+        final String filled = dosStyle ? expandPercent(word, named) : expandDollar(word, named);
+        return filled.length() > MOST_LETTERS ? filled.substring(0, MOST_LETTERS) : filled;
     }
 
     /**
@@ -70,7 +74,7 @@ public final class ShWords {
 
     private static String expandDollar(final String word, final Map<String, String> named) {
         final StringBuilder out = new StringBuilder(word.length());
-        for (int i = 0; i < word.length(); i++) {
+        for (int i = 0; i < word.length() && out.length() <= MOST_LETTERS; i++) {
             final char ch = word.charAt(i);
             if (ch != '$' || i + 1 >= word.length()) {
                 out.append(ch);
@@ -95,7 +99,7 @@ public final class ShWords {
     private static String expandPercent(final String word, final Map<String, String> named) {
         final StringBuilder out = new StringBuilder(word.length());
         int i = 0;
-        while (i < word.length()) {
+        while (i < word.length() && out.length() <= MOST_LETTERS) {
             final int open = word.indexOf('%', i);
             final int close = open < 0 ? -1 : word.indexOf('%', open + 1);
             if (open < 0 || close < 0) {

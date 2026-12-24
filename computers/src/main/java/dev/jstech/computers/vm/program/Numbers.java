@@ -134,9 +134,14 @@ public final class Numbers {
     }
 
     /*
-     * The ordered comparisons a program writes, as IEEE 754 has them for floating numbers: each is false when either
+     * The comparisons a program writes, as IEEE 754 has them for floating numbers: each is false when either
      * side is NaN, and -0.0 is 0.0. The total order above puts NaN past everything, which no comparison may.
      */
+
+    /** Whether {@code left} is {@code right}. */
+    public static boolean equal(final Object left, final Object right) {
+        return floating(left, right) ? toDouble(left) == toDouble(right) : toLong(left) == toLong(right);
+    }
 
     /** Whether {@code left} is below {@code right}. */
     public static boolean less(final Object left, final Object right) {

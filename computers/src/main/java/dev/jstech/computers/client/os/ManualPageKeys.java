@@ -13,6 +13,7 @@ import dev.jstech.computers.gui.help.HelpTexts;
 import dev.jstech.computers.gui.help.HelpViews;
 import dev.jstech.computers.os.edit.TtyLook;
 import dev.jstech.core.client.guide.GuideRecipes;
+import dev.jstech.core.client.gui.logic.TextDocument;
 import dev.jstech.core.guide.ManualReader;
 import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
@@ -31,6 +32,13 @@ public final class ManualPageKeys implements TtyEditor.IKeys {
     private final LessKeys pager = new LessKeys();
     private final GuideRecipes recipes = new GuideRecipes();
     private int laidFor = -1;
+    /*
+     * Where the reader is: how much of the page's text stands before the line they are on, spaces aside, which is the
+     * same however the page is wrapped, and the line it was last put on. Kept for as long as they stay on that line,
+     * so a corner dragged through many widths does not walk the page back a little at each.
+     */
+    private int lettersRead;
+    private int laidOn;
 
     @Override
     public TtyLook look(final TtyEditor editor) {
@@ -67,8 +75,20 @@ public final class ManualPageKeys implements TtyEditor.IKeys {
         return this.pager.typed(editor, c);
     }
 
-    /** Lays the entry out as a page for that many columns, and puts it in the pager from its top. */
+    /**
+     * Lays the entry out as a page for that many columns, and puts it in the pager where the reader was: at its top
+     * when it opens, and at the same words when it is laid out again.
+     */
     private void lay(final TtyEditor editor, final int columns) {
+        final TextDocument page = editor.document();
+        if (this.laidFor < 0) {
+            this.lettersRead = 0;
+        } else if (page.cursorLine() != this.laidOn) {
+            this.lettersRead = 0;
+            for (int i = 0; i < page.cursorLine(); i++) {
+                this.lettersRead += letters(page.line(i));
+            }
+        }
         this.laidFor = columns;
         final String entry = this.entry(editor);
         final List<String> lines = new ArrayList<>();
@@ -83,8 +103,35 @@ public final class ManualPageKeys implements TtyEditor.IKeys {
                 lines.add(line.text());
             }
         }
-        editor.document().setText(String.join("\n", lines));
-        editor.document().setCursor(0, 0);
+        page.setText(String.join("\n", lines));
+        this.laidOn = lineAfter(lines, this.lettersRead);
+        page.setCursor(this.laidOn, 0);
+    }
+
+    /* The line of a page that has {@code read} letters of it before it or on it, its first when none are read. */
+    private static int lineAfter(final List<String> lines, final int read) {
+        if (read <= 0) {
+            return 0;
+        }
+        int before = 0;
+        for (int i = 0; i < lines.size(); i++) {
+            before += letters(lines.get(i));
+            if (before > read) {
+                return i;
+            }
+        }
+        return Math.max(0, lines.size() - 1);
+    }
+
+    /* How many letters a line has, its spaces aside. */
+    private static int letters(final String line) {
+        int count = 0;
+        for (int i = 0; i < line.length(); i++) {
+            if (line.charAt(i) != ' ') {
+                count++;
+            }
+        }
+        return count;
     }
 
     private String entry(final TtyEditor editor) {

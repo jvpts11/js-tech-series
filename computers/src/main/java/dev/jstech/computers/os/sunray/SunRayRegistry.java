@@ -79,7 +79,8 @@ public final class SunRayRegistry {
         }
         if (was != null && was.card() != null) {
             final Session session = sessions.get(was.card());
-            if (session != null) {
+            // Two cards of one number open one session: the one coming out here leaves it to the unit showing it.
+            if (session != null && name.equals(session.unit())) {
                 sessions.put(was.card(), new Session(session.card(), session.user(), session.startedAt(),
                         session.startedOn(), session.movedAt(), ""));
             }

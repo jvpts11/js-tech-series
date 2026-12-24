@@ -165,19 +165,14 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
-    /**
-     * A part has no item of its own, so the middle mouse button used to pick nothing at all from eleven of
-     * the cabinet's twelve blocks. It answers with what the cabinet would: the machine under the crosshair,
-     * or the cabinet itself.
-     */
+    /** A part has no item of its own: the middle mouse button picks the cabinet it is of. */
     @Override
     public ItemStack getCloneItemStack(final BlockState state, final HitResult target,
                                        final LevelReader level, final BlockPos pos,
                                        final Player player) {
         if (level.getBlockEntity(pos) instanceof ServerRackPartBlockEntity part && part.originPos() != null
-                && level.getBlockEntity(part.originPos()) instanceof ServerRackBlockEntity rack
-                && rack.getBlockState().getBlock() instanceof ServerRackBlock cabinet) {
-            return ServerRackBlock.pickFrom(rack, part.originPos(), pos, target, cabinet.asItem());
+                && level.getBlockState(part.originPos()).getBlock() instanceof ServerRackBlock cabinet) {
+            return new ItemStack(cabinet.asItem());
         }
         return super.getCloneItemStack(state, target, level, pos, player);
     }

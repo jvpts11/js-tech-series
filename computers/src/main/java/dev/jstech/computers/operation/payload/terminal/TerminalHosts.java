@@ -12,6 +12,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.notebook.NotebookCarry;
 import dev.jstech.computers.operation.DataHandoff;
+import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
@@ -97,6 +98,10 @@ public final class TerminalHosts {
      */
     public static IComputerTerminalHost niHost(final ServerPlayer player, final ServerLevel level,
                                                final IHostAddress hostPos, final IHostAddress monitorPos) {
+        // A player with that machine's desktop open is at it, wherever its glass is: a session's is another's monitor.
+        if (ComputerAccess.atScreenOf(player, hostPos)) {
+            return Hosts.at(level, hostPos) instanceof IComputerTerminalHost host ? host : null;
+        }
         final BlockPos glass = monitorPos.blockPos();
         if (glass == null) {
             return monitorPos instanceof IHostAddress.Notebook notebook && monitorPos.equals(hostPos)

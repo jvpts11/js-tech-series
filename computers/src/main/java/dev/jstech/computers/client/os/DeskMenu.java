@@ -228,8 +228,8 @@ final class DeskMenu {
 
     /** Takes a program off this computer, the way {@code uninstall} at the prompt does. */
     private void uninstall(final ProgramSpec spec) {
-        PacketDistributor.sendToServer(
-                new DesktopShellRunPayload(desktop.hostPos(), "uninstall " + spec.commandName()));
+        // By its whole id, which is no other program's name.
+        PacketDistributor.sendToServer(new DesktopShellRunPayload(desktop.hostPos(), "uninstall " + spec.id()));
     }
 
     /** The name the archive of a thing would take, for the menu entry that offers to make it. */

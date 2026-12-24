@@ -24,7 +24,6 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -100,6 +99,23 @@ final class GalleryViewer {
         c.disc(11, 11, 8, k.shade());
         c.glyph(MobileGlyphs.BACK, 9.5F, 8.5F, k.white(), 1);
         c.press(0, 0, 26, 24, MobileTap.run(() -> at.full(false)));
+    }
+
+    /**
+     * Asks over the page whether {@code picture} is to be deleted, which nothing brings back: kept, only the question
+     * goes; deleted, {@code gone} is done too.
+     */
+    static void askToDelete(final AppPage page, final PortableGalleryPayload.Picture picture, final Runnable gone) {
+        final GalleryState at = page.session().gallery();
+        page.kit().dialog(page.c(), MobileTexts.say(GalleryTexts.DELETE_IT.with(picture.fileName())),
+                MobileTexts.say(GalleryTexts.GONE_FOR_GOOD),
+                new IAppKit.Entry(MobileTexts.say(GalleryTexts.CANCEL), MobileTap.run(() -> at.deleting(false))),
+                new IAppKit.Entry(MobileTexts.say(AppTexts.DELETE), MobileTap.run(() -> {
+                    page.send(PortableActionPayload.numbered(page.device(), Action.DELETE_PICTURE, "",
+                            picture.number()));
+                    at.deleting(false);
+                    gone.run();
+                })));
     }
 
     /** A time in a video as a player says it: {@code 0:07}. */
@@ -237,6 +253,12 @@ final class GalleryViewer {
         final float w = c.width();
         final UUID device = page.device();
         if (at.cutting()) {
+            if (!at.measured()) {
+                // Until its file has come nobody knows how long it is, so there is no part of it to keep yet.
+                c.text(MobileTexts.say(GalleryTexts.LOADING), w / 2, y - 3, k.quiet(), MobileCanvas.NORMAL,
+                        Align.CENTRE, true);
+                return;
+            }
             c.text(MobileTexts.say(GalleryTexts.SAVE_AS_NEW), w / 2, y - 3, k.yellow(), MobileCanvas.NORMAL,
                     Align.CENTRE, true);
             c.press(0, y - 10, w, 20, MobileTap.run(() -> {
@@ -273,16 +295,8 @@ final class GalleryViewer {
     /* What is asked over it: which computer it is sent to, or whether it is deleted. */
     private static void over(final AppPage page, final GalleryState at,
                              final PortableGalleryPayload.Picture picture) {
-        final Consumer<PortableActionPayload> send = page::send;
         if (at.deleting()) {
-            page.kit().dialog(page.c(), MobileTexts.say(GalleryTexts.DELETE_IT.with(picture.fileName())),
-                    MobileTexts.say(GalleryTexts.GONE_FOR_GOOD),
-                    new IAppKit.Entry(MobileTexts.say(GalleryTexts.CANCEL), MobileTap.run(() -> at.deleting(false))),
-                    new IAppKit.Entry(MobileTexts.say(AppTexts.DELETE), MobileTap.run(() -> {
-                        send.accept(PortableActionPayload.numbered(page.device(), Action.DELETE_PICTURE, "",
-                                picture.number()));
-                        at.close();
-                    })));
+            askToDelete(page, picture, at::close);
         } else if (at.sending()) {
             GalleryAppView.sheet(page, picture, () -> at.sending(false));
         }

@@ -140,8 +140,25 @@ public enum InstallerStyle implements IStableName {
      * Calamares as CachyOS sets it up, on the live Plasma desktop: its welcome checks the machine and names the
      * packages for its processor's level of the x86-64 line, then the disk before who you are.
      */
-    CALAMARES_CACHYOS("calamares_cachyos");
+    CALAMARES_CACHYOS("calamares_cachyos"),
 
+    /**
+     * ChromoOS Flex's (computers/docs/design/operating-systems.md): one page that asks everything, whether to put the
+     * system on this PC or try it from its medium first, on which disk, and what the computer is called; then the copy
+     * and the end.
+     */
+    CHROMO("chromo");
+
+    private static final TextKey TITLE_CHROMO = TextKey.of("jsc.install.installer_style.title_chromo", "%s Flex");
+    private static final TextKey CHROMO_START = TextKey.of("jsc.install.installer_style.chromo_start", "Get started");
+    private static final TextKey CHROMO_COPY = TextKey.of("jsc.install.installer_style.chromo_copy",
+            "Installing %s Flex");
+    private static final TextKey CHROMO_DONE = TextKey.of("jsc.install.installer_style.chromo_done",
+            "%s Flex is installed");
+    private static final TextKey STEP_CHROMO_KERNEL = TextKey.of("jsc.install.installer_style.step_chromo_kernel",
+            "Writing the kernel");
+    private static final TextKey STEP_CHROMO_VERIFY = TextKey.of("jsc.install.installer_style.step_chromo_verify",
+            "Checking it with Verified Boot");
     private static final TextKey TITLE_INSTALLER = TextKey.of("jsc.install.installer_style.title_installer",
             "%s installer");
     private static final TextKey TITLE_SOLARIX = TextKey.of("jsc.install.installer_style.title_solarix",
@@ -725,6 +742,12 @@ public enum InstallerStyle implements IStableName {
                     new Stage(InstallerPage.COPY, InstallerChrome.LIVE_DESKTOP, steps(STEP_CALAMARES_PARTITIONING,
                             STEP_CALAMARES_COPYING, STEP_CALAMARES_PACKAGES, STEP_CALAMARES_BOOT)),
                     new Stage(InstallerPage.DONE, InstallerChrome.LIVE_DESKTOP, List.of()));
+            // Everything is asked on the first page, the disk and the name together, as Flex's setup asks it.
+            case CHROMO -> List.of(
+                    new Stage(InstallerPage.SETTINGS, InstallerChrome.SPLIT_PAGE, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.SPLIT_PAGE, steps(STEP_PREPARING_DISK,
+                            STEP_CHROMO_KERNEL, STEP_COPYING_SYSTEM, STEP_CHROMO_VERIFY)),
+                    new Stage(InstallerPage.DONE, InstallerChrome.SPLIT_PAGE, List.of()));
         };
     }
 
@@ -804,9 +827,17 @@ public enum InstallerStyle implements IStableName {
         return this == CALAMARES_NIXOS || this == CALAMARES_CACHYOS;
     }
 
-    /** The program a live desktop it starts offers to install with: Calamares, or Linux Mint's own. */
+    /**
+     * Whether its first page offers to try the system from its medium before putting it on a disk, which starts the
+     * same live desktop Linux Mint's medium does (ChromoOS Flex's).
+     */
+    public boolean triesFirst() {
+        return this == CHROMO;
+    }
+
+    /** The program a live desktop it starts offers to install with: Calamares, ChromoOS's or Linux Mint's own. */
     public String liveInstaller() {
-        return this.calamares() ? "jsc:calamares" : "jsc:live_installer";
+        return this.calamares() ? "jsc:calamares" : this == CHROMO ? "jsc:chromo_installer" : "jsc:live_installer";
     }
 
     /**
@@ -860,6 +891,7 @@ public enum InstallerStyle implements IStableName {
             case PK_UX -> TITLE_PK_UX.with(systemName);
             case NETBSD -> TITLE_NETBSD.text();
             case CALAMARES_NIXOS, CALAMARES_CACHYOS -> TITLE_CALAMARES.with(systemName);
+            case CHROMO -> TITLE_CHROMO.with(systemName);
             default -> TITLE_SETUP.with(systemName);
         };
     }
@@ -1001,6 +1033,11 @@ public enum InstallerStyle implements IStableName {
                 case SETTINGS -> CALAMARES_SUMMARY.text();
                 case COPY -> CALAMARES_INSTALL.text();
                 default -> CALAMARES_FINISH.text();
+            };
+            case CHROMO -> switch (page) {
+                case SETTINGS -> CHROMO_START.text();
+                case COPY -> CHROMO_COPY.with(systemName);
+                default -> CHROMO_DONE.with(systemName);
             };
         };
     }

@@ -16,50 +16,64 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.renderer.Rect2i;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A picture of the desktop in front of the player, for a program that was asked to look at it: the frame the player
- * sees, cut to the monitor's glass and brought down to the size asked, off the game's thread.
+ * A picture of the desktop in front of the player, for a program that was asked to look at it: what the monitor's
+ * glass shows and nothing else, brought down to the size asked, off the game's thread. The picture leaves the game with
+ * whoever asked for it, so it is only taken while the desktop is the screen in front, with no other over it, and as
+ * soon as the desktop is drawn, before a message in the corner or anything another mod draws over screens.
  */
 public final class DesktopPhoto {
 
-    /* The picture wanted once the frame is drawn, one at a time. */
+    /* The picture wanted once the desktop is drawn, one at a time. */
     @Nullable
     private static Wanted wanted;
 
     private DesktopPhoto() {
     }
 
-    /** Hands the game's bus the end of a frame, once, as the game starts. */
+    /** Hands the game's bus the end of a screen's drawing and of a frame, once, as the game starts. */
     public static void listen() {
-        NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, event -> shoot());
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, ScreenEvent.Render.Post.class, event -> {
+            if (wanted != null && event.getScreen() == Minecraft.getInstance().screen) {
+                // What the desktop drew is still in the game's buffers: it goes to the frame first.
+                event.getGuiGraphics().flush();
+                shoot();
+            }
+        });
+        // Nothing drew the desktop this frame, so there is no picture of it, and whoever asked is told so.
+        NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, event -> giveUp());
     }
 
     /** Takes one of the desktop of {@code computer}, up to {@code widest} pixels across; answers whether it will. */
     public static boolean take(final IHostAddress computer, final int widest, final Consumer<byte[]> taken) {
-        final DesktopState desktop = DesktopScreen.current();
-        if (wanted != null || desktop == null || !desktop.host().equals(computer)) {
+        if (wanted != null || inFront(computer) == null) {
             return false;
         }
         wanted = new Wanted(computer, Math.max(1, widest), taken);
         return true;
     }
 
+    /* The desktop of {@code computer} while it is the screen the player has in front, with nothing over it. */
+    @Nullable
+    private static DesktopState inFront(final IHostAddress computer) {
+        final DesktopState desktop = DesktopScreen.current();
+        return Minecraft.getInstance().screen instanceof DesktopScreen && desktop != null
+                && desktop.host().equals(computer) ? desktop : null;
+    }
+
     private static void shoot() {
         final Wanted shot = wanted;
-        if (shot == null) {
+        final DesktopState desktop = shot == null ? null : inFront(shot.computer());
+        if (desktop == null) {
             return;
         }
         wanted = null;
-        final DesktopState desktop = DesktopScreen.current();
-        if (desktop == null || !desktop.host().equals(shot.computer())) {
-            // The player left in the same frame: there is no desktop to picture, and whoever asked is told so.
-            shot.taken().accept(new byte[0]);
-            return;
-        }
         final DesktopViewport view = desktop.view();
         final Rect2i glass = desktop.onScreen(0, 0, view.width(), view.height());
         final Minecraft game = Minecraft.getInstance();
@@ -67,6 +81,14 @@ public final class DesktopPhoto {
         final NativeImage frame = Screenshot.takeScreenshot(game.getMainRenderTarget());
         CompletableFuture.supplyAsync(() -> picture(frame, glass, scale, shot.widest()), Util.backgroundExecutor())
                 .thenAcceptAsync(shot.taken(), game);
+    }
+
+    private static void giveUp() {
+        final Wanted shot = wanted;
+        if (shot != null) {
+            wanted = null;
+            shot.taken().accept(new byte[0]);
+        }
     }
 
     /* The frame cut to the glass and brought down to {@code widest} across, as a PNG; empty when it cannot be. */

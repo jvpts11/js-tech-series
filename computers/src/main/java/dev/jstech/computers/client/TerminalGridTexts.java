@@ -48,6 +48,7 @@ final class TerminalGridTexts {
             "Click a thing in the grid to see where it is kept.");
     static final TextKey HELD_BY = TextKey.of("jsc.terminal.network.held_by", "Held by");
     static final TextKey ASKING = TextKey.of("jsc.terminal.network.asking", "asking the network ...");
+    static final TextKey ON_NO_SERVER = TextKey.of("jsc.terminal.network.on_no_server", "on no server now");
     static final TextKey MADE_FROM = TextKey.of("jsc.terminal.network.made_from", "Made from");
     static final TextKey NO_PATTERN = TextKey.of("jsc.terminal.network.no_pattern", "no pattern for it");
     static final TextKey HAS_PATTERN = TextKey.of("jsc.terminal.network.has_pattern", "a pattern this network holds");

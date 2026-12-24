@@ -10,6 +10,9 @@ package dev.jstech.computers.internet;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.identity.MachineIdentities;
+import dev.jstech.core.persistence.Identity;
+import dev.jstech.core.persistence.IdentityLedger;
 import dev.jstech.core.state.CoreState;
 import dev.jstech.core.state.ServerState;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -17,6 +20,7 @@ import dev.jstech.core.uuid.NodeUuid;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -87,7 +91,7 @@ public final class Addresses {
     /** The host {@code node} holds in {@code network}'s range now, leasing or renewing it as the Mainframe does. */
     public static int lease(final MinecraftServer server, final NetworkUuid network, final NodeUuid node) {
         final NetworkAddressing held = of(server, network);
-        final NetworkAddressing.Leased leased = held.lease(node, now(server));
+        final NetworkAddressing.Leased leased = held.lease(node, now(server), other -> stands(server, other));
         if (leased.addressing() != held) {
             put(server, network, leased.addressing());
         }
@@ -104,10 +108,21 @@ public final class Addresses {
                 : Math.max(0L, held.until() - now(server) - NetworkAddressing.LEASE_TICKS / 2);
     }
 
-    /** Gives {@code node} the fixed address {@code host}, refused when another machine of the network holds it. */
+    /** Gives {@code node} the fixed address {@code host}, refused when another machine of the network was given it. */
     public static NetworkAddressing.Fixed fix(final MinecraftServer server, final NetworkUuid network,
                                               final NodeUuid node, final int host) {
-        final NetworkAddressing.Fixed fixed = of(server, network).fix(node, host, now(server));
+        return fix(server, network, node, host, other -> true);
+    }
+
+    /**
+     * The same, refused only for another machine that is still there: one {@code answers} finds on the network now, or
+     * one that stands somewhere, switched off or not loaded. The address of one broken or picked up is nobody's.
+     */
+    public static NetworkAddressing.Fixed fix(final MinecraftServer server, final NetworkUuid network,
+                                              final NodeUuid node, final int host,
+                                              final Predicate<NodeUuid> answers) {
+        final NetworkAddressing.Fixed fixed = of(server, network).fix(node, host,
+                other -> stands(server, other) || answers.test(other));
         if (!fixed.refused()) {
             put(server, network, fixed.addressing());
             HostIdentities.changed(network);
@@ -157,6 +172,11 @@ public final class Addresses {
                 return new Book(out, book.nextPublic(), book.nextPrefix());
             });
         }
+    }
+
+    /* Whether the machine of node {@code node} stands somewhere in the world, by its book of what stands where. */
+    private static boolean stands(final MinecraftServer server, final NodeUuid node) {
+        return IdentityLedger.get(server).holderOf(new Identity(MachineIdentities.NODE, node.value())) != null;
     }
 
     private static void put(final MinecraftServer server, final NetworkUuid network,

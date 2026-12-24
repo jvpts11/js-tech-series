@@ -13,7 +13,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -29,8 +31,8 @@ import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A part of the CDU, a big block: one of the eleven blocks round its origin. Used, it opens the CDU's screen; broken,
- * the whole CDU goes with it; the middle mouse button picks the CDU off it.
+ * A part of the CDU, a big block: one of the eleven blocks round its origin. Used, it opens the CDU's screen, or takes
+ * the bucket of water in the hand; broken, the whole CDU goes with it; the middle mouse button picks the CDU off it.
  */
 public class CduPartBlock extends HorizontalDirectionalBlock implements EntityBlock {
 
@@ -76,6 +78,14 @@ public class CduPartBlock extends HorizontalDirectionalBlock implements EntityBl
     @Override
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
+    }
+
+    /* A bucket of water is poured into the CDU by any of its blocks. */
+    @Override
+    protected ItemInteractionResult useItemOn(final ItemStack held, final BlockState state, final Level level,
+                                              final BlockPos pos, final Player player, final InteractionHand hand,
+                                              final BlockHitResult hit) {
+        return CduBlock.pour(held, level, origin(level, pos), player, hand);
     }
 
     @Override

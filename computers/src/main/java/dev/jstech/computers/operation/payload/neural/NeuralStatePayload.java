@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation.payload.neural;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
@@ -27,6 +28,7 @@ import net.minecraft.resources.ResourceLocation;
  * their synthetic share, the trainings, each AI Server's cards painted by the model in them, the synthetic share in
  * storage and the outside balance, what needs a look, and, on a computer that runs models itself, its own page.
  *
+ * @param hostPos    the computer it is the answer to, whose windows show it; {@link IHostAddress#NOWHERE} for none said
  * @param network    the network's name
  * @param framework  the newest AI framework on the computer, or empty
  * @param tokensNow  the tokens the network generates a second now
@@ -45,10 +47,10 @@ import net.minecraft.resources.ResourceLocation;
  * @param log        the network's last AI Operations, the newest last
  * @param note       what came of the last action, or empty
  */
-public record NeuralStatePayload(String network, String framework, long tokensNow, List<Long> tokensHour,
-                                 List<ModelRow> models, List<DatasetRow> datasets, List<TrainingRow> trainings,
-                                 List<ServerRow> servers, List<SyntheticRow> synthetic, long outside,
-                                 String outsideItem, List<Text> needs, PcRow pc, List<String> machines,
+public record NeuralStatePayload(IHostAddress hostPos, String network, String framework, long tokensNow,
+                                 List<Long> tokensHour, List<ModelRow> models, List<DatasetRow> datasets,
+                                 List<TrainingRow> trainings, List<ServerRow> servers, List<SyntheticRow> synthetic,
+                                 long outside, String outsideItem, List<Text> needs, PcRow pc, List<String> machines,
                                  List<String> stores, List<LogRow> log, Text note) implements CustomPacketPayload {
 
     public static final int MOST_MODELS = 64;
@@ -85,6 +87,24 @@ public record NeuralStatePayload(String network, String framework, long tokensNo
         log = capped(log, MOST_LINES);
     }
 
+    /** The state as it stands, an answer to nobody yet. */
+    public NeuralStatePayload(final String network, final String framework, final long tokensNow,
+                              final List<Long> tokensHour, final List<ModelRow> models,
+                              final List<DatasetRow> datasets, final List<TrainingRow> trainings,
+                              final List<ServerRow> servers, final List<SyntheticRow> synthetic, final long outside,
+                              final String outsideItem, final List<Text> needs, final PcRow pc,
+                              final List<String> machines, final List<String> stores, final List<LogRow> log,
+                              final Text note) {
+        this(IHostAddress.NOWHERE, network, framework, tokensNow, tokensHour, models, datasets, trainings, servers,
+                synthetic, outside, outsideItem, needs, pc, machines, stores, log, note);
+    }
+
+    /** The same state, as the answer to the computer at {@code host}. */
+    public NeuralStatePayload answering(final IHostAddress host) {
+        return new NeuralStatePayload(host, network, framework, tokensNow, tokensHour, models, datasets, trainings,
+                servers, synthetic, outside, outsideItem, needs, pc, machines, stores, log, note);
+    }
+
     /** A state with nothing in it, for a computer that is not on a network. */
     public static NeuralStatePayload empty(final String network, final Text note) {
         return new NeuralStatePayload(network, "", 0L, List.of(), List.of(), List.of(), List.of(), List.of(),
@@ -97,6 +117,7 @@ public record NeuralStatePayload(String network, String framework, long tokensNo
     }
 
     private static void write(final RegistryFriendlyByteBuf buf, final NeuralStatePayload state) {
+        IHostAddress.write(buf, state.hostPos);
         buf.writeUtf(state.network, NAME);
         buf.writeUtf(state.framework, NAME);
         buf.writeVarLong(state.tokensNow);
@@ -117,7 +138,7 @@ public record NeuralStatePayload(String network, String framework, long tokensNo
     }
 
     private static NeuralStatePayload read(final RegistryFriendlyByteBuf buf) {
-        return new NeuralStatePayload(buf.readUtf(NAME), buf.readUtf(NAME), buf.readVarLong(),
+        return new NeuralStatePayload(IHostAddress.read(buf), buf.readUtf(NAME), buf.readUtf(NAME), buf.readVarLong(),
                 list(buf, MINUTES, FriendlyByteBuf::readVarLong), list(buf, MOST_MODELS, ModelRow::read),
                 list(buf, MOST_DATASETS, DatasetRow::read), list(buf, MOST_TRAININGS, TrainingRow::read),
                 list(buf, MOST_SERVERS, ServerRow::read), list(buf, MOST_ITEMS, SyntheticRow::read),
@@ -205,11 +226,12 @@ public record NeuralStatePayload(String network, String framework, long tokensNo
      * @param loadedOn     the machines it is loaded on, by name, or empty
      * @param lineage      its generations, the first first, itself last
      * @param forecasts    whether it forecasts rather than generates
+     * @param speaks       whether it is a language model, which comes trained and is taught nothing more
      */
     public record ModelRow(String id, String name, String file, String path, String icon, String tile,
                            String architecture, long parameters, long bytes, int syntheticBp, boolean collapsed,
                            int writtenPermille, List<KnownRow> known, String loadedOn, List<LineageRow> lineage,
-                           boolean forecasts) {
+                           boolean forecasts, boolean speaks) {
 
         public ModelRow {
             id = TextBounds.clip(id, NAME);
@@ -241,13 +263,14 @@ public record NeuralStatePayload(String network, String framework, long tokensNo
             buf.writeUtf(row.loadedOn, PATH);
             list(buf, row.lineage, LineageRow::write);
             buf.writeBoolean(row.forecasts);
+            buf.writeBoolean(row.speaks);
         }
 
         static ModelRow read(final FriendlyByteBuf buf) {
             return new ModelRow(buf.readUtf(NAME), buf.readUtf(NAME), buf.readUtf(NAME), buf.readUtf(PATH),
                     buf.readUtf(ITEM), buf.readUtf(NAME), buf.readUtf(NAME), buf.readVarLong(), buf.readVarLong(),
                     buf.readVarInt(), buf.readBoolean(), buf.readVarInt(), list(buf, MOST_ITEMS, KnownRow::read),
-                    buf.readUtf(PATH), list(buf, MOST_LINES, LineageRow::read), buf.readBoolean());
+                    buf.readUtf(PATH), list(buf, MOST_LINES, LineageRow::read), buf.readBoolean(), buf.readBoolean());
         }
 
         /** Whether its weights are all written. */

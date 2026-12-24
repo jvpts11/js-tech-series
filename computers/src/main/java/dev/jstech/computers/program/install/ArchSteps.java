@@ -41,7 +41,7 @@ final class ArchSteps {
     private static final long IMAGES_WORK = 18_000L;
 
     /** What the network library says of a host nobody can find, which the package manager passes on as it is. */
-    private static final Text NO_HOST = Text.literal("Could not resolve host: mainframe");
+    private static final TextKey NO_HOST = TextKey.of("jsc.install.arch_steps.no_host", "Could not resolve host: %s");
 
     private static final TextKey NOT_A_MOUNTPOINT = TextKey.of("jsc.install.arch_steps.not_a_mountpoint",
             "==> ERROR: %s is not a mountpoint!");
@@ -86,6 +86,10 @@ final class ArchSteps {
 
     /** Installs the base system into the mounted root, off the disc the session runs from. */
     LiveTurn pacstrap(final String[] parts, final LiveInstallState.Env env) {
+        // It is the medium's own tool: the new system, whose shell is bash, does not have it.
+        if (this.files.inside()) {
+            return LiveTurn.refused(LiveInstallState.BASH_NOT_FOUND.with("pacstrap"));
+        }
         String point = "";
         for (int i = 1; i < parts.length && point.isEmpty(); i++) {
             if (parts[i].startsWith("/")) {
@@ -221,8 +225,8 @@ final class ArchSteps {
 
     /** The package manager with no Mirror to reach, asked for something the disc does not have. */
     private static LiveTurn unreachable() {
-        return LiveTurn.refused(FAILED_RETRIEVING.with("extra.db", FetchVoice.MIRROR, NO_HOST),
-                FAILED_TO_SYNC.text());
+        return LiveTurn.refused(FAILED_RETRIEVING.with("extra.db", FetchVoice.MIRROR,
+                NO_HOST.with(FetchVoice.ANY_MIRROR)), FAILED_TO_SYNC.text());
     }
 
     /** The directories and files a base system brings with it, and everything installing it built. */

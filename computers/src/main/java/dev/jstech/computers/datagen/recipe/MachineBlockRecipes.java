@@ -327,8 +327,9 @@ final class MachineBlockRecipes {
                 'R', nugget(Element.RUTHENIUM), 'C', cc);
         made(output, advanced, block("hybrid_bonder_bond_head"), cc, 1, motor, 2, glassLens(), 2,
                 Items.POLISHED_GRANITE, 2, board(advanced), 1);
-        grid(output, block("hybrid_bonder_plasma_chamber"), 1, rows("GOG", " V ", " T "), 'G', Items.GLASS, 'O', coil,
-                'V', block("vacuum_casing"), 'T', ChainParts.TRANSFORMER.get());
+        // Its electrodes of aluminium tell it from the Plasma Etcher's chamber, which has windows.
+        grid(output, block("hybrid_bonder_plasma_chamber"), 1, rows("AOA", " V ", " T "), 'A', aluminiumPlate(),
+                'O', coil, 'V', block("vacuum_casing"), 'T', ChainParts.TRANSFORMER.get());
         grid(output, block("hybrid_bonder_anneal_oven"), 1, rows("WGW", "WRW"), 'W', wire, 'G', Items.GLASS, 'R', rc);
         grid(output, block("fibre_draw_tower_draw_furnace"), 1, rows("OCO", "ORO"), 'O', coil,
                 'C', of(SeriesCompounds.COKE, Forms.LUMP), 'R', rc);
@@ -376,11 +377,13 @@ final class MachineBlockRecipes {
                 'U', Items.COPPER_INGOT, 'C', mc);
         grid(output, block("chiller_condenser"), 1, rows("UUU", "PCP", "UUU"), 'U', Items.COPPER_INGOT,
                 'P', steelPlate(), 'C', mc);
-        grid(output, block("chiller_compressor"), 1, rows("PMP", "PCP"), 'P', steelPlate(), 'M', motor, 'C', mc);
+        // The copper lines its refrigerant comes and goes by tell it from the Laminator's press.
+        grid(output, block("chiller_compressor"), 1, rows("PMP", "UCU"), 'P', steelPlate(), 'M', motor,
+                'U', Items.COPPER_INGOT, 'C', mc);
         // The Dry Cooler's: the copper tubes in their aluminium fins, the fan and its motor, the copper header.
         grid(output, block("dry_cooler_coil"), 1, rows("ACA", "AMA", "ACA"), 'A', aluminiumSheet(),
                 'C', Items.COPPER_INGOT, 'M', mc);
-        grid(output, block("dry_cooler_fan"), 1, rows("PMP", " C "), 'P', steelPlate(), 'M', motor, 'C', mc);
+        grid(output, block("dry_cooler_fan"), 1, rows("AMA", " C "), 'A', aluminiumPlate(), 'M', motor, 'C', mc);
         grid(output, block("dry_cooler_header"), 1, rows("UUU", "PCP"), 'U', Items.COPPER_INGOT, 'P', steelPlate(),
                 'C', mc);
         // The CDU whole: its four ports, its two pumps' motors, its cabinet.

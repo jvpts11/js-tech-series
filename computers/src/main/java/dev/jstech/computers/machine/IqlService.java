@@ -23,16 +23,19 @@ import dev.jstech.computers.database.RowRunner;
 import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.engine.EngineVerb;
 import dev.jstech.computers.engine.NetworkEngines;
+import dev.jstech.computers.engine.NetworkOperationsService;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.Ipv4;
 import dev.jstech.computers.operation.HandLocks;
 import dev.jstech.computers.operation.HeldItems;
 import dev.jstech.computers.operation.INetworkOperation;
+import dev.jstech.computers.operation.InTransit;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkInsertOperation;
 import dev.jstech.computers.operation.NetworkSelectOperation;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.IqlRedstoneSetter;
 import dev.jstech.computers.program.cli.CliTexts;
@@ -43,8 +46,6 @@ import dev.jstech.computers.program.iql.IIqlRequest;
 import dev.jstech.computers.program.iql.IIqlView;
 import dev.jstech.computers.program.iql.IqlOperation;
 import dev.jstech.computers.program.iql.IqlOptions;
-import dev.jstech.computers.program.iql.IqlParseResult;
-import dev.jstech.computers.program.iql.IqlParser;
 import dev.jstech.computers.program.iql.IqlRedstoneStatement;
 import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.program.iql.IqlUpdate;
@@ -53,6 +54,8 @@ import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.storage.StoreSink;
+import dev.jstech.computers.supercomputer.ParallelQueries;
+import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.workshop.UpdateAction;
 import dev.jstech.computers.workshop.UpdateDoor;
@@ -61,12 +64,14 @@ import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.text.TextLists;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -125,10 +130,6 @@ public final class IqlService {
     private static final TextKey QUEUED = TextKey.of("jsc.service.iql.queued", "%s queued: %s");
     private static final TextKey NO_HOST = TextKey.of("jsc.service.iql.no_host",
             "the network has no running Mainframe to host the Midsoft IQL Server");
-    private static final TextKey INSTALLED = TextKey.of("jsc.service.iql.installed",
-            "Midsoft IQL Server installed on the Mainframe");
-    private static final TextKey ALREADY_INSTALLED =
-            TextKey.of("jsc.service.iql.already_installed", "the Midsoft IQL Server is already installed");
     private static final TextKey STARTED = TextKey.of("jsc.service.iql.started", "Midsoft IQL Server started");
     private static final TextKey ALREADY_RUNNING =
             TextKey.of("jsc.service.iql.already_running", "the Midsoft IQL Server is already running");
@@ -176,6 +177,9 @@ public final class IqlService {
     private static final Set<IqlVerb> NAMED_ITEM_VERBS = EnumSet.of(IqlVerb.SELECT, IqlVerb.INSERT, IqlVerb.DELETE,
             IqlVerb.DROP, IqlVerb.MOVE, IqlVerb.CRAFT, IqlVerb.LOCK, IqlVerb.UNLOCK, IqlVerb.UPDATE, IqlVerb.SEND,
             IqlVerb.RECEIVE);
+    /* The names a MOVE beside a bus gives the network as a whole: its catalogue's, or the plain word. */
+    private static final Set<String> WHOLE_NETWORK = Set.of("items", RowRunner.MASTER, RowRunner.MASTER + ".items",
+            "network");
     private static final TextKey NO_SUCH_LOCK = TextKey.of("jsc.service.iql.no_such_lock",
             "no lock called %s holds anything on this network");
     private static final TextKey SEVERAL_NAMED = TextKey.of("jsc.service.iql.several_named",
@@ -183,10 +187,6 @@ public final class IqlService {
     private static final TextKey ONLY_IQL =
             TextKey.of("jsc.service.iql.only_iql", "%s: only .iql files can be run (got .%s)");
     private static final TextKey NO_EXTENSION = TextKey.of("jsc.service.iql.no_extension", "<none>");
-    private static final TextKey SYNTAX_ERROR =
-            TextKey.of("jsc.service.iql.syntax_error", "%s: syntax error in '%s': %s");
-    private static final TextKey NO_READS_IN_RUN = TextKey.of("jsc.service.iql.no_reads_in_run",
-            "%s: QUERY/COUNT are not supported by 'run', use 'operation' instead");
     private static final TextKey NOTHING_TO_RUN_IN =
             TextKey.of("jsc.service.iql.nothing_to_run_in", "%s: nothing to run");
     private static final TextKey NOTHING_TO_RUN = TextKey.of("jsc.service.iql.nothing_to_run", "nothing to run");
@@ -197,6 +197,14 @@ public final class IqlService {
     /** How much of what, and the action the card was set to, as the statement wrote it. */
     private static final TextKey UPDATE_QUEUED =
             TextKey.of("jsc.service.iql.update_queued", "UPDATE queued: %s %s, SET %s");
+    /** The same, and the second item it is worked with, which is used up. */
+    private static final TextKey UPDATE_QUEUED_WITH =
+            TextKey.of("jsc.service.iql.update_queued_with", "%s WITH %s");
+    private static final TextKey WITH_ENCHANTMENTS =
+            TextKey.of("jsc.service.iql.with_enchantments", "%s (%s)");
+    private static final TextKey NO_ENCHANTMENT = TextKey.of("jsc.service.iql.no_enchantment", "no enchantment");
+    private static final TextKey WHICH_SECOND = TextKey.of("jsc.service.iql.which_second",
+            "the network holds more than one kind of %s: %s. Say which in quotes after it, as in WITH %s 'Sharpness'");
 
     private final IComputerTerminalHost terminal;
     private final ServerLevel level;
@@ -245,9 +253,8 @@ public final class IqlService {
      * {@code ORDER BY} sorts them and the {@code LIMIT} takes the first ones, so the action moves exactly those.
      */
     public List<StorageKey> keysFor(final IqlOperation op, @Nullable final NodeUuid scopeServer) {
-        final boolean narrowed = op.where() != null || !op.orderBy().isEmpty() || op.limit() > 0;
         final NetworkUuid net = this.terminal.networkUuid();
-        if (!narrowed || net == null) {
+        if (!narrows(op) || net == null) {
             return this.keysFor(op.item(), scopeServer);
         }
         final StorageKey named = op.isAnyItem() ? null : StorageKey.byName(op.item());
@@ -257,20 +264,16 @@ public final class IqlService {
         final NetworkStorage storage = scopeServer == null
                 ? NetworkStorage.of(this.level, net)
                 : NetworkStorage.ofServers(this.level, List.of(scopeServer));
-        final String server = scopeServer == null ? "" : NetworkLookup.serverLabel(this.level, scopeServer);
-        final List<Map.Entry<StorageKey, Long>> rows = new ArrayList<>();
-        for (final Map.Entry<StorageKey, Long> entry : storage.query().entrySet()) {
-            final boolean sameItem = named == null || entry.getKey().item() == named.item();
-            if (sameItem && (op.where() == null
-                    || op.where().matches(NetworkReadService.rowOf(entry.getKey(), entry.getValue(), server)))) {
-                rows.add(entry);
-            }
-        }
-        if (!op.orderBy().isEmpty()) {
-            sortByField(rows, op, server);
-        }
-        final int cap = op.limit() > 0 ? Math.min(op.limit(), MAX_WILDCARD_TYPES) : MAX_WILDCARD_TYPES;
-        return rows.stream().limit(cap).map(Map.Entry::getKey).toList();
+        return touched(op, storage.query(), named,
+                scopeServer == null ? "" : NetworkLookup.serverLabel(this.level, scopeServer));
+    }
+
+    /**
+     * Whether a hold called {@code name} is one a composed Operation took for itself as it ran. Only the Operation lets
+     * it go, and an Operation ends with its Mainframe, so such a hold is never kept past it.
+     */
+    public static boolean heldByAnOperation(final String name) {
+        return ComposedRun.ownHold(name);
     }
 
     /**
@@ -307,6 +310,35 @@ public final class IqlService {
             return (keys.size() == 1 ? TYPES_ONE : TYPES_MANY).with(keys.size());
         }
         return AMOUNT.with(OperationsService.qtyLabel(op.quantity()), keys.get(0).displayName().getString());
+    }
+
+    /*
+     * The kinds among {@code held}, what a place holds, that {@code op} touches: every variant of {@code named}, or
+     * every kind for a {@code *} (null), the WHERE keeping the ones it matches, the ORDER BY sorting them and the
+     * LIMIT taking the first ones. One rule for whatever the place is: the network, one server, a bus's inventory.
+     */
+    private static List<StorageKey> touched(final IqlOperation op, final Map<StorageKey, Long> held,
+                                            @Nullable final StorageKey named, final String server) {
+        final List<Map.Entry<StorageKey, Long>> rows = new ArrayList<>();
+        for (final Map.Entry<StorageKey, Long> entry : held.entrySet()) {
+            final StorageKey key = entry.getKey();
+            final boolean sameItem = named == null || (key.isItem() && named.isItem() ? key.item() == named.item()
+                    : key.kind() == named.kind() && key.registryId().equals(named.registryId()));
+            if (sameItem && (op.where() == null
+                    || op.where().matches(NetworkReadService.rowOf(key, entry.getValue(), server)))) {
+                rows.add(entry);
+            }
+        }
+        if (!op.orderBy().isEmpty()) {
+            sortByField(rows, op, server);
+        }
+        final int cap = op.limit() > 0 ? Math.min(op.limit(), MAX_WILDCARD_TYPES) : MAX_WILDCARD_TYPES;
+        return rows.stream().limit(cap).map(Map.Entry::getKey).toList();
+    }
+
+    /* Whether {@code op} says which of what a place holds it touches, beyond the item it names. */
+    private static boolean narrows(final IqlOperation op) {
+        return op.where() != null || !op.orderBy().isEmpty() || op.limit() > 0;
     }
 
     /** The result line of a queued statement, with a second line when its LIMIT was cut at the item type cap. */
@@ -397,7 +429,7 @@ public final class IqlService {
             if (bus == null) {
                 return ICliComputer.OpResult.fail(NO_BUS.with(op.to()));
             }
-            target = bus.port();
+            target = bus;
             deliveredTo = bus.name();
         }
         final List<StorageKey> keys = this.keysFor(op, null);
@@ -446,11 +478,12 @@ public final class IqlService {
     }
 
     /**
-     * Installs the Midsoft IQL Server on the network's Mainframe, starts it, stops it, or says how it stands.
+     * Starts the Midsoft IQL Server on the network's Mainframe, stops it, or says how it stands.
      *
-     * <p>The engine is the network's, not this machine's, so it is installed where the network is run from and every
-     * computer of the network speaks to that one. Starting it makes it the engine that plans the network's work;
-     * stopping it leaves the network without one until it, or another, is started.
+     * <p>The engine is the network's, not this machine's, so it runs where the network is run from and every computer
+     * of the network speaks to that one. Starting it makes it the engine that plans the network's work; stopping it
+     * leaves the network without one until it, or another, is started. It is installed as every program is, from its
+     * disc or a package manager, and never from here.
      */
     public ICliComputer.OpResult control(final String action) {
         final MainframeBlockEntity mainframe = this.mainframe();
@@ -461,9 +494,6 @@ public final class IqlService {
         final boolean installed = mainframe.installedEngines().containsKey(midsoft);
         final boolean serving = serving(mainframe);
         return switch (action.toLowerCase(Locale.ROOT)) {
-            case "install" -> mainframe.installEngine(midsoft)
-                    ? ICliComputer.OpResult.ok(INSTALLED)
-                    : ICliComputer.OpResult.fail(ALREADY_INSTALLED);
             case "start" -> !installed ? ICliComputer.OpResult.fail(NOT_INSTALLED)
                     : serving ? ICliComputer.OpResult.fail(ALREADY_RUNNING)
                     : (midsoft.equals(mainframe.activeEngine()) ? mainframe.setEngineRunning(true)
@@ -476,7 +506,7 @@ public final class IqlService {
             case "status", "" -> ICliComputer.OpResult.ok(STATUS.with(this.stateText()));
             // The verbs are what is typed, so they are written as typed in every language.
             default -> ICliComputer.OpResult.fail(
-                    CliTexts.USAGE.with(Text.literal("iqlengine"), Text.literal("install|start|stop|status")));
+                    CliTexts.USAGE.with(Text.literal("iqlengine"), Text.literal(CliTexts.IQLENGINE_TAKES)));
         };
     }
 
@@ -575,6 +605,7 @@ public final class IqlService {
         final boolean itsName = HostIndex.hostnameOf(this.level, net, first)
                 .filter(host -> host.block() instanceof MainframeBlockEntity).isPresent();
         final boolean itsAddress = Ipv4.parse(server).flatMap(address -> HostIndex.ipv4Of(this.level, net, address))
+                .or(() -> HostIndex.indexedIpv6(this.level, net, server))
                 .filter(host -> host.block() instanceof MainframeBlockEntity).isPresent();
         if (!itsName && !itsAddress) {
             return CONNECT_NO_SERVER.with(connection.server());
@@ -614,8 +645,9 @@ public final class IqlService {
     /**
      * Runs an INSERT.
      *
-     * <p>An INSERT from a named bus imports through that bus's external inventory; one with no bus source pushes this
-     * machine's own storage into the network, and then the source name, if any, only says where it came from.
+     * <p>An INSERT from a named bus imports through that bus's external inventory; one with no source, or whose source
+     * is this machine by its own name, pushes this machine's own storage into the network. A name no bus has is
+     * refused, so a bus's name written wrong never takes from the machine instead.
      */
     public ICliComputer.OpResult insert(final IqlOperation op) {
         // Nobody's inventory is taken for a script, a job or a service: only what a player types takes from them.
@@ -623,10 +655,14 @@ public final class IqlService {
             return ICliComputer.OpResult.fail(INVENTORY_NEEDS_PLAYER);
         }
         final MainframeBlockEntity mainframe = this.mainframe();
-        if (op.from() != null && !op.from().isBlank() && mainframe != null) {
+        if (!op.from().isBlank() && mainframe != null) {
             final NamedBus.Located bus = NamedBus.find(this.level, this.terminal.networkUuid(), op.from());
             if (bus != null) {
-                return this.moveFromBus(op, mainframe, bus.port());
+                return this.moveFromBus(op, mainframe, bus, null);
+            }
+            if (!IqlTables.LOCAL_TABLE.equalsIgnoreCase(op.from())
+                    && !this.terminal.hostname().equalsIgnoreCase(op.from())) {
+                return ICliComputer.OpResult.fail(NO_BUS.with(op.from()));
             }
         }
         return this.operations.insert(op.item(), op.quantity(), op.priority(), MoveLabels.IQL);
@@ -635,8 +671,9 @@ public final class IqlService {
     /**
      * Runs a MOVE.
      *
-     * <p>A named bus on either side routes through its external inventory: to a bus exports, from a bus imports.
-     * Otherwise both sides name servers and it is an internal server-to-server move.
+     * <p>A named bus on either side routes through its external inventory: to a bus exports, from a bus imports, and
+     * from one bus to another does both, through the network. Otherwise both sides name servers and it is an internal
+     * server-to-server move. Beside a bus the other side may be the whole network; a name nothing has is refused.
      */
     public ICliComputer.OpResult move(final IqlOperation op) {
         // As with INSERT FROM INVENTORY, nobody is handed anything by a script, a job or a service.
@@ -649,25 +686,29 @@ public final class IqlService {
             return ICliComputer.OpResult.fail(OperationsService.NO_MAINFRAME);
         }
         final NamedBus.Located toBus = NamedBus.find(this.level, net, op.to());
-        if (toBus != null) {
-            return this.moveToBus(op, mainframe, toBus.port());
-        }
         final NamedBus.Located fromBus = NamedBus.find(this.level, net, op.from());
-        if (fromBus != null) {
-            return this.moveFromBus(op, mainframe, fromBus.port());
-        }
         final NodeUuid source = this.network.serverNamed(net, op.from());
         final NodeUuid dest = this.network.serverNamed(net, op.to());
-        if (source == null) {
+        if (fromBus == null && source == null && !(toBus != null && isWholeNetwork(op.from()))) {
             return ICliComputer.OpResult.fail(NO_SERVER_OR_BUS.with(op.from()));
         }
-        if (dest == null) {
+        if (toBus == null && dest == null && !(fromBus != null && isWholeNetwork(op.to()))) {
             return ICliComputer.OpResult.fail(NO_SERVER_OR_BUS.with(op.to()));
         }
-        final IDataSink destSink = this.serverSink(dest);
-        if (destSink == null) {
+        if (fromBus != null) {
+            return this.moveFromBus(op, mainframe, fromBus, toBus);
+        }
+        if (toBus != null) {
+            return this.moveToBus(op, mainframe, toBus, source);
+        }
+        if (this.serverSink(dest) == null) {
             return ICliComputer.OpResult.fail(DESTINATION_UNAVAILABLE);
         }
+        // Found again at every delivery: a server pulled from its rack part way takes nothing more.
+        final IDataSink destSink = (key, amount, simulate) -> {
+            final IDataSink now = this.serverSink(dest);
+            return now == null ? 0L : now.insert(key, amount, simulate);
+        };
         final List<StorageKey> keys = this.keysFor(op, source);
         if (keys.isEmpty()) {
             return op.isAnyItem() ? ICliComputer.OpResult.fail(NOTHING_TO_MOVE)
@@ -685,25 +726,40 @@ public final class IqlService {
                         NetworkLookup.serverLabel(this.level, dest)), op, keys));
     }
 
-    /** Network to a named bus's external inventory: a timed export, the same path the Export Bus uses. */
+    /* Whether a MOVE's {@code place} beside a bus is the network as a whole: its items, by any of their names. */
+    private static boolean isWholeNetwork(final String place) {
+        return place.isBlank() || WHOLE_NETWORK.contains(place.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Network, or the one server {@code source} when given, to a named bus's external inventory: a timed export, the
+     * same path the Export Bus uses.
+     */
     private ICliComputer.OpResult moveToBus(final IqlOperation op, final MainframeBlockEntity mainframe,
-                                            final ExternalDataPort port) {
-        if (port.isEmpty()) {
+                                            final NamedBus.Located bus, @Nullable final NodeUuid source) {
+        if (bus.port().isEmpty()) {
             return ICliComputer.OpResult.fail(BUS_TOUCHES_NOTHING.with(op.to()));
         }
-        final List<StorageKey> keys = this.keysFor(op, null);
+        final List<StorageKey> keys = this.keysFor(op, source);
         if (keys.isEmpty()) {
             return op.isAnyItem() ? ICliComputer.OpResult.ok(NOTHING_TO_MOVE)
                     : ICliComputer.OpResult.fail(OperationsService.UNKNOWN_ITEM.with(op.item()));
         }
-        final Map<StorageKey, Long> stock = NetworkStorage.of(this.level, this.terminal.networkUuid()).query();
+        final Map<StorageKey, Long> stock = (source == null
+                ? NetworkStorage.of(this.level, this.terminal.networkUuid())
+                : NetworkStorage.ofServers(this.level, List.of(source))).query();
+        final long demand = OperationsService.demand(op.quantity());
+        final String label = this.terminal.originLabel(MoveLabels.IQL);
         int queued = 0;
         for (final StorageKey key : keys) {
             if (stock.getOrDefault(key, 0L) <= 0L) {
                 continue;
             }
-            if (prioritize(mainframe.networkOperations().export(key, OperationsService.demand(op.quantity()), port,
-                    this.terminal.originLabel(MoveLabels.IQL)), op) != null) {
+            final NetworkSelectOperation export = prioritize(source == null
+                    ? mainframe.networkOperations().export(key, demand, bus, label)
+                    : mainframe.networkOperations().move(key, demand, bus, label, Set.of(source)), op);
+            if (export != null) {
+                export.abortWhen(bus::gone);
                 queued++;
             }
         }
@@ -713,17 +769,26 @@ public final class IqlService {
 
     /**
      * A named bus's external inventory to the network. Pulls from the bus and inserts into the network as a timed
-     * operation; anything the network cannot hold is returned to the source, so nothing is lost.
+     * operation; anything the network cannot hold is returned to the source, so nothing is lost. What it takes goes on
+     * to the bus {@code onTo} once it is in, when the MOVE names one.
      */
     private ICliComputer.OpResult moveFromBus(final IqlOperation op, final MainframeBlockEntity mainframe,
-                                              final ExternalDataPort port) {
+                                              final NamedBus.Located bus, @Nullable final NamedBus.Located onTo) {
+        final ExternalDataPort port = bus.port();
         if (port.isEmpty()) {
             return ICliComputer.OpResult.fail(BUS_TOUCHES_NOTHING.with(op.from()));
         }
-        final List<StorageKey> keys = op.isAnyItem() ? port.available() : this.keysFor(op.item(), null);
+        if (onTo != null && onTo.port().isEmpty()) {
+            return ICliComputer.OpResult.fail(BUS_TOUCHES_NOTHING.with(op.to()));
+        }
+        final StorageKey named = op.isAnyItem() ? null : StorageKey.byName(op.item());
+        if (named == null && !op.isAnyItem()) {
+            return ICliComputer.OpResult.fail(OperationsService.UNKNOWN_ITEM.with(op.item()));
+        }
+        final List<StorageKey> keys = narrows(op) ? touched(op, letsGo(port), named, "")
+                : named == null ? port.available() : List.of(named);
         if (keys.isEmpty()) {
-            return op.isAnyItem() ? ICliComputer.OpResult.ok(NOTHING_TO_IMPORT)
-                    : ICliComputer.OpResult.fail(OperationsService.UNKNOWN_ITEM.with(op.item()));
+            return ICliComputer.OpResult.ok(NOTHING_TO_IMPORT);
         }
         final long perKey = OperationsService.demand(op.quantity());
         int queued = 0;
@@ -740,18 +805,59 @@ public final class IqlService {
                     mainframe.networkOperations().push(key, pulled, this.terminal.originLabel(MoveLabels.IQL)), op);
             if (insert != null) {
                 insert.onSettle(() -> {
-                    final long left = insert.leftover();
-                    if (left > 0L) {
-                        port.insert(key, left, false); // the network could not hold it all: return to the source
+                    this.backTo(bus, mainframe, key, insert.leftover());
+                    if (onTo != null) {
+                        // The next tick, once the index knows of what has just come in.
+                        mainframe.runNextTick(() -> this.sendOn(op, mainframe, onTo, key, pulled - insert.leftover()));
                     }
                 });
                 queued++;
             } else {
-                port.insert(key, pulled, false); // dispatch failed (engine off): put it back, lose nothing
+                this.backTo(bus, mainframe, key, pulled); // dispatch failed (engine off): lose nothing
             }
         }
-        return queued == 0 ? ICliComputer.OpResult.ok(NOTHING_TO_IMPORT_FROM.with(op.from()))
-                : ICliComputer.OpResult.ok(IMPORT_QUEUED.with(op.from()));
+        if (queued == 0) {
+            return ICliComputer.OpResult.ok(NOTHING_TO_IMPORT_FROM.with(op.from()));
+        }
+        return ICliComputer.OpResult.ok(queuedLine(onTo == null ? IMPORT_QUEUED.with(op.from())
+                : MOVE_QUEUED.with(describe(op, keys), op.from(), op.to()), op, keys));
+    }
+
+    /* The second half of a MOVE from one bus to another: what came in from the first goes out through {@code to}. */
+    private void sendOn(final IqlOperation op, final MainframeBlockEntity mainframe, final NamedBus.Located to,
+                        final StorageKey key, final long amount) {
+        if (amount <= 0L || to.gone()) {
+            return;
+        }
+        final NetworkSelectOperation export = prioritize(mainframe.networkOperations().export(key, amount, to,
+                this.terminal.originLabel(MoveLabels.IQL)), op);
+        if (export != null) {
+            export.abortWhen(to::gone);
+        }
+    }
+
+    /* What {@code port} lets go of, each kind with how many. */
+    private static Map<StorageKey, Long> letsGo(final ExternalDataPort port) {
+        final Map<StorageKey, Long> held = new LinkedHashMap<>();
+        for (final StorageKey key : port.available()) {
+            final long amount = port.extract(key, Long.MAX_VALUE, true);
+            if (amount > 0L) {
+                held.put(key, amount);
+            }
+        }
+        return held;
+    }
+
+    /*
+     * What the network could not hold, back where the bus took it from; what that takes back no more, as a furnace's
+     * output takes nothing, the network is owed until it has room.
+     */
+    private void backTo(final NamedBus.Located bus, final MainframeBlockEntity mainframe, final StorageKey key,
+                        final long amount) {
+        final long left = amount <= 0L ? 0L : amount - bus.insert(key, amount, false);
+        if (left > 0L && mainframe.networkUuid() != null) {
+            InTransit.giveBack(this.level, mainframe.networkUuid(), key, left);
+        }
     }
 
     /** Where a server's own storage takes what is moved into it, or null when that server cannot be reached. */
@@ -945,28 +1051,40 @@ public final class IqlService {
             return ICliComputer.OpResult.ok(UpdateDoor.offersText(payer, key));
         }
         final Map<StorageKey, Long> stock = NetworkStorage.of(this.level, net).query();
-        StorageKey with = null;
-        if (set.action().takesSecond()) {
-            with = set.hasWith() ? mostHeld(stock, StorageKey.byName(set.with()))
-                    : UpdateDoor.material(stock, key.stack(1));
-            if (with == null) {
-                return ICliComputer.OpResult.fail(set.hasWith() ? NOTHING_TO_UPDATE.with(set.with())
-                        : UpdateDoor.NO_MATERIAL.with(key.displayName().getString()));
-            }
-        }
         // ALL means all the named server holds when FROM is given; the network-wide stock only feeds WITH.
         final Map<StorageKey, Long> source = from == null ? stock
                 : NetworkStorage.ofServers(this.level, List.of(from)).query();
         final long quantity = op.quantity() == IqlOperation.ALL ? source.getOrDefault(key, 1L)
                 : Math.max(1L, op.quantity());
+        StorageKey with = null;
+        if (set.action().takesSecond() && set.hasWith()) {
+            final List<StorageKey> seconds = seconds(stock, key, quantity, set);
+            if (seconds.isEmpty()) {
+                return ICliComputer.OpResult.fail(NOTHING_TO_UPDATE.with(set.withKind().isEmpty() ? set.with()
+                        : set.with() + " '" + set.withKind() + "'"));
+            }
+            // Kinds that give different enchantments are the player's to choose between: the one used is gone.
+            final List<Text> kinds = enchantmentsOf(seconds);
+            if (kinds.size() > 1) {
+                return ICliComputer.OpResult.fail(WHICH_SECOND.with(seconds.getFirst().displayName().getString(),
+                        TextLists.join("; ", kinds), set.with()));
+            }
+            with = seconds.getFirst();
+        } else if (set.action().takesSecond()) {
+            with = UpdateDoor.material(stock, key.stack(1));
+            if (with == null) {
+                return ICliComputer.OpResult.fail(UpdateDoor.NO_MATERIAL.with(key.displayName().getString()));
+            }
+        }
         final UpdateRequest request = new UpdateRequest(((BlockEntity) this.terminal).getBlockPos(), key, quantity,
                 set.action(), set.offer() - 1, set.name(), with, from, payer == null ? null : payer.getUUID(),
                 this.terminal.originLabel(MoveLabels.IQL));
         if (prioritize(mainframe.networkOperations().update(request), op) == null) {
             return ICliComputer.OpResult.fail(UPDATE_FAILED);
         }
-        return ICliComputer.OpResult.ok(UPDATE_QUEUED.with(OperationsService.qtyLabel(quantity),
-                key.displayName().getString(), set.action().name()));
+        final Text queued = UPDATE_QUEUED.with(OperationsService.qtyLabel(quantity),
+                key.displayName().getString(), set.action().name());
+        return ICliComputer.OpResult.ok(with == null ? queued : UPDATE_QUEUED_WITH.with(queued, describe(with)));
     }
 
     /*
@@ -1022,21 +1140,54 @@ public final class IqlService {
         }
     }
 
-    /* The variant of {@code named}'s item the network holds most of, or null when it holds none. */
-    @Nullable
-    private static StorageKey mostHeld(final Map<StorageKey, Long> stock, @Nullable final StorageKey named) {
+    /*
+     * The variants of the item {@code set} works {@code target} with that the network holds, the one it holds most of
+     * first, only those of the kind it names when it names one. The {@code quantity} of the target worked on is taken
+     * out first, so one tool is never both the item worked on and the item it is worked with. With no kind named, one
+     * with no enchantments goes before any that has some, since nothing is lost with it.
+     */
+    private static List<StorageKey> seconds(final Map<StorageKey, Long> stock, final StorageKey target,
+                                            final long quantity, final IqlUpdate set) {
+        final StorageKey named = StorageKey.byName(set.with());
         if (named == null) {
-            return null;
+            return List.of();
         }
-        StorageKey best = null;
-        long most = 0L;
+        final List<Map.Entry<StorageKey, Long>> held = new ArrayList<>();
         for (final Map.Entry<StorageKey, Long> entry : stock.entrySet()) {
-            if (entry.getKey().item() == named.item() && entry.getValue() > most) {
-                best = entry.getKey();
-                most = entry.getValue();
+            final long left = entry.getValue() - (entry.getKey().equals(target) ? quantity : 0L);
+            if (entry.getKey().item() == named.item() && left > 0L && isKind(entry.getKey(), set.withKind())) {
+                held.add(Map.entry(entry.getKey(), left));
             }
         }
-        return best;
+        held.sort(Map.Entry.<StorageKey, Long>comparingByValue().reversed());
+        final List<StorageKey> variants = held.stream().map(Map.Entry::getKey).toList();
+        final List<StorageKey> plain = set.withKind().isEmpty() ? variants.stream()
+                .filter(one -> IqlTables.enchantments(one.stack(1)).english().isEmpty()).toList() : List.of();
+        return plain.isEmpty() ? variants : plain;
+    }
+
+    /* Whether {@code kind}, a word a statement wrote in quotes, is in that variant's name or its enchantments. */
+    private static boolean isKind(final StorageKey key, final String kind) {
+        final String wanted = kind.toLowerCase(Locale.ROOT);
+        return wanted.isEmpty() || key.displayName().getString().toLowerCase(Locale.ROOT).contains(wanted)
+                || IqlTables.enchantments(key.stack(1)).english().toLowerCase(Locale.ROOT).contains(wanted);
+    }
+
+    /* The different enchantments those variants carry, each once: a single empty text when none carries any. */
+    private static List<Text> enchantmentsOf(final List<StorageKey> variants) {
+        final Map<String, Text> kinds = new LinkedHashMap<>();
+        for (final StorageKey one : variants) {
+            final Text carried = IqlTables.enchantments(one.stack(1));
+            kinds.putIfAbsent(carried.english(), carried.english().isEmpty() ? NO_ENCHANTMENT.text() : carried);
+        }
+        return List.copyOf(kinds.values());
+    }
+
+    /* A variant by its name, with its enchantments when it carries any. */
+    private static Text describe(final StorageKey key) {
+        final Text carried = IqlTables.enchantments(key.stack(1));
+        final String name = key.displayName().getString();
+        return carried.english().isEmpty() ? Text.literal(name) : WITH_ENCHANTMENTS.with(name, carried);
     }
 
     /** The whole of this machine the engine is handed: what it reads, and what it asks to be done. */
@@ -1073,6 +1224,11 @@ public final class IqlService {
             public ICliComputer.OpResult setRedstone(final IqlRedstoneStatement statement, final String by) {
                 return IqlRedstoneSetter.apply(IqlService.this.level, IqlService.this.terminal, statement, by);
             }
+
+            @Override
+            public long fileSize(final String path) {
+                return IqlService.this.files.sizeOf(path);
+            }
         };
     }
 
@@ -1086,9 +1242,15 @@ public final class IqlService {
      *
      * <p>Only a {@code .iql} file is run, and the extension is checked before the file is looked for, so a wrong
      * name is answered as a wrong name rather than as a missing file. What is inside goes through the very path the
-     * {@code operation} command uses, so a statement in a file and one typed at the prompt are the same statement.
+     * {@code iql} command uses, so a statement in a file, whatever it does, and one typed at the prompt are the same
+     * statement. The result carries what each answered.
      */
     public ICliComputer.FsResult runFile(final String path) {
+        return this.runFile(path, null);
+    }
+
+    /** The same, a big query in it counted as the work of {@code typist}, who ran the file at a prompt. */
+    public ICliComputer.FsResult runFile(final String path, @Nullable final UUID typist) {
         final String ext = extensionOf(path);
         if (!"iql".equalsIgnoreCase(ext)) {
             return ICliComputer.FsResult.fail(ONLY_IQL.with(path, ext.isEmpty() ? NO_EXTENSION : ext));
@@ -1097,63 +1259,49 @@ public final class IqlService {
         if (!read.ok()) {
             return read;
         }
-        /*
-         * The whole file is read before any of it runs, so a mistake on the third line stops the run before the
-         * first two have moved anything.
-         */
-        final List<IqlParseResult> statements = new ArrayList<>();
-        final List<String> texts = new ArrayList<>();
-        for (final String statement : statementsOf(read.message().english())) {
-            final IqlParseResult parsed = IqlParser.tryParse(statement);
-            if (!parsed.ok()) {
-                return ICliComputer.FsResult.fail(SYNTAX_ERROR.with(path, statement, parsed.error()));
-            }
-            /*
-             * QUERY/COUNT are read operations that produce rows, not timed operations; they cannot be
-             * dispatched via execute(). The caller should use 'operation' for those.
-             */
-            if (parsed.isRead()) {
-                return ICliComputer.FsResult.fail(NO_READS_IN_RUN.with(path));
-            }
-            statements.add(parsed);
-            texts.add(statement);
-        }
-        if (statements.isEmpty()) {
+        final List<NetworkOperationsService.Answered> answers =
+                this.runScript(read.message().english(), ROW_LIMIT, this.view());
+        if (answers.isEmpty()) {
             return ICliComputer.FsResult.fail(NOTHING_TO_RUN_IN.with(path));
         }
-        ICliComputer.OpResult last = null;
-        for (int i = 0; i < statements.size(); i++) {
-            /*
-             * A definition is the engine's to keep, and a setting the engine's to make, so both go through the
-             * network's door as the studio sends them; only an action is carried out here.
-             */
-            if (statements.get(i).operation() == null) {
-                final IqlEngine.Outcome defined = this.run(texts.get(i));
-                last = defined.ok() ? ICliComputer.OpResult.ok(defined.said())
-                        : ICliComputer.OpResult.fail(defined.said());
-            } else {
-                last = this.execute(statements.get(i).operation());
-            }
-            if (!last.ok()) {
-                break;
-            }
+        // A statement nobody can read stops the file before any of it runs, and the file is named with it.
+        if (!answers.getFirst().ran()) {
+            return ICliComputer.FsResult.fail(CliTexts.SAID_BY.with(path, answers.getFirst().outcome().said()));
         }
-        return ICliComputer.FsResult.iqlResult(last);
+        return ICliComputer.FsResult.answered(answers.stream()
+                .map(answer -> this.answerOf(answer.outcome(), typist)).toList());
     }
 
     /**
-     * The statements a file holds, one a line, the way the studio saves them: blank lines and lines starting with
-     * {@code --} are left out. A file run at the prompt and one run by a program are read by this one rule.
+     * Runs {@code text}, however many statements it holds, through the network's door
+     * ({@link NetworkOperationsService#script}), read and done through {@code view}: what each statement answered, in
+     * order, up to the first the network refuses.
      */
-    private static List<String> statementsOf(final String text) {
-        final List<String> statements = new ArrayList<>();
-        for (final String line : text.split("\\r?\\n")) {
-            final String statement = line.strip();
-            if (!statement.isEmpty() && !statement.startsWith("--")) {
-                statements.add(statement);
-            }
+    public List<NetworkOperationsService.Answered> runScript(final String text, final int rowLimit,
+                                                             final IIqlView view) {
+        final MainframeBlockEntity mainframe = this.mainframe();
+        if (mainframe == null) {
+            return List.of(new NetworkOperationsService.Answered(true, new IqlEngine.Outcome(false,
+                    OperationsService.NO_MAINFRAME.text(), List.of())));
         }
-        return statements;
+        return mainframe.networkOperations().script(view, text, rowLimit);
+    }
+
+    /**
+     * What a statement came to, as a prompt shows it. A big query takes its time there: on the network's supercomputer
+     * as a job of {@code typist}'s, or on this machine alone.
+     */
+    public ICliComputer.StatementResult answerOf(final IqlEngine.Outcome outcome, @Nullable final UUID typist) {
+        if (!outcome.ok() || outcome.scanned() < ParallelQueries.BIG) {
+            return new ICliComputer.StatementResult(outcome.ok(), outcome.said(), outcome.rows(), outcome.table(), 0,
+                    Text.EMPTY);
+        }
+        final double alone = this.terminal instanceof IOsHost os
+                ? Supercomputers.aloneRmax(os.currentBuild().cpus()) : 0.0;
+        final ParallelQueries.Timing timing = ParallelQueries.time(this.level, this.terminal.networkUuid(),
+                outcome.scanned(), alone, typist);
+        return new ICliComputer.StatementResult(true, outcome.said(), outcome.rows(), outcome.table(), timing.ticks(),
+                timing.running());
     }
 
     /** The lowercase extension of a path (after the last dot), or {@code ""} when it has none. */
@@ -1163,18 +1311,13 @@ public final class IqlService {
     }
 
     /**
-     * Runs the statements a file holds, one a line, the way the studio saves them: blank lines and lines starting with
-     * {@code --} are skipped, the first refusal ends the run, and what the last statement run answered is the answer.
+     * Runs the statements of the file {@code text} for a program: the first refusal ends the run, and what the last
+     * statement run answered is the answer.
      */
     public IqlEngine.Outcome runEach(final String text) {
-        IqlEngine.Outcome last = new IqlEngine.Outcome(true, NOTHING_TO_RUN.text(), List.of());
-        for (final String statement : statementsOf(text)) {
-            last = this.run(statement);
-            if (!last.ok()) {
-                break;
-            }
-        }
-        return last;
+        final List<NetworkOperationsService.Answered> answers = this.runScript(text, ROW_LIMIT, this.view());
+        return answers.isEmpty() ? new IqlEngine.Outcome(true, NOTHING_TO_RUN.text(), List.of())
+                : answers.getLast().outcome();
     }
 
     /** Whether the Midsoft IQL Server is the engine planning the network's work now. */

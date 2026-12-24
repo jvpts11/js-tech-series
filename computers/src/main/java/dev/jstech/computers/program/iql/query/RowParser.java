@@ -7,6 +7,10 @@
  */
 package dev.jstech.computers.program.iql.query;
 
+import dev.jstech.computers.program.iql.IqlDeviceStatement;
+import dev.jstech.computers.program.iql.IqlKineticsStatement;
+import dev.jstech.computers.program.iql.IqlPowerStatement;
+import dev.jstech.computers.workshop.UpdateAction;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,8 +31,9 @@ public final class RowParser {
 
     private final QueryParser in;
 
-    /* The system tables a special statement writes, which UPDATE ... SET reaches as it always has. */
-    private static final Set<String> SPECIAL_UPDATES = Set.of("power", "create_kinetics");
+    /* The system tables a statement of their own writes, which UPDATE ... SET reaches as it always has. */
+    private static final Set<String> SPECIAL_UPDATES = Set.of(IqlPowerStatement.TABLE, IqlKineticsStatement.TABLE,
+            IqlDeviceStatement.TRAINS, IqlDeviceStatement.SCHEDULE);
     /* The first words of a statement on a trigger. */
     private static final Pattern TRIGGER_HEAD = Pattern.compile("(?i)\\s*(CREATE|DROP)\\s+TRIGGER\\b");
     /* CREATE TRIGGER name AFTER|FOR INSERT|UPDATE|DELETE ON table AS body. */
@@ -45,7 +50,8 @@ public final class RowParser {
 
     /**
      * Whether {@code statement} is one of these: CREATE, ALTER, DROP or TRUNCATE of a DATABASE or a TABLE, CREATE
-     * INDEX, USE, INSERT INTO, UPDATE ... SET, DELETE FROM, BEGIN, COMMIT or ROLLBACK.
+     * INDEX, USE, INSERT INTO, UPDATE ... SET column = value, DELETE FROM, BEGIN, COMMIT or ROLLBACK. An UPDATE of an
+     * item, which sets what a card does to it ({@code UPDATE iron_sword SET REPAIR}), is the item verbs'.
      */
     public static boolean isRow(final String statement) {
         // A trigger's body is any statement at all, so a trigger is told by its first words before anything is read.
@@ -88,7 +94,8 @@ public final class RowParser {
                 && !SPECIAL_UPDATES.contains(second.text().toLowerCase(Locale.ROOT))) {
             for (int i = 2; i < words.size(); i++) {
                 if (words.get(i).is("SET")) {
-                    return true;
+                    // An item is set to what a card does to it, a word with nothing given to it; a column to a value.
+                    return !setsAnAction(words, i + 1);
                 }
                 if (words.get(i).is("WITH")) {
                     return false;
@@ -107,6 +114,12 @@ public final class RowParser {
         final RowStatement read = parser.statement();
         parser.in.expect(QueryLexer.Kind.END, QueryTexts.END.text());
         return read;
+    }
+
+    /* Whether the word at {@code at}, after a SET, is a card's action rather than a column given a value. */
+    private static boolean setsAnAction(final List<QueryLexer.Token> words, final int at) {
+        return at + 1 < words.size() && UpdateAction.fromKeyword(words.get(at).text()).isPresent()
+                && !words.get(at + 1).sign("=");
     }
 
     private RowStatement statement() {

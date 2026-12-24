@@ -66,5 +66,6 @@
       "count": 4,
       "id": "jsc:processor_chip_exa_nova_lake"
     }
-  ]
+  ],
+  "ticks": 400
 }

@@ -12,6 +12,7 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.operation.DataHandoff;
+import dev.jstech.computers.operation.InTransit;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.LocalStorageSnapshotPayload;
@@ -29,15 +30,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.resolveMainframe;
+import static dev.jstech.computers.operation.payload.terminal.MoveDestinations.gone;
 import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.hostOf;
 import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.inventoryRoomFor;
 import static dev.jstech.computers.operation.payload.terminal.TerminalPayloads.sendSnapshot;
@@ -98,18 +98,27 @@ public final class TerminalLocalPayloads {
         }
         op.onSettle(() -> {
             final long leftover = op.leftover();
-            if (leftover > 0L && host instanceof BlockEntity block && block.isRemoved() && key.isItem()) {
+            // Who sent them, as they are in the world now: one who left is not there, and one who died is another.
+            final ServerPlayer sender = level.getServer().getPlayerList().getPlayer(player.getUUID());
+            if (leftover > 0L && key.isItem() && gone(host).getAsBoolean() && sender != null && sender.isAlive()) {
                 // The machine was broken while its items were on their way: what came back goes to who sent them.
                 for (long left = leftover; left > 0L; ) {
                     final int count = (int) Math.min(left, key.item().getDefaultMaxStackSize());
-                    player.getInventory().placeItemBackInInventory(key.stack(count));
+                    sender.getInventory().placeItemBackInInventory(key.stack(count));
                     left -= count;
                 }
             } else if (leftover > 0L) {
-                host.localStore().insert(key, leftover);
+                /*
+                 * One filled up meanwhile takes back less of it, and one broken no liquid, nor items whose sender is
+                 * not there to be handed them: the network keeps the rest.
+                 */
+                final long back = gone(host).getAsBoolean() ? 0L : host.localStore().insert(key, leftover);
+                InTransit.giveBack(level, net, key, leftover - back);
             }
-            dispatchLocalSnapshot(player, host);
-            sendSnapshot(player, level, net);
+            if (sender != null) {
+                dispatchLocalSnapshot(sender, host);
+                sendSnapshot(sender, level, net);
+            }
         });
     }
 
@@ -121,11 +130,7 @@ public final class TerminalLocalPayloads {
     }
 
     public static void dispatchLocalSnapshot(final ServerPlayer player, final IComputerTerminalHost host) {
-        final Map<StorageKey, Long> view = host.localStore().view();
-        final List<NetworkItemEntry> entries = new ArrayList<>(
-                Math.min(view.size(), LocalStorageSnapshotPayload.MAX_ENTRIES));
-        view.entrySet().stream().limit(LocalStorageSnapshotPayload.MAX_ENTRIES)
-                .forEach(e -> entries.add(new NetworkItemEntry(e.getKey(), e.getValue())));
+        final List<NetworkItemEntry> entries = NetworkItemEntry.ranked(host.localStore().view(), key -> List.of());
         /*
          * Per-disk privacy state for the Storage tab's slider; empty for a host with no slider, which
          * makes the Storage tab show the static "always public" badge instead of a control.

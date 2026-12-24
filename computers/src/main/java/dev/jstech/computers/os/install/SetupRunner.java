@@ -8,9 +8,11 @@
 package dev.jstech.computers.os.install;
 
 import dev.jstech.computers.advancement.JscEvents;
+import dev.jstech.computers.api.machine.ITypedLine;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.blockentity.IMainframeService;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.WindowKills;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
@@ -187,6 +189,7 @@ public final class SetupRunner {
         pushWindow(host, level, pos, progress(pos, job, SetupProgressPayload.STATE_CANCELLED, WAS_CANCELLED.text()));
         promptLines(level, pos, console, List.of(line((job.removing() ? CANCELLED_NOTHING_REMOVED
                 : CANCELLED_NOTHING_INSTALLED).text(), CliStyle.ERROR)), false);
+        console.setupOver(ITypedLine.End.STOPPED);
     }
 
     /** One tick of whatever the machine is setting up, if anything. */
@@ -200,6 +203,10 @@ public final class SetupRunner {
         if (last) {
             console.clearSetup();
             finish(host, console, job);
+            if (job.removing()) {
+                // A program taken off the machine has no window left on it, for whoever is there or comes next.
+                WindowKills.endProgram(host, level, ResourceLocation.parse(job.programId()));
+            }
             host.setChanged();
             // A setup program says it is done the way its system says anything, with a notice; a package manager at
             // the prompt finishes as quietly as the real ones do.
@@ -210,6 +217,7 @@ public final class SetupRunner {
             // The bar reaches its end where it stands, then the lines that say what was done follow it.
             promptLines(level, pos, console, List.of(line(bar(job), CliStyle.PLAIN)), !job.drawBar());
             promptLines(level, pos, console, finished(job), false);
+            console.setupOver(ITypedLine.End.DONE);
             return;
         }
         if (job.ticksLeft() % PUSH_EVERY == 0) {
@@ -430,6 +438,7 @@ public final class SetupRunner {
                 glass.set(0, new WireLine(glass.get(0).spans(), true));
             }
             console.printed(false, glass);
+            console.setupSaid(glass);
         }
         for (final ServerPlayer player : level.players()) {
             if (player.containerMenu instanceof CommandPromptMenu prompt && pos.equals(prompt.hostAddress())) {

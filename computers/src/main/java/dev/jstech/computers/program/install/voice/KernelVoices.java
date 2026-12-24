@@ -12,6 +12,7 @@ import dev.jstech.computers.program.tty.TtyScript;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -205,27 +206,37 @@ public final class KernelVoices {
     }
 
     /**
-     * Building by hand: every object named as it is compiled, the link, the image, then the modules and the
-     * install.
+     * Building by hand: every object named as it is compiled, the link and the image. It puts nothing where a system
+     * boots from: that is what the two short steps after it are for.
      *
-     * @param jobs  how many are compiled at once, which the build options decide and the cores cap
      * @param ticks how long this machine's processor takes over it
      */
-    public static TtyScript make(final String release, final int jobs, final int ticks, final Runnable built) {
-        final int compiling = Tint.share(ticks, 86);
+    public static TtyScript make(final int ticks, final Runnable built) {
+        final int compiling = Tint.share(ticks, 90);
         final int objects = Math.min(compiling * TtyScript.MAX_LINES_PER_TICK, Math.max(120, compiling * 2));
-        final String modules = "/lib/modules/" + release + "-gentoo";
         return TtyScript.script()
                 .sayAll(PREPARING)
                 .flood(compiling, objects, KernelVoices::object)
-                .flood(Tint.share(ticks, 9), LINKING.size(), LINKING::get)
+                .flood(Tint.share(ticks, 10), LINKING.size(), LINKING::get)
                 .say(Text.literal("Kernel: arch/x86/boot/bzImage is ready  (#1)"))
-                .flood(Tint.share(ticks, 5), MODULES.length + 2, index -> index < MODULES.length
-                        ? step("INSTALL", modules + "/kernel/" + MODULES[index][0] + "/" + lastOf(MODULES[index][0])
-                                + ".ko")
-                        : index == MODULES.length ? step("DEPMOD", modules) : step("INSTALL", "/boot"))
                 .effect(built)
                 .done();
+    }
+
+    /** The modules put where the running system looks for them, and the list of what each needs worked out. */
+    public static List<CliLine> modulesInstalled(final String release) {
+        final String modules = "/lib/modules/" + release + "-gentoo";
+        final List<CliLine> out = new ArrayList<>();
+        for (final String[] module : MODULES) {
+            out.add(step("INSTALL", modules + "/kernel/" + module[0] + "/" + lastOf(module[0]) + ".ko"));
+        }
+        out.add(step("DEPMOD", modules));
+        return out;
+    }
+
+    /** The kernel put where the bootloader looks for one. */
+    public static CliLine kernelInstalled() {
+        return step("INSTALL", "/boot");
     }
 
     /**

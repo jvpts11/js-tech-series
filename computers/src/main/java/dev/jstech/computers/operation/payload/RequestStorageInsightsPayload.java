@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -20,8 +21,11 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param host       the computer the desktop is bound to
  * @param monitorPos the monitor used, validated against the player's reach
+ * @param everything whether to answer with every type held rather than the biggest ones, for a window that is
+ *                   searching or keeps favourites
  */
-public record RequestStorageInsightsPayload(IHostAddress host, IHostAddress monitorPos) implements CustomPacketPayload {
+public record RequestStorageInsightsPayload(IHostAddress host, IHostAddress monitorPos, boolean everything)
+        implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestStorageInsightsPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "request_storage_insights"));
@@ -30,6 +34,7 @@ public record RequestStorageInsightsPayload(IHostAddress host, IHostAddress moni
             StreamCodec.composite(
                     IHostAddress.STREAM_CODEC, RequestStorageInsightsPayload::host,
                     IHostAddress.STREAM_CODEC, RequestStorageInsightsPayload::monitorPos,
+                    ByteBufCodecs.BOOL, RequestStorageInsightsPayload::everything,
                     RequestStorageInsightsPayload::new);
 
     @Override

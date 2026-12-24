@@ -159,14 +159,13 @@ public class SeismicStationScreen extends AbstractComputerScreen<SeismicStationM
                     y + SeismicStationLayout.rowY(MIDDLE_Y, 0), JsTechTheme.dim());
             return;
         }
+        final int goesTo = goesTo(station.machine(), rows);
         for (int i = 0; i < Math.min(rows.size(), SeismicStationLayout.MACHINES); i++) {
             final String[] row = rows.get(i);
             final int rowY = SeismicStationLayout.rowY(MIDDLE_Y, i);
-            final boolean chosen = row[0].equalsIgnoreCase(station.machine())
-                    || station.machine().isEmpty() && i == 0;
-            picked(g, x + LEFT_X + 2, y + rowY - 2, COLUMN_W - 4, ROW_PITCH, chosen,
+            picked(g, x + LEFT_X + 2, y + rowY - 2, COLUMN_W - 4, ROW_PITCH, i == goesTo,
                     hover(mouseX, mouseY, LEFT_X, rowY, COLUMN_W, ROW_PITCH));
-            final boolean enough = row.length > 4 && "1".equals(row[4]);
+            final boolean enough = enough(row);
             final double flops = row.length > 3 ? parse(row[3]) : 0.0;
             final String line = GameText.resolve(SeismicTexts.MACHINE_ROW.with(row[0], row.length > 2 ? row[2] : "0",
                     SupercomputerTexts.speed(flops)));
@@ -176,6 +175,29 @@ public class SeismicStationScreen extends AbstractComputerScreen<SeismicStationM
             JsTechTheme.textS(g, font, verdict, x + LEFT_X + COLUMN_W - 6 - font.width(verdict) * 3 / 4, y + rowY,
                     enough ? JsTechTheme.green() : JsTechTheme.red());
         }
+    }
+
+    /*
+     * The row of the supercomputer the survey goes to: the one chosen or, with none chosen or the chosen one gone from
+     * the network, the first that is enough, as the station sends it; -1 while there is none.
+     */
+    private static int goesTo(final String chosen, final List<String[]> rows) {
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i)[0].equalsIgnoreCase(chosen)) {
+                return i;
+            }
+        }
+        for (int i = 0; i < rows.size(); i++) {
+            if (enough(rows.get(i))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /* Whether the supercomputer of {@code row} is enough for the square picked, as the station said. */
+    private static boolean enough(final String[] row) {
+        return row.length > 4 && "1".equals(row[4]);
     }
 
     private void surveyBox(final GuiGraphics g, final int x, final int y, final SeismicStationBlockEntity station,

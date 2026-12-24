@@ -312,6 +312,22 @@ public final class Declarations {
         return built;
     }
 
+    /*
+     * The same in Σ, which has no using to point to: the library that has the name is brought in whole with use, and a
+     * name of Σ#'s alone is no name of Σ's however it is brought in.
+     */
+    private void reportUnknownInSigma(final int line, final int column, final String name, final String home) {
+        final boolean standard = this.builtIns.qualified(BuiltIns.SUBSET_LIBRARY + "." + name, -1) != null;
+        final String library = standard ? BuiltIns.SUBSET_LIBRARY : home;
+        final String word = CParser.useWordOf(library);
+        if (word == null) {
+            this.diagnostics.error(line, column, SigmaError.NOT_IN_THE_SUBSET, "'" + name + "'",
+                    SubsetRules.LIBRARY_INSTEAD.with(BuiltIns.SUBSET_LIBRARY));
+        } else {
+            this.diagnostics.error(line, column, SigmaError.NEEDS_USE, name, library, word);
+        }
+    }
+
     /**
      * Whether {@code prefix} is the start of some namespace: {@code Tools} for {@code Tools.Counter},
      * {@code System.IO} for the console. A type with types nested inside it reads as one as well, so
@@ -343,10 +359,12 @@ public final class Declarations {
     /** Reports a name that means nothing here, saying where it would be found when it is somewhere. */
     public void reportUnknown(final int line, final int column, final String name) {
         final String home = this.homeOf(name);
-        if (home != null) {
-            this.diagnostics.error(line, column, SigmaError.NEEDS_USING, name, home, home, home, name);
-        } else {
+        if (home == null) {
             this.diagnostics.error(line, column, SigmaError.UNKNOWN_NAME, name);
+        } else if (this.level == LanguageLevel.SIGMA) {
+            this.reportUnknownInSigma(line, column, name, home);
+        } else {
+            this.diagnostics.error(line, column, SigmaError.NEEDS_USING, name, home, home, home, name);
         }
     }
 
@@ -584,8 +602,9 @@ public final class Declarations {
 
     private void addEvent(final NamedType type, final IDecl.EventDecl event) {
         final ITypeSymbol resolved = this.resolve(event.type());
-        if (resolved instanceof NamedType handler && handler.kind() == NamedType.Kind.DELEGATE) {
-            this.addUnique(type, new IMemberSymbol.EventSymbol(type, event.name(), handler,
+        final NamedType handler = this.rules.named(resolved);
+        if (handler != null && handler.kind() == NamedType.Kind.DELEGATE) {
+            this.addUnique(type, new IMemberSymbol.EventSymbol(type, event.name(), resolved,
                     event.modifiers()), event);
             return;
         }
@@ -853,7 +872,23 @@ public final class Declarations {
             this.diagnostics.error(reference.line(), reference.column(), SigmaError.TUPLE_SIZE, places.size());
             return ITypeSymbol.Special.ERROR;
         }
+        if (known && !fitsATuple(places)) {
+            this.diagnostics.error(reference.line(), reference.column(), SigmaError.TUPLE_TOO_BIG, MOST_TUPLE_LETTERS);
+            return ITypeSymbol.Special.ERROR;
+        }
         return known ? new ITypeSymbol.TupleType(this.tupleOf(places), reference.names()) : ITypeSymbol.Special.ERROR;
+    }
+
+    /**
+     * Whether a tuple of those places has a type short enough to write: a tuple's type is written with its places', so
+     * a tuple of two of the one before it is twice as long each time.
+     */
+    static boolean fitsATuple(final List<ITypeSymbol> places) {
+        int letters = 0;
+        for (final ITypeSymbol place : places) {
+            letters += place.describe().length();
+        }
+        return letters <= MOST_TUPLE_LETTERS;
     }
 
     /** The struct a tuple of those places is, the same one for every tuple of them. */
@@ -1284,6 +1319,8 @@ public final class Declarations {
     private static final int LATER_MAIN = 2;
     /** The most places a tuple has, as C#'s written tuples have before they nest. */
     static final int MAX_TUPLE = 8;
+    /** How many letters the types of a tuple's places may come to, written out one after another. */
+    static final int MOST_TUPLE_LETTERS = 2_000;
     /** How a message writes an operator: the word, then its sign. */
     private static final String OPERATOR_WORD = "operator ";
 }

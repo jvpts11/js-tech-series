@@ -53,7 +53,8 @@ public final class DiskPartitions {
             ComputingComponents.DISK_VOLUME, ComputingComponents.DISK_USAGE, ComputingComponents.FILESYSTEM,
             ComputingComponents.FILES_ID, ComputingComponents.FILES_SUMMARY, ComputingComponents.DISK_SYSTEMS,
             ComputingComponents.DISK_CONSOLE, ComputingComponents.DISK_UNCLEAN,
-            ComputingComponents.DISK_PUBLIC_PERMILLE, ComputingComponents.VOLUME_LABEL, ComputingComponents.ZFS_MEMBER);
+            ComputingComponents.DISK_PUBLIC_PERMILLE, ComputingComponents.VOLUME_LABEL, ComputingComponents.ZFS_MEMBER,
+            ComputingComponents.REMOVED_FILES);
     private static final PartitionTable NONE = new PartitionTable(DiskLayout.empty(PartitionScheme.MBR, 0L), List.of(),
             0);
 
@@ -251,12 +252,15 @@ public final class DiskPartitions {
 
     /**
      * Writes {@code layout} as the disk's table: what every partition gone from it held is erased, items and all, and
-     * a partition made in it is given a volume of its own, empty.
+     * a partition made in it is given a volume of its own, empty. On a disk that died of its corruption, or in the
+     * place of a partition that did, the one made is as dead: no table brings a dead disk back.
      */
     public static void relayout(final ItemStack disk, final DiskLayout layout) {
         final PartitionTable table = table(disk);
+        UUID dead = deadVolumeOf(disk);
         for (final PartitionEntry was : table.layout().partitions()) {
             if (layout.find(was.number()) == null) {
+                dead = dead != null ? dead : deadVolumeOf(view(disk, was.number()));
                 erase(disk, table, was.number());
             }
         }
@@ -264,8 +268,7 @@ public final class DiskPartitions {
         for (final PartitionEntry now : layout.partitions()) {
             if (now.number() != next.open() && now.holdsData()
                     && next.heldBy(now.number()).get(ComputingComponents.DISK_VOLUME.get()) == null) {
-                next = next.holding(now.number(), DataComponentPatch.builder()
-                        .set(ComputingComponents.DISK_VOLUME.get(), UUID.randomUUID()).build());
+                next = next.holding(now.number(), volumeAlone(dead != null ? dead : UUID.randomUUID()));
             }
         }
         write(disk, next);
@@ -311,21 +314,44 @@ public final class DiskPartitions {
 
     /*
      * Erases what partition {@code number} holds: the items its volume keeps, its files, and its components, on the
-     * disk for the open one and with the table for another.
+     * disk for the open one and with the table for another. A dead one keeps its volume, which is where its death is:
+     * with another in its place it would be as good as new.
      */
     private static void erase(final ItemStack disk, final PartitionTable table, final int number) {
         if (table.open() == number) {
+            final UUID dead = deadVolumeOf(disk);
             DriveVolumes.erase(disk);
             DiskFiles.clear(disk);
             clearHeld(disk);
+            if (dead != null) {
+                disk.set(ComputingComponents.DISK_VOLUME.get(), dead);
+            }
             return;
         }
         final ItemStack view = view(disk, number);
+        final UUID dead = deadVolumeOf(view);
         if (!view.isEmpty()) {
             DriveVolumes.erase(view);
             DiskFiles.clear(view);
         }
-        write(disk, table.holding(number, DataComponentPatch.EMPTY));
+        if (dead != null && table.open() == 0) {
+            // With no partition open the disk's own components are free, and they outlive the partition and the table.
+            disk.set(ComputingComponents.DISK_VOLUME.get(), dead);
+            disk.set(ComputingComponents.DISK_HEALTH.get(), DriveVolumes.health(view));
+        }
+        write(disk, table.holding(number, dead == null ? DataComponentPatch.EMPTY : volumeAlone(dead)));
+    }
+
+    /* The volume of a disk, or of a partition's view, that died of its corruption; null for a living one. */
+    @Nullable
+    private static UUID deadVolumeOf(final ItemStack volume) {
+        return !volume.isEmpty() && DriveVolumes.health(volume).dead()
+                ? volume.get(ComputingComponents.DISK_VOLUME.get()) : null;
+    }
+
+    /* What a partition holds with nothing on it but its volume. */
+    private static DataComponentPatch volumeAlone(final UUID volume) {
+        return DataComponentPatch.builder().set(ComputingComponents.DISK_VOLUME.get(), volume).build();
     }
 
     /*

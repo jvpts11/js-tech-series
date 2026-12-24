@@ -75,8 +75,8 @@ final class ProgramHost {
     <M extends BlockEntity & IOsHost> ProgramHost(final M machine, final DoubleSupplier share) {
         this.machine = machine;
         this.block = machine;
-        this.programs = new MachinePrograms(this::tellRemoteParent);
-        this.services = new MachineServices(machine);
+        this.programs = new MachinePrograms(this::tellRemoteParent, this.block::isRemoved);
+        this.services = new MachineServices(machine, this.programs);
         this.share = share;
     }
 

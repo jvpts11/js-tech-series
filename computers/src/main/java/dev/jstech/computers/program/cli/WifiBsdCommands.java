@@ -11,12 +11,17 @@ import dev.jstech.computers.internet.AddressPlan;
 import dev.jstech.computers.internet.Ipv4;
 import dev.jstech.computers.internet.NetTools;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * FreeBSD's Wi-Fi at the prompt (computers/docs/design/wireless.md): {@code ifconfig} shows the interfaces, scans with
@@ -73,6 +78,11 @@ public final class WifiBsdCommands {
 
         @Override public List<Example> examples() {
             return List.of(new Example("ifconfig", SHOW), new Example("ifconfig wlan0 up list scan", SCAN));
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("[<interface> [up|down] [list scan] [ssid <network>]]", Map.of("interface",
+                    there -> there.computer().wifiCard() ? Offered.words(WIRED, WLAN) : Offered.words(WIRED)));
         }
 
         @Override public List<String> seeAlso() {
@@ -221,7 +231,13 @@ public final class WifiBsdCommands {
                 "Starting Network: lo0 em0.");
         private static final TextKey LINK_UP = TextKey.of("jsc.cli.wifi.service.link_up",
                 "wlan0: link state changed to UP");
+        private static final TextKey UNKNOWN_DIRECTIVE = TextKey.of("jsc.cli.wifi.service.unknown_directive",
+                "%s: unknown directive '%s'.");
         private static final String NETIF = "netif";
+        /* What netif can be told; any other word leaves the interfaces as they are. */
+        private static final List<String> NETIF_VERBS = List.of("start", "stop", "restart");
+        /* The words rc.subr takes before a verb: onestart, forcestop and their like. */
+        private static final Pattern RC_PREFIX = Pattern.compile("^(?:one|force|fast|quiet)(?=start|stop|restart)");
         /* The base system's rc.d scripts, in the order service -l lists them, and the folder they live in. */
         private static final List<String> SCRIPTS = List.of("cron", "devd", "dhclient", "hostname", "local", "netif",
                 "ntpd", "routing", "sendmail", "sshd", "syslogd", "wpa_supplicant");
@@ -248,6 +264,14 @@ public final class WifiBsdCommands {
 
         @Override public List<String> seeAlso() {
             return List.of("ifconfig", "wpa_passphrase");
+        }
+
+        /* The scripts that answer a verb: the interfaces' own, and those the installed services brought. */
+        @Override public Offered next(final WordAt at) {
+            return at.following("-l | -e | netif start|stop|restart [<interface>] | <script>"
+                    + " start|stop|restart|status|enable|disable|onestart|onestop", Map.of("script",
+                    there -> Offered.words(MachineNames.installedServices(there)), "interface",
+                    there -> Offered.words(WLAN)));
         }
 
         @Override public CommandGroup group() {
@@ -296,7 +320,13 @@ public final class WifiBsdCommands {
                 return;
             }
             final ICliComputer c = ctx.computer();
-            final String verb = ctx.arg(1);
+            // As rc.subr reads it: onestart and its like are start with a word before it, and the rest is no word here.
+            final String verb = RC_PREFIX.matcher(ctx.arg(1)).replaceFirst("");
+            if (!NETIF_VERBS.contains(verb)) {
+                ctx.out().error(UNKNOWN_DIRECTIVE.with(RC_D + NETIF, ctx.arg(1)));
+                ctx.out().line(CliTexts.USAGE.with(RC_D + NETIF, "(" + String.join("|", NETIF_VERBS) + ")"));
+                return;
+            }
             if (!c.wifiCard()) {
                 if (!"stop".equals(verb)) {
                     ctx.out().line(NETWORK);

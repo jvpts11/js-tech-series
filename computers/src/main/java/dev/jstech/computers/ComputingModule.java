@@ -10,6 +10,7 @@ package dev.jstech.computers;
 import static dev.jstech.computers.registry.ComputingContent.shelf;
 
 import dev.jstech.computers.abandoned.AbandonedBuildings;
+import dev.jstech.computers.abandoned.BroughtSoftwareLoot;
 import dev.jstech.computers.advancement.JscTriggers;
 import dev.jstech.computers.neural.PretrainedModelFunction;
 import dev.jstech.computers.audio.ChainSounds;
@@ -1925,6 +1926,8 @@ public final class ComputingModule {
          * event bus below.
          */
         HardwareItems.init();
+        CelerProcessors.init();
+        ArcoGraphics.init();
         ExaProcessors.init();
         ExaGraphics.init();
         ExaModules.init();
@@ -1949,6 +1952,8 @@ public final class ComputingModule {
         ComputingIngredients.register(modEventBus);
         // The loot function that puts a pre-trained model on a medium in a chest.
         PretrainedModelFunction.register(modEventBus);
+        // What puts other mods' programs in the chests of the abandoned buildings.
+        BroughtSoftwareLoot.register(modEventBus);
         ComputingMenus.register(modEventBus);
         JscTriggers.register(modEventBus);
         AbandonedBuildings.register(modEventBus);

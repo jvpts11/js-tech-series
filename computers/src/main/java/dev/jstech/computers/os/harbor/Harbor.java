@@ -8,6 +8,7 @@
 package dev.jstech.computers.os.harbor;
 
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.MachineMemory;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.core.text.Text;
@@ -102,7 +103,7 @@ public final class Harbor {
             return fail(NO_IMAGE.with(imageRef));
         }
         final List<Container> all = containers(machine);
-        final String named = name.isEmpty() ? image.get().name() + "-" + (all.size() + 1) : name;
+        final String named = name.isEmpty() ? freeName(all, image.get().name()) : name;
         if (!Container.validName(named)) {
             return fail(BAD_NAME.with(named));
         }
@@ -115,8 +116,9 @@ public final class Harbor {
         if (all.size() >= MOST) {
             return fail(TOO_MANY.with(MOST));
         }
+        // With no limit asked for, the one given leaves the image its own memory: only a limit set by hand is too low.
         final Container made = new Container(Container.idFor(named, all.size() + 1), named, image.get().ref(),
-                mb <= 0 ? Container.DEFAULT_MB : mb, ports, false, now, 0);
+                mb <= 0 ? Math.max(Container.DEFAULT_MB, image.get().useMb()) : mb, ports, false, now, 0);
         all.add(made);
         save(machine, settings, all);
         return start(machine, named, now);
@@ -150,7 +152,7 @@ public final class Harbor {
         for (final Container other : all) {
             held += heldMb(other);
         }
-        final int free = machine.ramTotalMb() - SYSTEM_KEEPS_MB - ENGINE_MB - held;
+        final int free = MachineMemory.totalMb(machine) - SYSTEM_KEEPS_MB - ENGINE_MB - held;
         if (asks > free) {
             return fail(NO_MEMORY.with(name, asks, Math.max(0, free)));
         }
@@ -216,6 +218,15 @@ public final class Harbor {
             }
         }
         return null;
+    }
+
+    /* The name a container of {@code image} is given with none asked for: the image's, and the first number free. */
+    private static String freeName(final List<Container> all, final String image) {
+        int number = 1;
+        while (find(all, image + "-" + number) != null) {
+            number++;
+        }
+        return image + "-" + number;
     }
 
     private static String hostPort(final String ports) {

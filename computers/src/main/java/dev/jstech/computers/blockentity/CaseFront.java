@@ -20,7 +20,9 @@ import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaVolume;
+import dev.jstech.computers.os.raid.MdArrays;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.registry.ItemSecrets;
 import dev.jstech.core.audio.Audio;
 import dev.jstech.core.blockentity.BlockEntityFields;
 import dev.jstech.core.blockentity.DerivedInt;
@@ -39,7 +41,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -95,8 +96,9 @@ public final class CaseFront {
         for (int slot = 0; slot < SLOTS; slot++) {
             sounds[slot] = new MediaBaySounds();
         }
-        this.held = fields.items("Front", SLOTS).save().toClient().slotLimit(1).accepts(this::accepts)
-                .onChange(this::moved).onLoad(this::settle);
+        // A Coldkey in a port is seen there by everybody near, and its key told to none of them.
+        this.held = fields.items("Front", SLOTS).save().toClient(ItemSecrets::shown).slotLimit(1)
+                .accepts(this::accepts).onChange(this::moved).onLoad(this::settle);
         for (int bay = 0; bay < BAYS; bay++) {
             trays[bay] = new DiscTray(fields, "Bay" + bay + "Tray");
         }
@@ -248,6 +250,10 @@ public final class CaseFront {
     public ItemStack take(final int slot) {
         final ItemStack out = held(slot);
         if (!out.isEmpty()) {
+            // A hot-swap disk of a software array leaves it as one pulled out of the case does.
+            if (slot < BAYS && computer.getLevel() instanceof ServerLevel) {
+                MdArrays.diskLeaves(computer, hotSwapDisk(slot), ItemStack.EMPTY);
+            }
             held.setStackInSlot(slot, ItemStack.EMPTY);
         }
         return out;
@@ -316,7 +322,7 @@ public final class CaseFront {
             }
             final ItemStack out = take(bay);
             if (!out.isEmpty()) {
-                Block.popResource(level, computer.getBlockPos(), out);
+                BlockDrops.drop(level, computer.getBlockPos(), out);
                 // A hot-swap bay's disk was part of the build, worked out before it fell.
                 computer.markBuildDirty();
             }
@@ -366,6 +372,8 @@ public final class CaseFront {
             sounds[slot].settle(now);
             return;
         }
+        // A disc or a stick put in may be a copy of one in another drive, which it is told apart from.
+        computer.identitiesChanged();
         if (slot < BAYS && kind(slot) == BayDriveSpec.Kind.HOT_SWAP) {
             final boolean in = !now.isEmpty();
             sounds[slot].settle(now);

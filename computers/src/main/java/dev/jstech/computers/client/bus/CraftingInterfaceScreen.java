@@ -571,7 +571,7 @@ public class CraftingInterfaceScreen extends AbstractComputerScreen<CraftingInte
     private void drawEntry(final GuiGraphics g, final CraftingLog.Entry entry, final int left, final int y) {
         BusDraw.bar(g, left + CraftingInterfaceLayout.LABEL_X, y, CraftingInterfaceLayout.ROW_W,
                 CraftingInterfaceLayout.ENTRY_H - 1, false);
-        final String time = BusDraw.clock(entry.time());
+        final String time = BusDraw.clock(entry.time(), entry.dayTime());
         final int x = left + CraftingInterfaceLayout.LABEL_X + 3;
         BusDraw.small(g, font, time, x, y + 2, JsTechTheme.dim());
         final int whatX = x + BusDraw.width(font, time) + 5;

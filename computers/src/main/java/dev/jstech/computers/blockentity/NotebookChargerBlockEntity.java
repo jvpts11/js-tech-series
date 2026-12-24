@@ -52,7 +52,15 @@ public class NotebookChargerBlockEntity extends SyncedBlockEntity {
 
     public NotebookChargerBlockEntity(final BlockPos pos, final BlockState state) {
         super(Notebooks.CHARGER_BE.get(), pos, state);
+        // Its supply is a computer's: on a line of a higher class it does not start, and nothing of it burns.
+        store.failsSafe();
         fields().part("Energy", store).save();
+        // Moved together, as a train carries both, the cord stays in the notebook; one left behind is out of reach.
+        fields().whenMoved((was, move) -> {
+            if (plugged()) {
+                cord.set(move.where(BlockPos.of(cord.get())).asLong());
+            }
+        });
     }
 
     public static void serverTick(final Level level, final BlockPos pos, final BlockState state,

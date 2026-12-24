@@ -123,7 +123,8 @@ public final class DesktopSplashArt {
         final PanelStyle style = styleOf(desktopId);
         return style != null && switch (style) {
             case KDE, GNOME, CINNAMON, CDE, OPEN_LOOK, CTWM, PLAYER -> true;
-            case FRAMES_95, FRAMES_XP, FRAMES_7, FRAMES_10, FRAMES_11, QUINCE_CLASSIC, QUINCE_X, DROIDIX -> false;
+            case FRAMES_95, FRAMES_XP, FRAMES_7, FRAMES_10, FRAMES_11, QUINCE_CLASSIC, QUINCE_X, DROIDIX,
+                 CHROMO -> false;
         };
     }
 

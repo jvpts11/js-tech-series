@@ -153,6 +153,33 @@ public final class Slurry {
     }
 
     /**
+     * Fails every job sent to the supercomputer {@code hub}, whose interface was broken: set again it is another
+     * machine, so they would wait for this one for ever. One that is only out of reach keeps its jobs.
+     */
+    public static void gone(final ServerLevel level, final NodeUuid hub) {
+        for (final String key : List.copyOf(STATE.get(level).queues().keySet())) {
+            final NetworkUuid network = new NetworkUuid(UUID.fromString(key));
+            final Queue queue = queueOf(level, network);
+            final List<SlurryJob> jobs = new ArrayList<>(queue.jobs());
+            final List<SlurryJob> failed = new ArrayList<>();
+            for (int i = 0; i < jobs.size(); i++) {
+                final SlurryJob job = jobs.get(i);
+                if (job.supercomputer().equals(hub) && !job.state().over()) {
+                    jobs.set(i, job.endedAt(level.getGameTime(), JobState.FAILED));
+                    failed.add(job);
+                }
+            }
+            if (failed.isEmpty()) {
+                continue;
+            }
+            save(level, network, new Queue(queue.next(), trimmed(jobs)));
+            for (final SlurryJob job : failed) {
+                workOf(job).ifPresent(work -> work.dropped(level, network, job));
+            }
+        }
+    }
+
+    /**
      * How many operations a second {@code job} gets through on {@code hub}: its nodes at the machine's average node,
      * each at what LINPACK reaches of its peak; nothing on a machine with no node ready.
      */
@@ -220,11 +247,10 @@ public final class Slurry {
             for (final SlurryJob start : SlurryPlanner.starting(mine, figures.readyNodes(), WHOLES)) {
                 final int cards = figures.ready().stream().skip(Math.max(0, figures.readyNodes() - start.nodes()))
                         .mapToInt(Supercomputers.Node::cards).sum();
-                jobs.set(jobs.indexOf(start), start.startedAt(level.getGameTime(), cards));
+                // By its number: one that takes the machine whole comes back resized to the nodes it found.
+                jobs.replaceAll(job -> job.id() == start.id() ? start.startedAt(level.getGameTime(), cards) : job);
             }
-            final int held = jobs.stream().filter(job -> job.supercomputer().equals(entry.getKey())
-                    && job.state() == JobState.RUNNING).mapToInt(SlurryJob::nodes).sum();
-            entry.getValue().setJobNodes(held);
+            entry.getValue().setJobNodes(nodesHeld(jobs, entry.getKey()));
         }
         return new Queue(queue.next(), trimmed(jobs));
     }
@@ -257,10 +283,32 @@ public final class Slurry {
                 }
                 jobs.set(i, next);
                 save(level, network, new Queue(queue.next(), jobs));
+                holdNodes(level, network, jobs);
                 return true;
             }
         }
         return false;
+    }
+
+    /*
+     * Tells each of the network's supercomputers how many nodes its running jobs hold now: a job cancelled or held
+     * lets its nodes go at once, the last of the queue too, which is not looked at again until another job is sent.
+     */
+    private static void holdNodes(final ServerLevel level, final NetworkUuid network, final List<SlurryJob> jobs) {
+        for (final HbwInterfaceBlockEntity hub : Supercomputers.on(level, network)) {
+            hub.setJobNodes(nodesHeld(jobs, hub.nodeUuid()));
+        }
+    }
+
+    /* How many nodes of the supercomputer {@code hub} the running ones of {@code jobs} hold. */
+    private static int nodesHeld(final List<SlurryJob> jobs, final NodeUuid hub) {
+        int held = 0;
+        for (final SlurryJob job : jobs) {
+            if (job.state() == JobState.RUNNING && job.supercomputer().equals(hub)) {
+                held += job.nodes();
+            }
+        }
+        return held;
     }
 
     private static Optional<ISlurryWork> workOf(final SlurryJob job) {
@@ -280,7 +328,9 @@ public final class Slurry {
         /** Its kind is not taken yet. */
         NOT_YET,
         /** The machine has fewer nodes than the job asks for. */
-        TOO_SMALL
+        TOO_SMALL,
+        /** None of the machine's nodes is up, and the job measures the machine as it is. */
+        NOT_READY
     }
 
     /** What sending a job came to: the job queued, or why it was refused. */

@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
@@ -44,7 +45,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import static dev.jstech.computers.client.os.TabbedWindowLook.FIELD_H;
@@ -63,7 +63,7 @@ final class CryptoWalletPrint {
     private final Supplier<String> wallet;
     private final Supplier<String> note;
     private final IntSupplier gold;
-    private final Runnable sent;
+    private final Consumer<WalletRequestPayload> ask;
     private final Panel root;
     private final Map<String, Shown> shown = new HashMap<>();
     private String item = "";
@@ -138,18 +138,18 @@ final class CryptoWalletPrint {
      * @param wallet the path of the wallet shown
      * @param note   the note of the last request while it is fresh, or empty
      * @param gold   Blockwright's gold, the colour of money
-     * @param sent   told when a request leaves, so the wallet waits for the answer before asking again
+     * @param ask    sends what is asked to the computer, once until it answers
      */
     CryptoWalletPrint(final Panel root, final IHostAddress host, final Supplier<WalletStatePayload> state,
                       final Supplier<String> wallet, final Supplier<String> note, final IntSupplier gold,
-                      final Runnable sent) {
+                      final Consumer<WalletRequestPayload> ask) {
         this.root = root;
         this.host = host;
         this.state = state;
         this.wallet = wallet;
         this.note = note;
         this.gold = gold;
-        this.sent = sent;
+        this.ask = ask;
         grid = root.add(new CellGrid(3, 4, 4, CELL_W, CELL_H).setInset(INSET).setWells(false)
                 .setCues(CellGrid.Cues.RIGHT)
                 .setSelected(index -> index < prices().size() && prices().get(index).item().equals(item))
@@ -321,9 +321,8 @@ final class CryptoWalletPrint {
         if (indexOfPrice(item) < 0 || indexOfPrinter(printer) < 0) {
             return;
         }
-        PacketDistributor.sendToServer(new WalletRequestPayload(host, WalletRequestPayload.PRINT, wallet.get(), item,
-                "", 0L, printer, copiesChosen()));
-        sent.run();
+        ask.accept(new WalletRequestPayload(host, WalletRequestPayload.PRINT, wallet.get(), item, "", 0L, printer,
+                copiesChosen()));
     }
 
     private void openAuto() {
@@ -346,9 +345,8 @@ final class CryptoWalletPrint {
         }
         keepRefused = false;
         final boolean on = autoChosen && indexOfPrice(autoItem) >= 0 && indexOfPrinter(autoPrinter) >= 0;
-        PacketDistributor.sendToServer(new WalletRequestPayload(host, WalletRequestPayload.AUTO_PRINT, wallet.get(),
-                on ? autoItem : "", "", on ? kept : 0L, on ? autoPrinter : 0L, 0));
-        sent.run();
+        ask.accept(new WalletRequestPayload(host, WalletRequestPayload.AUTO_PRINT, wallet.get(), on ? autoItem : "",
+                "", on ? kept : 0L, on ? autoPrinter : 0L, 0));
     }
 
     private void layoutAuto(final Popup p) {

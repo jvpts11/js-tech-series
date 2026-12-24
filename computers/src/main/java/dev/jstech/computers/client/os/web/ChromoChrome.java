@@ -17,6 +17,7 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
@@ -111,17 +112,19 @@ final class ChromoChrome implements IBrowserChrome {
                             new ModernPages.Choice(GameText.resolve(BrowserTexts.GO_BACK),
                                     PageButton.Action.GO_BACK)));
         }
-        final List<String> lines = switch (refusal) {
+        // What happened, and under it once Details is pressed what may be behind it and what to try.
+        final List<String> all = switch (refusal) {
             case NO_HOST, BAD_URL -> List.of(GameText.resolve(NO_IP.with(view.host())),
                     GameText.resolve(ASK_DNS.with(view.host())));
             case REFUSED, EMPTY, RESET, WRONG_VERSION -> List.of(GameText.resolve(REFUSED.with(view.host())),
                     GameText.resolve(NOTHING_LISTENS));
             default -> List.of(GameText.resolve(TOOK_TOO_LONG.with(view.host())), GameText.resolve(CHECK_FIREWALL));
         };
+        final List<String> lines = view.details() ? all : all.subList(0, 1);
         return ModernPages.draw(g, font, page, look, ChromeKit.PLUG, c.dim(), GameText.resolve(CANT_REACH), lines,
-                errorCode(refusal), List.of(new ModernPages.Choice(GameText.resolve(BrowserTexts.DETAILS),
-                        PageButton.Action.DETAILS), new ModernPages.Choice(GameText.resolve(BrowserTexts.RELOAD),
-                        PageButton.Action.TRY_AGAIN)));
+                errorCode(refusal), List.of(new ModernPages.Choice(GameText.resolve(view.details()
+                                ? BrowserTexts.HIDE_DETAILS : BrowserTexts.DETAILS), PageButton.Action.DETAILS),
+                        new ModernPages.Choice(GameText.resolve(BrowserTexts.RELOAD), PageButton.Action.TRY_AGAIN)));
     }
 
     @Override
@@ -136,7 +139,11 @@ final class ChromoChrome implements IBrowserChrome {
         g.fill(search.x(), search.y(), search.x() + search.width(), search.y() + search.height(), c.omnibox());
         ChromeKit.glyph(g, ChromeKit.SEARCH, search.x() + 6, search.y() + 5, 1, c.dim());
         Draw.text(g, font, GameText.resolve(SEARCH_OR_URL), search.x() + 18, search.y() + 5, c.dim());
-        return Tiles.draw(g, font, cx, page.y() + 96, 4, c.tile(), c.ink(), c.blue());
+        final List<PageButton> out = new ArrayList<>(Tiles.draw(g, font, cx, page.y() + 96, 4, c.tile(), c.ink(),
+                c.blue()));
+        // The box hands what is typed to the omnibox, as the real New Tab page's does.
+        out.add(PageButton.of(search, PageButton.Action.TYPE));
+        return out;
     }
 
     private static void tab(final GuiGraphics g, final Font font, final int x, final int y, final BrowserView view,

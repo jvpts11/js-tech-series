@@ -46,8 +46,10 @@ import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.FetchView;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.program.cli.interac.InteracState;
 import dev.jstech.computers.program.cli.interac.InteracView;
+import dev.jstech.computers.program.cli.interac.InteracWire;
 import dev.jstech.computers.program.cli.menushell.MenuShellListing;
 import dev.jstech.computers.program.cli.menushell.MenuShellView;
 import dev.jstech.computers.program.cli.msd.MsdState;
@@ -103,14 +105,19 @@ public final class FilePayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, RequestDiskFilesPayload.TYPE, RequestDiskFilesPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestDiskFilesPayload::hostPos), FilePayloads::handleRequestDiskFiles);
+                ComputerAccess.machine(RequestDiskFilesPayload::hostPos), FilePayloads::handleRequestDiskFiles,
+                (player, asked) -> unanswered(player, FileUnansweredPayload.LISTING, asked.dir()));
         registrar.playToClient(DiskFilesPayload.TYPE, DiskFilesPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(FilePayloads::handleDiskFiles));
         ComputerAccess.accept(registrar, RequestFileContentPayload.TYPE, RequestFileContentPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestFileContentPayload::hostPos), FilePayloads::handleRequestFileContent);
+                ComputerAccess.machine(RequestFileContentPayload::hostPos), FilePayloads::handleRequestFileContent,
+                (player, asked) -> unanswered(player, FileUnansweredPayload.CONTENT, asked.path()));
         ComputerAccess.accept(registrar, RequestFolderContentPayload.TYPE, RequestFolderContentPayload.STREAM_CODEC,
                 ComputerAccess.machine(RequestFolderContentPayload::hostPos),
-                FilePayloads::handleRequestFolderContent);
+                FilePayloads::handleRequestFolderContent,
+                (player, asked) -> unanswered(player, FileUnansweredPayload.FOLDER, asked.dir()));
+        registrar.playToClient(FileUnansweredPayload.TYPE, FileUnansweredPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread(FilePayloads::handleUnanswered));
         registrar.playToClient(FolderContentPayload.TYPE, FolderContentPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(FilePayloads::handleFolderContent));
         registrar.playToClient(FileContentPayload.TYPE, FileContentPayload.STREAM_CODEC,
@@ -183,10 +190,8 @@ public final class FilePayloads {
                  */
             }
         }
-        // The packet's list codec refuses more than MAX_FILES rows, so a crowded folder is clipped.
-        final List<DiskFilesPayload.WireFile> sent = wire.size() > DiskFilesPayload.MAX_FILES
-                ? wire.subList(0, DiskFilesPayload.MAX_FILES) : wire;
-        PacketDistributor.sendToPlayer(player, new DiskFilesPayload(payload.hostPos(), payload.dir(), sent, volumes,
+        // A crowded folder, or a machine of more drives than the packet names, is clipped by the payload itself.
+        PacketDistributor.sendToPlayer(player, new DiskFilesPayload(payload.hostPos(), payload.dir(), wire, volumes,
                 diskMb, freeMb, networkName(level, Hosts.at(level, payload.hostPos()))));
     }
 
@@ -428,6 +433,10 @@ public final class FilePayloads {
 
     private static void handleRequestFileContent(final RequestFileContentPayload payload, final ServerPlayer player,
                                                  final ServerLevel level) {
+        if (SshFiles.names(payload.path())) {
+            sendFarFile(payload, player, level);
+            return;
+        }
         String content = "";
         boolean exists = false;
         if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
@@ -465,14 +474,25 @@ public final class FilePayloads {
         PacketDistributor.sendToPlayer(player, new FileContentPayload(payload.path(), content, exists));
     }
 
+    /* Answers with a file of the machine an ssh session reaches. */
+    private static void sendFarFile(final RequestFileContentPayload payload, final ServerPlayer player,
+                                    final ServerLevel level) {
+        final Optional<String> read = Hosts.at(level, payload.hostPos()) instanceof IOsHost near
+                ? readFarFile(level, near, payload.path()) : Optional.empty();
+        final String text = read.orElse("");
+        PacketDistributor.sendToPlayer(player, text.length() > FileContentPayload.MAX_CONTENT
+                ? FileContentPayload.tooLarge(payload.path())
+                : new FileContentPayload(payload.path(), text, read.isPresent()));
+    }
+
     /**
-     * The full-screen view of the network, drawn by the machine that is on it, when that is what was asked
+     * The full-screen view of the network, read by the machine that is on it, when that is what was asked
      * for rather than a file.
      *
      * <p>It comes this way because a screen is asked for exactly as a file is: the terminal names the state it
-     * wants and is handed back the rows to show. Anything the name says was asked of the network happens here
-     * too, on the machine, with the player who typed it in hand, so a row taken into somebody's hands goes
-     * into the right hands.
+     * wants and is handed back what is on it, to lay out in its player's language. Anything the name says was asked
+     * of the network happens here too, on the machine, with the player who typed it in hand, so a row taken into
+     * somebody's hands goes into the right hands.
      */
     private static Optional<String> interacScreen(final ServerLevel level, final IOsHost computer,
                                                   final ServerPlayer player, final String path) {
@@ -480,7 +500,7 @@ public final class FilePayloads {
             return Optional.empty();
         }
         final ServerCliComputer shell = new ServerCliComputer(terminal, level, player);
-        return Optional.of(String.join("\n", InteracView.screen(shell, InteracState.of(path))));
+        return Optional.of(InteracWire.write(InteracView.screen(shell, InteracState.of(path))));
     }
 
     /* fetch's logo and readout of the machine asked, when that is what was asked for; an empty view off a system. */
@@ -551,6 +571,26 @@ public final class FilePayloads {
                 : ProgramFilesProjection.text(computer, path);
         return projected.isPresent() ? projected
                 : DiskFilesystem.read(vol, media ? mediaSubPath(path) : path);
+    }
+
+    /**
+     * Reads a file the terminal of {@code near} was given over ssh, by the name {@link SshFiles} gives it: read on the
+     * machine it is on, and nothing once the session that reaches it is closed.
+     */
+    public static Optional<String> readFarFile(final ServerLevel level, final IOsHost near, final String path) {
+        final SshTerminal.Session session = SshFiles.sessionOf(near, level, path);
+        final String own = SshFiles.own(path);
+        return session == null || !(session.terminal() instanceof IOsHost far) ? Optional.empty()
+                : session.run(() -> readDiskFile(SshFiles.levelOf(far, level), far, own));
+    }
+
+    /* Tells a window that asked from no screen of the machine that nothing is coming, so that it waits no longer. */
+    private static void unanswered(final ServerPlayer player, final byte asked, final String about) {
+        PacketDistributor.sendToPlayer(player, new FileUnansweredPayload(asked, about));
+    }
+
+    private static void handleUnanswered(final FileUnansweredPayload payload, final Player player) {
+        CodeFileReplies.unanswered(payload);
     }
 
     private static void handleFileContent(final FileContentPayload payload, final Player player) {

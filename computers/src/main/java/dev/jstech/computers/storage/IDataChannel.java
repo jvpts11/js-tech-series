@@ -7,7 +7,9 @@
  */
 package dev.jstech.computers.storage;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * One kind of data behind a block face (items, fluids, chemicals) and the four things the network ever
@@ -31,6 +33,24 @@ public interface IDataChannel {
 
     /** Every key of this kind the block currently holds, without duplicates. */
     List<StorageKey> available();
+
+    /** How much of {@code key} the block lets go of, which can be less than it holds. */
+    default long takeable(final StorageKey key) {
+        final long held = count(key);
+        return held <= 0L ? 0L : extract(key, held, true);
+    }
+
+    /** Every key of this kind the block lets go of, and how much of each. */
+    default Map<StorageKey, Long> takeable() {
+        final Map<StorageKey, Long> all = new LinkedHashMap<>();
+        for (final StorageKey key : available()) {
+            final long count = takeable(key);
+            if (count > 0L) {
+                all.put(key, count);
+            }
+        }
+        return all;
+    }
 
     /** How many places the block keeps this kind in: its slots or its tanks; none when it cannot tell. */
     default int places() {

@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
  * SAMPLE PLANS OF production INTO 'plans.ds'
  * TRAIN MODEL 'gold-gan-v5' ON '\\data\datasets\gold.ds' AT ai-4 CHECKPOINT EVERY 10m
  * INFER 2000 gold_ingot INTO srv-ai USING MODEL 'gold-gan-v3' PRIORITY HIGH
- * LOAD MODEL 'gold-gan-v3' ON ai-4
+ * LOAD MODEL 'gold-gan-v3' ON ai-4 WINDOW 600000
  * UNLOAD MODEL 'gold-gan-v3' FROM ai-4
  * </pre>
  *
@@ -36,7 +36,8 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param verb            what is asked
  * @param source          for a SAMPLE, what is read: items, an item's stock, or the plans of a database
- * @param quantity        how many, for a SAMPLE of items and an INFER
+ * @param quantity        how many, for a SAMPLE of items and an INFER; the context window a LOAD asks for, in tokens, 0
+ *                        when it leaves that to the network
  * @param item            the item, or the database a SAMPLE PLANS OF reads
  * @param from            the server a SAMPLE reads, empty for the whole network
  * @param into            the server an INFER delivers into, empty for the network
@@ -84,7 +85,7 @@ public record IqlAiStatement(Verb verb, Source source, long quantity, String ite
             case TRAIN -> "TRAIN MODEL '" + model + "' ON '" + path + "'" + (machine.isEmpty() ? "" : " AT " + machine);
             case INFER -> "INFER " + quantity + " " + item + (into.isEmpty() ? "" : " INTO " + into)
                     + (model.isEmpty() ? "" : " USING MODEL '" + model + "'");
-            case LOAD -> "LOAD MODEL '" + model + "' ON " + machine;
+            case LOAD -> "LOAD MODEL '" + model + "' ON " + machine + (quantity > 0L ? " WINDOW " + quantity : "");
             case UNLOAD -> "UNLOAD MODEL '" + model + "' FROM " + machine;
         };
     }
@@ -204,11 +205,30 @@ public record IqlAiStatement(Verb verb, Source source, long quantity, String ite
         }
         at++;
         final String machine = textAt(tokens, at++, IqlError.LOAD_NEEDS_MACHINE, verb.name(), joint);
+        long window = 0L;
+        if (verb == Verb.LOAD && at < tokens.size() && word(tokens.get(at), "WINDOW")) {
+            window = windowAt(tokens, at + 1);
+            at += 2;
+        }
         if (at < tokens.size()) {
             throw IqlError.of(IqlError.LOAD_NEEDS_MACHINE, verb.name(), joint);
         }
-        return new IqlAiStatement(verb, Source.ITEMS, 0L, "", "", "", "", model, machine,
+        return new IqlAiStatement(verb, Source.ITEMS, window, "", "", "", "", model, machine,
                 CheckpointInterval.DEFAULT_TICKS, OperationPriority.DEFAULT);
+    }
+
+    /* The window a LOAD asks for, in tokens. */
+    private static long windowAt(final List<Token> tokens, final int at) {
+        final String asked = textAt(tokens, at, IqlError.EXPECTED, IqlError.A_COUNT);
+        try {
+            final long window = Long.parseLong(asked);
+            if (window > 0L) {
+                return window;
+            }
+        } catch (final NumberFormatException notANumber) {
+            // Said below, as a window of nothing is.
+        }
+        throw IqlError.of(IqlError.NOT_A_NUMBER, asked);
     }
 
     /* The tokens without the semicolon that may end a statement. */

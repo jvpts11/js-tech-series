@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/coil_winder_supply_spool",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/coil_winder_supply_spool"
+    },
+    "facing=south": {
+      "model": "jsc:block/coil_winder_supply_spool",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/coil_winder_supply_spool",
+      "y": 270
     }
   }
 }

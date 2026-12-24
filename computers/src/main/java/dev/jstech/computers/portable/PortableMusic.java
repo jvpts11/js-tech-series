@@ -36,6 +36,7 @@ import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,8 +57,10 @@ public final class PortableMusic {
     /* The devices playing now: each one's world, and the game time its carrier last had it. */
     private static final Map<UUID, Playing> PLAYING = new HashMap<>();
     private static final String KEY = JsComputers.MODID + ":portable_music/";
-    /* How often a song playing follows its carrier, in ticks. */
+    /* How often a song playing is looked at to follow its carrier, in ticks. */
     private static final int FOLLOW_EVERY = 10;
+    /* How far its carrier goes from where a song was last heard from before it is moved to them, in blocks. */
+    private static final double FOLLOW_STEP = 0.5;
     /* How long a song plays on with nobody carrying its device, in ticks: a moment, for a device changing hands. */
     private static final long PUT_DOWN_TICKS = 40L;
     /** How loud a phone's speaker plays, next to a computer's. */
@@ -123,8 +126,10 @@ public final class PortableMusic {
                             final PortableState state, final int index) {
         final String key = keyOf(device);
         if (index < 0 && MediaSessions.paused(level, key)) {
+            // Its carrier may have gone anywhere while it was paused: it is taken up where they are now.
+            MediaSessions.replace(level, key, places(player), VOLUME);
             MediaSessions.resume(level, key);
-            remember(device, level);
+            remember(device, player, level);
             return;
         }
         final int at = index >= 0 ? index : Math.max(0, state.songs().current());
@@ -219,16 +224,25 @@ public final class PortableMusic {
         PortableDevices.get(level.getServer()).deleteSong(device, index);
     }
 
-    /** The device is in {@code player}'s inventory this tick: its song follows them. */
+    /** The device is in {@code player}'s inventory this tick: its song follows them, into another world too. */
     public static void carried(final ServerPlayer player, final UUID device) {
         final Playing playing = PLAYING.get(device);
         if (playing == null) {
             return;
         }
         final ServerLevel level = player.serverLevel();
-        PLAYING.put(device, new Playing(level, level.getGameTime()));
-        if (level.getGameTime() % FOLLOW_EVERY == 0 && MediaSessions.has(level, keyOf(device))) {
-            MediaSessions.replace(level, keyOf(device), places(player), VOLUME);
+        if (playing.level() != level) {
+            cross(player, playing.level(), level, device);
+            return;
+        }
+        final boolean look = level.getGameTime() % FOLLOW_EVERY == 0 && MediaSessions.has(level, keyOf(device));
+        final boolean moved = look
+                && player.position().distanceToSqr(playing.heardFrom()) >= FOLLOW_STEP * FOLLOW_STEP;
+        PLAYING.put(device, new Playing(level, level.getGameTime(), moved ? player.position() : playing.heardFrom()));
+        if (moved) {
+            MediaSessions.follow(level, keyOf(device), places(player));
+        }
+        if (look) {
             final PortableState state = PortableDevices.get(level.getServer()).find(device);
             if (state != null) {
                 PortableSoundfoundry.listening(level, device, state);
@@ -279,7 +293,33 @@ public final class PortableMusic {
         }
         MediaSessions.play(level, keyOf(device), ComputingSounds.MUSIC, file.media(), places(player), VOLUME,
                 fromMillis, () -> ended(level, device));
-        remember(device, level);
+        remember(device, player, level);
+    }
+
+    /*
+     * {@code player} carried the device out of {@code left} into {@code level}: its song stops in the one and goes on
+     * in the other, from where it had got to and paused if it was.
+     */
+    private static void cross(final ServerPlayer player, final ServerLevel left, final ServerLevel level,
+                              final UUID device) {
+        final String key = keyOf(device);
+        final PortableState state = PortableDevices.get(level.getServer()).find(device);
+        PLAYING.remove(device);
+        if (state == null || !MediaSessions.has(left, key)) {
+            return;
+        }
+        final long at = Math.max(0L, MediaSessions.position(left, key));
+        final boolean paused = MediaSessions.paused(left, key);
+        final boolean tuned = PortableSoundfoundry.on(left, device);
+        MediaSessions.stop(left, key);
+        if (tuned) {
+            PortableSoundfoundry.goOn(player, level, device, state, at);
+        } else {
+            start(player, level, device, state, state.songs().current(), at);
+        }
+        if (paused) {
+            pause(level, device);
+        }
     }
 
     /* A song played to its end: the next one, for the device's carrier, or silence after the last. */
@@ -294,9 +334,9 @@ public final class PortableMusic {
         next(player, level, device, state);
     }
 
-    /** The device plays now: its song follows its carrier, and stops once nobody has it. */
-    static void remember(final UUID device, final ServerLevel level) {
-        PLAYING.put(device, new Playing(level, level.getGameTime()));
+    /** The device plays now, where {@code player} stands: its song follows them, and stops once nobody has it. */
+    static void remember(final UUID device, final ServerPlayer player, final ServerLevel level) {
+        PLAYING.put(device, new Playing(level, level.getGameTime(), player.position()));
     }
 
     /** The device's speaker, where its carrier stands, playing both sides of a song through its small cone. */
@@ -305,7 +345,7 @@ public final class PortableMusic {
                 FrequencyResponse.FULL));
     }
 
-    /** A device playing: its world, and the game time its carrier last had it. */
-    private record Playing(ServerLevel level, long carriedAt) {
+    /* A device playing: its world, the game time its carrier last had it, and where its song is heard from. */
+    private record Playing(ServerLevel level, long carriedAt, Vec3 heardFrom) {
     }
 }

@@ -16,7 +16,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.RegistryOps;
 
 import java.util.Optional;
@@ -32,9 +31,6 @@ import java.util.Optional;
  * the Crafting Computer's {@code saveExtra}/{@code loadExtra} methods.
  */
 public final class CraftFile {
-
-    /* Lists and compounds inside one another: an item's components nest a dozen deep at most. */
-    private static final int MOST_NESTING = 128;
 
     private CraftFile() {
     }
@@ -73,7 +69,7 @@ public final class CraftFile {
      */
     public static Optional<CraftingPattern> parse(final String content,
                                                    final HolderLookup.Provider registries) {
-        final Optional<Tag> tag = tagOf(content);
+        final Optional<CompoundTag> tag = tagOf(content);
         if (tag.isEmpty()) {
             return Optional.empty();
         }
@@ -140,21 +136,9 @@ public final class CraftFile {
         return decode(codec, ops, c.get("data"));
     }
 
-    /*
-     * The text of a file read as SNBT, or nothing when it is not SNBT. The game's reader goes one call deeper for every
-     * list or compound it opens and has no limit of its own, so a file that is a long run of brackets, which any player
-     * can write and rename, would overflow the server's stack; one nested deeper than any pattern is refused first.
-     */
-    private static Optional<Tag> tagOf(final String content) {
-        if (content == null || nestsTooDeep(content)) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(TagParser.parseTag(content));
-        } catch (final Exception e) {
-            JsComputers.LOGGER.debug("A .craft file is not SNBT: {}", e.getMessage());
-            return Optional.empty();
-        }
+    /* The text of a file read as SNBT, or nothing when it is not SNBT, or is one no pattern would ever need. */
+    private static Optional<CompoundTag> tagOf(final String content) {
+        return SafeSnbt.read(content);
     }
 
     /*
@@ -173,33 +157,5 @@ public final class CraftFile {
             JsComputers.LOGGER.debug("A .craft file does not hold a pattern: {}", malformed.getMessage());
             return Optional.empty();
         }
-    }
-
-    /* Whether the text opens more lists and compounds inside one another than any pattern does, quoted text aside. */
-    private static boolean nestsTooDeep(final String content) {
-        int depth = 0;
-        char quote = 0;
-        boolean escaped = false;
-        for (int i = 0; i < content.length(); i++) {
-            final char c = content.charAt(i);
-            if (quote != 0) {
-                if (escaped) {
-                    escaped = false;
-                } else if (c == '\\') {
-                    escaped = true;
-                } else if (c == quote) {
-                    quote = 0;
-                }
-            } else if (c == '"' || c == '\'') {
-                quote = c;
-            } else if (c == '[' || c == '{') {
-                if (++depth > MOST_NESTING) {
-                    return true;
-                }
-            } else if (c == ']' || c == '}') {
-                depth = Math.max(0, depth - 1);
-            }
-        }
-        return false;
     }
 }

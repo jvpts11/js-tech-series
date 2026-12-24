@@ -11,6 +11,7 @@ import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.item.ServerItem;
+import dev.jstech.computers.rack.SeatedComputers;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.ShortId;
@@ -46,14 +47,19 @@ public final class NetworkLookup {
         return pc.customName().isEmpty() ? "PC-" + ShortId.of(node.asString()) : pc.customName();
     }
 
+    /** The name shown for a server, or for a supercomputer's node: the one a player gave it, else its short id. */
     public static String serverLabel(final ServerLevel level, final NodeUuid node) {
         final String fallback = "SRV-" + ShortId.of(node.asString());
-        return NetworkSystem.get(level).locationOf(node)
-                .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos()))
-                        instanceof IServerHost host
-                        ? host.getServers().getStackInSlot(loc.slot()) : ItemStack.EMPTY)
+        return SeatedComputers.find(NetworkSystem.get(level), node)
+                .map(seat -> stackOf(level, seat))
                 .map(ServerItem::customName)
                 .filter(name -> !name.isEmpty())
                 .orElse(fallback);
+    }
+
+    /* The machine seated at {@code seat}, empty when its cabinet is not loaded. */
+    private static ItemStack stackOf(final ServerLevel level, final SeatedComputers.Seat seat) {
+        final IServerHost host = seat.host(level);
+        return host == null ? ItemStack.EMPTY : host.getServers().getStackInSlot(seat.slot());
     }
 }

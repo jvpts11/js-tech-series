@@ -71,6 +71,10 @@ public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current curr
     public static final int NOTE_PAY_GONE = 27;
     /** A payment needs the wallet's PIN, or a new one for a wallet that has none. */
     public static final int NOTE_NO_PIN = 28;
+    /** The wallet was made, and its copy could not be written on the drive it was to go to. */
+    public static final int NOTE_NOT_COPIED = 29;
+    /** A Coldkey signs each payment on its buttons, so it pays for no print. */
+    public static final int NOTE_COLDKEY_NO_PRINTS = 30;
     /** The most validators and pools sent. */
     public static final int MOST_VALIDATORS = 32;
     public static final int MOST_POOLS = 16;

@@ -18,6 +18,7 @@ import dev.jstech.computers.gui.term.TermBuffer;
 import dev.jstech.computers.operation.payload.ConsoleInitPayload;
 import dev.jstech.computers.operation.payload.TerminalKeyboard;
 import dev.jstech.computers.operation.payload.WireLine;
+import dev.jstech.computers.operation.payload.files.SshFiles;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.RequestConsoleInitPayload;
@@ -25,15 +26,16 @@ import dev.jstech.computers.operation.payload.RunCommandPayload;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
-import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.disk.ZfsMirrors;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
+import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.SshTerminal;
+import dev.jstech.computers.program.tty.ITtyProcess;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.host.Hosts;
@@ -159,22 +161,30 @@ public final class ConsolePayloads {
          */
         final var shell = SshTerminal.within(session, () -> CliCommands.shellFor(computer, CLI_WIDTH));
         final String typedAt = SshTerminal.within(session, () -> SshTerminal.prompt(localComputer, computer));
+        final int before = SshProgram.inFront(session, computer);
         final var response = SshTerminal.within(session, () -> shell.run(payload.line(), computer));
         final List<WireLine> wire = new ArrayList<>(response.lines().size());
         for (final var cliLine : response.lines()) {
             wire.add(WireLine.of(cliLine));
         }
-        final String prompt = SshTerminal.within(session, () -> SshTerminal.prompt(localComputer, computer));
-        final var handOver = response.handOver();
+        // A reboot typed into a session starts the far machine over and ends it: the prompt is this machine's again.
+        final SshTerminal.Session left = session != null
+                && DesktopShellPayloads.restartFarEnd(localComputer, session, computer, level, wire) ? null : session;
+        final ServerCliComputer answering = left == null ? localComputer : computer;
+        final String prompt = SshTerminal.within(left, () -> SshTerminal.prompt(localComputer, answering));
+        // A file named on the far machine is read and written there, whichever machine's glass the editor is on.
+        final CliShell.HandOver handOver = SshFiles.across(session, response.handOver(), wire);
         /*
          * The command may have left a tool running, in which case the prompt does not come back with this
-         * reply: what the tool says first goes out with it, and the rest arrives from the machine's own tick.
+         * reply: what the tool says first goes out with it, and the rest arrives from the machine's own tick. A
+         * program a session started on the far machine is in front of this terminal too, read and answered here.
          */
         TerminalKeyboard keyboard = TerminalKeyboard.PROMPT;
-        if (response.started() != null) {
+        final ITtyProcess tool = response.started() != null ? response.started()
+                : SshProgram.startedBy(session, computer, before);
+        if (tool != null) {
             // The machine's own prompt, which is session 0.
-            final TerminalTools.Turn opening = TerminalTools.started(host, level, payload.line(), response.started(),
-                    0);
+            final TerminalTools.Turn opening = TerminalTools.started(host, level, payload.line(), tool, 0);
             wire.addAll(opening.lines());
             keyboard = opening.keyboard();
         }
@@ -182,19 +192,21 @@ public final class ConsolePayloads {
          * A machine about to restart after its last words is closing down, not waiting at a prompt: none comes back,
          * as none would at a real one, so neither the old session's prompt nor the new system's shows in between.
          */
-        if (computer.rebootAfterWords()) {
+        if (localComputer.rebootAfterWords()) {
             keyboard = TerminalKeyboard.heldBy(null);
         }
         PacketDistributor.sendToPlayer(player, new CommandOutputPayload(response.clearScreen(), prompt, wire,
                 handOver == null ? "" : handOver.editor(),
                 handOver == null ? "" : handOver.path(), false,
-                TerminalTools.settled(keyboard, localComputer, computer)));
+                TerminalTools.settled(keyboard, localComputer, answering)));
         // What the glass now holds, for a monitor showing this terminal in the world: the line typed, then the reply.
         if (host.console() != null) {
             host.console().printed(false, List.of(new WireLine(typedAt + payload.line(), CliStyle.PROMPT.id())));
             host.console().printed(response.clearScreen(), wire);
         }
-        if (DesktopShellPayloads.handleReboot(player, level, menu.screenAddress(), menu.hostAddress(), computer)) {
+        // Only this machine's own shell takes this machine down; a session's reboot was carried out above.
+        if (DesktopShellPayloads.handleReboot(player, level, menu.screenAddress(), menu.hostAddress(),
+                localComputer)) {
             return;
         }
         // Persist the typed line on the computer so the history survives closing the prompt or Monitor.
@@ -207,15 +219,7 @@ public final class ConsolePayloads {
     static void launchProgram(final ServerPlayer player,
             final IComputerTerminalHost host,
             final IHostAddress monitorPos, final IHostAddress hostPos, final String name) {
-        ProgramSpec program = null;
-        for (final var candidate : Programs.all()) {
-            if (candidate.commandName().equalsIgnoreCase(name)
-                    || candidate.id().getPath().equalsIgnoreCase(name)
-                    || candidate.id().toString().equalsIgnoreCase(name)) {
-                program = candidate;
-                break;
-            }
-        }
+        final ProgramSpec program = Programs.named(name);
         if (program == null) {
             sendConsoleLine(player, ConsoleTexts.NO_SUCH_PROGRAM.with(name), OperationRecord.STATUS_FAILED);
             return;
@@ -290,14 +294,13 @@ public final class ConsolePayloads {
         final List<String> history = console == null ? List.of() : console.history();
         final List<ConsoleInitPayload.WireCommand> commands = new ArrayList<>();
         /*
-         * Tab completion offers the installed shell family's verbs (ls/cat on Linux, dir/type on DOS), or the
-         * live installer's while a live medium is booted.
+         * The usage beside the line is of the installed shell family's verbs (ls/cat on Linux, dir/type on DOS), or
+         * of the live installer's while a live medium is booted.
          */
         final boolean live = console != null && console.liveInstall() != null;
         /*
-         * Completion and hints offer only what this machine can run: a verb another kind of computer owns
-         * (the cluster command outside a Cluster Management Computer) is no command here, and must not be
-         * hinted as one.
+         * It is hinted only for what this machine can run: a verb another kind of computer owns (the cluster command
+         * outside a Cluster Management Computer) is no command here, and must not be hinted as one.
          */
         final var cli = host instanceof BlockEntity
                 ? new ServerCliComputer(host, player.serverLevel())
@@ -313,34 +316,14 @@ public final class ConsolePayloads {
             commands.add(new ConsoleInitPayload.WireCommand(command.name(), command.usage()));
         }
         /*
-         * The devices Tab can complete for /dev/ arguments (mkfs, mount, grub-install): the disks in slot
-         * order during a live install, or the mounted drives' device names on an installed POSIX system.
+         * The drives the shell sees, in any family (a DOS machine's A: and C: too), which the banner counts: the disks
+         * in the machine while a live medium runs. A ZFS mirror mounts once over two disks, and its second disk is a
+         * drive all the same.
          */
-        final List<String> devices = new ArrayList<>();
-        if (live && host instanceof IOsHost computer) {
-            for (int i = 0; i < computer.diskSlots(); i++) {
-                if (DriveVolumes.isDisk(computer.diskInSlot(i))) {
-                    devices.add("sd" + (char) ('a' + i));
-                }
-            }
-        } else if (ServerCliComputer.shellFamilyOf(host)
-                == ShellFamily.POSIX
-                && player.level() instanceof ServerLevel serverLevel) {
-            for (final var mount : new ServerCliComputer(
-                    host, serverLevel).mounts()) {
-                if (devices.size() < ConsoleInitPayload.MAX_DEVICES && mount.ready()) {
-                    devices.add(mount.device());
-                }
-            }
-        }
-        /*
-         * The drives the shell sees, in any family (a DOS machine's A: and C: too), which the banner counts; a ZFS
-         * mirror mounts once over two disks, and its second disk is a drive all the same.
-         */
-        final int drives = live || cli == null ? devices.size() : cli.mounts().size() + mirrorSeconds(host);
+        final int drives = live ? disksIn(host) : cli == null ? 0 : cli.mounts().size() + mirrorSeconds(host);
         PacketDistributor.sendToPlayer(player, new ConsoleInitPayload(
                 Hosts.addressOf((BlockEntity) host),
-                List.copyOf(history), commands, devices, drives));
+                List.copyOf(history), commands, drives));
         /*
          * A monitor opened while a tool is in front has to be told so, or it would show a prompt the machine
          * is not going to read from: the fetch would go on scrolling past a terminal that looked idle. One
@@ -368,6 +351,17 @@ public final class ConsolePayloads {
 
     private static void handleCommandOutput(final CommandOutputPayload payload, final Player player) {
         CommandPromptScreen.accept(payload);
+    }
+
+    /* How many of the machine's slots hold a disk, whether anything on it mounts or not. */
+    private static int disksIn(final IComputerTerminalHost host) {
+        int disks = 0;
+        if (host instanceof IOsHost machine) {
+            for (int i = 0; i < machine.diskSlots(); i++) {
+                disks += DriveVolumes.isDisk(machine.diskInSlot(i)) ? 1 : 0;
+            }
+        }
+        return disks;
     }
 
     /* How many of the machine's disks carry the second member of a ZFS mirror, which no mount names. */

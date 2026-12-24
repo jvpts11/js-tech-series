@@ -37,6 +37,8 @@ public enum RaidMode implements IStableId, IStableName {
 
     /** The storage-throughput bonus of a healthy stripe, in percent. */
     public static final int STRIPE_THROUGHPUT_BONUS_PERCENT = 25;
+    /** What an array loses of its storage throughput while it rebuilds, in percent; an estimate. */
+    public static final int REBUILD_THROUGHPUT_LOSS_PERCENT = 25;
 
     private static final StableIds<RaidMode> IDS = StableIds.of(RaidMode.class);
     private static final StableNames<RaidMode> NAMES = StableNames.of(RaidMode.class);
@@ -141,6 +143,18 @@ public enum RaidMode implements IStableId, IStableName {
     /** The storage-throughput multiplier in percent (100 = unchanged) for a healthy array. */
     public int throughputPercent() {
         return this == RAID0 ? 100 + STRIPE_THROUGHPUT_BONUS_PERCENT : 100;
+    }
+
+    /**
+     * The storage throughput of an array as it stands, in percent of what its drives move on their own: a whole one
+     * its mode's, one with a drive missing no more than the drives there, and one that is {@code rebuilding} onto a
+     * drive put back less, since its drives are busy filling it.
+     */
+    public int throughputPercent(final int originalDrives, final int presentDrives, final boolean rebuilding) {
+        if (rebuilding && this != NONE) {
+            return 100 - REBUILD_THROUGHPUT_LOSS_PERCENT;
+        }
+        return formsArray(originalDrives) && presentDrives >= originalDrives ? throughputPercent() : 100;
     }
 
     /**

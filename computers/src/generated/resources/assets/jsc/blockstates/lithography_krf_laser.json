@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/lithography_krf_laser",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/lithography_krf_laser"
+    },
+    "facing=south": {
+      "model": "jsc:block/lithography_krf_laser",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/lithography_krf_laser",
+      "y": 270
     }
   }
 }

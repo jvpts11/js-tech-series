@@ -242,13 +242,17 @@ final class BusDraw {
         g.fill(x + 1, y + 1, x + 2, y + 2, (colour >>> 24) << 24 | r << 16 | gr << 8 | b);
     }
 
-    /** The hour of the day {@code time} was, as the clock read: what happened at a game time, read on today's. */
-    static String clock(final long time) {
+    /**
+     * The hour of the day something happened at, as the clock read then: {@code dayTime}, the time of day it was
+     * written down with; or, for a line kept before that was, less than nought, its game time read on today's clock.
+     */
+    static String clock(final long time, final long dayTime) {
         final Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             return "--:--";
         }
-        final long day = Math.floorMod(mc.level.getDayTime() - (mc.level.getGameTime() - time), DAY);
+        final long day = Math.floorMod(dayTime >= 0L ? dayTime
+                : mc.level.getDayTime() - (mc.level.getGameTime() - time), DAY);
         final long hour = (day / HOUR + HOURS_BEFORE_DAWN) % 24L;
         final long minute = day % HOUR * MINUTES / HOUR;
         return String.format(Locale.ROOT, "%02d:%02d", hour, minute);

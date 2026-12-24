@@ -33,8 +33,11 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.Supplier;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
@@ -105,7 +108,8 @@ public final class StakingPanelApp implements IDesktopApp {
     private static final int FEE_MARKS = 4;
     private static final long REFRESH_MILLIS = 2000L;
 
-    private static StakingPanelApp active;
+    /* Every panel open, each answered for its own computer: a second window never starves the first. */
+    private static final Set<StakingPanelApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
 
     /** The panel of the computer at {@code host}. */
     public StakingPanelApp(final IHostAddress host) {
@@ -128,38 +132,28 @@ public final class StakingPanelApp implements IDesktopApp {
                 / (double) StakingPool.MOST_FEE, this::feeMoved, fraction -> "", 0));
         feeField = root.add(new TextField(TeracoinAddress.LENGTH)
                 .setOnCommit(address -> request(StakingPanelRequestPayload.SET_FEE_ADDRESS, address, 0L)));
-        active = this;
+        OPEN.add(this);
         request(StakingPanelRequestPayload.LOOK, "", 0L);
     }
 
-    /** Routes the network's answer to the open panel of that computer. */
+    /** Routes the network's answer to every panel open on that computer. */
     public static void accept(final StakingPanelStatePayload payload) {
-        if (active != null && payload.hostPos().equals(active.host)) {
-            active.state = payload;
-            active.chosenPool = payload.chosen();
-            if (!active.nameField.isFocused()) {
-                active.nameField.set(payload.pool().name());
-            }
-            if (!active.feeField.isFocused()) {
-                active.feeField.set(payload.pool().feeAddress());
-            }
-            if (!payload.pool().yours() && active.tab == SETTINGS) {
-                active.tab = POOL;
+        for (final StakingPanelApp panel : List.copyOf(OPEN)) {
+            if (panel.host.equals(payload.hostPos())) {
+                panel.take(payload);
             }
         }
     }
 
     @Override
     public void onRestored() {
-        active = this;
+        OPEN.add(this);
         request(StakingPanelRequestPayload.LOOK, "", 0L);
     }
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        OPEN.remove(this);
     }
 
     @Override
@@ -313,6 +307,27 @@ public final class StakingPanelApp implements IDesktopApp {
     public void setFee(final int permille, final String address) {
         request(StakingPanelRequestPayload.SET_FEE, "", permille);
         request(StakingPanelRequestPayload.SET_FEE_ADDRESS, address, 0L);
+    }
+
+    /*
+     * The network's answer, when it is about the pool this panel shows: a second panel of the same computer may be on
+     * another, and each keeps its own. A pool gone from the list leaves the one the network chose in its place.
+     */
+    private void take(final StakingPanelStatePayload answer) {
+        if (answer.chosen() != chosenPool && chosenPool < answer.pools().size()) {
+            return;
+        }
+        state = answer;
+        chosenPool = answer.chosen();
+        if (!nameField.isFocused()) {
+            nameField.set(answer.pool().name());
+        }
+        if (!feeField.isFocused()) {
+            feeField.set(answer.pool().feeAddress());
+        }
+        if (!answer.pool().yours() && tab == SETTINGS) {
+            tab = POOL;
+        }
     }
 
     private void request(final int action, final String text, final long value) {

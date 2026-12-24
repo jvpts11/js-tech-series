@@ -19,18 +19,17 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 
 /**
- * Server to client when the Command Prompt opens: this computer's persisted command history (so the prompt remembers across closes and reloads) and the names + usages of every registered command (so the client can offer Tab completion and usage hints without knowing the server's command set).
- * Also how many drives the shell sees, of every family, for the line that says which machine this is.
+ * Server to client when the Command Prompt opens: this computer's persisted command history (so the prompt remembers
+ * across closes and reloads) and the names and usages of every command it has (so the client can hint how one is used
+ * without knowing the server's command set). Also how many drives the shell sees, of every family, for the line that
+ * says which machine this is.
  */
 public record ConsoleInitPayload(IHostAddress hostPos, List<String> history,
-                                 List<WireCommand> commands,
-                                 List<String> devices, int drives) implements CustomPacketPayload {
+                                 List<WireCommand> commands, int drives) implements CustomPacketPayload {
 
     public static final int MAX_HISTORY = 128;
     /* Far over what one shell has: its commands grow with the programs a mod adds, and those past it go unhinted. */
     public static final int MAX_COMMANDS = 256;
-    /** One device name per drive the shell can see ({@code sda}, ...), for completing {@code /dev/} arguments. */
-    public static final int MAX_DEVICES = 27;
 
     public static final CustomPacketPayload.Type<ConsoleInitPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "console_init"));
@@ -42,15 +41,12 @@ public record ConsoleInitPayload(IHostAddress hostPos, List<String> history,
                     ConsoleInitPayload::history,
                     WireCommand.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_COMMANDS)),
                     ConsoleInitPayload::commands,
-                    ByteBufCodecs.stringUtf8(16).apply(ByteBufCodecs.list(MAX_DEVICES)),
-                    ConsoleInitPayload::devices,
                     ByteBufCodecs.VAR_INT, ConsoleInitPayload::drives,
                     ConsoleInitPayload::new);
 
     /* Copied on the way in, so what the terminal is handed cannot change under it after it arrives. */
     public ConsoleInitPayload {
         commands = List.copyOf(commands);
-        devices = List.copyOf(devices);
         history = List.copyOf(history);
     }
 
@@ -60,8 +56,8 @@ public record ConsoleInitPayload(IHostAddress hostPos, List<String> history,
     }
 
     /**
-     * One command's name and usage, for completion and hints. The usage travels as text still to be put in a
-     * language, so the hint under the prompt is in the reader's.
+     * One command's name and usage, for the hint beside the line. The usage travels as text still to be put in a
+     * language, so the hint is in the reader's.
      */
     public record WireCommand(String name, Text usage) {
 

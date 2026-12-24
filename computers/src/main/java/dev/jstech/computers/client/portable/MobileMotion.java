@@ -105,7 +105,8 @@ final class MobileMotion {
         if (family == MobileFamily.FRAMES_POCKET && overlay.down()) {
             stylus(c, overlay, k);
         }
-        if (f.on(MobileSetting.SHOW_TOUCHES) && overlay.down()) {
+        // Both are the developer options', and stop with them.
+        if (f.on(MobileSetting.DEVELOPER) && f.on(MobileSetting.SHOW_TOUCHES) && overlay.down()) {
             c.ring(overlay.fingerX(), overlay.fingerY(), 6, 1, k.touch());
             c.disc(overlay.fingerX(), overlay.fingerY(), 4, k.touch());
         }

@@ -112,9 +112,23 @@ final class NetworkAttachment {
     NodeUuid node() {
         if (this.node == null) {
             this.node = NodeUuid.random();
+            // Written down at once: a copy made before it was would pass for the first, and the first for the copy.
+            this.machine.identitiesChanged();
             this.machine.setChanged();
         }
         return this.node;
+    }
+
+    /** The node this computer is known by, or null when nothing has asked for one yet. */
+    @Nullable
+    NodeUuid knownNode() {
+        return this.node;
+    }
+
+    /** Leaves the network it is registered with and takes another node, the one it had being another computer's. */
+    void separate(final ServerLevel level) {
+        leave(level);
+        this.node = NodeUuid.random();
     }
 
     @Nullable
@@ -387,6 +401,14 @@ final class NetworkAttachment {
     }
 
     /**
+     * Whether the machine is a notebook in somebody's hands: it is where they are and in no block, so a cable they
+     * walk over is no cable of its own, and only its Wi-Fi joins it to a network.
+     */
+    boolean carried() {
+        return this.machine instanceof NotebookBlockEntity notebook && notebook.isCarried();
+    }
+
+    /**
      * The data wire this computer reads its network off, as the number its grid knows it by, or {@link #NO_CABLE}
      * when it touches none.
      *
@@ -394,6 +416,10 @@ final class NetworkAttachment {
      * only when that one has gone, or when there was none, is every face looked at again.
      */
     long cable(final ServerLevel level) {
+        if (carried()) {
+            this.cable = NO_CABLE;
+            return NO_CABLE;
+        }
         if (this.cable != NO_CABLE && stillReaches(level, this.cable)) {
             return this.cable;
         }

@@ -10,6 +10,7 @@ package dev.jstech.computers.blockentity;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.os.virt.GuestVm;
 import dev.jstech.computers.os.virt.Hypervisor;
@@ -19,11 +20,12 @@ import dev.jstech.computers.os.virt.Zones;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
@@ -42,11 +44,17 @@ import org.jetbrains.annotations.Nullable;
  * answers as that guest, so what runs and is reached at the guest's address is the guest's own.
  *
  * <p>A guest's programs run on its share of the machine's processors: a virtual machine on its virtual processors, a
- * zone on its CPU shares beside the machine's own. They stop when the guest stops; its files stay.
+ * zone on its CPU shares beside the machine's own. They stop when the guest stops; its files stay, and so does all that
+ * was set in its system, until the guest is removed.
  */
 final class GuestSpaces {
 
     private final Map<GuestKey, Space> spaces = new LinkedHashMap<>();
+    /*
+     * The systems of the guests that are stopped, each as it was left, until it starts again or is removed: by name,
+     * which no two of a kind share, since a zone is given another number each time it boots.
+     */
+    private final Map<RestKey, Resting> resting = new LinkedHashMap<>();
     @Nullable
     private Space focused;
     private long syncedAt = Long.MIN_VALUE;
@@ -54,6 +62,8 @@ final class GuestSpaces {
     /* How often the running guests are compared with the spaces kept, in ticks: once a second. */
     private static final long SYNC_TICKS = 20L;
     private static final String SPACES = "GuestSpaces";
+    private static final String RESTING = "GuestsResting";
+    private static final String ZONE = "Zone";
     private static final String KEY = "Key";
     private static final String NAME = "Name";
     private static final String SYSTEM = "System";
@@ -73,7 +83,7 @@ final class GuestSpaces {
      * machine.
      */
     <M extends BlockEntity & IOsHost, T> T within(final M machine, final GuestKey key, final Supplier<T> body) {
-        if (focused == null && !spaces.containsKey(key) && machine.getLevel() instanceof ServerLevel level) {
+        if (focused == null && !keeps(machine, key) && machine.getLevel() instanceof ServerLevel level) {
             syncedAt = level.getGameTime();
             sync(machine, level);
         }
@@ -107,19 +117,26 @@ final class GuestSpaces {
         boolean ran = false;
         for (final Space space : spaces.values()) {
             ran |= within(space.key(), space.host()::tick);
+            // What is being installed in a guest is in the guest's own console, which its machine's tick never sees.
+            if (space.console().setup() != null && machine.getLevel() instanceof ServerLevel level) {
+                within(space.key(), () -> {
+                    SetupRunner.tick(machine, level, machine.hostAddress());
+                    return true;
+                });
+                ran = true;
+            }
         }
         return ran;
     }
 
-    /** Lets every guest go, its programs stopped: its machine stopped or left. */
+    /** Stops every guest, as its machine stops: its programs end, and its system is kept for when it starts again. */
     void clear() {
-        for (final Space space : spaces.values()) {
-            space.host().programs().stopAll();
-        }
+        spaces.values().forEach(this::rest);
         spaces.clear();
     }
 
     void save(final CompoundTag tag) {
+        saveResting(tag);
         if (spaces.isEmpty()) {
             return;
         }
@@ -145,6 +162,7 @@ final class GuestSpaces {
 
     <M extends BlockEntity & IOsHost> void load(final CompoundTag tag, final M machine) {
         spaces.clear();
+        loadResting(tag);
         if (!tag.contains(SPACES)) {
             return;
         }
@@ -163,43 +181,131 @@ final class GuestSpaces {
         }
     }
 
+    private void saveResting(final CompoundTag tag) {
+        if (resting.isEmpty()) {
+            return;
+        }
+        final ListTag list = new ListTag();
+        resting.forEach((key, guest) -> {
+            final CompoundTag one = new CompoundTag();
+            one.putBoolean(ZONE, key.zone());
+            one.putString(NAME, key.name());
+            if (guest.system() != null) {
+                one.putString(SYSTEM, guest.system().toString());
+            }
+            one.put(CONSOLE, guest.console().copy());
+            list.add(one);
+        });
+        tag.put(RESTING, list);
+    }
+
+    /* A machine saved before stopped guests were kept has none here, and each starts fresh as it did then. */
+    private void loadResting(final CompoundTag tag) {
+        resting.clear();
+        for (final Tag entry : tag.getList(RESTING, Tag.TAG_COMPOUND)) {
+            final CompoundTag one = (CompoundTag) entry;
+            resting.put(new RestKey(one.getBoolean(ZONE), one.getString(NAME)), new Resting(
+                    one.contains(SYSTEM) ? ResourceLocation.tryParse(one.getString(SYSTEM)) : null,
+                    one.getCompound(CONSOLE).copy()));
+        }
+    }
+
+    /* A guest stops: its programs end and nothing stays before its prompt, and its system is kept as it stands. */
+    private void rest(final Space space) {
+        space.host().programs().stopAll();
+        space.console().newSession();
+        final CompoundTag console = new CompoundTag();
+        space.console().save(console);
+        resting.put(new RestKey(space.key().zone(), space.name()), new Resting(space.system(), console));
+    }
+
+    /* A guest removed, or a zone uninstalled, takes its system with it: another made of its name starts fresh. */
+    private void forgetRemoved(final IOsHost machine) {
+        if (resting.isEmpty()) {
+            return;
+        }
+        final Set<RestKey> there = new HashSet<>();
+        for (final GuestVm guest : VirtualHosts.guests(machine)) {
+            there.add(new RestKey(false, guest.name()));
+        }
+        for (final ZoneDef zone : Zones.of(machine)) {
+            if (zone.state() != ZoneDef.State.CONFIGURED) {
+                there.add(new RestKey(true, zone.name()));
+            }
+        }
+        resting.keySet().retainAll(there);
+    }
+
     /*
      * Keeps one space for each guest that runs: a new one for a guest just started, with its root folder made on the
-     * machine's disk, and none for a guest that stopped, its programs stopped with it.
+     * machine's disk, and none for a guest that stopped, its programs stopped with it and its system kept.
      */
     private <M extends BlockEntity & IOsHost> void sync(final M machine, final ServerLevel level) {
-        final Set<GuestKey> running = new LinkedHashSet<>();
         final boolean on = machine.isRunning();
+        // The stopped ones first: a zone booted again within the second is another number's, and takes its system up.
+        spaces.values().removeIf(space -> {
+            if (on && runsAs(machine, space)) {
+                return false;
+            }
+            rest(space);
+            return true;
+        });
+        // Its guests are on its system's disk: with no system up there is no telling which of them were removed.
+        if (on && machine.installedOsId() != null) {
+            forgetRemoved(machine);
+        }
         for (final GuestVm guest : on ? VirtualHosts.guests(machine) : List.<GuestVm>of()) {
             if (guest.running()) {
-                final GuestKey key = GuestKey.vm(guest.number());
-                running.add(key);
-                if (!spaces.containsKey(key)) {
-                    spaces.put(key, open(machine, level, key, guest.name(),
-                            ResourceLocation.tryParse(guest.systemId())));
-                }
+                keep(machine, level, GuestKey.vm(guest.number()), guest.name(),
+                        ResourceLocation.tryParse(guest.systemId()));
             }
         }
         for (final ZoneDef zone : on ? Zones.of(machine) : List.<ZoneDef>of()) {
             if (zone.state() == ZoneDef.State.RUNNING) {
-                final GuestKey key = GuestKey.zone(zone.number());
-                running.add(key);
-                if (!spaces.containsKey(key)) {
-                    spaces.put(key, open(machine, level, key, zone.name(), null));
-                }
+                keep(machine, level, GuestKey.zone(zone.number()), zone.name(), null);
             }
         }
-        spaces.values().removeIf(space -> {
-            if (running.contains(space.key())) {
-                return false;
-            }
-            space.host().programs().stopAll();
-            return true;
-        });
         // Worked out here, with no guest in focus, where the machine's own state lists its guests and zones.
         for (final Space space : spaces.values()) {
             space.share = shareOf(machine, space.key());
+            space.memoryMb = memoryOf(machine, space.key());
         }
+    }
+
+    /*
+     * Keeps the space of the running guest {@code key}, called {@code name}: the one there is, or a new one when it has
+     * only just started. One another guest left under its number was put to rest before this.
+     */
+    private <M extends BlockEntity & IOsHost> void keep(final M machine, final ServerLevel level, final GuestKey key,
+                                                        final String name, @Nullable final ResourceLocation system) {
+        if (!spaces.containsKey(key)) {
+            spaces.put(key, open(machine, level, key, name, system));
+        }
+    }
+
+    /* Whether the guest {@code space} is of still runs, by the number, the name and the system it was opened with. */
+    private static boolean runsAs(final IOsHost machine, final Space space) {
+        if (space.key().zone()) {
+            return Zones.of(machine).stream().anyMatch(zone -> zone.state() == ZoneDef.State.RUNNING
+                    && zone.number() == space.key().number() && zone.name().equals(space.name()));
+        }
+        return VirtualHosts.guests(machine).stream().anyMatch(guest -> guest.running()
+                && guest.number() == space.key().number() && guest.name().equals(space.name())
+                && Objects.equals(ResourceLocation.tryParse(guest.systemId()), space.system()));
+    }
+
+    /* Whether the space kept under {@code key} is the one of the guest that has that number now. */
+    private boolean keeps(final IOsHost machine, final GuestKey key) {
+        final Space there = spaces.get(key);
+        if (there == null) {
+            return false;
+        }
+        if (key.zone()) {
+            return Zones.of(machine).stream().anyMatch(zone -> zone.number() == key.number()
+                    && zone.name().equals(there.name()));
+        }
+        return VirtualHosts.guests(machine).stream().anyMatch(guest -> guest.number() == key.number()
+                && guest.name().equals(there.name()));
     }
 
     /* A space for a guest just started, its root folder made on the machine's disk if it is not there yet. */
@@ -215,7 +321,13 @@ final class GuestSpaces {
             }
         }
         final Space space = make(machine, key, name, system, root);
-        space.console().setChosenHostname(name.toLowerCase(Locale.ROOT));
+        final Resting before = resting.remove(new RestKey(key.zone(), name));
+        if (before != null && Objects.equals(before.system(), system)) {
+            // Started again, it comes up as it was left, its name, its settings and what is installed on it.
+            space.console().load(before.console());
+        } else {
+            space.console().setChosenHostname(name.toLowerCase(Locale.ROOT));
+        }
         return space;
     }
 
@@ -237,6 +349,24 @@ final class GuestSpaces {
             case KVM -> "/var/lib/libvirt/images/" + name;
             case CONTAINERS -> "/var/lib/harborer/" + name;
         };
+    }
+
+    /* The memory the guest was given, in megabytes: a virtual machine's own, or a zone's ceiling, 0 for none. */
+    private static int memoryOf(final IOsHost machine, final GuestKey key) {
+        if (key.zone()) {
+            for (final ZoneDef zone : Zones.of(machine)) {
+                if (zone.number() == key.number()) {
+                    return zone.capMb();
+                }
+            }
+            return 0;
+        }
+        for (final GuestVm guest : VirtualHosts.guests(machine)) {
+            if (guest.number() == key.number()) {
+                return guest.memoryMb();
+            }
+        }
+        return 0;
     }
 
     /*
@@ -264,6 +394,24 @@ final class GuestSpaces {
     }
 
     /**
+     * Which stopped guest a system is kept for.
+     *
+     * @param zone whether it is a Solarix zone rather than a virtual machine
+     * @param name its name, its own among its machine's zones or virtual machines
+     */
+    private record RestKey(boolean zone, String name) {
+    }
+
+    /**
+     * A stopped guest's system as it was left.
+     *
+     * @param system  the system it ran, null for a zone, which runs its machine's; another one starts afresh
+     * @param console its system's state, as a running guest's is saved
+     */
+    private record Resting(@Nullable ResourceLocation system, CompoundTag console) {
+    }
+
+    /**
      * One running guest's own state: which guest it is; its name, which is its hostname; its own system, a virtual
      * machine's (null for a zone, which runs its machine's); the folder of the machine's disk its files are in; its
      * system's state (its hostname, what is installed, its settings); its programs and services; and the share of
@@ -280,6 +428,8 @@ final class GuestSpaces {
         private final ProgramHost host;
         /* Set once a second with no guest in focus, read by the programs' tick, which runs with the guest in focus. */
         private double share = 1.0;
+        /* The memory it was given, in megabytes, 0 for a zone with no ceiling; set with its share. */
+        private int memoryMb;
 
         <M extends BlockEntity & IOsHost> Space(final M machine, final GuestKey key, final String name,
                                                 @Nullable final ResourceLocation system, final String root) {
@@ -288,6 +438,10 @@ final class GuestSpaces {
             this.system = system;
             this.root = root;
             this.host = new ProgramHost(machine, () -> this.share);
+        }
+
+        int memoryMb() {
+            return memoryMb;
         }
 
         GuestKey key() {

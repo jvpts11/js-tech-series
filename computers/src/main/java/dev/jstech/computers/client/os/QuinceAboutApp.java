@@ -25,9 +25,12 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -79,21 +82,22 @@ public final class QuinceAboutApp implements IDesktopApp {
     private static final int SIZE_RIGHT = 146;
     private static final int GAP = 4;
 
-    /** The open window that takes the machine's answers, or null when none is up. */
-    @Nullable
-    private static QuinceAboutApp active;
+    /* Every window of it open, each taking its own machine's answers: a second one never starves the first. */
+    private static final Set<QuinceAboutApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
 
     QuinceAboutApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.host = host;
         final QuinceLook face = QuinceLook.of(desktopId, eraOf(host));
         this.look = face == null ? QuinceLook.PULP : face;
-        active = this;
+        OPEN.add(this);
     }
 
-    /** Hands the open window the machine's answer about itself. */
+    /** Hands every window open on that machine its answer about itself. */
     public static void accept(final SettingsSnapshotPayload payload) {
-        if (active != null && active.host.equals(payload.hostPos())) {
-            active.data = payload;
+        for (final QuinceAboutApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.hostPos())) {
+                app.data = payload;
+            }
         }
     }
 
@@ -122,9 +126,7 @@ public final class QuinceAboutApp implements IDesktopApp {
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        OPEN.remove(this);
     }
 
     @Override

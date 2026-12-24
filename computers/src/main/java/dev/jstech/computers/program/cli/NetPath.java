@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.program.cli;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Locale;
 
 /**
@@ -17,6 +19,9 @@ import java.util.Locale;
  * {@code \\host} a host (its shares). The same path is written {@code //host/share/rest} where
  * backslashes are awkward, and {@code /net/host/share/rest} on the Linux systems; all three parse to
  * the same thing. Pure: no Minecraft in it, so the whole shape is unit-tested.
+ *
+ * <p>The share is the top of what its owner gave away: {@code ..} is read inside it and stops at its root, so no
+ * path names anything on the machine beside or above the shared folder.
  *
  * @param host  the host name, or {@code ""} for the network itself
  * @param share the share name, or {@code ""} for the host itself
@@ -29,7 +34,7 @@ public record NetPath(String host, String share, String rest) {
     public NetPath {
         host = host == null ? "" : host.trim();
         share = share == null ? "" : share.trim();
-        rest = rest == null ? "" : rest.trim();
+        rest = rest == null ? "" : inside(rest.trim());
     }
 
     /** Whether this looks like a network path at all, in any of its three spellings. */
@@ -51,11 +56,7 @@ public record NetPath(String host, String share, String rest) {
         final String[] parts = body.split("[\\\\/]+", 3);
         final String host = parts.length > 0 ? parts[0] : "";
         final String share = parts.length > 1 ? parts[1] : "";
-        String rest = parts.length > 2 ? parts[2].replace('\\', '/') : "";
-        while (rest.endsWith("/")) {
-            rest = rest.substring(0, rest.length() - 1);
-        }
-        return new NetPath(host, share, rest);
+        return new NetPath(host, share, parts.length > 2 ? parts[2] : "");
     }
 
     /** Whether this names the network itself: every host with something shared. */
@@ -134,5 +135,21 @@ public record NetPath(String host, String share, String rest) {
     /** A share name as it is compared: case does not matter to a name someone typed. */
     public static String key(final String name) {
         return name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /*
+     * What is below the share, with its {@code .} and {@code ..} followed inside it: a {@code ..} at the share's root
+     * stays there, since the other machine would follow it on its own disk, past the folder its owner shared.
+     */
+    private static String inside(final String rest) {
+        final Deque<String> down = new ArrayDeque<>();
+        for (final String segment : rest.split("[\\\\/]+")) {
+            if (segment.equals("..")) {
+                down.pollLast();
+            } else if (!segment.isEmpty() && !segment.equals(".")) {
+                down.addLast(segment);
+            }
+        }
+        return String.join("/", down);
     }
 }

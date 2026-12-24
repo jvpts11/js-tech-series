@@ -7,18 +7,29 @@
  */
 package dev.jstech.computers.blockentity;
 
+import dev.jstech.computers.block.IComputerCase;
 import dev.jstech.computers.block.IEraChassisBlock;
 import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.hardware.CasePorts;
+import dev.jstech.computers.hardware.CoolerSpec;
+import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
+import dev.jstech.computers.hardware.LiquidNitrogen;
+import dev.jstech.computers.hardware.Overclock;
+import dev.jstech.computers.identity.MachineIdentities;
+import dev.jstech.computers.os.crash.CrashCause;
+import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.blockentity.BoolField;
+import dev.jstech.core.blockentity.IFieldPart;
 import dev.jstech.core.cable.IPlugged;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.model.network.ModelAnimations;
+import dev.jstech.core.persistence.IIdentified;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -56,6 +67,10 @@ public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerB
     private final BoolField neverStarted = fields().flag("NeverStarted", false).save();
     /** What the case's bays and front ports hold, and the trays of the drives in its bays. */
     private final CaseFront front = new CaseFront(this, fields());
+    /** What its firmware was told to run its processors at, and the nitrogen in the pot over them. */
+    private final MachineTuning tuning = new MachineTuning();
+    /* Whether the pot is cold, for whoever sees the vapour roll off it. */
+    private final DerivedInt frost = fields().derived("Frost", () -> frosted() ? 1 : 0).toClient();
     /** The plug its control cables were last drawn ending in, on the client, so a card changed redraws them. */
     private String drawnPlug = "";
 
@@ -64,10 +79,13 @@ public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerB
     public static final String PRESS = "animation.computer.press_power";
     private static final int POWER_LAMP = 1;
     private static final int DISK_LAMP = 2;
+    private static final int A_SECOND = 20;
 
     protected AbstractSmallComputerBlockEntity(final BlockEntityType<?> type, final BlockPos pos,
                                                final BlockState state) {
         super(type, pos, state);
+        fields().part("Tuning", IFieldPart.of((tag, registries) -> tuning.save(tag),
+                (tag, registries) -> tuning.load(tag))).save();
     }
 
     /** The front of the case: its bays, its USB ports and what they hold. */
@@ -107,6 +125,183 @@ public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerB
         if (neverStarted.get() && isRunning()) {
             neverStarted.set(false);
         }
+        if (level.getGameTime() % A_SECOND == 0) {
+            tickTuning(level);
+        }
+    }
+
+    /** Whether its firmware sets its processors' clock and voltage: a house's own machines keep theirs. */
+    public boolean tunes() {
+        return getBlockState().getBlock() instanceof IComputerCase chassis && chassis.drawsSupplyLead();
+    }
+
+    /** What its processors are set to. */
+    public Overclock overclock() {
+        return tuning.set();
+    }
+
+    /** Sets its processors' clock and voltage, as far as they let, which its next start runs at. */
+    public void overclock(final Overclock next) {
+        if (tunes() && tuning.set(next, processors())) {
+            markBuildDirty();
+            setChanged();
+        }
+    }
+
+    /** The settings its owner kept in its firmware for another day; the processors' own when none were. */
+    public Overclock keptOverclock() {
+        return tuning.kept();
+    }
+
+    /** Keeps those settings in its firmware for another day; nothing runs at them until they are chosen and saved. */
+    public void keepOverclock(final Overclock settings) {
+        if (tunes()) {
+            tuning.keep(settings);
+            setChanged();
+        }
+    }
+
+    /** The first of the coolers over its processors, or nothing when they have none. */
+    public ItemStack cpuCooler() {
+        final ComputerHardwareLayout layout = hardwareLayout();
+        for (int i = 0; i < layout.coolerCount(); i++) {
+            final ItemStack cooler = getHardware().getStackInSlot(layout.coolerStart() + i);
+            if (!cooler.isEmpty()) {
+                return cooler;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** What the coolers over its processors take away, in watts, a cold pot's nitrogen with them. */
+    public int cpuCoolingWatts() {
+        final ComputerHardwareLayout layout = hardwareLayout();
+        int watts = 0;
+        for (int i = 0; i < layout.coolerCount(); i++) {
+            final CoolerSpec cooler = HardwareRegistry.cooler(getHardware().getStackInSlot(layout.coolerStart() + i));
+            watts += cooler == null ? 0 : cooler.takesAwayWatts();
+        }
+        return watts + (frosted() ? LiquidNitrogen.COLD_WATTS - LiquidNitrogen.DRY_WATTS : 0);
+    }
+
+    /** Whether a processor in it is one of the bottom of its maker's line, which holds more than it was sold at. */
+    public boolean cheapestProcessor() {
+        return MachineTuning.cheapest(processors());
+    }
+
+    /** Whether every processor in it has its clock open. */
+    public boolean unlocked() {
+        return MachineTuning.unlocked(processors());
+    }
+
+    /** Whether the settings it last started with never came up, which its self-test says once. */
+    public boolean overclockFailed() {
+        return tuning.failed();
+    }
+
+    /* The self-test on the way up said its last settings had failed; once up, that is said. */
+    @Override
+    public void systemCameUp() {
+        super.systemCameUp();
+        tuning.warned();
+    }
+
+    /** The nitrogen in the pot over its processor, in millibuckets, or -1 with no pot fitted. */
+    public int nitrogen() {
+        return pots() > 0 ? tuning.nitrogen() : -1;
+    }
+
+    /** Pours up to {@code offered} millibuckets of liquid nitrogen into the pot; what it took, none with no pot. */
+    public int pourNitrogen(final int offered) {
+        if (pots() == 0) {
+            return 0;
+        }
+        final int taken = tuning.pour(offered);
+        if (taken > 0) {
+            markBuildDirty();
+            setChanged();
+        }
+        return taken;
+    }
+
+    /** Whether vapour rolls off a cold pot in it, on every side. */
+    public boolean visualFrost() {
+        return frost.isSet();
+    }
+
+    @Override
+    protected CpuSpec tuned(final ItemStack stack, final CpuSpec cpu) {
+        return tunes() ? tuning.tuned(stack, cpu) : cpu;
+    }
+
+    /* A pot with nitrogen in it takes away far more than the copper cup it is without. */
+    @Override
+    protected int moduleCoolingWatts() {
+        return super.moduleCoolingWatts() + (frosted() ? LiquidNitrogen.COLD_WATTS - LiquidNitrogen.DRY_WATTS : 0);
+    }
+
+    @Override
+    protected double chill() {
+        return frosted() ? LiquidNitrogen.CHILL : 0.0;
+    }
+
+    private boolean frosted() {
+        return tuning.nitrogen() > 0 && pots() > 0;
+    }
+
+    /* The nitrogen pots over its processors. */
+    private int pots() {
+        final ComputerHardwareLayout layout = hardwareLayout();
+        int found = 0;
+        for (int i = 0; i < layout.coolerCount(); i++) {
+            final CoolerSpec cooler = HardwareRegistry.cooler(getHardware().getStackInSlot(layout.coolerStart() + i));
+            found += cooler != null && cooler.kind() == CoolerSpec.Kind.NITROGEN ? 1 : 0;
+        }
+        return found;
+    }
+
+    private List<ItemStack> processors() {
+        final ComputerHardwareLayout layout = hardwareLayout();
+        final List<ItemStack> out = new ArrayList<>(layout.cpuCount());
+        for (int i = 0; i < layout.cpuCount(); i++) {
+            final ItemStack stack = getHardware().getStackInSlot(layout.cpuSlot(i));
+            if (!stack.isEmpty()) {
+                out.add(stack);
+            }
+        }
+        return out;
+    }
+
+    /*
+     * A second of its settings: the pot boils a little of its nitrogen off, and a clock its processors do not hold at
+     * the temperature they are at brings the system down, or, one they cannot run at all, the whole machine, whose
+     * board then goes back to the processors' own.
+     */
+    private void tickTuning(final ServerLevel level) {
+        if (pots() == 0) {
+            tuning.spill();
+        } else if (tuning.boil(isRunning() ? partsWatts() : 0)) {
+            markBuildDirty();
+        }
+        if (tuning.nitrogen() > 0) {
+            setChanged();
+        }
+        if (!isRunning() || tuning.set().stock()) {
+            return;
+        }
+        final List<ItemStack> cpus = processors();
+        final Overclock.Verdict verdict = tuning.second(cpus, thermal().celsius(), level.random);
+        if (verdict == Overclock.Verdict.HOLDS) {
+            return;
+        }
+        final CrashPages.Moment moment = CrashPages.Moment.hardware(cpus.getFirst().getHoverName().getString());
+        if (verdict == Overclock.Verdict.SHAKES) {
+            crash(CrashCause.HARDWARE, moment);
+            return;
+        }
+        tuning.fail();
+        markBuildDirty();
+        stopSuddenly(CrashCause.HARDWARE, moment);
     }
 
     /* Placed from an assembled computer, it stands with the parts, the name and the mark the item carries. */
@@ -119,6 +314,7 @@ public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerB
         for (int slot = 0; slot < parts.getSlots() && slot < hardware.getSlots(); slot++) {
             hardware.setStackInSlot(slot, parts.getStackInSlot(slot).copy());
         }
+        placedWithItsParts();
         final String name = input.get(ComputingComponents.COMPUTER_NAME.get());
         if (name != null && !name.isBlank()) {
             setCustomName(name);
@@ -239,6 +435,23 @@ public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerB
             disks.add(frontDisk(bay));
         }
         return disks;
+    }
+
+    /** What the machine holds with an identity: itself and its disks, and the discs and sticks in its front. */
+    @Override
+    public Map<Integer, IIdentified> identified() {
+        final Map<Integer, IIdentified> out = super.identified();
+        final List<ItemStack> media = new ArrayList<>(CaseFront.SLOTS);
+        for (int slot = 0; slot < CaseFront.SLOTS; slot++) {
+            // A disk in a hot-swap bay is one of the machine's disks already.
+            final boolean disk = slot < CaseFront.BAYS && front.kind(slot) == BayDriveSpec.Kind.HOT_SWAP;
+            media.add(disk ? ItemStack.EMPTY : front.held(slot));
+        }
+        MachineIdentities.disks(out, media, MachineIdentities.FRONT_MEDIA, () -> {
+            setChanged();
+            fields().syncToClients();
+        });
+        return out;
     }
 
     @Override

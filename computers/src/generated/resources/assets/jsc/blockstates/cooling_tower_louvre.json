@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/cooling_tower_louvre",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/cooling_tower_louvre"
+    },
+    "facing=south": {
+      "model": "jsc:block/cooling_tower_louvre",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/cooling_tower_louvre",
+      "y": 270
     }
   }
 }

@@ -34,6 +34,8 @@ public final class MegashellShell {
                     + " again.");
     private static final TextKey CALL_DEPTH = TextKey.of("jsc.cli.megashell.call_depth",
             "The script failed due to call depth overflow.");
+    private static final TextKey TOO_MANY_LINES = TextKey.of("jsc.cli.megashell.too_many_lines",
+            "The script stopped here: a run of scripts takes %s lines at most.");
     /*
      * How many lines a run of scripts takes in all, the scripts it calls with it, and how deep they may call each
      * other: a script that runs itself stops, at any depth, instead of running for ever.
@@ -109,7 +111,16 @@ public final class MegashellShell {
                 if (line.isEmpty() || line.startsWith("#")) {
                     continue;
                 }
-                if (--state[1] < 0 || !computer.megashell()) {
+                if (!computer.megashell()) {
+                    break;
+                }
+                if (--state[1] < 0) {
+                    // Said once, by the script the lines ran out in: every one that called it stops after it.
+                    if (state[1] == -1) {
+                        final CliOutput stopped = new CliOutput(shell.width());
+                        stopped.error(TOO_MANY_LINES.with(MOST_SCRIPT_LINES));
+                        lines.addAll(stopped.lines());
+                    }
                     break;
                 }
                 final CliShell.Response said = run(shell, line, computer);

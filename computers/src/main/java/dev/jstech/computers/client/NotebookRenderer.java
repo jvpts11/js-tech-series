@@ -28,6 +28,7 @@ import dev.jstech.core.model.ModelAnimator;
 import dev.jstech.core.model.ModelBone;
 import dev.jstech.core.model.ModelCube;
 import dev.jstech.core.model.ModelPose;
+import dev.jstech.core.moving.MovingStructures;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -113,7 +114,9 @@ public final class NotebookRenderer implements IKitDriver<NotebookBlockEntity> {
         }
         final BlockPos pos = notebook.getBlockPos();
         final Minecraft game = Minecraft.getInstance();
-        final double distance = game.gameRenderer.getMainCamera().getPosition().distanceToSqr(Vec3.atCenterOf(pos));
+        // A notebook aboard a moving structure is seen where the structure has it in the world now.
+        final double distance = game.gameRenderer.getMainCamera().getPosition().distanceToSqr(
+                MovingStructures.inWorld(notebook.getLevel(), Vec3.atCenterOf(pos)));
         final IMonitorPicture picture = MonitorPictureCache.of(pos);
         if (!notebook.lidOpen() || !LiveRate.shows(distance) || picture instanceof IMonitorPicture.Dark) {
             return;

@@ -109,6 +109,15 @@ public interface ICliNetwork {
         return List.of();
     }
 
+    /**
+     * What the network holds whose id begins with {@code typed}, each by the id a command takes: the game's own by its
+     * name alone ({@code iron_ingot}), a mod's with the mod's in front. Those it holds most of come first, {@code most}
+     * at most, for a name being finished.
+     */
+    default List<String> itemsBeginning(final String typed, final int most) {
+        return List.of();
+    }
+
     /** Everything known about one thing, by the id a match gave: where it is, what makes it, what it makes. */
     default ICliComputer.ItemDetail itemDetail(final String id) {
         return new ICliComputer.ItemDetail("", id, 0L, List.of(), List.of(), List.of());

@@ -19,7 +19,10 @@ import dev.jstech.computers.operation.NetworkSelectOperation;
 import dev.jstech.computers.operation.NetworkUpdateOperation;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.iql.IIqlView;
+import dev.jstech.computers.program.iql.IqlReader;
 import dev.jstech.computers.program.iql.IqlRunStatement;
+import dev.jstech.computers.program.iql.IqlScript;
+import dev.jstech.computers.program.iql.IqlWait;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.trace.TracePoints;
@@ -31,6 +34,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.uuid.NodeUuid;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
@@ -61,6 +65,11 @@ public final class NetworkOperationsService {
     /** What a network with no engine running answers to a request only an engine can plan. */
     public static final TextKey UNAVAILABLE =
             TextKey.of("jsc.engine.unavailable", "Network Operations Service unavailable");
+    /* The statement of a script that cannot be read, and why. */
+    private static final TextKey UNREADABLE =
+            TextKey.of("jsc.engine.script.unreadable", "syntax error in '%s': %s");
+    /* The most letters of a statement that what is said of it names it by. */
+    private static final int MOST_NAMED = 120;
 
     /**
      * What the verbs that only move what is there do with no engine running: the defaults of {@link INetworkEngine},
@@ -230,6 +239,88 @@ public final class NetworkOperationsService {
         final IqlEngine.Outcome outcome = engine.query(core, caller, statement, rowLimit);
         TracePoints.statementCompleted(level, core.networkUuid(), statement, outcome.rows().size(), outcome.said());
         return outcome;
+    }
+
+    /**
+     * Runs {@code text}, however many statements it holds, for {@code caller}, as a studio runs a script: one
+     * statement after another, each read by the running engine and answered, up to the first the network refuses. What
+     * a prompt, a file, a program and a studio hand over is all read by this one rule.
+     *
+     * <p>Several are looked over before any of them runs, so a mistake in the third stops the run before the first two
+     * have moved anything; the answer then is that one statement's alone. Empty for a text with no statement in it.
+     */
+    public List<Answered> script(final IIqlView caller, final String text, final int rowLimit) {
+        final List<String> statements = statementsOf(text);
+        // One statement of one line is refused by the engine in its own words; of anything longer the place is named.
+        if (statements.size() > 1 || !statements.isEmpty() && statements.getFirst().indexOf('\n') >= 0) {
+            final Text wrong = misread(statements, false);
+            if (wrong != null) {
+                return List.of(new Answered(false, new IqlEngine.Outcome(false, wrong, List.of())));
+            }
+        }
+        final List<Answered> answers = new ArrayList<>(statements.size());
+        for (final String statement : statements) {
+            final IqlEngine.Outcome outcome = query(caller, statement, rowLimit);
+            answers.add(new Answered(true, outcome));
+            if (!outcome.ok()) {
+                break;
+            }
+        }
+        return answers;
+    }
+
+    /**
+     * Which statement of {@code statements} the running engine cannot read, and why, or {@code null} when it reads
+     * every one, or none runs to say.
+     *
+     * @param body whether they are the body of a job, a procedure or a trigger, which alone a WAIT pauses
+     */
+    @Nullable
+    public Text misread(final List<String> statements, final boolean body) {
+        final INetworkEngine engine = engine();
+        if (engine == null) {
+            return null;
+        }
+        for (final String statement : statements) {
+            if (!body && IqlWait.isWait(statement)) {
+                return UNREADABLE.with(inShort(statement), IqlEngine.WAIT_ONLY_IN_BODIES.text());
+            }
+            if (engine.unreadable(statement) != null) {
+                final IqlReader.Misread wrong = IqlReader.misread(statement, engine::unreadable);
+                return UNREADABLE.with(inShort(wrong.where()), wrong.why());
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The statements {@code text} holds, cut as {@link IqlScript} cuts a script: at its semicolons, and at the ends of
+     * its lines where the running engine reads every line as a statement.
+     */
+    public List<String> statementsOf(final String text) {
+        final INetworkEngine engine = engine();
+        final List<String> statements = new ArrayList<>();
+        for (final IqlScript.Statement statement : IqlScript.split(text,
+                line -> engine != null && engine.unreadable(line) == null)) {
+            statements.add(statement.text());
+        }
+        return statements;
+    }
+
+    /**
+     * What a statement of a script came to.
+     *
+     * @param ran     whether it was given to the engine to run; false for the one that stopped the script as it was
+     *                looked over, when nothing of it ran
+     * @param outcome what it answered, or which statement could not be read and why
+     */
+    public record Answered(boolean ran, IqlEngine.Outcome outcome) {
+    }
+
+    /* A statement on one line and not too long, to be named in what is said of it. */
+    private static String inShort(final String statement) {
+        final String line = statement.strip().replaceAll("\\s+", " ");
+        return line.length() <= MOST_NAMED ? line : line.substring(0, MOST_NAMED) + "...";
     }
 
     /* Tells a trace how the engine chose to make what a craft asks for. */

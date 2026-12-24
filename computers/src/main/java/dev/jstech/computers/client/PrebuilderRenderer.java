@@ -20,10 +20,10 @@ import dev.jstech.core.client.model.kit.IKitExtras;
 import dev.jstech.core.client.model.kit.KitBlockEntityRenderer;
 import dev.jstech.core.client.model.kit.KitInstance;
 import dev.jstech.core.client.model.kit.KitModels;
-import dev.jstech.core.machine.MachineStatus;
 import dev.jstech.core.model.ModelAnimator;
 import dev.jstech.core.model.ModelBone;
 import dev.jstech.core.model.ModelPose;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
@@ -44,12 +44,13 @@ import org.joml.Vector3fc;
 /**
  * Draws the formed Prebuilder from its terminal (computers/docs/design/survival.md), as its approved mock draws it,
  * moved by how far it is through the computer it builds ({@link PrebuilderJob}): the case of that computer on the lift
- * with its open side to the front, drawn by the small computers' own renderer with the parts it has so far; the parts
- * still to go in standing in the two kitting trays, and the one each arm carries in its gripper. Each arm is placed
- * pin by pin as a real one moves: its turret slewing under it, its upper arm and forearm solved for its wrist with the
- * elbow up, each hydraulic cylinder's barrel and rod between its two pins and the hose stretched between its own, the
- * wrist turned to the tool, the telescope's stages run out one after the other, and at its end the suction cup or the
- * two fingers, sized to the part and open or shut. Idle, the lift and the trays are down and the arms at rest.
+ * with its open side to the front, drawn by the small computers' own renderer with the parts it has so far, or a rack
+ * server on its side with its open top there ({@link ServerBench}); the parts still to go in standing in the two
+ * kitting trays, and the one each arm carries in its gripper. Each arm is placed pin by pin as a real one moves: its
+ * turret slewing under it, its upper arm and forearm solved for its wrist with the elbow up, each hydraulic cylinder's
+ * barrel and rod between its two pins and the hose stretched between its own, the wrist turned to the tool, the
+ * telescope's stages run out one after the other, and at its end the suction cup or the two fingers, sized to the part
+ * and open or shut. Idle, the lift and the trays are down and the arms at rest.
  */
 public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEntity>,
         IKitExtras<ChainMachineBlockEntity> {
@@ -156,6 +157,10 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
                 poses.translate(-0.5F, 0, -0.5F);
                 ComputerDummies.draw(terminal, building, slot -> job.seated(slot, now.a()), true, poses, buffers,
                         light, overlay, partialTick);
+            } else if (ServerBench.takes(building)) {
+                poses.translate(-0.5F, 0, -0.5F);
+                ServerBench.draw(terminal, building, slot -> job.seated(slot, now.a()), poses, buffers, light, overlay,
+                        partialTick);
             } else {
                 poses.translate(0, 0.5F, 0);
                 Minecraft.getInstance().getItemRenderer().renderStatic(building, ItemDisplayContext.FIXED, light,
@@ -335,7 +340,7 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
 
         static Moment of(final ChainMachineBlockEntity terminal, final PrebuilderRig rig) {
             if (!(terminal instanceof PrebuilderBlockEntity prebuilder) || prebuilder.building().isEmpty()
-                    || terminal.status() != MachineStatus.WORKING) {
+                    || !terminal.running()) {
                 return new Moment(idle(terminal, rig), 0, false);
             }
             final PrebuilderJob job = job(prebuilder, rig);
@@ -347,7 +352,7 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
             if (kept != null && kept.building().isEmpty() && kept.rig() == rig) {
                 return kept.job();
             }
-            final PrebuilderJob job = PrebuilderJob.of(rig, ItemContainerContents.EMPTY, Map.of());
+            final PrebuilderJob job = PrebuilderJob.of(rig, List.of(), Map.of());
             JOBS.put(terminal, new Kept(ItemStack.EMPTY, KitModels.reloadedAt(), rig, job));
             return job;
         }
@@ -360,9 +365,12 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
                     && ItemStack.matches(kept.building(), building)) {
                 return kept.job();
             }
-            final Map<String, Matrix4f> seats = ComputerDummies.seats(prebuilder, building);
-            final PrebuilderJob job = PrebuilderJob.of(rig, building.getOrDefault(
-                    ComputingComponents.ASSEMBLED_HARDWARE.get(), ItemContainerContents.EMPTY), seats);
+            final boolean server = ServerBench.takes(building);
+            final Map<String, Matrix4f> seats = server ? ServerBench.seats(prebuilder, building)
+                    : ComputerDummies.seats(prebuilder, building);
+            final PrebuilderJob job = PrebuilderJob.of(rig, server ? ServerBench.pieces(prebuilder, building)
+                    : PrebuilderJob.pieces(building.getOrDefault(ComputingComponents.ASSEMBLED_HARDWARE.get(),
+                    ItemContainerContents.EMPTY)), seats);
             // Seats not read yet (the case's model still loading) are asked for again the next time.
             if (!seats.isEmpty()) {
                 JOBS.put(prebuilder, new Kept(building.copy(), KitModels.reloadedAt(), rig, job));

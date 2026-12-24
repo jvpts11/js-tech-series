@@ -21,6 +21,7 @@ import com.simibubi.create.content.trains.schedule.destination.DestinationInstru
 import com.simibubi.create.content.trains.station.GlobalStation;
 import com.simibubi.create.content.trains.station.StationBlockEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -29,11 +30,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -48,6 +53,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.regex.PatternSyntaxException;
 
@@ -75,10 +81,14 @@ final class CreateStations implements IStations {
     /* The players with a train's schedule open in Create's editor, and when each closed it, or -1 while it is open. */
     private final Map<UUID, Editing> editing = new HashMap<>();
 
-    /** Starts answering for the monitors, and takes back every schedule left in a hand when its editor closed. */
+    /**
+     * Starts answering for the monitors, and takes back every schedule lent to a hand once its editor closed, thrown
+     * or dropped on a death too.
+     */
     CreateStations() {
         NeoForge.EVENT_BUS.addListener(PlayerContainerEvent.Close.class, this::closed);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, this::tick);
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, this::dropped);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 forget(player.getInventory());
@@ -171,8 +181,16 @@ final class CreateStations implements IStations {
         held.set(AllDataComponents.TRAIN_SCHEDULE, schedule.write(player.registryAccess()));
         CustomData.update(DataComponents.CUSTOM_DATA, held, tag -> tag.putUUID(EDITING, id));
         player.setItemInHand(InteractionHand.MAIN_HAND, held);
-        editing.put(player.getUUID(), new Editing(id, -1));
-        player.openMenu(editor, buf -> ItemStack.STREAM_CODEC.encode(buf, held));
+        /*
+         * Opening the editor closes the monitor's own window first, so which window is the editor is known only once
+         * it stands open: noted before, the monitor's close was taken for the editor's.
+         */
+        final OptionalInt opened = player.openMenu(editor, buf -> ItemStack.STREAM_CODEC.encode(buf, held));
+        if (opened.isEmpty()) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            return false;
+        }
+        editing.put(player.getUUID(), new Editing(id, opened.getAsInt(), -1));
         return true;
     }
 
@@ -310,12 +328,35 @@ final class CreateStations implements IStations {
 
     private void closed(final PlayerContainerEvent.Close event) {
         final Editing open = editing.get(event.getEntity().getUUID());
-        if (open != null && open.closedAt() < 0 && event.getEntity() instanceof ServerPlayer player) {
-            editing.put(player.getUUID(), new Editing(open.train(), player.serverLevel().getGameTime()));
+        if (open != null && open.closedAt() < 0 && open.window() == event.getContainer().containerId
+                && event.getEntity() instanceof ServerPlayer player) {
+            editing.put(player.getUUID(), new Editing(open.train(), open.window(),
+                    player.serverLevel().getGameTime()));
         }
     }
 
-    /* Takes back the schedule of each editor closed long enough ago for its edit to have come. */
+    /*
+     * The schedule an editor lent is never a thing of the world's: thrown, or dropped on a death, before it was taken
+     * back, what was changed in it goes to its train and the item is gone.
+     */
+    private void dropped(final EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ItemEntity entity)
+                || !marked(entity.getItem(), null)) {
+            return;
+        }
+        event.setCanceled(true);
+        for (final Editing open : editing.values()) {
+            if (open.closedAt() >= 0 && marked(entity.getItem(), open.train())) {
+                give(event.getLevel().registryAccess(), entity.getItem(), open.train());
+                return;
+            }
+        }
+    }
+
+    /*
+     * Takes back the schedule of each editor closed long enough ago for its edit to have come, or sooner when its
+     * player moves it out of their hand, before it gets into a chest.
+     */
     private void tick(final ServerTickEvent.Post event) {
         if (editing.isEmpty()) {
             return;
@@ -329,28 +370,47 @@ final class CreateStations implements IStations {
                 continue;
             }
             final Editing open = entry.getValue();
-            if (open.closedAt() >= 0 && player.serverLevel().getGameTime() - open.closedAt() >= TAKE_BACK_AFTER) {
+            if (open.closedAt() >= 0 && (player.serverLevel().getGameTime() - open.closedAt() >= TAKE_BACK_AFTER
+                    || !marked(player.getMainHandItem(), open.train()))) {
                 takeBack(player, open.train());
                 each.remove();
             }
         }
     }
 
-    /* The edited schedule back to its train, and the item it travelled in out of the player's inventory. */
+    /*
+     * The edited schedule back to its train, and the item it travelled in taken from wherever its player put it: their
+     * inventory, the cursor, or a slot of the window they have open.
+     */
     private static void takeBack(final ServerPlayer player, final UUID id) {
         final Inventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             final ItemStack stack = inventory.getItem(slot);
-            if (!marked(stack, id)) {
-                continue;
+            if (marked(stack, id)) {
+                give(player.registryAccess(), stack, id);
+                inventory.setItem(slot, ItemStack.EMPTY);
             }
-            final Schedule edited = ScheduleItem.getSchedule(player.registryAccess(), stack);
-            final Train train = Create.RAILWAYS.trains.get(id);
-            if (edited != null && train != null && !edited.entries.isEmpty()) {
-                edited.savedProgress = Math.min(train.runtime.currentEntry, edited.entries.size() - 1);
-                train.runtime.setSchedule(edited, train.runtime.isAutoSchedule);
+        }
+        final AbstractContainerMenu window = player.containerMenu;
+        if (marked(window.getCarried(), id)) {
+            give(player.registryAccess(), window.getCarried(), id);
+            window.setCarried(ItemStack.EMPTY);
+        }
+        for (final Slot slot : window.slots) {
+            if (marked(slot.getItem(), id)) {
+                give(player.registryAccess(), slot.getItem(), id);
+                slot.set(ItemStack.EMPTY);
             }
-            inventory.setItem(slot, ItemStack.EMPTY);
+        }
+    }
+
+    /* The schedule {@code stack} holds, as it was edited, given to the train {@code id}. */
+    private static void give(final HolderLookup.Provider registries, final ItemStack stack, final UUID id) {
+        final Schedule edited = ScheduleItem.getSchedule(registries, stack);
+        final Train train = Create.RAILWAYS.trains.get(id);
+        if (edited != null && train != null && !edited.entries.isEmpty()) {
+            edited.savedProgress = Math.min(train.runtime.currentEntry, edited.entries.size() - 1);
+            train.runtime.setSchedule(edited, train.runtime.isAutoSchedule);
         }
     }
 
@@ -372,7 +432,13 @@ final class CreateStations implements IStations {
         return tag.hasUUID(EDITING) && (id == null || id.equals(tag.getUUID(EDITING)));
     }
 
-    /** A train's schedule open in a player's editor, and the game time it closed at, or -1 while it is open. */
-    private record Editing(UUID train, long closedAt) {
+    /**
+     * A train's schedule open in a player's editor.
+     *
+     * @param train    the train
+     * @param window   the editor's window, by the number the player's game knows it by
+     * @param closedAt the game time it closed at, or -1 while it is open
+     */
+    private record Editing(UUID train, int window, long closedAt) {
     }
 }

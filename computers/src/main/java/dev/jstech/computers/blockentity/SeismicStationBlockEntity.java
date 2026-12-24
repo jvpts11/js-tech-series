@@ -15,8 +15,8 @@ import dev.jstech.computers.seismic.OreCells;
 import dev.jstech.computers.seismic.SeismicReach;
 import dev.jstech.computers.seismic.SeismicSurvey;
 import dev.jstech.computers.seismic.SeismicSurveys;
-import dev.jstech.computers.slurry.Slurry;
 import dev.jstech.computers.supercomputer.Supercomputers;
+import dev.jstech.core.blockentity.IFieldPart;
 import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
@@ -30,6 +30,7 @@ import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -41,8 +42,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -80,6 +87,8 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
     private final List<String> kinds = new ArrayList<>();
     private final List<Long> cells = new ArrayList<>();
     private int top = Integer.MIN_VALUE;
+    /* Whether what it holds is all its strikes found: a save from before that was kept has the strikes alone. */
+    private boolean whole = true;
 
     /** Not surveying. */
     public static final int IDLE = 0;
@@ -98,12 +107,22 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
     private static final String CELL = "|";
     private static final int SECOND = 20;
     private static final int MOST_MACHINES = 3;
+    /* Where what its survey found so far is saved, and what of it. */
+    private static final String RECORDING_KEY = "Recording";
+    private static final String KINDS = "Kinds";
+    private static final String CELLS = "Cells";
+    private static final String TOP = "Top";
+    /* Keeps the ground a strike reads loaded while the strike waits for all of it, and lets go of it by itself. */
+    private static final TicketType<ChunkPos> SURVEYED = TicketType.create("jsc_seismic_survey",
+            Comparator.comparingLong(ChunkPos::toLong), 200);
     /* The stations loaded on the server, by their level. */
     private static final Map<ResourceKey<Level>, Set<BlockPos>> LOADED = new HashMap<>();
 
     public SeismicStationBlockEntity(final BlockPos pos, final BlockState state) {
         super(SeismicDevices.SEISMIC_STATION_BE.get(), pos, state);
         this.membership = NetworkMembers.keep(this);
+        fields().part(RECORDING_KEY, IFieldPart.of((tag, registries) -> saveRecording(tag),
+                (tag, registries) -> loadRecording(tag))).save();
     }
 
     public static void serverTick(final Level level, final BlockPos pos, final BlockState state,
@@ -279,11 +298,19 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
 
     /* One strike: the next share of the square's columns read, top down, their ores noted; the last writes the file. */
     private void strike(final ServerLevel level) {
+        if (!whole) {
+            // What its first strikes found is gone: it strikes from the start, rather than leave their ground bare.
+            clearRecording();
+            strikes.set(0);
+        }
         final int sideNow = side();
         final int columns = sideNow * sideNow;
         final int per = SeismicReach.columnsPerStrike(sideNow);
         final int x0 = worldPosition.getX() - sideNow / 2;
         final int z0 = worldPosition.getZ() - sideNow / 2;
+        if (!groundThere(level, x0, z0, strikes.get() * per, sideNow)) {
+            return;
+        }
         final Map<String, Integer> kindIndex = new HashMap<>();
         for (int i = 0; i < kinds.size(); i++) {
             kindIndex.put(kinds.get(i), i);
@@ -316,6 +343,30 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
         }
     }
 
+    /*
+     * Whether the ground of the strike that starts at column {@code from} can be read now. A square reaches past what
+     * the players near it keep loaded: the chunks of it that are away are asked for and the strike waits for them,
+     * since ground read before it is there reads as holding no ore.
+     */
+    private static boolean groundThere(final ServerLevel level, final int x0, final int z0, final int from,
+                                       final int sideNow) {
+        final int last = Math.min(sideNow * sideNow, from + SeismicReach.columnsPerStrike(sideNow)) - 1;
+        final int firstRow = from / sideNow;
+        final int lastRow = last / sideNow;
+        final int fromX = firstRow == lastRow ? x0 + from % sideNow : x0;
+        final int toX = firstRow == lastRow ? x0 + last % sideNow : x0 + sideNow - 1;
+        if (Loaded.area(level, fromX, z0 + firstRow, toX, z0 + lastRow)) {
+            return true;
+        }
+        for (int x = fromX >> 4; x <= toX >> 4; x++) {
+            for (int z = z0 + firstRow >> 4; z <= z0 + lastRow >> 4; z++) {
+                final ChunkPos chunk = new ChunkPos(x, z);
+                level.getChunkSource().addRegionTicket(SURVEYED, chunk, 0, chunk);
+            }
+        }
+        return false;
+    }
+
     /* The recording over: the survey written to the network's files and sent to be imaged when a machine is enough. */
     private void finish(final ServerLevel level, final int x0, final int z0, final int sideNow) {
         final NetworkUuid network = network();
@@ -332,17 +383,31 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
         stage.set(sendToImage(level, network, written) ? IMAGING : WAITING);
     }
 
-    /* Sends the survey to the chosen supercomputer, or the network's first enough; whether one took it. */
+    /* Sends the survey to the supercomputer it goes to; whether one took it. */
     private boolean sendToImage(final ServerLevel level, final NetworkUuid network, final SeismicSurvey written) {
-        for (final HbwInterfaceBlockEntity hub : Supercomputers.on(level, network)) {
-            final String name = Supercomputers.name(level, hub);
-            if ((machine.get().isEmpty() || machine.get().equalsIgnoreCase(name))
-                    && SeismicSurveys.enough(level, hub, written.side())) {
-                final Slurry.Submission sent = SeismicSurveys.image(level, network, written.id(), hub, null);
-                return sent.queued();
+        final HbwInterfaceBlockEntity chosen = chosen(level, network);
+        final HbwInterfaceBlockEntity hub = chosen != null ? chosen
+                : firstEnough(level, Supercomputers.on(level, network), written.side());
+        // A chosen one too small for the survey takes nothing: the survey waits for it to grow.
+        return hub != null && SeismicSurveys.image(level, network, written.id(), hub, null).queued();
+    }
+
+    /* The supercomputer chosen by name, or null with none chosen or none of that name on the network now. */
+    @Nullable
+    private HbwInterfaceBlockEntity chosen(final ServerLevel level, @Nullable final NetworkUuid network) {
+        return machine.get().isEmpty() ? null : Supercomputers.named(level, network, machine.get()).orElse(null);
+    }
+
+    /* The first supercomputer of {@code hubs} enough for a survey of side {@code sideNow}, or null. */
+    @Nullable
+    private static HbwInterfaceBlockEntity firstEnough(final ServerLevel level,
+                                                       final List<HbwInterfaceBlockEntity> hubs, final int sideNow) {
+        for (final HbwInterfaceBlockEntity hub : hubs) {
+            if (SeismicSurveys.enough(level, hub, sideNow)) {
+                return hub;
             }
         }
-        return false;
+        return null;
     }
 
     /* What its window shows, worked out on the server: its names, the machines, its survey's imaging. */
@@ -354,10 +419,16 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
         networkName.set(network == null ? "" : NetworkNames.of(level.getServer(), network)
                 .orElse(ShortId.of(network.value().toString())));
         final List<String> rows = new ArrayList<>();
-        for (final HbwInterfaceBlockEntity hub : Supercomputers.on(level, network)) {
-            if (rows.size() >= MOST_MACHINES) {
-                break;
-            }
+        final List<HbwInterfaceBlockEntity> hubs = Supercomputers.on(level, network);
+        final List<HbwInterfaceBlockEntity> listed =
+                new ArrayList<>(hubs.subList(0, Math.min(MOST_MACHINES, hubs.size())));
+        // The few its window lists always hold the one its survey goes to.
+        final HbwInterfaceBlockEntity chosen = chosen(level, network);
+        final HbwInterfaceBlockEntity to = chosen != null ? chosen : firstEnough(level, hubs, side());
+        if (to != null && !listed.contains(to)) {
+            listed.set(listed.size() - 1, to);
+        }
+        for (final HbwInterfaceBlockEntity hub : listed) {
             final Supercomputers.Figures figures = Supercomputers.figures(level, hub);
             rows.add(String.join(CELL, Supercomputers.name(level, hub), Long.toString(hub.getBlockPos().asLong()),
                     Integer.toString(figures.readyNodes()), Double.toString(figures.rmax()),
@@ -391,6 +462,35 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
         kinds.clear();
         cells.clear();
         top = Integer.MIN_VALUE;
+        whole = true;
+    }
+
+    /* What the survey under way has found so far, for it to go on from there after its chunk or the world was away. */
+    private void saveRecording(final CompoundTag tag) {
+        if (stage.get() != RECORDING || !whole) {
+            return;
+        }
+        final CompoundTag recording = new CompoundTag();
+        final ListTag names = new ListTag();
+        kinds.forEach(kind -> names.add(StringTag.valueOf(kind)));
+        recording.put(KINDS, names);
+        recording.putLongArray(CELLS, cells);
+        recording.putInt(TOP, top);
+        tag.put(RECORDING_KEY, recording);
+    }
+
+    private void loadRecording(final CompoundTag tag) {
+        clearRecording();
+        whole = tag.contains(RECORDING_KEY);
+        final CompoundTag recording = tag.getCompound(RECORDING_KEY);
+        final ListTag names = recording.getList(KINDS, Tag.TAG_STRING);
+        for (int i = 0; i < names.size(); i++) {
+            kinds.add(names.getString(i));
+        }
+        for (final long cell : recording.getLongArray(CELLS)) {
+            cells.add(cell);
+        }
+        top = whole ? recording.getInt(TOP) : Integer.MIN_VALUE;
     }
 
     private static synchronized void remember(final ResourceKey<Level> dimension, final BlockPos pos,

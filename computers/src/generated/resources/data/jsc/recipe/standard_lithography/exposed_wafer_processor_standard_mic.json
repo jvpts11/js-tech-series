@@ -41,5 +41,6 @@
       "count": 1,
       "id": "jsc:exposed_wafer_processor_standard_mic"
     }
-  ]
+  ],
+  "ticks": 400
 }

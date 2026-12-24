@@ -83,6 +83,9 @@ public class MediaReaderBlock extends DeviceBlock implements IFaceConnector, ITr
     /** What a press of the eject button is told while the computer reads the disc. */
     public static final TextKey READING_WAIT = TextKey.of("jsc.media.media_reader_block.reading_wait",
             "The drive is reading - wait for it to finish.");
+    /** What an eject asked on a screen is told while the tray is out already. */
+    public static final TextKey TRAY_OUT = TextKey.of("jsc.media.media_reader_block.tray_out",
+            "Its tray is out already.");
 
     public MediaReaderBlock(final MediaDriveType driveType, final Properties properties) {
         this(driveType, properties, DEVICE);

@@ -11,6 +11,8 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.SolarixFamily;
 import dev.jstech.computers.os.virt.ZoneDef;
 import dev.jstech.computers.os.virt.Zones;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -65,6 +67,11 @@ final class ZoneCommands {
         return SolarixFamily.zonesAndDtrace(computer.osEdition());
     }
 
+    /* The zones there are, by name, for a word that names one. */
+    private static Offered zones(final WordAt at) {
+        return Offered.words(at.computer().zones().stream().map(ZoneDef::name).toList());
+    }
+
     private static void report(final CliContext ctx, final ICliComputer.OpResult done) {
         if (done.ok()) {
             ctx.out().line(done.message());
@@ -98,6 +105,11 @@ final class ZoneCommands {
 
         @Override public Text usage() {
             return ZONECFG_USAGE.text();
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("-z <zone> create|delete | -z <zone> set cpu-shares=<n>|capped-memory=<size>",
+                    Map.of("zone", ZoneCommands::zones));
         }
 
         @Override public List<Text> description() {
@@ -169,6 +181,11 @@ final class ZoneCommands {
             return ZONEADM_USAGE.text();
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("list [-cv] | -z <zone> install|boot|halt|reboot|uninstall",
+                    Map.of("zone", ZoneCommands::zones));
+        }
+
         @Override public List<Text> description() {
             return List.of(ABOUT.text());
         }
@@ -236,6 +253,12 @@ final class ZoneCommands {
 
         @Override public Text usage() {
             return ZLOGIN_USAGE.text();
+        }
+
+        /* Only a zone that is up lets anybody in. */
+        @Override public Offered next(final WordAt at) {
+            return at.following("<zone>", Map.of("zone", there -> Offered.words(there.computer().zones().stream()
+                    .filter(zone -> zone.state() == ZoneDef.State.RUNNING).map(ZoneDef::name).toList())));
         }
 
         @Override public List<Text> description() {

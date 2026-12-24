@@ -14,6 +14,8 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
@@ -126,10 +128,18 @@ public final class InstallService {
         return null;
     }
 
-    /** Whether the program with that id is on this machine, installed or as a service the Mainframe keeps. */
+    /**
+     * Whether the program with that id is on this machine: one that comes with its system, one installed, or a service
+     * the Mainframe keeps.
+     */
     public boolean has(@Nullable final ResourceLocation id) {
         final ProgramSpec spec = id == null ? null : OsRegistry.getProgram(id);
-        return spec != null && this.packages.has(spec);
+        if (spec == null) {
+            return false;
+        }
+        // What comes with the system is written down as installed nowhere.
+        final Platform system = this.platform();
+        return spec.preinstalled() && system != null && spec.platforms().contains(system) || this.packages.has(spec);
     }
 
     /**
@@ -206,37 +216,8 @@ public final class InstallService {
             return new LiveTurn(false, List.of(new CliLine(ICliInstallation.NO_LIVE_MEDIUM.text(), CliStyle.ERROR)),
                     null, false);
         }
-        /*
-         * The devices the live system sees: every installed disk, in slot order (sda, sdb, ...), with the size
-         * that is really written on it, so the tools print the disk the player put in rather than a made-up one.
-         */
-        final List<LiveInstallState.Device> devices = new ArrayList<>();
-        for (int i = 0; i < computer.diskSlots(); i++) {
-            final ItemStack stack = computer.diskInSlot(i);
-            if (HardwareRegistry.disk(stack) instanceof DiskSpec disk) {
-                final long sizeMb = disk.capacityItems() * EraStorage.mbPerItem(disk.era());
-                /* How fast the disk is goes with it, since making a filesystem and unpacking onto it are its work. */
-                devices.add(new LiveInstallState.Device("sd" + (char) ('a' + i),
-                        (int) Math.min(Integer.MAX_VALUE, sizeMb), disk.tier().speedMultiplier()));
-            }
-        }
-        /*
-         * Which firmware this machine has decides whether the disk needs a partition of its own for the
-         * bootloader, and which target the bootloader is installed for. It is the machine's generation that
-         * says so, exactly as it does for the self-test.
-         */
-        final boolean uefi = FirmwareKind.forEra(
-                computer.installedEra() != null ? computer.installedEra()
-                        : HardwareEra.STANDARD)
-                == FirmwareKind.UEFI;
-        final Era era = computer.installedEra() != null ? computer.installedEra()
-                : HardwareEra.STANDARD;
-        final boolean everyStep = state.distro() == LiveInstallState.Distro.ARCH
-                ? ComputersServerConfig.archEveryStep() : ComputersServerConfig.gentooEveryStep();
-        final LiveTurn result = state.run(line, new LiveInstallState.Env(
-                devices, this.packages.mirror().reachable(), this.level.getGameTime(), computer.cpuCores(),
-                computer.maxCpuMhz(), SetupTiming.eraFactor(era),
-                uefi, this.level.getDayTime(), everyStep, this.packages::whileInstalling));
+        // Asked for again for each command of a line, since a long one may leave the next a machine that has changed.
+        final LiveTurn result = state.run(line, () -> this.worldOf(computer, state.distro()));
         machine.setChanged();
         if (!result.complete()) {
             return result;
@@ -264,6 +245,59 @@ public final class InstallService {
         machine.setChanged();
         reboot.run();
         return LiveTurn.said(List.of(CliLine.plain(REBOOTING.text())));
+    }
+
+    /** What the shell of a live medium needs from the world: the machine it runs on, as it is now. */
+    private LiveInstallState.Env worldOf(final IOsHost computer, final LiveInstallState.Distro distro) {
+        final Era era = computer.installedEra() != null ? computer.installedEra() : HardwareEra.STANDARD;
+        /*
+         * Which firmware this machine has decides whether the disk needs a partition of its own for the
+         * bootloader, and which target the bootloader is installed for. It is the machine's generation that
+         * says so, exactly as it does for the self-test.
+         */
+        final boolean uefi = FirmwareKind.forEra(era) == FirmwareKind.UEFI;
+        final boolean everyStep = distro == LiveInstallState.Distro.ARCH
+                ? ComputersServerConfig.archEveryStep() : ComputersServerConfig.gentooEveryStep();
+        return new LiveInstallState.Env(devicesOf(computer), this.packages.mirror().reachable(),
+                this.level.getGameTime(), computer.cpuCores(), computer.maxCpuMhz(), SetupTiming.eraFactor(era),
+                uefi, this.level.getDayTime(), everyStep, this.packages::whileInstalling);
+    }
+
+    /**
+     * The devices the live system sees: every installed disk, in slot order (sda, sdb, ...), with the size that is
+     * really written on it, so the tools print the disk the player put in rather than a made-up one, and with what is
+     * on it already, so nobody writes over a system they did not know was there.
+     */
+    private static List<LiveInstallState.Device> devicesOf(final IOsHost computer) {
+        final DiskReport report = DiskTools.report(computer, null);
+        final List<LiveInstallState.Device> devices = new ArrayList<>();
+        for (int i = 0; i < computer.diskSlots(); i++) {
+            final ItemStack stack = computer.diskInSlot(i);
+            if (HardwareRegistry.disk(stack) instanceof DiskSpec disk) {
+                final long sizeMb = disk.capacityItems() * EraStorage.mbPerItem(disk.era());
+                /* How fast the disk is goes with it, since making a filesystem and unpacking onto it are its work. */
+                devices.add(new LiveInstallState.Device("sd" + (char) ('a' + i),
+                        (int) Math.min(Integer.MAX_VALUE, sizeMb), disk.tier().speedMultiplier(),
+                        heldOn(stack, i, report)));
+            }
+        }
+        return devices;
+    }
+
+    /**
+     * What is on the disk in that slot: its partitions once a table was written on it or something was put on it, and
+     * null for one fresh from its box, which reads as one empty partition everywhere else and has no table yet.
+     */
+    @Nullable
+    private static DiskReport.Disk heldOn(final ItemStack stack, final int slot, final DiskReport report) {
+        for (final DiskReport.Disk disk : report.disks()) {
+            if (disk.slot() == slot) {
+                final boolean used = disk.parts().stream()
+                        .anyMatch(part -> part.usedMb() > 0L || !part.system().isEmpty());
+                return used || DiskPartitions.written(stack) ? disk : null;
+            }
+        }
+        return null;
     }
 
     /**

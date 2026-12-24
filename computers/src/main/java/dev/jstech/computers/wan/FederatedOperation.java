@@ -15,6 +15,7 @@ import dev.jstech.computers.crafting.PendingCraftOperation;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.operation.DataHandoff;
 import dev.jstech.computers.operation.INetworkOperation;
+import dev.jstech.computers.operation.InTransit;
 import dev.jstech.computers.operation.NetworkInsertOperation;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.index.ItemLocation;
@@ -34,6 +35,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.LongConsumer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
@@ -98,6 +100,8 @@ public final class FederatedOperation implements INetworkOperation {
     private long crossed;
     private int stalled;
     private boolean settled;
+    /* Settled, whether the far network still puts away what was sent, this side having let go of it meanwhile. */
+    private boolean farGoesOn;
     /* A craft there whose result comes over the line as it is made, rather than staying in the far storage. */
     private boolean bringsOver;
     /* What came back and found no room at once, by the network it goes back to, put back as room appears. */
@@ -106,6 +110,10 @@ public final class FederatedOperation implements INetworkOperation {
     private OperationFailure settledNote = OperationFailure.NONE;
     /* The hold on the far network its far half spends first, named by whoever asked; empty for none. */
     private String spendsThere = "";
+    /* The way it last had, whose ends are looked at when there is none, and how long it has been without one. */
+    @Nullable
+    private FederationPath lastPath;
+    private int away;
 
     /** How many ticks of its speed a line holds: how long an item takes to cross. */
     public static final int TRANSIT_TICKS = 20;
@@ -113,6 +121,8 @@ public final class FederatedOperation implements INetworkOperation {
     public static final String KIND = OperationRecord.KIND_FEDERATED;
     /* Ticks with nothing delivered, the far half done, before what is left on the line goes back. */
     private static final int STALL_LIMIT = 40;
+    /* How long it waits for a far end nobody is near, in ticks, before it gives everything back: a day. */
+    private static final int LONGEST_AWAY = 24_000;
     /* Where nothing goes back to: what an Operation takes or has made sends nothing of its own. */
     private static final LongConsumer NOWHERE = left -> { };
     /* What a send from storage has in hand before it has started across: nothing taken out yet. */
@@ -213,6 +223,35 @@ public final class FederatedOperation implements INetworkOperation {
         return target;
     }
 
+    /**
+     * How many it has moved for good: those at the far end of a send, those here of a take. A send's is worked out as
+     * it ends, and is final once it {@link #isOver}.
+     */
+    public long moved() {
+        return moved;
+    }
+
+    /**
+     * Whether nothing of it moves any more, so {@link #moved} is final. It may still hold what came back and found no
+     * room, which keeps it from being {@link #isDone done}.
+     */
+    public boolean isOver() {
+        return settled && !farGoesOn;
+    }
+
+    /**
+     * How many a send has put in the far network's hands: what is there, and what the far network's write is still
+     * putting away, which that network's own Mainframe saves. What a save written now counts as moved.
+     */
+    public long landed() {
+        return movement != Movement.SEND || farHalf == null || isOver() ? moved : sending - notPutAway();
+    }
+
+    /** How many a send from storage asked for and has not taken out yet, as it has not started; none for any other. */
+    public long notTaken() {
+        return sending == NOT_TAKEN && !settled ? requested : 0L;
+    }
+
     /** Where it has got to, as its record's reason says it. */
     public OperationFailure note() {
         return note;
@@ -244,9 +283,17 @@ public final class FederatedOperation implements INetworkOperation {
         }
         final FederationPath path = WanFederation.of(level).path(home, target, level.getGameTime()).orElse(null);
         if (path == null) {
-            lineDown();
+            // With nobody near its far end the line stands as it stood, out of sight: that is no line down.
+            if (outOfSight() && ++away < LONGEST_AWAY) {
+                status = OperationStatus.WAITING;
+                note = OperationFailure.of(WanTexts.NOT_LOADED, targetName);
+            } else {
+                lineDown();
+            }
             return;
         }
+        lastPath = path;
+        away = 0;
         if (!path.allows(ask)) {
             // Refused part way: what it has in hand or on the line goes back before it settles.
             unwind();
@@ -293,17 +340,55 @@ public final class FederatedOperation implements INetworkOperation {
         letGo(OperationStatus.DISCARDED);
     }
 
+    /*
+     * What is on its line, by the network it was taken from, what was sent and is not over yet, by this one, and what
+     * found no room to go back to. Handed to the far network to put away, what was sent is in the hands of its write.
+     */
     @Override
-    public Map<StorageKey, Long> lose() {
-        if (settled) {
-            return Map.of();
+    public Map<NetworkUuid, Map<StorageKey, Long>> inHand() {
+        final Map<NetworkUuid, Map<StorageKey, Long>> hand = new LinkedHashMap<>();
+        owed.forEach((network, items) -> hand.put(network, new LinkedHashMap<>(items)));
+        if (!settled) {
+            onTheLine().forEach((what, amount) -> hand.computeIfAbsent(movement == Movement.SEND ? home : target,
+                    any -> new LinkedHashMap<>()).merge(what, amount, Long::sum));
         }
-        final Map<StorageKey, Long> lost = new LinkedHashMap<>(onTheLine());
-        owed.values().forEach(held -> held.forEach((what, amount) -> lost.merge(what, amount, Long::sum)));
+        return hand;
+    }
+
+    /* A write already under way on the far network goes on there by itself; whatever else is under way stops. */
+    @Override
+    public Map<NetworkUuid, Map<StorageKey, Long>> handOver() {
+        final Map<NetworkUuid, Map<StorageKey, Long>> hand = inHand();
         owed.clear();
         line.empty();
+        if (!settled) {
+            if (movement == Movement.SEND) {
+                leaveFarWrite();
+            } else {
+                cancelFarHalf();
+            }
+            give(OperationStatus.DISCARDED, OperationFailure.of(WanTexts.CANCELLED_BOTH, targetName));
+        }
+        return hand;
+    }
+
+    @Override
+    public Map<StorageKey, Long> lose() {
+        // What it still holds, over and with no room for it to go back to, goes with the machine holding it.
+        final Map<StorageKey, Long> lost = new LinkedHashMap<>(settled ? Map.of() : onTheLine());
+        owed.values().forEach(held -> held.forEach((what, amount) -> lost.merge(what, amount, Long::sum)));
+        owed.clear();
+        if (settled) {
+            return lost;
+        }
+        line.empty();
         crossed = 0L;
-        cancelFarHalf();
+        if (movement == Movement.SEND) {
+            // What crossed already is the far network's to put away: it does not go down with this one.
+            leaveFarWrite();
+        } else {
+            cancelFarHalf();
+        }
         give(OperationStatus.FAILED, OperationFailure.of(WanTexts.LINE_FELL, String.valueOf(total(lost))));
         return lost;
     }
@@ -371,7 +456,7 @@ public final class FederatedOperation implements INetworkOperation {
         }
         stalled = farHalf.isDone() && delivered == 0L ? stalled + 1 : 0;
         if (farHalf.isDone() && (line.count() == 0L || stalled >= STALL_LIMIT)) {
-            giveBack(far, line.empty());
+            giveBack(line.empty());
             give(moved > 0L ? OperationStatus.COMPLETED_PARTIAL : OperationStatus.FAILED,
                     OperationFailure.of(WanTexts.SOME_HERE, String.valueOf(moved), String.valueOf(requested)));
         }
@@ -412,7 +497,7 @@ public final class FederatedOperation implements INetworkOperation {
         if (!farHalf.isDone()) {
             return;
         }
-        final long leftover = farHalf instanceof NetworkInsertOperation insert ? insert.leftover() : 0L;
+        final long leftover = notPutAway();
         moved = sending - leftover;
         giveBackHere(leftover);
         give(leftover == 0L && sending >= requested ? OperationStatus.COMPLETED
@@ -436,10 +521,10 @@ public final class FederatedOperation implements INetworkOperation {
      * already left out.
      */
     public static long roomFor(final ServerLevel level, final MainframeBlockEntity far, final StorageKey key) {
-        final long one = Math.max(1L, key.weight(1L));
         long room = 0L;
-        for (final ItemLocation free : far.networkIndex().freeSpace(level, far.networkUuid())) {
-            room += free.quantity() / one;
+        final ServerLevel there = far.getLevel() instanceof ServerLevel theirs ? theirs : level;
+        for (final ItemLocation free : far.networkIndex().roomFor(there, far.networkUuid(), key, Integer.MAX_VALUE)) {
+            room += free.quantity();
         }
         return room;
     }
@@ -472,7 +557,7 @@ public final class FederatedOperation implements INetworkOperation {
         // What this side has no room for goes back to the far network's storage, as a take's does.
         stalled = bringsOver && farHalf.isDone() && delivered == 0L ? stalled + 1 : 0;
         if (stalled >= STALL_LIMIT) {
-            giveBack(far, line.empty());
+            giveBack(line.empty());
         }
         if (farHalf.isDone() && line.count() == 0L) {
             final OperationRecord there = farHalf.toRecord();
@@ -502,11 +587,20 @@ public final class FederatedOperation implements INetworkOperation {
      * splits loses it, else it goes back where it came from.
      */
     private void lineDown() {
-        final Map<StorageKey, Long> onIt = onTheLine();
+        final Map<StorageKey, Long> onIt = onTheWire();
         if (!onIt.isEmpty() && ComputersServerConfig.loseOnNetworkSplit()) {
             line.empty();
-            crossed = 0L;
             cancelFarHalf();
+            if (movement == Movement.SEND) {
+                // What had not started across is here still, and what is lost is only what was between the two.
+                giveBackHere(sending - total(onIt));
+            }
+            crossed = 0L;
+            sending = 0L;
+            final MainframeBlockEntity mainframe = DataWires.mainframeOf(level, home);
+            if (mainframe != null) {
+                mainframe.lostInSplit(level, onIt);
+            }
             give(OperationStatus.FAILED, OperationFailure.of(WanTexts.LINE_FELL, String.valueOf(total(onIt))));
             return;
         }
@@ -527,16 +621,40 @@ public final class FederatedOperation implements INetworkOperation {
     private void unwind() {
         cancelFarHalf();
         if (movement == Movement.TAKE || movement == Movement.CRAFT) {
-            final Map<StorageKey, Long> onIt = line.empty();
-            final MainframeBlockEntity far = DataWires.mainframeOf(level, target);
-            if (far != null) {
-                giveBack(far, onIt);
-            }
+            // Held for the far network until its storage can be reached, when nobody is near it now.
+            giveBack(line.empty());
         } else if (movement == Movement.SEND) {
             // Not over yet, all of it; part way into the far network's storage, what it had not put away.
-            giveBackHere(farHalf == null ? Math.max(0L, sending)
-                    : farHalf instanceof NetworkInsertOperation insert ? insert.leftover() : 0L);
+            final long left = farHalf == null ? Math.max(0L, sending) : notPutAway();
+            // What it had put away stays there, and counts as sent: whoever asked sends the rest alone.
+            moved = farHalf == null ? 0L : sending - left;
+            giveBackHere(left);
         }
+    }
+
+    /* What the far network's write, over, found no room for; none while it still writes, or before it began. */
+    private long notPutAway() {
+        return farHalf instanceof NetworkInsertOperation insert && insert.isDone() ? insert.leftover() : 0L;
+    }
+
+    /*
+     * Lets the far network's write of what was sent go on there by itself, this side being gone before it is over: what
+     * it puts away counts as moved, and what finds no room there goes back to this network once that is known.
+     */
+    private void leaveFarWrite() {
+        if (!(farHalf instanceof NetworkInsertOperation insert)) {
+            return;
+        }
+        if (insert.isDone()) {
+            moved = sending - insert.leftover();
+            return;
+        }
+        farGoesOn = true;
+        insert.onSettle(() -> {
+            farGoesOn = false;
+            moved = sending - insert.leftover();
+            InTransit.giveBack(level, home, key, insert.leftover());
+        });
     }
 
     /*
@@ -589,20 +707,46 @@ public final class FederatedOperation implements INetworkOperation {
     private OperationFailure through(final FederationPath path) {
         final List<String> names = new ArrayList<>();
         for (int hop = 0; hop < path.hops() - 1; hop++) {
-            names.add(WanFederation.gatewayName(level, path.out().get(hop).farGateway()));
+            names.add(WanFederation.farGatewayName(level, path.out().get(hop)));
         }
         return OperationFailure.of(WanTexts.THROUGH, String.join(", ", names), String.valueOf(path.hops()));
     }
 
-    /* What is on its way and not yet where it goes: what the line holds, or what was sent and not yet put away. */
+    /*
+     * What is on its way and not yet where it goes: what the line holds, or what was sent and the far network has not
+     * been handed yet, or had no room for and this side has not taken back yet.
+     */
     private Map<StorageKey, Long> onTheLine() {
         if (movement == Movement.TAKE || movement == Movement.CRAFT) {
             return line.held();
         }
-        return movement == Movement.SEND && farHalf == null && sending > 0L ? Map.of(key, sending) : Map.of();
+        final long here = farHalf == null ? sending : notPutAway();
+        return here > 0L ? Map.of(key, here) : Map.of();
     }
 
-    private void giveBack(final MainframeBlockEntity far, final Map<StorageKey, Long> items) {
+    /*
+     * What the line falling catches between the two networks: all a take's line holds, and of a send what is crossing,
+     * a line's length of it at most, never what has not left here.
+     */
+    private Map<StorageKey, Long> onTheWire() {
+        if (movement != Movement.SEND) {
+            return line.held();
+        }
+        final long speed = lastPath == null ? 0L : lastPath.speed();
+        final long wire = farHalf != null ? 0L : Math.min(Math.max(0L, crossed), speed * TRANSIT_TICKS);
+        return wire > 0L ? Map.of(key, wire) : Map.of();
+    }
+
+    /* Whether an end of the way it last had, or the far Mainframe itself, stands where nothing is loaded now. */
+    private boolean outOfSight() {
+        if (lastPath == null) {
+            return false;
+        }
+        return DataWires.mainframeOf(level, target) == null || lastPath.out().stream().anyMatch(edge ->
+                !edge.byTelephone() && !DataWires.homeOf(level, edge.to()).isLoaded(BlockPos.of(edge.farGateway())));
+    }
+
+    private void giveBack(final Map<StorageKey, Long> items) {
         items.forEach((what, amount) -> owe(target, what, amount));
         restore();
     }

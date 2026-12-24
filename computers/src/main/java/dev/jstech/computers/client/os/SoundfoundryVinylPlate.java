@@ -31,7 +31,10 @@ final class SoundfoundryVinylPlate {
 
     private final IHostAddress host;
     private boolean listing;
-    private int chosen = -1;
+    /* The recording picked, by its file: the list grows as another is made, and its place in it moves. */
+    private String chosen = "";
+    /* The first recording in view, when there are more than the list shows. */
+    private int top;
 
     private static final int TICKS_A_SECOND = 20;
     private static final int SECONDS_A_MINUTE = 60;
@@ -102,10 +105,21 @@ final class SoundfoundryVinylPlate {
             SoundfoundryVinyl.ask(host, VinylActionPayload.EJECT, "");
         } else if (listing) {
             final int row = SoundfoundryLayout.rowAt(lx, ly);
-            if (row >= 0 && row < state.recordings().size()) {
-                chosen = row;
+            if (row >= 0 && top + row < state.recordings().size()) {
+                chosen = state.recordings().get(top + row).path();
             }
         }
+    }
+
+    /** The wheel over the plate turns its list of recordings a row a notch, while the list is shown. */
+    boolean scrolled(final double delta) {
+        final VinylStatePayload state = SoundfoundryVinyl.state(host);
+        if (!listing || state == null) {
+            return false;
+        }
+        final int most = Math.max(0, state.recordings().size() - SoundfoundryLayout.ROWS);
+        top = Math.max(0, Math.min(most, top - (int) Math.signum(delta)));
+        return most > 0;
     }
 
     /* The drive's lines: what lies on it, the work and how far, where the recording goes, and the cut's hint. */
@@ -163,9 +177,18 @@ final class SoundfoundryVinylPlate {
             return;
         }
         final VinylStatePayload.Recording cut = cutChoice(state);
-        for (int i = 0; i < all.size() && i < SoundfoundryLayout.ROWS; i++) {
+        top = Math.max(0, Math.min(top, all.size() - SoundfoundryLayout.ROWS));
+        if (all.size() > SoundfoundryLayout.ROWS) {
+            // A thumb down the screen's right edge says there are more of them than its rows show.
+            final Rect screen = SoundfoundryLayout.VINYL_SCREEN;
+            final int trackH = screen.h() - 4;
+            final int thumbH = Math.max(6, trackH * SoundfoundryLayout.ROWS / all.size());
+            SoundfoundrySkin.fill(g, x + screen.right() - 3, y + screen.y() + 2 + (trackH - thumbH) * top
+                    / (all.size() - SoundfoundryLayout.ROWS), 1, thumbH, c.amberDim());
+        }
+        for (int i = top; i < all.size() && i < top + SoundfoundryLayout.ROWS; i++) {
             final VinylStatePayload.Recording one = all.get(i);
-            final int rowY = y + SoundfoundryLayout.ROW_TOP + i * SoundfoundryLayout.ROW_H;
+            final int rowY = y + SoundfoundryLayout.ROW_TOP + (i - top) * SoundfoundryLayout.ROW_H;
             final int ink = one == cut ? c.ink() : one.fromDisc() ? c.amber() : c.amberDim();
             final String title = (i + 1) + ". " + one.title().toUpperCase(Locale.ROOT);
             SoundfoundrySkin.lit(g, font, title, x + SoundfoundryLayout.ROW_X, rowY + 1, ink);
@@ -183,8 +206,10 @@ final class SoundfoundryVinylPlate {
             return null;
         }
         final List<VinylStatePayload.Recording> all = state.recordings();
-        if (chosen >= 0 && chosen < all.size() && all.get(chosen).fromDisc()) {
-            return all.get(chosen);
+        for (final VinylStatePayload.Recording one : all) {
+            if (one.fromDisc() && one.path().equals(chosen)) {
+                return one;
+            }
         }
         return all.stream().filter(VinylStatePayload.Recording::fromDisc).findFirst().orElse(null);
     }

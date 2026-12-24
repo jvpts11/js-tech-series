@@ -207,10 +207,15 @@ final class ClientReplication {
         return 0;
     }
 
-    /** Writes down what that player now holds of a window: where it stood, and how much of each canvas in it. */
+    /**
+     * Writes down what that player now holds of a window: where it stood, and how much of each canvas in it. What was
+     * written of a canvas the window no longer shows goes, since a widget's number is never used again and a program
+     * making canvases over and over in one window would otherwise be remembered every one of them.
+     */
     private void noteSent(final WindowId id, final UiWindowPayload whole, final Values.Obj window,
                           final Map<WindowId, Long> sent, final Map<CanvasId, CanvasSent> canvases) {
         sent.put(id, revisionOf(window));
+        canvases.keySet().removeIf(canvas -> canvas.window().equals(id));
         for (final UiWindowPayload.Widget widget : whole.widgets()) {
             if (UiWidgets.CANVAS.equals(widget.kind())) {
                 canvases.put(new CanvasId(id, widget.id()),
@@ -322,7 +327,6 @@ final class ClientReplication {
                 : TerminalKeyboard.PROMPT;
     }
 
-    /** The desktops among {@code viewers} showing the machine at {@code host} close the windows its kernel ended. */
     /** Shows the desktops in front of the machine its system's question of what to force quit, or takes it down. */
     static void memoryAsked(final List<ServerPlayer> viewers, final IHostAddress host,
                             final List<MemoryAskPayload.Asked> programs) {
@@ -333,6 +337,7 @@ final class ClientReplication {
         }
     }
 
+    /** The desktops among {@code viewers} showing the machine at {@code host} close the windows its kernel ended. */
     static void windowsEnded(final List<ServerPlayer> viewers, final IHostAddress host, final List<String> windows) {
         windowsEnded(viewers, host, windows, true);
     }

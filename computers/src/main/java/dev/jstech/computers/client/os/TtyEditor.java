@@ -15,6 +15,7 @@ import dev.jstech.computers.client.term.TextScreenPainter;
 import dev.jstech.computers.gui.term.TermGrid;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.edit.CodeRuns;
+import dev.jstech.computers.os.edit.EditedPath;
 import dev.jstech.computers.os.edit.InkPalette;
 import dev.jstech.computers.os.edit.TtyLook;
 import dev.jstech.computers.program.cli.CliLine;
@@ -90,6 +91,10 @@ public final class TtyEditor {
             return TtyLook.PLAIN;
         }
 
+        /** Told the line its player typed that opens it, before the file is asked for; an editor has no use for it. */
+        default void openedBy(final String line) {
+        }
+
         /** The file has just been opened, which is when an editor says whether there was one to open. */
         default void opened(final TtyEditor editor, final boolean existed) {
             if (!existed) {
@@ -157,8 +162,11 @@ public final class TtyEditor {
     /** What an editor asked the terminal to do for it. */
     public interface IHost {
 
-        /** Put the text back on the disk under that name; false, with nothing sent, when it is too long to save. */
-        boolean save(String path, String text);
+        /**
+         * Put the text back on the disk under that name, and tell {@code then} what the machine answered; false, with
+         * nothing sent and nobody told, when it is too long to save.
+         */
+        boolean save(String path, String text, ISaved then);
 
         /** Fetch another file of the same machine, for an editor that can pull one into the one it has open. */
         void read(String path, IFound then);
@@ -177,6 +185,12 @@ public final class TtyEditor {
     public interface IFound {
 
         void found(String content, boolean existed);
+    }
+
+    /** Whoever asked for a file to be written, told whether it is on the disk and in what words the machine said so. */
+    public interface ISaved {
+
+        void saved(boolean ok, Text message);
     }
 
     private String path;
@@ -211,6 +225,12 @@ public final class TtyEditor {
     /** How many rows of text it holds, worked out the same way. */
     private int rows = DEFAULT_ROWS;
     private boolean dirty;
+    /** The writes the machine has not answered yet, and the lines a leave held for one of them ends with. */
+    private final WriteWait writes = new WriteWait();
+    private List<CliLine> leaving = List.of();
+    /** The text on its way to the disk, or null when none is. */
+    @Nullable
+    private String writing;
     /** Whether the last drawing was a program's own screen of cells rather than a file. */
     private boolean drewScreen;
     /** The screen of cells last drawn, or null when the glass last showed a file. */
@@ -301,9 +321,12 @@ public final class TtyEditor {
         return this.scroll;
     }
 
-    /** Whether it has been changed since it was last written. */
+    /**
+     * Whether it has been changed since it was last written. A text on its way to the disk counts as written, and as
+     * changed again if the machine refuses it: leaving meanwhile waits for the answer ({@link #quit(List)}).
+     */
     public boolean dirty() {
-        return this.dirty;
+        return this.dirty && (this.writing == null || !this.writing.equals(this.doc.text()));
     }
 
     /** Says the text changed, which is what makes a colouring stale and a quit refusable. */
@@ -355,13 +378,16 @@ public final class TtyEditor {
 
     /** Puts the text back on the disk. */
     public void save() {
-        final String text = this.doc.text();
-        if (!this.host.save(this.path, text)) {
-            say(FileSaves.tooLong(text));
-            return;
-        }
-        this.dirty = false;
-        say(TtyTexts.WRITTEN.with(name()));
+        save(null, () -> { });
+    }
+
+    /**
+     * Puts the text back on the disk, and once the machine says it is there says {@code words}, the editor's own for a
+     * file written or null for the usual ones, and does {@code then}. A write the machine refuses does neither: the
+     * text stays marked changed and the line at the bottom says why.
+     */
+    public void save(@Nullable final Text words, final Runnable then) {
+        write(this.path, words, then);
     }
 
     /**
@@ -371,15 +397,12 @@ public final class TtyEditor {
      * pointing at the file it was editing.
      */
     public void saveAs(final String typed) {
-        final String target = beside(typed);
-        final String text = this.doc.text();
-        if (!this.host.save(target, text)) {
-            say(FileSaves.tooLong(text));
-            return;
-        }
-        this.path = target;
-        this.dirty = false;
-        say(TtyTexts.WRITTEN.with(name()));
+        saveAs(typed, null, () -> { });
+    }
+
+    /** The same, saying {@code words} and doing {@code then} once it is on the disk, as {@link #save} does. */
+    public void saveAs(final String typed, @Nullable final Text words, final Runnable then) {
+        write(beside(typed), words, then);
     }
 
     /** Lets the editor go without quitting it: its terminal closed, or no one will take it up again. */
@@ -392,9 +415,16 @@ public final class TtyEditor {
         quit(List.of());
     }
 
-    /** Gives the terminal back with these lines printed on it, as a program that prints and ends leaves them. */
-    public void quit(final List<CliLine> leaving) {
-        this.host.quit(leaving);
+    /**
+     * Gives the terminal back with these lines printed on it, as a program that prints and ends leaves them. With a
+     * write on its way it waits for the machine's answer, and stays when the write was refused.
+     */
+    public void quit(final List<CliLine> lines) {
+        if (this.writes.leave()) {
+            this.host.quit(lines);
+        } else {
+            this.leaving = List.copyOf(lines);
+        }
     }
 
     /** Sets how far apart the rows are, for a terminal whose rows are not the usual distance apart. */
@@ -455,14 +485,7 @@ public final class TtyEditor {
      * carries over. A name from the root is taken as it is; any other is a neighbour of the open file.
      */
     String beside(final String typed) {
-        final int colon = this.path.indexOf(':');
-        final int firstSlash = this.path.indexOf('/');
-        final boolean schemed = colon >= 0 && (firstSlash < 0 || colon < firstSlash);
-        final String scheme = schemed ? this.path.substring(0, colon + 1) : "";
-        final String open = this.path.substring(scheme.length());
-        final int slash = open.lastIndexOf('/');
-        final boolean fromTheRoot = typed.startsWith("/");
-        return scheme + (fromTheRoot || slash < 0 ? typed : open.substring(0, slash + 1) + typed);
+        return EditedPath.beside(this.path, typed);
     }
 
     /* Drawing */
@@ -580,6 +603,45 @@ public final class TtyEditor {
          */
         if (look.menu().up()) {
             TtyChrome.menu(face, g, font, x, y + head, width, textBottom - y - head, this.lineH, look.menu(), palette);
+        }
+    }
+
+    /* Sends the text to be written under {@code target}; what comes of it is only known when the machine answers. */
+    private void write(final String target, @Nullable final Text words, final Runnable then) {
+        final String text = this.doc.text();
+        if (!this.host.save(target, text, (ok, message) -> answered(target, text, words, then, ok, message))) {
+            say(FileSaves.tooLong(target, text));
+            return;
+        }
+        this.writes.sent();
+        this.writing = text;
+        say(EditorTexts.SAVING.text());
+    }
+
+    /*
+     * The machine answered a write. Only then is the text known to be on the disk: an editor that said so as it sent
+     * it told a full disk's refusal to nobody, and leaving took the text with it.
+     */
+    private void answered(final String target, final String text, @Nullable final Text words, final Runnable then,
+                          final boolean ok, final Text message) {
+        final boolean goes = this.writes.answered(ok);
+        if (text.equals(this.writing)) {
+            this.writing = null;
+        }
+        if (!ok) {
+            say(message);
+            return;
+        }
+        this.path = target;
+        // What was typed while the machine was writing is not on the disk, so a text changed since stays changed.
+        if (this.doc.text().equals(text)) {
+            this.dirty = false;
+        }
+        say(words == null ? TtyTexts.WRITTEN.with(name()) : words);
+        if (goes) {
+            this.host.quit(this.leaving);
+        } else {
+            then.run();
         }
     }
 

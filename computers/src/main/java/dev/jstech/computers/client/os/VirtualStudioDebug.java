@@ -313,11 +313,7 @@ final class VirtualStudioDebug {
         if (path == null) {
             return;
         }
-        this.workspace.open(path);
-        final CodeWorkspace.Doc doc = this.workspace.current();
-        if (doc != null && StudioDebug.sameFile(doc.path(), frame.file())) {
-            doc.area().document().setCursor(Math.max(0, frame.line() - 1), Math.max(0, frame.column() - 1));
-        }
+        this.workspace.openAt(path, frame.line() - 1, frame.column() - 1);
     }
 
     private void showFrame(final int index) {
@@ -332,11 +328,7 @@ final class VirtualStudioDebug {
         if (index < 0 || index >= all.size()) {
             return;
         }
-        this.workspace.open(all.get(index).getKey());
-        final CodeWorkspace.Doc doc = this.workspace.current();
-        if (doc != null) {
-            doc.area().document().setCursor(Math.max(0, all.get(index).getValue() - 1), 0);
-        }
+        this.workspace.openAt(all.get(index).getKey(), all.get(index).getValue() - 1, 0);
     }
 
     private int figure(final GuiGraphics g, final Font font, final int x, final int y, final int width,

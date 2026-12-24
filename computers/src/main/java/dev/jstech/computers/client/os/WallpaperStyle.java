@@ -84,6 +84,15 @@ public enum WallpaperStyle implements IWallpaper {
     /** Droidix's on the PC: deep green into sage. */
     DROIDIX("droidix", true),
 
+    /** ChromoOS's on the Standard: green hills one behind another under a clear morning. */
+    CHROMO_STANDARD("chromo_standard", true),
+
+    /** ChromoOS's on the Advanced: the same hills at dawn, rose into violet. */
+    CHROMO_ADVANCED("chromo_advanced", true),
+
+    /** ChromoOS's on the Exa: the hills at night, navy one behind another. */
+    CHROMO_EXA("chromo_exa", true),
+
     /** quinceOS 30's: violet into rose, wide soft hills one over another behind the glass. */
     QUINCE_GLASS("quinceos_30", true),
 

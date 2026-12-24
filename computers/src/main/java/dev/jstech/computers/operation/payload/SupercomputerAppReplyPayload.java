@@ -27,8 +27,16 @@ public record SupercomputerAppReplyPayload(int window, int app, int action, bool
     public static final int MAX_ROWS = 1024;
     /** The longest row. */
     public static final int MAX_ROW = 2048;
-    /** The most numbers an answer carries: a slice of the largest survey, side by height, or as many ore cells. */
-    public static final int MAX_NUMBERS = 1 << 16;
+    /* The most layers a survey counts, from the bottom of the world up: what the height of an ore cell is packed in. */
+    private static final int MOST_LAYERS = 512;
+    /* The most columns a side of a survey's outside is read in. */
+    private static final int SHELL_COLUMNS = 64;
+    /**
+     * The most numbers an answer carries: the outside of the largest survey, its surface and its four sides from the
+     * top of the highest ground down, which is more than a slice of it, side by height. An answer cut short of it
+     * would leave the viewer with an outside it cannot draw.
+     */
+    public static final int MAX_NUMBERS = SHELL_COLUMNS * SHELL_COLUMNS + 4 * SHELL_COLUMNS * MOST_LAYERS;
 
     public static final CustomPacketPayload.Type<SupercomputerAppReplyPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "supercomputer_app_reply"));

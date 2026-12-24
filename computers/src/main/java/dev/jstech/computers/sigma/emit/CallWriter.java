@@ -78,7 +78,11 @@ final class CallWriter {
             }
         }
         this.arguments(expression.arguments(), method, expression);
-        this.body.emit(throughDelegate ? Opcode.CALLVIRT : Opcode.CALL, methodRef(method));
+        // Through base, the method above is called even where the object's own type overrides it.
+        final boolean throughBase = !throughDelegate && !method.isStatic()
+                && callee instanceof IExpr.Member member && member.target() instanceof IExpr.Base;
+        this.body.emit(throughDelegate ? Opcode.CALLVIRT : throughBase ? Opcode.CALLBASE : Opcode.CALL,
+                methodRef(method));
         this.storeOutward(expression.arguments(), method);
     }
 

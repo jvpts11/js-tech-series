@@ -87,6 +87,7 @@ public final class NetworkIndex {
     /* Another mod's storage network reads as slowly as an External Storage Bus's inventory: ten times a hard disk. */
     private static final int FOREIGN_LATENCY = StorageTier.HDD.latencyTicks() * 10;
     private static final double TICKS_PER_SECOND = 20.0;
+    private static final double WHOLE_PERCENT = 100.0;
 
     /** The index's own health: what a hot event left unconfirmed and what a mass removal orphaned. */
     public IndexHealth health() {
@@ -608,7 +609,8 @@ public final class NetworkIndex {
 
     /**
      * What the drives of the server in {@code slot} of {@code host} move together, in items a tick: each at its
-     * speed, as the balance scales it; no cap for a server with no drives of its own to wait on.
+     * speed, as the balance scales it, and all of them by what their array makes of it; no cap for a server with no
+     * drives of its own to wait on.
      */
     public static long diskCapOf(final IServerHost host, final int slot) {
         double perSecond = 0.0;
@@ -620,7 +622,10 @@ public final class NetworkIndex {
         if (perSecond <= 0.0) {
             return Long.MAX_VALUE;
         }
-        return Math.max(1L, (long) Math.ceil(perSecond / TICKS_PER_SECOND));
+        // Laid out as an array they move together: a whole stripe faster, one being rebuilt slower while it is.
+        final int percent = host.raidModeOf(slot).throughputPercent(host.raidMemberCount(slot),
+                host.claimedDriveStacks(slot).size(), host.raidRebuilding(slot));
+        return Math.max(1L, (long) Math.ceil(perSecond * percent / WHOLE_PERCENT / TICKS_PER_SECOND));
     }
 
     /**
@@ -743,6 +748,12 @@ public final class NetworkIndex {
      */
     private long roomTick = Long.MIN_VALUE;
     private final Map<NodeUuid, ItemLocation> room = new LinkedHashMap<>();
+    /*
+     * The weight each INSERT under way has yet to write on each place, by Operation. A disk takes some ticks to answer,
+     * and until it does nothing else shows that its room is spoken for: another INSERT would plan on the same room,
+     * and be turned back there while other servers stand empty.
+     */
+    private final Map<UUID, Map<NodeUuid, Long>> writing = new HashMap<>();
 
     public List<ItemLocation> freeSpace(final ServerLevel level, final NetworkUuid network) {
         if (network == null) {
@@ -771,6 +782,9 @@ public final class NetworkIndex {
                             bus.latencyTicks(), bus.fillPriority()));
                 }
             }
+            for (final Map<NodeUuid, Long> planned : writing.values()) {
+                takeRoom(planned);
+            }
         }
         final List<ItemLocation> out = new ArrayList<>(room.size());
         for (final ItemLocation location : room.values()) {
@@ -781,14 +795,54 @@ public final class NetworkIndex {
         return out;
     }
 
-    /** Takes the weight an INSERT is about to write out of this tick's free-space picture. */
-    public void reserveRoom(final Map<NodeUuid, Long> perServer, final long unitWeight) {
-        perServer.forEach((server, quantity) -> {
-            final ItemLocation location = room.get(server);
-            if (location != null) {
-                room.put(server, location.withQuantity(Math.max(0L, location.quantity() - quantity * unitWeight)));
+    /**
+     * The places of the network with room for {@code key}, each with how many of it go there, of {@code most} looked
+     * for: a server by the weight it has free, an external inventory by what it takes of that very thing, and none
+     * whose bus lets none of it in.
+     */
+    public List<ItemLocation> roomFor(final ServerLevel level, final NetworkUuid network, final StorageKey key,
+                                      final long most) {
+        final long unitWeight = Math.max(1L, key.weight(1L));
+        final List<ItemLocation> out = new ArrayList<>();
+        for (final ItemLocation place : freeSpace(level, network)) {
+            final ExternalStorageBusPart bus = ExternalStores.find(level, place.server());
+            final long free = place.quantity() / unitWeight;
+            final long fits = bus == null || free <= 0L ? free : Math.min(free, bus.roomFor(key, Math.min(free, most)));
+            if (fits > 0L) {
+                out.add(place.withQuantity(fits));
             }
-        });
+        }
+        return out;
+    }
+
+    /**
+     * Takes the room the INSERT {@code operation} is about to write on, {@code perServer} of a thing weighing
+     * {@code unitWeight} each, out of what the ones after it see free, until it wrote it or lets it go.
+     */
+    public void reserveRoom(final UUID operation, final Map<NodeUuid, Long> perServer, final long unitWeight) {
+        final Map<NodeUuid, Long> planned = new HashMap<>();
+        perServer.forEach((server, quantity) -> planned.put(server, quantity * unitWeight));
+        takeRoom(planned);
+        writing.put(operation, planned);
+    }
+
+    /** The INSERT {@code operation} wrote that weight on {@code server}, whose disks now show it. */
+    public void wroteRoom(final UUID operation, final NodeUuid server, final long weight) {
+        final Map<NodeUuid, Long> planned = writing.get(operation);
+        if (planned != null) {
+            planned.computeIfPresent(server, (any, left) -> left > weight ? left - weight : null);
+        }
+    }
+
+    /** The INSERT {@code operation} writes nothing more: the room it had yet to write on is free again. */
+    public void letRoomGo(final UUID operation) {
+        writing.remove(operation);
+    }
+
+    /* Takes those weights, by place, out of this tick's free-space picture. */
+    private void takeRoom(final Map<NodeUuid, Long> weights) {
+        weights.forEach((server, weight) -> room.computeIfPresent(server,
+                (any, location) -> location.withQuantity(Math.max(0L, location.quantity() - weight))));
     }
 
     public Map<StorageKey, Long> snapshot() {
@@ -828,6 +882,17 @@ public final class NetworkIndex {
         final Map<NodeUuid, Long> perServer = new LinkedHashMap<>(spent);
         rest.perServer().forEach((server, quantity) -> perServer.merge(server, quantity, Long::sum));
         return new Allocation(perServer, spentTotal + rest.allocated());
+    }
+
+    /**
+     * How much of {@code key} the request {@code operation} could hold now on the {@code allowed} servers, or on any
+     * when null: what is free, and what the hold it may spend keeps. Asked before {@link #lock}, which spends the hold
+     * at once: a request that is not covered yet would let go of what it was handed, and the hold be gone.
+     */
+    public long lockable(final UUID operation, final StorageKey key, @Nullable final Set<NodeUuid> allowed) {
+        final long free = available(key, allowed);
+        final long spendable = handLocks.spendable(operation, key);
+        return free > Long.MAX_VALUE - spendable ? Long.MAX_VALUE : free + spendable;
     }
 
     /** The holds taken by hand on this network's storage. */
@@ -933,6 +998,7 @@ public final class NetworkIndex {
         indexedModCounts.clear();
         handLocks.clear();
         left.clear();
+        writing.clear();
     }
 
     // Readout (for the Mainframe terminal's Maintenance tab)
@@ -996,7 +1062,9 @@ public final class NetworkIndex {
 
     public long dropServer(final ServerLevel level, final NetworkUuid network, final NodeUuid server,
                            final String by) {
-        final ServerStore store = storeOf(level, server);
+        // Only what is this network's own is its to destroy, whatever server a request names.
+        final ServerStore store = network == null || NetworkSystem.get(level).serversOf(network).stream()
+                .noneMatch(own -> own.nodeUuid().equals(server)) ? null : storeOf(level, server);
         if (store == null) {
             return 0L;
         }

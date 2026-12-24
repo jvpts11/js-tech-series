@@ -81,6 +81,8 @@ final class ExpressionParser {
 
     /** The level that also carries {@code is} and {@code as}, which bind like a comparison. */
     private static final int RELATIONAL_LEVEL = 6;
+    /** C's functions that fill in the variable whose address they are handed. */
+    private static final Set<String> SCANS = Set.of("scanf", "fscanf");
 
     ExpressionParser(final TokenCursor cursor, final DiagnosticBag diagnostics, final TypeParser types) {
         this.cursor = cursor;
@@ -228,6 +230,10 @@ final class ExpressionParser {
             while (true) {
                 if (level == RELATIONAL_LEVEL
                         && (this.cursor.check(TokenKind.IS) || this.cursor.check(TokenKind.AS))) {
+                    if (!this.cursor.descend()) {
+                        return left;
+                    }
+                    links++;
                     final Token at = this.cursor.advance();
                     final TypeRef type = this.types.parseTypeRef();
                     left = new IExpr.TypeTest(left, type, at.is(TokenKind.AS),
@@ -426,6 +432,10 @@ final class ExpressionParser {
         if (this.cursor.check(TokenKind.LEFT_PAREN)) {
             final Token at = this.cursor.peek();
             final List<IExpr> arguments = this.parseArguments();
+            if (this.types.readsC() && expression instanceof IExpr.Name named
+                    && SCANS.contains(named.identifier())) {
+                arguments.replaceAll(ExpressionParser::handedToAScan);
+            }
             return new IExpr.Call(expression, arguments,
                     expression == null ? at.line() : expression.line(),
                     expression == null ? at.column() : expression.column());
@@ -467,6 +477,13 @@ final class ExpressionParser {
     private boolean refAhead() {
         return this.cursor.check(TokenKind.IDENTIFIER) && REF.equals(this.cursor.peek().text())
                 && this.cursor.kindAhead(1) == TokenKind.IDENTIFIER;
+    }
+
+    /* C's "scanf("%d", &n)": the address says only which variable is filled in, which is what out says in Σ#. */
+    private static IExpr handedToAScan(final IExpr argument) {
+        return argument instanceof IExpr.Unary address && address.operator() == Operator.ADDRESS_OF
+                && address.operand() instanceof IExpr.Name place
+                ? new IExpr.OutArgument(null, place.identifier(), address.line(), address.column()) : argument;
     }
 
     private IExpr parseRefArgument() {

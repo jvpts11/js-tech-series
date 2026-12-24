@@ -29,6 +29,7 @@ import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.util.BlockDrops;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -137,6 +138,18 @@ public final class LogisticsUplinkBlockEntity extends SyncedBlockEntity {
     /** The uplink whose block entity {@code there} is, or null. */
     public static @Nullable LogisticsUplinkBlockEntity of(final Object there) {
         return there instanceof LogisticsUplinkBlockEntity uplink ? uplink : null;
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        withdraw();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        withdraw();
     }
 
     /** What its item face shows the Packager against it. */
@@ -283,6 +296,25 @@ public final class LogisticsUplinkBlockEntity extends SyncedBlockEntity {
         return packed;
     }
 
+    /**
+     * A package of Create's opened against it: with {@code simulate}, whether its network has room for all of
+     * {@code items} together; without, each goes into the network, and what finds no room after all falls by the
+     * uplink, since Create has the package gone by then and keeps none of it. Whether it takes the package.
+     */
+    public boolean unpack(final List<ItemStack> items, final boolean simulate) {
+        final ServerLevel level = serverLevel();
+        if (simulate || level == null) {
+            return inventory.fits(items);
+        }
+        for (final ItemStack stack : items) {
+            final ItemStack over = inventory.insertItem(0, stack, false);
+            if (!over.isEmpty()) {
+                BlockDrops.drop(level, worldPosition, over);
+            }
+        }
+        return true;
+    }
+
     /** The network at its back, or null. */
     @Nullable NetworkUuid network() {
         return network;
@@ -321,6 +353,14 @@ public final class LogisticsUplinkBlockEntity extends SyncedBlockEntity {
             }
         }
         orders.set(List.copyOf(next));
+    }
+
+    /* Gone or its chunk unloaded: what it lent the network's crafts is lent no more. */
+    private void withdraw() {
+        final ServerLevel server = serverLevel();
+        if (server != null) {
+            ForeignSupplies.of(server).forget(worldPosition.asLong());
+        }
     }
 
     private void tick(final ServerLevel level) {
@@ -519,14 +559,19 @@ public final class LogisticsUplinkBlockEntity extends SyncedBlockEntity {
         public @Nullable Delivery bring(final StorageKey key, final long amount, final boolean made,
                                         final IDataSink into) {
             final Order placed = made ? null : place(key, amount);
-            return placed == null ? null : new Arriving(placed.id(), key, amount, into);
+            return placed == null ? null : new Arriving(placed, key, amount, into);
         }
     }
 
-    /* An order for a craft: as its package's items arrive in the network, they are moved into the craft's pool. */
+    /*
+     * An order for a craft: as its package's items arrive in the network, they are moved into the craft's pool. It
+     * always ends, whatever becomes of the uplink: one broken or carried off takes its orders with it, and one whose
+     * chunk stays away past the time an order waits is given up on.
+     */
     private final class Arriving implements IForeignSupply.Delivery {
 
         private final UUID order;
+        private final long placedAt;
         private final StorageKey key;
         private final long amount;
         private final IDataSink into;
@@ -534,8 +579,9 @@ public final class LogisticsUplinkBlockEntity extends SyncedBlockEntity {
         private boolean stopped;
         private @Nullable OperationFailure failure;
 
-        private Arriving(final UUID order, final StorageKey key, final long amount, final IDataSink into) {
-            this.order = order;
+        private Arriving(final Order placed, final StorageKey key, final long amount, final IDataSink into) {
+            this.order = placed.id();
+            this.placedAt = placed.placedAt();
             this.key = key;
             this.amount = amount;
             this.into = into;
@@ -544,18 +590,28 @@ public final class LogisticsUplinkBlockEntity extends SyncedBlockEntity {
         @Override
         public void tick() {
             final ServerLevel level = serverLevel();
-            if (stopped || failure != null || level == null || network == null) {
+            if (stopped || failure != null || level == null) {
                 return;
             }
-            final Order waiting = orderOf(order);
-            if (waiting == null) {
-                // Given up for waiting too long, or the uplink was broken and its orders with it.
+            /*
+             * The uplink as it stands there now: one whose chunk went and came back is another object, which counts
+             * what arrives, and the one the order was placed through never hears of it.
+             */
+            final LogisticsUplinkBlockEntity uplink = LogisticsUplinkBlockEntity.of(
+                    Loaded.blockEntity(level, worldPosition));
+            final Order waiting = uplink == null ? null : uplink.orderOf(order);
+            final boolean dropped = waiting == null && (uplink != null || Loaded.at(level, worldPosition));
+            if (dropped || level.getGameTime() - placedAt > ORDER_WAITS) {
                 failure = OperationFailure.of(NOT_DELIVERED, key.displayName().getString());
+                return;
+            }
+            final NetworkUuid home = uplink == null ? null : uplink.network;
+            if (waiting == null || home == null) {
                 return;
             }
             final long due = Math.min(waiting.arrived(), amount) - brought;
             if (due > 0L) {
-                brought += NetworkStorage.of(level, network).select(key, due, into);
+                brought += NetworkStorage.of(level, home).select(key, due, into);
             }
         }
 

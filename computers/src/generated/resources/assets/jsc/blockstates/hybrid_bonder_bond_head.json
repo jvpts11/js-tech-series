@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/hybrid_bonder_bond_head",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/hybrid_bonder_bond_head"
+    },
+    "facing=south": {
+      "model": "jsc:block/hybrid_bonder_bond_head",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/hybrid_bonder_bond_head",
+      "y": 270
     }
   }
 }

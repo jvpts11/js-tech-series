@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/packaging_line_wire_bonder",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/packaging_line_wire_bonder"
+    },
+    "facing=south": {
+      "model": "jsc:block/packaging_line_wire_bonder",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/packaging_line_wire_bonder",
+      "y": 270
     }
   }
 }

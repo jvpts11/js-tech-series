@@ -240,15 +240,14 @@ public final class NanoKeys implements TtyEditor.IKeys {
         this.asking = Asking.NOTHING;
         switch (was) {
             case FILE_NAME -> {
+                // It leaves only once the file is on the disk; one refused stays open with the reason at the bottom.
+                final Text wrote = NanoWords.wrote(lines(editor.document()));
+                final Runnable then = this.leaving ? editor::quit : () -> { };
                 // An empty answer keeps the name that was offered, which is the file being edited.
                 if (typed.isBlank()) {
-                    editor.save();
+                    editor.save(wrote, then);
                 } else {
-                    editor.saveAs(typed.strip());
-                }
-                editor.say(NanoWords.wrote(lines(editor.document())));
-                if (this.leaving) {
-                    editor.quit();
+                    editor.saveAs(typed.strip(), wrote, then);
                 }
             }
             case SEARCH -> {

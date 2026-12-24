@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.os.cluster;
 
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ComputerConsoleState;
@@ -16,7 +17,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -72,7 +72,8 @@ public final class Serviceward {
             return new View("", List.of(), List.of());
         }
         final ComputerSettings settings = console.settings();
-        final Map<String, BlockEntity> network = new RemoteComputerService(terminal, level).machines();
+        // Every server of a rack on its own: a node is one of them, whichever the rack's monitor shows.
+        final Map<String, NetworkHosts.Host> network = new RemoteComputerService(terminal, level).computers();
         final List<Node> nodes = new ArrayList<>();
         for (final String name : settings.clusterNodes()) {
             final IOsHost node = node(machine, terminal, name, network);
@@ -103,10 +104,11 @@ public final class Serviceward {
     /* The node named {@code name}: this machine itself, or one of its network. */
     @Nullable
     private static IOsHost node(final IOsHost self, final IComputerTerminalHost terminal, final String name,
-                                final Map<String, BlockEntity> network) {
+                                final Map<String, NetworkHosts.Host> network) {
         if (terminal.hostname().equals(name)) {
             return self;
         }
-        return network.get(name) instanceof IOsHost other ? other : null;
+        final NetworkHosts.Host found = network.get(name);
+        return found == null ? null : found.osHost().orElse(null);
     }
 }

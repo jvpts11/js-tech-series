@@ -139,6 +139,15 @@ public final class NetworkForecasts {
         return sent;
     }
 
+    /**
+     * The same for a forecast that sees {@code days} ahead, as {@code sbatch} and the Jobs tab ask for one: on as many
+     * nodes as that takes, or on {@link #NODES} of them, which see five, when it does not say how far.
+     */
+    public static Slurry.Submission runFor(final ServerLevel level, final NetworkUuid network, final String on,
+                                           final int days, @Nullable final UUID owner) {
+        return run(level, network, on, days <= 0 ? NODES : WeatherReach.nodesForDays(days), owner);
+    }
+
     /** How the network asks for its runs: on which machine, how many nodes, whether by itself and how often. */
     public static void settings(final ServerLevel level, final NetworkUuid network, final String on, final int nodes,
                                 final boolean auto, final int everyMinutes) {

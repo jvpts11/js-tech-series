@@ -19,6 +19,7 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
@@ -114,6 +115,27 @@ public final class SyntheticFlow {
     /** Runs {@code work} as part of a craft: its takes are the ingredients, its adds the products, with their share. */
     public static <T> T crafting(final CraftShare share, final Supplier<T> work) {
         return within(share, work);
+    }
+
+    /**
+     * {@code synthetic} synthetic ones of {@code key} are in no store now and come back later as any item does, owed to
+     * a network that had no room for them: they are on the outside balance meanwhile, so what comes back is synthetic.
+     */
+    public static void owed(final MinecraftServer server, final StorageKey key, final long synthetic) {
+        if (synthetic > 0L) {
+            final SyntheticBook book = SyntheticBook.of(server);
+            book.outside().leave(unitOf(key).base(), recipes.baseUnits(nameOf(key), synthetic));
+            book.changed();
+        }
+    }
+
+    /**
+     * The SAMPLE {@code operation} holds {@code synthetic} synthetic ones of {@code key} it read and wrote nowhere yet,
+     * 0 once it holds none: what a save written meanwhile counts, should the SAMPLE never be heard of again.
+     */
+    public static void held(final MinecraftServer server, final UUID operation, final StorageKey key,
+                            final long synthetic) {
+        SyntheticBook.of(server).holds(operation, unitOf(key).base(), recipes.baseUnits(nameOf(key), synthetic));
     }
 
     /** The base form and multiplier {@code key} is measured in on the outside balance. */

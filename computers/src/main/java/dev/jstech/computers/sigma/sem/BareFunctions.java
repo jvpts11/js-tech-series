@@ -178,6 +178,8 @@ public final class BareFunctions {
     private static final int OLD_NAMES = 2;
     /** The version pointers came in, and C's calls of raw memory with them. */
     private static final int POINTERS = 3;
+    /** The version the namespaces of the other mods came in, and the names that find a block of theirs. */
+    private static final int EXTERNALS = 3;
     /** What the calls of raw memory hand back: an address that says nothing of what lies there. */
     private static final String VOID_POINTER = "void*";
 
@@ -254,10 +256,10 @@ public final class BareFunctions {
         same("redstone", "Redstone", "Named", form("Redstone", "string name"));
         // The blocks for Create: a Rotational Interface and Scanner and a watched train of the machine, an uplink of
         // its network, each by the name it answers to.
-        same("rotation", "Rotation", "Named", form("Rotation", "string name"));
-        same("scanner", "Scanner", "Named", form("Scanner", "string name"));
-        same("train", "Train", "Named", form("Train", "string name"));
-        same("uplink", "Uplink", "Named", form("Uplink", "string name"));
+        forCreate("rotation", "Rotation");
+        forCreate("scanner", "Scanner");
+        forCreate("train", "Train");
+        forCreate("uplink", "Uplink");
         // A Crafting Interface and a Crafting Input Router of the crafting network, by the names their windows give.
         same("craftInterface", "CraftInterface", "Named", form("CraftInterface", "string name"));
         same("craftRouter", "CraftRouter", "Named", form("CraftRouter", "string name"));
@@ -332,6 +334,12 @@ public final class BareFunctions {
 
     private static void same(final String name, final String owner, final String member, final Form... forms) {
         add(new Function(name, List.of(forms), Shape.SAME_VALUES, owner, member, 0, OLD_NAMES, BOTH));
+    }
+
+    /** One that finds a block for Create by its name, which came with the types those blocks are. */
+    private static void forCreate(final String name, final String type) {
+        add(new Function(name, List.of(form(type, "string name")), Shape.SAME_VALUES, type, "Named", 0, EXTERNALS,
+                BOTH));
     }
 
     /** One that is a call on the file handed first. */

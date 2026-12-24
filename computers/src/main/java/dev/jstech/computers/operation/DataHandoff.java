@@ -8,6 +8,10 @@
 package dev.jstech.computers.operation;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.host.NotebookId;
+import dev.jstech.computers.menu.IMonitorMenu;
+import dev.jstech.computers.notebook.NotebookCarry;
 import dev.jstech.computers.operation.index.ItemLocation;
 import dev.jstech.computers.storage.DataContainers;
 import dev.jstech.computers.storage.IDataSink;
@@ -139,13 +143,18 @@ public final class DataHandoff {
                                       final int amount, final boolean contents, final String label,
                                       final Runnable afterSettle) {
         final ItemStack stack = source.get();
-        if (stack.isEmpty() || amount <= 0) {
+        if (stack.isEmpty() || amount <= 0 || onScreen(player, stack)) {
             return Outcome.NOTHING;
         }
         if (contents && DataContainers.holdsData(stack)) {
+            // Counted for what the container holds: a chest lent to the network is no room for a bucket's fluid.
+            final StorageKey inside = DataContainers.named(stack).orElse(null);
             long room = 0L;
-            for (final ItemLocation free : mainframe.networkIndex().freeSpace(level, network)) {
-                room += free.quantity();
+            if (inside != null) {
+                for (final ItemLocation free : mainframe.networkIndex().roomFor(level, network, inside,
+                        Integer.MAX_VALUE)) {
+                    room += inside.weight(free.quantity());
+                }
             }
             final Optional<DataContainers.Drained> drained = DataContainers.drain(stack, room);
             if (drained.isEmpty()) {
@@ -159,11 +168,12 @@ public final class DataHandoff {
             stack.shrink(1);
             source.set(stack);
             /*
-             * The emptied container comes back once the write has settled, refilled with whatever the
-             * network could not take after all, so nothing is lost on the way.
+             * The emptied container comes back once the write has settled, refilled with whatever the network could
+             * not take after all; what it can't hold, as a bucket holds no part of one, the network keeps.
              */
             op.onSettle(() -> {
-                handBack(player, source, DataContainers.fill(data.container(), data.key(), op.leftover()).container());
+                handBack(player, source, fillSendingLeftover(data.container(), data.key(), op.leftover(),
+                        left -> InTransit.giveBack(level, network, data.key(), left)).container());
                 afterSettle.run();
             });
             return Outcome.DEPOSITED;
@@ -195,7 +205,7 @@ public final class DataHandoff {
     public static Outcome intoLocalStore(final LocalStore store, final Player player, final ISource source,
                                          final int amount, final boolean contents) {
         final ItemStack stack = source.get();
-        if (stack.isEmpty() || amount <= 0) {
+        if (stack.isEmpty() || amount <= 0 || onScreen(player, stack)) {
             return Outcome.NOTHING;
         }
         if (contents && DataContainers.holdsData(stack)) {
@@ -205,12 +215,16 @@ public final class DataHandoff {
             }
             final DataContainers.Drained data = drained.get();
             final long stored = store.insert(data.key(), data.amount());
-            if (stored <= 0L) {
+            final long rest = data.amount() - stored;
+            final DataContainers.Filled back = DataContainers.fill(data.container(), data.key(), rest);
+            if (stored <= 0L || back.taken() < rest) {
+                // The container can't take back what found no room, as a bucket holds no part of one: it stays full.
+                store.extract(data.key(), stored);
                 return Outcome.NO_ROOM;
             }
             stack.shrink(1);
             source.set(stack);
-            handBack(player, source, DataContainers.fill(data.container(), data.key(), data.amount() - stored).container());
+            handBack(player, source, back.container());
             return Outcome.DEPOSITED;
         }
         final long stored = store.insert(StorageKey.of(stack), Math.min(amount, stack.getCount()));
@@ -249,7 +263,7 @@ public final class DataHandoff {
         source.set(stack);
         op.onSettle(() -> {
             final DataContainers.Filled filled = fillSendingLeftover(container, key, sink.total(),
-                    leftover -> NetworkStorage.of(level, network).insert(key, leftover));
+                    leftover -> InTransit.giveBack(level, network, key, leftover));
             handBack(player, source, filled.container());
             afterSettle.run();
         });
@@ -293,9 +307,7 @@ public final class DataHandoff {
             }
             if (left > 0L) {
                 final long kept = store.insert(key, left);
-                if (left - kept > 0L) {
-                    NetworkStorage.of(level, network).insert(key, left - kept);
-                }
+                InTransit.giveBack(level, network, key, left - kept);
             }
             afterSettle.run();
         });
@@ -335,6 +347,20 @@ public final class DataHandoff {
         } else {
             player.getInventory().placeItemBackInInventory(stack);
         }
+    }
+
+    /*
+     * Whether that is the notebook whose screen the player is at, by itself or into another machine from it. Stored in
+     * what its own screen shows it would hold itself, and be gone with everything on it.
+     */
+    private static boolean onScreen(final Player player, final ItemStack stack) {
+        final NotebookId id = NotebookCarry.idOf(stack);
+        return id != null && player.containerMenu instanceof IMonitorMenu at
+                && (isThat(at.screenAddress(), id) || isThat(at.hostAddress(), id));
+    }
+
+    private static boolean isThat(final IHostAddress address, final NotebookId id) {
+        return address instanceof IHostAddress.Notebook notebook && notebook.id().equals(id);
     }
 
     /**
@@ -377,6 +403,11 @@ public final class DataHandoff {
         }
 
         long total() {
+            return total;
+        }
+
+        @Override
+        public long heldBack() {
             return total;
         }
 

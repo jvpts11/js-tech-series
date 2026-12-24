@@ -22,5 +22,6 @@
       "count": 2,
       "id": "jscore:magnetic_head"
     }
-  ]
+  ],
+  "ticks": 80
 }

@@ -14,6 +14,7 @@ import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FilesystemTooltip;
+import dev.jstech.computers.os.media.ModelTooltip;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.DiskUsage;
@@ -68,6 +69,7 @@ final class DiskTooltip {
         tooltip.add(GameText.component(THROUGHPUT.with(spec.tier().mbPerSecond(), seek(spec.tier().seekMicros()),
                 spec.tier().itemsPerSecond())).withStyle(ChatFormatting.DARK_GRAY));
         appendSystem(stack, tooltip);
+        ModelTooltip.appendDisk(stack, tooltip);
         /*
          * Files on the disk's filesystem (e.g. .iql scripts, .craft recipes), separate from the
          * item/fluid storage listed below.

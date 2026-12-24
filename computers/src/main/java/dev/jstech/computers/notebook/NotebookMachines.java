@@ -10,9 +10,16 @@ package dev.jstech.computers.notebook;
 import dev.jstech.computers.block.NotebookBlock;
 import dev.jstech.computers.blockentity.NotebookBlockEntity;
 import dev.jstech.computers.host.NotebookId;
+import dev.jstech.computers.identity.MachineIdentities;
+import dev.jstech.computers.portable.CarriedStacks;
 import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.core.persistence.IIdentified;
+import dev.jstech.core.persistence.Identity;
+import dev.jstech.core.persistence.IdentityLedger;
+import dev.jstech.core.util.Loaded;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -38,13 +45,17 @@ import org.jetbrains.annotations.Nullable;
  * notebook, the same whether it stands on a desk or is carried. Carried, it runs while whoever carries it is on the
  * server; set down in a chest, dropped or left in the inventory of a player who went away, it is put away in the save
  * as it was and rests untouched; placed or picked up, it is handed over to the block or the hand, everything open
- * kept, as a world loaded again keeps a computer's windows. It is let go only when its item is destroyed.
+ * kept, as a world loaded again keeps a computer's windows. It is let go only when its item is destroyed. An item
+ * copied with its identity, by a creative player or a command, is a notebook of its own, with all the other had.
  */
 public final class NotebookMachines {
 
     /* The machines of the notebooks on a desk or carried now, on the server and on this client. */
     private static final Map<NotebookId, NotebookBlockEntity> SERVER = new HashMap<>();
     private static final Map<NotebookId, NotebookBlockEntity> CLIENT = new HashMap<>();
+    /* The stack each notebook carried on the server is, which tells it from a copy of its item. */
+    private static final CarriedStacks CARRIED = new CarriedStacks(
+            stack -> stack.get(ComputingComponents.NOTEBOOK_ID.get()));
     /* A carried machine not ticked for this long was set down somewhere: it is put away. */
     private static final long PUT_AWAY_AFTER = 40L;
     private static final int SWEEP_EVERY = 20;
@@ -57,7 +68,10 @@ public final class NotebookMachines {
     /** Says what the notebooks' machines answer, once, from the mod's constructor. */
     public static void listen() {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> sweep(event.getServer()));
-        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> SERVER.clear());
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
+            SERVER.clear();
+            CARRIED.clear();
+        });
         // Last of all, so a mod that gives the item longer to lie there is heard first.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ItemExpireEvent.class, event -> {
             if (event.getExtraLife() <= 0) {
@@ -84,12 +98,37 @@ public final class NotebookMachines {
         return machine != null && machine.getLevel() == level ? machine : null;
     }
 
-    /** A notebook's block entity came into its level: it is its notebook's machine there. */
+    /**
+     * A notebook's block entity came into its level: it is its notebook's machine there. On the server, one that comes
+     * while another goes by its identity already is a copy, or the other is; the first keeps being found until the two
+     * are told apart, as each one's first tick does.
+     */
     public static void placed(final NotebookBlockEntity machine) {
         final NotebookId id = machine.notebookId();
-        if (id != null && machine.getLevel() != null) {
-            (machine.getLevel().isClientSide() ? CLIENT : SERVER).put(id, machine);
+        if (id == null || machine.getLevel() == null) {
+            return;
         }
+        if (machine.getLevel().isClientSide()) {
+            // Told of another identity than it went by, it is found by the new one alone.
+            if (CLIENT.get(id) != machine) {
+                CLIENT.values().remove(machine);
+                CLIENT.put(id, machine);
+            }
+        } else if (!anotherGoesBy(id, machine)) {
+            SERVER.put(id, machine);
+        }
+    }
+
+    /** Whether a machine that is not {@code machine}, on a desk or carried, goes by {@code id} on the server now. */
+    public static boolean anotherGoesBy(final NotebookId id, final NotebookBlockEntity machine) {
+        final NotebookBlockEntity known = SERVER.get(id);
+        return known != null && known != machine && !known.isRemoved();
+    }
+
+    /** Whether notebook {@code id} is carried by a player now. */
+    public static boolean isCarried(final NotebookId id) {
+        final NotebookBlockEntity known = SERVER.get(id);
+        return known != null && known.isCarried();
     }
 
     /** A notebook's block entity left its level: it is no longer its notebook's machine. */
@@ -125,22 +164,32 @@ public final class NotebookMachines {
     /**
      * The notebook in {@code stack}, of {@code block}, carried by {@code player} this tick: given its identity the
      * first time, its machine taken out of the save or made as it comes from the factory, then run once this tick.
-     * A notebook whose identity a machine on a desk goes by already is a copy, and gets an identity of its own.
+     * A copy of the item of a notebook that is on a desk, or in a player's inventory as another stack, is a notebook
+     * of its own from now on, all the other has copied into it.
      */
     public static NotebookBlockEntity carried(final ServerPlayer player, final ItemStack stack,
                                               final NotebookBlock block) {
         final ServerLevel level = player.serverLevel();
-        NotebookId id = NotebookCarry.idOf(stack);
-        final NotebookBlockEntity known = id == null ? null : SERVER.get(id);
-        if (id == null || known != null && !known.isCarried() && !known.isRemoved()) {
-            id = NotebookId.random();
-            stack.set(ComputingComponents.NOTEBOOK_ID.get(), id.value());
-        }
-        NotebookBlockEntity machine = SERVER.get(id);
+        final NotebookId named = NotebookCarry.idOf(stack);
+        final boolean copy = named != null && isCopy(level, named, stack, null);
+        NotebookBlockEntity machine = named == null || copy ? null : SERVER.get(named);
         if (machine == null) {
             machine = NotebookBlockEntity.carried(block.defaultBlockState(), level);
-            bring(machine, id, level);
-            SERVER.put(id, machine);
+            if (copy) {
+                copyInto(machine, named, level);
+            } else {
+                bring(machine, named == null ? NotebookId.random() : named, level);
+            }
+        }
+        final NotebookId id = Objects.requireNonNull(machine.notebookId());
+        if (!id.equals(named)) {
+            stack.set(ComputingComponents.NOTEBOOK_ID.get(), id.value());
+        }
+        SERVER.put(id, machine);
+        CARRIED.carry(id.value(), player, stack);
+        if (machine.isCarried() && machine.getLevel() instanceof ServerLevel left && left != level) {
+            // Its song is the world's it is carried out of, where nobody would hear it end.
+            hush(machine, left);
         }
         if (machine.carriedBy(player)) {
             machine.tickCarried(level);
@@ -155,28 +204,34 @@ public final class NotebookMachines {
 
     /**
      * The notebook in {@code stack} was set on a desk as {@code placed}: its machine, carried or put away, is handed
-     * over to the block, or made as it comes from the factory for a notebook never used. A notebook whose identity a
-     * machine on a desk goes by already is a copy, and gets an identity of its own, as one carried does.
+     * over to the block, or made as it comes from the factory for a notebook never used. A copy of another's item is a
+     * notebook of its own, with all the other has, as one carried is.
      */
     public static void placedFrom(final NotebookBlockEntity placed, final ItemStack stack) {
         if (!(placed.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        NotebookId id = NotebookCarry.idOf(stack);
-        final NotebookBlockEntity known = id == null ? null : SERVER.get(id);
-        if (id == null || known != null && known != placed && !known.isCarried() && !known.isRemoved()) {
-            id = NotebookId.random();
-        }
-        final NotebookBlockEntity carried = SERVER.get(id);
-        if (carried != null && carried.isCarried()) {
-            // The hand's machine leaves the network it was on; the block's joins it on its first tick.
-            carried.leaveNetwork(level);
-            placed.loadCustomOnly(carried.saveCustomOnly(level.registryAccess()), level.registryAccess());
-            placed.identify(id);
+        final NotebookId named = NotebookCarry.idOf(stack);
+        if (named != null && isCopy(level, named, stack, placed)) {
+            copyInto(placed, named, level);
         } else {
-            bring(placed, id, level);
+            final NotebookId id = named == null ? NotebookId.random() : named;
+            final NotebookBlockEntity carried = SERVER.get(id);
+            if (carried != null && carried.isCarried()) {
+                // The hand's machine leaves the network it was on; the block's joins it on its first tick.
+                carried.leaveNetwork(level);
+                placed.loadCustomOnly(carried.saveCustomOnly(level.registryAccess()), level.registryAccess());
+                placed.identify(id);
+            } else {
+                bring(placed, id, level);
+            }
+            CARRIED.forget(id.value());
+            if (named != null) {
+                // Its block saves it from now on; as it was here is what a copy of its item is, far from this desk.
+                store(level.getServer()).setAside(id.value(), written(placed, level), now(level));
+            }
         }
-        SERVER.put(id, placed);
+        SERVER.put(Objects.requireNonNull(placed.notebookId()), placed);
         placed.setChanged();
     }
 
@@ -184,43 +239,130 @@ public final class NotebookMachines {
     public static void pickedUp(final NotebookBlockEntity machine) {
         final NotebookId id = machine.notebookId();
         if (id != null && machine.getLevel() instanceof ServerLevel level) {
-            store(level.getServer()).keep(id.value(), machine.saveCustomOnly(level.registryAccess()));
+            // One not told yet from the notebook it was copied from never takes that one's place in the save.
+            if (!anotherGoesBy(id, machine)) {
+                store(level.getServer()).keep(id.value(), written(machine, level));
+            }
             SERVER.remove(id, machine);
         }
     }
 
-    /** The notebook on a desk as {@code machine} was taken with no item left of it, as creative takes it: it goes. */
+    /**
+     * The notebook on a desk as {@code machine} was taken with no item left of it, as creative takes it: it goes, kept
+     * aside a while for an item of it that is still about, in a chest or with a player who is away.
+     */
     public static void takenWhole(final NotebookBlockEntity machine) {
         final NotebookId id = machine.notebookId();
         if (id != null && machine.getLevel() instanceof ServerLevel level) {
-            store(level.getServer()).forget(id.value());
+            if (!anotherGoesBy(id, machine)) {
+                store(level.getServer()).setAside(id.value(), written(machine, level), now(level));
+            }
             SERVER.remove(id, machine);
         }
     }
 
-    /** A notebook lying in the world as {@code item} is gone for good: its machine is let go. */
+    /**
+     * A notebook lying in the world as {@code item} is gone for good: its machine is let go, kept aside a while for a
+     * copy of its item. When the notebook is on a desk, or in a player's inventory, what went was a copy.
+     */
     public static void lost(final ItemEntity item) {
-        if (item.level() instanceof ServerLevel level) {
-            final NotebookId id = NotebookCarry.idOf(item.getItem());
-            if (id != null) {
-                store(level.getServer()).forget(id.value());
-                SERVER.remove(id);
-            }
+        final NotebookId id = NotebookCarry.idOf(item.getItem());
+        if (id == null || !(item.level() instanceof ServerLevel level) || isCopy(level, id, item.getItem(), null)) {
+            return;
+        }
+        final NotebookSaves saves = store(level.getServer());
+        final NotebookBlockEntity known = SERVER.get(id);
+        if (known != null) {
+            // Dropped only a moment ago, its machine was not put away yet.
+            putAway(known);
+            saves.setAside(id.value(), written(known, level), now(level));
+            SERVER.remove(id, known);
+            CARRIED.forget(id.value());
+        } else {
+            saves.letGo(id.value(), now(level));
         }
     }
 
     /*
-     * Puts into {@code machine} what the save keeps of notebook {@code id}, or the parts it comes with from the
-     * factory when the save keeps nothing, and gives it its identity.
+     * Puts into {@code machine} what the save keeps of notebook {@code id}, what was put aside of it when an item of
+     * it was destroyed, or the parts it comes with from the factory when nothing is kept, and gives it its identity.
      */
     private static void bring(final NotebookBlockEntity machine, final NotebookId id, final ServerLevel level) {
-        final CompoundTag saved = store(level.getServer()).take(id.value());
+        final NotebookSaves saves = store(level.getServer());
+        final CompoundTag kept = saves.take(id.value());
+        final CompoundTag saved = kept != null ? kept : saves.takeBack(id.value());
         if (saved != null) {
             machine.loadCustomOnly(saved, level.registryAccess());
         } else {
             machine.fitAtFactory();
         }
         machine.identify(id);
+    }
+
+    /*
+     * Whether {@code stack}, which names notebook {@code id}, is a copy of its item: that notebook is on a desk, one in
+     * a chunk not loaded now too, or is another stack, in a player's inventory now. {@code here} is the block it was
+     * just set down as, if it was.
+     */
+    private static boolean isCopy(final ServerLevel level, final NotebookId id, final ItemStack stack,
+                                  @Nullable final NotebookBlockEntity here) {
+        final NotebookBlockEntity known = SERVER.get(id);
+        if (known == null || known.isRemoved()) {
+            return onAnUnloadedDesk(level, id);
+        }
+        return known != here && (!known.isCarried()
+                || CARRIED.otherCarrier(level.getServer(), id.value(), stack) != null);
+    }
+
+    /*
+     * Puts into {@code machine} all that notebook {@code of} has, as it is now or as it was when it was last seen, with
+     * what its disks hold copied too, under identities of its own, so neither loses anything by the other. Of one
+     * nothing is known of, it is a notebook as it comes from the factory.
+     */
+    private static void copyInto(final NotebookBlockEntity machine, final NotebookId of, final ServerLevel level) {
+        final NotebookBlockEntity known = SERVER.get(of);
+        final CompoundTag was = known != null ? written(known, level) : store(level.getServer()).asideOf(of.value());
+        if (was == null) {
+            machine.fitAtFactory();
+            machine.identify(NotebookId.random());
+            return;
+        }
+        machine.loadCustomOnly(was, level.registryAccess());
+        machine.identify(of);
+        machine.identified().values().forEach(IIdentified::becomeItsOwn);
+    }
+
+    /* {@code machine} as it is saved, sharing nothing with it, so what is kept does not change with it. */
+    private static CompoundTag written(final NotebookBlockEntity machine, final ServerLevel level) {
+        return machine.saveCustomOnly(level.registryAccess()).copy();
+    }
+
+    /* The game time what is put aside is dated by, the same in every world of the server. */
+    private static long now(final ServerLevel level) {
+        return level.getServer().overworld().getGameTime();
+    }
+
+    /* A machine no longer carried leaves its network and falls silent, as one whose block goes does. */
+    private static void putAway(final NotebookBlockEntity machine) {
+        if (machine.getLevel() instanceof ServerLevel level) {
+            machine.leaveNetwork(level);
+            hush(machine, level);
+        }
+    }
+
+    /* What {@code machine} plays in {@code level} stops. */
+    private static void hush(final NotebookBlockEntity machine, final ServerLevel level) {
+        machine.musicPlayer().removed(level);
+        machine.voices().silence(level);
+    }
+
+    /* Whether notebook {@code id} was last on a desk that is not loaded now, so an item that names it is a copy. */
+    private static boolean onAnUnloadedDesk(final ServerLevel level, final NotebookId id) {
+        final MinecraftServer server = level.getServer();
+        final IdentityLedger.Holder desk = IdentityLedger.get(server)
+                .holderOf(new Identity(MachineIdentities.NOTEBOOK, id.value()));
+        final ServerLevel there = desk == null ? null : server.getLevel(desk.block().dimension());
+        return there != null && !Loaded.at(there, desk.block().pos());
     }
 
     /*
@@ -238,8 +380,9 @@ public final class NotebookMachines {
                     || level.getGameTime() - machine.carriedTick() <= PUT_AWAY_AFTER) {
                 return false;
             }
-            machine.leaveNetwork(level);
-            saves.keep(entry.getKey().value(), machine.saveCustomOnly(level.registryAccess()));
+            putAway(machine);
+            saves.keep(entry.getKey().value(), written(machine, level));
+            CARRIED.forget(entry.getKey().value());
             return true;
         });
     }

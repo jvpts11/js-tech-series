@@ -39,6 +39,8 @@ import net.minecraft.world.level.material.Fluid;
  */
 final class ChainRecipeItems {
 
+    private static final int TICKS_A_SECOND = 20;
+
     private ChainRecipeItems() {
     }
 
@@ -98,9 +100,17 @@ final class ChainRecipeItems {
         return HardwareRegistry.board(made) == null ? made : BoardFirmware.blanked(made);
     }
 
-    /** A recipe of {@code kind}, to be saved as {@code name} under the machine that works it. */
+    /**
+     * A recipe of {@code kind}, to be saved as {@code name} under the machine that works it: as long as a step of that
+     * machine takes, unless the recipe says a time of its own after.
+     */
     static Saved recipe(final ProcessingKind kind, final String name) {
-        return new Saved(ProcessingRecipeBuilder.of(kind), ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
+        final ProcessingRecipeBuilder builder = ProcessingRecipeBuilder.of(kind);
+        final int seconds = secondsOf(kind);
+        if (seconds > 0) {
+            builder.ticks(seconds * TICKS_A_SECOND);
+        }
+        return new Saved(builder, ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
                 kind.id().getPath() + "/" + name));
     }
 
@@ -127,6 +137,17 @@ final class ChainRecipeItems {
 
     private static ChainMachine machine(final String id) {
         return ChainMachines.byId(id).orElseThrow(() -> new IllegalArgumentException("no chain machine " + id));
+    }
+
+    /* The seconds a step of the machine that works {@code kind} takes; 0 for a bench's kind, which no step times. */
+    private static int secondsOf(final ProcessingKind kind) {
+        for (final ChainMachine machine : ChainMachines.all()) {
+            if (machine.seconds() > 0 && ChainMachines.workedBy(machine).stream()
+                    .anyMatch(worked -> worked.kind() == kind)) {
+                return machine.seconds();
+            }
+        }
+        return 0;
     }
 
     /**

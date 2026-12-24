@@ -29,10 +29,13 @@ import org.jetbrains.annotations.Nullable;
  * @param from     the server to take the item from, or null for anywhere in the network
  * @param payer    the player whose experience pays, or null when nobody asked (only smelting goes unpaid)
  * @param label    what the Operation's rows say it came from
+ * @param offersSeed the payer's enchanting seed when they were shown the offers and took one, which goes when they
+ *                 enchant anything: with another by the time the card works, the offers are not the ones they saw;
+ *                 null for a request made without seeing them
  */
 public record UpdateRequest(BlockPos computer, StorageKey key, long quantity, UpdateAction action, int offer,
                             String name, @Nullable StorageKey with, @Nullable NodeUuid from, @Nullable UUID payer,
-                            String label) {
+                            String label, @Nullable Integer offersSeed) {
 
     public UpdateRequest {
         Objects.requireNonNull(computer, "computer");
@@ -42,8 +45,21 @@ public record UpdateRequest(BlockPos computer, StorageKey key, long quantity, Up
         label = label == null ? "" : label;
     }
 
+    /** One made without seeing any enchanting offers. */
+    public UpdateRequest(final BlockPos computer, final StorageKey key, final long quantity,
+                         final UpdateAction action, final int offer, final String name,
+                         @Nullable final StorageKey with, @Nullable final NodeUuid from, @Nullable final UUID payer,
+                         final String label) {
+        this(computer, key, quantity, action, offer, name, with, from, payer, label, null);
+    }
+
     /** The same request from another server's stock, or from anywhere with null. */
     public UpdateRequest from(@Nullable final NodeUuid server) {
-        return new UpdateRequest(computer, key, quantity, action, offer, name, with, server, payer, label);
+        return new UpdateRequest(computer, key, quantity, action, offer, name, with, server, payer, label, offersSeed);
+    }
+
+    /** The same request, for the offers a payer with that enchanting seed was shown and no others. */
+    public UpdateRequest forOffersOf(final int seed) {
+        return new UpdateRequest(computer, key, quantity, action, offer, name, with, from, payer, label, seed);
     }
 }

@@ -8,7 +8,9 @@
 package dev.jstech.computers.block.part;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.bus.BusAbilities;
 import dev.jstech.computers.menu.CraftingRouterMenu;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.multipart.PartType;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -31,9 +33,9 @@ public final class CraftingRouterPart extends ExportBusPart {
 
     private UUID id = UUID.randomUUID();
 
-    /* One design for every era: it only marks a face, and keeps the filter that routes it. */
+    /* One design for every era: it only marks a face, and keeps the filter that routes it, which takes all of them. */
     public CraftingRouterPart() {
-        super(HardwareEra.STANDARD);
+        super(HardwareEra.STANDARD, BusAbilities.router(HardwareEra.STANDARD));
     }
 
     @Override
@@ -44,6 +46,16 @@ public final class CraftingRouterPart extends ExportBusPart {
     /** The id an interface's routes know it by; it never changes. */
     public UUID id() {
         return id;
+    }
+
+    /** Whether its filter lists nothing, no item and no tag: it carries any input no other router's filter takes. */
+    public boolean carriesAnything() {
+        return tags().isEmpty() && filterKeys().isEmpty();
+    }
+
+    /** Whether its filter takes {@code input}, by its items and its tags, only these or all but these. */
+    public boolean carries(final StorageKey input) {
+        return !carriesAnything() && admits(input);
     }
 
     @Override

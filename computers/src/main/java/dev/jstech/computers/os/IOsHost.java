@@ -18,6 +18,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.machine.NetworkReadService;
+import dev.jstech.computers.os.boot.BootPartitions;
 import dev.jstech.computers.os.boot.IBootingMachine;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPage;
@@ -267,6 +268,20 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
         return false;
     }
 
+    /** Whether this host can run a system from its medium at all, which only the computers a player sits at do. */
+    default boolean keepsLiveSessions() {
+        return false;
+    }
+
+    /**
+     * Takes everything of its owner's off the disk the machine runs from, its files, its programs and its settings, and
+     * leaves the system there as new (ChromoOS's Powerwash, computers/docs/design/operating-systems.md); the items
+     * stored on the disk stay. Answers whether it was done, which a host that keeps no such thing never does.
+     */
+    default boolean powerwash() {
+        return false;
+    }
+
     /**
      * Asks for the live desktop of that system's medium at the machine's next start; answers whether this host keeps
      * live sessions at all, which only the computers a player sits at do.
@@ -297,10 +312,11 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
 
     /**
      * Opens on each disk the partition it starts, at the end of the self-test (computers/docs/design/
-     * storage-devices.md): the active one on a Master Boot Record, and otherwise the one with a system. Nothing on a
-     * machine whose disks have no partitions to choose between.
+     * storage-devices.md): the active one on a Master Boot Record, and otherwise the one with a system; then each
+     * partition starts as its file system does. On a machine whose disks leave nothing to choose, nothing changes.
      */
     default void openBootPartitions() {
+        BootPartitions.open(this, BootPartitions.NONE_CHOSEN);
     }
 
     /**
@@ -595,6 +611,14 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
      */
     default <T> T asGuest(final GuestKey guest, final Supplier<T> body) {
         return body.get();
+    }
+
+    /**
+     * The memory the guest this machine is answering as was given, in megabytes, which is all its programs share: a
+     * virtual machine's own, or a zone's ceiling. 0 for a zone with none, and for a machine answering as itself.
+     */
+    default int guestMemoryMb() {
+        return 0;
     }
 
     /**

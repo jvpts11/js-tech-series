@@ -106,6 +106,17 @@ public record CpuSpec(Era era,
         return with(design.withNpu(tops));
     }
 
+    /**
+     * The same processor run {@code percent} hundredths faster than it was sold, slower for a negative one, its
+     * efficiency cores with it, making {@code watts}.
+     */
+    @ApiStatus.Experimental
+    public CpuSpec running(final int percent, final int watts) {
+        final CpuDesign next = design.efficiencyCores() == 0 ? design : design.withEfficiencyCores(
+                design.efficiencyCores(), faster(design.efficiencyMhz(), percent), design.efficiencyArch());
+        return new CpuSpec(era, isa, socket, cores, faster(freqMhz, percent), watts, alien, next);
+    }
+
     /** The INT8 TOPS of the neural processor it carries, 0 for none. */
     @ApiStatus.Experimental
     public int npuTops() {
@@ -130,6 +141,10 @@ public record CpuSpec(Era era,
         final long multiplier = alien ? 3L : 1L;
         final long scaled = (performance + efficiency) * CAPACITY_FACTOR * multiplier;
         return Math.max(1L, (scaled + SCALE / 2L) / SCALE);
+    }
+
+    private static int faster(final int mhz, final int percent) {
+        return Math.max(1, (int) Math.round(mhz * (100 + percent) / 100.0));
     }
 
     private CpuSpec with(final CpuDesign next) {

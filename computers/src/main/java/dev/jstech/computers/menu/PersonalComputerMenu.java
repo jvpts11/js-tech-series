@@ -30,6 +30,8 @@ public class PersonalComputerMenu extends AbstractAssemblyComputerMenu {
 
     private final PersonalComputerBlockEntity blockEntity;
     private final boolean workstation;
+    /* Whether its tower shows a second row it takes no more, as it was when the window opened. */
+    private final boolean secondRow;
     /* The house workstation it is, one of Sun's; null for any other machine. */
     @Nullable
     private final HouseWorkstation house;
@@ -40,6 +42,7 @@ public class PersonalComputerMenu extends AbstractAssemblyComputerMenu {
         this.blockEntity = be;
         this.house = houseOf(be);
         this.workstation = house != null || isWorkstation(be);
+        this.secondRow = be.keepsSecondRow();
     }
 
     public static PersonalComputerMenu fromNetwork(final int containerId, final Inventory playerInventory,
@@ -55,6 +58,14 @@ public class PersonalComputerMenu extends AbstractAssemblyComputerMenu {
     /** Whether the machine is a Workstation Computer, drawn on its wide tower and named so. */
     public boolean workstation() {
         return workstation;
+    }
+
+    /**
+     * Whether a Personal Computer's tower shows the second row of a workstation's board: one it was built on in an
+     * earlier version, and keeps.
+     */
+    public boolean secondRow() {
+        return secondRow;
     }
 
     /** The house workstation it is, drawn on its own case with its board's seats; null for any other machine. */
@@ -73,7 +84,7 @@ public class PersonalComputerMenu extends AbstractAssemblyComputerMenu {
             return HouseWorkstationLayout.geometry(machine);
         }
         return isWorkstation(be) ? WorkstationComputerLayout.geometry(caseEra(be), be.computer().cooling())
-                : PersonalComputerLayout.geometry(caseEra(be), be.computer().cooling());
+                : PersonalComputerLayout.geometry(caseEra(be), be.computer().cooling(), be.keepsSecondRow());
     }
 
     private static boolean isWorkstation(final PersonalComputerBlockEntity be) {

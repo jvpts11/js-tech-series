@@ -24,7 +24,6 @@ final class StorageInsightsTexts {
     static final TextKey TOTAL_TILE = TextKey.of("jsc.storage_insights.total_tile", "TOTAL %s");
     static final TextKey LOW_TILE = TextKey.of("jsc.storage_insights.low_tile", "LOW %s");
     static final TextKey TOP_ITEMS = TextKey.of("jsc.storage_insights.top_items", "TOP ITEMS");
-    static final TextKey LOADING = TextKey.of("jsc.storage_insights.loading", "loading...");
     static final TextKey NO_MATCH = TextKey.of("jsc.storage_insights.no_match", "no match");
     static final TextKey LOW_STOCK = TextKey.of("jsc.storage_insights.low_stock", "LOW STOCK");
     static final TextKey ALL_STOCKED = TextKey.of("jsc.storage_insights.all_stocked", "all stocked");

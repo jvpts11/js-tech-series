@@ -72,7 +72,10 @@ public final class NetworkEventLog extends SavedData {
         // Every log ages by the same clock, so the logs of networks gone quiet let their old events go too, and a
         // log left with none goes from the save.
         this.feeds.values().removeIf(any -> {
-            trim(any, event.time());
+            if (trim(any, event.time())) {
+                // A screen that shows this other log asks by its number, so it has to learn what went from it.
+                any.revision++;
+            }
             return any.events.isEmpty();
         });
         setDirty();
@@ -133,6 +136,25 @@ public final class NetworkEventLog extends SavedData {
     public long revision(final NetworkUuid network, final long now) {
         final Feed feed = feed(network, now);
         return feed == null ? 0L : feed.revision;
+    }
+
+    /**
+     * How many events of {@code network}'s log happened more than {@code ticks} before {@code now}: what a look back
+     * over that long leaves out.
+     */
+    public int olderThan(final NetworkUuid network, final long now, final long ticks) {
+        final Feed feed = this.feeds.get(network);
+        int older = 0;
+        if (feed != null && ticks < KEPT_TICKS) {
+            // Oldest first, so the count stops at the first event inside the time looked back over.
+            for (final NetworkEvent event : feed.events) {
+                if (now - event.time() <= ticks) {
+                    break;
+                }
+                older++;
+            }
+        }
+        return older;
     }
 
     @Override

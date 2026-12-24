@@ -29,6 +29,7 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.IIqlCondition;
 import dev.jstech.computers.program.iql.IqlTable;
+import dev.jstech.computers.rack.SeatedComputers;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
@@ -129,6 +130,8 @@ public final class IqlTables {
     private static final TextKey ON_SERVERS = TextKey.of("jsc.iql.table.on_servers", "%s servers");
     private static final TextKey MAINFRAME = TextKey.of("jsc.iql.table.mainframe", "Mainframe");
     private static final TextKey SERVER = TextKey.of("jsc.iql.table.server", "Server");
+    private static final TextKey SUPERCOMPUTER_NODE = TextKey.of("jsc.iql.table.supercomputer_node",
+            "Supercomputer Node");
     private static final TextKey PERSONAL_COMPUTER = TextKey.of("jsc.iql.table.personal_computer",
             "Personal Computer");
     private static final TextKey CRAFTING_COMPUTER = TextKey.of("jsc.iql.table.crafting_computer",
@@ -224,6 +227,24 @@ public final class IqlTables {
     /** A row of {@code qty} of {@code key} held in a store, with the columns of the items table, for a WHERE. */
     public static Map<String, Text> storedRow(final StorageKey key, final long qty) {
         return stackRow(key.stack(1), key.registryId().getPath(), qty);
+    }
+
+    /**
+     * {@code table}'s rows that {@code where} keeps, sorted by {@code orderBy} when there is one and at most
+     * {@code limit}, each read by the table's own columns: what a QUERY of a view says after the view's name.
+     */
+    public static IqlTable narrowed(final IqlTable table, @Nullable final IIqlCondition where, final String orderBy,
+                                    final boolean descending, final int limit) {
+        final List<String> fields = table.columns().stream().map(column -> column.toLowerCase(Locale.ROOT)).toList();
+        final List<Map<String, Text>> rows = new ArrayList<>(table.rows().size());
+        for (final List<Text> cells : table.rows()) {
+            final Map<String, Text> row = new LinkedHashMap<>();
+            for (int column = 0; column < fields.size() && column < cells.size(); column++) {
+                row.putIfAbsent(fields.get(column), cells.get(column));
+            }
+            rows.add(row);
+        }
+        return shaped(fields, table.columns(), rows, where, orderBy, descending, limit);
     }
 
     /** An Operation in flight as a row of the operations table, which a CANCEL's WHERE reads. */
@@ -355,21 +376,20 @@ public final class IqlTables {
     }
 
     /**
-     * Every bay of the network's racks with a PDU that holds one of its servers, with its row of the {@code power}
-     * table; what an UPDATE of the table switches.
+     * Every bay of the network's racks with a PDU that holds one of its servers, or a node of its supercomputers, with
+     * its row of the {@code power} table; what an UPDATE of the table switches.
      */
     public static List<PowerBay> powerBays(final ServerLevel level, final NetworkUuid network) {
-        final NetworkSystem system = NetworkSystem.get(level);
         final List<PowerBay> bays = new ArrayList<>();
-        for (final ServerNode node : system.serversOf(network)) {
-            final IServerHost holder = holderOf(level, node.nodeUuid());
-            final int slot = system.locationOf(node.nodeUuid()).map(at -> at.slot()).orElse(-1);
-            if (holder == null || slot < 0 || !holder.hasPdu()) {
+        for (final SeatedComputers.Seat seat : SeatedComputers.on(NetworkSystem.get(level), network)) {
+            final IServerHost holder = seat.host(level);
+            final int slot = seat.slot();
+            if (holder == null || !holder.hasPdu()) {
                 continue;
             }
             final boolean on = holder.bayPowerOn(slot);
             final Map<String, Text> row = new LinkedHashMap<>();
-            row.put("server", Text.literal(NetworkLookup.serverLabel(level, node.nodeUuid())));
+            row.put("server", Text.literal(NetworkLookup.serverLabel(level, seat.node())));
             row.put("row", Text.literal(Integer.toString(slot + 1)));
             row.put("watts", Text.literal(Long.toString((long) Math.ceil(
                     ServerRackBlockEntity.bayWatts(holder.buildIn(slot), on)))));
@@ -627,17 +647,16 @@ public final class IqlTables {
                 rows.add(computer(mainframe, MAINFRAME));
             }
         });
-        for (final ServerNode node : system.serversOf(network)) {
-            final IServerHost holder = holderOf(level, node.nodeUuid());
-            final int slot = system.locationOf(node.nodeUuid()).map(at -> at.slot()).orElse(-1);
-            final boolean found = holder != null && slot >= 0;
+        for (final SeatedComputers.Seat seat : SeatedComputers.on(system, network)) {
+            final IServerHost holder = seat.host(level);
+            final int slot = seat.slot();
             final Map<String, Text> row = new LinkedHashMap<>();
-            row.put("name", Text.literal(NetworkLookup.serverLabel(level, node.nodeUuid())));
-            row.put("kind", SERVER.text());
+            row.put("name", Text.literal(NetworkLookup.serverLabel(level, seat.node())));
+            row.put("kind", (seat.clusterNode() ? SUPERCOMPUTER_NODE : SERVER).text());
             row.put("era", holder != null ? holder.hostEra().text() : Text.EMPTY);
-            row.put("state", (found && holder.unitRunning(slot) ? RUNNING : OFF).text());
+            row.put("state", (holder != null && holder.unitRunning(slot) ? RUNNING : OFF).text());
             // Each server's own system, not the one of the server its block's screen happens to show.
-            final OsDef os = found ? holder.asUnit(slot, holder::installedOs) : null;
+            final OsDef os = holder != null ? holder.asUnit(slot, holder::installedOs) : null;
             row.put("os", os == null ? Text.EMPTY : Text.literal(os.displayName()));
             rows.add(row);
         }

@@ -545,6 +545,8 @@ public interface ICliMachine {
 
         static final TextKey NO_CLOCK = TextKey.of("jsc.cli.machine.no_clock", "the clock is not set");
         public static final TextKey NO_NAMES = TextKey.of("jsc.cli.machine.no_names", "this machine keeps no names");
+        public static final TextKey VALUE_TOO_LONG = TextKey.of("jsc.cli.machine.value_too_long",
+                "value too long: a name holds at most %s letters");
 
         private MachineWords() {
         }

@@ -46,9 +46,13 @@ public enum SettingsFormat {
     private static final String PLIST_TAIL = "</dict>\n</plist>\n";
     private static final Pattern NAME = Pattern.compile("[A-Za-z0-9._-]+");
     private static final Pattern PLIST_ENTRY = Pattern.compile("<key>(.*?)</key>\\s*<string>(.*?)</string>");
-    /* A value of the registry as regedit writes it: "name"="value", a backslash before a quote or a backslash. */
+    /*
+     * A value of the registry as regedit writes it: "name"="value", a backslash before a quote or a backslash. Its
+     * repeats never give back what they took, which Java runs in a loop: one that may calls itself for each letter,
+     * and a value of a few thousand overflowed the server's stack.
+     */
     private static final Pattern REGISTRY_ENTRY =
-            Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"=\"((?:[^\"\\\\]|\\\\.)*)\"");
+            Pattern.compile("\"((?:[^\"\\\\]++|\\\\.)*+)\"=\"((?:[^\"\\\\]++|\\\\.)*+)\"");
 
     /** Whether {@code name} may name a setting: letters, digits, dots, dashes and underscores, and not too long. */
     public static boolean validName(final String name) {

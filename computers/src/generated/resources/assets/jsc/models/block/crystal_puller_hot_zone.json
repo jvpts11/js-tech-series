@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/crystal_puller_hot_zone"
+    "front": "jsc:block/chain/machine/crystal_puller_hot_zone_front",
+    "side": "jsc:block/chain/machine/crystal_puller_hot_zone_side",
+    "top": "jsc:block/chain/machine/crystal_puller_hot_zone_top"
   }
 }

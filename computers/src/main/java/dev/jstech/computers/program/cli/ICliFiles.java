@@ -11,6 +11,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What a command reaches of a computer's drives: where the terminal session stands, the files and folders on the drives
@@ -148,11 +149,11 @@ public interface ICliFiles {
     }
 
     /**
-     * Runs the content of an {@code .iql} file from the host computer's system disk as an IQL
-     * statement, routing it through the same dispatch path as the {@code operation} command.
+     * Runs the IQL statements of an {@code .iql} file from the host computer's disks, each through the path a
+     * statement typed after {@code iql} takes, up to the first that is refused.
      *
-     * <p>Returns a failure when the file is absent, is not an {@code .iql} file, or no system disk
-     * is present. On success returns the same result the engine would have returned.
+     * <p>Returns a failure with no answers when the file is absent, is not an {@code .iql} file, or holds a statement
+     * nobody can read, in which case nothing of it ran; otherwise what each statement answered.
      *
      * @param path the file path of the IQL script to execute
      */
@@ -247,6 +248,18 @@ public interface ICliFiles {
             }
         }
         return names;
+    }
+
+    /**
+     * The name a program the terminal is given to asks the machine for a file by. What draws it is at the screen and
+     * knows nothing of where the prompt stands, so it is the whole path from the root of the system disk, and on any
+     * other drive that drive's own name before it. Null when the computer has no drive there.
+     *
+     * @param path the file, as {@link #readFile} takes one
+     */
+    @Nullable
+    default String openedAs(final String path) {
+        return DosPath.resolve(currentLocation(), path).storagePath();
     }
 
     /** Every drive the shell can see (the system disk first), for {@code df}; empty when there is no OS. */

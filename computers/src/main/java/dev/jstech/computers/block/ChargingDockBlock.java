@@ -72,7 +72,7 @@ public final class ChargingDockBlock extends DeviceBlock {
     private static final TextKey CHARGES_GLASSES = TextKey.of("block.jsc.mobile_device_charging_dock.charges_glasses",
             "Charges a portable of its era, or AR glasses, on any energy");
     private static final TextKey NEEDS_ADVANCED = TextKey.of("block.jsc.mobile_device_charging_dock.needs_advanced",
-            "AR glasses charge on the Advanced dock");
+            "AR glasses charge on the Advanced dock or a newer one");
     /* What each era's dock is drawn in, in pixels, the device standing in it left out. */
     private static final VoxelShape CRADLE = Block.box(4.0, 0.0, 4.0, 12.0, 8.0, 12.0);
     private static final VoxelShape BASE = Block.box(4.5, 0.0, 4.5, 11.5, 2.0, 11.5);

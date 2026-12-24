@@ -163,6 +163,18 @@ public final class PortableSoundfoundry {
         }
     }
 
+    /**
+     * {@code player} carried {@code device} into {@code level}: the song it was on goes on there from {@code from}
+     * milliseconds, or the app says why it does not, as one streamed from a server out of reach.
+     */
+    static void goOn(final ServerPlayer player, final ServerLevel level, final UUID device,
+                     final PortableState state, final long from) {
+        final Text why = start(player, new TunerLook(level, device, state), state.tuner().queue().current(), from);
+        if (!why.isEmpty()) {
+            TROUBLES.put(device, why);
+        }
+    }
+
     /** Whatever {@code device} played is over, or something else plays on it: its server lets its stream go. */
     static void left(final ServerLevel level, final UUID device) {
         TUNED.remove(device);
@@ -363,7 +375,7 @@ public final class PortableSoundfoundry {
         TROUBLES.remove(device);
         MediaSessions.play(level, PortableMusic.keyOf(device), ComputingSounds.MUSIC, track.media(),
                 PortableMusic.places(player), PortableMusic.VOLUME, from, () -> ended(level, device));
-        PortableMusic.remember(device, level);
+        PortableMusic.remember(device, player, level);
         return Text.EMPTY;
     }
 

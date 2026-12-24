@@ -9,11 +9,15 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * The network appliance's words for the machine it is: what is running, what it is holding, what hour it is,
@@ -202,6 +206,10 @@ final class NetMachineCommands {
             return List.of("tasklist", "runbackground");
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("<number>", Map.of("number", MachineNames::programs));
+        }
+
         @Override public void run(final CliContext ctx) {
             if (!ctx.hasArgs()) {
                 ctx.out().error(CliTexts.USAGE.with(name(), usage()));
@@ -360,6 +368,10 @@ final class NetMachineCommands {
             return List.of(new Example("format d", EXAMPLE_ASK), new Example("format d yes", EXAMPLE_YES));
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("<drive> [yes]", Map.of("drive", MachineNames::otherDrives));
+        }
+
         @Override public void run(final CliContext ctx) {
             if (!ctx.hasArgs()) {
                 ctx.out().error(CliTexts.USAGE.with(name(), usage()));
@@ -419,13 +431,12 @@ final class NetMachineCommands {
                 return;
             }
             final ICliComputer.FsResult result = ctx.computer().runScript(ctx.arg(0));
-            if (!result.ok()) {
+            // Each statement of the file is answered as if it had been typed; a file that never ran says why.
+            if (result.answers().isEmpty()) {
                 ctx.out().error(result.message());
-                return;
+            } else {
+                IqlAnswers.print(ctx.out(), result.answers());
             }
-            final ICliComputer.OpResult op = result.opResult();
-            ctx.out().styled(op != null ? op.message() : result.message(),
-                    op == null || op.ok() ? CliStyle.OK : CliStyle.ERROR);
         }
     }
 }

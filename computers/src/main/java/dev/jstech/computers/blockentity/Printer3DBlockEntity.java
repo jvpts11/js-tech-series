@@ -33,6 +33,7 @@ import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
 import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
 import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
+import dev.jstech.core.util.BlockDrops;
 import dev.jstech.core.util.Loaded;
 import java.util.ArrayList;
 import java.util.List;
@@ -105,6 +106,24 @@ public class Printer3DBlockEntity extends SyncedBlockEntity implements IPeripher
 
     public Printer3DBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.PRINTER_3D_BE.get(), pos, state);
+        // Unloaded, it stood still while the world's clock ran on, by which its players work out how far in it is.
+        fields().whenLoaded(server -> {
+            if (!paused.get()) {
+                since.set(server.getGameTime() - ticks.get());
+            }
+        });
+        // Each job names its computer by its place, which a list of jobs does not follow by itself.
+        fields().whenMoved((was, move) -> {
+            if (!queue.get().isEmpty()) {
+                queue.set(queue.get().stream().map(job -> job.on(move.where(BlockPos.of(job.computer())))).toList());
+            }
+        });
+        // An item is paid as it starts: broken before it is out, the printer gives it rather than keep its price.
+        fields().whenBroken((server, at) -> {
+            if (paid() && !queue.get().isEmpty()) {
+                BlockDrops.drop(server, at, made(queue.get().getFirst()));
+            }
+        });
     }
 
     public static void serverTick(final Level level, final BlockPos pos, final BlockState state,
@@ -206,11 +225,29 @@ public class Printer3DBlockEntity extends SyncedBlockEntity implements IPeripher
         }
     }
 
-    /** Drops the job printing now: an item already paid is lost with it, and the rest of it is never paid. */
+    /**
+     * Cancels the job printing now: nothing more of it is paid. The item already paid is not lost with it: one still
+     * printing is printed to its end, the last of the job, and a finished one is put out at once, on the ground when
+     * the output has no room for it.
+     */
     public void cancelCurrent() {
         final List<Job> now = new ArrayList<>(queue.get());
         if (now.isEmpty()) {
             return;
+        }
+        final Job job = now.getFirst();
+        if (phase.get() == PRINTING) {
+            now.set(0, job.endingNow());
+            queue.set(List.copyOf(now));
+            setChanged();
+            return;
+        }
+        if (paid()) {
+            final ItemStack finished = made(job);
+            if (!finished.isEmpty() && !insertOne(finished) && level != null) {
+                BlockDrops.drop(level, worldPosition, finished);
+            }
+            countPrinted();
         }
         now.removeFirst();
         queue.set(List.copyOf(now));
@@ -384,13 +421,11 @@ public class Printer3DBlockEntity extends SyncedBlockEntity implements IPeripher
 
     /* Puts the finished item in the output; the job goes on to its next copy, or off the queue. Whether it went in. */
     private boolean putOut(final Job job) {
-        final Item item = job.itemOf();
-        final ItemStack made = new ItemStack(item == null ? Items.AIR : item);
+        final ItemStack made = made(job);
         if (!made.isEmpty() && !insertOne(made)) {
             return false;
         }
-        printed.set(printed.get() + 1);
-        JscEvents.awardOperator(this, JscEvents.PRINTED_3D);
+        countPrinted();
         final List<Job> now = new ArrayList<>(queue.get());
         final Job done = job.oneMore();
         if (done.done() >= done.copies()) {
@@ -401,6 +436,23 @@ public class Printer3DBlockEntity extends SyncedBlockEntity implements IPeripher
         queue.set(List.copyOf(now));
         setChanged();
         return true;
+    }
+
+    /* Whether the item it is at was paid and is not out yet: printing, being put out or waiting for room. */
+    private boolean paid() {
+        return phase.get() == PRINTING || phase.get() == EJECTING || phase.get() == OUTPUT_FULL;
+    }
+
+    /* The item {@code job} prints, nothing for one no longer in the game. */
+    private static ItemStack made(final Job job) {
+        final Item item = job.itemOf();
+        return new ItemStack(item == null ? Items.AIR : item);
+    }
+
+    /* One more item out. */
+    private void countPrinted() {
+        printed.set(printed.get() + 1);
+        JscEvents.awardOperator(this, JscEvents.PRINTED_3D);
     }
 
     /*
@@ -467,6 +519,16 @@ public class Printer3DBlockEntity extends SyncedBlockEntity implements IPeripher
         /** The same job with one more copy out. */
         public Job oneMore() {
             return new Job(id, item, copies, done + 1, computer, wallet, walletName);
+        }
+
+        /** The same job, ending with the copy it is at. */
+        public Job endingNow() {
+            return new Job(id, item, done + 1, done, computer, wallet, walletName);
+        }
+
+        /** The same job, its computer standing at {@code place} now. */
+        public Job on(final BlockPos place) {
+            return new Job(id, item, copies, done, place.asLong(), wallet, walletName);
         }
     }
 }

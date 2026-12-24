@@ -28,7 +28,8 @@ import net.minecraft.resources.ResourceLocation;
 public final class MachineEffects {
 
     /** The desktops whose effects need the graphics card on every machine they run on. */
-    private static final Set<String> ALWAYS = Set.of("frames_7", "frames_10", "frames_11", "cinnamon");
+    private static final Set<String> ALWAYS = Set.of("frames_7", "frames_10", "frames_11", "frames_12",
+            "cinnamon");
     /** The desktops whose effects need it from an era on: KDE 4 at Transition, GNOME 3 at Standard. */
     private static final String KDE = "kde_plasma";
     private static final String GNOME = "gnome";

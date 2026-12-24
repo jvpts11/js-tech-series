@@ -48,8 +48,13 @@ final class VirtualStudioLoader {
     private final List<String> openWhenLoaded = new ArrayList<>();
     private SolutionFile solution;
     private String solutionDir = "";
+    /** The solution or project file being waited for, empty for none. */
+    private String awaited = "";
     /** The tab to end on once the files wait no longer. */
     private String currentWhenLoaded = "";
+    /* Whether the machine's list of what was opened has been read, and what was opened here before it was. */
+    private boolean recentRead;
+    private final List<String> toRemember = new ArrayList<>();
 
     private static final int RECENT_MAX = 8;
     /** Where the machine keeps the solutions opened on it, so the Start Window lists them after a restart. */
@@ -118,9 +123,7 @@ final class VirtualStudioLoader {
         this.solution = null;
         this.projects.clear();
         this.loading.clear();
-        final String file = join(dir, SolutionFile.fileName(shortName(dir)));
-        CodeFileReplies.expectContent(this.reader, file);
-        PacketDistributor.sendToServer(new RequestFileContentPayload(this.host, file));
+        ask(join(dir, SolutionFile.fileName(shortName(dir))));
     }
 
     /**
@@ -137,7 +140,8 @@ final class VirtualStudioLoader {
     /** Opens a plain folder, with no solution around it: the files are the tree. */
     void openFolder(final String dir) {
         this.loading.clear();
-        CodeFileReplies.forget(this.reader);
+        // A solution file still on its way is no longer waited for; the list of recent folders is, all the same.
+        this.awaited = "";
         this.solution = null;
         this.solutionDir = dir;
         this.projects.clear();
@@ -149,7 +153,7 @@ final class VirtualStudioLoader {
     /** Forgets the open solution, and any file still being waited for. */
     void close() {
         this.loading.clear();
-        CodeFileReplies.forget(this.reader);
+        this.awaited = "";
         this.solution = null;
         this.projects.clear();
         this.solutionDir = "";
@@ -161,6 +165,11 @@ final class VirtualStudioLoader {
             readRecent(exists ? content : "");
             return;
         }
+        if (!path.equals(this.awaited)) {
+            // Of a solution clicked before the one being opened now: its answer is late, and not for this one.
+            return;
+        }
+        this.awaited = "";
         if (path.endsWith("." + SolutionFile.EXTENSION)) {
             if (!exists) {
                 this.workspace.say(GameText.resolve(VirtualStudioTexts.NO_SOLUTION_IN.with(
@@ -214,7 +223,7 @@ final class VirtualStudioLoader {
 
     /** Sends one file of the solution to be saved, or tells the player it is too long to. */
     void saveFile(final String path, final String content) {
-        if (FileSaves.send(this.host, path, content)) {
+        if (FileSaves.sendUnheard(this.host, path, content)) {
             FilesApps.diskChanged();
         } else {
             this.workspace.say(GameText.resolve(FileSaves.tooLong(path, content)));
@@ -274,11 +283,17 @@ final class VirtualStudioLoader {
         order.add(name);
     }
 
+    /* Asks the machine for a solution or a project file, the one waited for from now on. */
+    private void ask(final String file) {
+        this.awaited = file;
+        CodeFileReplies.expectContent(this.reader, file);
+        PacketDistributor.sendToServer(new RequestFileContentPayload(this.host, file));
+    }
+
     private void readNextProject() {
         final String next = this.loading.poll();
         if (next != null) {
-            CodeFileReplies.expectContent(this.reader, next);
-            PacketDistributor.sendToServer(new RequestFileContentPayload(this.host, next));
+            ask(next);
             return;
         }
         if (this.solution == null) {
@@ -322,9 +337,22 @@ final class VirtualStudioLoader {
             }
         }
         RECENT.put(this.host, read);
+        this.recentRead = true;
+        final List<String> opened = new ArrayList<>(this.toRemember);
+        this.toRemember.clear();
+        opened.forEach(this::remember);
     }
 
+    /*
+     * Puts {@code dir} first in the machine's list. The list is written whole, so one opened before the machine's own
+     * has been read, as when a studio comes back with the game, waits for it: written at once, it would be all the
+     * list there was.
+     */
     private void remember(final String dir) {
+        if (!this.recentRead) {
+            this.toRemember.add(dir);
+            return;
+        }
         final Deque<Recent> recent = RECENT.computeIfAbsent(this.host, h -> new ArrayDeque<>());
         recent.removeIf(one -> one.dir().equals(dir));
         final ClientLevel level = Minecraft.getInstance().level;
@@ -336,7 +364,7 @@ final class VirtualStudioLoader {
         for (final Recent one : recent) {
             out.append(one.ticks()).append('|').append(one.dir()).append('\n');
         }
-        FileSaves.send(this.host, RECENT_FILE, out.toString());
+        FileSaves.sendUnheard(this.host, RECENT_FILE, out.toString());
     }
 
     /** A solution opened on the machine: its folder, and the world's tick it was opened at. */

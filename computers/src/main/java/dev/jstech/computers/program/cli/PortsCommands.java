@@ -8,6 +8,8 @@
 package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -269,6 +271,12 @@ final class PortsCommands {
         @Override
         public List<String> seeAlso() {
             return List.of("make", "pkg_add");
+        }
+
+        @Override
+        public Offered next(final WordAt at) {
+            final String tree = at.computer().platform() == Platform.NETBSD ? "pkgsrc" : "ports";
+            return at.following("[-q] [-d <root>] checkout [-P] " + tree + " | [-q] [-d <root>] update [-Pd]");
         }
 
         @Override

@@ -29,13 +29,37 @@ public final class FileSaves {
 
     /**
      * Sends the file to be saved; false, with nothing sent, when it is longer than a file holds or its path longer
-     * than a disk's paths go, which a program's own save path can be.
+     * than a disk's paths go, which a program's own save path can be. The machine answers every save, so whoever calls
+     * this says right after it that it waits for the answer ({@link CodeFileReplies#expectSaved}); one that does not
+     * wait sends with {@link #sendUnheard} instead.
      */
     public static boolean send(final IHostAddress host, final String path, final String content) {
         if (content.length() > SaveFilePayload.MAX_CONTENT || path.length() > FsPaths.MAX_PATH_LENGTH) {
             return false;
         }
         PacketDistributor.sendToServer(new SaveFilePayload(host, path, content));
+        return true;
+    }
+
+    /** The same, with the machine's answer handed to {@code heard} when it comes. */
+    public static boolean send(final IHostAddress host, final String path, final String content,
+                               final CodeFileReplies.IReader heard) {
+        if (!send(host, path, content)) {
+            return false;
+        }
+        CodeFileReplies.expectSaved(heard);
+        return true;
+    }
+
+    /**
+     * The same, for a file nobody waits to hear of, a list of recent folders or an empty file just made: the machine's
+     * answer to it is taken as its own, and not as the answer to whatever is saved next.
+     */
+    public static boolean sendUnheard(final IHostAddress host, final String path, final String content) {
+        if (!send(host, path, content)) {
+            return false;
+        }
+        CodeFileReplies.expectSavedUnheard();
         return true;
     }
 
@@ -50,6 +74,8 @@ public final class FileSaves {
         if (program.length() > SaveFilePayload.MAX_CONTENT || path.length() > FsPaths.MAX_PATH_LENGTH) {
             return false;
         }
+        // The build says for itself how it went; the machine's answer is still not the next save's.
+        CodeFileReplies.expectSavedUnheard();
         PacketDistributor.sendToServer(new SaveBuiltPayload(host, path, program, heapMb,
                 builtFor.length() > SaveBuiltPayload.MOST_BUILT_FOR ? "" : builtFor));
         return true;

@@ -397,6 +397,8 @@ public final class LogisticsUplinkScreen extends AbstractComputerScreen<Logistic
         BusDraw.small(g, font, BusDraw.clip(font, GameText.resolve(UplinkTexts.FLOOR_NOTE), RIGHT - LABEL_X - floorW),
                 x + LABEL_X + floorW, y + FLOOR_Y, JsTechTheme.dim());
         final List<LogisticsUplinkMenu.Stocked> stock = menu.stock();
+        // Create's stock runs down while it is looked at: the grid never stands past what is left of it.
+        scroll = Math.max(0, Math.min(scroll, (stock.size() + GRID_COLUMNS - 1) / GRID_COLUMNS - GRID_ROWS));
         for (int row = 0; row < GRID_ROWS; row++) {
             for (int column = 0; column < GRID_COLUMNS; column++) {
                 final int index = (scroll + row) * GRID_COLUMNS + column;

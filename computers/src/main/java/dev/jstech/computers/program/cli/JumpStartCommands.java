@@ -8,11 +8,14 @@
 package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Solaris JumpStart's server side (computers/docs/design/operating-systems.md): setup_install_server makes this
@@ -43,6 +46,8 @@ final class JumpStartCommands {
             "Adding Ethernet number for %s to /etc/ethers");
     private static final TextKey BOOTPARAMS = TextKey.of("jsc.cli.jumpstart.bootparams", "updating /etc/bootparams");
     private static final TextKey REMOVED = TextKey.of("jsc.cli.jumpstart.removed", "removing %s from bootparams");
+    private static final TextKey NO_SUCH_CLIENT = TextKey.of("jsc.cli.jumpstart.no_such_client",
+            "%s: %s is not a client of this install server.");
     private static final TextKey RULES_OK = TextKey.of("jsc.cli.jumpstart.rules_ok",
             "Checking validity of rules... The custom JumpStart configuration is ok.");
     private static final TextKey NOT_SERVER = TextKey.of("jsc.cli.jumpstart.not_server",
@@ -165,13 +170,29 @@ final class JumpStartCommands {
             return RM_SUMMARY.text();
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("<client>", Map.of("client",
+                    there -> Offered.words(there.computer().jumpStartClients())));
+        }
+
         @Override public void run(final CliContext ctx) {
             if (!ctx.hasArgs()) {
                 ctx.out().error(USAGE.with(name(), "<client>"));
                 return;
             }
-            ctx.computer().jumpStart("remove", ctx.arg(ctx.argCount() - 1));
-            ctx.out().line(REMOVED.with(ctx.arg(ctx.argCount() - 1)));
+            final String client = ctx.arg(ctx.argCount() - 1);
+            final int named = ctx.computer().jumpStartClients().size();
+            final ICliComputer.OpResult done = ctx.computer().jumpStart("remove", client);
+            if (!done.ok()) {
+                ctx.out().error(done.message());
+                return;
+            }
+            // Taking off a name that was never added leaves the clients as they were.
+            if (ctx.computer().jumpStartClients().size() == named) {
+                ctx.out().error(NO_SUCH_CLIENT.with(name(), client));
+                return;
+            }
+            ctx.out().line(REMOVED.with(client));
         }
     }
 

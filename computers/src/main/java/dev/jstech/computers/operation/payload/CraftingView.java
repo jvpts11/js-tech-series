@@ -105,6 +105,8 @@ public record CraftingView(List<Line> lines, List<Pick> picks, List<CraftingLog.
             buf.writeVarLong(entry.total());
             buf.writeByte(entry.kind());
             buf.writeUtf(cut(entry.note()), MOST_TEXT * 2);
+            // Not a var long: a line of no known time of day says so with a number below nought.
+            buf.writeLong(entry.dayTime());
         }
     }
 
@@ -125,7 +127,7 @@ public record CraftingView(List<Line> lines, List<Pick> picks, List<CraftingLog.
         final List<CraftingLog.Entry> log = new ArrayList<>();
         for (int i = 0; i < logCount; i++) {
             log.add(new CraftingLog.Entry(buf.readVarLong(), buf.readUtf(MOST_TEXT * 2), buf.readVarLong(),
-                    buf.readVarLong(), buf.readByte(), buf.readUtf(MOST_TEXT * 2)));
+                    buf.readVarLong(), buf.readByte(), buf.readUtf(MOST_TEXT * 2), buf.readLong()));
         }
         return new CraftingView(lines, picks, log);
     }

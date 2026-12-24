@@ -32,6 +32,8 @@ public final class Layout {
 
     /** What a pointer, a long and a double take, and the most any field is aligned to. */
     private static final int WIDEST = 8;
+    /** The most bytes a value is said to take: more than any program has, so a larger one is never made. */
+    private static final int MOST_BYTES = 1 << 30;
 
     public Layout(final TypeRules rules) {
         this.rules = rules;
@@ -42,7 +44,7 @@ public final class Layout {
      * a struct whose fields are all of those.
      */
     public boolean holdsOnlyValues(final ITypeSymbol type) {
-        return this.holdsOnlyValues(type, new HashSet<>());
+        return new Asked().holdsOnlyValues(type);
     }
 
     /**
@@ -66,19 +68,6 @@ public final class Layout {
         return this.holdsArray(type, new HashSet<>());
     }
 
-    private boolean holdsArray(final ITypeSymbol type, final Set<NamedType> open) {
-        final NamedType named = this.rules.named(type);
-        if (named == null || named.kind() != NamedType.Kind.STRUCT || !open.add(named)) {
-            return false;
-        }
-        for (final IMemberSymbol field : this.fieldsOf(named)) {
-            if (this.fixedLength(field) > 0 || this.holdsArray(typeOf(field), open)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /**
      * Whether a pointer may point at that type: int, long, byte, a character, nothing in particular, or a struct of
      * values (computers/docs/design/sigma.md).
@@ -95,44 +84,7 @@ public final class Layout {
 
     /** How many bytes a value of that type takes in raw memory, or 0 for one that cannot lie there. */
     public int sizeOf(final ITypeSymbol type) {
-        if (type instanceof ITypeSymbol.PointerType) {
-            return WIDEST;
-        }
-        if (type instanceof ITypeSymbol.Primitive primitive) {
-            return switch (primitive) {
-                case BYTE, BOOL -> 1;
-                case CHAR -> 2;
-                case INT, FLOAT -> 4;
-                case LONG, DOUBLE -> WIDEST;
-                case VOID -> 0;
-            };
-        }
-        final NamedType named = this.rules.named(type);
-        if (named == null || !this.holdsOnlyValues(type)) {
-            return 0;
-        }
-        if (named.kind() == NamedType.Kind.ENUM) {
-            return 4;
-        }
-        int end = 0;
-        for (final IMemberSymbol field : this.fieldsOf(named)) {
-            end = align(end, this.fieldAlign(field)) + this.fieldSize(field);
-        }
-        // A struct with nothing in it still takes a byte, as in C#, so two of them never share an address.
-        return align(Math.max(1, end), this.alignOf(type));
-    }
-
-    /* What a field takes inside its struct: its value's size, or an inside array's elements all together. */
-    private int fieldSize(final IMemberSymbol field) {
-        final int length = this.fixedLength(field);
-        return length > 0 && typeOf(field) instanceof ITypeSymbol.PointerType pointer
-                ? length * this.sizeOf(pointer.pointee()) : this.sizeOf(typeOf(field));
-    }
-
-    /* What a field is aligned to: its value's, or an inside array's element's. */
-    private int fieldAlign(final IMemberSymbol field) {
-        return this.fixedLength(field) > 0 && typeOf(field) instanceof ITypeSymbol.PointerType pointer
-                ? this.alignOf(pointer.pointee()) : this.alignOf(typeOf(field));
+        return new Asked().sizeOf(type);
     }
 
     /** The type of what a field or a property of a struct holds. */
@@ -146,13 +98,14 @@ public final class Layout {
 
     /** Where the field of that name sits from the start of the struct, or -1 for no field of it. */
     public int offsetOf(final NamedType struct, final String name) {
+        final Asked asked = new Asked();
         int end = 0;
         for (final IMemberSymbol field : this.fieldsOf(struct)) {
-            final int at = align(end, this.fieldAlign(field));
+            final int at = align(end, asked.fieldAlign(field));
             if (field.name().equals(name)) {
                 return at;
             }
-            end = at + this.fieldSize(field);
+            end = sum(at, asked.fieldSize(field));
         }
         return -1;
     }
@@ -170,44 +123,134 @@ public final class Layout {
         return held;
     }
 
-    private boolean holdsOnlyValues(final ITypeSymbol type, final Set<NamedType> open) {
-        if (type instanceof ITypeSymbol.PointerType) {
-            return true;
-        }
-        if (type instanceof ITypeSymbol.Primitive primitive) {
-            return primitive != ITypeSymbol.Primitive.VOID;
-        }
+    private boolean holdsArray(final ITypeSymbol type, final Set<NamedType> open) {
         final NamedType named = this.rules.named(type);
-        if (named == null || named.kind() == NamedType.Kind.ENUM) {
-            return named != null;
-        }
-        // A struct that holds itself would never end, so one met again on the way down holds no values.
-        if (named.kind() != NamedType.Kind.STRUCT || !open.add(named)) {
+        if (named == null || named.kind() != NamedType.Kind.STRUCT || !open.add(named)) {
             return false;
         }
         for (final IMemberSymbol field : this.fieldsOf(named)) {
-            if (!this.holdsOnlyValues(typeOf(field), open)) {
-                return false;
+            if (this.fixedLength(field) > 0 || this.holdsArray(typeOf(field), open)) {
+                return true;
             }
         }
-        open.remove(named);
-        return true;
-    }
-
-    /* A value sits at a multiple of its own size; a struct at a multiple of its widest field's. */
-    private int alignOf(final ITypeSymbol type) {
-        final NamedType named = this.rules.named(type);
-        if (named == null || named.kind() != NamedType.Kind.STRUCT) {
-            return Math.max(1, Math.min(WIDEST, this.sizeOf(type)));
-        }
-        int widest = 1;
-        for (final IMemberSymbol field : this.fieldsOf(named)) {
-            widest = Math.max(widest, this.fieldAlign(field));
-        }
-        return widest;
+        return false;
     }
 
     private static int align(final int at, final int to) {
-        return (at + to - 1) / to * to;
+        return (int) Math.min(MOST_BYTES, ((long) at + to - 1) / to * to);
+    }
+
+    private static int sum(final int one, final int other) {
+        return (int) Math.min(MOST_BYTES, (long) one + other);
+    }
+
+    /**
+     * One question about how types lie, with what it finds of each struct on the way kept until it is answered: a
+     * struct that holds another twice, which holds a third twice, and so on, is then looked at once each rather than
+     * once for every way down to it. Kept no longer, because a struct's fields are still being filled in between one
+     * question and the next.
+     */
+    private final class Asked {
+
+        private final Map<NamedType, Boolean> values = new HashMap<>();
+        private final Map<NamedType, Integer> sizes = new HashMap<>();
+        private final Map<NamedType, Integer> widest = new HashMap<>();
+
+        boolean holdsOnlyValues(final ITypeSymbol type) {
+            if (type instanceof ITypeSymbol.PointerType) {
+                return true;
+            }
+            if (type instanceof ITypeSymbol.Primitive primitive) {
+                return primitive != ITypeSymbol.Primitive.VOID;
+            }
+            final NamedType named = Layout.this.rules.named(type);
+            if (named == null || named.kind() == NamedType.Kind.ENUM) {
+                return named != null;
+            }
+            if (named.kind() != NamedType.Kind.STRUCT) {
+                return false;
+            }
+            final Boolean known = this.values.get(named);
+            if (known != null) {
+                return known;
+            }
+            // A struct that holds itself would never end, so one met again on the way down holds no values.
+            this.values.put(named, false);
+            for (final IMemberSymbol field : Layout.this.fieldsOf(named)) {
+                if (!this.holdsOnlyValues(typeOf(field))) {
+                    return false;
+                }
+            }
+            this.values.put(named, true);
+            return true;
+        }
+
+        int sizeOf(final ITypeSymbol type) {
+            if (type instanceof ITypeSymbol.PointerType) {
+                return WIDEST;
+            }
+            if (type instanceof ITypeSymbol.Primitive primitive) {
+                return switch (primitive) {
+                    case BYTE, BOOL -> 1;
+                    case CHAR -> 2;
+                    case INT, FLOAT -> 4;
+                    case LONG, DOUBLE -> WIDEST;
+                    case VOID -> 0;
+                };
+            }
+            final NamedType named = Layout.this.rules.named(type);
+            if (named == null || !this.holdsOnlyValues(type)) {
+                return 0;
+            }
+            if (named.kind() == NamedType.Kind.ENUM) {
+                return 4;
+            }
+            final Integer known = this.sizes.get(named);
+            if (known != null) {
+                return known;
+            }
+            int end = 0;
+            for (final IMemberSymbol field : Layout.this.fieldsOf(named)) {
+                end = sum(align(end, this.fieldAlign(field)), this.fieldSize(field));
+            }
+            // A struct with nothing in it still takes a byte, as in C#, so two of them never share an address.
+            final int size = align(Math.max(1, end), this.alignOf(type));
+            this.sizes.put(named, size);
+            return size;
+        }
+
+        /* What a field takes inside its struct: its value's size, or an inside array's elements all together. */
+        int fieldSize(final IMemberSymbol field) {
+            final int length = Layout.this.fixedLength(field);
+            return length > 0 && typeOf(field) instanceof ITypeSymbol.PointerType pointer
+                    ? (int) Math.min(MOST_BYTES, (long) length * this.sizeOf(pointer.pointee()))
+                    : this.sizeOf(typeOf(field));
+        }
+
+        /* What a field is aligned to: its value's, or an inside array's element's. */
+        int fieldAlign(final IMemberSymbol field) {
+            return Layout.this.fixedLength(field) > 0 && typeOf(field) instanceof ITypeSymbol.PointerType pointer
+                    ? this.alignOf(pointer.pointee()) : this.alignOf(typeOf(field));
+        }
+
+        /* A value sits at a multiple of its own size; a struct at a multiple of its widest field's. */
+        private int alignOf(final ITypeSymbol type) {
+            final NamedType named = Layout.this.rules.named(type);
+            if (named == null || named.kind() != NamedType.Kind.STRUCT) {
+                return Math.max(1, Math.min(WIDEST, this.sizeOf(type)));
+            }
+            final Integer known = this.widest.get(named);
+            if (known != null) {
+                return known;
+            }
+            // Said first for a struct that holds itself, which is refused elsewhere and must not go round here.
+            this.widest.put(named, 1);
+            int found = 1;
+            for (final IMemberSymbol field : Layout.this.fieldsOf(named)) {
+                found = Math.max(found, this.fieldAlign(field));
+            }
+            this.widest.put(named, found);
+            return found;
+        }
     }
 }

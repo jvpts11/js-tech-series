@@ -411,7 +411,7 @@ final class NetworkEventLogView {
 
     private void exportTo(final String path) {
         final String content = exportText();
-        if (!FileSaves.send(host, path, content)) {
+        if (!FileSaves.sendUnheard(host, path, content)) {
             exported = FileSaves.tooLong(path, content);
             return;
         }

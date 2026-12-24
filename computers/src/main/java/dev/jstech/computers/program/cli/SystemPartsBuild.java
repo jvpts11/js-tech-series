@@ -22,7 +22,6 @@ import dev.jstech.computers.vm.listing.AsmMethod;
 import dev.jstech.computers.vm.listing.AsmProgram;
 import dev.jstech.computers.vm.listing.AsmReader;
 import dev.jstech.computers.vm.listing.AsmType;
-import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -166,10 +165,10 @@ final class SystemPartsBuild {
         }
         // What the build makes on the way to the image goes in obj, as a real build keeps it apart from the sources.
         final String obj = SystemBuild.join(folder, OBJ);
-        ctx.computer().makeDir(obj);
+        ctx.computer().makeDir(SigmaCommands.at(ctx.computer(), obj));
         for (final Map.Entry<String, String> file : written.entrySet()) {
-            final ICliComputer.FsResult wrote = ctx.computer().writeMade(SystemBuild.join(obj, file.getKey()),
-                    file.getValue());
+            final ICliComputer.FsResult wrote = ctx.computer().writeMade(SigmaCommands.at(ctx.computer(),
+                    SystemBuild.join(obj, file.getKey())), file.getValue());
             if (!wrote.ok()) {
                 ctx.out().error(CliTexts.SAID_BY.with(verb, wrote.message()));
                 return;
@@ -180,7 +179,8 @@ final class SystemPartsBuild {
         final String author = !project.author().isBlank() ? project.author()
                 : ctx.computer().name().isEmpty() ? "unsigned" : ctx.computer().name();
         final SystemFacts facts = factsOf(project, author, drivers, !parts.get("fs").isEmpty());
-        final ICliSystems.Kept kept = ctx.computer().keepSystem(facts, folder, installedTree(ctx, folder));
+        final ICliSystems.Kept kept = ctx.computer().keepSystem(facts, SigmaCommands.at(ctx.computer(), folder),
+                installedTree(ctx, folder));
         if (!kept.kept()) {
             ctx.out().error(CliTexts.SAID_BY.with(verb, kept.failure()));
             return;
@@ -329,11 +329,11 @@ final class SystemPartsBuild {
     private static List<SourceFile> sourcesIn(final CliContext ctx, final String folder, final String part) {
         final List<SourceFile> out = new ArrayList<>();
         final String inside = SystemBuild.join(folder, part);
-        for (final String entry : ctx.computer().fileNames(inside)) {
+        for (final String entry : ctx.computer().fileNames(SigmaCommands.at(ctx.computer(), inside))) {
             if (LanguageLevel.ofSource(entry) == null) {
                 continue;
             }
-            final ICliComputer.FsResult read = ctx.computer().readFile(SystemBuild.join(inside, entry));
+            final ICliComputer.FsResult read = SystemBuild.read(ctx, SystemBuild.join(inside, entry));
             if (read.ok()) {
                 out.add(new SourceFile(part + "/" + entry, read.message().english()));
             }

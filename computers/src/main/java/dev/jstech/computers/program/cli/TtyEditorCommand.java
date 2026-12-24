@@ -104,12 +104,22 @@ public final class TtyEditorCommand implements ICliCommand, CliShell.IHandOver {
      *
      * <p>A file that is not there yet is opened empty, the way a real editor does: writing a program
      * starts by opening the name it will be saved under. So there is nothing to check and nothing to
-     * say, and the shell carries the hand-over out on its own.
+     * say, and the shell carries the hand-over out on its own; only a drive that is not there is said.
      */
     @Override
     public void run(final CliContext ctx) {
         if (!ctx.hasArgs()) {
             ctx.out().error(CliTexts.USAGE.with(this.name, USAGE));
+            return;
+        }
+        sayNoDrive(ctx, this.name);
+    }
+
+    /** Says what the machine says of the drive the first word names, when it has none there to open a file on. */
+    static void sayNoDrive(final CliContext ctx, final String command) {
+        final String path = PosixPath.typed(ctx.computer(), ctx.arg(0));
+        if (ctx.computer().openedAs(path) == null) {
+            ctx.out().error(CliTexts.SAID_BY.with(command, ctx.computer().readFile(path).message()));
         }
     }
 }

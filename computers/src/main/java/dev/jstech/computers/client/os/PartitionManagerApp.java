@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
+import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.Nullable;
@@ -58,6 +59,8 @@ public final class PartitionManagerApp implements IDesktopApp {
     private OsSkin skin = OsSkin.fallback();
     private int device;
     private long chosenStart = -1L;
+    /* Until when the operation being written is waited for; past while none is. */
+    private long applyingUntil;
     private int[] content = {0, 0, DiskToolLayout.W, DiskToolLayout.H};
 
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/partition_manager",
@@ -82,6 +85,8 @@ public final class PartitionManagerApp implements IDesktopApp {
     private static final int MENU_W = 110;
     private static final int MENU_ROW = 10;
     private static final double MB_PER_GIB = 1_024.0;
+    /* How long the machine is waited for to say how one operation went, in milliseconds. */
+    private static final long APPLY_WAIT_MS = 10_000L;
 
     public PartitionManagerApp(final IHostAddress host) {
         this.disks = new DiskToolClient(host);
@@ -233,6 +238,9 @@ public final class PartitionManagerApp implements IDesktopApp {
 
     /* What a toolbar button does. */
     private void tool(final int which) {
+        if (this.applying()) {
+            return;
+        }
         final DiskReport.Disk disk = this.disks.report().disk(this.device);
         final DiskReport.Part part = disk == null ? null : partAt(disk, this.chosenStart);
         switch (which) {
@@ -279,7 +287,7 @@ public final class PartitionManagerApp implements IDesktopApp {
         final DiskReport.Part part = disk == null ? null : partAt(disk, this.chosenStart);
         for (int i = 0; i < TOOLBAR.length; i++) {
             final String word = GameText.resolve(TOOLBAR[i]);
-            final boolean on = switch (i) {
+            final boolean on = !this.applying() && switch (i) {
                 case APPLY, UNDO, CLEAR -> !this.pending.isEmpty();
                 case NEW -> part == null && this.chosenStart >= 0L;
                 default -> part != null;
@@ -514,13 +522,39 @@ public final class PartitionManagerApp implements IDesktopApp {
         this.form = new DiskForm(() -> GameText.resolve(DiskToolTexts.KPM_APPLY_TITLE), DiskToolLayout.FORM_W,
                 DiskToolLayout.CONFIRM_H)
                 .warning(() -> GameText.resolve(DiskToolTexts.KPM_APPLY_ASK), PALETTE.get().ink())
-                .buttons(() -> GameText.resolve(DiskToolTexts.KPM_APPLY), () -> {
-                    for (final Pending op : this.pending) {
-                        this.disks.change(op.path());
-                    }
-                    this.pending.clear();
-                }, () -> GameText.resolve(DiskToolTexts.CANCEL));
+                .buttons(() -> GameText.resolve(DiskToolTexts.KPM_APPLY), this::applyNext,
+                        () -> GameText.resolve(DiskToolTexts.CANCEL));
         this.form.open();
+    }
+
+    /*
+     * Writes the first pending operation, and the one after it once the machine says it is done. One refused stops
+     * there, as the real one does: it stays first in the list with the reason under it, and those queued after it,
+     * which may count on it, are not tried.
+     */
+    private void applyNext() {
+        if (this.pending.isEmpty()) {
+            this.applyingUntil = 0L;
+            return;
+        }
+        final Pending op = this.pending.getFirst();
+        this.applyingUntil = Util.getMillis() + APPLY_WAIT_MS;
+        this.disks.change(op.path(), refusal -> {
+            if (this.pending.isEmpty() || this.pending.getFirst() != op) {
+                return;
+            }
+            if (refusal != null) {
+                this.applyingUntil = 0L;
+                return;
+            }
+            this.pending.removeFirst();
+            this.applyNext();
+        });
+    }
+
+    /* Whether the pending operations are being written; a machine that never answers holds them for so long only. */
+    private boolean applying() {
+        return Util.getMillis() < this.applyingUntil;
     }
 
     private void queue(final Text said, final String path) {

@@ -57,13 +57,21 @@ public record CertificateBook(Optional<Authority> authority, List<Certificate> c
         return new CertificateBook(Optional.of(set), this.certificates, this.nextSerial);
     }
 
-    /** The same book with a certificate issued for {@code names} on {@code today}; empty when it holds its most. */
+    /**
+     * The same book with a certificate issued for {@code names} on {@code today}. A book that holds its most lets go
+     * of the oldest certificate revoked or run out to make room for it; empty when every one it holds is valid.
+     */
     public Optional<CertificateBook> issued(final List<String> names, final Certificate.Validity validity,
                                             final long today) {
-        if (this.certificates.size() >= MOST_CERTIFICATES) {
+        final List<Certificate> out = new ArrayList<>(this.certificates);
+        for (int i = 0; i < out.size() && out.size() >= MOST_CERTIFICATES; i++) {
+            if (out.get(i).state(today) != Certificate.State.VALID) {
+                out.remove(i--);
+            }
+        }
+        if (out.size() >= MOST_CERTIFICATES) {
             return Optional.empty();
         }
-        final List<Certificate> out = new ArrayList<>(this.certificates);
         out.add(new Certificate(this.nextSerial, names, today, validity.expiresFrom(today), false));
         return Optional.of(new CertificateBook(this.authority, out, this.nextSerial + 1));
     }

@@ -7,16 +7,21 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.IServerHost;
+import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.os.virt.VirtualHosts;
+import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.util.Loaded;
+import dev.jstech.core.uuid.NetworkUuid;
 import java.util.Locale;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -37,26 +42,61 @@ public final class SshTerminal {
      * a rack, or a guest inside it.
      *
      * <p>ssh itself and the words that end a session stay at home whatever is open, or there would be no way
-     * back; and a session whose far end has stopped is closed rather than followed.
+     * back; and a session whose far end has stopped, went out of the loaded world or lets nobody in any more is
+     * closed rather than followed. The line that finds it closed was typed for the other machine: the shell of the
+     * one the player is at drops it and says so, rather than run a deletion meant for elsewhere.
      */
     @Nullable
     public static Session targetOf(final IComputerTerminalHost host, final ServerLevel level, final String line) {
-        final var console = host.console();
+        final ComputerConsoleState console = host.console();
         if (console == null || console.sshTarget() == null) {
             return null;
         }
-        final String verb = line.trim().split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
-        if (verb.equals("ssh") || verb.equals("exit") || verb.equals("logout")) {
+        if (staysHere(line)) {
             return null;
         }
-        if (Loaded.blockEntity(level, BlockPos.of(console.sshTarget())) instanceof IComputerTerminalHost remote) {
-            final Session session = new Session(remote, console.sshSlot(), console.sshGuest());
-            if (session.alive()) {
-                return session;
-            }
+        final Session session = open(host, level);
+        if (session != null) {
+            return session;
         }
-        console.setSshTarget(null);
+        console.loseSession();
         return null;
+    }
+
+    /** Whether a line runs on the machine the player is at whatever session is open: ssh and the words that end one. */
+    public static boolean staysHere(final String line) {
+        final String verb = line.trim().split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+        return verb.equals("ssh") || verb.equals("exit") || verb.equals("logout");
+    }
+
+    /** The session open at {@code host} while what it reaches runs and lets it in; null otherwise, nothing changed. */
+    @Nullable
+    public static Session open(final IComputerTerminalHost host, final ServerLevel level) {
+        final Session session = reached(host, level);
+        return session != null && session.alive() && (session.zoneOf(host) || session.letIn()) ? session : null;
+    }
+
+    /**
+     * What the session open at {@code host} reaches, whether it still runs or not; null when none is open, and when
+     * nothing stands there now, as in a part of the world that is not loaded.
+     */
+    @Nullable
+    public static Session reached(final IComputerTerminalHost host, final ServerLevel level) {
+        final ComputerConsoleState console = host.console();
+        if (console == null || console.sshTarget() == null) {
+            return null;
+        }
+        final BlockPos at = BlockPos.of(console.sshTarget());
+        final GuestKey guest = console.sshGuest();
+        // A login into one of the machine's own zones never leaves it, wherever the machine is.
+        if (guest != null && guest.zone() && host instanceof BlockEntity self && self.getBlockPos().equals(at)) {
+            return new Session(host, console.sshSlot(), guest);
+        }
+        // The computers of a network linked from another dimension stand in that one.
+        final NetworkUuid network = host.networkUuid();
+        final ServerLevel there = network == null ? level : DataWires.homeOf(level, network);
+        return Loaded.blockEntity(there, at) instanceof IComputerTerminalHost remote
+                ? new Session(remote, console.sshSlot(), guest) : null;
     }
 
     /** Runs {@code body} as what {@code session} reaches, or as the machine the player is at when there is none. */
@@ -87,6 +127,16 @@ public final class SshTerminal {
             final Supplier<Boolean> check = () -> terminal.computerRunning()
                     && (guest == null || terminal instanceof IOsHost machine && VirtualHosts.runs(machine, guest));
             return slot >= 0 && terminal instanceof IServerHost rack ? rack.asUnit(slot, check) : check.get();
+        }
+
+        /** Whether what the session reaches lets the other computers of its network work on it. */
+        public boolean letIn() {
+            return run(() -> RemoteComputerService.letsOthersIn(terminal));
+        }
+
+        /** Whether it is a login into a zone of {@code host} itself, which no other computer has a say in. */
+        boolean zoneOf(final IComputerTerminalHost host) {
+            return terminal == host && guest != null && guest.zone();
         }
     }
 

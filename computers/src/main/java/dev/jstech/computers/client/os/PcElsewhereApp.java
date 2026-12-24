@@ -213,7 +213,7 @@ public final class PcElsewhereApp extends RemoteViewerApp {
         }
     }
 
-    /* The line under the buttons: the host to add, or the chosen host's properties. */
+    /* Under the buttons: the host to add, or the chosen host's properties, and why the last call did not start. */
     private void drawExtra(final GuiGraphics g, final Font font, final int x, final int y, final int w) {
         final boolean adding = extra == Extra.ADD;
         added.setVisible(adding);
@@ -232,12 +232,15 @@ public final class PcElsewhereApp extends RemoteViewerApp {
             final String where = target.address().isEmpty() ? how(target) : target.address();
             Draw.text(g, font, Texts.clip(font, GameText.resolve(DETAILS.with(target.fullName(), where)),
                     w - 2 * PcElsewhereLayout.PAD), x + PcElsewhereLayout.PAD, ey + 2, skin.text());
-        } else if (!refusal.isEmpty()) {
-            final List<FormattedCharSequence> why = font.split(Component.literal(refusal),
-                    w - 2 * PcElsewhereLayout.PAD);
-            if (!why.isEmpty()) {
-                Draw.text(g, font, why.getFirst(), x + PcElsewhereLayout.PAD, ey + 2, skin.text());
-            }
+        }
+        if (refusal.isEmpty()) {
+            return;
+        }
+        final int first = y + PcElsewhereLayout.refusalY(extra != Extra.NONE);
+        final List<FormattedCharSequence> why = font.split(Component.literal(refusal), w - 2 * PcElsewhereLayout.PAD);
+        for (int line = 0; line < why.size() && line < PcElsewhereLayout.REFUSAL_LINES; line++) {
+            Draw.text(g, font, why.get(line), x + PcElsewhereLayout.PAD, first + line * PcElsewhereLayout.LINE,
+                    skin.text());
         }
     }
 
@@ -255,12 +258,13 @@ public final class PcElsewhereApp extends RemoteViewerApp {
             return GameText.resolve(NO_CALL);
         }
         final RemotePayload.Started session = view.session();
-        final RemotePayload.Target target = target();
-        final TextKey line = target != null && !target.number().isEmpty() ? HOW_MODEM
-                : session.quality() >= 2 ? HOW_WAN : HOW_LAN;
+        final TextKey how = switch (session.line()) {
+            case FIBRE, ETHERNET -> HOW_LAN;
+            case WAN -> HOW_WAN;
+            case TELEPHONE -> HOW_MODEM;
+        };
         final String name = session.given().isBlank() ? session.name() : session.given();
-        return GameText.resolve((session.quality() >= RemoteView.GREY_FROM ? GREY : SIXTEEN).with(name,
-                GameText.resolve(line)));
+        return GameText.resolve((session.line().grey() ? GREY : SIXTEEN).with(name, GameText.resolve(how)));
     }
 
     /** The line under the buttons: nothing, the host to add, or the chosen host's properties. */

@@ -51,7 +51,6 @@ import static dev.jstech.computers.client.os.StorageInsightsTexts.ALL_STOCKED;
 import static dev.jstech.computers.client.os.StorageInsightsTexts.BACK;
 import static dev.jstech.computers.client.os.StorageInsightsTexts.BUSES;
 import static dev.jstech.computers.client.os.StorageInsightsTexts.BY_SERVER;
-import static dev.jstech.computers.client.os.StorageInsightsTexts.LOADING;
 import static dev.jstech.computers.client.os.StorageInsightsTexts.LOADING_ITEM;
 import static dev.jstech.computers.client.os.StorageInsightsTexts.LOW_STOCK;
 import static dev.jstech.computers.client.os.StorageInsightsTexts.LOW_TILE;
@@ -70,9 +69,10 @@ import static dev.jstech.computers.client.os.StorageInsightsTexts.USED_TO_MAKE;
 
 /**
  * Storage Insights: a dashboard over the network's contents. It shows totals, the biggest types as a bar
- * chart (searchable, with pinned favourites first), the types running low against an adjustable threshold,
- * and how full each server is. Clicking a type opens a detail view: where it is stored, what it makes, and
- * which buses filter it. Data is computed server-side; the dashboard re-requests on a slow cadence.
+ * chart (with a search through every type held, and pinned favourites first), the types running low against an
+ * adjustable threshold, and how full each server is. Clicking a type opens a detail view: where it is stored,
+ * what it makes, and which buses filter it. Data is computed server-side; the dashboard re-requests on a slow
+ * cadence.
  */
 @PaletteHolder
 public final class StorageInsightsApp implements IDesktopApp {
@@ -105,6 +105,13 @@ public final class StorageInsightsApp implements IDesktopApp {
     private int threshold = 64;
     private int frame;
     private final Set<String> pinned = new LinkedHashSet<>();
+    /* Whether the last ask was for every type held, which a search and a favourite need. */
+    private boolean askedForAll;
+    /* The chart's rows as last worked out, and what they were worked out from: read several times a frame. */
+    private List<NetworkItemEntry> rows = List.of();
+    @Nullable
+    private StorageInsightsPayload rowsOf;
+    private String rowsQuery = "";
     private boolean detailMode;
     @Nullable
     private ItemDetailPayload detail;
@@ -166,8 +173,12 @@ public final class StorageInsightsApp implements IDesktopApp {
                 .setColor(() -> lowBelowThreshold().isEmpty() ? 0 : PALETTE.get().critical()));
         topHeader = root.add(new Label(GameText.resolve(TOP_ITEMS), Label.Tone.DIM));
         topList = root.add(new ListView<NetworkItemEntry>(this::displayItems, TOP_ROW_H, this::renderTopRow).setOnClick(this::topClicked));
-        topEmpty = root.add(new Label(() -> GameText.resolve(search.query().isEmpty() ? LOADING : NO_MATCH),
-                Label.Tone.DIM));
+        /*
+         * Shown only once the network answered, so with nothing searched for it is the network that holds nothing, and
+         * a search has no match only once every type held was looked through.
+         */
+        topEmpty = root.add(new Label(() -> GameText.resolve(search.query().isEmpty() ? NOTHING_ON_NETWORK
+                : data != null && data.everything() ? NO_MATCH : READING), Label.Tone.DIM));
         lowHeader = root.add(new Label(GameText.resolve(LOW_STOCK), Label.Tone.DIM));
         lowList = root.add(new ListView<NetworkItemEntry>(this::lowBelowThreshold, LOW_ROW_H, this::renderLowRow).setOnClick(this::lowClicked));
         lowEmpty = root.add(new Label(GameText.resolve(ALL_STOCKED), Label.Tone.DIM));
@@ -216,7 +227,10 @@ public final class StorageInsightsApp implements IDesktopApp {
     /** Routes the network's answer to every open window: the windows a player has open read one network. */
     public static void accept(final StorageInsightsPayload payload) {
         for (final StorageInsightsApp open : List.copyOf(OPEN)) {
-            open.data = payload;
+            // The biggest few, asked for by another window, are no answer to one that is searching through them all.
+            if (payload.everything() || !open.needsAll() || open.data == null || !open.data.everything()) {
+                open.data = payload;
+            }
         }
     }
 
@@ -236,7 +250,13 @@ public final class StorageInsightsApp implements IDesktopApp {
     }
 
     private void request() {
-        PacketDistributor.sendToServer(new RequestStorageInsightsPayload(host, monitorPos));
+        askedForAll = needsAll();
+        PacketDistributor.sendToServer(new RequestStorageInsightsPayload(host, monitorPos, askedForAll));
+    }
+
+    /* Whether the window looks past the biggest types: for what is searched for, or for a favourite. */
+    private boolean needsAll() {
+        return !search.query().isEmpty() || !pinned.isEmpty();
     }
 
     @Override
@@ -290,7 +310,9 @@ public final class StorageInsightsApp implements IDesktopApp {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
         frame++;
-        if (!detailMode && frame % REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
+        // A search just begun does not wait for the next turn: what it looks through has yet to come.
+        if (!detailMode && (frame % REFRESH_FRAMES == 0 || needsAll() && !askedForAll)
+                && !OffscreenDesktop.drawingFace()) {
             request();
         }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
@@ -444,7 +466,8 @@ public final class StorageInsightsApp implements IDesktopApp {
                               final int y, final int w, final int h, final boolean hovered, final boolean selected) {
         final Font font = ctx.font();
         if (hovered) {
-            g.fill(x, y, x + w, y + h - 1, ctx.skin().listHover());
+            // What a click takes: only an item has a detail to open, so of anything else it is the pin alone.
+            g.fill(x, y, e.key().isItem() ? x + w : x + PIN_W, y + h - 1, ctx.skin().listHover());
         }
         final long max = data == null || data.topItems().isEmpty() ? 1 : Math.max(1, data.topItems().get(0).total());
         final boolean pin = pinned.contains(e.key().toString());
@@ -575,22 +598,36 @@ public final class StorageInsightsApp implements IDesktopApp {
         if (!pinned.remove(key)) {
             pinned.add(key);
         }
+        rowsOf = null;
     }
 
-    /** Top items filtered by the search box, with pinned favourites sorted to the front. */
+    /**
+     * The chart's rows, pinned favourites first: the biggest types and the favourites whatever their size, or, with
+     * something searched for, every type held whose name has it. Worked out again only when one of those changed.
+     */
     private List<NetworkItemEntry> displayItems() {
         if (data == null) {
             return List.of();
         }
-        final List<NetworkItemEntry> out = new ArrayList<>();
         final String q = search.query();
-        for (final NetworkItemEntry e : data.topItems()) {
-            if (q.isEmpty() || e.key().displayName().getString().toLowerCase(Locale.ROOT).contains(q)) {
-                out.add(e);
+        if (rowsOf == data && rowsQuery.equals(q)) {
+            return rows;
+        }
+        final List<NetworkItemEntry> favourites = new ArrayList<>();
+        final List<NetworkItemEntry> others = new ArrayList<>();
+        for (int i = 0; i < data.topItems().size(); i++) {
+            final NetworkItemEntry e = data.topItems().get(i);
+            final boolean favourite = pinned.contains(e.key().toString());
+            if (q.isEmpty() ? favourite || i < StorageInsightsPayload.MAX_TOP
+                    : e.key().displayName().getString().toLowerCase(Locale.ROOT).contains(q)) {
+                (favourite ? favourites : others).add(e);
             }
         }
-        out.sort((a, b) -> Boolean.compare(pinned.contains(b.key().toString()), pinned.contains(a.key().toString())));
-        return out;
+        favourites.addAll(others);
+        rows = List.copyOf(favourites);
+        rowsOf = data;
+        rowsQuery = q;
+        return rows;
     }
 
     private List<NetworkItemEntry> lowBelowThreshold() {

@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.quantum.QuizkitConsole;
 import dev.jstech.computers.quantum.QuizkitTexts;
 import dev.jstech.core.text.Text;
@@ -41,6 +43,11 @@ public final class QuizkitCommand implements ICliCommand {
     @Override
     public Text usage() {
         return QuizkitTexts.USAGE.text();
+    }
+
+    @Override
+    public Offered next(final WordAt at) {
+        return at.following("backends | jobs | shor <address>");
     }
 
     @Override

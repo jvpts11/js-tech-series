@@ -628,11 +628,13 @@ public final class AssemblyGeometry {
     }
 
     /**
-     * Whether {@code seat} is one of the second row's, which shows only while a two-socket board is in: the second
-     * processor, its modules, and the cooler over it.
+     * Whether {@code seat} is one of the second row's, which shows only while a board with two rows of sockets is in:
+     * the processors past the first row, their modules, and the coolers over them. A board that seats two processors
+     * side by side has both in its first row.
      */
     public boolean inSecondRow(final Seat seat) {
-        return secondRow && ((seat.kind() == SeatKind.CPU || seat.kind() == SeatKind.COOLER) && seat.index() > 0
+        return secondRow && ((seat.kind() == SeatKind.CPU || seat.kind() == SeatKind.COOLER)
+                && seat.index() >= towerSeats.perRow()
                 || seat.kind() == SeatKind.RAM && seat.index() >= TOWER_RAM);
     }
 
@@ -650,6 +652,22 @@ public final class AssemblyGeometry {
             }
         }
         return out;
+    }
+
+    /**
+     * The seat of {@code face} under a point, window-relative, on a machine with no board in it, or null. Every seat
+     * is drawn then, dimmed, where its part will go, but those of a second row, which wait for a board that has one,
+     * and the bridge's, which is drawn across the cards it links.
+     */
+    @Nullable
+    public Seat seatBeforeABoard(final Face face, final int px, final int py) {
+        for (final Seat seat : seats) {
+            if (seat.face() == face && seat.kind() != SeatKind.BRIDGE && !inSecondRow(seat)
+                    && new Box(seat.x(), seat.y(), SEAT, SEAT).contains(px, py)) {
+                return seat;
+            }
+        }
+        return null;
     }
 
     /** Where the case's fan seat {@code seat} stands: at the rear, on the top or at the front. */

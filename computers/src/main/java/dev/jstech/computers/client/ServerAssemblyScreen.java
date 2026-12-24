@@ -49,6 +49,8 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
     private ComputerBuild frameBuild;
     @Nullable
     private BuildValidation frameChecks;
+    /* The cards that do nothing in it, no free slot of the board taking them. */
+    private List<ItemStack> frameIdle = List.of();
 
     public ServerAssemblyScreen(final ServerAssemblyMenu menu, final Inventory inventory, final Component title) {
         super(menu, inventory, title);
@@ -59,6 +61,7 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
         // The build cannot change within a frame, so it is made and checked once for every part that draws it.
         this.frameBuild = menu.currentBuild();
         this.frameChecks = this.frameBuild == null ? null : this.frameBuild.validate();
+        this.frameIdle = this.frameBuild == null ? List.of() : menu.idleCards();
         super.render(g, mouseX, mouseY, partialTick);
     }
 
@@ -92,13 +95,13 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
     protected String stateWord() {
         return GameText.resolve(frameBuild == null ? AssemblyTexts.UNASSEMBLED
                 : !frameChecks.valid() ? AssemblyTexts.ERROR
-                : frameBuild.ramBuffer() == 0 ? AssemblyTexts.WARN : AssemblyTexts.READY);
+                : runsShort() ? AssemblyTexts.WARN : AssemblyTexts.READY);
     }
 
     @Override
     protected int stateColour() {
         return frameBuild == null ? JsTechTheme.dim() : !frameChecks.valid() ? JsTechTheme.red()
-                : frameBuild.ramBuffer() == 0 ? JsTechTheme.amber() : JsTechTheme.green();
+                : runsShort() ? JsTechTheme.amber() : JsTechTheme.green();
     }
 
     @Override
@@ -181,14 +184,23 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
             return failure;
         }
         final List<Text> problems = frameChecks.problems();
-        if (problems.isEmpty()) {
+        if (problems.isEmpty() && frameIdle.isEmpty()) {
             return List.of(GameText.component(AssemblyTexts.ALL_CHECKS_PASSED).withStyle(ChatFormatting.GREEN));
         }
         final List<Component> lines = new ArrayList<>();
         for (final Text problem : problems) {
             lines.add(GameText.component(problem).withStyle(ChatFormatting.RED));
         }
+        for (final ItemStack card : frameIdle) {
+            lines.add(GameText.component(AssemblyTexts.CARD_IDLE.with(GameText.of(card.getHoverName())))
+                    .withStyle(ChatFormatting.GOLD));
+        }
         return lines;
+    }
+
+    /* Whether the server runs with less than its parts could give: no memory to stage in, or a card doing nothing. */
+    private boolean runsShort() {
+        return frameBuild.ramBuffer() == 0 || !frameIdle.isEmpty();
     }
 
     /* Whether the server in the hand is a supercomputer's node. */

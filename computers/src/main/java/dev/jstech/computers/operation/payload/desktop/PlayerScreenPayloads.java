@@ -40,6 +40,8 @@ public final class PlayerScreenPayloads {
     private static final int MOST_TEXT = 64;
     /* The key code of Enter, which ends a line typed to a program's console. */
     private static final int ENTER = 257;
+    /* The key code of Backspace, which takes back the last character of that line. */
+    private static final int BACKSPACE = 259;
 
     private PlayerScreenPayloads() {
     }
@@ -79,6 +81,9 @@ public final class PlayerScreenPayloads {
             run.type(payload.sent().character());
         } else if (InputSent.KEY.equals(payload.sent().kind()) && payload.sent().key() == ENTER) {
             programs.byId(focus).process().offerInput(run.takeLine());
+        } else if (InputSent.KEY.equals(payload.sent().kind()) && payload.sent().key() == BACKSPACE) {
+            // Only the line: what is typed here is not written on the screen, so there is nothing there to take back.
+            run.untype();
         }
     }
 

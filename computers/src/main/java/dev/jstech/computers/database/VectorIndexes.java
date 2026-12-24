@@ -66,8 +66,10 @@ public final class VectorIndexes {
         return new IVectorSearch() {
             @Override
             public float[] vectorOf(final String item) {
-                return VECTORS.computeIfAbsent(item, id -> ItemVectors.vector(id,
-                        known.getOrDefault(id, ItemVectors.Facts.NONE))).clone();
+                final ItemVectors.Facts read = known.get(item);
+                // A query may ask for any text: only the vectors of the items there are stay in memory.
+                return read == null ? ItemVectors.vector(item, ItemVectors.Facts.NONE)
+                        : VECTORS.computeIfAbsent(item, id -> ItemVectors.vector(id, read)).clone();
             }
 
             @Override

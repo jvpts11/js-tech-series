@@ -30,7 +30,6 @@ import dev.jstech.computers.operation.payload.RenameFilePayload;
 import dev.jstech.computers.operation.payload.RenameVolumePayload;
 import dev.jstech.computers.operation.payload.RequestDiskFilesPayload;
 import dev.jstech.computers.operation.payload.RequestThisPcPayload;
-import dev.jstech.computers.operation.payload.SaveFilePayload;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.ThisPcPayload;
 import dev.jstech.computers.os.FramesTree;
@@ -1403,13 +1402,46 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             addOpened(out, folder, sorted);
         }
         out.addAll(files);
+        final List<Row> before = this.rows;
         this.rows = out;
-        if (selected >= rows.size()) {
-            selected = -1;
-        }
-        bandRows.removeIf(i -> i >= rows.size());
+        followRows(before);
         // The row being renamed follows its path through the rebuild.
         renaming = renamePath == null ? -1 : indexOfPath(renamePath);
+    }
+
+    /*
+     * What the player picked, swept, opened a menu on or is dragging stays that file through a rebuild: a listing that
+     * comes while a menu is open puts other files at the same rows, and Delete on it must not reach one of those.
+     */
+    private void followRows(final List<Row> before) {
+        if (selected < 0 && ctxRow < 0 && dragRow < 0 && bandRows.isEmpty()) {
+            return;
+        }
+        final Map<String, Integer> places = new HashMap<>();
+        for (int i = 0; i < rows.size(); i++) {
+            places.putIfAbsent(placeKey(rows.get(i)), i);
+        }
+        selected = placeNow(before, selected, places);
+        ctxRow = placeNow(before, ctxRow, places);
+        dragRow = placeNow(before, dragRow, places);
+        final List<Integer> swept = List.copyOf(bandRows);
+        bandRows.clear();
+        for (final int row : swept) {
+            final int now = placeNow(before, row, places);
+            if (now >= 0) {
+                bandRows.add(now);
+            }
+        }
+    }
+
+    /* Where the row that was at {@code index} is among the rows now, or -1 when it is not there any more. */
+    private static int placeNow(final List<Row> before, final int index, final Map<String, Integer> places) {
+        return index < 0 || index >= before.size() ? -1 : places.getOrDefault(placeKey(before.get(index)), -1);
+    }
+
+    /* What a row is known by from one listing to the next: its path, or for the way up and the Storage which it is. */
+    private static String placeKey(final Row r) {
+        return r.file() == null ? "\n" + r.kind().name() : r.file().path();
     }
 
     private SortBy sortBy() {
@@ -5233,7 +5265,8 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
 
     /** The context menu for {@code target} (a row, or {@code null} for empty space), greyed where the volume forbids. */
     private List<ContextMenu.Item> buildContext(@Nullable final Row target) {
-        final boolean ro = readOnlyVolume();
+        // The Network place lists computers, and a computer its shares: nothing is made in either, only in a share.
+        final boolean ro = readOnlyVolume() || onNetwork() && netDepth(dir) < 1;
         final List<ContextMenu.Item> items = new ArrayList<>();
         if (target != null && target.file() != null) {
             final boolean dat = target.file().projectsItem();
@@ -5462,6 +5495,15 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             }
             if (rowTop + FilesLayout.ROW_H > r[1]) {
                 bandRows.add(i);
+            }
+        }
+        // The first swept is the one picked, so Delete, Ctrl+C and the toolbar act on the sweep as on any selection;
+        // the way up is picked only when it is all there is, as the toolbar has nothing to do to it.
+        selected = bandRows.isEmpty() ? -1 : bandRows.iterator().next();
+        for (final int row : bandRows) {
+            if (rows.get(row).file() != null) {
+                selected = row;
+                break;
             }
         }
     }
@@ -5901,7 +5943,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     public void newFile(final FileType type) {
         final String name = uniqueName(GameText.resolve(DesktopTexts.NEW_FILE), "." + type.extension());
         pendingRename = name;
-        PacketDistributor.sendToServer(new SaveFilePayload(host, join(dir, name), ""));
+        FileSaves.sendUnheard(host, join(dir, name), "");
         FilesApps.diskChanged();
     }
 

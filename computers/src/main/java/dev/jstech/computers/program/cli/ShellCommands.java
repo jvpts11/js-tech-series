@@ -304,16 +304,14 @@ final class ShellCommands {
         @Override public void run(final CliContext ctx) {
             final ICliComputer c = ctx.computer();
             /*
-             * A real system's whoami names the user: player, signed in, on the Linux, BSD and UNIX systems and on
-             * Quince, and the machine and the user on a Frames. The mod's own shells keep their sheet of the machine.
+             * A real system's whoami names the user: player, signed in, on every one of the Unix systems, and the
+             * machine and the user on a Frames. The mod's own shells keep their sheet of the machine.
              */
-            final Platform platform = c.platform();
-            if (platform == Platform.LINUX || platform == Platform.FREEBSD || platform == Platform.OPENBSD
-                    || platform == Platform.UNIX || platform == Platform.QUINCE) {
+            if (CommandScope.UNIX_SYSTEMS.contains(c.platform())) {
                 ctx.out().line(Text.literal(PLAYER));
                 return;
             }
-            if (platform == Platform.FRAMES) {
+            if (c.platform() == Platform.FRAMES) {
                 ctx.out().line(Text.literal(c.hostname().toLowerCase(Locale.ROOT) + "\\" + PLAYER));
                 return;
             }

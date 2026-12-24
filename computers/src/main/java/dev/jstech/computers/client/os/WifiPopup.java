@@ -101,7 +101,7 @@ final class WifiPopup {
             case FRAMES_10 -> Look.TEN;
             case FRAMES_11 -> Look.ELEVEN;
             case KDE -> Look.PLASMA;
-            case GNOME, DROIDIX -> Look.GNOME3;
+            case GNOME, DROIDIX, CHROMO -> Look.GNOME3;
             case CINNAMON -> Look.CINNAMON;
             case QUINCE_CLASSIC -> desktop.quinceShell().look() == QuinceLook.PLATINUM ? Look.AIRPORT_CLASSIC : null;
             case QUINCE_X -> desktop.quinceShell().look().quinceOs() ? Look.QUINCEOS : Look.MENU_EXTRA;

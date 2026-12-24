@@ -8,6 +8,7 @@
 package dev.jstech.computers.item;
 
 import dev.jstech.computers.blockentity.PartRefusals;
+import dev.jstech.computers.hardware.AnchorCardSpec;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
@@ -20,6 +21,7 @@ import dev.jstech.computers.hardware.PhiCoprocessorSpec;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.StorageCardSpec;
 import dev.jstech.computers.rack.RackChassis;
+import dev.jstech.computers.rack.ServerSeats;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.text.TextKey;
@@ -40,16 +42,15 @@ public final class ServerHardwareHandler implements IItemHandlerModifiable {
 
     /*
      * Since the racks rework a server carries NO drives: its disks live in the rack's front-panel
-     * hotswap slots (the chassis decides how many it cables). The old disk slots (20-25) are gone;
-     * anything a legacy stack still holds there is simply ignored (dev-only mod, no migration).
+     * hotswap slots (the chassis decides how many it cables).
      */
     public static final int MOBO = 0;
     public static final int CPU_START = 1;
-    public static final int CPU = 4;
+    public static final int CPU = ServerSeats.MOST_PROCESSORS;
     public static final int RAM_START = 5;
-    public static final int RAM = 8;
+    public static final int RAM = ServerSeats.MOST_MEMORY;
     public static final int GPU_START = 13;
-    public static final int GPU = 6;
+    public static final int GPU = ServerSeats.MOST_CARDS;
     public static final int PSU = 19;
     /*
      * The two more seats of an AI Server's GPU baseboard, after the supply so every other server's slots keep their
@@ -159,6 +160,9 @@ public final class ServerHardwareHandler implements IItemHandlerModifiable {
          * starting. With no board yet, anything of the kind is staged.
          */
         final MotherboardSpec board = HardwareRegistry.board(getStackInSlot(MOBO));
+        if (offTheBoard(slot, board)) {
+            return false;
+        }
         if (slot >= CPU_START && slot < CPU_START + CPU) {
             final CpuSpec cpu = HardwareRegistry.cpu(stack);
             return cpu != null && PartFitting.cpuFits(cpu, board);
@@ -169,10 +173,10 @@ public final class ServerHardwareHandler implements IItemHandlerModifiable {
         }
         if (slot >= GPU_START && slot < GPU_START + GPU) {
             /*
-             * The expansion slots take a GPU or a storage card in any server; the fibre comes into a rack through
-             * a Fibre Optic Interface, never a server's network card. The crafting co-processor is the one card
-             * reserved to a chassis: it goes only in a Supercomputer Node, whose single expansion slot
-             * exists for it, and accepting GPUs alone here left that slot unable to seat anything.
+             * The expansion slots take a GPU, a storage card or a Network Anchor Card in any server; the fibre comes
+             * into a rack through a Fibre Optic Interface, never a server's network card. The crafting co-processor
+             * is the one card reserved to a chassis: it goes only in a Supercomputer Node, whose single expansion
+             * slot exists for it, and accepting GPUs alone here left that slot unable to seat anything.
              */
             final IExpansionCardSpec card = HardwareRegistry.card(stack);
             if (card instanceof PhiCoprocessorSpec) {
@@ -217,11 +221,18 @@ public final class ServerHardwareHandler implements IItemHandlerModifiable {
         if (slot == MOBO) {
             return HardwareRegistry.board(stack) != null ? PartRefusals.BOARD : PartRefusals.NOT_THIS_SLOT;
         }
+        // A part of another kind is told only that: what a seat asks of its own kind says nothing of a fan or a supply.
+        if (!ofTheSeatsKind(slot, stack)) {
+            return PartRefusals.NOT_THIS_SLOT;
+        }
+        if (offTheBoard(slot, HardwareRegistry.board(getStackInSlot(MOBO)))) {
+            return PartRefusals.NOT_ON_THE_BOARD;
+        }
         if (slot >= CPU_START && slot < CPU_START + CPU) {
-            return HardwareRegistry.cpu(stack) != null ? PartRefusals.CPU : PartRefusals.NOT_THIS_SLOT;
+            return PartRefusals.CPU;
         }
         if (slot >= RAM_START && slot < RAM_START + RAM) {
-            return HardwareRegistry.ram(stack) != null ? PartRefusals.RAM : PartRefusals.NOT_THIS_SLOT;
+            return PartRefusals.RAM;
         }
         if (slot >= GPU_START && slot < GPU_START + GPU) {
             final IExpansionCardSpec card = HardwareRegistry.card(stack);
@@ -241,15 +252,50 @@ public final class ServerHardwareHandler implements IItemHandlerModifiable {
         return PartRefusals.NOT_THIS_SLOT;
     }
 
+    /* Whether {@code stack} is the kind of part a socket or a slot of the board seats: a processor, memory, a card. */
+    private static boolean ofTheSeatsKind(final int slot, final ItemStack stack) {
+        if (slot >= CPU_START && slot < CPU_START + CPU) {
+            return HardwareRegistry.cpu(stack) != null;
+        }
+        if (slot >= RAM_START && slot < RAM_START + RAM) {
+            return HardwareRegistry.ram(stack) != null;
+        }
+        final boolean cardSeat = slot >= GPU_START && slot < GPU_START + GPU
+                || slot >= BASEBOARD_START && slot < BASEBOARD_START + BASEBOARD;
+        return cardSeat && HardwareRegistry.card(stack) != null;
+    }
+
+    /*
+     * Whether {@code slot} is a processor's, a memory module's or a card's seat past the ones {@code board} and the
+     * chassis have ({@link ServerSeats}), wired to nothing. With no board yet every seat is open, to stage parts in.
+     */
+    private boolean offTheBoard(final int slot, final @Nullable MotherboardSpec board) {
+        final RackChassis chassis = ServerItem.chassisOf(held());
+        if (board == null || chassis == null) {
+            return false;
+        }
+        final ServerSeats seats = ServerSeats.of(chassis, board);
+        if (slot >= CPU_START && slot < CPU_START + CPU) {
+            return slot - CPU_START >= seats.processors();
+        }
+        if (slot >= RAM_START && slot < RAM_START + RAM) {
+            return slot - RAM_START >= seats.memory();
+        }
+        return slot >= GPU_START && slot < GPU_START + GPU && slot - GPU_START >= seats.cards();
+    }
+
     /* Whether the server being built is an AI Server, whose cards sit on a GPU baseboard. */
     private boolean aiServer() {
         final RackChassis chassis = ServerItem.chassisOf(held());
         return chassis != null && chassis.isAiServer();
     }
 
-    /* The kinds of card a server's expansion slots take, a bus that fits the board aside. */
+    /*
+     * The kinds of card a server's expansion slots take, a bus that fits the board aside. A Network Anchor Card in
+     * one keeps the chunks round its rack loaded (computers/docs/design/network.md).
+     */
     private static boolean isServerCard(final @Nullable IExpansionCardSpec card) {
-        return card instanceof GpuSpec || card instanceof StorageCardSpec;
+        return card instanceof GpuSpec || card instanceof StorageCardSpec || card instanceof AnchorCardSpec;
     }
 
     /*

@@ -9,6 +9,7 @@ package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.machine.MachinePrograms;
+import dev.jstech.computers.os.HeldGuests;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -30,6 +31,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A kernel with an out-of-memory killer on one machine: what it ends when the memory runs out, and what it remembers
@@ -101,7 +103,7 @@ final class MachineOom {
             victims.add(victim);
             lines.add(CrashPages.killLine(system.platform(), upFor, victim));
         }
-        final Ended ended = end(machine, plan.victims());
+        final Ended ended = end(machine, plan.victims(), level.getGameTime());
         log(lines);
         machine.setChanged();
         if (!plan.fits()) {
@@ -119,14 +121,14 @@ final class MachineOom {
     void forceQuit(final IKernelHost machine, final ServerLevel level, final List<RamLedger.Entry> chosen) {
         final List<RamLedger.Entry> endable = new ArrayList<>();
         for (final RamLedger.Entry entry : chosen) {
-            if (OomKiller.killable(entry.kind())) {
+            if (OomKiller.killable(entry)) {
                 endable.add(entry);
             }
         }
         if (endable.isEmpty()) {
             return;
         }
-        final Ended ended = end(machine, endable);
+        final Ended ended = end(machine, endable, level.getGameTime());
         machine.setChanged();
         machine.memoryFreed(level, List.of(), ended.windows(), ended.front());
     }
@@ -166,7 +168,7 @@ final class MachineOom {
      * runtime takes every program it runs with it. Answers the windows closed and whether the program at the terminal
      * was among what ended.
      */
-    private Ended end(final IKernelHost machine, final List<RamLedger.Entry> entries) {
+    private Ended end(final IKernelHost machine, final List<RamLedger.Entry> entries, final long now) {
         final MachinePrograms programs = machine.programs();
         final List<String> windows = new ArrayList<>();
         final List<OpenWindow> open = new ArrayList<>(machine.openWindows());
@@ -178,12 +180,7 @@ final class MachineOom {
                         windows.add(entry.key());
                     }
                 }
-                case PROCESS -> {
-                    if (programs != null) {
-                        front |= programs.held() == entry.id();
-                        programs.stopFallen(entry.id());
-                    }
-                }
+                case PROCESS -> front |= endProcess(machine, programs, entry, now);
                 case SERVICE -> {
                     final ResourceLocation id = ResourceLocation.tryParse(entry.key());
                     if (id != null && JsComputersApi.languages().get(id) != null) {
@@ -204,6 +201,27 @@ final class MachineOom {
             machine.setOpenWindows(open);
         }
         return new Ended(windows, front);
+    }
+
+    /*
+     * Ends one process: a player's program, by its number; or, by its key, a guest, which stops, or what another mod's
+     * program does on the machine, which stays down for the run as a service does. Whether it was the program at the
+     * terminal.
+     */
+    private boolean endProcess(final IKernelHost machine, @Nullable final MachinePrograms programs,
+                               final RamLedger.Entry entry, final long now) {
+        if (entry.key().isEmpty()) {
+            final boolean front = programs != null && programs.held() == entry.id();
+            if (programs != null) {
+                programs.stopFallen(entry.id());
+            }
+            return front;
+        }
+        final ResourceLocation work = ResourceLocation.tryParse(entry.key());
+        if (!HeldGuests.end(machine, entry.key(), now) && work != null) {
+            stopped.add(work);
+        }
+        return false;
     }
 
     private void log(final List<String> lines) {

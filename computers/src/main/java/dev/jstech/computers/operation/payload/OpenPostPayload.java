@@ -29,9 +29,11 @@ import net.minecraft.resources.ResourceLocation;
  * @param complaint what the machine found wrong with the system on its disk, read in the player's language, or the
  *                  hardware fault a machine of Quince's stands at
  * @param quince    what a machine of Quince's puts on the glass besides (computers/docs/design/quince.md)
+ * @param damaged   the id of the system the complaint is about, for the one that has a page of its own to say it on
+ *                  (ChromoOS's); empty when nothing is wrong with the system on the disk
  */
 public record OpenPostPayload(IHostAddress host, IHostAddress monitorPos, int firmwareKind, String name,
-                              int remainingTicks, boolean halted, Text complaint, QuincePost quince)
+                              int remainingTicks, boolean halted, Text complaint, QuincePost quince, String damaged)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<OpenPostPayload> TYPE =
@@ -41,7 +43,7 @@ public record OpenPostPayload(IHostAddress host, IHostAddress monitorPos, int fi
     private static final int MOST_LETTERS = 80;
 
     /*
-     * Written out by hand rather than composed: a composed codec takes six parts and this has eight, and the
+     * Written out by hand rather than composed: a composed codec takes six parts and this has nine, and the
      * seventh is the one that tells a player why their machine will not start.
      */
     public static final StreamCodec<RegistryFriendlyByteBuf, OpenPostPayload> STREAM_CODEC =
@@ -61,12 +63,14 @@ public record OpenPostPayload(IHostAddress host, IHostAddress monitorPos, int fi
         buf.writeVarInt(payload.quince.start().id());
         buf.writeBoolean(payload.quince.choices());
         buf.writeBoolean(payload.quince.fault());
+        buf.writeUtf(payload.damaged);
     }
 
     private static OpenPostPayload decode(final RegistryFriendlyByteBuf buf) {
         return new OpenPostPayload(IHostAddress.read(buf), IHostAddress.read(buf), buf.readVarInt(), buf.readUtf(),
                 buf.readVarInt(), buf.readBoolean(), TextCodecs.STREAM_CODEC.decode(buf),
-                new QuincePost(QuinceStart.byId(buf.readVarInt()), buf.readBoolean(), buf.readBoolean()));
+                new QuincePost(QuinceStart.byId(buf.readVarInt()), buf.readBoolean(), buf.readBoolean()),
+                buf.readUtf());
     }
 
     @Override

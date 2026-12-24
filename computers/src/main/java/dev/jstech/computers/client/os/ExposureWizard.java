@@ -9,8 +9,10 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.MkdirPayload;
+import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.os.edit.project.ProjectFile;
 import dev.jstech.computers.os.edit.project.ProjectTemplate;
+import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Draw;
@@ -22,7 +24,10 @@ import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -62,6 +67,8 @@ final class ExposureWizard {
     private boolean naming;
     @Nullable
     private Wizard chosen;
+    /* How many times Finish has asked the machine what is there already: only the last one's answers count. */
+    private int asked;
 
     /** The rows hold a 16-pixel icon, as the editor's own file tree does. */
     private static final int ROW_H = 17;
@@ -76,9 +83,7 @@ final class ExposureWizard {
         this.workspace = workspace;
         this.made = made;
         this.iconSet = iconSet;
-        this.hint = new Label(() -> this.naming
-                ? GameText.resolve(ExposureTexts.GOES_IN.with("C:\\" + workspace.get().replace('/', '\\')))
-                : GameText.resolve(ExposureTexts.SELECT_WIZARD_HINT), Label.Tone.DIM);
+        this.hint = new Label(this::standingHint, Label.Tone.DIM);
         this.popup.add(this.heading);
         this.popup.add(this.hint);
         this.popup.add(this.filter.setPlaceholder(GameText.resolve(ExposureTexts.FILTER)));
@@ -87,7 +92,7 @@ final class ExposureWizard {
         this.bar = this.popup.add(new ScrollBar(() -> Math.max(0, shown().size() - this.list.visibleRows()),
                 this.list::scroll, this.list::setScroll));
         this.popup.add(this.name);
-        this.back = this.popup.add(new Button(GameText.resolve(ExposureTexts.BACK), () -> this.naming = false));
+        this.back = this.popup.add(new Button(GameText.resolve(ExposureTexts.BACK), () -> turnTo(false)));
         this.next = this.popup.add(new Button(GameText.resolve(ExposureTexts.NEXT), this::toNaming)
                 .setPrimary(true));
         this.finish = this.popup.add(new Button(GameText.resolve(ExposureTexts.FINISH), this::create));
@@ -103,7 +108,8 @@ final class ExposureWizard {
     }
 
     void open() {
-        this.naming = false;
+        turnTo(false);
+        this.asked++;
         this.chosen = null;
         this.filter.set("");
         this.name.set("");
@@ -211,12 +217,21 @@ final class ExposureWizard {
 
     private void toNaming() {
         if (this.chosen != null) {
-            this.naming = true;
+            turnTo(true);
             this.popup.focus(this.name);
         }
     }
 
-    /* The project's folder, its src, res and bin, its project file and its first source; then the source opens. */
+    /* Shows the page that asks the name, or the one of the wizards, with what was wrong on the other taken down. */
+    private void turnTo(final boolean toNaming) {
+        this.naming = toNaming;
+        this.hint.setText(this::standingHint);
+    }
+
+    /*
+     * The project's folder, its src, res and bin, its project file and its first source; then the source opens. Nothing
+     * the player has is written over: with any of those files there already it says so, and waits for another name.
+     */
     private void create() {
         final Wizard wizard = this.chosen;
         if (wizard == null || wizard.template() == null) {
@@ -233,29 +248,95 @@ final class ExposureWizard {
         }
         final ProjectTemplate template = wizard.template();
         final LanguageLevel language = wizard.language();
-        final String dir = this.workspace.get() + "/" + project;
-        for (final String folder : List.of(dir, dir + "/src", dir + "/res", dir + "/bin")) {
-            PacketDistributor.sendToServer(new MkdirPayload(this.host, folder));
-        }
+        // The workspace may be the disk itself, whose folder is written as nothing at all.
+        final String dir = FsPaths.join(this.workspace.get(), project);
         final String first = template.firstSource(project, language);
         ProjectFile file = template.project(project, language);
-        String opened = dir + "/" + file.fileName();
+        // Every file the project starts with, by its path, in the order they are written.
+        final Map<String, String> files = new LinkedHashMap<>();
         final Map<String, String> parts = template.moreFiles(project, language);
+        final String opened;
         if (!parts.isEmpty()) {
             // A system written in Σ keeps its parts beside its .osproj, where its build looks for them.
             opened = dir + "/" + first;
-            FileSaves.send(this.host, opened, template.source(project, language));
+            files.put(opened, template.source(project, language));
             for (final Map.Entry<String, String> part : parts.entrySet()) {
-                FileSaves.send(this.host, dir + "/" + part.getKey(), part.getValue());
+                files.put(dir + "/" + part.getKey(), part.getValue());
             }
         } else if (!first.isEmpty()) {
             file = file.withoutSource(first).withSource("src/" + first);
             opened = dir + "/src/" + first;
-            FileSaves.send(this.host, opened, template.source(project, language));
+            files.put(opened, template.source(project, language));
+        } else {
+            opened = dir + "/" + file.fileName();
         }
-        FileSaves.send(this.host, dir + "/" + file.fileName(), file.write());
+        files.put(dir + "/" + file.fileName(), file.write());
+        for (final Map.Entry<String, String> written : files.entrySet()) {
+            if (written.getKey().length() > FsPaths.MAX_PATH_LENGTH) {
+                // Deeper than a disk's paths go: nothing of the project could be written, so nothing is started.
+                this.hint.setText(GameText.resolve(FileSaves.tooLong(written.getKey(), written.getValue())));
+                return;
+            }
+        }
+        this.asked++;
+        whenAbsent(new ArrayDeque<>(files.keySet()), this.asked, project, () -> write(dir, files, opened));
+    }
+
+    /* The folders made and the files written, then the source to begin with opened. */
+    private void write(final String dir, final Map<String, String> files, final String opened) {
+        for (final String folder : List.of(dir, dir + "/src", dir + "/res", dir + "/bin")) {
+            PacketDistributor.sendToServer(new MkdirPayload(this.host, folder));
+        }
+        for (final Map.Entry<String, String> file : files.entrySet()) {
+            if (!FileSaves.sendUnheard(this.host, file.getKey(), file.getValue())) {
+                this.hint.setText(GameText.resolve(FileSaves.tooLong(file.getKey(), file.getValue())));
+                return;
+            }
+        }
         this.popup.close();
         this.made.accept(opened);
+    }
+
+    /*
+     * Runs {@code then} once the machine says none of {@code paths} is there; else says {@code project} is, and writes
+     * none. {@code ask} says which Finish this is: the answers to an earlier one do nothing any more.
+     */
+    private void whenAbsent(final Deque<String> paths, final int ask, final String project, final Runnable then) {
+        final String path = paths.pollFirst();
+        if (path == null) {
+            then.run();
+            return;
+        }
+        CodeFileReplies.expectContent(new CodeFileReplies.IReader() {
+            @Override
+            public void onContent(final String at, final String content, final boolean exists) {
+                if (ask != ExposureWizard.this.asked || !isOpen()) {
+                    return;
+                }
+                if (exists) {
+                    alreadyThere(project);
+                } else {
+                    whenAbsent(paths, ask, project, then);
+                }
+            }
+
+            @Override
+            public void onContentTooLarge(final String at) {
+                alreadyThere(project);
+            }
+        }, path);
+        PacketDistributor.sendToServer(new RequestFileContentPayload(this.host, path));
+    }
+
+    private void alreadyThere(final String project) {
+        this.hint.setText(GameText.resolve(VirtualStudioTexts.ALREADY_THERE.with(project)));
+    }
+
+    /* What the wizard says under its heading while nothing is wrong. */
+    private String standingHint() {
+        return GameText.resolve(this.naming
+                ? ExposureTexts.GOES_IN.with("C:\\" + this.workspace.get().replace('/', '\\'))
+                : ExposureTexts.SELECT_WIZARD_HINT.text());
     }
 
     private void layout(final Popup p) {

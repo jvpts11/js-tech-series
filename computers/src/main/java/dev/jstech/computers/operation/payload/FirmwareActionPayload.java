@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.hardware.Overclock;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -93,6 +94,13 @@ public record FirmwareActionPayload(IHostAddress hostPos, IHostAddress monitorPo
     public static final int ACTION_HOLD_POST = 10;
     /** The one-time boot menu was put away without a choice: the self-test ends into the saved order. */
     public static final int ACTION_RELEASE_POST = 11;
+    /**
+     * Run the processors {@code ref} hundredths over their own clock and {@code target} millivolts over their own
+     * voltage, and start over with them ({@link Overclock}).
+     */
+    public static final int ACTION_OVERCLOCK = 12;
+    /** Keep those same settings, {@code ref} and {@code target}, in the firmware for another day, running at none. */
+    public static final int ACTION_KEEP_PROFILE = 13;
 
     public static final CustomPacketPayload.Type<FirmwareActionPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "firmware_action"));

@@ -266,6 +266,7 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
     @Override
     public void onClosed() {
         OPEN.remove(this);
+        RemoteBar.waitNoMore(this);
         dialog.close();
     }
 

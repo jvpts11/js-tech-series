@@ -31,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public abstract class QuantumOperation implements IMachineWork, IQuantumWork {
 
-    private final UUID operationId = UUID.randomUUID();
+    private final UUID operationId;
     private final ServerLevel level;
     private final NetworkUuid network;
     private final QuantumProblem problem;
@@ -48,6 +48,10 @@ public abstract class QuantumOperation implements IMachineWork, IQuantumWork {
     private OperationFailure cause = OperationFailure.NONE;
     private int held;
     private boolean done;
+    /* How much of it was done when it was last seen worked, from 0 to 1: where the next processor goes on from. */
+    private double begun;
+    /* Whether a processor answered it: from then on it only waits for its answer to be handed over. */
+    private boolean answered;
 
     /** No quantum computer of the network can take it any more. */
     public static final TextKey NO_COMPUTER = TextKey.of("jsc.operation.failure.no_quantum_computer",
@@ -57,6 +61,8 @@ public abstract class QuantumOperation implements IMachineWork, IQuantumWork {
             "%s was not cold and calibrated again in time");
     /** The patience of one that is held for as long as it takes. */
     protected static final int FOR_EVER = Integer.MAX_VALUE;
+    /* How often an answer kept from whoever asked is handed to them again, in ticks. */
+    private static final int HAND_OVER_EVERY = 100;
 
     /**
      * @param type     the kind of Operation its records are of
@@ -67,6 +73,15 @@ public abstract class QuantumOperation implements IMachineWork, IQuantumWork {
     protected QuantumOperation(final byte type, final ServerLevel level, final NetworkUuid network,
                                final QuantumProblem problem, final @Nullable StorageKey subject, final String label,
                                final int patience) {
+        this(UUID.randomUUID(), 0.0, type, level, network, problem, subject, label, patience);
+    }
+
+    /** The same, as it was saved: under the id it had, {@code begun} of it done already, from 0 to 1. */
+    protected QuantumOperation(final UUID operationId, final double begun, final byte type, final ServerLevel level,
+                               final NetworkUuid network, final QuantumProblem problem,
+                               final @Nullable StorageKey subject, final String label, final int patience) {
+        this.operationId = operationId;
+        this.begun = Math.max(0.0, Math.min(1.0, begun));
         this.type = type;
         this.level = level;
         this.network = network;
@@ -93,7 +108,14 @@ public abstract class QuantumOperation implements IMachineWork, IQuantumWork {
 
     @Override
     public final void solved(final QuantumComputerBlockEntity by) {
-        settle(OperationRecord.STATUS_COMPLETED, OperationFailure.NONE);
+        by.takeBack(this);
+        if (done) {
+            return;
+        }
+        computer = null;
+        begun = 1.0;
+        answered = true;
+        handAnswer();
     }
 
     @Override
@@ -102,7 +124,14 @@ public abstract class QuantumOperation implements IMachineWork, IQuantumWork {
             return;
         }
         if (!wanted()) {
-            settle(OperationRecord.STATUS_DISCARDED, OperationFailure.NONE);
+            settle(answered ? OperationRecord.STATUS_FAILED : OperationRecord.STATUS_DISCARDED,
+                    answered ? cause : OperationFailure.NONE);
+            return;
+        }
+        if (answered) {
+            if (++held % HAND_OVER_EVERY == 0) {
+                handAnswer();
+            }
             return;
         }
         if (computer != null && (computer.isRemoved() || !network.equals(computer.network())
@@ -119,6 +148,7 @@ public abstract class QuantumOperation implements IMachineWork, IQuantumWork {
         }
         if (computer != null) {
             computerName = computer.hostname();
+            begun = Math.max(begun, computer.progress(this));
         }
         final boolean moving = computer != null && computer.ready();
         status = moving ? OperationRecord.STATUS_PROCESSING : OperationRecord.STATUS_WAITING;
@@ -164,9 +194,15 @@ public abstract class QuantumOperation implements IMachineWork, IQuantumWork {
         return label;
     }
 
-    /** How far on its processor is with it, from 0 to 1. */
+    /** How far on it is, on its processor now or as the last one left it, from 0 to 1. */
     public final double progress() {
-        return status == OperationRecord.STATUS_COMPLETED ? 1.0 : computer == null ? 0.0 : computer.progress(this);
+        return status == OperationRecord.STATUS_COMPLETED ? 1.0
+                : computer == null ? begun : Math.max(begun, computer.progress(this));
+    }
+
+    @Override
+    public final double begun() {
+        return begun;
     }
 
     @Override
@@ -197,8 +233,28 @@ public abstract class QuantumOperation implements IMachineWork, IQuantumWork {
         return true;
     }
 
+    /**
+     * Hands the answer found to whoever asked, before it settles, and says what kept it from them, or nothing. Kept
+     * from them, it is held, asked again now and then for as long as they still wait for it: minutes of a processor's
+     * work are not thrown away for a full disk.
+     */
+    protected OperationFailure delivered() {
+        return OperationFailure.NONE;
+    }
+
     /** Hears, once, whether it was answered, as it settles. */
     protected abstract void settled(boolean answered);
+
+    /* The answer handed over, it is done; kept from whoever asked, it waits, saying why. */
+    private void handAnswer() {
+        final OperationFailure kept = delivered();
+        if (kept.isPresent()) {
+            status = OperationRecord.STATUS_WAITING;
+            cause = kept;
+        } else {
+            settle(OperationRecord.STATUS_COMPLETED, OperationFailure.NONE);
+        }
+    }
 
     private void settle(final byte as, final OperationFailure why) {
         if (done) {

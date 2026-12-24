@@ -8,16 +8,19 @@
 package dev.jstech.computers.operation;
 
 import dev.jstech.computers.block.part.ExternalStorageBusPart;
-import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,8 +39,11 @@ public final class ExternalStores {
     private ExternalStores() {
     }
 
-    /** Where an External Storage Bus sits, and the network it was on when it last said so. */
-    private record Mount(BlockPos cable, Direction face, @Nullable NetworkUuid network) {
+    /**
+     * Where an External Storage Bus sits, the network it was on when it last said so, and where the inventory it faces
+     * stands, which is the same for every bus that faces it.
+     */
+    private record Mount(BlockPos cable, Direction face, @Nullable NetworkUuid network, long inventory) {
     }
 
     /**
@@ -46,8 +52,8 @@ public final class ExternalStores {
      */
     public static void register(final ServerLevel level, final NodeUuid node, final BlockPos cable,
                                 final Direction face, @Nullable final NetworkUuid network) {
-        MOUNTS.computeIfAbsent(level, l -> new LinkedHashMap<>())
-                .put(node, new Mount(cable.immutable(), face, network));
+        MOUNTS.computeIfAbsent(level, l -> new LinkedHashMap<>()).put(node, new Mount(cable.immutable(), face, network,
+                inventoryAt(level, cable.relative(face))));
     }
 
     /**
@@ -67,16 +73,24 @@ public final class ExternalStores {
         return false;
     }
 
-    /** The External Storage Buses on {@code network} now, in the order they were first seen. */
+    /**
+     * The External Storage Buses on {@code network} now, in the order they were first seen, each told which of those
+     * before it face the same inventory, so what is in it is counted once.
+     */
     public static List<ExternalStorageBusPart> of(final ServerLevel level, @Nullable final NetworkUuid network) {
         final List<ExternalStorageBusPart> found = new ArrayList<>();
         final Map<NodeUuid, Mount> mounts = MOUNTS.get(level);
         if (network == null || mounts == null) {
             return found;
         }
+        final Map<Long, List<ExternalStorageBusPart>> byInventory = new HashMap<>();
         for (final NodeUuid node : new ArrayList<>(mounts.keySet())) {
             final ExternalStorageBusPart bus = resolve(level, mounts, node);
             if (bus != null && network.equals(bus.networkNow())) {
+                final List<ExternalStorageBusPart> facing = byInventory.computeIfAbsent(mounts.get(node).inventory(),
+                        any -> new ArrayList<>());
+                bus.standBehind(List.copyOf(facing));
+                facing.add(bus);
                 found.add(bus);
             }
         }
@@ -97,10 +111,16 @@ public final class ExternalStores {
         return mounts == null || !mounts.containsKey(node) ? null : resolve(level, mounts, node);
     }
 
-    /** Whether {@code node} is an External Storage Bus that will not take {@code key} in. */
-    public static boolean refuses(final ServerLevel level, final NodeUuid node, final StorageKey key) {
-        final ExternalStorageBusPart bus = find(level, node);
-        return bus != null && !bus.takesIn(key);
+    /* Where the inventory at {@code at} stands: the two halves of a double chest are one, told by one place. */
+    private static long inventoryAt(final ServerLevel level, final BlockPos at) {
+        if (!level.isLoaded(at)) {
+            return at.asLong();
+        }
+        final BlockState state = level.getBlockState(at);
+        if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+            return Math.min(at.asLong(), at.relative(ChestBlock.getConnectedDirection(state)).asLong());
+        }
+        return at.asLong();
     }
 
     /* The bus a mount points at, if it is still there; a mount whose bus is gone is forgotten. */

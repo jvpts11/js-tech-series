@@ -29,7 +29,7 @@ public final class MiningPools {
 
     /**
      * The pool a miner on {@code network} chose by {@code wanted}, its name or its server's, or the network's first
-     * pool when it chose none; null when there is none such.
+     * pool when it chose none; null when there is none such among several.
      */
     @Nullable
     public static ServerServices.Host chosen(final ServerLevel level, @Nullable final NetworkUuid network,
@@ -45,7 +45,8 @@ public final class MiningPools {
                 return host;
             }
         }
-        return null;
+        // A network's only pool goes on being the one meant after its server is renamed, or renamed by an update.
+        return pools.size() == 1 ? pools.get(0) : null;
     }
 
     /** What the pool on {@code host} keeps. */

@@ -7,7 +7,9 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.SystemProcesses;
 import dev.jstech.computers.os.SystemdUnits;
 import dev.jstech.computers.os.service.ServiceFiles;
 import dev.jstech.computers.os.service.ServiceReport;
@@ -20,7 +22,10 @@ import java.util.List;
 import java.util.Locale;
 import org.jetbrains.annotations.Nullable;
 
-/** systemd's tool on the Linux distributions: what services the machine has, and starting and stopping them. */
+/**
+ * systemd's tool on the Linux distributions that come up under it, which is all of them but Gentoo: what services the
+ * machine has, and starting and stopping them.
+ */
 final class SystemdCommands {
 
     private SystemdCommands() {
@@ -80,6 +85,16 @@ final class SystemdCommands {
 
         @Override public CommandScope scope() {
             return CommandScope.on(Platform.LINUX);
+        }
+
+        /** Not on Gentoo, whose services are OpenRC's to keep. */
+        @Override public boolean available(final ICliComputer computer) {
+            return ICliCommand.super.available(computer)
+                    && !SystemProcesses.openRc(computer.platform(), computer.packageManager());
+        }
+
+        @Override public boolean onSystem(final OsDef os) {
+            return !SystemProcesses.openRc(os.platform(), os.packageManager());
         }
 
         @Override public String name() {

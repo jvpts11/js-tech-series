@@ -59,6 +59,10 @@ public final class IsmsLayout {
     // The dialogs.
     public static final int CONFIRM_W = 230;
     public static final int CONFIRM_H = 96;
+    /** How many rows of the statement it asks about the question shows at once; a longer one is turned. */
+    public static final int MOST_STATEMENT_ROWS = 5;
+    /** How far apart a dialog's lines of words are. */
+    public static final int MESSAGE_LINE_H = 10;
     public static final int DIALOG_PAD = 6;
     public static final int DIALOG_TITLE_H = 14;
     public static final int DIALOG_BUTTON_W = 46;
@@ -179,10 +183,16 @@ public final class IsmsLayout {
                 .box(STATUS, 0, statusY, width, STATUS_H);
     }
 
+    /** How tall the question is with {@code lines} of words and statement: it holds three before it has to grow. */
+    public static int confirmH(final int lines) {
+        return CONFIRM_H + Math.max(0, lines - 3) * MESSAGE_LINE_H;
+    }
+
     /** The question asked before a statement that cannot be undone, at its longest. */
     public static GuiLayout confirm() {
-        final int buttonsY = CONFIRM_H - DIALOG_PAD - FIELD_H;
-        return new GuiLayout(CONFIRM_W, CONFIRM_H)
+        final int longest = confirmH(MOST_STATEMENT_ROWS + 3);
+        final int buttonsY = longest - DIALOG_PAD - FIELD_H;
+        return new GuiLayout(CONFIRM_W, longest)
                 .text(TITLE, DIALOG_PAD, 4, 7, 1.0f)
                 .text(MESSAGE, DIALOG_PAD, DIALOG_TITLE_H + 4, 36, 1.0f)
                 .box(DONT_ASK, DIALOG_PAD, buttonsY - CHECK_ROW_H - 2, CONFIRM_W - DIALOG_PAD * 2, CHECK_ROW_H - 2)

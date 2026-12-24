@@ -8,6 +8,7 @@
 package dev.jstech.computers.chain.machine;
 
 import dev.jstech.computers.advancement.JscEvents;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.blockentity.ValueField;
@@ -43,9 +44,12 @@ public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
     private Optional<Processing> lastWork = Optional.empty();
     private Text lastRefusal = Text.EMPTY;
     private @Nullable Preinstalls.Job lastJob;
+    private ItemStack lastShown = ItemStack.EMPTY;
 
     /** Its inputs: the work, and the install media it reads, as many as a system on several floppies takes. */
     public static final int INPUTS = 9;
+    /** The input its window shows apart, under WORK: what it writes onto; the others take its media. */
+    public static final int WORK_SLOT = INPUTS - 1;
     /* How far through its job it is, and how much of the job the firmware takes, in thousandths. */
     private static final int WHOLE = 1_000;
     private static final int TICKS_A_SECOND = 20;
@@ -80,6 +84,12 @@ public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
         return firmwareShare.get() / (float) WHOLE;
     }
 
+    /* Each thing where its window shows it, by hand and by pipe: the work in its own slot, the media in the others. */
+    @Override
+    protected boolean goesIn(final int slot, final ItemStack stack) {
+        return slot == WORK_SLOT ? Preinstalls.isWork(stack) : Preinstalls.isMedium(stack);
+    }
+
     /* The first thing among its inputs it writes onto, from the install media among them; why not, when it will not. */
     @Override
     protected Optional<Processing> process(final Level level, final ProcessingInput input) {
@@ -89,8 +99,8 @@ public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
         }
         note(lastRefusal);
         if (lastJob != null && lastWork.isPresent()) {
-            if (!ItemStack.matches(working.get(), lastJob.result())) {
-                working.set(lastJob.result());
+            if (!ItemStack.matches(working.get(), lastShown)) {
+                working.set(lastShown);
             }
             if (station.get() != lastJob.station()) {
                 station.set(lastJob.station());
@@ -113,38 +123,53 @@ public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
         }
     }
 
-    /* A job that wrote a board's firmware is told the advancements as a flash. */
+    /*
+     * What came out is a used disk's or computer's with its files in the world's save again; and a job that wrote a
+     * board's firmware is told the advancements as a flash.
+     */
     @Override
     protected void madeThings(final int count, final long gameTime) {
         super.madeThings(count, gameTime);
+        final int out = layout().laneOutput(0, 0);
+        getInventory().setStackInSlot(out, Preinstalls.kept(getInventory().getStackInSlot(out)));
         if (lastJob != null && lastJob.firmware()) {
             JscEvents.awardOperator(this, JscEvents.FIRMWARE_FLASHED);
         }
     }
 
+    /*
+     * The first thing among {@code items} it can write onto, past any it refuses, as one saved with several in its
+     * inputs holds; why it refuses the first, when it can write onto none. Worked out as a draft, whose files are kept
+     * by the world only once what came out is first read: worked out for real, each disk of a full line came out as
+     * the one planned first, and all of them shared its files.
+     */
     private void workOut(final List<ItemStack> items) {
-        int workAt = -1;
+        final List<Integer> works = new ArrayList<>();
         final List<ItemStack> media = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
             final ItemStack item = items.get(i);
             if (Preinstalls.isMedium(item)) {
                 media.add(item);
-            } else if (workAt < 0 && Preinstalls.isWork(item)) {
-                workAt = i;
+            } else if (Preinstalls.isWork(item)) {
+                works.add(i);
             }
         }
         lastWork = Optional.empty();
         lastJob = null;
         lastRefusal = Text.EMPTY;
-        if (workAt < 0) {
-            return;
-        }
-        final Preinstalls.Job job = Preinstalls.prepare(items.get(workAt), media);
-        lastRefusal = job.refusal();
-        if (job.done()) {
-            lastJob = job;
-            lastWork = Optional.of(new Processing(List.of(new Take(workAt, 1)), List.of(), List.of(job.result()),
-                    List.of(), job.seconds(machine().seconds()) * TICKS_A_SECOND, 0));
+        for (final int at : works) {
+            final Preinstalls.Job job = DiskFiles.drafting(() -> Preinstalls.prepare(items.get(at), media));
+            if (job.done()) {
+                lastRefusal = job.refusal();
+                lastJob = job;
+                lastShown = Preinstalls.shown(job.result());
+                lastWork = Optional.of(new Processing(List.of(new Take(at, 1)), List.of(), List.of(job.result()),
+                        List.of(), job.seconds(machine().seconds()) * TICKS_A_SECOND, 0));
+                return;
+            }
+            if (lastRefusal.isEmpty()) {
+                lastRefusal = job.refusal();
+            }
         }
     }
 

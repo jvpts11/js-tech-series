@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.function.LongConsumer;
 import java.util.zip.CRC32;
 
 /**
@@ -42,6 +43,10 @@ final class TextToolFunctions {
     private static final String PATH = "Path";
     private static final char QUOTE = '"';
     private static final char COMMA = ',';
+    /* What an empty field of a CSV weighs on the heap with its place in its row, in letters of a text. */
+    private static final long FIELD_LETTERS = (Heap.HEADER + Heap.REFERENCE) / 2;
+    /* How many letters read a letter hashed with SHA-256 is worth. */
+    private static final long HASH_LOOKS = 4L;
 
     private static final TextKey NOT_BASE64 = TextKey.of("jsc.vm.text_tools.not_base64", "'%s' is not Base64");
     private static final TextKey NO_BUILDER = TextKey.of("jsc.vm.text_tools.no_builder",
@@ -52,15 +57,25 @@ final class TextToolFunctions {
 
     static void register(final IntrinsicRegistry.Builder registry) {
         builder(registry);
-        registry.onType("Csv", "Parse", TABLE, (context, target, arguments, line) ->
-                rows(context, CsvText.read(String.valueOf(arguments[0])), line), TEXT);
-        registry.onType("Csv", "Write", TEXT, (context, target, arguments, line) ->
-                context.text(CsvText.write(table(arguments[0])), line), TABLE);
-        registry.onType("Hash", "Sha256", TEXT, (context, target, arguments, line) ->
-                context.text(sha256(String.valueOf(arguments[0])), line), TEXT);
+        registry.onType("Csv", "Parse", TABLE, (context, target, arguments, line) -> {
+            final String text = String.valueOf(arguments[0]);
+            context.worked(text.length(), line);
+            // Each field is a text of its own, so a text of nothing but commas has to have room for all of them first.
+            context.fitsText(CsvText.breaks(text) * FIELD_LETTERS, line);
+            return rows(context, CsvText.read(text), line);
+        }, TEXT);
+        registry.onType("Csv", "Write", TEXT, (context, target, arguments, line) -> context.text(
+                CsvText.write(table(arguments[0]), letters -> context.fitsText(letters, line)), line), TABLE);
+        registry.onType("Hash", "Sha256", TEXT, (context, target, arguments, line) -> {
+            final String text = String.valueOf(arguments[0]);
+            context.worked(HASH_LOOKS * text.length(), line);
+            return context.text(sha256(text), line);
+        }, TEXT);
         registry.onType("Hash", "Crc32", WHOLE, (context, target, arguments, line) -> {
+            final String text = String.valueOf(arguments[0]);
+            context.worked(text.length(), line);
             final CRC32 crc = new CRC32();
-            crc.update(String.valueOf(arguments[0]).getBytes(StandardCharsets.UTF_8));
+            crc.update(text.getBytes(StandardCharsets.UTF_8));
             return crc.getValue();
         }, TEXT);
         registry.onType("Base64", "Encode", TEXT, (context, target, arguments, line) -> context.text(Base64.getEncoder()
@@ -166,13 +181,16 @@ final class TextToolFunctions {
         return context.allocate(rows, rows.bytes(), line);
     }
 
-    /* The program's rows as texts, a row that is no list counting as empty. */
-    private static List<List<String>> table(final Object rows) {
+    /*
+     * The program's rows, a row that is no list counting as empty, read where they are: one row held a million times
+     * over is a small list, and a copy of each would not be.
+     */
+    private static Iterable<List<?>> table(final Object rows) {
         if (!(rows instanceof Values.ListValue list)) {
             return List.of();
         }
-        return list.items().stream().map(row -> row instanceof Values.ListValue fields
-                ? fields.items().stream().map(String::valueOf).toList() : List.<String>of()).toList();
+        return () -> list.items().stream().<List<?>>map(row -> row instanceof Values.ListValue fields
+                ? fields.items() : List.of()).iterator();
     }
 
     private static String sha256(final String text) {
@@ -235,15 +253,25 @@ final class TextToolFunctions {
             return rows;
         }
 
-        /** {@code rows} as CSV, a line each, every line ending with a line break. */
-        static String write(final List<List<String>> rows) {
+        /** How many commas and line breaks {@code text} has, which is as many fields as it can hold and one more. */
+        static long breaks(final String text) {
+            return text.chars().filter(letter -> letter == COMMA || letter == '\n' || letter == '\r').count();
+        }
+
+        /**
+         * {@code rows} as CSV, a line each, every line ending with a line break. {@code room} is told how many letters
+         * there are as they are written, and stops the writing by throwing.
+         */
+        static String write(final Iterable<? extends List<?>> rows, final LongConsumer room) {
             final StringBuilder out = new StringBuilder();
-            for (final List<String> row : rows) {
+            for (final List<?> row : rows) {
+                room.accept(out.length());
                 for (int i = 0; i < row.size(); i++) {
                     if (i > 0) {
                         out.append(COMMA);
                     }
-                    final String field = row.get(i);
+                    final String field = String.valueOf(row.get(i));
+                    room.accept((long) out.length() + field.length());
                     if (field.indexOf(COMMA) >= 0 || field.indexOf(QUOTE) >= 0 || field.indexOf('\n') >= 0
                             || field.indexOf('\r') >= 0) {
                         out.append(QUOTE).append(field.replace("\"", "\"\"")).append(QUOTE);

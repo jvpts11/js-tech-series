@@ -29,16 +29,17 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * Knot: the network's KnotHub, and a folder of this machine that is a working copy of one of its repositories.
@@ -55,9 +56,8 @@ import org.jetbrains.annotations.Nullable;
 @PaletteHolder
 public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
 
-    /** The one window the network's answers belong to. */
-    @Nullable
-    private static KnotApp open;
+    /* Every Knot window open, each on a working copy of its own. */
+    private static final Set<KnotApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
 
     private final IHostAddress host;
     private final IHostAddress monitorPos;
@@ -155,17 +155,36 @@ public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
         this.clone.add(new Button(GameText.resolve(KnotTexts.CHOOSE), this::chooseClonePath));
         this.clone.add(new Button(GameText.resolve(StudioTexts.CANCEL), this.clone::close));
         this.clone.add(new Button(GameText.resolve(KnotTexts.CLONE_BUTTON), this::cloneNow).setPrimary(true));
-        open = this;
+        OPEN.add(this);
         readFolders();
         look();
     }
 
-    /** Takes the network's answer, when this window is the one on the glass. */
+    /**
+     * Takes the network's answer into the windows it is for: those of that computer on the working copy it asked
+     * about. One window never shows, nor commits, what changed in another's.
+     */
     public static void accept(final KnotStatePayload payload) {
-        final KnotApp showing = open;
-        if (showing != null) {
-            showing.state = payload;
+        for (final KnotApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.hostPos()) && app.folder.equals(payload.asked())) {
+                app.take(payload);
+            }
         }
+    }
+
+    /*
+     * The answer to what this window asked, or to a second one on the same folder: what changed and the history are
+     * the same for both, and the commit and the file picked are each window's own.
+     */
+    private void take(final KnotStatePayload answer) {
+        final String compared = answer.diff().file();
+        if (answer.log().shown() == this.shown && (compared.isEmpty() || compared.equals(this.picked))) {
+            this.state = answer;
+            return;
+        }
+        this.state = new KnotStatePayload(answer.hub(), answer.copy(),
+                new KnotStatePayload.Log(answer.log().commits(), this.state.log().shown(), this.state.log().files()),
+                this.state.diff());
     }
 
     /* Asking */
@@ -237,6 +256,9 @@ public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
     /* Opens {@code chosen} as the working copy, and keeps it first among the machine's. */
     private void useFolder(final String chosen) {
         this.folder = chosen;
+        // What the folder before it changed is not this one's to commit while the machine reads it.
+        final KnotStatePayload none = KnotStatePayload.none();
+        this.state = new KnotStatePayload(this.state.hub(), none.copy(), none.log(), none.diff());
         this.unticked.clear();
         this.picked = "";
         this.shown = 0;
@@ -248,7 +270,7 @@ public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
             known.removeLast();
         }
         FOLDERS.put(this.host, known);
-        FileSaves.send(this.host, FOLDERS_FILE, String.join("\n", known) + "\n");
+        FileSaves.sendUnheard(this.host, FOLDERS_FILE, String.join("\n", known) + "\n");
         look();
     }
 
@@ -457,15 +479,13 @@ public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
 
     @Override
     public void onClosed() {
-        if (open == this) {
-            open = null;
-        }
+        OPEN.remove(this);
         this.dialog.release();
     }
 
     @Override
     public void onRestored() {
-        open = this;
+        OPEN.add(this);
         look();
     }
 
@@ -504,8 +524,6 @@ public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y,
                               final int width, final int height, final int mouseX, final int mouseY,
                               final float partialTick) {
-        // The window being drawn claims the network's answers, so the one in front is the one that hears back.
-        open = this;
         final UiContext ctx = new UiContext(this.skin, font, mouseX, mouseY, partialTick);
         g.fill(x, y, x + width, y + height, this.skin.windowBg());
         final boolean empty = this.folder.isEmpty();

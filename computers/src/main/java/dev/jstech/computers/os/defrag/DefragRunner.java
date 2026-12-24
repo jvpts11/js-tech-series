@@ -17,6 +17,7 @@ import dev.jstech.computers.machine.DriveTable;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.RemovedFiles;
@@ -137,6 +138,13 @@ public final class DefragRunner {
         return Optional.empty();
     }
 
+    /** Whether a pass is under way on the partition {@code disk} has open: the disk tools then keep off it. */
+    public static boolean runsOn(final IOsHost host, final ItemStack disk) {
+        final ComputerConsoleState console = host.console();
+        final DefragJob job = console == null ? null : console.defrag().job();
+        return job != null && job.volume().equals(disk.get(ComputingComponents.DISK_VOLUME.get()));
+    }
+
     /** Stops the pass where it stands: what it gave back stays given back, the rest waits for the next pass. */
     public static void stop(final IOsHost host) {
         final ComputerConsoleState console = host.console();
@@ -180,9 +188,16 @@ public final class DefragRunner {
         final DefragJob job = book.job();
         final ItemStack disk = diskOf(host, job.volume());
         if (disk == null) {
-            // The disk was taken out or wiped under the pass: there is nothing left to repair.
-            book.stopped();
-            host.markChanged();
+            /*
+             * The disk was taken out or wiped under the pass, and there is nothing left to repair; or it started
+             * another of its partitions, and the pass ends there with what it came to kept and told.
+             */
+            if (putAway(host, job.volume())) {
+                told(host, level, book, job, job.badBefore(), job.badBefore(), now);
+            } else {
+                book.stopped();
+                host.markChanged();
+            }
             return;
         }
         if (host.nodeUuid() != null) {
@@ -295,7 +310,7 @@ public final class DefragRunner {
         // Only a file put back in its place is recovered: one whose place another took since is lost.
         final boolean restored = random.nextInt(100) < job.chance() && !now.files().containsKey(file.path());
         // A file the system makes itself comes back by the system making it again: nothing is written for it.
-        if (restored && !RemovedFiles.giveBack(disk, file.path())) {
+        if (restored && !RemovedFiles.giveBack(disk, file)) {
             DiskFiles.set(disk, now.with(file));
         }
         job.tried(restored ? 1L : 0L, restored ? 0L : 1L);
@@ -309,12 +324,18 @@ public final class DefragRunner {
         volume.badSectors(badAfter);
         DriveVolumes.refreshUsage(disk, volume);
         host.storageChanged();
+        told(host, level, book, job, badBefore, badAfter, now);
+    }
+
+    /* The pass is over: what it came to is kept as the last one's and written in the network's event log. */
+    private static void told(final IOsHost host, final ServerLevel level, final MachineDefrag book,
+                             final DefragJob job, final int badBefore, final int badAfter, final long now) {
         // What went bad during the pass and was tried too is counted as found, so the summary adds up.
         final long found = Math.max(job.found(), job.recovered() + job.lost());
         // The bad sectors told are the ones mended from, as the disk had them at the end, damage during the pass too.
         final DefragState.Result result = new DefragState.Result(job.disk(), found, job.recovered(), job.lost(),
                 badBefore, badAfter);
-        book.ended(result, volume.id(), now);
+        book.ended(result, job.volume(), now);
         host.markChanged();
         if (host.nodeUuid() != null) {
             PASSES.remove(host.nodeUuid());
@@ -363,6 +384,18 @@ public final class DefragRunner {
             }
         }
         return null;
+    }
+
+    /* Whether {@code volume} is still on one of the machine's disks, as a partition other than the one it has open. */
+    private static boolean putAway(final IOsHost host, final UUID volume) {
+        for (final ItemStack disk : disks(host)) {
+            for (final DiskPartitions.Volume partition : DiskPartitions.volumes(disk)) {
+                if (volume.equals(partition.stack().get(ComputingComponents.DISK_VOLUME.get()))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /* How many corrupted things {@code count} of a key is, as the Defrag counts them: items by the item, fluids by

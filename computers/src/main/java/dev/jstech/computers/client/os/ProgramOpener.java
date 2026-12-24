@@ -26,6 +26,7 @@ import dev.jstech.core.text.GameText;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -57,6 +58,13 @@ final class ProgramOpener {
     private static final String THIS_PC_KEY = "jsc:this_pc";
     private static final String EDITOR_KEY =
             WindowKeys.of(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, FileOpeners.EDITOR));
+    /*
+     * The programs a file opened while they are up goes to the window of: the Media Player, which keeps one playlist
+     * and one song for the machine, so a second window showed the same song with none of what was asked, and the
+     * studios, which put each file on a tab of its own. Every other program opens a window to a file.
+     */
+    private static final Set<String> ONE_WINDOW = Set.of(Programs.MEDIA_PLAYER.getPath(), "virtual_studio",
+            "virtual_studio_code", "exposure");
 
     ProgramOpener(final DesktopState desktop, final IHostAddress host, final IHostAddress monitorPos,
                   final ResourceLocation desktopId) {
@@ -187,16 +195,27 @@ final class ProgramOpener {
         }
     }
 
-    /** Opens that program's window on this desktop, if this machine has it at all. */
-    void startProgram(final String path) {
-        final Launcher launcher =
-                desktop.catalogue().find(l -> l.programId().getPath().equals(path) && l.factory() != null);
+    /**
+     * Opens that program's window on this desktop, if this machine has it at all: by its whole id, which is what
+     * tells two mods' programs of one name apart, or by its path alone, as this mod names its own.
+     */
+    void startProgram(final String program) {
+        final boolean whole = program.indexOf(':') >= 0;
+        final ResourceLocation id = ResourceLocation.tryParse(whole ? program : JsComputers.MODID + ":" + program);
+        if (id == null) {
+            return;
+        }
+        Launcher launcher = desktop.catalogue().find(l -> id.equals(l.programId()) && l.factory() != null);
+        if (launcher == null && !whole) {
+            launcher = desktop.catalogue().find(l -> l.programId() != null && l.programId().getPath().equals(program)
+                    && l.factory() != null);
+        }
         if (launcher != null) {
             desktop.wm().open(launcher.key(), AddonDesktopApp.byHand(launcher.factory()));
             return;
         }
         // A program this desktop lists no launcher for, the Task Manager among them, opens by its window's key.
-        openOrFocus(WindowKeys.of(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, path)));
+        openOrFocus(WindowKeys.of(id));
     }
 
     /**
@@ -294,10 +313,11 @@ final class ProgramOpener {
 
     /**
      * Opens Rename this computer where this desktop keeps the computer's names (computers/docs/design/internet.md):
-     * Settings' System page on a Frames, as Frames 10 has its Rename this PC there, and the About page elsewhere.
+     * Settings' System page on a Frames, as Frames 10 has its Rename this PC there, and on ChromoOS, which has no
+     * program about the machine; and the About page elsewhere.
      */
     void renameComputer() {
-        if (desktop.prefs().skin().frames()) {
+        if (desktop.prefs().skin().frames() || desktop.panelStyle() == PanelStyle.CHROMO) {
             if (desktop.memory().allowOpen(SETTINGS_KEY)) {
                 desktop.wm().open(SETTINGS_KEY, new SettingsApp(host, monitorPos).showPage(SettingsApp.PAGE_SYSTEM)
                         .renameWhenReady());
@@ -384,26 +404,25 @@ final class ProgramOpener {
             cannotOpen(path);
             return;
         }
-        /*
-         * The Media Player keeps one playlist and one song for the machine, so a file opened while it is up goes to the
-         * window already open. A second window showed the same song with none of what was asked, and the pictures
-         * went to the window behind it.
-         */
-        final DesktopWindow playing = spec.id().equals(Programs.MEDIA_PLAYER) ? desktop.windowFor(launcher.key())
-                : null;
-        if (playing != null) {
-            desktop.wm().focus(playing);
-            playing.app().openFile(path);
+        // A program of one window takes the file in the one already open.
+        final DesktopWindow taking = ONE_WINDOW.contains(programId) ? desktop.windowFor(launcher.key()) : null;
+        if (taking != null) {
+            desktop.wm().focus(taking);
+            taking.app().openFile(path);
             return;
         }
+        final List<DesktopWindow> before = List.copyOf(desktop.wm().all());
         run(launcher);
         /*
-         * The window exists once the launcher has run, so the file goes to it straight away. A program that opens no
-         * files ignores this, which is what lets any program be picked without a special case.
+         * The window exists once the launcher has run, so the file goes to it straight away: to that one and not to
+         * another of the program's, whose own document it would take the place of. A program that opens no files
+         * ignores this, which is what lets any program be picked without a special case.
          */
-        final DesktopWindow opened = desktop.windowFor(launcher.key());
-        if (opened != null) {
-            opened.app().openFile(path);
+        for (final DesktopWindow w : desktop.wm().all()) {
+            if (!w.dialog() && w.appKey().equals(launcher.key()) && !before.contains(w)) {
+                w.app().openFile(path);
+                return;
+            }
         }
     }
 

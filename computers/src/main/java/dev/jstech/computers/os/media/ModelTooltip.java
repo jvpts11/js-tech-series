@@ -9,6 +9,8 @@ package dev.jstech.computers.os.media;
 
 import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.neural.PretrainedModelFunction;
+import dev.jstech.computers.os.fs.DiskFiles;
+import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.format.UnitFormatter;
 import dev.jstech.core.text.GameText;
@@ -37,14 +39,27 @@ public final class ModelTooltip {
     public static final TextKey SYNTHETIC = TextKey.of("jsc.tooltip.model_synthetic", "%s%% synthetic");
     public static final TextKey LOAD = TextKey.of("jsc.tooltip.model_load",
             "Load it from an AI Server's media slot");
+    public static final TextKey LOAD_DISK = TextKey.of("jsc.tooltip.model_load_disk",
+            "Load it from a computer or a server with this disk in it");
 
     private ModelTooltip() {
     }
 
-    /** Adds the model's lines to {@code tooltip} when {@code stack} carries one. */
+    /** Adds the model's lines to {@code tooltip} when the medium in {@code stack} carries one. */
     public static void append(final ItemStack stack, final List<Component> tooltip) {
+        append(stack, tooltip, LOAD);
+    }
+
+    /** The same for a disk, which is put in a machine rather than in a media slot. */
+    public static void appendDisk(final ItemStack stack, final List<Component> tooltip) {
+        append(stack, tooltip, LOAD_DISK);
+    }
+
+    private static void append(final ItemStack stack, final List<Component> tooltip, final TextKey load) {
         final String carried = stack.get(ComputingComponents.CARRIED_MODEL.get());
-        final ModelFile model = carried == null ? null : ModelFile.read(carried);
+        // The model it came with may have been copied off and deleted since: it says so only while it holds one.
+        final ModelFile model = carried == null || !DiskFiles.summary(stack).kinds()
+                .containsKey(FileType.MDL.extension()) ? null : ModelFile.read(carried);
         if (model == null) {
             return;
         }
@@ -57,7 +72,7 @@ public final class ModelTooltip {
                 UnitFormatter.forCurrentLocale().compact(model.parameters()))).withStyle(ChatFormatting.GRAY));
         tooltip.addAll(model.speaks() ? List.of(GameText.component(TALKS.with(UnitFormatter.forCurrentLocale()
                 .compact(model.window()))).withStyle(ChatFormatting.GREEN)) : makes(model));
-        tooltip.add(GameText.component(LOAD.text()).withStyle(ChatFormatting.BLUE));
+        tooltip.add(GameText.component(load.text()).withStyle(ChatFormatting.BLUE));
     }
 
     /* What a model that makes items says of itself: the items, and how much of what it learned from was made up. */

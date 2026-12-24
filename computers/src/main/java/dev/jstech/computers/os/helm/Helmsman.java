@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.os.helm;
 
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.harbor.Container;
@@ -27,7 +28,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -64,6 +64,8 @@ public final class Helmsman {
     private static final TextKey NO_MACHINE = TextKey.of("jsc.helm.no_machine",
             "No machine called %s on this network.");
     private static final TextKey NODE_DELETED = TextKey.of("jsc.helm.node_deleted", "node \"%s\" deleted");
+    private static final TextKey CONTROL_PLANE_STAYS = TextKey.of("jsc.helm.control_plane_stays",
+            "node \"%s\" is the control plane: the cluster is kept on it, so it stays");
     private static final TextKey CREATED = TextKey.of("jsc.helm.created", "deployment.apps/%s created");
     private static final TextKey EXISTS = TextKey.of("jsc.helm.exists", "deployments.apps \"%s\" already exists");
     private static final TextKey NO_DEPLOYMENT = TextKey.of("jsc.helm.no_deployment",
@@ -167,7 +169,8 @@ public final class Helmsman {
             return View.NONE;
         }
         final long now = level.getGameTime();
-        final Map<String, BlockEntity> network = new RemoteComputerService(term, level).machines();
+        // Every server of a rack on its own: a node is one of them, whichever the rack's monitor shows.
+        final Map<String, NetworkHosts.Host> network = new RemoteComputerService(term, level).computers();
         final List<String> names = new ArrayList<>();
         final Map<String, Long> joined = new HashMap<>();
         for (final String line : settings.lines(NODES)) {
@@ -178,8 +181,9 @@ public final class Helmsman {
         final Map<String, IOsHost> machines = new HashMap<>();
         final Set<String> ready = new HashSet<>();
         for (final String name : names) {
+            final NetworkHosts.Host found = network.get(name);
             final IOsHost node = term.hostname().equals(name) ? machine
-                    : network.get(name) instanceof IOsHost other ? other : null;
+                    : found == null ? null : found.osHost().orElse(null);
             if (node != null) {
                 machines.put(name, node);
                 if (node.isRunning()) {
@@ -212,7 +216,8 @@ public final class Helmsman {
                 mem = Math.min(100, (node.ramLedger().usedMb() + podMb) * 100 / total);
             }
             cpuSum += cpu;
-            nodes.add(new NodeRow(name, up, name.equals(names.getFirst()), cpu, mem, joined.getOrDefault(name, now),
+            // The control plane is the machine that keeps the cluster, wherever it stands among the nodes.
+            nodes.add(new NodeRow(name, up, name.equals(term.hostname()), cpu, mem, joined.getOrDefault(name, now),
                     silent.getOrDefault(name, -1L)));
         }
         return new View(nodes, deployments, pods, events(settings), names.isEmpty() ? 0 : cpuSum / names.size());
@@ -256,7 +261,10 @@ public final class Helmsman {
         if (lines.size() >= MOST_NODES) {
             return new Result(false, TOO_MANY.with(MOST_NODES));
         }
-        if (!(new RemoteComputerService(ask.term(), ask.level()).machines().get(ask.name()) instanceof IOsHost)) {
+        // The control plane itself may join again: a cluster from before it was kept in could be left without it.
+        final NetworkHosts.Host found = ask.name().equals(ask.term().hostname()) ? null
+                : new RemoteComputerService(ask.term(), ask.level()).computers().get(ask.name());
+        if (!ask.name().equals(ask.term().hostname()) && (found == null || found.osHost().isEmpty())) {
             return new Result(false, NO_MACHINE.with(ask.name()));
         }
         lines.add(ask.name() + FIELD + ask.now());
@@ -267,6 +275,9 @@ public final class Helmsman {
     }
 
     private static Result removeNode(final Ask ask) {
+        if (ask.name().equals(ask.term().hostname())) {
+            return new Result(false, CONTROL_PLANE_STAYS.with(ask.name()));
+        }
         final List<String> lines = new ArrayList<>(ask.settings().lines(NODES));
         final boolean gone = lines.removeIf(line -> line.split(String.valueOf(FIELD), -1)[0].equals(ask.name()));
         if (!gone || lines.isEmpty()) {
@@ -368,14 +379,6 @@ public final class Helmsman {
                                     shortName(pod.name()), pod.node())));
                         }
                     }
-                    for (final HelmPlan.Deployment deployment : deployments) {
-                        final long running = pods.stream().filter(p -> p.deployment().equals(deployment.name())
-                                && p.ready()).count();
-                        if (running == deployment.replicas() && deployment.replicas() > 0) {
-                            event(settings, now, EventKind.READY, GameText.resolve(EVENT_ALL_READY.with(
-                                    deployment.name(), running, deployment.replicas())));
-                        }
-                    }
                 }
             } else if (before == null) {
                 changed = true;
@@ -383,10 +386,31 @@ public final class Helmsman {
             seen.add(name + FIELD + up + FIELD + silentSince.getOrDefault(name, now));
         }
         if (changed) {
+            // Whole again only when it was not: a pod that moved off a lost node never left its deployment short.
+            final Set<String> readyBefore = new HashSet<>();
+            was.forEach((name, answered) -> {
+                if (answered) {
+                    readyBefore.add(name);
+                }
+            });
+            final List<HelmPlan.Pod> podsBefore = HelmPlan.place(deployments, names, readyBefore);
+            for (final HelmPlan.Deployment deployment : deployments) {
+                final long running = running(pods, deployment);
+                if (!was.isEmpty() && deployment.replicas() > 0 && running == deployment.replicas()
+                        && running(podsBefore, deployment) < running) {
+                    event(settings, now, EventKind.READY, GameText.resolve(EVENT_ALL_READY.with(
+                            deployment.name(), running, deployment.replicas())));
+                }
+            }
             settings.setLines(SEEN, seen);
             machine.setChanged();
         }
         return silentSince;
+    }
+
+    /* How many of {@code pods} run for {@code deployment}. */
+    private static long running(final List<HelmPlan.Pod> pods, final HelmPlan.Deployment deployment) {
+        return pods.stream().filter(pod -> pod.deployment().equals(deployment.name()) && pod.ready()).count();
     }
 
     /** A pod's name as an event writes it: its deployment and its own mark. */

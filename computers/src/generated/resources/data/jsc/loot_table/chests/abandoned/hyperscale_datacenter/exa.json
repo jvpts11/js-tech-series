@@ -358,6 +358,7 @@
           "type": "minecraft:item",
           "functions": [
             {
+              "era": "jscore:exa",
               "function": "jsc:pretrained_model"
             }
           ],

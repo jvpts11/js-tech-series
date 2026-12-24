@@ -65,6 +65,11 @@ public record BackupJob(String name, Set<BackupPart> parts, Target target, Sched
         return new BackupJob(name, parts, target, when, lastRun, how);
     }
 
+    /** The job writing to {@code where}, all else kept. */
+    public BackupJob aimedAt(final Target where) {
+        return where.equals(target) ? this : new BackupJob(name, parts, where, when, lastRun, result);
+    }
+
     /**
      * Whether {@code name} may name a job: one word of letters, digits and underscores, so the Automation Engine job
      * that runs it on time names it in the network's language as it is.
@@ -88,13 +93,14 @@ public record BackupJob(String name, Set<BackupPart> parts, Target target, Sched
 
     /**
      * Where a job writes its backups: a Tape Library, by its rack and the row it is topped at, or a drive of another
-     * server, by the server's node and the drive among its own counted from 0.
+     * server, by the server's node and the drive among its own counted from 0. A library is written down with a
+     * computer that shares its rack besides, so it is found again where a train or a structure took them.
      *
      * @param library whether it is a Tape Library rather than a server's drive
      * @param rack    the library's rack, as a packed position
      * @param row     the row the library is topped at
-     * @param server  the server whose drive it is
-     * @param drive   the drive of that server, from 0
+     * @param server  the server whose drive it is; of a library, a computer that is where it is, or nobody
+     * @param drive   the drive of that server, from 0; of a library that is a Mainframe's module, which of its modules
      */
     public record Target(boolean library, long rack, int row, UUID server, int drive) {
 
@@ -120,6 +126,21 @@ public record BackupJob(String name, Set<BackupPart> parts, Target target, Sched
         /** The Tape Library topped at {@code row} of the rack at {@code rack}. */
         public static Target library(final long rack, final int row) {
             return new Target(true, rack, row, NOWHERE.server(), -1);
+        }
+
+        /** That library, which the computer {@code beside} is with, its module {@code module} or -1 for a rack's. */
+        public static Target library(final long rack, final int row, final UUID beside, final int module) {
+            return new Target(true, rack, row, beside, module);
+        }
+
+        /** The library as whoever only asks where it is knows it, without who is beside it; a drive as it is. */
+        public Target place() {
+            return library ? library(rack, row) : this;
+        }
+
+        /** Whether it is a library written down with a computer that is where it is. */
+        public boolean hasCompany() {
+            return library && !NOWHERE.server().equals(server);
         }
 
         /** Drive {@code drive} of the server {@code server}. */

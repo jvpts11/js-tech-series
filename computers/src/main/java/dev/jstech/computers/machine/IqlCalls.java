@@ -60,8 +60,11 @@ final class IqlCalls {
         final IEngineFunction exec = (iql, call, target, arguments, line) -> {
             final StringBuilder statement = new StringBuilder("EXEC ").append(text(arguments, 0));
             if (arguments.length > 1 && arguments[1] instanceof Values.ListValue given) {
+                // By place, one comma between two, each written as the kind of value it is.
+                String before = " ";
                 for (final Object each : given.items()) {
-                    statement.append(' ').append(each);
+                    statement.append(before).append(literal(ProcedureParams.boundOf(each)));
+                    before = ", ";
                 }
             }
             return result(call, iql.run(statement.toString()));
@@ -203,11 +206,16 @@ final class IqlCalls {
                 all.items().add(row);
             }
         } else {
+            // An Operation's row carries its id beside them, which CANCEL and the other statements about it take.
+            final boolean named = outcome.table().columns().contains("id");
             for (final ICliComputer.StoredItem item : outcome.rows()) {
                 final Values.MapValue row = new Values.MapValue();
-                row.entries().put("name", item.name());
+                if (named && !item.id().isEmpty()) {
+                    row.entries().put("id", item.id());
+                }
+                row.entries().put("name", item.name().english());
                 row.entries().put("quantity", item.quantity());
-                row.entries().put("detail", item.detail() == null ? "" : item.detail());
+                row.entries().put("detail", item.detail() == null ? "" : item.detail().english());
                 all.items().add(row);
             }
         }

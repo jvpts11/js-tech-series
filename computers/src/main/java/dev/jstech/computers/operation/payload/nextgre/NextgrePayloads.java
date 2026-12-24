@@ -23,6 +23,8 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.iql.IqlScript;
+import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
@@ -77,15 +79,20 @@ public final class NextgrePayloads {
             final ProgramSpec studio = Programs.get(Programs.NEXTGRE_STUDIO);
             final Text unmet = studio == null ? null : EngineRequirements.unmet(studio, mainframe);
             return new NextgreStudioPayload(payload.window(), false, Text.EMPTY, network,
-                    unmet == null ? Text.EMPTY : unmet, Optional.empty(), List.of(), List.of(), List.of());
+                    unmet == null ? Text.EMPTY : unmet, Optional.empty(), IqlTable.NONE, List.of(), List.of(),
+                    List.of());
         }
         boolean ok = true;
         Text message = Text.EMPTY;
         NextgrePlanView plan = null;
+        IqlTable table = IqlTable.NONE;
         switch (payload.action()) {
             case NextgreActionPayload.EXPLAIN, NextgreActionPayload.EXPLAIN_ANALYZE -> {
-                final String statement = (payload.action() == NextgreActionPayload.EXPLAIN ? EXPLAIN
-                        : EXPLAIN + ANALYZE) + bare(payload.arg());
+                final String typed = first(payload.arg());
+                // An extension made or dropped is a setting of the engine's, with no plan to show: it runs as typed.
+                final String statement = NextgreEngine.isExtension(typed) ? typed
+                        : (payload.action() == NextgreActionPayload.EXPLAIN ? EXPLAIN : EXPLAIN + ANALYZE)
+                                + bare(typed);
                 // The newest plan before the query: a plan is this query's only if it is newer than this.
                 final List<NextgrePlanView> earlier = nextgre.history(mainframe);
                 final int newestBefore = earlier.isEmpty() ? -1 : earlier.get(0).id();
@@ -99,6 +106,9 @@ public final class NextgrePayloads {
                 if (!history.isEmpty() && history.get(0).id() != newestBefore
                         && history.get(0).statement().equals(statement)) {
                     plan = history.get(0);
+                } else {
+                    // A QUERY's plan is its rows, a step each with where it ran: no craft's tree holds it.
+                    table = outcome.get().table();
                 }
             }
             case NextgreActionPayload.TOGGLE_RULE -> ok = nextgre.toggleRule(mainframe, payload.arg());
@@ -118,7 +128,8 @@ public final class NextgrePayloads {
         final ProgramSpec engineSpec = Programs.get(nextgre.def().program());
         final String engineName = engineSpec == null ? nextgre.def().dialect() : engineSpec.displayName();
         return new NextgreStudioPayload(payload.window(), ok, Text.literal(engineName + " " + version), network,
-                message, Optional.ofNullable(plan), rows, nextgre.rules(mainframe), nextgre.statistics(mainframe));
+                message, Optional.ofNullable(plan), table, rows, nextgre.rules(mainframe),
+                nextgre.statistics(mainframe));
     }
 
     private static void handleAction(final NextgreActionPayload payload, final ServerPlayer player,
@@ -130,6 +141,12 @@ public final class NextgrePayloads {
 
     private static void handleStudio(final NextgreStudioPayload payload, final Player player) {
         NextgreStudioApp.accept(payload);
+    }
+
+    /* The first statement of what was typed, without its semicolon and comments: the studio explains one at a time. */
+    private static String first(final String typed) {
+        final List<IqlScript.Statement> statements = IqlScript.split(typed);
+        return statements.isEmpty() ? "" : statements.getFirst().text();
     }
 
     /* The statement without an EXPLAIN or EXPLAIN ANALYZE the player typed before it, which the studio adds itself. */

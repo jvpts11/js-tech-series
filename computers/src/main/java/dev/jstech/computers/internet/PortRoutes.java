@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.internet;
 
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.wan.FederationPath;
 import dev.jstech.computers.wan.WanFederation;
 import dev.jstech.computers.wan.WanRight;
@@ -168,7 +170,10 @@ public final class PortRoutes {
         if (!firewallOf(sender).allows(Firewall.Direction.OUT, protocol, port, own)) {
             return Found.refused(BLOCKED_HERE.with(protocol.shown(), port));
         }
-        if (!firewallOf(route.host()).allows(Firewall.Direction.IN, protocol, route.port(), own)) {
+        // The answer to a message it sent out is let back in, as nft and pf let in what belongs to a state they keep.
+        if (!firewallOf(route.host()).allows(Firewall.Direction.IN, protocol, route.port(), own)
+                && !(protocol == PortProtocol.UDP && PortNat.awaits(route.host().node(), route.port(), sender.node(),
+                        level.getGameTime()))) {
             // A firewall that drops says nothing: a connection waits until it gives up, a message is lost.
             final Text silence = TIMED_OUT.with(route.to(), route.port());
             return protocol == PortProtocol.TCP ? Found.refused(silence) : Found.lostAt(silence);
@@ -363,9 +368,14 @@ public final class PortRoutes {
         return Optional.empty();
     }
 
-    /* The firewall of a computer's system, or an open one for a computer with no system to keep one. */
+    /*
+     * The firewall of a computer's system, or an open one for a computer with no system to keep one. A virtual machine
+     * or a zone is a computer of its own on the network, so its own system's says, not its machine's.
+     */
     private static Firewall firewallOf(final NetworkHosts.Host host) {
-        return host.console() == null ? Firewall.OPEN : host.console().firewall();
+        final ComputerConsoleState console = host.guest() == null ? host.console()
+                : host.osHost().map(IOsHost::console).orElse(null);
+        return console == null ? Firewall.OPEN : console.firewall();
     }
 
     /* The nearest way from {@code network} to {@code far}, or null when it reaches it by none. */

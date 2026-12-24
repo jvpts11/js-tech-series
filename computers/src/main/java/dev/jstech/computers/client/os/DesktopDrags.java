@@ -38,6 +38,8 @@ final class DesktopDrags {
     private double bandY;
     /** The icon slot armed for a drag, or -1, and whether the pointer has left the click's dead zone yet. */
     private int iconSlot = -1;
+    /** Which icon that is: a listing that arrives while the button is held may put another at its slot. */
+    private String iconKey = "";
     private boolean iconDragging;
     private double iconX;
     private double iconY;
@@ -75,9 +77,31 @@ final class DesktopDrags {
      */
     void armIcon(final int slot, final double x, final double y) {
         iconSlot = slot;
+        iconKey = slot < 0 ? "" : desktop.iconGrid().keyOf(slot);
         iconDragging = false;
         iconStartX = x;
         iconStartY = y;
+    }
+
+    /**
+     * Finds the icon being dragged again among the desktop's icons, which have just changed: it is what the player
+     * holds, wherever it now stands. One that is gone from the desktop is let go of, since what took its place was
+     * never picked up.
+     */
+    void followListing() {
+        if (iconSlot < 0) {
+            return;
+        }
+        final DesktopIcons grid = desktop.iconGrid();
+        final int total = desktop.deskIcons().size() + desktop.deskFiles().size();
+        for (int slot = 0; slot < total; slot++) {
+            if (grid.keyOf(slot).equals(iconKey)) {
+                iconSlot = slot;
+                return;
+            }
+        }
+        iconSlot = -1;
+        iconDragging = false;
     }
 
     /** Starts the rubber band at a desktop-local point, when that point is bare wallpaper in the work area. */

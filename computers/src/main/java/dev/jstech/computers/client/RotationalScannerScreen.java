@@ -143,7 +143,7 @@ public final class RotationalScannerScreen extends CoreContainerScreen<Rotationa
         this.titleLabelY = -1000;
         this.inventoryLabelY = -1000;
         name = new DeviceNamePlate(font, leftPos + PLATE_X + 8, topPos + PLATE_Y + 2, PLATE_MOST - 16, PLATE_H - 3,
-                menu, GameText.resolve(RotationalScanner.DEFAULT_NAME));
+                menu, GameText.resolve(RotationalScanner.DEFAULT_NAME), name);
         addWidget(name.widget());
     }
 

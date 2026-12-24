@@ -26,5 +26,6 @@
       "count": 4,
       "id": "jsc:processor_chip_standard_sparc_s4"
     }
-  ]
+  ],
+  "ticks": 400
 }

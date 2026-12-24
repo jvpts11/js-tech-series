@@ -16,6 +16,10 @@ interface IClusterTab {
     /** Its name on the strip. */
     TextKey name();
 
+    /** The player went to it on the strip: what it said of something tried before is over. */
+    default void opened() {
+    }
+
     /** Asks the computer for what it shows, each second while it is shown. */
     void ask();
 

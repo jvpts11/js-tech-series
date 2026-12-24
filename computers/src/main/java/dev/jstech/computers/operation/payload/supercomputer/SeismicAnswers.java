@@ -21,6 +21,7 @@ import dev.jstech.computers.seismic.SeismicMapData;
 import dev.jstech.computers.seismic.SeismicReach;
 import dev.jstech.computers.seismic.SeismicSurvey;
 import dev.jstech.computers.seismic.SeismicSurveys;
+import dev.jstech.computers.seismic.SurveyView;
 import dev.jstech.computers.slurry.Slurry;
 import dev.jstech.computers.slurry.SlurryJob;
 import dev.jstech.computers.supercomputer.Supercomputers;
@@ -59,10 +60,11 @@ import org.jetbrains.annotations.Nullable;
  * {@code id|station|x0|z0|side|top|recordedAt|imagedThousandths|job|machine|nodes|reached|x|y|z|strikes|imagingSeconds
  * |leftSeconds|file|sizeMb}, then {@code K|block} per kind and
  * {@code B|kind|x|y|z|lowY|highY|spanX|spanZ|blocks|sureThousandths} per body, its numbers the ore blocks packed by
- * {@link #packCell}; a slice {@code width|height|axis|at}, then {@code P|block} per block of its palette, its numbers
- * each cell's place in the palette, row by row, the top row first; the outside {@code columns|step|layers|top|reached},
- * then its palette, its numbers each column's surface ({@code height above the bottom << 16 | place}) row by row, then
- * the north, south, west and east sides, each column top down.
+ * {@link SurveyView#pack}; a slice {@code width|height|axis|at}, then {@code P|block} per block of its palette, its
+ * numbers each cell's place in the palette, row by row, the top row first; the outside
+ * {@code columns|step|layers|top|reached}, then its palette, its numbers each column's surface
+ * ({@code height above the bottom << 16 | place}) row by row, then the north, south, west and east sides, each column
+ * top down.
  */
 public final class SeismicAnswers {
 
@@ -81,7 +83,6 @@ public final class SeismicAnswers {
     public static final int SHELL_COLUMNS = 64;
     private static final String CELL = "|";
     private static final int MOST_CELLS = 60_000;
-    private static final int KIND_BITS = 5;
     private static final int TICKS_PER_SECOND = 20;
     /* A survey file's size: each geophone's trace of each strike, four thousand samples of four bytes. */
     private static final long SAMPLES = 4000L;
@@ -111,12 +112,6 @@ public final class SeismicAnswers {
             case SHELL -> shell(level, kept(level, network, parts, 1), number(parts, 0));
             default -> null;
         };
-    }
-
-    /** An ore block of a survey packed in one number: its place in the square, its height and its kind. */
-    public static int packCell(final long cell) {
-        return OreCells.dx(cell) | OreCells.dz(cell) << 9 | (OreCells.y(cell) - OreCells.BOTTOM) << 18
-                | Math.min(OreCells.kind(cell), (1 << KIND_BITS) - 1) << 27;
     }
 
     /*
@@ -202,11 +197,8 @@ public final class SeismicAnswers {
                             s.nodes(), s.side()))));
         }
         final List<Integer> numbers = new ArrayList<>(Math.min(known.size(), MOST_CELLS));
-        for (final long cell : known) {
-            if (numbers.size() >= MOST_CELLS) {
-                break;
-            }
-            numbers.add(packCell(cell));
+        for (final long cell : known.subList(0, Math.min(known.size(), MOST_CELLS))) {
+            SurveyView.pack(cell, numbers);
         }
         return new Answer(true, rows, numbers);
     }
@@ -296,7 +288,7 @@ public final class SeismicAnswers {
             return new Answer(false, List.of(), List.of());
         }
         final SeismicMapData map = SeismicMapData.of(kept.get(), Math.min(low, high), Math.max(low, high));
-        final PrinterBlockEntity printer = Printers.of(level, host).stream().findFirst().orElse(null);
+        final PrinterBlockEntity printer = Printers.defaultOf(level, host);
         final ProgramSpec spec = Programs.get(Programs.SEISMIC_VIEWER);
         final Printers.Result printed = Printers.printSeismic(level, printer, map.title(), Printers.machineName(host),
                 spec == null ? map.title() : spec.displayName(), map.encode(), user);

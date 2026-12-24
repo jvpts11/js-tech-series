@@ -108,7 +108,8 @@ final class NetworkTerminalTab extends AbstractTerminalTab {
         Draw.text(g, font(), total, right - font().width(total), PANE_Y + 35, TEXT());
         final List<ServerBreakdownPayload.ServerHolding> held = menu.serverBreakdown();
         if (held.isEmpty()) {
-            Draw.text(g, font(), GameText.resolve(TerminalGridTexts.ASKING), px + 6, PANE_Y + 47, DIM());
+            Draw.text(g, font(), GameText.resolve(held == ComputerTerminalScreen.ASKING_HOLDERS
+                    ? TerminalGridTexts.ASKING : TerminalGridTexts.ON_NO_SERVER), px + 6, PANE_Y + 47, DIM());
         }
         for (int i = 0; i < PANE_SERVER_ROWS && i < held.size(); i++) {
             final ServerBreakdownPayload.ServerHolding row = held.get(i);

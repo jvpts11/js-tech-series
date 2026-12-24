@@ -24,7 +24,9 @@ public final class StoreSink implements IDataSink {
             return 0L;
         }
         if (simulate) {
-            return Math.min(amount, store.freeWeight() / key.weight(1L));
+            final long loose = Math.min(amount, store.freeWeight() / key.weight(1L));
+            return loose >= amount || !(store instanceof LocalStore local) ? loose
+                    : Math.min(amount, loose + local.pourable(key, amount - loose));
         }
         // A fluid a statement brings to a computer fills the empty containers kept there first, as items to take out.
         final long poured = store instanceof LocalStore local ? local.pour(key, amount) : 0L;

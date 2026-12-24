@@ -8,6 +8,8 @@
 package dev.jstech.computers.item;
 
 import dev.jstech.computers.audio.SoundHardwareTexts;
+import dev.jstech.computers.hardware.ExpansionBus;
+import dev.jstech.computers.hardware.ExpansionSlotGroup;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.os.BoardFirmware;
@@ -27,13 +29,12 @@ import net.minecraft.world.item.ItemStack;
 final class MotherboardTooltip {
 
     private static final TextKey FORM_FACTOR = TextKey.of("jsc.item.motherboard.form_factor", "%s form factor");
-    /* CPU slots and socket, memory slots and generations, card slots and bus. */
-    private static final TextKey SLOTS = TextKey.of("jsc.item.motherboard.slots", "%sx %s  |  %s RAM (%s)  |  %sx %s");
+    /* CPU slots and socket, memory slots and generations. */
+    private static final TextKey SOCKETS = TextKey.of("jsc.item.motherboard.sockets", "%sx %s  |  %s RAM (%s)");
+    /* Every group of its card slots, as many boards have slots of two and three buses: "1x AGP 2x + 5x PCI". */
+    private static final TextKey CARD_SLOTS = TextKey.of("jsc.item.motherboard.card_slots", "Card slots: %s");
     private static final TextKey OWN_ERA =
             TextKey.of("jsc.item.motherboard.own_era", "Seats parts of its own era only");
-    /* A board of two buses: the older bus its slots also take. */
-    private static final TextKey OLDER_BUS =
-            TextKey.of("jsc.item.motherboard.older_bus", "Its slots take %s cards too");
     /* Whether a screen can be plugged into the board itself, which decides whether a card slot goes to graphics. */
     private static final TextKey OWN_VIDEO =
             TextKey.of("jsc.item.motherboard.own_video", "Has a screen output of its own, for its console");
@@ -63,12 +64,14 @@ final class MotherboardTooltip {
                 .collect(Collectors.joining(" / "));
         /*
          * The board is where a build succeeds or fails, so it spells out exactly what its slots take:
-         * the socket, the memory generations, and the bus version cards are held to, each as its sheet names it.
+         * the socket, the memory generations, and every slot with the bus cards are held to, each as its sheet
+         * names it.
          */
-        tooltip.add(GameText.component(SLOTS.with(spec.cpuSlots(), spec.socket().display(), spec.ramSlots(), ramTypes,
-                spec.pcieSlots(), spec.pcieGeneration().label())).withStyle(ChatFormatting.GRAY));
-        if (spec.olderBus() != null) {
-            tooltip.add(GameText.component(OLDER_BUS.with(spec.olderBus().label())).withStyle(ChatFormatting.GRAY));
+        tooltip.add(GameText.component(SOCKETS.with(spec.cpuSlots(), spec.socket().display(), spec.ramSlots(),
+                ramTypes)).withStyle(ChatFormatting.GRAY));
+        if (!spec.slotGroups().isEmpty()) {
+            tooltip.add(GameText.component(CARD_SLOTS.with(spec.slotGroups().stream().map(MotherboardTooltip::slots)
+                    .collect(Collectors.joining(" + ")))).withStyle(ChatFormatting.GRAY));
         }
         tooltip.add(GameText.component(spec.hasOwnVideo() ? OWN_VIDEO : NO_VIDEO).withStyle(ChatFormatting.GRAY));
         if (spec.hasOnBoardAudio()) {
@@ -80,5 +83,11 @@ final class MotherboardTooltip {
         }
         HardwareTooltip.appendEra(tooltip, spec.era());
         tooltip.add(GameText.component(OWN_ERA).withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    /* Slots alike, as a board's sheet writes them: "5x PCI", and a PCI Express one with its width: "2x PCI-e x1". */
+    private static String slots(final ExpansionSlotGroup group) {
+        final String bus = group.count() + "x " + group.bus().label().english();
+        return group.bus().family() == ExpansionBus.PCIE ? bus + " " + group.width().word() : bus;
     }
 }

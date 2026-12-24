@@ -12,6 +12,7 @@ import dev.jstech.computers.teracoin.Coin;
 import dev.jstech.computers.teracoin.TeracoinChain;
 import dev.jstech.computers.teracoin.TeracoinSettings;
 import dev.jstech.computers.teracoin.TeracoinState;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.server.level.ServerLevel;
@@ -92,5 +93,21 @@ public final class WalletSearches {
         }
         return mainframe.submitNeural((level, network) -> new CrackOperation(level, network, target, label, wanted,
                 found));
+    }
+
+    /**
+     * Sends the search for the key of {@code target} out for the computer {@code node} of {@code mainframe}'s network,
+     * which gets it as a wallet's file, saved with the world until then; null when something stands in its way.
+     *
+     * @param label the name the network's log has for the computer
+     */
+    static @Nullable CrackOperation searchFor(final MainframeBlockEntity mainframe, final QuantumTarget target,
+                                              final String label, final NodeUuid node) {
+        if (!(mainframe.getLevel() instanceof ServerLevel server)
+                || bar(server, mainframe, target.address()) != Bar.NONE) {
+            return null;
+        }
+        return mainframe.submitNeural((level, network) -> CrackOperation.forComputer(level, network, target, label,
+                node));
     }
 }

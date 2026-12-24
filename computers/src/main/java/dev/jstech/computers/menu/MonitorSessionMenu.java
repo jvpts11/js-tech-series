@@ -49,6 +49,8 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
     @Nullable
     private final Era era;
     private final Phase phase;
+    /* What the player picks up while the session stands, which a menu with no slots would not tell. */
+    private final ShownInventory shownInventory;
 
     /** How far from the glass a session survives, the vanilla reach a container is closed past. */
     private static final double REACH = 8.0;
@@ -61,6 +63,7 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
         this.host = host;
         this.era = era;
         this.phase = phase;
+        this.shownInventory = new ShownInventory(playerInventory.player);
     }
 
     public static MonitorSessionMenu fromNetwork(final int containerId, final Inventory playerInventory,
@@ -80,6 +83,12 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
         IHostAddress.STREAM_CODEC.encode(buf, host);
         buf.writeVarInt(EraCodecs.placeOf(era));
         buf.writeVarInt(phase.id());
+    }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        this.shownInventory.tell();
     }
 
     @Override

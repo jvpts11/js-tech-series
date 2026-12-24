@@ -8,14 +8,19 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.advancement.Acting;
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.mainframe.ConsoleModuleBlockEntity;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.remote.RemoteSessions;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
+import dev.jstech.computers.monitor.IScreen;
+import dev.jstech.computers.operation.payload.network.RemoteSessionWatch;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.core.jstechseries.peripheral.PeripheralLine;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.live.LiveRate;
@@ -25,11 +30,14 @@ import dev.jstech.core.network.payload.ClientPayloads.IMenuPayloadHandler;
 import dev.jstech.core.network.payload.ClientPayloads.IPayloadRefusal;
 import dev.jstech.core.network.payload.ClientPayloads.IServerPayloadHandler;
 import dev.jstech.core.network.payload.IPayloadGate;
+import dev.jstech.core.util.Loaded;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
@@ -57,9 +65,12 @@ public final class ComputerAccess {
 
     /**
      * How far from a machine a player may be who sees its desktop on a monitor's face in the world: as far as a face is
-     * drawn from, past the longest cable a monitor can hang on, so a face anywhere its machine can reach is in sight.
+     * drawn from, past the longest cable a monitor can hang on, so a face anywhere its machine can reach is in sight. A
+     * window on a face asks its machine nothing from further off.
      */
     public static final double FACE_REACH = LiveRate.SEEN + PeripheralLine.range(HardwareEra.ADVANCED);
+    /* How far from a screen it is taken as seen: as far as it is drawn from, and the camera's own step behind them. */
+    private static final double GLASS_REACH = LiveRate.SEEN + 8.0;
 
     private ComputerAccess() {
     }
@@ -177,30 +188,29 @@ public final class ComputerAccess {
      * a menu the server opened, and a program can be opened in more than one of them.
      */
     public static <P> IPayloadGate<P> machine(final Function<P, IHostAddress> host) {
-        return (player, payload) -> {
-            final IHostAddress shown = shownBy(player.containerMenu);
-            final IHostAddress asked = host.apply(payload);
-            /*
-             * A remote session in a window (computers/docs/design/programs.md) shows the far machine's desktop inside
-             * the near one's, so the player acts on the far machine from the near one's screen.
-             */
-            return shown != null && (shown.equals(asked) || RemoteSessions.windowedOn(player, shown, asked))
-                    && player.containerMenu.stillValid(player);
-        };
+        return (player, payload) -> atScreenOf(player, host.apply(payload));
     }
 
     /**
-     * Near enough to see the machine a payload names, {@code reach} blocks at most: its block, or a notebook wherever
-     * its machine runs now, in a hand or on a desk.
+     * Whether {@code player} is at a screen of the machine {@code asked} now. A remote session shows a far machine's
+     * desktop on the near one's screen, whole or in a window of it (computers/docs/design/programs.md), so the player
+     * acts on the far machine from there, for as long as the far machine still lets them.
      */
-    public static <P> IPayloadGate<P> inSightOfMachine(final Function<P, IHostAddress> host, final double reach) {
-        return (player, payload) -> {
-            final IHostAddress address = host.apply(payload);
-            final BlockPos place = address.blockPos() != null ? address.blockPos()
-                    : Hosts.at(player.level(), address) instanceof BlockEntity machine ? machine.getBlockPos() : null;
-            return place != null && player.distanceToSqr(MovingStructures.inWorld(player.level(),
-                    Vec3.atCenterOf(place))) <= reach * reach;
-        };
+    public static boolean atScreenOf(final Player player, final IHostAddress asked) {
+        final IHostAddress shown = shownBy(player.containerMenu);
+        return shown != null && (shown.equals(asked)
+                || RemoteSessions.windowedOn(player, shown, asked) && RemoteSessionWatch.goesOn(player))
+                && player.containerMenu.stillValid(player);
+    }
+
+    /**
+     * In sight of that machine's picture on a lit screen in the world: a monitor of its own, the glass it carries, a
+     * console of its Mainframe, or the screen of a computer reaching it remotely. A client's word that there is one is
+     * not taken: the screens themselves are asked, and the distance is the player's to the screen, since how far the
+     * machine stands says nothing of whether its glass is in front of anybody.
+     */
+    public static <P> IPayloadGate<P> inSightOfFace(final Function<P, IHostAddress> host) {
+        return (player, payload) -> seesFaceOf(player, host.apply(payload));
     }
 
     /**
@@ -210,7 +220,7 @@ public final class ComputerAccess {
      * at its screen.
      */
     public static <P> IPayloadGate<P> machineOrFace(final Function<P, IHostAddress> host) {
-        return IPayloadGate.anyOf(machine(host), inSightOfMachine(host, FACE_REACH));
+        return IPayloadGate.anyOf(machine(host), inSightOfFace(host));
     }
 
     /**
@@ -323,6 +333,53 @@ public final class ComputerAccess {
     private static <P, M extends AbstractContainerMenu> IMenuPayloadHandler<P, M> acting(
             final IMenuPayloadHandler<P, M> handler) {
         return (payload, menu, player, level) -> Acting.as(player, () -> handler.handle(payload, menu, player, level));
+    }
+
+    /* Whether a lit screen near enough to be drawn for {@code player} shows the machine at {@code address}. */
+    private static boolean seesFaceOf(final Player player, final IHostAddress address) {
+        final Level level = player.level();
+        if (showsNear(player, Hosts.loaded(level, address), address)) {
+            return true;
+        }
+        /*
+         * A session over the whole screen has the near computer's monitors show the far one; one in a window draws the
+         * far desktop inside the near one's, which is what those monitors show.
+         */
+        for (final RemoteSessions.Session session : RemoteSessions.on(address)) {
+            if (showsNear(player, Hosts.loaded(level, session.via()), session.windowed() ? session.via() : address)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /* Whether one of the screens of {@code machine} is lit, near {@code player} and showing {@code address}. */
+    private static boolean showsNear(final Player player, @Nullable final BlockEntity machine,
+                                     final IHostAddress address) {
+        if (litNear(player, machine, address)) {
+            return true;
+        }
+        if (machine instanceof MainframeBlockEntity mainframe) {
+            for (final ConsoleModuleBlockEntity console : mainframe.modules().of(ConsoleModuleBlockEntity.class)) {
+                if (litNear(player, console, address)) {
+                    return true;
+                }
+            }
+        }
+        if (machine instanceof IOsHost host) {
+            for (final long endpoint : host.enabledEndpoints()) {
+                if (litNear(player, Loaded.blockEntity(player.level(), BlockPos.of(endpoint)), address)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean litNear(final Player player, @Nullable final BlockEntity at, final IHostAddress address) {
+        return at instanceof IScreen screen && screen.lit() && address.equals(screen.shownMachine())
+                && player.distanceToSqr(MovingStructures.inWorld(player.level(),
+                Vec3.atCenterOf(screen.getBlockPos()))) <= GLASS_REACH * GLASS_REACH;
     }
 
     /** The machine a computer screen's menu is showing, or null for a menu that is not one. */

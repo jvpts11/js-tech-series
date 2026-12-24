@@ -71,12 +71,17 @@ final class NotesAppView implements IMobileAppView {
         }
     }
 
-    /** Sends a note closed with changes to the device, and says it is closed; once a tick, from the system. */
+    /**
+     * Sends a note closed with changes to the device, one emptied to be deleted, and says it is closed; once a tick,
+     * from the system.
+     */
     static void flush(final UUID device, final MobileAppState state) {
         final MobileAppState.NoteDraft draft = state.takeUnsaved();
         if (draft != null) {
-            PacketDistributor.sendToServer(PortableActionPayload.texted(device, Action.NOTE_SAVE, draft.title(),
-                    draft.text(), draft.number()));
+            PacketDistributor.sendToServer(draft.empty()
+                    ? PortableActionPayload.numbered(device, Action.NOTE_DELETE, "", draft.number())
+                    : PortableActionPayload.texted(device, Action.NOTE_SAVE, draft.title(), draft.text(),
+                            draft.number()));
             PacketDistributor.sendToServer(PortableActionPayload.numbered(device, Action.NOTE_OPEN, "", -1L));
             state.askSoon();
         }

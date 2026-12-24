@@ -60,6 +60,7 @@ public record NetworkNodeInfo(int kind, String id, String name, String detail, b
     private static final TextKey SMARTPHONE = TextKey.of("jsc.network_node.smartphone", "SMARTPHONE");
     private static final TextKey TABLET = TextKey.of("jsc.network_node.tablet", "TABLET");
     private static final TextKey WAN_GATEWAY = TextKey.of("jsc.network_node.wan_gateway", "WAN GATEWAY");
+    private static final TextKey SUPERCOMPUTER_NODE = TextKey.of("jsc.network_node.supercomputer_node", "SC NODE");
 
     public static final int KIND_MAINFRAME = 0;
     public static final int KIND_SERVER = 1;
@@ -79,6 +80,8 @@ public record NetworkNodeInfo(int kind, String id, String name, String detail, b
     public static final int KIND_TABLET = 10;
     /** A WAN Gateway Computer: on the network as a computer is, its own kind in the list. */
     public static final int KIND_WAN_GATEWAY = 11;
+    /** A node of a supercomputer: a computer of the network, none of its servers, listed beside its supercomputer. */
+    public static final int KIND_SUPERCOMPUTER_NODE = 12;
 
     /** Sentinel for {@link #publicPermille} when a node has no directly readable disk share. */
     public static final int SHARE_UNKNOWN = -1;
@@ -156,6 +159,7 @@ public record NetworkNodeInfo(int kind, String id, String name, String detail, b
             case KIND_SMARTPHONE -> SMARTPHONE;
             case KIND_TABLET -> TABLET;
             case KIND_WAN_GATEWAY -> WAN_GATEWAY;
+            case KIND_SUPERCOMPUTER_NODE -> SUPERCOMPUTER_NODE;
             default -> NODE;
         }).text();
     }

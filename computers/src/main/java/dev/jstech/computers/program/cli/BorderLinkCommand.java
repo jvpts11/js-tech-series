@@ -14,6 +14,8 @@ import dev.jstech.computers.operation.payload.NetworkEventsPayload;
 import dev.jstech.computers.operation.payload.wan.BorderLinkStatePayload;
 import dev.jstech.computers.operation.payload.wan.WanPayloads;
 import dev.jstech.computers.os.HostScope;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.wan.GatewayLinks;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanMode;
@@ -114,6 +116,12 @@ public final class BorderLinkCommand implements ICliCommand {
     @Override
     public Text usage() {
         return USAGE.text();
+    }
+
+    @Override
+    public Offered next(final WordAt at) {
+        return at.following("ports | log | port <1-4> [see|take|send|receive|craft|fill|craftfor|store|call|relay|on"
+                + " on|off]");
     }
 
     @Override

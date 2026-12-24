@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "jsc:block/doodle_pixelbook_body"
+    }
+  }
+}

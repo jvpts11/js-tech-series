@@ -14,13 +14,10 @@ import dev.jstech.computers.operation.payload.RunIqlPayload;
 import dev.jstech.computers.program.iql.IqlOperation;
 import dev.jstech.computers.program.iql.IqlParseResult;
 import dev.jstech.computers.program.iql.IqlParser;
+import dev.jstech.computers.program.iql.IqlReader;
 import dev.jstech.computers.program.iql.IqlScript;
 import dev.jstech.computers.program.iql.IqlVerb;
-import dev.jstech.computers.program.iql.IqlWait;
 import dev.jstech.computers.program.iql.query.IqlDialect;
-import dev.jstech.computers.program.iql.query.QueryError;
-import dev.jstech.computers.program.iql.query.QueryParser;
-import dev.jstech.computers.program.iql.query.RowParser;
 import dev.jstech.core.client.gui.logic.TextDocument;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -67,7 +64,7 @@ final class IsmsQueries {
         final boolean part = selection && text.hasSelection();
         final int base = part ? offsetOf(whole, text.selectionStart().line(), text.selectionStart().col()) : 0;
         final String script = part ? text.selectedText() : whole;
-        final List<IqlScript.Statement> statements = IqlScript.split(script);
+        final List<IqlScript.Statement> statements = IqlScript.split(script, IsmsQueries::reads);
         if (statements.isEmpty()) {
             refuse(doc, IsmsTexts.NOTHING.text());
             return;
@@ -92,6 +89,7 @@ final class IsmsQueries {
     /** An answer to a statement of one of the window's tabs, or to something asked of the network beside them. */
     void answer(final IqlResultPayload payload) {
         if (payload.tab() == IsmsActionPayload.NO_TAB) {
+            app.chosen(payload.seq(), payload.ok());
             final IsmsDocument doc = app.current();
             if (doc != null && !payload.message().isEmpty()) {
                 doc.say(payload.message(), payload.ok() ? IsmsDocument.Tone.PLAIN : IsmsDocument.Tone.BAD);
@@ -159,8 +157,8 @@ final class IsmsQueries {
         }
         doc.clearOutput();
         final String whole = doc.code.text();
-        for (final IqlScript.Statement statement : IqlScript.split(whole)) {
-            final Unreadable wrong = unreadable(statement.text());
+        for (final IqlScript.Statement statement : IqlScript.split(whole, IsmsQueries::reads)) {
+            final IqlReader.Unreadable wrong = IqlReader.unreadable(statement.text(), IqlDialect.MIDSOFT);
             if (wrong != null) {
                 final int line = pointAt(doc, whole, 0, statement, wrong.at(), GameText.resolve(wrong.said()));
                 doc.say(IsmsTexts.LINE_ERROR.with(line, wrong.said()), IsmsDocument.Tone.BAD);
@@ -184,8 +182,8 @@ final class IsmsQueries {
         final TextDocument text = doc.code.document();
         final String whole = doc.code.text();
         final IqlScript.Statement statement = text.hasSelection()
-                ? first(IqlScript.split(text.selectedText()))
-                : IqlScript.at(whole, offsetOf(whole, text.cursorLine(), text.cursorCol()));
+                ? first(IqlScript.split(text.selectedText(), IsmsQueries::reads))
+                : IqlScript.at(whole, offsetOf(whole, text.cursorLine(), text.cursorCol()), IsmsQueries::reads);
         final IqlParseResult parsed = statement == null ? null : IqlParser.tryParse(statement.text());
         final IqlOperation craft = parsed == null ? null : parsed.operation();
         if (craft == null || craft.verb() != IqlVerb.CRAFT) {
@@ -270,7 +268,7 @@ final class IsmsQueries {
         final IqlScript.Statement statement = run.current();
         int line = run.line();
         if (statement != null) {
-            final Unreadable wrong = unreadable(statement.text());
+            final IqlReader.Unreadable wrong = IqlReader.unreadable(statement.text(), IqlDialect.MIDSOFT);
             if (wrong != null) {
                 line = pointAt(doc, run.script, run.base, statement, wrong.at(), GameText.resolve(message));
             } else {
@@ -283,33 +281,9 @@ final class IsmsQueries {
         doc.say(numbered ? message : IsmsTexts.LINE_ERROR.with(line, message), IsmsDocument.Tone.BAD);
     }
 
-    /*
-     * What the language cannot read in {@code statement}, by the reader its shape calls for: a QUERY in full or a
-     * statement on databases and rows by the query reader, the rest by the item verbs'; null when it reads.
-     */
-    @Nullable
-    private Unreadable unreadable(final String statement) {
-        if (IqlWait.isWait(statement) || statement.strip().equalsIgnoreCase("GO")) {
-            return null;
-        }
-        try {
-            if (QueryParser.isFull(statement)) {
-                QueryParser.parse(statement, IqlDialect.MIDSOFT);
-                return null;
-            }
-            if (RowParser.isRow(statement)) {
-                RowParser.parse(statement, IqlDialect.MIDSOFT);
-                return null;
-            }
-        } catch (final QueryError wrong) {
-            return new Unreadable(wrong.said(), Math.max(0, wrong.at()));
-        }
-        final IqlParseResult parsed = IqlParser.tryParse(statement);
-        return parsed.ok() ? null : new Unreadable(parsed.error(), parsed.position());
-    }
-
-    /* What a statement cannot be read for, and where. */
-    private record Unreadable(Text said, int at) {
+    /* Whether the Midsoft's language reads {@code line} by itself, so a script may stand one statement a line. */
+    private static boolean reads(final String line) {
+        return IqlReader.unreadable(line, IqlDialect.MIDSOFT) == null;
     }
 
     private void finish(final IsmsDocument doc, final boolean cancelled) {

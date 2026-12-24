@@ -48,7 +48,7 @@ public class PersonalComputerScreen extends AbstractTowerAssemblyScreen<Personal
             return HouseWorkstationLayout.geometry(house);
         }
         return menu.workstation() ? WorkstationComputerLayout.geometry(caseEra(), menu.cooling())
-                : PersonalComputerLayout.geometry(caseEra(), menu.cooling());
+                : PersonalComputerLayout.geometry(caseEra(), menu.cooling(), menu.secondRow());
     }
 
     @Override

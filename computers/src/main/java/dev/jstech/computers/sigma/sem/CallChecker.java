@@ -509,7 +509,8 @@ final class CallChecker {
             if (parameter.outward() != outward) {
                 this.scope.report(argument.line(), argument.column(), parameter.outward()
                         ? SigmaError.OUT_ARGUMENT_EXPECTED : SigmaError.OUT_ARGUMENT_UNEXPECTED,
-                        parameter.name());
+                        chosen.owner() != null && chosen.owner().isBuiltIn() ? written(argument, i)
+                                : parameter.name());
                 continue;
             }
             if (given.get(i) == null) {
@@ -523,5 +524,14 @@ final class CallChecker {
                 this.scope.expect(given.get(i), wanted, argument);
             }
         }
+    }
+
+    /* What to call an argument of a library's method, whose parameters have no names: as it is written, or by place. */
+    private static String written(final IExpr argument, final int at) {
+        return switch (argument) {
+            case IExpr.Name name -> name.identifier();
+            case IExpr.OutArgument out -> out.name();
+            default -> "#" + (at + 1);
+        };
     }
 }

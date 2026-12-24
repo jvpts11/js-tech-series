@@ -141,7 +141,7 @@ public final class SessionFaces {
         return switch (picture.opening()) {
             case OpenPostPayload post -> {
                 BootSequenceScreen.faceWith(FirmwareKind.byId(post.firmwareKind()), post.name(), left, post.halted(),
-                        GameText.resolve(post.complaint()), post.quince(), picture.state());
+                        GameText.resolve(post.complaint()), post.quince(), post.damaged(), picture.state());
                 yield AbstractComputerScreen.face(() -> new BootSequenceScreen(
                         menu(inventory, monitor, post.host(), picture, MonitorSessionMenu.Phase.POST), inventory,
                         Component.empty()), AROUND_X, AROUND_Y);
@@ -192,8 +192,7 @@ public final class SessionFaces {
                         inventory, Component.empty()), AROUND_X, AROUND_Y);
             }
             case OpenComputerUiPayload firmware -> {
-                FirmwareScreen.faceWith(FirmwareKind.byId(firmware.firmwareKind()), firmware.name(),
-                        picture.state());
+                FirmwareScreen.faceWith(FirmwareKind.byId(firmware.firmwareKind()), picture.state());
                 yield AbstractComputerScreen.face(() -> new FirmwareScreen(
                         menu(inventory, monitor, firmware.host(), picture, MonitorSessionMenu.Phase.FIRMWARE),
                         inventory, Component.empty()), AROUND_X, AROUND_Y);

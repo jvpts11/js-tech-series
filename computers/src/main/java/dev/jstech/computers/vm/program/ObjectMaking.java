@@ -73,6 +73,7 @@ final class ObjectMaking {
     private Values.Obj instance(final TypeImage type, final MethodImage constructor, final List<Object> arguments,
                                 final int line) {
         final Values.Obj made = new Values.Obj(type.name());
+        type.start(made);
         this.heap.allocate(made, type.instanceSize(), line);
         if (constructor != null) {
             this.calls.enter(constructor, made, arguments, line);
@@ -100,12 +101,22 @@ final class ObjectMaking {
         if (length < 0) {
             throw new Halt(Halt.Reason.OUT_OF_RANGE, line, NEGATIVE_LENGTH.with(length));
         }
-        final long bytes = Heap.HEADER + (long) Heap.sizeOf(element.name().value()) * length;
+        final String type = element.name().value();
+        final long bytes = Heap.HEADER + (long) Heap.sizeOf(type) * length;
         // The budget is asked first: an array of two billion places would be made in the game's own memory before
         // the budget had a word, and running out of that is no halt the program can be told about.
         this.heap.reserve(bytes, line);
-        final Values.Arr made = new Values.Arr(element.name().value(), length);
+        final TypeImage known = this.program.type(type);
+        final Values.Arr made = known != null && known.kind() == AsmType.Kind.ENUM
+                ? new Values.Arr(type, length, 0) : new Values.Arr(type, length);
         this.heap.allocate(made, bytes, line);
+        this.heap.worked(length, line);
+        // A place of structs is never nothing: each starts as an empty one, as a struct field does.
+        if (known != null && known.kind() == AsmType.Kind.STRUCT) {
+            for (int place = 0; place < length; place++) {
+                made.set(place, this.empty(known, line), line);
+            }
+        }
         frame.push(made);
     }
 
@@ -119,7 +130,12 @@ final class ObjectMaking {
     void storeElement(final Frame frame, final int line) {
         final Object value = frame.pop();
         final int index = Numbers.toInt(frame.pop());
-        this.array(frame.pop(), line).set(index, value, line);
+        final Values.Arr array = this.array(frame.pop(), line);
+        if (!array.fits(value)) {
+            // Its places turn into references, which the program has to have room for.
+            this.heap.resize(array, Heap.HEADER + (long) Heap.REFERENCE * array.length(), line);
+        }
+        array.set(index, value, line);
     }
 
     /** The array a value is, or a halt when it is none. */
@@ -128,6 +144,21 @@ final class ObjectMaking {
             return array;
         }
         throw new Halt(Halt.Reason.NO_OBJECT, line, NO_ARRAY.text());
+    }
+
+    /*
+     * A struct holding what its fields start as, the structs in it empty too, none of its own values run: what a place
+     * of an array holds before the program puts anything in it. The heap ends a listing whose struct holds itself.
+     */
+    private Values.Obj empty(final TypeImage type, final int line) {
+        final Values.Obj made = new Values.Obj(type.name());
+        type.start(made);
+        this.heap.allocate(made, type.instanceSize(), line);
+        this.heap.worked(1, line);
+        for (final Map.Entry<String, TypeImage> held : type.structs().entrySet()) {
+            made.set(held.getKey(), this.empty(held.getValue(), line));
+        }
+        return made;
     }
 
     /*

@@ -123,7 +123,9 @@ public final class Scans {
             }
             final String title = written.title().raw();
             final BookFile book = new BookFile(title, written.author(), pages);
-            return new Scan(FileType.BOOK, title, book.write(), book.pages().size());
+            // Sealed, so a printer knows its author signed it, and not whoever wrote the name into the file.
+            return new Scan(FileType.BOOK, title, ScanSeal.key().map(key -> ScanFile.seal(book.write(), key))
+                    .orElseGet(book::write), book.pages().size());
         }
         final WritableBookContent writable = stack.get(DataComponents.WRITABLE_BOOK_CONTENT);
         final List<String> pages = new ArrayList<>();

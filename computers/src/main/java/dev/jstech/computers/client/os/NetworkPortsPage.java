@@ -46,9 +46,12 @@ final class NetworkPortsPage {
     private final Checkbox onBox;
     private final Button ok;
     private final Button cancel;
+    /* The rule picked: where it is in the list, and what the machine is told it by, which stays when the list moves. */
     private int selected = -1;
-    /* The rule the form puts in place: NOT_EDITING, NEW, or the place of the one edited. */
+    private String selectedKey = "";
+    /* The rule the form puts in place: NOT_EDITING, NEW, or the place of the one edited, and what that is told by. */
     private int editing = NOT_EDITING;
+    private String editedKey = "";
     private PortProtocol protocol = PortProtocol.TCP;
     private boolean on = true;
     /* Whether the tab scrolls the form into sight at the next layout, as it has just opened. */
@@ -105,9 +108,7 @@ final class NetworkPortsPage {
     /** Lays the page's buttons and form out, shown only while the page is. */
     void layout(final int px, final int pageW, final ScrollPanel body, final Font measure, final boolean shown,
                 final NetworkAddressingPayload data) {
-        if (selected >= data.rules().size()) {
-            selected = -1;
-        }
+        pick(selected < 0 ? -1 : placeOfPicked(data.rules()), data.rules());
         final int rules = data.rules().size();
         if (reveal && shown && editing()) {
             // A form that opens below what the tab shows is scrolled up into sight, with its buttons.
@@ -196,7 +197,7 @@ final class NetworkPortsPage {
         if (offset < 0 || offset / NetworkAddressingLayout.ROW_H >= data.rules().size()) {
             return false;
         }
-        selected = offset / NetworkAddressingLayout.ROW_H;
+        pick(offset / NetworkAddressingLayout.ROW_H, data.rules());
         return true;
     }
 
@@ -243,6 +244,7 @@ final class NetworkPortsPage {
             return;
         }
         final NetworkAddressingPayload.Rule rule = data.rules().get(which);
+        editedKey = rule.key();
         nameField.sync(rule.name());
         outsideField.sync(String.valueOf(rule.outside()));
         insideField.sync(rule.inside());
@@ -254,16 +256,33 @@ final class NetworkPortsPage {
     private void finish() {
         // A rule's own port inside is the one outside, when nothing is typed for it.
         final String insidePort = insidePortField.edit().isBlank() ? outsideField.edit() : insidePortField.edit();
-        view.act("put_rule", String.valueOf(editing), nameField.edit().strip(), outsideField.edit().strip(),
-                protocol.id(), insideField.edit().strip(), insidePort.strip(), on ? "1" : "0");
+        view.act("put_rule", editing == NEW ? NetworkAddressingPayload.NEW_RULE : editedKey, nameField.edit().strip(),
+                outsideField.edit().strip(), protocol.id(), insideField.edit().strip(), insidePort.strip(),
+                on ? "1" : "0");
         editing = NOT_EDITING;
     }
 
     private void remove() {
         if (selected >= 0) {
-            view.act("remove_rule", String.valueOf(selected));
-            selected = -1;
+            view.act("remove_rule", selectedKey);
+            pick(-1, List.of());
         }
+    }
+
+    /* Picks the rule at {@code index} of {@code rules}, or none, remembered by what tells it from the others. */
+    private void pick(final int index, final List<NetworkAddressingPayload.Rule> rules) {
+        selected = index;
+        selectedKey = index < 0 ? "" : rules.get(index).key();
+    }
+
+    /* Where the rule picked is in {@code rules} now: somebody else may have put one in or taken one out above it. */
+    private int placeOfPicked(final List<NetworkAddressingPayload.Rule> rules) {
+        for (int i = 0; i < rules.size(); i++) {
+            if (rules.get(i).key().equals(selectedKey)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private void nextProtocol() {

@@ -205,8 +205,8 @@ final class InstallerFrames {
             case METRO -> metro(g, font, flow, sx, sy, sw, sh, held, holdNext);
             case FIRST_SETUP -> firstSetup(g, font, flow, sx, sy, sw, sh, held);
             case QUINCE_DESKTOP -> InstallerQuince.paint(g, font, flow, ticksDone, sx, sy, sw, sh, held);
-            // OpenBSD's terminal and Mint's live desktop draw the whole page themselves, buttons and all.
-            case TERMINAL, LIVE_DESKTOP -> Frame.none();
+            // OpenBSD's terminal, Mint's live desktop and ChromoOS Flex draw the whole page themselves.
+            case TERMINAL, LIVE_DESKTOP, SPLIT_PAGE -> Frame.none();
         };
     }
 
@@ -971,11 +971,11 @@ final class InstallerFrames {
             case PK_UX -> PK_UX_INK.get();
             /*
              * bsdinstall paints its own navy ground in dialogBox(), Quince's installers their own desktop, and the
-             * installers that draw their whole page (OpenBSD's, NetBSD's, Mint's, Calamares) their own, and none asks
-             * the plain-text ink for it.
+             * installers that draw their whole page (OpenBSD's, NetBSD's, Mint's, Calamares, ChromoOS Flex's) their
+             * own, and none asks the plain-text ink for it.
              */
             case BSD_INSTALL, QUINCE_SYSTEM, QUINCE_OS_9, QUINCE_OS_X, OPENBSD, MINT, NETBSD, CALAMARES_NIXOS,
-                 CALAMARES_CACHYOS ->
+                 CALAMARES_CACHYOS, CHROMO ->
                     PLAIN_INK.get();
         };
     }

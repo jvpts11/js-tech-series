@@ -31,13 +31,13 @@ public final class SystemAdvancements extends JscAdvancementTab {
     private static final List<String> FRAMES_EDITIONS = List.of("frames_95", "frames_xp", "frames_7", "frames_10",
             "frames_11", "frames_12");
     /*
-     * Where screenfetch installs: every distribution, Linux Mint, NixOS, CachyOS, the three BSDs and the Frames of the
-     * desk. UNIX has no package for it, and the workstation Unixes, Solarix in six releases and PK-UX in three, are
-     * left to their own tasks rather than made a grind of nine machines. Built from the lists above so a distribution
-     * or an edition added to one cannot be left out of the challenge.
+     * Where screenfetch installs: every distribution, Linux Mint, NixOS, CachyOS, ChromoOS, the three BSDs and the
+     * Frames of the desk. UNIX has no package for it, and the workstation Unixes, Solarix in six releases and PK-UX in
+     * three, are left to their own tasks rather than made a grind of nine machines. Built from the lists above so a
+     * distribution or an edition added to one cannot be left out of the challenge.
      */
     private static final List<String> SCREENFETCH_SYSTEMS = Stream.of(DISTRIBUTIONS,
-            List.of("linux_mint", "nixos", "cachyos", "freebsd", "openbsd", "netbsd"), FRAMES_EDITIONS)
+            List.of("linux_mint", "nixos", "cachyos", "chromo_os", "freebsd", "openbsd", "netbsd"), FRAMES_EDITIONS)
             .flatMap(List::stream).toList();
     /*
      * Where fetch runs: every system of the Transition era and after that has a shell, Droidix aside, which keeps to
@@ -45,8 +45,8 @@ public final class SystemAdvancements extends JscAdvancementTab {
      * NonStop OS, and Quince's from the Server on.
      */
     private static final List<String> FETCH_SYSTEMS = List.of("frames_7", "frames_server_2008", "frames_10",
-            "frames_11", "frames_12", "nixos", "linux_mint", "cachyos", "solarix_10", "solarix_11", "solarix_11_4",
-            "pk_ux_11i_v3", "nonstop_os", "quince_os_x_server", "quinceos", "quinceos_30");
+            "frames_11", "frames_12", "nixos", "linux_mint", "cachyos", "chromo_os", "solarix_10", "solarix_11",
+            "solarix_11_4", "pk_ux_11i_v3", "nonstop_os", "quince_os_x_server", "quinceos", "quinceos_30");
     /* The five kinds of processor NetBSD has to come up on: its port to each of them is the point of it. */
     private static final List<String> NETBSD_FAMILIES = List.of("x86", "m68k", "powerpc", "sparc", "arm");
 
@@ -156,6 +156,8 @@ public final class SystemAdvancements extends JscAdvancementTab {
                 "Install quinceOS 30 and boot it", booted("quinceos_30"));
         this.task("sideloaded", "root", Items.LIME_DYE, "Sideloaded", "Install Droidix on a computer and boot it",
                 booted("droidix"));
+        this.task("light_as_a_browser", "root", Items.FEATHER, "Light as a Browser",
+                "Install ChromoOS on a computer and boot it", booted("chromo_os"));
         this.task("mint_condition", "universal", item("jsc:dvd_rw"), "Mint Condition", "Install Linux Mint",
                 booted("linux_mint"));
         this.task("slide_to_unlock", "root", item("jsc:qphone"), "Slide to Unlock",

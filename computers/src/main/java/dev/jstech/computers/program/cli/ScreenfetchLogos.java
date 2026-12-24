@@ -236,6 +236,23 @@ final class ScreenfetchLogos {
             "${c2}            '-MMMMMMMMMMMMM-'",
             "${c2}               ``-:::::-``"};
 
+    /* ChromoOS's own round mark, green, red and yellow round its blue eye. */
+    private static final String[] CHROMO_OS = {
+            "        ${c2}############",
+            "    ${c2}####################",
+            "  ${c2}########################",
+            "  ${c1}##${c2}######${c5}::::::::${c2}####${c3}####",
+            "${c1}######${c2}##${c5}::${c4}@@@@@@@@${c5}::${c3}########",
+            "${c1}######${c5}::${c4}@@@@@@@@@@@@${c5}::${c3}######",
+            "${c1}######${c5}::${c4}@@@@@@@@@@@@${c5}::${c3}######",
+            "${c1}######${c5}::${c4}@@@@@@@@@@@@${c5}::${c3}######",
+            "${c1}######${c5}::${c4}@@@@@@@@@@@@${c5}::${c3}######",
+            "${c1}########${c5}::${c4}@@@@@@@@${c5}::${c3}########",
+            "  ${c1}########${c5}::::::::${c3}########",
+            "  ${c1}##############${c3}##########",
+            "    ${c1}############${c3}########",
+            "        ${c1}######${c3}######"};
+
     private static final String[] DEFAULT = {
             "  .--------.  ",
             "  |  .--.  |  ",
@@ -317,6 +334,8 @@ final class ScreenfetchLogos {
             Map.entry("solarix_11", Logo.drawn(SOLARIX, CliStyle.YELLOW, CliStyle.BRIGHT)),
             Map.entry("solarix_11_4", Logo.drawn(SOLARIX, CliStyle.YELLOW, CliStyle.BRIGHT)),
             Map.entry("linux_mint", Logo.drawn(LINUX_MINT, CliStyle.GREEN, CliStyle.BRIGHT)),
+            Map.entry("chromo_os", Logo.drawn(CHROMO_OS, CliStyle.GREEN, CliStyle.RED, CliStyle.YELLOW,
+                    CliStyle.BLUE, CliStyle.BRIGHT)),
             Map.entry("frames_95", Logo.drawn(FRAMES_FLAG, CliStyle.RED, CliStyle.GREEN, CliStyle.BLUE,
                     CliStyle.YELLOW)),
             Map.entry("frames_xp", Logo.drawn(FRAMES_FLAG, CliStyle.RED, CliStyle.GREEN, CliStyle.BLUE,

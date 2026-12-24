@@ -147,8 +147,8 @@ public sealed interface IMemberSymbol {
             implements IMemberSymbol {
     }
 
-    /** An event, whose type is always a delegate. */
-    record EventSymbol(NamedType owner, String name, NamedType delegateType, Set<IDecl.Modifier> modifiers)
+    /** An event, whose type is always a delegate, one filled in with its arguments ({@code Action<int>}) included. */
+    record EventSymbol(NamedType owner, String name, ITypeSymbol delegateType, Set<IDecl.Modifier> modifiers)
             implements IMemberSymbol {
     }
 }

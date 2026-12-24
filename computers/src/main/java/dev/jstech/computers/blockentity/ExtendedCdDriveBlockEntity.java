@@ -105,8 +105,7 @@ public class ExtendedCdDriveBlockEntity extends SyncedBlockEntity {
         int trays = 0;
         for (int tray = 0; tray < TRAYS; tray++) {
             final ItemStack blank = write.getStackInSlot(tray);
-            if (formatOf(blank) != null && DiscCopies.blank(blank)
-                    && DiscCopies.capacityOf(blank) >= DiscCopies.capacityOf(source)) {
+            if (takes(blank, source)) {
                 trays |= 1 << tray;
             }
         }
@@ -117,6 +116,8 @@ public class ExtendedCdDriveBlockEntity extends SyncedBlockEntity {
         problem.set(Problem.NONE);
         writing.set(trays);
         written.set(0);
+        // The disc weighed now is the one copied, whatever is in the tray by the time it has been read.
+        image.set(source.copy());
         bytes.set(DiscCopies.bytesOf(source));
         work.set(Work.READING);
         total.set(DiscCopies.ticksToRead(format, bytes.get()));
@@ -185,7 +186,15 @@ public class ExtendedCdDriveBlockEntity extends SyncedBlockEntity {
             return;
         }
         if (work.get() == Work.READING) {
-            image.set(read.getStackInSlot(0).copy());
+            if (image.get().isEmpty()) {
+                // A copy begun before the disc was kept from its start reads the one in the tray, when there is one.
+                image.set(read.getStackInSlot(0).copy());
+            }
+            if (image.get().isEmpty()) {
+                problem.set(Problem.NOTHING_TO_READ);
+                work.set(Work.IDLE);
+                return;
+            }
             int slowest = 1;
             for (int tray = 0; tray < TRAYS; tray++) {
                 if (writing(tray)) {
@@ -201,7 +210,7 @@ public class ExtendedCdDriveBlockEntity extends SyncedBlockEntity {
         int done = 0;
         for (int tray = 0; tray < TRAYS; tray++) {
             final ItemStack blank = write.getStackInSlot(tray);
-            if (writing(tray) && DiscCopies.blank(blank)) {
+            if (writing(tray) && takes(blank, image.get())) {
                 final ItemStack copy = blank.copy();
                 DiscCopies.copyOnto(image.get(), copy);
                 write.setStackInSlot(tray, copy);
@@ -223,6 +232,12 @@ public class ExtendedCdDriveBlockEntity extends SyncedBlockEntity {
     /* Whether the tower writes on {@code stack}: a writable disc of a format it takes. */
     private boolean writable(final ItemStack stack) {
         return readable(stack) && stack.getItem() instanceof FormattedMediaItem item && item.writable();
+    }
+
+    /* Whether {@code blank} is a disc with nothing on it that holds as much as {@code source} does. */
+    private static boolean takes(final ItemStack blank, final ItemStack source) {
+        return formatOf(blank) != null && DiscCopies.blank(blank)
+                && DiscCopies.capacityOf(blank) >= DiscCopies.capacityOf(source);
     }
 
     @Nullable

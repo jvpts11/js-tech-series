@@ -41,5 +41,6 @@
       "count": 1,
       "id": "jsc:exposed_wafer_memory_standard"
     }
-  ]
+  ],
+  "ticks": 400
 }

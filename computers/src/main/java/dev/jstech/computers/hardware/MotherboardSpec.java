@@ -70,7 +70,10 @@ public record MotherboardSpec(FormFactor formFactor,
         this(formFactor, era, socket, cpuSlots, acceptedRam, ramSlots, pcieGeneration, pcieSlots, diskSlots, null);
     }
 
-    /** A board with slots of its bus and, as its last two, slots of {@code olderBus}, every one as wide as can be. */
+    /**
+     * A board with slots of its bus and, as its last two, slots of {@code olderBus}, every one as wide as can be; its
+     * first slot is of its own bus however few it has.
+     */
     public MotherboardSpec(final FormFactor formFactor, final Era era, final CpuSocketId socket,
                            final int cpuSlots, final Set<RamGeneration> acceptedRam, final int ramSlots,
                            final PcieGeneration pcieGeneration, final int pcieSlots, final int diskSlots,
@@ -194,11 +197,14 @@ public record MotherboardSpec(FormFactor formFactor,
         return olderBus != null && bus.compatibleWith(olderBus) ? olderBus : pcieGeneration;
     }
 
-    /* The groups of a board that says only its bus and how many slots: all of them full width, the older bus last. */
+    /*
+     * The groups of a board that says only its bus and how many slots: all of them full width, the older bus last. The
+     * first is always the board's own, its video slot, so the older bus never takes every slot of a small board.
+     */
     private static List<ExpansionSlotGroup> plainGroups(final PcieGeneration bus, final int slots,
                                                @Nullable final PcieGeneration olderBus) {
         final List<ExpansionSlotGroup> groups = new ArrayList<>();
-        final int older = olderBus == null ? 0 : Math.min(OLDER_SLOTS, slots);
+        final int older = olderBus == null ? 0 : Math.clamp(slots - 1L, 0, OLDER_SLOTS);
         if (slots - older > 0) {
             groups.add(full(slots - older, bus));
         }

@@ -36,8 +36,13 @@ final class TaskbarModel {
     private static final int TASK_GAP = 4;
     private static final int TASK_MIN_W = 44;
     private static final int TASK_MAX_W = 84;
-    /** A pinned program with no window, on the panels that keep it in place as an icon (KDE, Cinnamon). */
+    /**
+     * A program as its icon alone: a pinned one with no window, on the panels that keep it in place (KDE, Cinnamon),
+     * and every open one once they are too many for their names.
+     */
     private static final int LAUNCHER_W = 22;
+    /** The least a button is asked a title for: under it, it is its icon alone, whose title would run off its end. */
+    private static final int TITLED_W = 30;
     private static final int MENU_W = 118;
     /** The patch at the middle of the screen's foot a window with no button of its own goes down to. */
     private static final int FOOT_W = 24;
@@ -48,9 +53,9 @@ final class TaskbarModel {
         this.menu = new ContextMenu(MENU_W, DeskMenu.ITEM_H);
     }
 
-    /** How many characters of a title fit on a task button of {@code w} pixels, after its icon. */
+    /** How many characters of a title fit a button {@code w} pixels wide, after its icon; none on an icon alone. */
     static int titleRoom(final int w) {
-        return Math.max(3, (w - 24) / 6);
+        return w < TITLED_W ? 0 : Math.max(3, (w - 24) / 6);
     }
 
     /** A small downward caret: a program with several windows says so at the end of its button. */
@@ -228,7 +233,9 @@ final class TaskbarModel {
             }
         }
         final int room = Math.max(0, right - left - launcherCount * LAUNCHER_W);
-        final int btnW = openCount == 0 ? 0 : Math.max(TASK_MIN_W, Math.min(TASK_MAX_W, room / openCount - TASK_GAP));
+        final int share = openCount == 0 ? 0 : room / openCount - TASK_GAP;
+        // Too many for their names, each is its icon alone, so the last ones are not pushed off the strip's end.
+        final int btnW = openCount == 0 ? 0 : share < TASK_MIN_W ? LAUNCHER_W : Math.min(TASK_MAX_W, share);
         int cx = left;
         for (int i = 0; i < n; i++) {
             final TaskbarGroups.Entry entry = entries.get(i);

@@ -56,5 +56,6 @@
       "count": 8,
       "id": "jsc:controller_chip_standard"
     }
-  ]
+  ],
+  "ticks": 400
 }

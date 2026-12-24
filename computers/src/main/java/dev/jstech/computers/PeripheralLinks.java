@@ -84,7 +84,10 @@ public final class PeripheralLinks {
                 pos -> reachAt(level, pos));
     }
 
-    /** Finds the computer reachable from {@code endpointPos}: one against any of its faces, or along its cables. */
+    /**
+     * Finds the computer reachable from {@code endpointPos}, one against any of its faces or along its cables: for a
+     * peripheral the nearest with a port free for it, and the nearest of all when none has.
+     */
     public static OptionalLong discoverOwner(final ServerLevel level, final long endpointPos) {
         return discoverFrom(level, endpointPos, sixAround(endpointPos));
     }
@@ -235,30 +238,57 @@ public final class PeripheralLinks {
     }
 
     /*
-     * The nearest computer from the peripheral at {@code endpointPos}: one on a seed place, against it, or one a
-     * peripheral wire leads to, entering each wire only where it plugs back into the place before it, or the one a
-     * linked hub so reached hangs from. A run stops at the reach of the shortest-reaching cable on it.
+     * Whether the computer at {@code ownerPos}, met at {@code pos} or through the hub there, has a port of
+     * {@code kind} for the peripheral at {@code endpointPos}: a free one, or the one it is on already.
+     */
+    private static boolean hasPort(final ServerLevel level, final long endpointPos, final long pos,
+                                   final long ownerPos, final PortKind kind) {
+        final IPeripheralOwner owner = ownerAt(level, ownerPos).orElse(null);
+        if (owner == null) {
+            return false;
+        }
+        if (owner.isLinked(endpointPos)) {
+            return true;
+        }
+        // Met through a hub, it is one of the hub's own ports the peripheral takes.
+        if (resolveOwnerPos(level, pos, PeripheralCableType.COMPUTING).isEmpty()
+                && Loaded.blockEntity(level, BlockPos.of(pos)) instanceof IPeripheralHub hub) {
+            return owner.portsInUseThrough(pos) < hub.hubPorts();
+        }
+        return owner.portsInUse(kind) < owner.ports(kind);
+    }
+
+    /*
+     * The nearest computer from the peripheral at {@code endpointPos} with a port free for it: one on a seed place,
+     * against it, or one a peripheral wire leads to, entering each wire only where it plugs back into the place before
+     * it, or the one a linked hub so reached hangs from. A run stops at the reach of the shortest-reaching cable on
+     * it. With no port free on any of them it is the nearest, which is the one that says why there is no link; and a
+     * block that is no peripheral takes no port, so it is told the nearest too.
      */
     private static OptionalLong discoverFrom(final ServerLevel level, final long endpointPos,
                                              final List<Long> seeds) {
-        final PortKind kind = endpointAt(level, endpointPos).map(IPeripheralEndpoint::portKind)
-                .orElse(PortKind.DEVICE);
-        // The cables entered, and the places looked at for a computer and found none: a cable seen beside one it does
-        // not plug into is not entered there, and may still be entered from one it does.
+        final Optional<IPeripheralEndpoint> endpoint = endpointAt(level, endpointPos);
+        final PortKind kind = endpoint.map(IPeripheralEndpoint::portKind).orElse(PortKind.DEVICE);
+        OptionalLong full = OptionalLong.empty();
+        // The cables entered, and the places looked at for a computer: a cable seen beside one it does not plug into is
+        // not entered there, and may still be entered from one it does.
         final Set<Long> entered = new HashSet<>();
-        final Set<Long> ownerless = new HashSet<>();
+        final Set<Long> looked = new HashSet<>();
         // Each queued cable: its position, how many cables from the peripheral, and the shortest reach on the way.
         final Deque<long[]> queue = new ArrayDeque<>();
         entered.add(endpointPos);
-        ownerless.add(endpointPos);
+        looked.add(endpointPos);
         for (final long neighbor : seeds) {
             if (entered.contains(neighbor)) {
                 continue;
             }
-            if (ownerless.add(neighbor)) {
+            if (looked.add(neighbor)) {
                 final OptionalLong owner = ownerAtOrBehind(level, neighbor, kind);
                 if (owner.isPresent()) {
-                    return owner;
+                    if (endpoint.isEmpty() || hasPort(level, endpointPos, neighbor, owner.getAsLong(), kind)) {
+                        return owner;
+                    }
+                    full = full.isPresent() ? full : owner;
                 }
             }
             final int reach = reachAt(level, neighbor);
@@ -275,10 +305,13 @@ public final class PeripheralLinks {
                 if (entered.contains(neighbor)) {
                     continue;
                 }
-                if (ownerless.add(neighbor)) {
+                if (looked.add(neighbor)) {
                     final OptionalLong owner = ownerAtOrBehind(level, neighbor, kind);
                     if (owner.isPresent()) {
-                        return owner;
+                        if (endpoint.isEmpty() || hasPort(level, endpointPos, neighbor, owner.getAsLong(), kind)) {
+                            return owner;
+                        }
+                        full = full.isPresent() ? full : owner;
                     }
                 }
                 final int reach = reachAt(level, neighbor);
@@ -288,6 +321,6 @@ public final class PeripheralLinks {
                 }
             }
         }
-        return OptionalLong.empty();
+        return full;
     }
 }

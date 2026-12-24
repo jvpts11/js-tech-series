@@ -134,6 +134,8 @@ public record BusStatePayload(int containerId, BusSettings settings, List<ItemSt
             buf.writeByte(e.status());
             buf.writeByte(e.reason());
             buf.writeVarLong(e.detail());
+            // Not a var long: a line of no known time of day says so with a number below nought.
+            buf.writeLong(e.dayTime());
         }
         buf.writeBoolean(s.external());
         buf.writeVarInt(s.access());
@@ -190,7 +192,7 @@ public record BusStatePayload(int containerId, BusSettings settings, List<ItemSt
         final List<BusActivity.Entry> activity = new ArrayList<>();
         for (int i = 0; i < entries; i++) {
             activity.add(new BusActivity.Entry(buf.readVarLong(), buf.readUtf(MAX_TEXT), buf.readVarLong(),
-                    buf.readByte(), buf.readByte(), buf.readVarLong()));
+                    buf.readByte(), buf.readByte(), buf.readVarLong(), buf.readLong()));
         }
         final boolean external = buf.readBoolean();
         final int access = buf.readVarInt();

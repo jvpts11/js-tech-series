@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/preinstaller_disk_dock"
+    "front": "jsc:block/chain/machine/preinstaller_disk_dock_front",
+    "side": "jsc:block/chain/machine/preinstaller_disk_dock_side",
+    "top": "jsc:block/chain/machine/preinstaller_disk_dock_top"
   }
 }

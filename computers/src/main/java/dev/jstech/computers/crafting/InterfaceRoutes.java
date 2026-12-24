@@ -11,17 +11,16 @@ import dev.jstech.computers.block.part.CraftingInterfacePart;
 import dev.jstech.computers.block.part.CraftingRouterPart;
 import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.computers.storage.StorageKey;
-import java.util.List;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Which router of an interface's own cable carries each input of a pattern: the one chosen for it by hand, while it is
- * still on the cable; else a router whose filter lists the input; else a router with nothing in its filter, which
- * takes anything, and of those one against a face of the machine that takes that kind of input, as a liquid cannot go
- * in through an item inlet. An input none of these carries has no way into the machine, and the pattern cannot run
- * there.
+ * still on the cable; else a router whose filter takes the input, by its items and its tags, only these or all but
+ * these; else a router with nothing in its filter, which takes anything, and of those one against a face of the machine
+ * that takes that kind of input, as a liquid cannot go in through an item inlet. An input none of these carries has no
+ * way into the machine, and the pattern cannot run there.
  */
 public final class InterfaceRoutes {
 
@@ -65,12 +64,11 @@ public final class InterfaceRoutes {
             if (router == null) {
                 continue;
             }
-            final List<StorageKey> listed = router.filterKeys();
-            if (listed.contains(input)) {
+            if (router.carries(input)) {
                 return new Route(site, Why.FILTER);
             }
             // The first that takes anything, unless a later one stands against a face that takes this kind of input.
-            if (listed.isEmpty() && !wildcardFits) {
+            if (router.carriesAnything() && !wildcardFits) {
                 final boolean fits = facesTake(level, site, input);
                 if (wildcard == null || fits) {
                     wildcard = site;

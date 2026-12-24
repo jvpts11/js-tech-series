@@ -165,14 +165,14 @@ final class InstalledPrograms {
     void load(final CompoundTag tag) {
         this.clear();
         for (final Tag entry : tag.getList("Installed", Tag.TAG_STRING)) {
-            this.installed.add(entry.getAsString());
+            this.installed.add(RenamedPrograms.today(entry.getAsString()));
         }
         final CompoundTag written = tag.getCompound("InstalledVersions");
         for (final String id : written.getAllKeys()) {
-            this.versions.put(id, written.getString(id));
+            this.versions.putIfAbsent(RenamedPrograms.today(id), written.getString(id));
         }
         for (final Tag entry : tag.getList("BuiltFromSource", Tag.TAG_STRING)) {
-            this.builtFromSource.add(entry.getAsString());
+            this.builtFromSource.add(RenamedPrograms.today(entry.getAsString()));
         }
         for (final Tag entry : tag.getList("Community", Tag.TAG_COMPOUND)) {
             final CompoundTag each = (CompoundTag) entry;

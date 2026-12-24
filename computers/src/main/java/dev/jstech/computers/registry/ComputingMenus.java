@@ -51,6 +51,7 @@ import dev.jstech.computers.menu.ServerAssemblyMenu;
 import dev.jstech.computers.menu.ServerRackMenu;
 import dev.jstech.computers.menu.ServerRouterMenu;
 import dev.jstech.computers.menu.SpeakerMenu;
+import dev.jstech.computers.menu.UpsMenu;
 import dev.jstech.computers.menu.WanGatewayMenu;
 import dev.jstech.computers.menu.WorkbenchMenu;
 import net.minecraft.core.registries.Registries;
@@ -155,6 +156,8 @@ public final class ComputingMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<NotebookChargerMenu>> NOTEBOOK_CHARGER_MENU =
             menu("notebook_charger", NotebookChargerMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<UpsMenu>> UPS_MENU = menu("ups", UpsMenu::fromNetwork);
 
     public static final DeferredHolder<MenuType<?>, MenuType<CraftingComputerMenu>> CRAFTING_COMPUTER_MENU =
             menu("crafting_computer", CraftingComputerMenu::fromNetwork);

@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/board_etcher_etchant_sump",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/board_etcher_etchant_sump"
+    },
+    "facing=south": {
+      "model": "jsc:block/board_etcher_etchant_sump",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/board_etcher_etchant_sump",
+      "y": 270
     }
   }
 }

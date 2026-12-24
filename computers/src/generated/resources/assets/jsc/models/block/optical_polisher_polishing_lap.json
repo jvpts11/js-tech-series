@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/optical_polisher_polishing_lap"
+    "front": "jsc:block/chain/machine/optical_polisher_polishing_lap_front",
+    "side": "jsc:block/chain/machine/optical_polisher_polishing_lap_side",
+    "top": "jsc:block/chain/machine/optical_polisher_polishing_lap_top"
   }
 }

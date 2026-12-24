@@ -13,6 +13,8 @@ import dev.jstech.computers.os.OpenBsdServices;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.service.ServiceReport;
 import dev.jstech.computers.os.service.ServiceUnit;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -595,17 +597,18 @@ final class OpenBsdCommands {
         @Override
         @Nullable
         public String lineToRun(final String typedAfter) {
-            final List<String> words = new ArrayList<>(List.of(typedAfter.split("\\s+")));
-            words.removeIf(String::isEmpty);
-            while (!words.isEmpty() && words.getFirst().startsWith("-")) {
-                final String flag = words.removeFirst();
-                if (flag.equals("-u") && !words.isEmpty() && USERS.contains(words.getFirst())) {
-                    words.removeFirst();
+            // Only the switches are taken off: the command is handed on as it was typed, its quotes and spacing kept.
+            String rest = typedAfter.strip();
+            while (rest.startsWith("-")) {
+                final String flag = CliContext.firstWord(rest);
+                rest = CliContext.after(rest, 1);
+                if (flag.equals("-u") && USERS.contains(CliContext.firstWord(rest))) {
+                    rest = CliContext.after(rest, 1);
                 } else if (!flag.equals("-n")) {
                     return null;
                 }
             }
-            return words.isEmpty() ? null : String.join(" ", words);
+            return rest.isEmpty() ? null : rest;
         }
 
         /* What is left once the line is not one to run: the check, a user there is none of, or nothing to run. */
@@ -742,6 +745,11 @@ final class OpenBsdCommands {
         @Override
         public Text usage() {
             return Text.literal("device");
+        }
+
+        @Override
+        public Offered next(final WordAt at) {
+            return at.following(SOFTRAID);
         }
 
         @Override

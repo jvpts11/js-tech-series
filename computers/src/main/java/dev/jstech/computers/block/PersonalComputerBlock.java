@@ -26,13 +26,11 @@ import dev.jstech.core.jstechseries.tier.EraCodecs;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -97,15 +95,5 @@ public class PersonalComputerBlock extends AbstractSmallComputerBlock<PersonalCo
     @Override
     protected Component menuTitle() {
         return getName();
-    }
-
-    @Override
-    protected void dropWhenRemoved(final ServerLevel level, final BlockPos pos,
-                                   final PersonalComputerBlockEntity computer) {
-        // What the personal-use cards held is the player's, so it falls out however the computer goes, as a
-        // furnace's contents do.
-        for (final ItemStack held : computer.workshopDrops()) {
-            Block.popResource(level, pos, held);
-        }
     }
 }

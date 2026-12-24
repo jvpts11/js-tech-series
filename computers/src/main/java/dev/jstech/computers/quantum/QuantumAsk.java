@@ -37,7 +37,8 @@ public final class QuantumAsk {
     private final MainframeBlockEntity mainframe;
     private final StorageKey key;
     private final String label;
-    private final PlanSearch.Reach reach;
+    /* Set on the server's thread before the planning starts, as the answers are. */
+    private volatile PlanSearch.Reach reach;
     private final Map<StorageKey, List<NextgrePlanner.Source>> sources;
     private final List<QuantumProblem> asked;
     private final String askedOf;
@@ -112,6 +113,15 @@ public final class QuantumAsk {
                 heard(problem, false, plan);
             }
         }
+    }
+
+    /**
+     * Has what was answered read over {@code patterns} and {@code machines}, the recipes as they stand once the answers
+     * came: the wait is long enough for a cell that takes a tag to be settled to another thing. On the server's thread,
+     * before the planning starts.
+     */
+    public void readOver(final List<CraftingPattern> patterns, final List<ProcessingPattern> machines) {
+        reach = PlanSearch.reach(key, patterns, machines);
     }
 
     /** Whether the choice among its recipes was answered. */

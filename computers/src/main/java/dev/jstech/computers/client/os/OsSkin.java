@@ -211,6 +211,23 @@ public final class OsSkin implements ISkin {
                     0xFFE8EAED, 0xFF202124, 0xFF3C4043, 0xFF8AB4F8, 0xFFE8EAED, 0xFF9AA0A6, 0xFF2A2F33,
                     0xFF2D3E5C, 0xFFD2E3FC, 0xFF2A2F33)));
 
+    /*
+     * ChromoOS, one face an age (computers/docs/design/operating-systems.md): square windows, a grey title on the
+     * Standard, a bluer one on the Advanced and navy on the Exa, Doodle's blue for the accent on all three.
+     */
+    static final OsSkin CHROMO_STANDARD = new OsSkin(FlatChrome.CHROMO, 0, 0, false, "chromo_os",
+            Palettes.declare(JsComputers.MODID, "skin/chromo_standard", new SkinColours(
+                    0xFF3C4043, 0xFFF1F3F4, 0xFFC9CED6, 0xFF1A73E8, 0xFF3C4043, 0xFF5F6368, 0xFFFFFFFF,
+                    0xFFD2E3FC, 0xFF1967D2, 0xFFE8EAED)));
+    static final OsSkin CHROMO_ADVANCED = new OsSkin(FlatChrome.CHROMO, 0, 0, false, "chromo_os",
+            Palettes.declare(JsComputers.MODID, "skin/chromo_advanced", new SkinColours(
+                    0xFF3C4043, 0xFFE9EEF6, 0xFFC9CED6, 0xFF1A73E8, 0xFF3C4043, 0xFF5F6368, 0xFFFFFFFF,
+                    0xFFD2E3FC, 0xFF1967D2, 0xFFDDE5F2)));
+    static final OsSkin CHROMO_EXA = new OsSkin(FlatChrome.CHROMO_DARK, 0, 0, false, "chromo_os",
+            Palettes.declare(JsComputers.MODID, "skin/chromo_exa", new SkinColours(
+                    0xFFE8EAED, 0xFF152238, 0xFF2B3B58, 0xFF8AB4F8, 0xFFE8EAED, 0xFF9AA7B8, 0xFF0D1626,
+                    0xFF1F3A5F, 0xFF8AB4F8, 0xFF1C2A44)));
+
     // Cinnamon (Mint-Y): light grey window, Mint green accent.
     static final OsSkin CINNAMON = new OsSkin(FlatChrome.LIGHT, 2, 2, false, "cinnamon",
             Palettes.declare(JsComputers.MODID, "skin/cinnamon", new SkinColours(
@@ -369,16 +386,23 @@ public final class OsSkin implements ISkin {
     }
 
     /**
-     * The dark-theme counterpart of this skin, or {@code this} when the skin has no dark variant. Frames 10 and the
-     * flat Frames 11 define one each; the earlier editions have no historical dark mode, so they are returned as-is.
+     * The dark-theme counterpart of this skin, or {@code this} when the skin has no dark variant. Frames 10 and
+     * Frames 11, whose face Frames 12 shares, define one each; the earlier editions have no historical dark mode, and
+     * the other flat desktops none here, so they are returned as-is: in Frames 11's they would be Frames to every
+     * program that asks, with its drives, its icons and its settings.
      */
     public OsSkin darkVariant() {
-        return switch (form()) {
-            case METRO -> FRAMES_10_DARK;
-            // Quince's flat faces had no dark mode here; the others flat ones take Frames 11's.
-            case FLAT -> quince() ? this : FRAMES_11_DARK;
-            default -> this;
-        };
+        if (!hasDarkTheme()) {
+            return this;
+        }
+        // ChromoOS's dark face is the one the Exa has from the start.
+        return form() == Form.METRO ? FRAMES_10_DARK : chromo() ? CHROMO_EXA : FRAMES_11_DARK;
+    }
+
+    /** Whether the desktop this skin draws has a dark theme beside its light one, whichever of the two this is. */
+    public boolean hasDarkTheme() {
+        return form() == Form.METRO
+                || form() == Form.FLAT && (chromo() || FRAMES_11.desktopPath.equals(desktopPath));
     }
 
     /**
@@ -408,6 +432,11 @@ public final class OsSkin implements ISkin {
     /** Whether this is one of Quince's faces, whose windows and widgets keep their rounded corners. */
     public boolean quince() {
         return chrome instanceof QuinceChrome;
+    }
+
+    /** Whether it draws ChromoOS's desktop, of whatever age. */
+    public boolean chromo() {
+        return CHROMO_EXA.desktopPath.equals(desktopPath);
     }
 
     /** Whether this is the dark-theme variant. */
@@ -504,6 +533,11 @@ public final class OsSkin implements ISkin {
     @Override
     public int dim() {
         return colours.get().dim();
+    }
+
+    @Override
+    public int buttonText(final boolean primary) {
+        return chrome.buttonText(this, primary);
     }
 
     @Override

@@ -16,11 +16,14 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A Seismic Map's picture on the graphics card (computers/docs/design/servers-and-racks.md): the parchment, the rock
@@ -36,8 +39,14 @@ public final class SeismicMapPicture {
     private static final int GRID = 8;
     /* The bands are a twenty-eighth of the picture each, as the printed map draws them. */
     private static final int BANDS = 28;
+    /* The pictures kept past the ones being drawn, and how long after one is last drawn it may be let go. */
     private static final int MOST_KEPT = 16;
-    private static final Map<String, ResourceLocation> KEPT = new LinkedHashMap<>();
+    private static final long DRAWN_MS = 5_000L;
+    /*
+     * By the map's own text, which its item keeps, so finding a map's picture reads nothing of it; the one drawn
+     * longest ago first.
+     */
+    private static final Map<String, Kept> KEPT = new LinkedHashMap<>(MOST_KEPT, 0.75F, true);
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "item/seismic_map",
             new Colours(0xFFD8C69A, 0xFF7A6440, 0xFFC9B07A, 0xFFA79068, 0xFF9B845E, 0xFFB49A6A, 0xFF3A2C18,
                     0xFFE8E2D0, 0xFFC8C0A8));
@@ -51,22 +60,33 @@ public final class SeismicMapPicture {
         return PALETTE.get();
     }
 
-    /** The picture of {@code map}, made the first time it is asked for; the oldest let go past a few. */
-    public static synchronized ResourceLocation of(final SeismicMapData map) {
-        final String key = map.encode();
-        final ResourceLocation kept = KEPT.get(key);
-        if (kept != null) {
-            return kept;
+    /**
+     * The picture of the map {@code text} holds, as {@link SeismicMapData#encode} wrote it, made the first time it is
+     * asked for; null for a text that holds none. Past a few, those nobody has drawn for a while are let go: a wall
+     * of more maps than that keeps every one it shows, as none of them may go while the frame draws it.
+     */
+    @Nullable
+    public static synchronized ResourceLocation of(final String text) {
+        final long now = Util.getMillis();
+        Kept kept = KEPT.get(text);
+        if (kept == null) {
+            final Optional<SeismicMapData> map = SeismicMapData.decode(text);
+            if (map.isEmpty()) {
+                return null;
+            }
+            kept = new Kept(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "seismic_map/" + (++made)));
+            Minecraft.getInstance().getTextureManager().register(kept.name, picture(map.get()));
+            KEPT.put(text, kept);
         }
-        final ResourceLocation name = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
-                "seismic_map/" + (++made));
-        Minecraft.getInstance().getTextureManager().register(name, picture(map));
-        KEPT.put(key, name);
+        kept.drawnAt = now;
         if (KEPT.size() > MOST_KEPT) {
-            final String oldest = KEPT.keySet().iterator().next();
-            Minecraft.getInstance().getTextureManager().release(KEPT.remove(oldest));
+            final Map.Entry<String, Kept> oldest = KEPT.entrySet().iterator().next();
+            if (now - oldest.getValue().drawnAt > DRAWN_MS) {
+                Minecraft.getInstance().getTextureManager().release(oldest.getValue().name);
+                KEPT.remove(oldest.getKey());
+            }
         }
-        return name;
+        return kept.name;
     }
 
     /** The colour ore {@code id} is drawn in on a map, as {@code 0xAARRGGBB}. */
@@ -128,6 +148,17 @@ public final class SeismicMapPicture {
 
     private static int abgr(final int argb) {
         return argb & (0xFF << 24 | 0xFF << 8) | (argb & 0xFF) << 16 | argb >> 16 & 0xFF;
+    }
+
+    /* A map's picture on the graphics card, and when it was last asked for, to be drawn. */
+    private static final class Kept {
+
+        private final ResourceLocation name;
+        private long drawnAt;
+
+        Kept(final ResourceLocation name) {
+            this.name = name;
+        }
     }
 
     /** The map's colours: the parchment and its edge, the sheet, the rock and its specks, the grid and the words. */

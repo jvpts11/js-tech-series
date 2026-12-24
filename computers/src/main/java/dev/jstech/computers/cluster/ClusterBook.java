@@ -30,8 +30,8 @@ import net.minecraft.server.MinecraftServer;
  * What the Cluster Manager keeps (computers/docs/design/servers-and-racks.md): each server's admin password, which a
  * manager gives to take it into a group (empty until its admin sets one, and then any manager of its own network takes
  * it); the groups each network's managers made, by name, each its servers by their full names; the alerts settled;
- * and what each network asked to be alerted on. Kept for the whole server, since a federated server is another
- * network's.
+ * what each network asked to be alerted on; and which server each one told apart from a copy of it had been. Kept for
+ * the whole server, since a federated server is another network's.
  */
 public final class ClusterBook {
 
@@ -45,12 +45,16 @@ public final class ClusterBook {
     ).apply(instance, Network::new));
     private static final Codec<Book> BOOK = RecordCodecBuilder.create(instance -> instance.group(
             Codec.unboundedMap(Codec.STRING, Codec.STRING).fieldOf("admins").forGetter(Book::admins),
-            Codec.unboundedMap(Codec.STRING, NETWORK).fieldOf("networks").forGetter(Book::networks)
+            Codec.unboundedMap(Codec.STRING, NETWORK).fieldOf("networks").forGetter(Book::networks),
+            Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("renewed", Map.of())
+                    .forGetter(Book::renewed)
     ).apply(instance, Book::new));
     private static final ServerState<Book> STATE = CoreState.builder(
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "cluster_book"), BOOK,
             Book.EMPTY).server();
     private static final int MOST_SETTLED = 256;
+    /* What a network that wants no alert at all keeps, since an empty list is one that never said. */
+    private static final String NO_ALERT = "none";
 
     private ClusterBook() {
     }
@@ -74,6 +78,21 @@ public final class ClusterBook {
     /** Whether the server {@code node} has an admin password. */
     public static boolean guarded(final MinecraftServer server, final NodeUuid node) {
         return !STATE.get(server).admins().getOrDefault(node.value().toString(), "").isEmpty();
+    }
+
+    /**
+     * The server {@code was} turned out to be a copy of another and is {@code now} from now on: it is guarded by the
+     * password it was guarded by, and what was written down about it under its old node can still find it.
+     */
+    public static void renewed(final MinecraftServer server, final NodeUuid was, final NodeUuid now) {
+        STATE.update(server, book -> book.withAdmin(now.value().toString(),
+                book.admins().getOrDefault(was.value().toString(), "")).withRenewed(now.value().toString(),
+                was.value().toString()));
+    }
+
+    /** Whether the server {@code node} was {@code was} until it was told apart from a copy. */
+    public static boolean hadBeen(final MinecraftServer server, final NodeUuid node, final NodeUuid was) {
+        return was.value().toString().equals(STATE.get(server).renewed().get(node.value().toString()));
     }
 
     /** {@code network}'s groups, by name, each its servers' full names, in the order they were made. */
@@ -140,10 +159,14 @@ public final class ClusterBook {
         save(server, network, networkOf(server, network).withSettled(next));
     }
 
-    /** What {@code network} asks to be alerted on. */
+    /** What {@code network} asks to be alerted on: everything until it says otherwise, and nothing when it says so. */
     public static Set<String> alertOn(final MinecraftServer server, final NetworkUuid network) {
-        final List<String> kept = networkOf(server, network).alertOn();
-        return kept.isEmpty() ? EVERY_ALERT : new TreeSet<>(kept);
+        final Set<String> kept = new TreeSet<>(networkOf(server, network).alertOn());
+        if (kept.isEmpty()) {
+            return EVERY_ALERT;
+        }
+        kept.remove(NO_ALERT);
+        return kept;
     }
 
     /** Turns alerts of {@code kind} on or off for {@code network}. */
@@ -155,7 +178,8 @@ public final class ClusterBook {
         } else {
             next.remove(kind);
         }
-        save(server, network, networkOf(server, network).withAlertOn(List.copyOf(next)));
+        save(server, network, networkOf(server, network).withAlertOn(next.isEmpty() ? List.of(NO_ALERT)
+                : List.copyOf(next)));
     }
 
     private static Network networkOf(final MinecraftServer server, final NetworkUuid network) {
@@ -203,14 +227,18 @@ public final class ClusterBook {
         }
     }
 
-    /* Every server's admin password, by its node, and every network's part, by its id. */
-    private record Book(Map<String, String> admins, Map<String, Network> networks) {
+    /*
+     * Every server's admin password, by its node, every network's part, by its id, and the node each server told apart
+     * from a copy had before, by the one it has now.
+     */
+    private record Book(Map<String, String> admins, Map<String, Network> networks, Map<String, String> renewed) {
 
-        static final Book EMPTY = new Book(Map.of(), Map.of());
+        static final Book EMPTY = new Book(Map.of(), Map.of(), Map.of());
 
         Book {
             admins = Map.copyOf(admins);
             networks = Map.copyOf(networks);
+            renewed = Map.copyOf(renewed);
         }
 
         Book withAdmin(final String node, final String password) {
@@ -220,13 +248,19 @@ public final class ClusterBook {
             } else {
                 next.put(node, password);
             }
-            return new Book(next, networks);
+            return new Book(next, networks, renewed);
+        }
+
+        Book withRenewed(final String node, final String was) {
+            final Map<String, String> next = new HashMap<>(renewed);
+            next.put(node, was);
+            return new Book(admins, networks, next);
         }
 
         Book withNetwork(final String network, final Network kept) {
             final Map<String, Network> next = new HashMap<>(networks);
             next.put(network, kept);
-            return new Book(admins, next);
+            return new Book(admins, next, renewed);
         }
     }
 }

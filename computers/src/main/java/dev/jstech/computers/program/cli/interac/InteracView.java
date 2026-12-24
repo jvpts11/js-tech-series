@@ -20,12 +20,12 @@ import java.util.Locale;
 /**
  * What the full-screen view shows, read off the machine.
  *
- * <p>The machine draws the screen and the terminal only shows it, which is how the view at a monitor, in a
- * window on a desktop, and over a session opened on another machine is one and the same view. It is also what
+ * <p>The machine says what is on the screen and the terminal only lays it out, which is how the view at a monitor,
+ * in a window on a desktop, and over a session opened on another machine is one and the same view. It is also what
  * keeps the network out of the terminal: nothing of it is held there between one key and the next.
  *
- * <p>The screen travels as the rows of a file, so its words are put in English, the machine's language, until it
- * travels as words still to be put in the reader's.
+ * <p>Its words are handed over still to be put in a language, so the terminal shows them in its player's; what a
+ * search looks through is the machine's own, English.
  */
 @TextHolder
 public final class InteracView {
@@ -68,34 +68,24 @@ public final class InteracView {
     /** How many rows a tab gathers before it stops, which is far more than a glass holds. */
     private static final int MOST_ROWS = 256;
 
-    /** How wide the name column of the panel beside the list is at most. */
-    private static final int ASIDE_NAME_W = 15;
-
-    /** How wide the number column of that panel is at least; the rest of a wide panel goes to it too. */
-    private static final int ASIDE_COUNT_W = 10;
-
     private InteracView() {
     }
 
     /**
-     * The screen for that state: carries out what was asked of it, gathers the rows of the tab that is up, and
-     * says what the picked row is.
+     * What is on the screen for that state: carries out what was asked of it, gathers the rows of the tab that is
+     * up, and says what the picked row is.
      *
-     * <p>How wide it is drawn is part of the state, because the glass asking for it is what says so and the
-     * machine drawing it has no glass of its own.
+     * <p>How big the glass is is part of the state, because the glass asking for it is what says so and the machine
+     * answering has none of its own; the rows that are not on that glass are counted and stay here.
      */
-    public static List<String> screen(final ICliComputer computer, final InteracState state) {
-        final String message = act(computer, state);
+    public static InteracScreen.Data screen(final ICliComputer computer, final InteracState state) {
+        final Text message = act(computer, state);
         final List<InteracScreen.Row> rows = rowsOf(computer, state);
         final int picked = Math.min(state.selected(), Math.max(0, rows.size() - 1));
-        return InteracScreen.render(state.picking(picked),
-                new InteracScreen.Data(glance(computer, state), rows, aside(computer, state, rows, picked),
-                        message, asking(state, rows, picked)));
-    }
-
-    /** How many rows that state has, so a terminal knows where the list ends without drawing it. */
-    public static int rowCount(final ICliComputer computer, final InteracState state) {
-        return rowsOf(computer, state).size();
+        final int first = Math.min(rows.size(), InteracScreen.firstShown(state.picking(picked)));
+        final int last = Math.min(rows.size(), first + InteracScreen.bodyRows(state));
+        return new InteracScreen.Data(glance(computer, state), rows.subList(first, last), first, rows.size(), picked,
+                aside(computer, state, rows, picked), message, asking(state, rows, picked));
     }
 
     /**
@@ -104,20 +94,23 @@ public final class InteracView {
      * <p>Said in fewer words on a glass with no room for them all, and the one word that never goes is the
      * one about the Mainframe being away: everything else is a number a player can read off the list.
      */
-    private static String glance(final ICliComputer computer, final InteracState state) {
+    private static List<Text> glance(final ICliComputer computer, final InteracState state) {
         final ICliComputer.NetSummary net = computer.network();
         if (!net.linked()) {
-            return english(NO_NETWORK.text());
+            return List.of(NO_NETWORK.text());
         }
         final int ops = computer.activeOps().size();
-        final String held = english(HELD.with(CliText.group(computer.networkUse().stored())));
+        final Text held = HELD.with(CliText.group(computer.networkUse().stored()));
         if (!InteracScreen.showsPanel(state.columns())) {
-            return english(SERVERS_SHORT.with(net.servers())) + "  " + held + "  "
-                    + english((ops == 1 ? OPS_ONE_SHORT : OPS_MANY_SHORT).with(ops))
-                    + (net.mainframePresent() ? "" : "  " + english(NO_MAINFRAME.text()));
+            final List<Text> few = new ArrayList<>(List.of(SERVERS_SHORT.with(net.servers()), held,
+                    (ops == 1 ? OPS_ONE_SHORT : OPS_MANY_SHORT).with(ops)));
+            if (!net.mainframePresent()) {
+                few.add(NO_MAINFRAME.text());
+            }
+            return few;
         }
-        return english(SERVERS_WIDE.with(net.servers())) + "  " + held + "  " + english(IN_FLIGHT.with(ops)) + "  "
-                + english((net.mainframePresent() ? MAINFRAME_UP : NO_MAINFRAME).text());
+        return List.of(SERVERS_WIDE.with(net.servers()), held, IN_FLIGHT.with(ops),
+                (net.mainframePresent() ? MAINFRAME_UP : NO_MAINFRAME).text());
     }
 
     /** The rows of the tab that is up, narrowed by what is being searched for. */
@@ -135,8 +128,7 @@ public final class InteracView {
                                                  final String search) {
         final List<InteracScreen.Row> rows = new ArrayList<>();
         for (final ICliComputer.StoredItem row : InteracRows.filtered(stock, search, "count")) {
-            rows.add(new InteracScreen.Row(english(row.name()), CliText.group(row.quantity()), english(row.detail()),
-                    row.id()));
+            rows.add(new InteracScreen.Row(row.name(), CliText.group(row.quantity()), row.detail(), row.id()));
         }
         return rows;
     }
@@ -145,13 +137,12 @@ public final class InteracView {
     private static List<InteracScreen.Row> locks(final ICliComputer computer, final String search) {
         final List<InteracScreen.Row> rows = new ArrayList<>();
         for (final ICliComputer.LockRow lock : computer.lockRows()) {
-            final String item = english(lock.item());
-            if (!matches(item, search) && !matches(lock.name(), search)) {
+            if (!matches(lock.item().english(), search) && !matches(lock.name(), search)) {
                 continue;
             }
-            rows.add(new InteracScreen.Row(item, CliText.group(lock.quantity()), english(LOCK_DETAIL.with(
+            rows.add(new InteracScreen.Row(lock.item(), CliText.group(lock.quantity()), LOCK_DETAIL.with(
                     lock.name().isEmpty() ? "-" : lock.name(), lock.owner().isEmpty() ? "-" : lock.owner(),
-                    lock.left().isEmpty() ? english(LOCK_FOREVER.text()) : lock.left()))));
+                    lock.left().isEmpty() ? LOCK_FOREVER : lock.left()), lock.id()));
         }
         return rows;
     }
@@ -164,7 +155,7 @@ public final class InteracView {
             }
             final long room = Math.max(1L, use.capacity());
             rows.add(new InteracScreen.Row(use.name(), CliText.group(use.stored()),
-                    english(PERCENT_FULL.with(Math.round(100.0 * use.stored() / room)))));
+                    PERCENT_FULL.with(Math.round(100.0 * use.stored() / room))));
         }
         return rows;
     }
@@ -174,7 +165,7 @@ public final class InteracView {
         for (final ICliComputer.ActiveOp op : operationsMatching(computer, search)) {
             rows.add(new InteracScreen.Row(op.type().toLowerCase(Locale.ROOT) + " " + op.item(),
                     CliText.group(op.progress()) + "/" + CliText.group(op.total()),
-                    op.status().toLowerCase(Locale.ROOT)));
+                    Text.literal(op.status().toLowerCase(Locale.ROOT))));
         }
         return rows;
     }
@@ -194,8 +185,8 @@ public final class InteracView {
             if (!matches(name + " " + id, search)) {
                 continue;
             }
-            rows.add(new InteracScreen.Row(name,
-                    found.isEmpty() ? "-" : CliText.group(found.get(0).quantity()), english(STARRED.text()),
+            rows.add(new InteracScreen.Row(Text.literal(name),
+                    found.isEmpty() ? "-" : CliText.group(found.get(0).quantity()), STARRED.text(),
                     found.isEmpty() ? "" : found.get(0).id()));
         }
         return rows;
@@ -208,39 +199,43 @@ public final class InteracView {
      * A tab whose rows are not things the network holds says what its row is instead of asking after an item
      * that does not exist.
      */
-    private static List<String> aside(final ICliComputer computer, final InteracState state,
-                                      final List<InteracScreen.Row> rows, final int picked) {
+    private static List<InteracScreen.Line> aside(final ICliComputer computer, final InteracState state,
+                                                  final List<InteracScreen.Row> rows, final int picked) {
         if (!InteracScreen.showsPanel(state.columns())) {
             /* No panel is drawn on a glass this narrow, so nothing is asked of the network to fill one. */
             return List.of();
         }
         if (rows.isEmpty()) {
-            return List.of(english(NOTHING_HERE.text()));
+            return List.of(new InteracScreen.Line(NOTHING_HERE.text()));
         }
         final InteracScreen.Row row = rows.get(picked);
-        final int wide = state.columns();
         if (state.tab() == InteracState.TAB_SERVERS) {
-            return List.of(row.name(), "", panelRow(wide, english(HOLDING.text()), row.count()),
-                    panelRow(wide, english(FILLED.text()), row.detail()));
+            return List.of(new InteracScreen.Line(row.name()), new InteracScreen.Line(Text.EMPTY),
+                    new InteracScreen.Line(HOLDING.text(), Text.literal(row.count()), false),
+                    new InteracScreen.Line(FILLED.text(), row.detail(), false));
         }
-        final String named = state.tab() == InteracState.TAB_OPS
-                ? row.name().substring(row.name().indexOf(' ') + 1) : row.name();
-        final String id = idOf(computer, row, named);
+        // An operation's row opens with what it does, and what it does that to is what the panel is about.
+        final String said = row.name().english();
+        final Text named = state.tab() == InteracState.TAB_OPS
+                ? Text.literal(said.substring(said.indexOf(' ') + 1)) : row.name();
+        final String id = idOf(computer, row, named.english());
         if (id.isEmpty()) {
-            return List.of(named, "", row.detail());
+            return List.of(new InteracScreen.Line(named), new InteracScreen.Line(Text.EMPTY),
+                    new InteracScreen.Line(row.detail()));
         }
-        return detail(computer.itemDetail(id), named, wide);
+        return detail(computer.itemDetail(id), named);
     }
 
     /** One item written out for the panel: what it is, who holds it, what makes it and what it goes into. */
-    private static List<String> detail(final ICliComputer.ItemDetail detail, final String named, final int wide) {
-        final List<String> out = new ArrayList<>();
-        out.add(detail.name().isEmpty() ? named : detail.name());
-        out.add(detail.id());
-        out.add("");
-        out.add(panelRow(wide, english(HELD_BY.text()), CliText.group(detail.stored())));
+    private static List<InteracScreen.Line> detail(final ICliComputer.ItemDetail detail, final Text named) {
+        final List<InteracScreen.Line> out = new ArrayList<>();
+        out.add(new InteracScreen.Line(named));
+        out.add(new InteracScreen.Line(Text.literal(detail.id())));
+        out.add(new InteracScreen.Line(Text.EMPTY));
+        out.add(new InteracScreen.Line(HELD_BY.text(), Text.literal(CliText.group(detail.stored())), false));
         for (final ICliComputer.Holding holding : detail.where()) {
-            out.add(panelRow(wide, "  " + holding.server(), CliText.group(holding.quantity())));
+            out.add(new InteracScreen.Line(Text.literal(holding.server()),
+                    Text.literal(CliText.group(holding.quantity())), true));
         }
         added(out, InteracCommand.MADE_FROM, detail.madeBy());
         added(out, InteracCommand.USED_IN, detail.usedIn());
@@ -248,30 +243,29 @@ public final class InteracView {
     }
 
     /** One of a detail's lists under its heading, and nothing at all when it is empty. */
-    private static void added(final List<String> out, final TextKey heading, final List<Text> lines) {
+    private static void added(final List<InteracScreen.Line> out, final TextKey heading, final List<Text> lines) {
         if (lines.isEmpty()) {
             return;
         }
-        out.add("");
-        out.add(english(heading.text()));
+        out.add(new InteracScreen.Line(Text.EMPTY));
+        out.add(new InteracScreen.Line(heading.text()));
         for (int i = 0; i < lines.size() && i < 3; i++) {
-            out.add("  " + english(lines.get(i)));
+            out.add(new InteracScreen.Line(lines.get(i), Text.EMPTY, true));
         }
     }
 
     /** The question standing at the foot, when one is. */
-    private static String asking(final InteracState state, final List<InteracScreen.Row> rows,
-                                 final int picked) {
+    private static Text asking(final InteracState state, final List<InteracScreen.Row> rows, final int picked) {
         if (state.action().isEmpty() || state.action().endsWith(NOW) || rows.isEmpty()) {
-            return "";
+            return Text.EMPTY;
         }
-        final String name = rows.get(picked).name();
+        final Text name = rows.get(picked).name();
         return switch (state.action()) {
-            case "get" -> english(ASK_GET.with(name, state.amount()));
-            case "local" -> english(ASK_LOCAL.with(name, state.amount()));
-            case "craft" -> english(ASK_CRAFT.with(name, state.amount()));
-            case "lock" -> english(ASK_LOCK.with(name, state.amount()));
-            default -> "";
+            case "get" -> ASK_GET.with(name, state.amount());
+            case "local" -> ASK_LOCAL.with(name, state.amount());
+            case "craft" -> ASK_CRAFT.with(name, state.amount());
+            case "lock" -> ASK_LOCK.with(name, state.amount());
+            default -> Text.EMPTY;
         };
     }
 
@@ -281,37 +275,37 @@ public final class InteracView {
      * <p>Only an action marked as one to carry out is acted on: while a number is still being typed the
      * question stands at the foot and nothing has happened to the network yet.
      */
-    private static String act(final ICliComputer computer, final InteracState state) {
+    private static Text act(final ICliComputer computer, final InteracState state) {
         if (!state.action().endsWith(NOW)) {
-            return "";
+            return Text.EMPTY;
         }
         final String what = state.action().substring(0, state.action().length() - 1);
         if ("put".equals(what)) {
-            return computer.storeFromHand(Math.max(0L, state.amount())).message().english();
+            return computer.storeFromHand(Math.max(0L, state.amount())).message();
         }
         final List<InteracScreen.Row> rows = rowsOf(computer, state);
         if (rows.isEmpty()) {
-            return english(NOTHING_TO_ACT_ON.text());
+            return NOTHING_TO_ACT_ON.text();
         }
         if ("stop".equals(what)) {
             return stop(computer, state, rows.size());
         }
         final InteracScreen.Row row = rows.get(Math.min(state.selected(), rows.size() - 1));
-        final String id = idOf(computer, row, row.name());
+        final String id = idOf(computer, row, row.name().english());
         if (id.isEmpty()) {
-            return english(CliTexts.SAID_BY.with("interac", NOT_CALLED.with(row.name())));
+            return CliTexts.SAID_BY.with("interac", NOT_CALLED.with(row.name()));
         }
         final long many = Math.max(1L, state.amount());
         return switch (what) {
-            case "get" -> computer.takeToHand(id, many).message().english();
-            case "local" -> computer.select(id, many).message().english();
-            case "craft" -> computer.craft(id, many).message().english();
-            case "lock" -> computer.lock(id, many).message().english();
-            case "unlock" -> computer.unlock(id).message().english();
+            case "get" -> computer.takeToHand(id, many).message();
+            case "local" -> computer.select(id, many).message();
+            case "craft" -> computer.craft(id, many).message();
+            case "lock" -> computer.lock(id, many).message();
+            case "unlock" -> computer.unlock(id).message();
             case "fav" -> computer.setConfig(
                     computer.favourites().contains("item|" + id) ? "unfavourite" : "favourite",
-                    "item|" + id).message().english();
-            default -> "";
+                    "item|" + id).message();
+            default -> Text.EMPTY;
         };
     }
 
@@ -322,16 +316,16 @@ public final class InteracView {
      * the same thing, so the row is counted out of the same narrowed list the screen drew rather than looked
      * up by name.
      */
-    private static String stop(final ICliComputer computer, final InteracState state, final int rowCount) {
+    private static Text stop(final ICliComputer computer, final InteracState state, final int rowCount) {
         if (state.tab() != InteracState.TAB_OPS) {
-            return english(ONLY_OPERATIONS.text());
+            return ONLY_OPERATIONS.text();
         }
         final List<ICliComputer.ActiveOp> kept = operationsMatching(computer, state.search());
         final int picked = Math.min(state.selected(), Math.min(rowCount, kept.size()) - 1);
         if (picked < 0) {
-            return english(NOTHING_IN_FLIGHT.text());
+            return NOTHING_IN_FLIGHT.text();
         }
-        return computer.cancelOperation(kept.get(picked).id()).message().english();
+        return computer.cancelOperation(kept.get(picked).id()).message();
     }
 
     /**
@@ -345,18 +339,6 @@ public final class InteracView {
         }
         final List<ICliComputer.ItemMatch> found = computer.matching(named);
         return found.isEmpty() ? "" : found.get(0).id();
-    }
-
-    /**
-     * One row of the panel: a label and its number, fitted to the panel the glass has room for.
-     *
-     * <p>A narrow panel cuts the label rather than the number, because the number is what the row is there
-     * to say. The panel's first column is the space after the rule beside the list.
-     */
-    private static String panelRow(final int columns, final String label, final String value) {
-        final int room = InteracScreen.asideWidth(columns) - 1;
-        final int labelW = Math.max(1, Math.min(ASIDE_NAME_W, room - ASIDE_COUNT_W));
-        return CliText.pad(label, labelW) + CliText.padLeft(value, Math.max(1, room - labelW));
     }
 
     private static boolean matches(final String text, final String search) {
@@ -373,10 +355,5 @@ public final class InteracView {
             }
         }
         return kept;
-    }
-
-    /** Words for the screen, which is drawn here and travels as a file's rows, so in the machine's language. */
-    private static String english(final Text text) {
-        return text.english();
     }
 }

@@ -100,6 +100,8 @@ public final class Process {
     private static final TextKey NO_THREAD_METHOD = TextKey.of("jsc.vm.process.no_thread_method",
             "there is no %s to run on the thread");
     private static final TextKey NO_THREAD = TextKey.of("jsc.vm.process.no_thread", "there is no thread here");
+    private static final TextKey TOO_MANY_THREADS = TextKey.of("jsc.vm.process.too_many_threads",
+            "a program has at most %s threads at once");
     private static final TextKey NO_WATCH_HANDLER = TextKey.of("jsc.vm.process.no_watch_handler",
             "there is no handler to call for %s");
     private static final TextKey TOO_MANY_WATCHED = TextKey.of("jsc.vm.process.too_many_watched",
@@ -1030,7 +1032,7 @@ public final class Process {
             }
         } catch (final Halt halt) {
             this.halt(halt);
-        } catch (final RuntimeException fault) {
+        } catch (final RuntimeException | StackOverflowError fault) {
             // What goes wrong between instructions (waking a thread, asking the machine) ends here too.
             this.halt(this.fault(fault, 0));
         }
@@ -1085,7 +1087,8 @@ public final class Process {
                     if (!this.unwinder.caught(thread, halt)) {
                         this.halt(halt);
                     }
-                } catch (final RuntimeException fault) {
+                } catch (final RuntimeException | StackOverflowError fault) {
+                    // The runtime calls itself for a value inside a value: one too deep ends the program, not the game.
                     final Frame top = thread.frames.peek();
                     this.halt(this.fault(fault, top == null ? 0 : top.at));
                 }
@@ -1094,6 +1097,7 @@ public final class Process {
                  * charged to this tick rather than hidden, so a program that talks to the world all the time
                  * gets through less of itself than one that does its own arithmetic.
                  */
+                this.owed += this.heap.takeWork();
                 if (this.debugger != null) {
                     this.debugger.charged(about, this.owed);
                 }
@@ -1124,7 +1128,7 @@ public final class Process {
      * the process stops and says so, and the machine is told so it can write down what is needed to find
      * the fault.
      */
-    private Halt fault(final RuntimeException cause, final int line) {
+    private Halt fault(final Throwable cause, final int line) {
         this.host.fault(this.name(), line, cause);
         return new Halt(Halt.Reason.FAULT, line, FAULT.with(cause.getClass().getSimpleName()));
     }
@@ -1365,6 +1369,9 @@ public final class Process {
         if (method == null || !method.hasCode()) {
             throw new Halt(Halt.Reason.NO_SUCH_MEMBER, line, NO_THREAD_METHOD.with(bound.method()));
         }
+        if (this.scheduler.threads().size() >= CallDispatch.MOST_THREADS) {
+            throw new Halt(Halt.Reason.REFUSED, line, TOO_MANY_THREADS.with(CallDispatch.MOST_THREADS));
+        }
         final ProgramThread made = this.scheduler.start();
         this.host.reached(ProgramMilestone.THREAD_STARTED);
         made.frames.push(new Frame(method, bound.target()));
@@ -1514,7 +1521,7 @@ public final class Process {
         if (handler == null || handler.chain().isEmpty()) {
             throw new Halt(Halt.Reason.NO_OBJECT, line, NO_WATCH_HANDLER.with(item));
         }
-        if (!this.watches.watches(item) && this.watches.watching().size() >= MOST_WATCHED) {
+        if (this.watches.all().size() >= MOST_WATCHED) {
             throw new Halt(Halt.Reason.REFUSED, line, TOO_MANY_WATCHED.with(MOST_WATCHED));
         }
         final Values.Obj token = new Values.Obj("Subscription");

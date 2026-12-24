@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/rolling_mill_work_roll",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/rolling_mill_work_roll"
+    },
+    "facing=south": {
+      "model": "jsc:block/rolling_mill_work_roll",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/rolling_mill_work_roll",
+      "y": 270
     }
   }
 }

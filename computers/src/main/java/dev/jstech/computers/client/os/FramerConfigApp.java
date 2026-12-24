@@ -11,8 +11,6 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.desktop.FramerPayload;
 import dev.jstech.computers.os.OsRegistry;
-import dev.jstech.computers.os.Platform;
-import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.framer.FramerPrograms;
@@ -40,8 +38,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Framer's configuration (computers/docs/design/operating-systems.md): the Frames programs this Linux machine runs and
  * the Frames each is told it runs on, the default for the rest. A program opened twice in the list runs, drawn as its
- * Frames; Add program lists the Frames programs Framer can run, Remove takes one off; OK and Apply keep the changes on
- * the machine, Cancel forgets them.
+ * Frames; Add program lists the Frames programs the machine has for Framer to run, Remove takes one off; OK and Apply
+ * keep the changes on the machine, Cancel forgets them.
  */
 @PaletteHolder
 @TextHolder
@@ -51,6 +49,8 @@ public final class FramerConfigApp implements IDesktopApp {
     private final IHostAddress monitor;
     private final ResourceLocation desktop;
     private Map<String, FramerPrograms.Version> programs = FramerPrograms.read(List.of());
+    /* The programs the machine has for Framer to run, by id; one it no longer has stays on the list, dim. */
+    private Set<String> runs = Set.of();
     private int chosen;
     private boolean adding;
     private Tab tab = Tab.APPLICATIONS;
@@ -91,6 +91,8 @@ public final class FramerConfigApp implements IDesktopApp {
     private static final TextKey APPLY = TextKey.of("jsc.framer.apply", "Apply");
     private static final TextKey RUN_HINT = TextKey.of("jsc.framer.run_hint",
             "Open a program twice to run it as the Frames it sees.");
+    private static final TextKey NOT_INSTALLED = TextKey.of("jsc.framer.not_installed",
+            "%s is not installed here: run its setup first.");
     private static final TextKey PICK = TextKey.of("jsc.framer.pick", "Choose the Frames program to add:");
     private static final TextKey TAB_APPLICATIONS = TextKey.of("jsc.framer.tab.applications", "Applications");
     private static final TextKey TAB_LIBRARIES = TextKey.of("jsc.framer.tab.libraries", "Libraries");
@@ -114,7 +116,7 @@ public final class FramerConfigApp implements IDesktopApp {
         this.monitor = monitor;
         this.desktop = desktop;
         OPEN.add(this);
-        PacketDistributor.sendToServer(new FramerPayload(host, true, false, List.of()));
+        PacketDistributor.sendToServer(new FramerPayload(host, true, false, List.of(), List.of()));
     }
 
     /** What the machine keeps: each open configuration of that machine takes it. */
@@ -122,6 +124,7 @@ public final class FramerConfigApp implements IDesktopApp {
         for (final FramerConfigApp app : List.copyOf(OPEN)) {
             if (app.host.equals(payload.hostPos())) {
                 app.programs = FramerPrograms.read(payload.lines());
+                app.runs = Set.copyOf(payload.runs());
                 app.chosen = Math.min(app.chosen, app.programs.size() - 1);
             }
         }
@@ -239,13 +242,13 @@ public final class FramerConfigApp implements IDesktopApp {
         Draw.text(g, font, GameText.resolve(PRETENDS), x + w / 2 + 4, listY + 2, skin.text());
         g.fill(x + 7, listY + 11, x + w - 7, listY + 12, skin.dim());
         final List<String> keys = new ArrayList<>(programs.keySet());
-        for (int i = 0; i < keys.size() && 13 + (i + 1) * ROW_H < listH; i++) {
+        for (int i = 0; i < keys.size() && rowFits(i, 13, listH); i++) {
             final int ry = listY + 13 + i * ROW_H;
             final boolean on = i == chosen;
             if (on) {
                 g.fill(x + 7, ry - 1, x + w - 7, ry + ROW_H - 1, c.select());
             }
-            final int ink = on ? c.selectInk() : skin.text();
+            final int ink = on ? c.selectInk() : here(keys.get(i)) ? skin.text() : skin.dim();
             Draw.text(g, font, Texts.clip(font, nameOf(keys.get(i)), w / 2 - 12), x + 10, ry, ink);
             Draw.text(g, font, programs.get(keys.get(i)).shown(), x + w / 2 + 4, ry, ink);
         }
@@ -262,7 +265,9 @@ public final class FramerConfigApp implements IDesktopApp {
         skin.field(g, x + versionX, by + 18, w - versionX - 12, 12, false);
         Draw.text(g, font, current().shown(), x + versionX + 4, by + 20, skin.text());
         skin.button(g, font, x + w - 21, by + 19, 9, 10, "v", false, false, false);
-        Draw.text(g, font, Texts.clip(font, GameText.resolve(RUN_HINT), w - 12), x + 6, by + 33, skin.dim());
+        final String key = keys.get(Math.max(0, Math.min(chosen, keys.size() - 1)));
+        final String hint = GameText.resolve(here(key) ? RUN_HINT.text() : NOT_INSTALLED.with(nameOf(key)));
+        Draw.text(g, font, Texts.clip(font, hint, w - 12), x + 6, by + 33, skin.dim());
     }
 
     private void clickApplications(final double mouseX, final double mouseY) {
@@ -276,7 +281,7 @@ public final class FramerConfigApp implements IDesktopApp {
         final List<String> keys = new ArrayList<>(programs.keySet());
         if (mouseY >= listY + 13 && mouseY < listY + listH) {
             final int index = (int) ((mouseY - listY - 13) / ROW_H);
-            if (index >= 0 && index < keys.size()) {
+            if (index >= 0 && index < keys.size() && rowFits(index, 13, listH)) {
                 final long now = Util.getMillis();
                 if (index == chosen && now - lastClickAt < DOUBLE_CLICK) {
                     run(keys.get(index));
@@ -305,13 +310,18 @@ public final class FramerConfigApp implements IDesktopApp {
         }
     }
 
+    /* Whether the line {@code key} is of a program the machine has; the default is of none and always there. */
+    private boolean here(final String key) {
+        return FramerPrograms.DEFAULT.equals(key) || runs.contains(key);
+    }
+
     /* The list of Frames programs Framer runs that are not in the list yet. */
     private void renderPicker(final GuiGraphics g, final Font font, final Colours c, final int x, final int y,
                               final int w, final int h) {
         skin.panel(g, x, y, w, h);
         Draw.text(g, font, GameText.resolve(PICK), x + 6, y + 4, skin.text());
         final List<ProgramSpec> offered = offered();
-        for (int i = 0; i < offered.size() && 18 + (i + 1) * ROW_H < h; i++) {
+        for (int i = 0; i < offered.size() && rowFits(i, 18, h); i++) {
             Draw.text(g, font, Texts.clip(font, offered.get(i).commandName() + ".exe  " + offered.get(i).displayName(),
                     w - 12), x + 8, y + 18 + i * ROW_H, skin.text());
         }
@@ -321,7 +331,7 @@ public final class FramerConfigApp implements IDesktopApp {
         final int y = lastY + 30;
         final int index = (int) ((mouseY - y - 18) / ROW_H);
         final List<ProgramSpec> offered = offered();
-        if (mouseY >= y + 18 && index >= 0 && index < offered.size()) {
+        if (mouseY >= y + 18 && index >= 0 && index < offered.size() && rowFits(index, 18, lastH - 60)) {
             final Map<String, FramerPrograms.Version> next = new LinkedHashMap<>(programs);
             next.put(offered.get(index).id().toString(), FramerPrograms.versionOf(programs, ""));
             programs = next;
@@ -330,12 +340,20 @@ public final class FramerConfigApp implements IDesktopApp {
         adding = false;
     }
 
-    /* The Frames programs with a window here, not yet in the list. */
+    /*
+     * Whether row {@code index} of a list whose rows start {@code head} below its top is drawn in a box {@code height}
+     * tall: a row that does not fit whole is left out, and is no row to click either.
+     */
+    private static boolean rowFits(final int index, final int head, final int height) {
+        return head + (index + 1) * ROW_H < height;
+    }
+
+    /* The Frames programs the machine has that open a window, not yet in the list. */
     private List<ProgramSpec> offered() {
         final List<ProgramSpec> out = new ArrayList<>();
         for (final ProgramSpec spec : OsRegistry.programs()) {
-            if (spec.kind() == ProgramKind.APP && spec.platforms().contains(Platform.FRAMES)
-                    && ProgramClient.factory(spec.id()) != null && !programs.containsKey(spec.id().toString())) {
+            if (runs.contains(spec.id().toString()) && ProgramClient.factory(spec.id()) != null
+                    && !programs.containsKey(spec.id().toString())) {
                 out.add(spec);
             }
         }
@@ -343,9 +361,9 @@ public final class FramerConfigApp implements IDesktopApp {
         return out;
     }
 
-    /* Runs {@code key}'s program in a window of its own, drawn as the Frames it sees. */
+    /* Runs {@code key}'s program, when the machine has it, in a window of its own, drawn as the Frames it sees. */
     private void run(final String key) {
-        final ResourceLocation id = ResourceLocation.tryParse(key);
+        final ResourceLocation id = runs.contains(key) ? ResourceLocation.tryParse(key) : null;
         final ProgramClient.IDesktopAppFactory factory = id == null ? null : ProgramClient.factory(id);
         if (factory == null) {
             return;
@@ -355,7 +373,7 @@ public final class FramerConfigApp implements IDesktopApp {
     }
 
     private void save() {
-        PacketDistributor.sendToServer(new FramerPayload(host, true, true, FramerPrograms.write(programs)));
+        PacketDistributor.sendToServer(new FramerPayload(host, true, true, FramerPrograms.write(programs), List.of()));
     }
 
     private FramerPrograms.Version current() {

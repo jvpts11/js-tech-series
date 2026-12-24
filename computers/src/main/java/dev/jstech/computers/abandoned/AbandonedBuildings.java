@@ -27,6 +27,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -54,7 +55,10 @@ public final class AbandonedBuildings {
     /* A building stands from the shore to the hills. */
     private static final int LOWEST = 55;
     private static final int HIGHEST = 180;
-    /* A building keeps this many chunks from every other structure, and two of a kind a quarter of their spacing. */
+    /*
+     * A building keeps this many chunks from every other structure, and beside a campus or a village as many more as
+     * the ground of the two needs, which the placement reads from their fits; two of a kind a quarter of their spacing.
+     */
     private static final int CLEAR_OF = 2;
     private static final int SEPARATION = 4;
     private static final String SPACING = "spacing";
@@ -66,7 +70,7 @@ public final class AbandonedBuildings {
                     .biomes(BiomeTags.IS_OVERWORLD).spacing(building.spacing(), building.spacing() / SEPARATION)
                     .clearOf(CLEAR_OF).fit(new StructureFit(building.reach(), building.slope(), LOWEST, HIGHEST,
                             true, building.sunk()))
-                    .foundation(() -> Blocks.DIRT).declare();
+                    .terrain(terrain(building)).foundation(() -> Blocks.DIRT).declare();
         }
     }
 
@@ -102,6 +106,14 @@ public final class AbandonedBuildings {
             }
         }
         throw new IllegalArgumentException("no abandoned building has the template " + template);
+    }
+
+    /*
+     * How the land is shaped round {@code building}. The game levels it to the building's foot, so round one dug into
+     * the ground it would cut a pit down to the floor of the basement: there the land stays as it is.
+     */
+    private static TerrainAdjustment terrain(final AbandonedBuilding building) {
+        return building.sunk() > 0 ? TerrainAdjustment.NONE : TerrainAdjustment.BEARD_THIN;
     }
 
     /* Every template of {@code building}: each of its eras, working and in ruin. */

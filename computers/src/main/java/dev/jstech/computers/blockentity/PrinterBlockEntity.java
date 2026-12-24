@@ -36,6 +36,7 @@ import dev.jstech.core.id.StableIds;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
 import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
 import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
+import dev.jstech.core.text.LongText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -67,12 +68,13 @@ import org.jetbrains.annotations.Nullable;
 public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheralEndpoint, IAudible {
 
     /*
-     * The tray takes plain paper, a sheet a page, empty maps, a map for each copy of a scanned map, or Blank Film, a
-     * film for each Layout or phototool the lithography program prints.
+     * The tray takes plain paper, a sheet a page, empty maps, a map for each copy of a scanned map, Blank Film, a
+     * film for each Layout or phototool the lithography program prints, or Create's empty schematics.
      */
     private final FieldItemHandler paper = fields().items("Paper", 1).save().toClient().dropsWhenBroken()
             .accepts((index, stack) -> stack.is(Items.PAPER) || stack.is(Items.MAP)
-                    || stack.is(ChainChips.BLANK_FILM.get()));
+                    || stack.is(ChainChips.BLANK_FILM.get())
+                    || BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(EMPTY_SCHEMATIC));
     /* The output only gives: the printer puts its sheets there, a player takes them. */
     private final FieldItemHandler output = fields().items("Output", OUTPUT_SLOTS).save().toClient()
             .dropsWhenBroken().slotLimit(1).accepts((index, stack) -> false);
@@ -520,7 +522,8 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
                 Codec.INT.optionalFieldOf("map", NO_MAP).forGetter(PrintJob::map),
                 ResourceLocation.CODEC.optionalFieldOf("film", NO_FILM).forGetter(PrintJob::film),
                 Codec.STRING.optionalFieldOf("schematic", NO_SCHEMATIC).forGetter(PrintJob::schematic),
-                Codec.STRING.optionalFieldOf("seismic", NO_SEISMIC).forGetter(PrintJob::seismic)
+                // A map of the largest square is longer than a save keeps as a plain string.
+                LongText.CODEC.optionalFieldOf("seismic", NO_SEISMIC).forGetter(PrintJob::seismic)
         ).apply(i, PrintJob::new));
 
         /** Whether it prints a Seismic Map. */

@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.os.WindowKeys;
 import net.minecraft.resources.ResourceLocation;
 
 /** What other mods' programs ask of a desktop (computers/docs/design/api.md), put with the desktop's own requests. */
@@ -25,7 +26,7 @@ public final class AddonDesktops {
     }
 
     public static void openProgram(final IHostAddress computer, final ResourceLocation program) {
-        DesktopRequests.openOn(computer, new OpenRequest.Program(program.getPath()));
+        DesktopRequests.openOn(computer, new OpenRequest.Program(WindowKeys.of(program)));
     }
 
     public static void filesChanged() {

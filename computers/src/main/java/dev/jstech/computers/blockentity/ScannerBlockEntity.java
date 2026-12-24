@@ -36,6 +36,7 @@ import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.id.IStableId;
 import dev.jstech.core.id.StableIds;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
 import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
 import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
 import dev.jstech.core.util.Loaded;
@@ -109,6 +110,10 @@ public class ScannerBlockEntity extends SyncedBlockEntity implements IPeripheral
         }
         if (ownerPos() == null) {
             problem.set(Problem.NOT_LINKED);
+            return;
+        }
+        if (level instanceof ServerLevel server && disabled(server)) {
+            problem.set(Problem.DISABLED);
             return;
         }
         problem.set(Problem.NONE);
@@ -296,6 +301,9 @@ public class ScannerBlockEntity extends SyncedBlockEntity implements IPeripheral
         if (host == null) {
             return Problem.NOT_LINKED;
         }
+        if (disabled(server)) {
+            return Problem.DISABLED;
+        }
         final Scans.Scan scan = Scans.read(server, item).orElse(null);
         final ItemStack disk = host.systemDisk();
         final FilesystemKind kind = FileAccess.filesystemKindOf(host);
@@ -329,6 +337,13 @@ public class ScannerBlockEntity extends SyncedBlockEntity implements IPeripheral
                 ? host : null;
     }
 
+    /* Whether the computer it is linked to turned it off in its Device Manager: it scans nothing until turned on. */
+    private boolean disabled(final ServerLevel server) {
+        final BlockPos owner = ownerPos();
+        return owner != null && Loaded.blockEntity(server, owner) instanceof IPeripheralOwner linkedTo
+                && linkedTo.isDisabled(worldPosition.asLong());
+    }
+
     /** What stopped a scan, as its window says it. */
     public enum Problem implements IStableId {
         NONE(0),
@@ -336,7 +351,9 @@ public class ScannerBlockEntity extends SyncedBlockEntity implements IPeripheral
         NOT_LINKED(2),
         NO_SYSTEM(3),
         DISK_FULL(4),
-        NOT_SAVED(5);
+        NOT_SAVED(5),
+        /** The computer turned the scanner off in its Device Manager. */
+        DISABLED(6);
 
         private final int id;
 

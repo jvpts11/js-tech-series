@@ -201,10 +201,14 @@ public final class MusicPlayer {
         }
         final List<MediaPlace> places = places();
         final float volume = volume();
-        if (!places.equals(heardFrom) || volume != heardAt) {
+        if (volume != heardAt) {
             heardFrom = places;
             heardAt = volume;
             MediaSessions.replace(level, key(), places, volume);
+        } else if (!places.equals(heardFrom)) {
+            // The machine or its speakers were carried about: the song goes on without a gap.
+            heardFrom = places;
+            MediaSessions.follow(level, key(), places);
         }
     }
 

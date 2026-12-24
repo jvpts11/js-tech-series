@@ -32,6 +32,7 @@ import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.MediaFormat;
+import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.DosPath;
 import dev.jstech.computers.program.cli.ICliComputer;
@@ -80,6 +81,9 @@ public final class FileService {
     private static final TextKey DAT_READ_ONLY = TextKey.of("jsc.service.file.dat_read_only",
             "%s: .dat files are read-only (use the Network Interactor to access items)");
     private static final TextKey NOT_FOUND = TextKey.of("jsc.service.file.not_found", "%s: file not found");
+    /* A Unix's word for a file there is no taking: it is only shown of something installed. */
+    private static final TextKey NOT_PERMITTED =
+            TextKey.of("jsc.service.file.not_permitted", "%s: Operation not permitted");
     /* How many files one program may hold open at once, by the machine's era (estimates). */
     private static final int VINTAGE_OPEN_FILES = 8;
     private static final int LEGACY_OPEN_FILES = 20;
@@ -284,7 +288,7 @@ public final class FileService {
         final NetPath net = NetPath.parse(path);
         if (net != null) {
             final NetworkPathResolver.Reached reached = this.network.reach(net);
-            return reached.ok() ? reached.remote().readFile(reached.path()) : reached.error();
+            return reached.there(ServerCliComputer::readFile);
         }
         final Resolved r = this.resolve(path);
         final ICliComputer.FsResult unready = unready(r);
@@ -317,7 +321,7 @@ public final class FileService {
             if (isDat) {
                 return ICliComputer.FsResult.fail(DAT_READ_ONLY.with(path));
             }
-            return ICliComputer.FsResult.fail(NOT_FOUND.with(path));
+            return this.notThere(path, NOT_FOUND.with(path));
         }
         return ICliComputer.FsResult.content(content.get());
     }
@@ -327,9 +331,12 @@ public final class FileService {
         return this.stored(path).map(StoredFile::byteSize).orElse(-1L);
     }
 
-    /** The world's tick the file at that path last changed in, or -1 when this machine's own drives hold none there. */
+    /**
+     * The world's tick the file at that path last changed in, the tick a program reads as {@code Time.Tick}, or -1 when
+     * this machine's own drives hold none there.
+     */
     public long changedAt(final String path) {
-        return this.stored(path).map(StoredFile::modified).orElse(-1L);
+        return this.stored(path).map(StoredFile::changed).orElse(-1L);
     }
 
     /** Puts that text in the file at that path in place of what it held. */
@@ -338,7 +345,7 @@ public final class FileService {
         if (net != null) {
             final NetworkPathResolver.Reached reached = this.network.reach(net);
             final ICliComputer.FsResult refused = unwritable(net, reached);
-            return refused != null ? refused : reached.remote().writeFile(reached.path(), content);
+            return refused != null ? refused : reached.there((remote, at) -> remote.writeFile(at, content));
         }
         // Any extension will do: a kind the machine does not know is kept as text under the name it was given.
         final FileType type = FileType.of(extensionOf(path));
@@ -365,7 +372,7 @@ public final class FileService {
         if (net != null) {
             final NetworkPathResolver.Reached reached = this.network.reach(net);
             final ICliComputer.FsResult refused = unwritable(net, reached);
-            return refused != null ? refused : reached.remote().writeMade(reached.path(), content);
+            return refused != null ? refused : reached.there((remote, at) -> remote.writeMade(at, content));
         }
         return this.store(path, content, FileType.madeAs(path.replace('\\', '/'), content));
     }
@@ -396,7 +403,7 @@ public final class FileService {
         if (net != null) {
             final NetworkPathResolver.Reached reached = this.network.reach(net);
             final ICliComputer.FsResult refused = unwritable(net, reached);
-            return refused != null ? refused : reached.remote().appendFile(reached.path(), content);
+            return refused != null ? refused : reached.there((remote, at) -> remote.appendFile(at, content));
         }
         final Resolved r = this.resolve(path);
         final ICliComputer.FsResult unready = unready(r);
@@ -446,7 +453,7 @@ public final class FileService {
         if (net != null) {
             final NetworkPathResolver.Reached reached = this.network.reach(net);
             final ICliComputer.FsResult refused = unwritable(net, reached);
-            return refused != null ? refused : reached.remote().deleteFile(reached.path());
+            return refused != null ? refused : reached.there(ServerCliComputer::deleteFile);
         }
         final Resolved r = this.resolve(path);
         final ICliComputer.FsResult unready = unready(r);
@@ -456,10 +463,12 @@ public final class FileService {
         this.heard(r);
         final DriveTable.Drive drive = r.drive();
         final String real = r.path();
-        // Reject .dat entries before attempting deletion so we surface a clear message.
+        // Reject .dat entries before attempting deletion so we surface a clear message; a file kept under such a name
+        // is no item's, and goes as any other.
         final List<DiskFilesystem.FileEntry> all =
                 DiskFilesystem.list(drive.disk(), FsPaths.parentDir(real), drive.kind());
-        final boolean isDat = all.stream().anyMatch(e -> e.path().equals(real) && e.readOnly());
+        final boolean isDat = DiskFilesystem.stored(drive.disk(), real).isEmpty()
+                && all.stream().anyMatch(e -> e.path().equals(real) && e.readOnly());
         if (isDat) {
             return ICliComputer.FsResult.fail(DAT_UNDELETABLE.with(path));
         }
@@ -469,7 +478,7 @@ public final class FileService {
         final boolean generated = host != null && drive.drive() == 'C'
                 && ProgramFilesProjection.remove(host, drive.disk(), real);
         if (!stored && !generated) {
-            return ICliComputer.FsResult.fail(NOT_FOUND.with(path));
+            return this.notThere(path, NOT_FOUND.with(path));
         }
         // The delete changed what the drive's stack carries; the owner keeps it.
         drive.commit().run();
@@ -486,7 +495,7 @@ public final class FileService {
         if (net != null) {
             final NetworkPathResolver.Reached reached = this.network.reach(net);
             final ICliComputer.FsResult refused = unwritable(net, reached);
-            return refused != null ? refused : reached.remote().makeDir(reached.path());
+            return refused != null ? refused : reached.there(ServerCliComputer::makeDir);
         }
         final Resolved r = this.resolve(path);
         final ICliComputer.FsResult unready = unready(r);
@@ -513,6 +522,16 @@ public final class FileService {
 
     /** Removes the folder at that path, which has to be empty and cannot be the one the caller stands in. */
     public ICliComputer.FsResult removeDir(final String path) {
+        final NetPath net = NetPath.parse(path);
+        if (net != null) {
+            // The shared folder itself is its owner's to remove.
+            if (!net.isNetwork() && !net.isHost() && net.rest().isEmpty()) {
+                return ICliComputer.FsResult.fail(CliTexts.BAD_SYNTAX.text());
+            }
+            final NetworkPathResolver.Reached reached = this.network.reach(net);
+            final ICliComputer.FsResult refused = unwritable(net, reached);
+            return refused != null ? refused : reached.there(ServerCliComputer::removeDir);
+        }
         final Resolved r = this.resolve(path);
         final ICliComputer.FsResult unready = unready(r);
         if (unready != null) {
@@ -531,7 +550,7 @@ public final class FileService {
             return ICliComputer.FsResult.fail(FOLDER_IN_USE.text());
         }
         if (!DriveTable.dirExists(this.osHost(), drive, real)) {
-            return ICliComputer.FsResult.fail(CliTexts.PATH_NOT_FOUND.text());
+            return this.notThere(path, CliTexts.PATH_NOT_FOUND.text());
         }
         // DOS 'rd' refuses a non-empty directory; there is no implicit recursive delete.
         final boolean hasChildren = !DiskFilesystem.listDirs(drive.disk(), real, drive.kind()).isEmpty()
@@ -543,7 +562,7 @@ public final class FileService {
             drive.commit().run();
             return ICliComputer.FsResult.ok("");
         }
-        return ICliComputer.FsResult.fail(CliTexts.PATH_NOT_FOUND.text());
+        return this.notThere(path, CliTexts.PATH_NOT_FOUND.text());
     }
 
     /** Copies a file, or a whole folder on one drive, to where it is told. */
@@ -571,6 +590,16 @@ public final class FileService {
             realDest = FsPaths.join(realDest, FsPaths.fileName(s.path()));
         }
         if (s.letter() == d.letter()) {
+            final Optional<StoredFile> one = this.stored(src);
+            if (one.isPresent()) {
+                if (DiskFilesystem.exists(d.drive().disk(), realDest)) {
+                    return alreadyThere(dest);
+                }
+                if (one.get().weight(DiskFilesystem.eraOf(d.drive().disk()))
+                        > DriveTable.freeWeightOf(d.drive().disk())) {
+                    return ICliComputer.FsResult.fail(DISK_FULL.with(dest));
+                }
+            }
             // Same drive: DiskFilesystem.copy handles both a single file and a whole directory subtree.
             if (DiskFilesystem.copy(s.drive().disk(), s.path(), realDest,
                     DriveTable.freeWeightOf(d.drive().disk()), s.drive().kind())) {
@@ -578,18 +607,18 @@ public final class FileService {
                 ComputerEvents.file(this.osHost(), dest, false);
                 return ICliComputer.FsResult.ok(COPIED.text());
             }
-            return ICliComputer.FsResult.fail(CliTexts.FILE_NOT_FOUND.text());
+            return this.notTaken(s, src, dest);
         }
         // Cross-drive: copy a single file by reading the source and writing it to the destination drive.
         final Optional<String> content = DiskFilesystem.read(s.drive().disk(), s.path());
         if (content.isEmpty()) {
-            return ICliComputer.FsResult.fail(CROSS_COPY_FILES_ONLY.with(src));
+            return this.nothingToCarry(s, src, CROSS_COPY_FILES_ONLY);
         }
         // Writing replaces what is there, so a file already of that name is refused as the same drive refuses it.
         if (DiskFilesystem.exists(d.drive().disk(), realDest)) {
             return alreadyThere(dest);
         }
-        final FileType type = FileType.of(extensionOf(realDest));
+        final FileType type = keptKind(s.drive(), s.path(), realDest);
         final DiskFilesystem.WriteResult wr = DiskFilesystem.write(d.drive().disk(), realDest, type, content.get(),
                 DriveTable.freeWeightOf(d.drive().disk()), d.drive().kind(), this.level.getDayTime());
         return switch (wr) {
@@ -630,7 +659,14 @@ public final class FileService {
         if (this.exists(target)) {
             return alreadyThere(target);
         }
-        final ICliComputer.FsResult written = this.writeFile(target, content.message().english());
+        /*
+         * A program built here goes as it was made, though its .exe is no file a player writes; what is only shown of
+         * something installed is no file to take, as on this machine's own drives.
+         */
+        final boolean made = FileType.of(extensionOf(name)).virtualProjection()
+                && (fromNet != null || this.stored(src).isPresent());
+        final String text = content.message().english();
+        final ICliComputer.FsResult written = made ? this.installFile(target, text) : this.writeFile(target, text);
         return written.ok() ? ICliComputer.FsResult.ok(COPIED.text()) : written;
     }
 
@@ -661,7 +697,7 @@ public final class FileService {
         this.heard(s);
         this.heard(d);
         if (!d.path().isEmpty() && !DriveTable.dirExists(this.osHost(), d.drive(), d.path())) {
-            return ICliComputer.FsResult.fail(CliTexts.PATH_NOT_FOUND.text());
+            return this.notThere(destDir, CliTexts.PATH_NOT_FOUND.text());
         }
         if (s.letter() == d.letter()) {
             if (DiskFilesystem.move(s.drive().disk(), s.path(), d.path(), s.drive().kind())) {
@@ -669,18 +705,18 @@ public final class FileService {
                 this.moved(src, FsPaths.join(destDir, FsPaths.fileName(s.path())));
                 return ICliComputer.FsResult.ok(MOVED.text());
             }
-            return ICliComputer.FsResult.fail(CliTexts.FILE_NOT_FOUND.text());
+            return this.notTaken(s, src, destDir);
         }
         // Cross-drive move = copy the file onto the destination drive, then delete the source.
         final Optional<String> content = DiskFilesystem.read(s.drive().disk(), s.path());
         if (content.isEmpty()) {
-            return ICliComputer.FsResult.fail(CROSS_MOVE_FILES_ONLY.with(src));
+            return this.nothingToCarry(s, src, CROSS_MOVE_FILES_ONLY);
         }
         final String destPath = FsPaths.join(d.path(), FsPaths.fileName(s.path()));
         if (DiskFilesystem.exists(d.drive().disk(), destPath)) {
             return alreadyThere(destDir);
         }
-        final FileType type = FileType.of(extensionOf(destPath));
+        final FileType type = keptKind(s.drive(), s.path(), destPath);
         final DiskFilesystem.WriteResult wr = DiskFilesystem.write(d.drive().disk(), destPath, type, content.get(),
                 DriveTable.freeWeightOf(d.drive().disk()), d.drive().kind(), this.level.getDayTime());
         if (wr != DiskFilesystem.WriteResult.OK) {
@@ -689,7 +725,7 @@ public final class FileService {
         if (!DiskFilesystem.delete(s.drive().disk(), s.path())) {
             // All or nothing: without this the file would sit on both drives while the player is told it moved.
             DiskFilesystem.delete(d.drive().disk(), destPath);
-            return ICliComputer.FsResult.fail(CliTexts.FILE_NOT_FOUND.text());
+            return this.notTaken(s, src, destDir);
         }
         s.drive().commit().run();
         d.drive().commit().run();
@@ -722,7 +758,7 @@ public final class FileService {
         final String parent = FsPaths.parentDir(d.path());
         final boolean parentThere = parent.isEmpty() || DriveTable.dirExists(this.osHost(), d.drive(), parent);
         if (s.letter() != d.letter() || !parentThere) {
-            return ICliComputer.FsResult.fail(CliTexts.PATH_NOT_FOUND.text());
+            return this.notThere(dest, CliTexts.PATH_NOT_FOUND.text());
         }
         if (DiskFilesystem.exists(d.drive().disk(), d.path())) {
             return alreadyThere(dest);
@@ -733,13 +769,23 @@ public final class FileService {
             this.moved(src, dest);
             return ICliComputer.FsResult.ok(MOVED.text());
         }
-        return ICliComputer.FsResult.fail(CliTexts.FILE_NOT_FOUND.text());
+        return this.notTaken(s, src, dest);
     }
 
     /** Renames a file or folder, which stays where it is. */
     public ICliComputer.FsResult renamePath(final String src, final String newName) {
         if (newName == null || newName.isBlank() || newName.contains("/") || newName.contains("\\")) {
             return ICliComputer.FsResult.fail(CliTexts.BAD_SYNTAX.text());
+        }
+        final NetPath net = NetPath.parse(src);
+        if (net != null) {
+            // The shared folder itself keeps its name, which is its owner's to change.
+            if (!net.isNetwork() && !net.isHost() && net.rest().isEmpty()) {
+                return ICliComputer.FsResult.fail(CliTexts.BAD_SYNTAX.text());
+            }
+            final NetworkPathResolver.Reached reached = this.network.reach(net);
+            final ICliComputer.FsResult refused = unwritable(net, reached);
+            return refused != null ? refused : reached.there((remote, at) -> remote.renamePath(at, newName));
         }
         final Resolved s = this.resolve(src);
         final ICliComputer.FsResult unready = unready(s);
@@ -753,7 +799,7 @@ public final class FileService {
             this.moved(src, FsPaths.join(FsPaths.parentDir(src.replace('\\', '/')), newName));
             return ICliComputer.FsResult.ok("");
         }
-        return ICliComputer.FsResult.fail(CliTexts.FILE_NOT_FOUND.text());
+        return this.notTaken(s, src, newName);
     }
 
     /** Whether the drive with that letter carries an installed system, which formatting it would erase. */
@@ -773,6 +819,11 @@ public final class FileService {
      */
     public ICliComputer.OpResult formatDrive(final char letterRaw) {
         final char letter = Character.toUpperCase(letterRaw);
+        final IOsHost holder = this.osHost();
+        if (holder != null && holder.guestRoot() != null) {
+            // A guest has its folder and nothing else: the drives under it are its machine's.
+            return ICliComputer.OpResult.fail(FORMAT_NO_DRIVE.with(String.valueOf(letter)));
+        }
         for (final DriveTable.Drive drive : DriveTable.of(this.machine, this.level).all()) {
             if (drive.drive() != letter) {
                 continue;
@@ -867,12 +918,40 @@ public final class FileService {
             return DriveTable.notReady(target.drive());
         }
         if (!DriveTable.dirExists(this.osHost(), drive, target.storagePath())) {
-            // Each family's shell says it in its own words: a Unix's cd names the folder, the DOS prompt does not.
-            return ICliComputer.FsResult.fail(posix() ? CliTexts.NO_SUCH_FILE.with(input)
-                    : CliTexts.PATH_NOT_FOUND.text());
+            return this.notThere(input, CliTexts.PATH_NOT_FOUND.text());
         }
         moveTo.accept(target);
         return ICliComputer.FsResult.ok("");
+    }
+
+    /*
+     * What is answered for a path with nothing at it. Each family says it in its own words: a Unix names the path, as
+     * every one of its commands does, and the others say it as {@code otherwise}.
+     */
+    private ICliComputer.FsResult notThere(final String path, final Text otherwise) {
+        return ICliComputer.FsResult.fail(posix() ? CliTexts.NO_SUCH_FILE.with(path) : otherwise);
+    }
+
+    /*
+     * Why nothing was taken from {@code src} to {@code dest} on one drive. The DOS prompt says of all of it that the
+     * file is not there; a Unix says so only when it is not, and else what stood in the way: a file only shown of
+     * something installed, which is nobody's to take, or a place that would not have what was brought to it.
+     */
+    private ICliComputer.FsResult notTaken(final Resolved from, final String src, final String dest) {
+        final boolean folder = DiskFilesystem.isFolder(from.drive().disk(), from.path());
+        if (!posix() || !folder && !DiskFilesystem.exists(from.drive().disk(), from.path())) {
+            return posix() && this.exists(src) ? ICliComputer.FsResult.fail(NOT_PERMITTED.with(src))
+                    : this.notThere(src, CliTexts.FILE_NOT_FOUND.text());
+        }
+        return ICliComputer.FsResult.fail((folder ? CANNOT_MAKE_FOLDER : INVALID_NAME).with(dest));
+    }
+
+    /* Why no file was read at {@code src} to be written on another drive: a folder is not carried across. */
+    private ICliComputer.FsResult nothingToCarry(final Resolved from, final String src, final TextKey filesOnly) {
+        final boolean folder = DiskFilesystem.isFolder(from.drive().disk(), from.path());
+        return folder || !posix() ? ICliComputer.FsResult.fail(filesOnly.with(src))
+                : this.exists(src) ? ICliComputer.FsResult.fail(NOT_PERMITTED.with(src))
+                : this.notThere(src, filesOnly.with(src));
     }
 
     /* Whether the machine's system speaks as a Unix shell does, rather than as the DOS prompt. */
@@ -1044,6 +1123,16 @@ public final class FileService {
     private static String extensionOf(final String path) {
         final int dot = path.lastIndexOf('.');
         return dot >= 0 && dot < path.length() - 1 ? path.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
+    }
+
+    /*
+     * The kind a file taken from {@code from} is kept as at {@code to}: its new name's, or what it is stored as when
+     * both names are of a kind the machine only shows (a built program's .exe), which nothing else may write.
+     */
+    private static FileType keptKind(final DriveTable.Drive drive, final String from, final String to) {
+        final FileType named = FileType.of(extensionOf(to));
+        return named.virtualProjection() && named == FileType.of(extensionOf(from))
+                ? DiskFilesystem.stored(drive.disk(), from).map(StoredFile::type).orElse(named) : named;
     }
 
     /**

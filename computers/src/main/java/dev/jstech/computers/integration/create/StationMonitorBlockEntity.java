@@ -59,6 +59,13 @@ public final class StationMonitorBlockEntity extends SyncedBlockEntity implement
 
     public StationMonitorBlockEntity(final BlockPos pos, final BlockState state) {
         super(IntegrationBlocks.STATION_MONITOR_BE.get(), pos, state);
+        // Only the monitor that paused a train lets it go, so one broken or carried off lets go of its own first.
+        fields().whenBroken((server, at) -> letGo(server));
+        fields().whenMoved((was, move) -> {
+            if (move.to() instanceof ServerLevel server) {
+                letGo(server);
+            }
+        });
     }
 
     public static void serverTick(final Level level, final BlockPos pos, final BlockState state,
@@ -182,5 +189,17 @@ public final class StationMonitorBlockEntity extends SyncedBlockEntity implement
         if (!keep.equals(mine)) {
             paused.set(List.copyOf(keep));
         }
+    }
+
+    /*
+     * Lets go of every train it paused: Create saves the pause with the train, which would stand at the platform for
+     * good once the monitor that paused it is gone.
+     */
+    private void letGo(final ServerLevel server) {
+        final IStations stations = CreateComputers.stations();
+        for (final UUID train : paused.get()) {
+            stations.pause(server, stationPos(), train, false);
+        }
+        paused.set(List.of());
     }
 }

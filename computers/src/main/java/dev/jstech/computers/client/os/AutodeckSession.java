@@ -230,10 +230,15 @@ public final class AutodeckSession implements IViewportTool {
         return AdkFile.write(this.drawing);
     }
 
-    /** The drawing was saved to {@code at}. */
-    public void saved(final String at) {
+    /**
+     * The machine has the drawing at {@code at}, as it stood at {@code sent}, its {@link #revision} when it was sent:
+     * one changed since is saved without its last changes, and still has something to lose.
+     */
+    public void saved(final String at, final int sent) {
         this.path = at;
-        this.dirty = false;
+        if (this.revision == sent) {
+            this.dirty = false;
+        }
         this.say(AdkTexts.SAVED.with(at));
     }
 
@@ -321,6 +326,7 @@ public final class AutodeckSession implements IViewportTool {
                     w.x1(), w.z1(), this.drawing.layer(), w.tall(), id)));
             case IAdkCommand.Erase e -> this.drawn(e.picked() ? this.onPicked(() -> AdkTools.erase(this.drawing,
                     this.picked)) : AdkTools.eraseBox(this.drawing, e.a(), e.b()));
+            case IAdkCommand.Pick p -> this.pick(p);
             case IAdkCommand.Shift s -> this.repick(() -> AdkTools.shift(this.drawing, this.picked, s.dx(), s.dy(),
                     s.dz(), s.copy()));
             case IAdkCommand.Mirror m -> this.repick(() -> AdkTools.mirror(this.drawing, this.picked, m.acrossX()));
@@ -376,7 +382,7 @@ public final class AutodeckSession implements IViewportTool {
         final int[] place = {at.nextX(), at.nextY(), at.nextZ()};
         if (this.prompt.active()) {
             final boolean erasing = "ERASE".equals(this.prompt.word()) || "MOVE".equals(this.prompt.word())
-                    || "COPY".equals(this.prompt.word());
+                    || "COPY".equals(this.prompt.word()) || "SELECT".equals(this.prompt.word());
             final int[] point = erasing && !at.floor() ? new int[] {at.x(), at.y(), at.z()} : place;
             this.say(this.asking() + " " + point[0] + "," + point[1] + "," + point[2]);
             final IAdkCommand done = this.prompt.point(point);
@@ -585,6 +591,20 @@ public final class AutodeckSession implements IViewportTool {
         final int changed = act.getAsInt();
         this.picked.clear();
         return changed;
+    }
+
+    /* Picks the blocks a Select names, over the ones picked already, or none at all. */
+    private void pick(final IAdkCommand.Pick what) {
+        if (what.none()) {
+            this.picked.clear();
+        }
+        for (final int key : this.drawing.cells().keySet()) {
+            if (what.holds(AdkDrawing.xOf(key), AdkDrawing.yOf(key), AdkDrawing.zOf(key))) {
+                this.picked.add(key);
+            }
+        }
+        this.revision++;
+        this.say(AdkTexts.PICKED.with(this.picked.size()));
     }
 
     private void repick(final Supplier<Set<Integer>> act) {

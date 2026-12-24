@@ -93,6 +93,7 @@ final class PagerCommand implements ICliCommand, CliShell.IHandOver {
     @Override
     public void run(final CliContext ctx) {
         if (ctx.hasArgs()) {
+            TtyEditorCommand.sayNoDrive(ctx, this.name);
             return;
         }
         if (!ctx.hasInput()) {

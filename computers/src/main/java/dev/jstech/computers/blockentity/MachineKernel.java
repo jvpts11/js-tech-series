@@ -116,14 +116,6 @@ final class MachineKernel {
         }
         oom.forceQuit(machine, level, chosen);
         weigh(machine, level);
-        if (this.asking) {
-            final List<MemoryAskPayload.Asked> left = endable(machine);
-            if (left.isEmpty()) {
-                closeQuestion(machine, level);
-            } else {
-                machine.memoryAsked(level, left);
-            }
-        }
     }
 
     /** The system that came up in this run, or null when none has. */
@@ -272,11 +264,24 @@ final class MachineKernel {
     private static List<MemoryAskPayload.Asked> endable(final IKernelHost machine) {
         final List<MemoryAskPayload.Asked> endable = new ArrayList<>();
         for (final RamLedger.Entry entry : machine.ramLedger().entries()) {
-            if (OomKiller.killable(entry.kind())) {
+            if (OomKiller.killable(entry)) {
                 endable.add(new MemoryAskPayload.Asked(entry.token(), entry.name(), entry.mb()));
             }
         }
         return endable;
+    }
+
+    /*
+     * The question still stands: whoever is in front of the machine now is shown it, with what is left to choose from,
+     * since it may have been asked with nobody there; with nothing left, it closes.
+     */
+    private void askAgain(final IKernelHost machine, final ServerLevel level) {
+        final List<MemoryAskPayload.Asked> left = endable(machine);
+        if (left.isEmpty()) {
+            closeQuestion(machine, level);
+        } else {
+            machine.memoryAsked(level, left);
+        }
     }
 
     /* The question is over: the programs go on, and whoever is watching sees it close. */
@@ -318,6 +323,9 @@ final class MachineKernel {
         }
         // Out of memory only when the memory and the swap are both spent (computers/docs/design/hardware.md).
         if (this.up == null || ledger.usedMb() <= ledger.promisableMb()) {
+            if (this.asking) {
+                askAgain(machine, level);
+            }
             return;
         }
         // What tipped it over is whatever came last, so the newest entry stands for the program that asked.

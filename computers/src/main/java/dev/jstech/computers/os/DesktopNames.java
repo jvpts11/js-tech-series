@@ -81,6 +81,13 @@ final class DesktopNames {
     // Droidix on the PC: Doodle's own app of help, named as its phones name it.
     static final TextKey DROIDIX_HELP = TextKey.of("jsc.desktop.droidix.help_viewer", "Tips");
 
+    // ChromoOS's: its help is Explore, its editor Notes, its monitor Diagnostics and its player the Gallery.
+    static final TextKey CHROMO_HELP = TextKey.of("jsc.desktop.chromo_os.help_viewer", "Explore");
+    static final TextKey CHROMO_EDITOR = TextKey.of("jsc.desktop.chromo_os.editor", "Notes");
+    static final TextKey CHROMO_TERMINAL = TextKey.of("jsc.desktop.chromo_os.command_prompt", "Terminal");
+    static final TextKey CHROMO_MONITOR = TextKey.of("jsc.desktop.chromo_os.system_monitor", "Diagnostics");
+    static final TextKey CHROMO_MEDIA_PLAYER = TextKey.of("jsc.desktop.chromo_os.media_player", "Gallery");
+
     /*
      * Quince's names, the same on each of its systems where the program is there at all: the Seeker and TextPad on
      * every one, Control Panels on the classic two and System Preferences from Quince OS X on.

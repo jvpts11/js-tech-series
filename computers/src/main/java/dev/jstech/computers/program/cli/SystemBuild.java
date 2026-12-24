@@ -92,9 +92,9 @@ final class SystemBuild {
     /** {@code sigma build --os <folder>}. */
     static void os(final CliContext ctx, final String verb, final String folder) {
         // A system built of parts says what it is in its .osproj, and is built part by part.
-        for (final String entry : ctx.computer().fileNames(folder)) {
+        for (final String entry : ctx.computer().fileNames(SigmaCommands.at(ctx.computer(), folder))) {
             if (entry.endsWith("." + OsProject.EXTENSION)) {
-                final ICliComputer.FsResult read = ctx.computer().readFile(join(folder, entry));
+                final ICliComputer.FsResult read = read(ctx, join(folder, entry));
                 if (read.ok()) {
                     SystemPartsBuild.build(ctx, verb, folder, entry, OsProject.read(read.message().english()));
                     return;
@@ -130,8 +130,8 @@ final class SystemBuild {
             listings.put(service.toLowerCase(Locale.ROOT) + LISTING, built.assembly());
         }
         for (final Map.Entry<String, String> listing : listings.entrySet()) {
-            final ICliComputer.FsResult written = ctx.computer().writeFile(join(folder, listing.getKey()),
-                    listing.getValue());
+            final ICliComputer.FsResult written = ctx.computer().writeFile(SigmaCommands.at(ctx.computer(),
+                    join(folder, listing.getKey())), listing.getValue());
             if (!written.ok()) {
                 ctx.out().error(CliTexts.SAID_BY.with(verb, written.message()));
                 return;
@@ -143,7 +143,8 @@ final class SystemBuild {
                 facts.memoryMb())
                 : SYSTEM_LINE.with(facts.label(), facts.author(), eraText(facts.era()), facts.isaWritten(),
                 facts.memoryMb(), facts.kernel().base()));
-        final ICliSystems.Kept kept = ctx.computer().keepSystem(facts, folder, filesOf(ctx, folder));
+        final ICliSystems.Kept kept = ctx.computer().keepSystem(facts, SigmaCommands.at(ctx.computer(), folder),
+                filesOf(ctx, folder));
         if (!kept.kept()) {
             ctx.out().error(CliTexts.SAID_BY.with(verb, kept.failure()));
             return;
@@ -182,15 +183,16 @@ final class SystemBuild {
         files.put(media + separator + "sources" + separator + "setup.inf", "[setup]\nsystem=" + image.system()
                 + "\nlabel=" + facts.label() + "\nmemory=" + facts.memoryMb() + "\nisa=" + facts.isaId() + "\n");
         for (final String made : List.of(out, media, media + separator + "sources", media + separator + "support")) {
-            ctx.computer().makeDir(made);
+            ctx.computer().makeDir(SigmaCommands.at(ctx.computer(), made));
         }
-        final ICliComputer.FsResult imaged = ctx.computer().writeMade(out + separator + imageName, image.write());
+        final ICliComputer.FsResult imaged = ctx.computer().writeMade(SigmaCommands.at(ctx.computer(),
+                out + separator + imageName), image.write());
         if (!imaged.ok()) {
             ctx.out().error(CliTexts.SAID_BY.with(verb, imaged.message()));
             return;
         }
         for (final Map.Entry<String, String> file : files.entrySet()) {
-            ctx.computer().writeMade(file.getKey(), file.getValue());
+            ctx.computer().writeMade(SigmaCommands.at(ctx.computer(), file.getKey()), file.getValue());
         }
         ctx.out().ok(IMAGE_LINE.with(out + separator + imageName, sizeMb));
         ctx.out().ok(MEDIA_LINE.with(media + separator, files.size()));
@@ -233,30 +235,30 @@ final class SystemBuild {
         final Map<String, String> files = new LinkedHashMap<>();
         for (final String program : facts.programs()) {
             final String path = join(folder, program + LISTING);
-            final ICliComputer.FsResult read = ctx.computer().readFile(path);
+            final ICliComputer.FsResult read = read(ctx, path);
             if (!read.ok()) {
                 ctx.out().error(CliTexts.SAID_BY.with(verb, NOT_BUILT.with(program, path)));
                 return;
             }
             files.put(program + PlayerDesktop.LISTING, read.message().english());
             // A program with no picture among the desktop's icons is listed in its menu with a plain mark.
-            final ICliComputer.FsResult picture = ctx.computer().readFile(join(facts.icons(),
-                    program + PlayerDesktop.ICON));
+            final ICliComputer.FsResult picture = read(ctx, join(facts.icons(), program + PlayerDesktop.ICON));
             if (picture.ok()) {
                 files.put(program + PlayerDesktop.ICON, picture.message().english());
             }
         }
-        final ICliComputer.FsResult menu = ctx.computer().readFile(join(facts.icons(), PlayerDesktop.MENU_ICON));
+        final ICliComputer.FsResult menu = read(ctx, join(facts.icons(), PlayerDesktop.MENU_ICON));
         if (menu.ok()) {
             files.put(PlayerDesktop.MENU_ICON, menu.message().english());
         }
-        final ICliComputer.FsResult wallpaper = ctx.computer().readFile(facts.wallpaper());
+        final ICliComputer.FsResult wallpaper = read(ctx, facts.wallpaper());
         if (!wallpaper.ok()) {
             ctx.out().error(CliTexts.SAID_BY.with(verb, NOT_THERE.with(facts.wallpaper())));
             return;
         }
         files.put(PlayerDesktop.WALLPAPER, wallpaper.message().english());
-        final ICliSystems.Kept kept = ctx.computer().keepDesktop(facts, folder, files);
+        final ICliSystems.Kept kept = ctx.computer().keepDesktop(facts, SigmaCommands.at(ctx.computer(), folder),
+                files);
         if (!kept.kept()) {
             ctx.out().error(CliTexts.SAID_BY.with(verb, kept.failure()));
             return;
@@ -266,14 +268,19 @@ final class SystemBuild {
                 : DESKTOP_LINE.with(facts.label(), programs, kept.sizeMb()));
     }
 
+    /* The file at that path, however the path was typed. */
+    static ICliComputer.FsResult read(final CliContext ctx, final String path) {
+        return ctx.computer().readFile(SigmaCommands.at(ctx.computer(), path));
+    }
+
     /* Every source in the folder, read; empty when it holds none or is not there. */
     private static List<SourceFile> sources(final CliContext ctx, final String folder) {
         final List<SourceFile> out = new ArrayList<>();
-        for (final String entry : ctx.computer().fileNames(folder)) {
+        for (final String entry : ctx.computer().fileNames(SigmaCommands.at(ctx.computer(), folder))) {
             if (!entry.endsWith(SOURCE)) {
                 continue;
             }
-            final ICliComputer.FsResult read = ctx.computer().readFile(join(folder, entry));
+            final ICliComputer.FsResult read = read(ctx, join(folder, entry));
             if (read.ok()) {
                 out.add(new SourceFile(entry, read.message().english()));
             }
@@ -290,12 +297,12 @@ final class SystemBuild {
 
     private static void gather(final CliContext ctx, final String folder, final String inside,
                                final Map<String, String> files) {
-        for (final String entry : ctx.computer().fileNames(join(folder, inside))) {
+        for (final String entry : ctx.computer().fileNames(SigmaCommands.at(ctx.computer(), join(folder, inside)))) {
             if (entry.endsWith("/")) {
                 gather(ctx, folder, inside + entry, files);
                 continue;
             }
-            final ICliComputer.FsResult read = ctx.computer().readFile(join(folder, inside + entry));
+            final ICliComputer.FsResult read = read(ctx, join(folder, inside + entry));
             if (read.ok()) {
                 files.put(inside + entry, read.message().english());
             }

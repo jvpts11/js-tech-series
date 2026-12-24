@@ -8,6 +8,8 @@
 package dev.jstech.computers.block.part;
 
 import dev.jstech.computers.storage.ExternalDataPort;
+import dev.jstech.computers.storage.IDataSink;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.Cables;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
@@ -30,15 +32,27 @@ public final class NamedBus {
     private NamedBus() {
     }
 
-    /** A located bus: the cable hosting it and the face it is mounted on, enough to reach its external port. */
-    public record Located(CableBlockEntity cable, Direction face) {
+    /**
+     * A located bus: the cable hosting it and the face it is mounted on, enough to reach its external port. What is
+     * moved into it finds the inventory again at every delivery, so one broken while the move is under way takes
+     * nothing more.
+     */
+    public record Located(CableBlockEntity cable, Direction face) implements IDataSink {
 
+        /** Whether the bus is there no more: taken off its cable, or gone out of the loaded world with it. */
+        public boolean gone() {
+            return cable.isRemoved() || !(cable.getPart(face) instanceof AbstractBusPart);
+        }
+
+        @Override
+        public long insert(final StorageKey key, final long amount, final boolean simulate) {
+            return gone() ? 0L : port().insert(key, amount, simulate);
+        }
+
+        /** What the bus reaches of the block it faces, as the bus itself does; nothing once the bus has gone. */
         public ExternalDataPort port() {
-            final ServerLevel level = cable.partServerLevel();
-            if (level == null) {
-                return new ExternalDataPort(null, null);
-            }
-            return ExternalDataPort.at(level, cable.getBlockPos().relative(face), face.getOpposite());
+            return cable.getPart(face) instanceof AbstractBusPart bus ? bus.neighborPort()
+                    : new ExternalDataPort(null, null);
         }
 
         /** The name the bus carries, as the player wrote it on the bus; empty if it has gone meanwhile. */

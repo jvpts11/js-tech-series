@@ -11,11 +11,11 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.NetworkInsertOperation;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.util.BlockDrops;
 import dev.jstech.core.uuid.NetworkUuid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -36,20 +36,20 @@ public final class RareItems {
                                final ItemStack item) {
         final MainframeBlockEntity mainframe = network == null ? null : NetworkLookup.resolveMainframe(level, network);
         if (mainframe == null) {
-            Block.popResource(level, at.above(), item);
+            BlockDrops.drop(level, at.above(), item);
             return;
         }
         final ItemStack inFlight = item.copy();
         final NetworkInsertOperation op = mainframe.networkOperations().push(StorageKey.of(inFlight),
                 inFlight.getCount(), LABEL);
         if (op == null) {
-            Block.popResource(level, at.above(), item);
+            BlockDrops.drop(level, at.above(), item);
             return;
         }
         op.onSettle(() -> {
             final long leftover = op.leftover();
             if (leftover > 0L) {
-                Block.popResource(level, at.above(), inFlight.copyWithCount((int) Math.min(leftover,
+                BlockDrops.drop(level, at.above(), inFlight.copyWithCount((int) Math.min(leftover,
                         inFlight.getCount())));
             }
         });

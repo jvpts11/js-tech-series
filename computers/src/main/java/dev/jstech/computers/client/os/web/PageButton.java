@@ -36,6 +36,10 @@ public record PageButton(BrowserLayout.Box box, Action action, String url) {
         OPEN,
         /** Shows or hides the details of what went wrong. */
         DETAILS,
+        /** Gives the typing to the address, which a start page's own search box hands it to. */
+        TYPE,
+        /** Goes to what is typed in the address, as a start page's own Search button does. */
+        SEARCH,
         /** Closes the dialog, leaving the page as it was. */
         DISMISS
     }

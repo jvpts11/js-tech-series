@@ -115,6 +115,11 @@ public final class ComputerTrades {
         return Math.clamp((int) Math.ceil(BASE[level - 1] * factor), 1, MOST);
     }
 
+    /** What a technician pays for a part of the era {@code level} sells: half its base, less than it is sold for. */
+    public static int buysOldFor(final int level) {
+        return Math.max(1, BASE[level - 1] / 2);
+    }
+
     private static void programmer(final Int2ObjectMap<List<VillagerTrades.ItemListing>> trades) {
         for (int level = 1; level <= LEVELS; level++) {
             final Era era = eraOf(level);
@@ -149,11 +154,15 @@ public final class ComputerTrades {
                 list.add(buy(level, MaterialUses.item(Elements.of(Element.COPPER), Forms.INGOT).get(), COPPER));
                 list.add(buy(level, MaterialUses.item(Elements.of(Element.TIN), Forms.INGOT).get(), TIN));
             } else {
-                // Half its era's base for a part of an older era.
+                /*
+                 * Half the base of the part's own era for a part of an older one, below what any technician sells it
+                 * for: paid by the villager's era, a part bought from a Novice sold to a Master for four times it.
+                 */
                 list.add((trader, random) -> {
-                    final Item old = pickItem(random, parts(eraOf(1 + random.nextInt(at - 1))));
+                    final int older = 1 + random.nextInt(at - 1);
+                    final Item old = pickItem(random, parts(eraOf(older)));
                     return old == null ? null : offer(new ItemCost(old, 1), new ItemStack(Items.EMERALD,
-                            Math.max(1, BASE[at - 1] / 2)), USES, at);
+                            buysOldFor(older)), USES, at);
                 });
             }
         }

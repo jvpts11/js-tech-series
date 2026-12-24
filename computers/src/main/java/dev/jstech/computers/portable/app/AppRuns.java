@@ -104,7 +104,7 @@ public final class AppRuns {
     /**
      * Opens the app {@code id} on the device {@code device} {@code player} has with them, as Virtual Studio does with
      * what it just sent there: anew, on the device's screen, behind its lock when it is locked. False when the device
-     * is not among their things, nor in the dock they use.
+     * is not among their things, nor in the dock they use, and for another mod's app, which has no program to run.
      */
     public static boolean launch(final ServerPlayer player, final ServerLevel level, final UUID device,
                                  final PortableState state, final String id) {
@@ -115,7 +115,8 @@ public final class AppRuns {
                 stack = kept;
             }
         }
-        if (stack.isEmpty() || !Portables.isOn(stack) || state.own().find(id) == null) {
+        final OwnApp own = state.own().find(id);
+        if (stack.isEmpty() || !Portables.isOn(stack) || own == null || own.installed().brought().isPresent()) {
             return false;
         }
         final PortableShown was = Portables.shown(stack);
@@ -134,11 +135,13 @@ public final class AppRuns {
         return on == null ? null : on.apps.get(id);
     }
 
-    /** What a player did in an app, from a device they hold. */
+    /** What a player did in an app, from a device they hold; nothing while its lock asks for its secret. */
     public static void touch(final PortableTouchPayload payload, final ServerPlayer player, final ServerLevel level) {
         final AppRun run = find(payload.device(), payload.app());
         final UiEventPayload event = payload.event();
-        if (run != null && Portables.isOn(Portables.held(player, payload.device()))
+        final ItemStack held = Portables.held(player, payload.device());
+        final PortableState state = PortableDevices.get(level.getServer()).find(payload.device());
+        if (run != null && state != null && Portables.isOn(held) && !Portables.shut(held, state)
                 && UiEventPayload.KINDS.contains(event.kind())) {
             run.touched(event.widget(), event.kind(), event.values());
         }
@@ -197,7 +200,11 @@ public final class AppRuns {
         final PortableState state = PortableDevices.get(level.getServer()).of(device, item.model());
         on.level = level;
         on.seenAt = level.getGameTime();
-        final String shown = Portables.shown(stack).appShown().orElse("");
+        final PortableShown glass = Portables.shown(stack);
+        final String shown = glass.appShown().orElse("");
+        // The system's camera, which an app opened waits behind; under the device's lock it is still the one open.
+        final boolean camera = PortableShown.AN_APP.equals(glass.page())
+                && glass.app().orElse(null) == MobileApp.CAMERA;
         final int percent = PhoneHandset.percent(state, Portables.battery(stack, item.model()));
         final long deadline = ServerTickDeadline.shared().claim(level, at);
         final boolean saving = state.settings().on(MobileSetting.LOW_POWER);
@@ -205,10 +212,12 @@ public final class AppRuns {
         while (all.hasNext()) {
             final AppRun run = all.next();
             final boolean its = run.app().equals(shown);
-            if (its && run.inCamera() && on.wasElsewhere) {
+            // Back on the app, or gone from the camera to anything else, the camera it opened is closed.
+            if (run.inCamera() && (its ? on.wasElsewhere : !camera)) {
                 run.cameraClosed();
             }
-            run.tick(at, percent, its, saving, deadline);
+            // While the camera it opened is on the glass, it goes on waiting for the picture as if it were itself.
+            run.tick(at, percent, its || camera && !glass.locked() && run.inCamera(), saving, deadline);
             if (its && player != null) {
                 tell(player, device, on, run, false);
             }

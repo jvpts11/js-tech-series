@@ -365,11 +365,12 @@ final class SoukAccountView {
             Draw.text(g, font, Texts.clip(font, card.title(), w / 2), x + 45, ly + 6, c.ink());
             final String price = GameText.resolve(SoukTexts.PRICE.with(Trc.money(card.price())));
             Draw.text(g, font, price, x + w / 2 + 50, ly + 6, c.souk());
-            final String state = GameText.resolve(card.open() ? SoukTexts.OPEN : SoukTexts.CLOSED);
+            final String state = GameText.resolve(card.open() ? SoukTexts.OPEN : card.arriving() ? SoukTexts.ARRIVING
+                    : SoukTexts.CLOSED);
             Draw.text(g, font, state, x + w - 100, ly + 6, card.open() ? c.green() : c.dim());
             final int id = card.id();
             page.hit("listing:" + id, x, ly, w - 60, 20, () -> page.go(SoukPath.listing(id).target()));
-            if (takeDown && card.open()) {
+            if (takeDown && (card.open() || card.arriving())) {
                 SoukLook.button(g, font, GameText.resolve(SoukTexts.TAKE_DOWN), x + w - 56, ly + 3, 52, 14, false);
                 page.hit("takedown:" + id, x + w - 56, ly + 3, 52, 14, () -> page.ask(SoukActions.TAKE_DOWN,
                         List.of(Integer.toString(id))));

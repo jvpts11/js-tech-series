@@ -611,6 +611,9 @@ public final class PrintDialog implements IDesktopApp {
                     : PrintTexts.USES_BOOKS.with(sheets(), LargeScalePrinterBlockEntity.SHEETS_A_BOOK,
                             String.format(Locale.ROOT, "%,d", Math.max(0, row.paper() - sheets()))));
         }
+        if (document.isMap()) {
+            return GameText.resolve(PrintTexts.USES_MAPS);
+        }
         final int sheets = sheets();
         return GameText.resolve(sheets == 1 ? PrintTexts.USES_ONE.with(row.paper())
                 : PrintTexts.USES.with(sheets, row.paper()));
@@ -682,11 +685,11 @@ public final class PrintDialog implements IDesktopApp {
     }
 
     /**
-     * What a program prints: a document of text, or a picture.
+     * What a program prints: a document of text, a picture, or a scanned map.
      *
      * @param title       the document's title
      * @param program     the program printing it
-     * @param text        its text, empty for a picture
+     * @param text        its text, empty for a picture; what a scanned map's file holds, beside its picture
      * @param picture     a picture as Paint saves it, or empty
      * @param pictureName the picture's file name, or empty
      */
@@ -702,8 +705,22 @@ public final class PrintDialog implements IDesktopApp {
             return new Document(title, program, "", picture, title);
         }
 
+        /**
+         * A scanned map: {@code content}, its file as the scanner sealed it, which the printer copies the map by, and
+         * {@code picture}, which shows it here.
+         */
+        public static Document map(final String title, final String program, final String content,
+                                   final String picture) {
+            return new Document(title, program, content, picture, title);
+        }
+
         public boolean isPicture() {
             return !picture.isEmpty();
+        }
+
+        /** Whether it is a scanned map, copied onto an empty one, rather than a picture put on paper. */
+        public boolean isMap() {
+            return isPicture() && !text.isEmpty();
         }
     }
 }

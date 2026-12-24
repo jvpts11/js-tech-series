@@ -60,9 +60,14 @@ public class AsicBlockEntity extends SyncedBlockEntity implements INetworkMember
     private final NetworkMembership membership;
     /* Where it pays and for which pool, as its window set them; it always mines while it has its energy. */
     private final MinerSettings miner = new MinerSettings();
-    /* How many blocks its work found, and how long it has mined without a stop, in ticks. */
+    /*
+     * How many blocks its work found, and how long it has mined without a stop, in ticks: whole minutes, all its
+     * window shows, since each change is sent to every player who sees it and a farm has a hundred of them.
+     */
     private final IntField found = fields().integer("Found", 0).save().toClient();
     private final LongField uptime = fields().longInteger("Uptime", 0L).save().toClient();
+    /* The ticks mined of the minute under way, not told or saved. */
+    private int minuteSoFar;
     /* What its window shows, worked out once a second on the server. */
     private final ValueField<String> address = fields().value("Address", Codec.STRING, "").toClient();
     private final ValueField<String> pool = fields().value("PoolShown", Codec.STRING, "").toClient();
@@ -76,10 +81,13 @@ public class AsicBlockEntity extends SyncedBlockEntity implements INetworkMember
     /* The most its store takes from the line in a tick: more than any ASIC draws in one. */
     private static final long TAKES_A_TICK = 1_000L;
     private static final int TICKS_A_SECOND = 20;
+    private static final int TICKS_A_MINUTE = 60 * TICKS_A_SECOND;
     private static final StableIds<MinerSettings.Status> STATUSES = StableIds.of(MinerSettings.Status.class);
 
     public AsicBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.ASIC_BE.get(), pos, state);
+        // Its supply is a computer's: on a line of a higher class it does not start, and nothing of it burns.
+        store.failsSafe();
         fields().part("Energy", store).save();
         fields().part("Miner", IFieldPart.of((tag, registries) -> TeracoinNbt.save(miner, tag),
                 (tag, registries) -> TeracoinNbt.load(miner, tag))).save();
@@ -237,7 +245,7 @@ public class AsicBlockEntity extends SyncedBlockEntity implements INetworkMember
         return found.get();
     }
 
-    /** How long it has mined without a stop, in ticks. */
+    /** How long it has mined without a stop, in ticks, counted a whole minute at a time. */
     public long uptime() {
         return uptime.get();
     }
@@ -252,13 +260,14 @@ public class AsicBlockEntity extends SyncedBlockEntity implements INetworkMember
         if (!on) {
             if (miner.status() != MinerSettings.Status.OFF) {
                 miner.stalled(MinerSettings.Status.OFF, "");
-                uptime.set(0L);
+                uptimeOver();
                 shown();
             }
             return;
         }
-        if (mining()) {
-            uptime.set(uptime.get() + 1);
+        if (mining() && ++minuteSoFar >= TICKS_A_MINUTE) {
+            minuteSoFar = 0;
+            uptime.set(uptime.get() + TICKS_A_MINUTE);
         }
         if (!miner.secondDue()) {
             return;
@@ -272,12 +281,18 @@ public class AsicBlockEntity extends SyncedBlockEntity implements INetworkMember
                     JscEvents.awardOperator(this, JscEvents.BLOCK_FOUND);
                 });
         if (miner.status() != MinerSettings.Status.ALONE && miner.status() != MinerSettings.Status.POOL) {
-            uptime.set(0L);
+            uptimeOver();
         } else if (!toldMining) {
             toldMining = true;
             JscEvents.awardOperator(this, JscEvents.ASIC_MINING);
         }
         shown();
+    }
+
+    /* It stopped mining: the time it mined without a stop starts again. */
+    private void uptimeOver() {
+        minuteSoFar = 0;
+        uptime.set(0L);
     }
 
     /* Copies what its window shows from its miner, sent to those who see it only when it changed. */

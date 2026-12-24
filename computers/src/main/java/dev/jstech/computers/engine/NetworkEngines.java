@@ -35,7 +35,7 @@ public final class NetworkEngines {
      */
     public static final EngineDef MIDSOFT_IQL_SERVER = new EngineDef(Programs.IQL_ENGINE, "IQL",
             Map.of(HardwareEra.VINTAGE, "4.2", HardwareEra.LEGACY, "2000", HardwareEra.TRANSITION, "2008",
-                    HardwareEra.STANDARD, "2012", HardwareEra.ADVANCED, "2022"),
+                    HardwareEra.STANDARD, "2012", HardwareEra.ADVANCED, "2022", HardwareEra.EXA, "2025"),
             Set.of(EngineCapability.PROCEDURES_AND_VIEWS));
 
     /**
@@ -45,7 +45,7 @@ public final class NetworkEngines {
      */
     public static final EngineDef NEXTGRE_IQL = new EngineDef(Programs.NEXTGRE_IQL, "NextgreIQL",
             Map.of(HardwareEra.LEGACY, "7.0", HardwareEra.TRANSITION, "8.3", HardwareEra.STANDARD, "9.0",
-                    HardwareEra.ADVANCED, "16"),
+                    HardwareEra.ADVANCED, "16", HardwareEra.EXA, "18"),
             Set.of(EngineCapability.EXPLAIN, EngineCapability.PLANNER_HINTS, EngineCapability.EXTENSIONS));
 
     /**

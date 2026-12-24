@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.blockentity;
 
-import dev.jstech.computers.crafting.AnyTagResolver;
+import dev.jstech.computers.crafting.BenchRecipes;
 import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftRouting;
@@ -88,13 +88,13 @@ final class MainframeCrafts {
         return new int[] {used, total};
     }
 
-    /** Every bench pattern the network's running Crafting Computers hold. */
+    /** Every bench pattern the network's running Crafting Computers hold that is a recipe of the game. */
     List<CraftingPattern> patterns() {
         final List<CraftingPattern> patterns = new ArrayList<>();
         for (final CraftingComputerBlockEntity cc : runningComputers()) {
             patterns.addAll(cc.romPatterns());
         }
-        return patterns;
+        return BenchRecipes.real(mainframe.getLevel(), patterns);
     }
 
     /** The plain machine (processing) patterns on the network, for the recursive craft planner. */
@@ -202,8 +202,9 @@ final class MainframeCrafts {
          * A cell that accepts a tag is settled here, against what the network holds right now, so the planner
          * and the craft itself only ever see exact items.
          */
-        final List<CraftingPattern> patterns = AnyTagResolver.resolveAll(patterns(), stock);
-        final CraftingPattern extra = extraPattern == null ? null : AnyTagResolver.resolve(extraPattern, stock);
+        final List<CraftingPattern> patterns = resolvedPatterns(stock);
+        final CraftingPattern extra = extraPattern == null ? null
+                : BenchRecipes.resolve(mainframe.getLevel(), extraPattern, stock);
         if (extra != null && !patterns.contains(extra)) {
             patterns.add(extra);
         }
@@ -264,7 +265,7 @@ final class MainframeCrafts {
         final FederatedSupply.Offer offer = FederatedSupply.offer(mainframe);
         if (!offer.isEmpty()) {
             final Map<StorageKey, Long> stock = mainframe.networkIndex().snapshot();
-            pending.fallBackOn(new FederatedSupply.Fallback(AnyTagResolver.resolveAll(patterns(), stock),
+            pending.fallBackOn(new FederatedSupply.Fallback(resolvedPatterns(stock),
                     CraftPlanning.machinesFor(key, null, null, processingPatterns()), stock, offer));
         }
         mainframe.takeOn(pending);
@@ -283,7 +284,7 @@ final class MainframeCrafts {
 
     /** The bench patterns as a plan reads them now: a cell that accepts a tag settled against {@code stock}. */
     List<CraftingPattern> resolvedPatterns(final Map<StorageKey, Long> stock) {
-        return AnyTagResolver.resolveAll(patterns(), stock);
+        return BenchRecipes.resolveAll(mainframe.getLevel(), patterns(), stock);
     }
 
     /**
@@ -317,7 +318,11 @@ final class MainframeCrafts {
             return null;
         }
         // Bench stages that accept a tag are settled against stock now, the way a plain craft's are.
-        final MultiStagePattern resolved = AnyTagResolver.resolve(pattern, mainframe.networkIndex().snapshot());
+        final MultiStagePattern resolved =
+                BenchRecipes.resolve(mainframe.getLevel(), pattern, mainframe.networkIndex().snapshot());
+        if (resolved == null) {
+            return null; // a bench stage no recipe of the game agrees with makes nothing
+        }
         final NetworkMultiStageOperation operation =
                 new NetworkMultiStageOperation(mainframe, resolved, demand, requesterLabel);
         mainframe.takeOn(operation);
@@ -418,7 +423,7 @@ final class MainframeCrafts {
         }
         final List<ProcessingPattern> machines = CraftPlanning.machinesFor(key, bench, machine, processingPatterns());
         final Map<StorageKey, Long> stock = mainframe.networkIndex().snapshot();
-        final List<CraftingPattern> patterns = AnyTagResolver.resolveAll(
+        final List<CraftingPattern> patterns = BenchRecipes.resolveAll(mainframe.getLevel(),
                 CraftPlanning.benchesFor(key, bench, machine, patterns()), stock);
         final PendingCraftOperation pending = new PendingCraftOperation(mainframe, key, demand, partial, label);
         pending.fallBackOn(fallback(patterns, machines, stock));
@@ -428,10 +433,18 @@ final class MainframeCrafts {
             pending.start(mainframe.dispatch(), patterns, machines, stock, null);
             return pending;
         }
-        // A quantum computer has the search first; the plan is then made on what the network holds by that time.
+        /*
+         * A quantum computer has the search first; the plan is then made on what the network holds by that time, the
+         * cells that take a tag settled against it anew: what the network had the most of may be gone by then.
+         */
         ask.thenPlan(() -> !pending.isDone(), () -> {
             if (!pending.isDone()) {
-                pending.start(mainframe.dispatch(), patterns, machines, mainframe.networkIndex().snapshot(), ask);
+                final Map<StorageKey, Long> now = mainframe.networkIndex().snapshot();
+                final List<CraftingPattern> settled = BenchRecipes.resolveAll(mainframe.getLevel(),
+                        CraftPlanning.benchesFor(key, bench, machine, patterns()), now);
+                pending.fallBackOn(fallback(settled, machines, now));
+                ask.readOver(settled, machines);
+                pending.start(mainframe.dispatch(), settled, machines, now, ask);
             }
         });
         return pending;

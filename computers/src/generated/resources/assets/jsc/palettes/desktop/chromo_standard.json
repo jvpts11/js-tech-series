@@ -1,0 +1,17 @@
+{
+  "accent": "#FF1A73E8",
+  "accentInk": "#FF174EA6",
+  "chosen": "#FFD2E3FC",
+  "field": "#FFF1F3F4",
+  "ink": "#FFFFFFFF",
+  "line": "#FFDADCE0",
+  "lit": "#30FFFFFF",
+  "litOver": "#50FFFFFF",
+  "low": "#FFEA4335",
+  "mark": "#FFFFFFFF",
+  "onAccent": "#FFFFFFFF",
+  "panel": "#FFFFFFFF",
+  "quiet": "#FF5F6368",
+  "shelf": "#A0000000",
+  "text": "#FF3C4043"
+}

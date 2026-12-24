@@ -53,9 +53,11 @@ public final class ArchivePayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, ArchiveFilesPayload.TYPE, ArchiveFilesPayload.STREAM_CODEC,
-                ComputerAccess.machine(ArchiveFilesPayload::hostPos), ArchivePayloads::handleArchive);
+                ComputerAccess.machine(ArchiveFilesPayload::hostPos), ArchivePayloads::handleArchive,
+                (player, refused) -> FileEditPayloads.notSaved(player));
         ComputerAccess.accept(registrar, ExtractArchivePayload.TYPE, ExtractArchivePayload.STREAM_CODEC,
-                ComputerAccess.machine(ExtractArchivePayload::hostPos), ArchivePayloads::handleExtract);
+                ComputerAccess.machine(ExtractArchivePayload::hostPos), ArchivePayloads::handleExtract,
+                (player, refused) -> FileEditPayloads.notSaved(player));
         // At its monitor while it starts too: a player's desktop comes up over its own wallpaper.
         ComputerAccess.accept(registrar, RequestWallpaperImagePayload.TYPE,
                 RequestWallpaperImagePayload.STREAM_CODEC,
@@ -83,17 +85,22 @@ public final class ArchivePayloads {
                 content = read;
             }
         }
-        PacketDistributor.sendToPlayer(player, new WallpaperImagePayload(payload.path(), content));
+        PacketDistributor.sendToPlayer(player, new WallpaperImagePayload(payload.hostPos(), payload.path(), content));
     }
 
     private static void handleWallpaperImage(final WallpaperImagePayload payload, final Player player) {
-        PixWallpaper.accept(payload.path(), payload.content());
+        PixWallpaper.accept(payload.hostPos(), payload.path(), payload.content());
         // A program's image widget asks for its picture the same way, and is handed it the same way.
-        SigmaImages.accept(payload.path(), payload.content());
+        SigmaImages.accept(payload.hostPos(), payload.path(), payload.content());
     }
 
     private static void handleArchive(final ArchiveFilesPayload payload, final ServerPlayer player,
                                       final ServerLevel level) {
+        PacketDistributor.sendToPlayer(player, pack(payload, level));
+    }
+
+    /** Packs what {@code payload} asks for on the machine it names, and says what came of it. */
+    public static FileSavedPayload pack(final ArchiveFilesPayload payload, final ServerLevel level) {
         Text message = FileSavedPayload.NO_COMPUTER.text();
         boolean ok = false;
         if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
@@ -109,7 +116,7 @@ public final class ArchivePayloads {
                 ok = packed.ok();
             }
         }
-        PacketDistributor.sendToPlayer(player, new FileSavedPayload(ok, message));
+        return new FileSavedPayload(ok, message);
     }
 
     private static Outcome pack(final IOsHost computer, final ItemStack disk, final FilesystemKind kind,
@@ -131,6 +138,8 @@ public final class ArchivePayloads {
                 return Outcome.refused(ArchiveTexts.NOTHING_IN.with(Archive.leaf(path)));
             }
         }
+        // Only a player who was asked lets the archive take another file's place; else it takes a name of its own.
+        final String archive = payload.replace() ? payload.archivePath() : freePath(disk, payload.archivePath());
         final List<StoredFile> files = new ArrayList<>(wanted.size());
         for (final String path : wanted) {
             /*
@@ -138,14 +147,16 @@ public final class ArchivePayloads {
              * deleted as an original, everything that went in would be gone: the archive overwrites it,
              * and the delete takes the archive away with it.
              */
-            if (path.equals(payload.archivePath())) {
+            if (path.equals(archive)) {
                 return Outcome.refused(ArchiveTexts.HOLDS_ITSELF.text());
             }
+            final StoredFile file = DiskFilesystem.stored(disk, path).orElse(null);
             final String content = DiskFilesystem.read(disk, path).orElse(null);
-            if (content == null) {
+            if (file == null || content == null) {
                 return Outcome.refused(ArchiveTexts.MISSING.with(Archive.leaf(path)));
             }
-            files.add(new StoredFile(path, typeOf(path), content));
+            // The kind it is stored as, not its name's: a built program's .exe is kept as its listing and comes out so.
+            files.add(new StoredFile(path, file.type(), content));
         }
         final String packed;
         try {
@@ -163,11 +174,11 @@ public final class ArchivePayloads {
         /*
          * The room needed is what the archive weighs, and the originals only pay for themselves once they
          * are actually gone. Counting them as free before they are deleted would let a full disk accept an
-         * archive it has no room for and then fail halfway.
+         * archive it has no room for and then fail halfway. A file the archive replaces hands its room over.
          */
-        final long free = computer.systemDiskFreeWeight();
+        final long free = computer.systemDiskFreeWeight() + DiskFilesystem.weightOf(disk, archive);
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(
-                disk, payload.archivePath(), FileType.ARK, packed, free, kind, level.getDayTime());
+                disk, archive, FileType.ARK, packed, free, kind, level.getDayTime());
         switch (result) {
             case OK -> { }
             case DISK_FULL -> {
@@ -195,7 +206,7 @@ public final class ArchivePayloads {
         computer.setChanged();
         final long before = Archive.originalBytes(packed);
         final long after = StoredFile.bytesOf(FileType.ARK, packed);
-        final String into = Archive.leaf(payload.archivePath());
+        final String into = Archive.leaf(archive);
         return Outcome.done(removed > 0
                 ? ArchiveTexts.PACKED_REMOVED.with(files.size(), into, before, after, removed)
                 : ArchiveTexts.PACKED.with(files.size(), into, before, after));
@@ -231,6 +242,11 @@ public final class ArchivePayloads {
 
     private static void handleExtract(final ExtractArchivePayload payload, final ServerPlayer player,
                                       final ServerLevel level) {
+        PacketDistributor.sendToPlayer(player, takeOut(payload, level));
+    }
+
+    /** Takes out of an archive what {@code payload} asks for on the machine it names, and says what came of it. */
+    public static FileSavedPayload takeOut(final ExtractArchivePayload payload, final ServerLevel level) {
         Text message = FileSavedPayload.NO_COMPUTER.text();
         boolean ok = false;
         if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
@@ -250,7 +266,7 @@ public final class ArchivePayloads {
                 ok = taken.ok();
             }
         }
-        PacketDistributor.sendToPlayer(player, new FileSavedPayload(ok, message));
+        return new FileSavedPayload(ok, message);
     }
 
     private static Outcome extract(final IOsHost computer, final ItemStack disk, final FilesystemKind kind,
@@ -302,7 +318,10 @@ public final class ArchivePayloads {
         int written = 0;
         for (final StoredFile file : going) {
             final String target = into(payload.intoDir(), file.path(), kind);
-            final DiskFilesystem.WriteResult result = DiskFilesystem.write(disk, target, file.type(),
+            // An archive packed before the kinds were kept lists a built program as the .exe nothing may write.
+            final FileType type = file.type().virtualProjection() ? FileType.madeAs(file.path(), file.content())
+                    : file.type();
+            final DiskFilesystem.WriteResult result = DiskFilesystem.write(disk, target, type,
                     file.content(), computer.systemDiskFreeWeight(), kind, level.getDayTime());
             if (result == DiskFilesystem.WriteResult.OK) {
                 written++;
@@ -327,8 +346,20 @@ public final class ArchivePayloads {
         return dir.endsWith("/") ? dir + name : dir + "/" + name;
     }
 
-    private static FileType typeOf(final String path) {
-        return FileType.ofPath(path);
+    /*
+     * The first path free for an archive asked for at {@code path}: that one, then "name (2).ark" and on, as a desktop
+     * names a second archive of the same thing.
+     */
+    private static String freePath(final ItemStack disk, final String path) {
+        final int dot = path.lastIndexOf('.');
+        final boolean named = dot > path.lastIndexOf('/') + 1;
+        final String stem = named ? path.substring(0, dot) : path;
+        final String suffix = named ? path.substring(dot) : "";
+        String candidate = path;
+        for (int n = 2; DiskFilesystem.exists(disk, candidate) || DiskFilesystem.isFolder(disk, candidate); n++) {
+            candidate = stem + " (" + n + ")" + suffix;
+        }
+        return candidate;
     }
 
     /** What packing or taking out came to: whether it was done, and what to tell the player either way. */

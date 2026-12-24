@@ -10,6 +10,9 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.os.PackageManagerKind;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.proc.LiveProcess;
+import dev.jstech.computers.os.service.ServiceReport;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -76,6 +79,8 @@ final class ProcessToolCommands {
     private static final TextKey RC_RUNLEVEL = TextKey.of("jsc.cli.proc.rc_status.runlevel",
             "Runlevel: default");
     private static final TextKey RC_STARTED = TextKey.of("jsc.cli.proc.rc_status.started", "[  started  ]");
+    private static final TextKey RC_STOPPED = TextKey.of("jsc.cli.proc.rc_status.stopped", "[  stopped  ]");
+    private static final TextKey RC_CRASHED = TextKey.of("jsc.cli.proc.rc_status.crashed", "[  crashed  ]");
     private static final TextKey USAGE = TextKey.of("jsc.cli.proc.usage", "usage: %s %s");
     /* The columns the tools lay a row out in. */
     private static final int NAME_W = 26;
@@ -333,6 +338,12 @@ final class ProcessToolCommands {
             return List.of(new Example("killall -l", KILLALL_EXAMPLE.text()));
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("-l | [-s <signal>] <running> | -<signal> <running>", Map.of("running",
+                    there -> Offered.words(there.computer().liveProcesses().stream().map(ProcessToolCommands::command)
+                            .distinct().toList())));
+        }
+
         @Override public void run(final CliContext ctx) {
             if (!ctx.hasArgs()) {
                 ctx.out().error(USAGE.with(name(), KILLALL_USAGE.text()));
@@ -342,11 +353,30 @@ final class ProcessToolCommands {
                 ctx.out().line(Signals.listing());
                 return;
             }
+            // The signal comes before the name when there is one, as kill takes it: -9, -KILL, or -s and its name.
+            int signal = Signals.TERM;
+            int at = 0;
+            if (ctx.arg(0).equals("-s") && ctx.argCount() > 1) {
+                signal = Signals.parse(ctx.arg(1));
+                at = 2;
+            } else if (ctx.arg(0).startsWith("-")) {
+                signal = Signals.parse(ctx.arg(0));
+                at = 1;
+            }
+            if (signal < 0) {
+                ctx.out().error(CliTexts.SAID_BY.with(name(), MachineToolCommands.Kill.BAD_SIGNAL.with(
+                        ctx.arg(at - 1))));
+                return;
+            }
+            if (at >= ctx.argCount()) {
+                ctx.out().error(USAGE.with(name(), KILLALL_USAGE.text()));
+                return;
+            }
             final String named = ctx.arg(ctx.argCount() - 1);
             boolean any = false;
             for (final LiveProcess p : ctx.computer().liveProcesses()) {
                 if (command(p).equals(named) || p.name().equals(named)) {
-                    ctx.computer().signal(p.pid(), 15, "killall " + named);
+                    ctx.computer().signal(p.pid(), signal, "killall " + named);
                     any = true;
                 }
             }
@@ -444,10 +474,21 @@ final class ProcessToolCommands {
             ctx.out().line(RC_RUNLEVEL);
             for (final LiveProcess p : ctx.computer().liveProcesses()) {
                 if (p.ppid() != 0 && !"init".equals(command(p))) {
-                    ctx.out().line(" " + String.format(Locale.ROOT, "%-" + NAME_W + "s", command(p))
-                            + RC_STARTED.text().english());
+                    row(ctx, command(p), RC_STARTED);
                 }
             }
+            // And the programs the player's scripts in /etc/init.d run, each by its service's own name.
+            for (final ServiceReport own : ctx.computer().serviceReports()) {
+                row(ctx, own.unit().name(), switch (own.run().state()) {
+                    case ACTIVE, WAITING -> RC_STARTED;
+                    case INACTIVE -> RC_STOPPED;
+                    case FAILED -> RC_CRASHED;
+                });
+            }
+        }
+
+        private static void row(final CliContext ctx, final String name, final TextKey state) {
+            ctx.out().line(" " + String.format(Locale.ROOT, "%-" + NAME_W + "s", name) + state.text().english());
         }
     }
 

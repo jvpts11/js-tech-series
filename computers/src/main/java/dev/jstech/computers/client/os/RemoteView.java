@@ -22,9 +22,9 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * A remote session shown in a viewer's window (computers/docs/design/programs.md): the far screen whole and smaller to
- * fit, used through the window unless the viewer is set to view only, grey when the line is many networks long. What
- * the player copies is theirs, on either computer; the session says whether a paste may cross to the far one and a
- * copy come back. Ending it closes the far desktop and disconnects.
+ * fit, used through the window unless the viewer is set to view only, grey when the line is the telephone's. What the
+ * player copies is theirs, on either computer; the session says whether a paste may cross to the far one and a copy
+ * come back. Ending it closes the far desktop and disconnects.
  */
 @TextHolder
 @PaletteHolder
@@ -46,14 +46,7 @@ public final class RemoteView {
     static final TextKey VNC = TextKey.of("jsc.remote.view.vnc", "VNC");
     static final TextKey PC_ELSEWHERE = TextKey.of("jsc.remote.view.pc_elsewhere", "PC Elsewhere");
     static final TextKey TEAMPEEKER = TextKey.of("jsc.remote.view.teampeeker", "TeamPeeker");
-    /** The quality from which the picture comes through grey: many networks away. */
-    static final int GREY_FROM = 3;
-    /** The quality whose picture comes in fewer colours: through the WAN. */
-    static final int FEWER_COLOURS_AT = 2;
 
-    private static final TextKey[] LINES = {RemoteSessionBar.FIBRE, RemoteSessionBar.ETHERNET,
-        RemoteSessionBar.FEDERATION, RemoteSessionBar.FAR};
-    private static final int[] FRAMES = {60, 30, 15, 2};
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "remote/view",
             new Colours(0xFF000000, 0x8C808080));
 
@@ -101,7 +94,6 @@ public final class RemoteView {
 
     /** The session's protocol, line and frames a second, as a viewer's status line says them. */
     public String line() {
-        final int quality = Math.clamp(session.quality(), 0, LINES.length - 1);
         final RemoteProtocol protocol = RemoteProtocol.byId(session.protocol());
         final TextKey name = switch (protocol) {
             case RDP -> RDP;
@@ -109,23 +101,22 @@ public final class RemoteView {
             case PC_ELSEWHERE -> PC_ELSEWHERE;
             case TEAMPEEKER -> TEAMPEEKER;
         };
-        return GameText.resolve(LINE.with(GameText.resolve(name), GameText.resolve(LINES[quality]),
-                FRAMES[quality]));
+        return GameText.resolve(LINE.with(GameText.resolve(name), GameText.resolve(session.line().named()),
+                session.line().framesPerSecond()));
     }
 
     /**
      * Draws the far screen into an area of the window, as often as the session's line carries frames: between them the
-     * last frame stays; a session through the WAN comes in fewer colours, one many networks long in grey.
+     * last frame stays; a session through the WAN comes in fewer colours, one over the telephone in grey.
      */
     public void paint(final GuiGraphics g, final int x, final int y, final int width, final int height,
                       final int mouseX, final int mouseY, final float partialTick) {
         final Colours c = PALETTE.get();
-        final int quality = Math.clamp(session.quality(), 0, LINES.length - 1);
-        picture.paint(g, x, y, width, height, framesOf(quality), fewerColours(quality), () -> {
+        picture.paint(g, x, y, width, height, session.line().framesPerSecond(), session.line().fewerColours(), () -> {
             g.fill(x, y, x + width, y + height, c.ground());
             far.paint(g, x, y, width, height, mouseX, mouseY, partialTick);
         });
-        if (session.quality() >= GREY_FROM) {
+        if (session.line().grey()) {
             g.fill(x, y, x + width, y + height, c.grey());
         }
     }
@@ -133,16 +124,6 @@ public final class RemoteView {
     /** How many frames of the far screen have come since the session began, for the client tests. */
     public int framesCame() {
         return picture.frames();
-    }
-
-    /** The frames a second a session of {@code quality} carries. */
-    static int framesOf(final int quality) {
-        return FRAMES[Math.clamp(quality, 0, FRAMES.length - 1)];
-    }
-
-    /** Whether a session of {@code quality} comes in fewer colours: through the WAN. */
-    static boolean fewerColours(final int quality) {
-        return quality == FEWER_COLOURS_AT;
     }
 
     public void click(final double mouseX, final double mouseY, final int button) {
@@ -201,7 +182,7 @@ public final class RemoteView {
         far.close();
         picture.close();
         PacketDistributor.sendToServer(new RemotePayload.Disconnect(session.far()));
-        RemoteBar.ended();
+        RemoteBar.ended(session);
     }
 
     /** The session was ended at the far end: the far desktop goes away, with nothing to tell. */

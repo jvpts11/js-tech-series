@@ -223,6 +223,8 @@ final class SoukTexts {
     static final TextKey NO_LISTINGS_YET = TextKey.of("jsc.opensouk.no_listings_yet", "Nothing listed yet.");
     static final TextKey OPEN = TextKey.of("jsc.opensouk.open", "open");
     static final TextKey CLOSED = TextKey.of("jsc.opensouk.closed", "closed");
+    /* Its items have not all reached the site's network yet. */
+    static final TextKey ARRIVING = TextKey.of("jsc.opensouk.arriving", "on its way");
     static final TextKey CHANGE_PASSWORD = TextKey.of("jsc.opensouk.change_password", "Change the password");
     static final TextKey FIELD_OLD = TextKey.of("jsc.opensouk.field.old", "Now");
     static final TextKey FIELD_NEW = TextKey.of("jsc.opensouk.field.new", "New");
@@ -290,6 +292,10 @@ final class SoukTexts {
             "Pick where the items go.");
     static final TextKey NOTE_SHORT_PASSWORD = TextKey.of("jsc.opensouk.note.short_password",
             "A password needs four letters at least.");
+    static final TextKey NOTE_CANNOT_RETURN = TextKey.of("jsc.opensouk.note.cannot_return",
+            "Not taken down: the site cannot send the items back to %s until its federation port lets it.");
+    static final TextKey NOTE_NOT_THERE = TextKey.of("jsc.opensouk.note.not_there",
+            "Its items are not in the site's storage now: nothing was paid.");
 
     private SoukTexts() {
     }

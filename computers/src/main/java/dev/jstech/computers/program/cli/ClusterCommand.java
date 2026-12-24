@@ -14,6 +14,8 @@ import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -25,6 +27,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * The shell's way into the clusters, for players who prefer a prompt or run a system with no desktop:
@@ -123,6 +126,14 @@ public final class ClusterCommand implements ICliCommand {
     @Override
     public Text usage() {
         return USAGE.text();
+    }
+
+    @Override
+    public Offered next(final WordAt at) {
+        return at.following("list | nodes <cluster> | power <cluster> on|off | power <cluster> <node> on|off | install"
+                + " <cluster> system|program | status | cancel", Map.of("cluster", there -> there.computer().hostBlock()
+                        instanceof ClusterManagementComputerBlockEntity cmc && cmc.clusterCard() != null
+                        ? Offered.words(clusters(cmc).stream().map(Named::name).toList()) : Offered.NOTHING));
     }
 
     @Override

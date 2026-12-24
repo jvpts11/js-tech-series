@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/wafer_saw_wire_web"
+    "front": "jsc:block/chain/machine/wafer_saw_wire_web_front",
+    "side": "jsc:block/chain/machine/wafer_saw_wire_web_side",
+    "top": "jsc:block/chain/machine/wafer_saw_wire_web_top"
   }
 }

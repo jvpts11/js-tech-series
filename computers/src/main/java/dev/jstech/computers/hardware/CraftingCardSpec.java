@@ -47,12 +47,13 @@ public record CraftingCardSpec(Era era, IndustrialTier tier, PcieGeneration bus,
      * A PCI card seats in a PCI, AGP or PCI Express board alike, as the personal-use cards do: the boards of those
      * years carried PCI slots beside their graphics slot, and the Legacy's own boards are AGP or PCI Express, so a
      * PCI card held to PCI boards alone would fit no machine of the era it is made for. Every other card keeps to its
-     * own bus family.
+     * own bus family, and neither ISA nor Sun's SBus, whose slots take their own cards alone, takes this one.
      */
     @Override
     public boolean fits(final PcieGeneration slot) {
-        return bus == PcieGeneration.PCI ? slot.busFamily() != ExpansionBus.ISA
-                : IExpansionCardSpec.super.fits(slot);
+        final ExpansionBus family = slot.busFamily();
+        return IExpansionCardSpec.super.fits(slot)
+                || bus == PcieGeneration.PCI && (family == ExpansionBus.AGP || family == ExpansionBus.PCIE);
     }
 
     /** How many Crafting Interfaces the card drives. */

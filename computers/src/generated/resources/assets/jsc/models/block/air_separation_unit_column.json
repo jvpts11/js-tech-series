@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/air_separation_unit_column"
+    "front": "jsc:block/chain/machine/air_separation_unit_column_front",
+    "side": "jsc:block/chain/machine/air_separation_unit_column_side",
+    "top": "jsc:block/chain/machine/air_separation_unit_column_top"
   }
 }

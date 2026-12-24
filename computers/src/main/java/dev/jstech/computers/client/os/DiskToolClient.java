@@ -11,6 +11,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskReport;
+import java.util.function.Consumer;
 import net.minecraft.Util;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -28,6 +29,13 @@ final class DiskToolClient implements CodeFileReplies.IReader {
     private DiskReport.Refusal refusal;
     private long askedAt;
     private boolean answered;
+    /* The change somebody waits to hear of, and who; null while nobody does. */
+    private String changing = "";
+    @Nullable
+    private Consumer<DiskReport.Refusal> changed;
+    /* Who waits for the disks as they are now, or null. */
+    @Nullable
+    private Consumer<DiskReport> reading;
 
     /* How often the window asks again, in milliseconds. */
     private static final long ASK_EVERY_MS = 2_000L;
@@ -47,6 +55,16 @@ final class DiskToolClient implements CodeFileReplies.IReader {
         // A change refused says so until the next change; the reading it is asked for again keeps no refusal.
         if (!path.equals(DiskCommand.look()) || this.report.refusal() != null) {
             this.refusal = this.report.refusal();
+        }
+        final Consumer<DiskReport.Refusal> told = this.changed;
+        if (told != null && path.equals(this.changing)) {
+            this.changed = null;
+            told.accept(this.report.refusal());
+        }
+        final Consumer<DiskReport> reader = this.reading;
+        if (reader != null && path.equals(DiskCommand.look())) {
+            this.reading = null;
+            reader.accept(this.report);
         }
     }
 
@@ -87,6 +105,28 @@ final class DiskToolClient implements CodeFileReplies.IReader {
     void change(final String path) {
         this.refusal = null;
         this.ask(path);
+    }
+
+    /**
+     * The same, {@code whenAnswered} told how it went once the machine has said: why it was refused, or null when it
+     * was done. One change is waited for at a time.
+     */
+    void change(final String path, final Consumer<DiskReport.Refusal> whenAnswered) {
+        this.changing = path;
+        this.changed = whenAnswered;
+        this.change(path);
+    }
+
+    /** Asks for the disks as they are now and hands them to {@code then}, before a change that destroys something. */
+    void readNow(final Consumer<DiskReport> then) {
+        this.refusal = null;
+        this.reading = then;
+        this.ask(DiskCommand.look());
+    }
+
+    /** Refuses a change here, before it is asked of the machine, for {@code why}. */
+    void refuse(final DiskReport.Refusal why) {
+        this.refusal = why;
     }
 
     /** Stops listening, as the window closes. */

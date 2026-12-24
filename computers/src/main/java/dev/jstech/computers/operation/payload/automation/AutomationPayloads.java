@@ -24,6 +24,7 @@ import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlDuration;
 import dev.jstech.computers.program.iql.IqlSavedObject;
@@ -230,6 +231,13 @@ public final class AutomationPayloads {
                                 .map(StoredFile::content);
                 if (content.isEmpty() || content.get().isBlank()) {
                     jobError(player, CreateAutomationJobPayload.SCRIPT_NOT_FOUND.with(item));
+                    return null;
+                }
+                // Nobody watches a job run: a script it could never read through is refused here, to whoever makes it.
+                final Text wrong = mf.networkOperations().misread(
+                        mf.networkOperations().statementsOf(content.get()), true);
+                if (wrong != null) {
+                    jobError(player, CliTexts.SAID_BY.with(item, wrong));
                     return null;
                 }
                 return IqlDefinition.create(

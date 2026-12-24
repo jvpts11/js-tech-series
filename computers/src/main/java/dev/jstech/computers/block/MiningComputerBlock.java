@@ -30,6 +30,7 @@ import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.util.BlockDrops;
 import dev.jstech.core.util.BlockEntityTickers;
 import java.util.List;
 import java.util.Optional;
@@ -286,7 +287,7 @@ public class MiningComputerBlock extends AbstractBigBlock implements IFaceConnec
         if (level.getBlockEntity(origin) instanceof MiningComputerBlockEntity rig) {
             rig.spillRigging(level, origin);
             rig.spillFront(level, origin);
-            Block.popResource(level, origin, rig.asItem());
+            BlockDrops.drop(level, origin, rig.asItem());
         } else {
             Block.popResource(level, origin, new ItemStack(asItem()));
         }
@@ -297,7 +298,13 @@ public class MiningComputerBlock extends AbstractBigBlock implements IFaceConnec
         if (level.getBlockEntity(origin) instanceof MiningComputerBlockEntity rig) {
             rig.onBroken(level);
         }
-        ChunkAnchor.letGo(level, origin);
+    }
+
+    @Override
+    protected void onRemove(final BlockState state, final Level level, final BlockPos pos,
+                            final BlockState newState, final boolean movedByPiston) {
+        ChunkAnchor.leaving(level, pos, state, newState);
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override

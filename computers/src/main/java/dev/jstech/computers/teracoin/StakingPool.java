@@ -14,6 +14,7 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * A staking pool on Ethera (computers/docs/design/teracoin.md), kept on the chain as a contract is: stakers with less
@@ -163,10 +164,10 @@ public final class StakingPool {
         if (stake <= 0L) {
             return false;
         }
-        for (final Leaving one : leaving) {
-            if (one.address().equals(address)) {
-                return true;
-            }
+        if (leaving.stream().anyMatch(one -> one.address().equals(address))) {
+            // In line already: what it staked since it asked leaves with the rest, at the place it has.
+            replaceLeaving(one -> one.address().equals(address) ? new Leaving(address, stake) : one);
+            return true;
         }
         leaving.addLast(new Leaving(address, stake));
         return true;
@@ -183,15 +184,24 @@ public final class StakingPool {
 
     /**
      * Pays back the stakers in line while what is pooled covers them, the first first: what each takes, so the chain
-     * pays it. Their stakes leave the pool.
+     * pays it. What they asked for leaves the pool, and what they staked since stays in it. What its validators lost
+     * is taken off every stake first, so the line never waits for ETA the pool does not have.
      */
     public List<Leaving> payLeaving() {
+        shareLosses();
         final List<Leaving> paid = new ArrayList<>();
         while (!leaving.isEmpty() && leaving.peekFirst().amount() <= pooled) {
             final Leaving one = leaving.removeFirst();
             pooled -= one.amount();
-            stakes.remove(one.address());
-            paid.add(one);
+            final long left = stakeOf(one.address()) - one.amount();
+            if (left > 0L) {
+                stakes.put(one.address(), left);
+            } else {
+                stakes.remove(one.address());
+            }
+            if (one.amount() > 0L) {
+                paid.add(one);
+            }
         }
         return paid;
     }
@@ -257,6 +267,36 @@ public final class StakingPool {
         out.validators.addAll(saved.validators());
         out.leaving.addAll(saved.leaving());
         return out;
+    }
+
+    /*
+     * Takes what validators that came back lost, to going offline or being slashed, off every stake by its size: what
+     * is staked is then what the pool has, pooled and in the validators it still runs.
+     */
+    private void shareLosses() {
+        final long total = staked();
+        final long lost = total - pooled - Staking.STAKE * validators.size();
+        if (lost <= 0L || total <= 0L) {
+            return;
+        }
+        final List<Map.Entry<String, Long>> each = new ArrayList<>(stakes.entrySet());
+        long taken = 0L;
+        for (int i = 0; i < each.size(); i++) {
+            final long stake = each.get(i).getValue();
+            final long share = i == each.size() - 1 ? lost - taken : (long) ((double) lost * stake / total);
+            final long off = Math.min(stake, Math.max(0L, share));
+            taken += off;
+            stakes.put(each.get(i).getKey(), stake - off);
+        }
+        replaceLeaving(one -> new Leaving(one.address(), Math.min(one.amount(), stakeOf(one.address()))));
+        stakes.values().removeIf(left -> left <= 0L);
+    }
+
+    /* Puts what {@code change} makes of each staker in line in its place. */
+    private void replaceLeaving(final UnaryOperator<Leaving> change) {
+        final List<Leaving> changed = leaving.stream().map(change).toList();
+        leaving.clear();
+        leaving.addAll(changed);
     }
 
     /** A staker waiting to be paid back {@code amount}. */

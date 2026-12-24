@@ -104,11 +104,10 @@ final class ProgramWindows {
      * the end of it.
      */
     boolean endsNow() {
-        if (this.endWithWindows && this.open.isEmpty()) {
-            this.endWithWindows = false;
-            return true;
-        }
-        return false;
+        // Asked once the program has heard of it: one that opened another window by then carries on, and is over it.
+        final boolean ends = this.endWithWindows && this.open.isEmpty();
+        this.endWithWindows = false;
+        return ends;
     }
 
     /** Whether a person shut the last window and the program has still to hear about it, for the save. */

@@ -45,13 +45,15 @@ public final class ServerRouterScreen extends CoreContainerScreen<ServerRouterMe
         this.titleLabelY = -1000;
         this.inventoryLabelY = -1000;
 
+        // Laid out again as the window changes size, it goes on with what had been typed.
+        final String typed = nameBox == null ? menu.initialName() : nameBox.getValue();
         nameBox = new EditBox(font, leftPos + ServerRouterLayout.NAME_X + 2, topPos + ServerRouterLayout.NAME_Y + 3,
                 ServerRouterLayout.WIDTH - 2 * ServerRouterLayout.NAME_X - 4, ServerRouterLayout.NAME_H - 4,
                 GameText.component(ServerRouterTexts.NAME_FIELD));
         nameBox.setBordered(false);
         nameBox.setTextShadow(false);
         nameBox.setMaxLength(RenameServerRouterPayload.MAX_LEN);
-        nameBox.setValue(menu.initialName());
+        nameBox.setValue(typed);
         nameBox.setResponder(s ->
                 PacketDistributor.sendToServer(new RenameServerRouterPayload(menu.routerPos(), s)));
         addRenderableWidget(nameBox);

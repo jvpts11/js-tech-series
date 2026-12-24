@@ -79,6 +79,8 @@ public final class PortableState {
     public static final int MOST_WATCHED = 12;
     /** The pictures a gallery keeps at most; a full one takes no more until some are deleted. */
     public static final int MOST_PICTURES = 60;
+    /* How many kinds of alert there were once other mods' systems had one. */
+    private static final int SYSTEMS_CAME = 6;
 
     PortableState(final PortableModel model) {
         this.model = model;
@@ -120,7 +122,7 @@ public final class PortableState {
         return count;
     }
 
-    /** The kinds of alert it takes; all five from the factory. */
+    /** The kinds of alert it takes; every one of them from the factory. */
     public Set<AlertKind> alertsOn() {
         return Collections.unmodifiableSet(alertsOn);
     }
@@ -281,6 +283,10 @@ public final class PortableState {
             for (final Tag kind : tag.getList("AlertsOn", Tag.TAG_STRING)) {
                 state.alertsOn.add(AlertKind.byName(kind.getAsString()));
             }
+            // A kind there was no switch for when it was saved is on, as it is on a new device.
+            if (tag.getInt("AlertKinds") < SYSTEMS_CAME) {
+                state.alertsOn.add(AlertKind.SYSTEMS);
+            }
         }
         for (final Tag one : tag.getList("Watched", Tag.TAG_COMPOUND)) {
             final CompoundTag row = (CompoundTag) one;
@@ -341,6 +347,23 @@ public final class PortableState {
         fresh.seenAt = seenAt;
         fresh.carrier = carrier;
         return fresh;
+    }
+
+    /**
+     * What a copy of this device's item starts with: its apps, settings, notes, pictures and songs, but neither the
+     * items in its storage nor its wallet, which there is one of; and nobody's, as a device never carried is.
+     */
+    PortableState copied(final HolderLookup.Provider registries) {
+        final PortableState again = read(write(registries), registries);
+        final PortableState copy = again == null ? new PortableState(model) : again;
+        copy.stored.clear();
+        copy.walletAddress = "";
+        copy.walletKey = "";
+        copy.owner = null;
+        copy.ownerName = "";
+        copy.carrier = null;
+        copy.seenAt = 0L;
+        return copy;
     }
 
     /** Takes {@code app} off it; false when it is not on it, or came with it from its maker. */
@@ -557,6 +580,7 @@ public final class PortableState {
             kinds.add(StringTag.valueOf(kind.serializedName()));
         }
         tag.put("AlertsOn", kinds);
+        tag.putInt("AlertKinds", AlertKind.values().length);
         final ListTag watchedRows = new ListTag();
         for (final Map.Entry<StorageKey, Long> entry : watched.entrySet()) {
             final CompoundTag row = keyed(ops, entry.getKey());

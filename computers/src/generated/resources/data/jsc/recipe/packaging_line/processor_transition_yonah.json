@@ -46,5 +46,6 @@
       "count": 4,
       "id": "jsc:processor_chip_transition_yonah"
     }
-  ]
+  ],
+  "ticks": 400
 }

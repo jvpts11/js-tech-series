@@ -66,6 +66,7 @@ public final class OverViewApp implements IDesktopApp {
     private static final TextKey TOOLS = TextKey.of("jsc.overview.tools", "Tools");
     private static final TextKey HELP = TextKey.of("jsc.overview.help", "Help");
     private static final TextKey PATH = TextKey.of("jsc.overview.path", "Root > %s");
+    private static final TextKey NODES_SHOWN = TextKey.of("jsc.overview.nodes_shown", "%s of %s nodes on the map");
     private static final TextKey ALARMS = TextKey.of("jsc.overview.alarms", "Alarm Browser: %s alarms");
     private static final TextKey SEVERITY = TextKey.of("jsc.overview.severity", "Severity");
     private static final TextKey TIME = TextKey.of("jsc.overview.time", "Time");
@@ -132,8 +133,14 @@ public final class OverViewApp implements IDesktopApp {
         if (view == null) {
             return;
         }
-        Draw.text(g, font, GameText.resolve(PATH.with(view.name())), x + 6, mapTop + 3, skin.text());
-        drawMap(g, font, c, x + 2, mapTop, width - 4, mapH);
+        final int drawn = drawMap(g, font, c, x + 2, mapTop, width - 4, mapH);
+        // A network with more nodes than the map has room for says how many of them are on it.
+        final String count = drawn < view.machines()
+                ? GameText.resolve(NODES_SHOWN.with(drawn, view.machines())) : "";
+        final int countX = x + width - 6 - font.width(count);
+        Draw.text(g, font, count, countX, mapTop + 3, skin.text());
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(PATH.with(view.name())), countX - x - 12), x + 6,
+                mapTop + 3, skin.text());
         final int browserY = mapTop + mapH + 2;
         final List<NetworkViewPayload.Node> alarms = new ArrayList<>();
         for (final NetworkViewPayload.Node node : view.nodes()) {
@@ -182,9 +189,12 @@ public final class OverViewApp implements IDesktopApp {
         }
     }
 
-    /* The core on top, the others in a row below it, each joined to the backbone in its status's colour. */
-    private void drawMap(final GuiGraphics g, final Font font, final Colours c, final int x, final int y,
-                         final int w, final int h) {
+    /*
+     * The core on top, the others in a row below it, each joined to the backbone in its status's colour: as many as
+     * the row has room for, and how many nodes it drew in all.
+     */
+    private int drawMap(final GuiGraphics g, final Font font, final Colours c, final int x, final int y,
+                        final int w, final int h) {
         NetworkViewPayload.Node core = null;
         final List<NetworkViewPayload.Node> others = new ArrayList<>();
         for (final NetworkViewPayload.Node node : view.nodes()) {
@@ -203,8 +213,9 @@ public final class OverViewApp implements IDesktopApp {
             g.fill(coreX + NODE / 2, coreY + NODE, coreX + NODE / 2 + 1, busY, c.backbone());
         }
         final int shown = Math.min(others.size(), Math.max(1, (w - 10) / (NODE + 34)));
+        final int drawn = core == null ? shown : shown + 1;
         if (shown == 0) {
-            return;
+            return drawn;
         }
         final int step = (w - 20) / shown;
         final int firstX = x + 10 + step / 2 - NODE / 2;
@@ -216,6 +227,7 @@ public final class OverViewApp implements IDesktopApp {
                     ? c.backbone() : colour(c, node.status()));
             drawNode(g, font, c, node, nx, rowY);
         }
+        return drawn;
     }
 
     private void drawNode(final GuiGraphics g, final Font font, final Colours c, final NetworkViewPayload.Node node,

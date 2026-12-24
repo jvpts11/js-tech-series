@@ -57,6 +57,12 @@ public final class SoukState extends SavedData {
         }
     }
 
+    /* What is on its way lands with no site told of it, so while something is, every save writes how far it got. */
+    @Override
+    public boolean isDirty() {
+        return super.isDirty() || SoukTransfers.any();
+    }
+
     @Override
     public CompoundTag save(final CompoundTag tag, final HolderLookup.Provider registries) {
         final ListTag list = new ListTag();

@@ -209,9 +209,24 @@ public final class PortableGallery {
             again(player, level, device, NOT_CUT.text());
             return;
         }
+        // Said before the whole video is gone over: a full gallery takes no cut, however short.
+        if (state.pictures().size() >= PortableState.MOST_PICTURES) {
+            again(player, level, device, PortableCamera.FULL.text());
+            return;
+        }
+        if (state.free() <= 0L) {
+            again(player, level, device, PortableCamera.NO_ROOM.text());
+            return;
+        }
         CompletableFuture.supplyAsync(() -> cut(store, video.media(), from, to), Util.ioPool())
                 .thenAcceptAsync(cut -> {
                     final PortablePicture.Take was = video.take();
+                    if (cut != null && !fits(level, device, cut.media())) {
+                        // What it weighs is known only now: it goes before the store keeps what no device has.
+                        discard(cut);
+                        again(player, level, device, PortableCamera.NO_ROOM.text());
+                        return;
+                    }
                     if (cut == null || !kept(store, cut)) {
                         again(player, level, device, NOT_CUT.text());
                         return;
@@ -234,6 +249,22 @@ public final class PortableGallery {
         } catch (final IOException unreadable) {
             LOGGER.warn("Could not cut a video: {}", unreadable.getMessage());
             return null;
+        }
+    }
+
+    /* Whether the device {@code device} has room for {@code media} now. */
+    private static boolean fits(final ServerLevel level, final UUID device, final MediaId media) {
+        final PortableState now = PortableDevices.get(level.getServer()).find(device);
+        return now != null && now.pictures().size() < PortableState.MOST_PICTURES
+                && PortableStorage.pictureWeight(now.model(), media.bytes()) <= now.free();
+    }
+
+    /* Deletes a cut video no device has room for. */
+    private static void discard(final Cut cut) {
+        try {
+            Files.deleteIfExists(cut.file());
+        } catch (final IOException stays) {
+            LOGGER.warn("Could not delete a cut video: {}", stays.getMessage());
         }
     }
 

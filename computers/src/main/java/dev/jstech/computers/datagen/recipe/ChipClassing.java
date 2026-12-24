@@ -22,6 +22,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.advancements.Advancement;
@@ -30,9 +31,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.neoforge.common.conditions.ICondition;
+import net.neoforged.neoforge.common.crafting.CompoundIngredient;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
@@ -49,6 +52,10 @@ import org.jetbrains.annotations.Nullable;
  * most of the chip first, class A; a model that fits no other keeps the plain chip. A family of more models than the
  * Packaging Line has classes, as the Exa's eight NVMe drives, takes a class of its controller chip too; one that has
  * no controller to class either stops the run.
+ *
+ * <p>A model already published keeps the class it had ({@link ChipPins}), and the new ones are given theirs round it.
+ * One published with a plain chip that now needs a class takes the plain chip as well, so what a player stored for it
+ * still makes it.
  */
 final class ChipClassing implements RecipeOutput {
 
@@ -56,10 +63,13 @@ final class ChipClassing implements RecipeOutput {
     private final List<Held> held = new ArrayList<>();
     /* How many classes each chip's dies are sorted into, once every recipe is written. */
     private final Map<Item, Integer> counted = new HashMap<>();
+    private final ChipPins pins = ChipPins.published();
 
     private static final int DIE = 3;
     private static final int MEMORY = 2;
     private static final int CONTROLLER = 1;
+    /* What a model published with a plain chip is pinned to. */
+    private static final Optional<Integer> PLAIN = Optional.of(0);
 
     ChipClassing(final RecipeOutput out) {
         this.out = out;
@@ -99,7 +109,8 @@ final class ChipClassing implements RecipeOutput {
                     counted.merge(recipe.second(), given.second(), Math::max);
                 }
             }
-            out.accept(recipe.id(), given == null ? recipe.recipe() : classed(recipe, given), recipe.advancement(),
+            out.accept(recipe.id(), given == null ? recipe.recipe()
+                    : classed(recipe, given, pins.of(recipe.id()).equals(PLAIN)), recipe.advancement(),
                     recipe.conditions());
         }
     }
@@ -130,10 +141,28 @@ final class ChipClassing implements RecipeOutput {
                     .thenComparingInt(recipe -> -graph.get(recipe).size())
                     .thenComparing(recipe -> recipe.id().toString()));
             for (final Held recipe : order) {
-                classes.put(recipe, firstFree(recipe, graph.get(recipe), classes));
+                pins.of(recipe.id()).filter(pinned -> pinned > 0).ifPresent(pinned ->
+                        classes.put(recipe, pinnedTo(recipe, new Classes(pinned, 0), graph.get(recipe), classes)));
+            }
+            for (final Held recipe : order) {
+                if (!classes.containsKey(recipe)) {
+                    classes.put(recipe, firstFree(recipe, graph.get(recipe), classes));
+                }
             }
         }
         return classes;
+    }
+
+    /* The published classes of {@code recipe}, which its published {@code neighbours} must still leave it. */
+    private static Classes pinnedTo(final Held recipe, final Classes pinned, final Set<Held> neighbours,
+                                    final Map<Held, Classes> given) {
+        for (final Held other : neighbours) {
+            if (given.containsKey(other) && clash(recipe, pinned, other, given.get(other))) {
+                throw new IllegalStateException(recipe.id() + " and " + other.id() + " were published with one class "
+                        + "of chip, and now one's lot holds the other's; give one of them another ingredient");
+            }
+        }
+        return pinned;
     }
 
     /*
@@ -170,21 +199,27 @@ final class ChipClassing implements RecipeOutput {
                 && (ofSmall.second() == 0 || ofSmall.second() == ofBig.second());
     }
 
-    /* The recipe with its chips of the classes given, as many as before. */
-    private static ProcessingRecipe classed(final Held held, final Classes given) {
+    /* The recipe with its chips of the classes given, as many as before; {@code plain} takes the plain chip too. */
+    private static ProcessingRecipe classed(final Held held, final Classes given, final boolean plain) {
         final ProcessingRecipe recipe = held.recipe();
         final List<SizedIngredient> inputs = new ArrayList<>();
         for (final SizedIngredient input : recipe.inputs()) {
             final Item only = only(input.ingredient());
             final int grade = only == null ? 0 : only == held.chip() ? given.main()
                     : only == held.second() ? given.second() : 0;
-            inputs.add(grade > 0 ? new SizedIngredient(DataComponentIngredient.of(false,
-                    ComputingComponents.CHIP_CLASS.get(), grade, only), input.count()) : input);
+            inputs.add(grade > 0 ? new SizedIngredient(graded(only, grade, plain && only == held.chip()),
+                    input.count()) : input);
         }
         return new ProcessingRecipe(recipe.kind(), inputs, recipe.fluidInputs(), recipe.outputs(),
                 recipe.fluidOutputs(), recipe.ticks(), recipe.energyPerTick(), recipe.catalysts(),
                 recipe.matterInputs(), recipe.matterOutputs(), recipe.byproducts(), recipe.conditions(),
                 recipe.knowledge());
+    }
+
+    /* {@code chip} of class {@code grade}, or the plain one as well, which is a chip with nothing marked on it. */
+    private static Ingredient graded(final Item chip, final int grade, final boolean plain) {
+        final Ingredient classed = DataComponentIngredient.of(false, ComputingComponents.CHIP_CLASS.get(), grade, chip);
+        return plain ? CompoundIngredient.of(classed, DataComponentIngredient.of(true, new ItemStack(chip))) : classed;
     }
 
     /* Whether every input of {@code small} is in {@code big}, as many or more. */

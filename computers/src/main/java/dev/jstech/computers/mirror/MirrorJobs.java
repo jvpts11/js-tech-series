@@ -43,7 +43,6 @@ public final class MirrorJobs {
             "Mirror %s stopped filling %s: %s could not be written to its disk, which may be full.");
     /* The mirrors' jobs, each queue kept by its computer's node, which no other computer shares. */
     private static final Map<NodeUuid, Deque<Job>> JOBS = new LinkedHashMap<>();
-    private static final int TICKS_A_MINUTE = 1000 / 60;
     private static final int MINUTES_A_DAY = 24 * 60;
     private static final int DAY_TICKS = 24_000;
 
@@ -162,7 +161,7 @@ public final class MirrorJobs {
     /* The last change a job's batch leaves: when, how many so far, how and from where. */
     private static MirrorChange changeOf(final ServerLevel level, final Job job, final int done) {
         final long time = level.getDayTime();
-        final int minutes = (int) ((time % DAY_TICKS) / TICKS_A_MINUTE + 6 * 60) % MINUTES_A_DAY;
+        final int minutes = (int) ((time % DAY_TICKS) * MINUTES_A_DAY / DAY_TICKS + 6 * 60) % MINUTES_A_DAY;
         return new MirrorChange(time / DAY_TICKS + 1, minutes, done, job.how(), job.from());
     }
 

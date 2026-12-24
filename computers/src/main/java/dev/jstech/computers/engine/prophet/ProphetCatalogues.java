@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.engine.prophet;
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.jstech.computers.database.DatabaseFiles;
 import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.os.fs.SafeSnbt;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.iql.IqlCatalog;
 import dev.jstech.computers.program.iql.IqlDefinition;
@@ -25,7 +25,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.TagParser;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -227,9 +226,7 @@ final class ProphetCatalogues {
         catalogue.objects().clear();
         final ProphetStates states = ctx.mind().states();
         for (final Map.Entry<String, String> keep : catalogue.keeps().entrySet()) {
-            if (states.forget(keep.getKey())) {
-                ctx.mind().forgetItem(keep.getKey());
-            }
+            letGo(ctx, catalogue, keep.getKey(), keep.getValue());
             catalogue.sleeping().add(keep.getValue());
         }
         for (final Map.Entry<Integer, String> watch : catalogue.watches().entrySet()) {
@@ -241,6 +238,38 @@ final class ProphetCatalogues {
         catalogue.mode(ProphetEstate.OpenMode.MOUNTED);
         ctx.estate().removeSessionsIn(catalogue.name());
         ctx.core().markEngineDataChanged();
+    }
+
+    /*
+     * Lets go of the state {@code catalogue} declared for {@code item} as {@code written}. An item has one state, in
+     * the band of whoever declared it last, so it only goes when nobody else holds it: another open catalogue that
+     * keeps the item has its own band held again, and one declared since, by another or by no catalogue, stays.
+     */
+    private static void letGo(final ProphetContext ctx, final ProphetEstate.Catalogue catalogue, final String item,
+                              final String written) {
+        final ProphetStates states = ctx.mind().states();
+        final ProphetStates.KeepState held = states.keepOf(item);
+        if (held == null) {
+            return;
+        }
+        final String now = ProphetEngine.written(held);
+        String other = null;
+        for (final ProphetEstate.Catalogue open : ctx.estate().catalogues()) {
+            final String kept = open == catalogue ? null : open.keeps().get(item);
+            if (kept != null && !now.equals(other)) {
+                other = kept;
+            }
+        }
+        if (other != null) {
+            if (!now.equals(other) && now.equals(written)
+                    && IProphetStatement.parse(other) instanceof IProphetStatement.Keep band) {
+                states.keep(item, band.lower(), band.upper());
+            }
+            return;
+        }
+        if (now.equals(written) && states.forget(item)) {
+            ctx.mind().forgetItem(item);
+        }
     }
 
     /* Writes a closed catalogue to a file beside the engine's data, and lets it go from here. */
@@ -270,20 +299,12 @@ final class ProphetCatalogues {
 
     @Nullable
     private static CompoundTag parsed(final String text) {
-        try {
-            return TagParser.parseTag(text);
-        } catch (final CommandSyntaxException wrong) {
-            return null;
-        }
+        return SafeSnbt.read(text).orElse(null);
     }
 
     @Nullable
     private static UUID playerOf(final String actor) {
-        try {
-            return actor.isEmpty() ? null : UUID.fromString(actor);
-        } catch (final IllegalArgumentException notAPlayer) {
-            return null;
-        }
+        return IqlEngine.playerOf(actor).orElse(null);
     }
 
     private static Text number(final int value) {

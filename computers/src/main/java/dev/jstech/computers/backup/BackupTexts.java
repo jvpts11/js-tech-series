@@ -37,6 +37,12 @@ public final class BackupTexts {
             "Winding tape %s to the backup.");
     public static final TextKey RESTORED = TextKey.of("jsc.backup.restored",
             "Restored: %s items back, %s computers written.");
+    public static final TextKey PART_MISSING = TextKey.of("jsc.backup.part_missing",
+            "Part %s of that backup is on a tape that is not in the library: put it back first.");
+    public static final TextKey RESTORED_JOB = TextKey.of("jsc.backup.restored_job",
+            "Backup %s restored from tape: %s items back, %s computers written.");
+    public static final TextKey RESTORE_CUT = TextKey.of("jsc.backup.restore_cut",
+            "Backup %s was not restored: its tape left the library, or no longer holds it.");
     public static final TextKey TAPE_IN_DRIVE = TextKey.of("jsc.backup.tape_in_drive",
             "Tape %s is in the drive: wait for it to finish.");
     public static final TextKey ERASED = TextKey.of("jsc.backup.erased", "Tape %s erased.");

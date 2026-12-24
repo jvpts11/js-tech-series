@@ -47,6 +47,8 @@ public final class PortTraffic {
             "connection closed by %s on port %s before it opened");
     /* When a word is due that has no server to time it by: the next tick there is. */
     private static final int NEXT_TICK = Integer.MIN_VALUE;
+    /* How often the connections are looked over for a machine that left the world without closing its own. */
+    private static final int LOOKED_OVER_EVERY = 20;
     private static long nextLink = 1L;
     private static int nextPicked = PortNumbers.FIRST_PICKED;
 
@@ -217,7 +219,36 @@ public final class PortTraffic {
     /* Hands everything that arrives this tick to the programs it is for. */
     private static void arrive(final MinecraftServer server) {
         final int now = server.getTickCount();
+        if (now % LOOKED_OVER_EVERY == 0 && !LINKS.isEmpty()) {
+            dropLost(now);
+        }
         POSTS.drain(now, packet -> arrive(packet, now, server.overworld().getGameTime()));
+    }
+
+    /*
+     * Closes the connections with an end on a machine that left the world with its programs running, as its piece of
+     * world being put away takes it: the programs come back later without them, and the other end would go on sending
+     * to nobody.
+     */
+    private static void dropLost(final int now) {
+        final List<Long> lost = new ArrayList<>();
+        for (final Map.Entry<Long, Link> one : LINKS.entrySet()) {
+            if (one.getValue().client().programs().gone() || one.getValue().server().programs().gone()) {
+                lost.add(one.getKey());
+            }
+        }
+        for (final long id : lost) {
+            final Link link = LINKS.get(id);
+            if (link.client().programs().gone()) {
+                close(link.client().programs(), link.client().program(), id, link, now);
+            } else if (link.open()) {
+                close(link.server().programs(), link.server().program(), id, link, now);
+            } else {
+                // Asked for and never taken: the asker waits for a yes or a no, not for a close.
+                LINKS.remove(id);
+                refuse(link, id, link.server().port(), now);
+            }
+        }
     }
 
     private static void arrive(final Packet packet, final int now, final long tick) {
@@ -239,18 +270,23 @@ public final class PortTraffic {
             return;
         }
         final End client = link.client();
-        final int taker = packet.to().acceptConnection(packet.port(), packet.link(), link.clientAddress(),
-                client.port());
+        final int taker = packet.to().gone() ? 0 : packet.to().acceptConnection(packet.port(), packet.link(),
+                link.clientAddress(), client.port());
         if (taker == 0) {
             LINKS.remove(packet.link());
-            post(new Packet(Kind.REFUSED, packet.link(), client.programs(), client.program(), packet.port(),
-                    link.serverAddress(), client.port(), REFUSED.with(link.serverAddress(), packet.port()).english()),
-                    now + link.ticks());
+            refuse(link, packet.link(), packet.port(), now);
             return;
         }
         LINKS.put(packet.link(), link.taken(taker));
         post(new Packet(Kind.TAKEN, packet.link(), client.programs(), client.program(), packet.port(),
                 link.serverAddress(), client.port(), ""), now + link.ticks());
+    }
+
+    /* Sends word to whoever asked for the connection {@code id} that nobody took it on {@code port}. */
+    private static void refuse(final Link link, final long id, final int port, final int now) {
+        final End client = link.client();
+        post(new Packet(Kind.REFUSED, id, client.programs(), client.program(), port, link.serverAddress(),
+                client.port(), REFUSED.with(link.serverAddress(), port).english()), now + link.ticks());
     }
 
     /* Word that the far end took the connection arrives at the asker, who holds it from then on. */
@@ -285,7 +321,7 @@ public final class PortTraffic {
 
     /* A value arrives on a connection; a program gone from its end closes it, and the sender is told. */
     private static void data(final Packet packet, final int now, final long tick) {
-        final IMachineRuntime end = packet.to().runningProgram(packet.program());
+        final IMachineRuntime end = packet.to().gone() ? null : packet.to().runningProgram(packet.program());
         if (end != null) {
             end.deliverReceived(packet.link(), packet.text(), tick);
             return;

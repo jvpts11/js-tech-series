@@ -17,6 +17,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -51,7 +52,7 @@ final class FdiskProcess implements ITtyProcess {
     private boolean over;
     private Stage stage = Stage.COMMAND;
 
-    /** The partition a run of questions is about, once the first of them has been answered. */
+    /** Where in the table the partition a run of questions is about is, once the first of them has been answered. */
     private int chosen;
 
     /** The tool's name and version, which it welcomes you to and which are the same in every language. */
@@ -88,6 +89,13 @@ final class FdiskProcess implements ITtyProcess {
             "Be careful before using the write command.");
     private static final TextKey NO_TABLE = TextKey.of("jsc.install.fdisk_process.no_table",
             "Device does not contain a recognized partition table.");
+    private static final TextKey SIGNATURE = TextKey.of("jsc.install.fdisk_process.signature",
+            "The device contains '%s' signature and it will be removed by a write command. See fdisk(8) man page and "
+                    + "--wipe option for more details.");
+    private static final TextKey IN_USE = TextKey.of("jsc.install.fdisk_process.in_use",
+            "This disk is currently in use - repartitioning is probably a bad idea.");
+    private static final TextKey IN_USE_HINT = TextKey.of("jsc.install.fdisk_process.in_use_hint",
+            "It's recommended to umount all file systems, and swapoff all swap partitions on this disk.");
 
     /* The menu m prints: the groups, and what each command's letter does. */
     private static final TextKey HELP = TextKey.of("jsc.install.fdisk_process.help", "Help:");
@@ -166,7 +174,7 @@ final class FdiskProcess implements ITtyProcess {
         this.disk = disk;
         this.sizeMb = sizeMb;
         this.draft.addAll(disks.table(disk));
-        this.gpt = disks.labelled(disk);
+        this.gpt = disks.label(disk).equals("gpt");
     }
 
     @Override
@@ -181,8 +189,13 @@ final class FdiskProcess implements ITtyProcess {
         }
         this.opened = true;
         say(out, Text.EMPTY, WELCOME.with(VERSION), IN_MEMORY.text(), BE_CAREFUL.text(), Text.EMPTY);
-        if (this.draft.isEmpty()) {
-            say(out, NO_TABLE.text(), Text.EMPTY);
+        if (this.disks.inUse(this.disk)) {
+            say(out, IN_USE.text(), IN_USE_HINT.text(), Text.EMPTY);
+        }
+        if (this.disks.label(this.disk).isEmpty()) {
+            say(out, NO_TABLE.text());
+            this.warnOfWhatGoes(out);
+            say(out, Text.EMPTY);
         }
     }
 
@@ -197,7 +210,8 @@ final class FdiskProcess implements ITtyProcess {
             case NEW_NUMBER -> question(ASK_NUMBER.with(this.nextNumber(), MOST, this.nextNumber()));
             case NEW_FIRST -> question(ASK_FIRST.with(this.nextStart(), this.lastUsable(), this.nextStart()));
             case NEW_LAST -> question(ASK_LAST.with(this.nextStart(), this.lastUsable(), this.defaultLast()));
-            case TYPE_NUMBER, DELETE_NUMBER -> question(ASK_NUMBER.with(1, this.draft.size(), this.draft.size()));
+            case TYPE_NUMBER, DELETE_NUMBER -> question(ASK_NUMBER.with(this.draft.getFirst().number(),
+                    this.draft.getLast().number(), this.draft.getLast().number()));
             case TYPE_KIND -> question(ASK_TYPE.text());
         }, false);
     }
@@ -247,11 +261,13 @@ final class FdiskProcess implements ITtyProcess {
             case "g" -> {
                 this.gpt = true;
                 this.draft.clear();
-                say(out, CREATED_LABEL.with(this.guid()), Text.EMPTY);
+                say(out, CREATED_LABEL.with(this.guid()));
+                this.warnOfWhatGoes(out);
+                say(out, Text.EMPTY);
             }
             case "p" -> this.print(out);
             case "n" -> {
-                if (this.draft.size() >= MOST) {
+                if (this.draft.size() >= MOST || this.fitsMb() < 1L) {
                     say(out, NO_FREE_SECTORS.text(), Text.EMPTY);
                 } else if (parts.length > 1) {
                     this.made(megabytesOf(parts[1]), out);
@@ -291,8 +307,8 @@ final class FdiskProcess implements ITtyProcess {
             return;
         }
         if (this.draft.size() == 1) {
-            say(out, SELECTED.with(1));
-            this.picked("1", then, out);
+            say(out, SELECTED.with(this.draft.getFirst().number()));
+            this.picked("", then, out);
             return;
         }
         this.stage = which;
@@ -311,24 +327,24 @@ final class FdiskProcess implements ITtyProcess {
         say(out, OUT_OF_RANGE.text());
     }
 
-    /** A partition named by its number, for a change of type or for deleting. */
+    /**
+     * A partition named by its number, for a change of type or for deleting. One deleted leaves the others the
+     * numbers they have, and its own is the next a new partition takes.
+     */
     private void picked(final String typed, final Stage then, @Nullable final ITtySink out) {
-        final int number = typed.isEmpty() ? this.draft.size() : numberOf(typed);
-        if (number < 1 || number > this.draft.size()) {
+        final int number = typed.isEmpty() ? this.draft.getLast().number() : numberOf(typed);
+        final int at = this.placeOf(number);
+        if (at < 0) {
             say(out, OUT_OF_RANGE.text(), Text.EMPTY);
             this.stage = Stage.COMMAND;
             return;
         }
-        this.chosen = number;
+        this.chosen = at;
         if (then == Stage.TYPE_KIND) {
             this.stage = Stage.TYPE_KIND;
             return;
         }
-        this.draft.remove(number - 1);
-        for (int i = 0; i < this.draft.size(); i++) {
-            final LiveDisks.Partition was = this.draft.get(i);
-            this.draft.set(i, new LiveDisks.Partition(i + 1, was.sizeMb(), was.esp()));
-        }
+        this.draft.remove(at);
         this.stage = Stage.COMMAND;
         say(out, Text.EMPTY, DELETED.with(number), Text.EMPTY);
     }
@@ -350,34 +366,23 @@ final class FdiskProcess implements ITtyProcess {
             say(out, PARSE_FAILED.with(typed), Text.EMPTY);
             return;
         }
-        final LiveDisks.Partition was = this.draft.get(this.chosen - 1);
-        this.draft.set(this.chosen - 1, new LiveDisks.Partition(was.number(), was.sizeMb(), esp));
-        say(out, CHANGED_TYPE.with(was.type(), this.draft.get(this.chosen - 1).type()), Text.EMPTY);
+        final LiveDisks.Partition was = this.draft.get(this.chosen);
+        this.draft.set(this.chosen, was.as(esp));
+        say(out, CHANGED_TYPE.with(was.type(), this.draft.get(this.chosen).type()), Text.EMPTY);
     }
 
     /** A new partition of that size, or of whatever is left of the disk when no size was given. */
     private void made(final int sizeMb, @Nullable final ITtySink out) {
         this.stage = Stage.COMMAND;
-        final int number = this.draft.size() + 1;
+        final int number = this.nextNumber();
         final long room = this.sizeMb - this.taken();
-        /*
-         * A size given fits between the sector the partition starts on and the last one the table leaves usable, as
-         * the last-sector answer does: the disk's first sectors and the table's copy at its end are no partition's.
-         */
-        final long fits = (this.lastUsable() - this.nextStart() + 1L) / SECTORS_PER_MB;
-        // A partition that took the rest of the disk leaves nothing, though it asked for no size to count.
-        for (final LiveDisks.Partition part : this.draft) {
-            if (part.sizeMb() <= 0) {
-                say(out, NO_FREE_SECTORS.text(), Text.EMPTY);
-                return;
-            }
-        }
-        if (room <= 0 || sizeMb < 0 || sizeMb > fits) {
+        if (sizeMb < 0 || sizeMb > this.fitsMb()) {
             say(out, OUT_OF_RANGE.text(), Text.EMPTY);
             return;
         }
         final LiveDisks.Partition added = new LiveDisks.Partition(number, sizeMb, false);
         this.draft.add(added);
+        this.draft.sort(Comparator.comparingInt(LiveDisks.Partition::number));
         say(out, Text.EMPTY, CREATED.with(number, added.type(), size(sizeMb > 0 ? sizeMb : room)), Text.EMPTY);
     }
 
@@ -431,8 +436,45 @@ final class FdiskProcess implements ITtyProcess {
         return megabytes < 1L ? -1 : (int) megabytes;
     }
 
+    /**
+     * How big a partition there is room for, in megabytes: between the sector it would start on and the last one the
+     * table leaves usable, as the last-sector answer is, the disk's first sectors and the table's copy at its end
+     * being no partition's. None once a partition took the rest of the disk, though it asked for no size to count.
+     */
+    private long fitsMb() {
+        for (final LiveDisks.Partition part : this.draft) {
+            if (part.sizeMb() <= 0) {
+                return 0L;
+            }
+        }
+        return (this.lastUsable() - this.nextStart() + 1L) / SECTORS_PER_MB;
+    }
+
+    /** What stands on the disk now and goes when a new table is written over it, which the real one warns of. */
+    private void warnOfWhatGoes(@Nullable final ITtySink out) {
+        final String signature = this.disks.signature(this.disk);
+        if (!signature.isEmpty()) {
+            say(out, SIGNATURE.with(signature));
+        }
+    }
+
+    /** Where in the table the partition of that number is, or -1 when it has none. */
+    private int placeOf(final int number) {
+        for (int i = 0; i < this.draft.size(); i++) {
+            if (this.draft.get(i).number() == number) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** The number a new partition takes, the lowest no other has. */
     private int nextNumber() {
-        return this.draft.size() + 1;
+        int number = 1;
+        while (this.placeOf(number) >= 0) {
+            number++;
+        }
+        return number;
     }
 
     private long nextStart() {

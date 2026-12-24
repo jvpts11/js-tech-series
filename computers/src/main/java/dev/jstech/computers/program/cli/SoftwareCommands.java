@@ -13,6 +13,9 @@ import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -21,6 +24,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -131,6 +135,12 @@ final class SoftwareCommands {
 
         @Override public Text usage() {
             return USAGE.text();
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("install <package> | remove|uninstall <installed> | search <text> | list [--available]"
+                    + " | update | source [list | add <name> <address> | remove <name>]",
+                    Map.of("installed", MachineNames::installed));
         }
 
         @Override public void run(final CliContext ctx) {
@@ -377,6 +387,11 @@ final class SoftwareCommands {
             return USAGE.text();
         }
 
+        /* It installs from a disc in a drive, so what can be named is what the discs hold. */
+        @Override public Offered next(final WordAt at) {
+            return at.following("<program>", Map.of("program", MachineNames::onMedia));
+        }
+
         @Override public void run(final CliContext ctx) {
             if (!ctx.hasArgs()) {
                 ctx.out().error(SEE_PROGRAMS);
@@ -430,6 +445,10 @@ final class SoftwareCommands {
 
         @Override public Text usage() {
             return USAGE.text();
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("<program>", Map.of("program", MachineNames::installed));
         }
 
         @Override public void run(final CliContext ctx) {
@@ -518,7 +537,11 @@ final class SoftwareCommands {
 
         /** Nothing but the words it takes, which are typed as they are in every language. */
         @Override public Text usage() {
-            return Text.literal("start|stop|status|role [orchestrator|subframe]");
+            return Text.literal(CliTexts.IQLENGINE_TAKES);
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("start | stop | status | role [orchestrator|subframe]");
         }
 
         @Override public boolean available(final ICliComputer computer) {

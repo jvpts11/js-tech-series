@@ -43,24 +43,38 @@ public final class CraftingLog {
     public static final byte LATE = 6;
     /** An arrival made outside any job, by a player's hand or a hopper, while the bus's interfaces were idle. */
     public static final byte OUTSIDE = 7;
+    /** The time of day of a line written down before it was kept. */
+    public static final long UNKNOWN = -1L;
 
     /**
      * One line.
      *
-     * @param time   the game time it happened
-     * @param what   the id of the thing it is about
-     * @param amount how many
-     * @param total  for a job, how many it was asked for; else 0
-     * @param kind   what happened: {@link #COMPLETED}, {@link #PARTIAL}, {@link #FAILED}, {@link #DRAINING},
-     *               {@link #UNEXPECTED}, {@link #CREDITED}, {@link #LATE} or {@link #OUTSIDE}
-     * @param note   for an arrival, the interface whose job it went to; else empty
+     * @param time    the game time it happened
+     * @param what    the id of the thing it is about
+     * @param amount  how many
+     * @param total   for a job, how many it was asked for; else 0
+     * @param kind    what happened: {@link #COMPLETED}, {@link #PARTIAL}, {@link #FAILED}, {@link #DRAINING},
+     *                {@link #UNEXPECTED}, {@link #CREDITED}, {@link #LATE} or {@link #OUTSIDE}
+     * @param note    for an arrival, the interface whose job it went to; else empty
+     * @param dayTime the time of day it happened, or {@link #UNKNOWN}
      */
-    public record Entry(long time, String what, long amount, long total, byte kind, String note) {
+    public record Entry(long time, String what, long amount, long total, byte kind, String note, long dayTime) {
 
         public Entry {
             what = what == null ? "" : what;
             note = note == null ? "" : note.length() > MAX_NOTE ? note.substring(0, MAX_NOTE) : note;
         }
+
+        /** A line of no known time of day. */
+        public Entry(final long time, final String what, final long amount, final long total, final byte kind,
+                     final String note) {
+            this(time, what, amount, total, kind, note, UNKNOWN);
+        }
+    }
+
+    /** Writes down {@code entry}, which happened at the time of day {@code dayTime}, as {@link #add(Entry)} does. */
+    public void add(final Entry entry, final long dayTime) {
+        add(new Entry(entry.time(), entry.what(), entry.amount(), entry.total(), entry.kind(), entry.note(), dayTime));
     }
 
     /**
@@ -77,7 +91,7 @@ public final class CraftingLog {
             } else if (arrival(entry.kind()) && entry.time() - newest.time() <= MERGE_TICKS) {
                 entries.removeFirst();
                 entries.addFirst(new Entry(entry.time(), entry.what(), newest.amount() + entry.amount(), 0L,
-                        entry.kind(), entry.note()));
+                        entry.kind(), entry.note(), entry.dayTime()));
                 return;
             }
         }

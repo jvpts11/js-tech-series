@@ -12,14 +12,13 @@ import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.rack.SeatedComputers;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
-import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
@@ -90,13 +89,14 @@ public final class StakingPools {
                 continue;
             }
             for (final ServerLevel level : server.getAllLevels()) {
-                final NetworkSystem.ServerLocation where = NetworkSystem.get(level).locationOf(node).orElse(null);
-                if (where == null) {
+                final SeatedComputers.Seat seat = SeatedComputers.find(NetworkSystem.get(level), node).orElse(null);
+                if (seat == null) {
                     continue;
                 }
-                if (Loaded.blockEntity(level, BlockPos.of(where.rackPos())) instanceof IServerHost holder
-                        && holder.serviceUp(where.slot(), Programs.STAKING_POOL) && holder.unitRunning(where.slot())) {
-                    final ServerServices.Host host = new ServerServices.Host(holder, where.slot());
+                final IServerHost holder = seat.host(level);
+                if (holder != null && holder.serviceUp(seat.slot(), Programs.STAKING_POOL)
+                        && holder.unitRunning(seat.slot())) {
+                    final ServerServices.Host host = new ServerServices.Host(holder, seat.slot());
                     state.staking().poolAlive(state.ethera(), pool.id(), pool.id(), server(host),
                             address(level, host.machine()), level.getGameTime());
                 }

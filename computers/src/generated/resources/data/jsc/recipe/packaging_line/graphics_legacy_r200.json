@@ -50,5 +50,6 @@
       "count": 4,
       "id": "jsc:graphics_chip_legacy_r200"
     }
-  ]
+  ],
+  "ticks": 400
 }

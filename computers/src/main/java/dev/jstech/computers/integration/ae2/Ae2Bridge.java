@@ -33,6 +33,7 @@ import appeng.api.storage.IStorageProvider;
 import appeng.api.storage.MEStorage;
 import appeng.api.util.AECableType;
 import com.google.common.collect.ImmutableSet;
+import dev.jstech.computers.integration.BridgeLeads;
 import dev.jstech.computers.integration.ForeignGrids;
 import dev.jstech.computers.integration.IBridgeAdapter;
 import dev.jstech.computers.integration.IForeignGrid;
@@ -86,6 +87,8 @@ final class Ae2Bridge implements IBridgeAdapter, IInWorldGridNodeHost, IGridNode
     private Set<AEKey> emitable = Set.of();
     private Set<StorageKey> aeMakes = Set.of();
     private boolean created;
+    /* Whether it speaks for our network to the ME network, when several interfaces join the two (BridgeLeads). */
+    private boolean leading;
     private int clock;
     private @Nullable ServerLevel level;
     private @Nullable NetworkUuid network;
@@ -124,19 +127,23 @@ final class Ae2Bridge implements IBridgeAdapter, IInWorldGridNodeHost, IGridNode
             node.create(server, bridge.getBlockPos());
             server.invalidateCapabilities(bridge.getBlockPos());
         }
+        final IGrid grid = node.getGrid();
+        final long now = server.getGameTime();
+        lead(at != null && grid != null && node.isActive() && BridgeLeads.leads(at, grid, bridge, now));
         if (at == null || !node.isActive()) {
             return;
         }
-        final long now = server.getGameTime();
-        ForeignStores.of(server).publish(bridge.node(), at, lent, now);
-        ForeignSupplies.of(server).publish(bridge.getBlockPos().asLong(), at, supply, now);
-        if (clock % MAKES_EVERY == 0) {
-            lookAtMakes(server, at);
+        if (leading) {
+            ForeignStores.of(server).publish(bridge.node(), at, lent, now);
+            ForeignSupplies.of(server).publish(bridge.getBlockPos().asLong(), at, supply, now);
+            if (clock % MAKES_EVERY == 0) {
+                lookAtMakes(server, at);
+            }
+            if (clock % SERVE_EVERY == 0) {
+                serveJobs(server, at);
+            }
+            clock++;
         }
-        if (clock % SERVE_EVERY == 0) {
-            serveJobs(server, at);
-        }
-        clock++;
         for (final Asked one : List.copyOf(asked)) {
             one.tick();
         }
@@ -145,6 +152,9 @@ final class Ae2Bridge implements IBridgeAdapter, IInWorldGridNodeHost, IGridNode
 
     @Override
     public void removed() {
+        // Nothing carries a job on once its interface is gone, so whoever waits for one is told it is over.
+        asked.forEach(Asked::lost);
+        asked.clear();
         node.destroy();
         created = false;
     }
@@ -243,7 +253,8 @@ final class Ae2Bridge implements IBridgeAdapter, IInWorldGridNodeHost, IGridNode
 
     @Override
     public Map<StorageKey, Long> held() {
-        return lent.readNow();
+        // Read with ours shown to AE2 as nothing: a RECEIVE of all it holds asked for our own stock as well.
+        return NetworkBridges.read(lent::readNow);
     }
 
     @Override
@@ -309,6 +320,26 @@ final class Ae2Bridge implements IBridgeAdapter, IInWorldGridNodeHost, IGridNode
     public double energy() {
         final IGrid grid = node.getGrid();
         return grid == null ? 0D : grid.getEnergyService().getStoredPower();
+    }
+
+    /*
+     * Whether it speaks for our network to this ME network from now on: another interface between the same two does it
+     * otherwise, and what both hold and make is told once. Newly speaking, it looks at everything at once; no longer,
+     * it offers AE2 nothing to emit.
+     */
+    private void lead(final boolean speaks) {
+        if (speaks == leading) {
+            return;
+        }
+        leading = speaks;
+        clock = 0;
+        if (!speaks) {
+            aeMakes = Set.of();
+            if (!emitable.isEmpty()) {
+                emitable = Set.of();
+                ICraftingProvider.requestUpdate(node);
+            }
+        }
     }
 
     private IActionSource source() {
@@ -393,7 +424,7 @@ final class Ae2Bridge implements IBridgeAdapter, IInWorldGridNodeHost, IGridNode
         public void getAvailableStacks(final KeyCounter out) {
             final ServerLevel server = level;
             final NetworkUuid at = network;
-            if (NetworkBridges.reading() || server == null || at == null) {
+            if (NetworkBridges.reading() || !leading || server == null || at == null) {
                 return;
             }
             for (final Map.Entry<StorageKey, Long> held : NetworkBridges.stock(server, at).entrySet()) {
@@ -409,7 +440,7 @@ final class Ae2Bridge implements IBridgeAdapter, IInWorldGridNodeHost, IGridNode
             final ServerLevel server = level;
             final NetworkUuid at = network;
             final StorageKey key = Ae2Keys.ours(what);
-            if (NetworkBridges.reading() || server == null || at == null || key == null || ours(from)) {
+            if (NetworkBridges.reading() || !leading || server == null || at == null || key == null || ours(from)) {
                 return 0L;
             }
             return NetworkBridges.insert(server, at, key, amount, mode == Actionable.SIMULATE);
@@ -420,7 +451,7 @@ final class Ae2Bridge implements IBridgeAdapter, IInWorldGridNodeHost, IGridNode
             final ServerLevel server = level;
             final NetworkUuid at = network;
             final StorageKey key = Ae2Keys.ours(what);
-            if (NetworkBridges.reading() || server == null || at == null || key == null || ours(from)) {
+            if (NetworkBridges.reading() || !leading || server == null || at == null || key == null || ours(from)) {
                 return 0L;
             }
             return NetworkBridges.extract(server, at, key, amount, mode == Actionable.SIMULATE);
@@ -593,6 +624,13 @@ final class Ae2Bridge implements IBridgeAdapter, IInWorldGridNodeHost, IGridNode
         void ended() {
             final ICraftingLink job = link;
             if (job != null && job.isCanceled() && brought < amount && failure == null) {
+                failure = OperationFailure.of(NetworkBridgeTexts.AE2_CANCELLED, key.displayName().getString());
+            }
+        }
+
+        /* Its interface is gone, broken or its chunk unloaded: AE2 ends the job of a node that is no longer there. */
+        void lost() {
+            if (!done()) {
                 failure = OperationFailure.of(NetworkBridgeTexts.AE2_CANCELLED, key.displayName().getString());
             }
         }

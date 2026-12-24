@@ -8,9 +8,13 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.splash.ChromoSplash;
+import dev.jstech.computers.client.splash.SplashFrame;
 import dev.jstech.computers.gui.layout.DiskCheckLayout;
+import dev.jstech.computers.os.boot.BootIdentity;
 import dev.jstech.computers.os.boot.BootSplash;
 import dev.jstech.computers.os.boot.DiskCheck;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -25,8 +29,8 @@ import net.minecraft.client.gui.GuiGraphics;
 /**
  * The check a system makes of its disks as it comes up after a sudden shutdown, drawn as each system drew it: Frames
  * 95's ScanDisk on its blue text screen, chkdsk on the text screen of Frames XP and 7, the line under the mark of
- * Frames 10 and 11, and fsck on the console of Linux, FreeBSD and UNIX. The machine keeps the time; this only draws how
- * far the check has got.
+ * Frames 10 and 11, fsck on the console of Linux, FreeBSD and UNIX, and ChromoOS's mark. The machine keeps the time;
+ * this only draws how far the check has got.
  */
 @PaletteHolder
 final class DiskCheckArt {
@@ -61,9 +65,9 @@ final class DiskCheckArt {
     private DiskCheckArt() {
     }
 
-    /** Draws {@code check}, {@code ticks} into it, over the glass at {@code (x, y)}. */
+    /** Draws {@code check}, {@code ticks} into it, over the glass at {@code (x, y)} of a machine of {@code era}. */
     static void draw(final GuiGraphics g, final Font font, final DiskCheck check, final int x, final int y,
-                     final int ticks, final double loop) {
+                     final int ticks, final double loop, final Era era) {
         final Colours c = PALETTE.get();
         final double done = check.through(ticks);
         final String percent = (int) (done * 100) + "%";
@@ -83,18 +87,25 @@ final class DiskCheckArt {
                         : c.sevenGround());
                 g.pose().popPose();
             }
-            case LINUX, FREEBSD, OPENBSD, OPENBSD_SD, UNIX -> {
+            case CHROMO, CHROMO_REPAIR -> ChromoSplash.checking(new SplashFrame(g, font, x, y, W, H, ticks,
+                    check.ticks(), loop, BootIdentity.NONE, era, false, "",
+                    check.look() == DiskCheck.Look.CHROMO_REPAIR ? GameText.resolve(DiskCheckTexts.REPAIRING) : ""));
+            case NONE -> { }
+            // Every other system checks its disks on its console, a new one too.
+            default -> {
                 g.pose().pushPose();
                 g.pose().translate(x, y, 0.0F);
                 console(g, font, c, check.consoleLines(ticks));
                 g.pose().popPose();
             }
-            case NONE -> { }
         }
     }
 
-    /** The colour the check's screen is mostly made of, which is left over the glass as the system takes it. */
-    static int ground(final DiskCheck check) {
+    /**
+     * The colour the check's screen is mostly made of on a machine of {@code era}, which is left over the glass as the
+     * system takes it.
+     */
+    static int ground(final DiskCheck check, final Era era) {
         final Colours c = PALETTE.get();
         return switch (check.look()) {
             case SCANDISK -> c.scanDiskGround();
@@ -102,6 +113,7 @@ final class DiskCheckArt {
             case CHKDSK_7 -> c.sevenGround();
             case FRAMES_10 -> BootSplashArt.ground(BootSplash.FRAMES_10, HardwareEra.STANDARD);
             case FRAMES_11 -> BootSplashArt.ground(BootSplash.FRAMES_11, HardwareEra.ADVANCED);
+            case CHROMO, CHROMO_REPAIR -> ChromoSplash.ground(era);
             default -> c.consoleGround();
         };
     }

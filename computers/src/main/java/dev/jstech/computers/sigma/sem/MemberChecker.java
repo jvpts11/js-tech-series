@@ -135,7 +135,8 @@ final class MemberChecker {
             case IMemberSymbol.FieldSymbol field -> this.scope.rules().substitute(field.type(), arguments);
             case IMemberSymbol.PropertySymbol property ->
                     this.scope.rules().substitute(property.type(), arguments);
-            case IMemberSymbol.EventSymbol event -> event.delegateType();
+            case IMemberSymbol.EventSymbol event ->
+                    this.scope.rules().substitute(event.delegateType(), arguments);
             default -> ITypeSymbol.Special.ERROR;
         };
         this.scope.model().setBinding(expression, new IBinding.Member(first, type));
@@ -145,7 +146,7 @@ final class MemberChecker {
     boolean checkAccess(final IExpr expression, final IMemberSymbol member, final BodyScope.Access access) {
         if (!this.visible(member)) {
             this.scope.report(expression.line(), expression.column(), SigmaError.NOT_ACCESSIBLE, member.name(),
-                    accessWord(member), member.owner().name());
+                    accessWord(member.modifiers()), member.owner().name());
             return false;
         }
         switch (access) {
@@ -180,8 +181,15 @@ final class MemberChecker {
      * types that stand on it. The library's members, an interface's and an enum's are public.
      */
     boolean visible(final IMemberSymbol member) {
-        final NamedType owner = member.owner();
-        final Set<IDecl.Modifier> words = member.modifiers();
+        return this.visible(member.owner(), member.modifiers());
+    }
+
+    /** Whether the code being checked may write {@code property}, by the words its set was given, if any. */
+    boolean settable(final IMemberSymbol.PropertySymbol property) {
+        return property.setterModifiers().isEmpty() || this.visible(property.owner(), property.setterModifiers());
+    }
+
+    private boolean visible(final NamedType owner, final Set<IDecl.Modifier> words) {
         if (owner == null || owner.isBuiltIn() || owner.kind() == NamedType.Kind.INTERFACE
                 || owner.kind() == NamedType.Kind.ENUM || words.contains(IDecl.Modifier.PUBLIC)
                 || words.contains(IDecl.Modifier.INTERNAL)) {
@@ -246,8 +254,8 @@ final class MemberChecker {
     }
 
     /* The word of access that keeps a member from where it was reached, as the program wrote it or as it falls. */
-    private static String accessWord(final IMemberSymbol member) {
-        return member.modifiers().contains(IDecl.Modifier.PROTECTED) ? IDecl.Modifier.PROTECTED.text()
+    static String accessWord(final Set<IDecl.Modifier> words) {
+        return words.contains(IDecl.Modifier.PROTECTED) ? IDecl.Modifier.PROTECTED.text()
                 : IDecl.Modifier.PRIVATE.text();
     }
 

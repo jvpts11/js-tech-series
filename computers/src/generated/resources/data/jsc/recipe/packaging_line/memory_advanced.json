@@ -76,5 +76,6 @@
       "count": 8,
       "id": "jsc:memory_chip_advanced"
     }
-  ]
+  ],
+  "ticks": 400
 }

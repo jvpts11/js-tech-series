@@ -8,6 +8,8 @@
 package dev.jstech.computers.program.cli.interac;
 
 import dev.jstech.computers.program.cli.CliText;
+import dev.jstech.core.text.ITextLanguage;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -20,12 +22,9 @@ import java.util.List;
  * another one: the same tabs, the same list, the same panel beside it saying where a thing is and what makes
  * it, and the row of keys along the foot that the file managers of that age all had.
  *
- * <p>Pure. It is handed what the machine holds and gives back rows of text of the width it was told, so what
- * the screen looks like is held to account without a world, and the machine draws the same screen for a
- * monitor, a desktop window and a remote session alike.
- *
- * <p>Its words are declared, but the machine draws the screen and sends it as the rows of a file, so they are put
- * in English, the machine's language, until the screen travels as words still to be put in the reader's.
+ * <p>Pure. It is handed what the machine holds and gives back rows of text of the width it was told, in the
+ * language it was told, so what the screen looks like is held to account without a world. The machine says what is
+ * on the screen and the terminal lays it out, since how wide a column's words are is a matter of their language.
  */
 @TextHolder
 public final class InteracScreen {
@@ -36,26 +35,46 @@ public final class InteracScreen {
      * <p>The id is the registry id of the thing the row is, or empty for a row that is not one; it is never
      * drawn, and is what an action on the picked row acts on, since two things can share a name.
      */
-    public record Row(String name, String count, String detail, String id) {
+    public record Row(Text name, String count, Text detail, String id) {
 
         /** A row that is not a thing the network holds. */
-        public Row(final String name, final String count, final String detail) {
-            this(name, count, detail, "");
+        public Row(final String name, final String count, final Text detail) {
+            this(Text.literal(name), count, detail, "");
+        }
+    }
+
+    /**
+     * One line of the panel beside the list.
+     *
+     * @param words what it says, or what its number is of
+     * @param value the number at its end; empty for a line that is words alone
+     * @param setIn whether it stands a little in from the edge, under the line it belongs to
+     */
+    public record Line(Text words, Text value, boolean setIn) {
+
+        /** Words alone. */
+        public Line(final Text words) {
+            this(words, Text.EMPTY, false);
         }
     }
 
     /**
      * What the machine hands over to be drawn.
      *
-     * @param glance  the network at a glance, for the bar along the top
-     * @param rows    the rows of the tab that is up
+     * @param glance  the network at a glance, for the bar along the top, one thing after another
+     * @param rows    the rows of the tab that is up which are on the glass
+     * @param first   which row of the whole tab the first of those is
+     * @param total   how many rows the whole tab has
+     * @param picked  which row of the whole tab is picked
      * @param aside   the panel beside the list: what the picked row is, where it is, what makes it
      * @param message what came of the last thing asked, or empty
      * @param asking  the question standing at the foot, or empty
      */
-    public record Data(String glance, List<Row> rows, List<String> aside, String message, String asking) {
+    public record Data(List<Text> glance, List<Row> rows, int first, int total, int picked, List<Line> aside,
+                       Text message, Text asking) {
 
         public Data {
+            glance = List.copyOf(glance);
             rows = List.copyOf(rows);
             aside = List.copyOf(aside);
         }
@@ -86,16 +105,23 @@ public final class InteracScreen {
     private static final TextKey ROWS_MANY = TextKey.of("jsc.cli.interac.screen.rows_many", "%s rows");
 
     /** The keys along the foot, in the order those managers had them. */
-    public static final List<String> KEYS = List.of(english(KEY_HELP), english(KEY_GET), english(KEY_PUT),
-            english(KEY_CRAFT), english(KEY_LOCK), english(KEY_FREE), english(KEY_FAV), english(KEY_STOP),
-            english(KEY_FIND),
-            english(KEY_QUIT));
+    public static final List<TextKey> KEYS = List.of(KEY_HELP, KEY_GET, KEY_PUT, KEY_CRAFT, KEY_LOCK, KEY_FREE,
+            KEY_FAV, KEY_STOP, KEY_FIND, KEY_QUIT);
 
-    /** What the bar along the top calls the program, after the word it is typed as. */
-    private static final String TITLE = " interac  " + english(PROGRAM);
+    /** What the bar along the top opens with: the word the program is typed as. */
+    private static final String TYPED_AS = " interac  ";
 
     /** How wide the number column of the list is. */
     private static final int COUNT_W = 10;
+
+    /** How wide the name column of the panel beside the list is at most. */
+    private static final int ASIDE_NAME_W = 15;
+
+    /** How wide the number column of that panel is at least; the rest of a wide panel goes to it too. */
+    private static final int ASIDE_COUNT_W = 10;
+
+    /** How far in a line of the panel that belongs to the one above it stands. */
+    private static final String SET_IN = "  ";
 
     /** How wide the column saying where a thing is, when the list is wide enough to keep it. */
     private static final int WHERE_W = 9;
@@ -108,9 +134,6 @@ public final class InteracScreen {
 
     /** Which row the tabs are on, counted from the top of the screen. */
     public static final int TAB_ROW = 1;
-
-    /** Which row says what is being looked for and how many rows there are. */
-    public static final int SEARCH_ROW = 2;
 
     /** How many rows stand above the list: the bar, the tabs, the search, the rule and the headings. */
     public static final int HEAD_ROWS = 5;
@@ -125,12 +148,13 @@ public final class InteracScreen {
      * The tab whose name that column falls on, or {@code -1} for a column between two of them.
      *
      * <p>Where each tab is written is this class's own business, so where a click on one lands is answered
-     * here rather than worked out a second time by whatever is handling the mouse.
+     * here rather than worked out a second time by whatever is handling the mouse. It is answered for the
+     * language the screen was drawn in, whose words are as wide as they are.
      */
-    public static int tabAt(final int column) {
+    public static int tabAt(final int column, final ITextLanguage language) {
         int at = 1;
         for (int i = 0; i < InteracState.TABS.size(); i++) {
-            final int wide = InteracState.TABS.get(i).length() + 2;
+            final int wide = said(InteracState.TABS.get(i), language).length() + 2;
             if (column >= at && column < at + wide) {
                 return i;
             }
@@ -140,10 +164,10 @@ public final class InteracScreen {
     }
 
     /** The key along the foot that column falls on, or {@code -1} for a column between two of them. */
-    public static int keyAt(final int column) {
+    public static int keyAt(final int column, final ITextLanguage language) {
         int at = 0;
         for (int i = 0; i < KEYS.size(); i++) {
-            final int wide = String.valueOf(i + 1).length() + KEYS.get(i).length() + 1;
+            final int wide = String.valueOf(i + 1).length() + said(KEYS.get(i), language).length() + 1;
             if (column >= at && column < at + wide - 1) {
                 return i;
             }
@@ -168,27 +192,31 @@ public final class InteracScreen {
         return HEAD_ROWS + bodyRows(state) + FOOT_ROWS;
     }
 
-    /** The whole screen, row by row, as wide and as tall as the state says the glass is. */
-    public static List<String> render(final InteracState state, final Data data) {
+    /**
+     * The whole screen, row by row, as wide and as tall as the state says the glass is, in that language.
+     *
+     * <p>Which row is picked is the machine's answer and not the state's: a state may name a row past the end of a
+     * list that has grown shorter since.
+     */
+    public static List<String> render(final InteracState state, final Data data, final ITextLanguage language) {
         final int wide = Math.max(40, state.columns());
         final int asideW = asideWidth(state.columns());
         final int listW = wide - asideW;
         final int body = bodyRows(state);
         final List<String> out = new ArrayList<>(screenRows(state));
-        out.add(bar(data, wide));
-        out.add(tabs(state, wide));
-        out.add(searchRow(state, data, wide));
+        out.add(bar(data, wide, language));
+        out.add(tabs(state, wide, language));
+        out.add(searchRow(state, data, wide, language));
         out.add(rule(listW, wide));
-        out.add(beside(columnsOf(listW, english(ITEM), english(COUNT), english(WHERE)), heading(data), listW,
-                asideW));
+        out.add(beside(columnsOf(listW, said(ITEM, language), said(COUNT, language), said(WHERE, language)),
+                aside(data, 0, asideW, language), listW, asideW));
         for (int i = 0; i < body; i++) {
-            final int row = firstShown(state) + i;
-            out.add(beside(listRow(data, row, state.selected(), listW), aside(data, i + 1), listW,
-                    asideW));
+            out.add(beside(listRow(data, i, listW, language), aside(data, i + 1, asideW, language), listW, asideW));
         }
         out.add(rule(listW, wide));
-        out.add(CliText.pad(" " + (data.asking().isEmpty() ? data.message() : data.asking()), wide));
-        out.add(keys(wide));
+        out.add(CliText.pad(" " + (data.asking().isEmpty() ? data.message() : data.asking()).resolve(language),
+                wide));
+        out.add(keys(wide, language));
         return out;
     }
 
@@ -198,59 +226,36 @@ public final class InteracScreen {
      * <p>On a glass too narrow for both, the name goes and the glance stays: a player who has just opened
      * the program knows what they opened, and what they cannot know is how the network is.
      */
-    private static String bar(final Data data, final int wide) {
-        final int room = wide - TITLE.length() - 2;
-        if (room < data.glance().length()) {
-            return CliText.pad(" " + data.glance(), wide);
+    private static String bar(final Data data, final int wide, final ITextLanguage language) {
+        final List<String> parts = new ArrayList<>(data.glance().size());
+        for (final Text part : data.glance()) {
+            parts.add(part.resolve(language));
         }
-        return CliText.pad(TITLE + " " + CliText.padLeft(CliText.pad(data.glance(), room).trim(), room),
-                wide);
+        final String glance = String.join("  ", parts);
+        final String title = TYPED_AS + said(PROGRAM, language);
+        final int room = wide - title.length() - 2;
+        if (room < glance.length()) {
+            return CliText.pad(" " + glance, wide);
+        }
+        return CliText.pad(title + " " + CliText.padLeft(glance, room), wide);
     }
 
     /**
-     * The row that says what is being looked for, and how many rows there are once it has been.
-     *
-     * <p>The count is there for the player, who wants to know whether the list goes on past the glass, and it
-     * is also what tells a terminal where the list ends: the machine holds the rows and the terminal holds
-     * none of them, so this row is how the one tells the other.
+     * The row that says what is being looked for, and how many rows there are once it has been, for the player to
+     * know whether the list goes on past the glass.
      */
-    private static String searchRow(final InteracState state, final Data data, final int wide) {
-        final int rows = data.rows().size();
-        final String count = (rows == 1 ? ROWS_ONE : ROWS_MANY).with(rows).english() + " ";
-        return CliText.pad(" " + SEARCH.with(state.search()).english(), wide - count.length()) + count;
-    }
-
-    /**
-     * How many rows the list has, read back off a screen that was drawn.
-     *
-     * <p>A terminal showing one of these knows only what is on the glass, so where the list ends is read from
-     * the glass rather than remembered: it is written there for the player to read anyway.
-     */
-    public static int rowsSaid(final List<String> screen) {
-        if (screen.size() <= SEARCH_ROW) {
-            return 0;
-        }
-        final String row = screen.get(SEARCH_ROW).trim();
-        final int space = row.lastIndexOf(' ');
-        if (space < 0) {
-            return 0;
-        }
-        int digits = space;
-        while (digits > 0 && Character.isDigit(row.charAt(digits - 1))) {
-            digits--;
-        }
-        try {
-            return digits == space ? 0 : Integer.parseInt(row.substring(digits, space));
-        } catch (final NumberFormatException notANumber) {
-            return 0;
-        }
+    private static String searchRow(final InteracState state, final Data data, final int wide,
+                                    final ITextLanguage language) {
+        final int rows = data.total();
+        final String count = (rows == 1 ? ROWS_ONE : ROWS_MANY).with(rows).resolve(language) + " ";
+        return CliText.pad(" " + SEARCH.with(state.search()).resolve(language), wide - count.length()) + count;
     }
 
     /** The row of tabs, the one that is up marked the way a text screen marks a thing. */
-    private static String tabs(final InteracState state, final int wide) {
+    private static String tabs(final InteracState state, final int wide, final ITextLanguage language) {
         final StringBuilder out = new StringBuilder(" ");
         for (int i = 0; i < InteracState.TABS.size(); i++) {
-            out.append(i == state.tab() ? "[" : " ").append(InteracState.TABS.get(i))
+            out.append(i == state.tab() ? "[" : " ").append(said(InteracState.TABS.get(i), language))
                     .append(i == state.tab() ? "]" : " ");
         }
         return CliText.pad(out.toString(), wide);
@@ -261,13 +266,15 @@ public final class InteracScreen {
         return Math.max(0, state.selected() - bodyRows(state) + 1);
     }
 
-    private static String listRow(final Data data, final int row, final int picked, final int listW) {
-        if (row < 0 || row >= data.rows().size()) {
+    /* The row that far down the glass, marked when it is the one that is picked. */
+    private static String listRow(final Data data, final int down, final int listW, final ITextLanguage language) {
+        if (down >= data.rows().size()) {
             return "";
         }
-        final Row one = data.rows().get(row);
-        final String line = columnsOf(listW, one.name(), one.count(), one.detail());
-        return row == picked ? ">" + line.substring(1) : line;
+        final Row one = data.rows().get(down);
+        final String line = columnsOf(listW, one.name().resolve(language), one.count(),
+                one.detail().resolve(language));
+        return data.first() + down == data.picked() ? ">" + line.substring(1) : line;
     }
 
     /**
@@ -286,12 +293,25 @@ public final class InteracScreen {
                 + (roomForWhere ? "  " + CliText.pad(where, WHERE_W) : "");
     }
 
-    private static String aside(final Data data, final int i) {
-        return i < data.aside().size() ? data.aside().get(i) : "";
-    }
-
-    private static String heading(final Data data) {
-        return data.aside().isEmpty() ? "" : data.aside().get(0);
+    /**
+     * That line of the panel, a label and its number fitted to the panel the glass has room for.
+     *
+     * <p>A narrow panel cuts the label rather than the number, because the number is what the line is there
+     * to say. The panel's first column is the space after the rule beside the list.
+     */
+    private static String aside(final Data data, final int i, final int asideW, final ITextLanguage language) {
+        if (i >= data.aside().size()) {
+            return "";
+        }
+        final Line line = data.aside().get(i);
+        final String words = (line.setIn() ? SET_IN : "") + line.words().resolve(language);
+        if (line.value().isEmpty()) {
+            return words;
+        }
+        final int room = asideW - 1;
+        final int labelW = Math.max(1, Math.min(ASIDE_NAME_W, room - ASIDE_COUNT_W));
+        return CliText.pad(words, labelW)
+                + CliText.padLeft(line.value().resolve(language), Math.max(1, room - labelW));
     }
 
     private static String rule(final int listW, final int wide) {
@@ -337,10 +357,10 @@ public final class InteracScreen {
      * <p>A glass too narrow for all ten loses whole keys off the end rather than half of one: half a word
      * with a mark after it is not a key anybody can read.
      */
-    private static String keys(final int wide) {
+    private static String keys(final int wide, final ITextLanguage language) {
         final StringBuilder out = new StringBuilder();
         for (int i = 0; i < KEYS.size(); i++) {
-            final String one = (i + 1) + KEYS.get(i) + " ";
+            final String one = (i + 1) + said(KEYS.get(i), language) + " ";
             if (out.length() + one.length() > wide) {
                 break;
             }
@@ -349,7 +369,7 @@ public final class InteracScreen {
         return CliText.pad(out.toString(), wide);
     }
 
-    private static String english(final TextKey key) {
-        return key.text().english();
+    private static String said(final TextKey key, final ITextLanguage language) {
+        return key.text().resolve(language);
     }
 }

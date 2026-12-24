@@ -63,6 +63,8 @@ final class ProphetEstate {
     static final int MOST_VIEWS = 32;
     static final int MOST_HOT = 256;
     static final int MOST_REPLICAS = 8;
+    /** How many networks' copies are kept. */
+    static final int MOST_COPIES = 16;
     static final int MOST_COPY_ROWS = 4096;
     static final int MOST_BACKUPS = 16;
 
@@ -138,6 +140,23 @@ final class ProphetEstate {
 
     Map<String, Copy> copies() {
         return copies;
+    }
+
+    /**
+     * Keeps the copy the network {@code from} sent in the place of its last one. Nobody here asked for a copy, so
+     * only so many networks' are kept: past them the one sent longest ago goes.
+     */
+    void received(final String from, final Copy copy) {
+        copies.put(from, copy);
+        while (copies.size() > MOST_COPIES) {
+            String oldest = from;
+            for (final Map.Entry<String, Copy> kept : copies.entrySet()) {
+                if (kept.getValue().at() < copies.get(oldest).at()) {
+                    oldest = kept.getKey();
+                }
+            }
+            copies.remove(oldest);
+        }
     }
 
     Deque<BackupSet> backups() {
@@ -281,7 +300,7 @@ final class ProphetEstate {
             for (final String item : kept.getAllKeys()) {
                 rows.put(item, kept.getLong(item));
             }
-            estate.copies.put(from, new Copy(one.getLong("At"), rows));
+            estate.received(from, new Copy(one.getLong("At"), rows));
         }
         for (final Tag entry : tag.getList("Backups", Tag.TAG_COMPOUND)) {
             final CompoundTag one = (CompoundTag) entry;

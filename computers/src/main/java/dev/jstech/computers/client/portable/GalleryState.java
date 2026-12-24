@@ -176,6 +176,11 @@ final class GalleryState implements IMobileTyping {
         }
     }
 
+    /** Whether the video open is here and read, so how long it is, and so what part of it is cut, is known. */
+    boolean measured() {
+        return player != null && player.index() != null;
+    }
+
     /** From when to when the part cut goes, in milliseconds, as the server is asked for it. */
     String span() {
         final VideoIndex index = player == null ? null : player.index();

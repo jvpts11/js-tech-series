@@ -28,6 +28,11 @@ interface INodeStore {
     /** Inserts up to {@code amount}; a read-only source (a PC's public area) accepts nothing. */
     long insert(StorageKey key, long amount);
 
+    /** Puts back what was just taken out and could not be handed over: where it came from, read-only or not. */
+    default void giveBack(final StorageKey key, final long amount) {
+        insert(key, amount);
+    }
+
     /**
      * How many items this node can hold for the network.
      *

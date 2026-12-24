@@ -10,7 +10,7 @@
       "components": {
         "jsc:chip_class": {
           "SaveVersion": 1,
-          "Value": 3
+          "Value": 4
         }
       },
       "count": 1,
@@ -25,7 +25,7 @@
       "item": "jsc:etched_board_legacy"
     },
     {
-      "count": 5,
+      "count": 6,
       "item": "jscore:copper_foil"
     },
     {

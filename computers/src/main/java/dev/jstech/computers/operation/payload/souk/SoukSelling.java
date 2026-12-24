@@ -12,6 +12,7 @@ import dev.jstech.computers.souk.SoukDelivery;
 import dev.jstech.computers.souk.SoukFiles;
 import dev.jstech.computers.souk.SoukSite;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.FederatedOperation;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -50,20 +51,38 @@ final class SoukSelling {
             return;
         }
         final NetworkUuid mine = c.machine.networkUuid();
+        Optional<FederatedOperation> sent = Optional.empty();
+        if (kind == SoukSite.Kind.ITEM && !mine.equals(c.site.network())) {
+            sent = SoukDelivery.toSite(c.level, c.site, mine, c.ask.item().orElseThrow(), goods.count());
+            if (sent.isEmpty()) {
+                cannotSend(c);
+                return;
+            }
+        }
         final SoukSite.Origin origin = mine == null ? new SoukSite.Origin("", "")
                 : new SoukSite.Origin(mine.asString(), c.networkName());
         final SoukSite.Listing made = c.state.list(c.account, kind, title, c.arg(2), price, goods, c.day(), origin);
         if (made == null) {
+            sent.ifPresent(FederatedOperation::cancel);
             c.note = SoukActions.NOTE_SIGN_IN;
             return;
         }
+        // From another network it opens once its items are in the site's: until then nobody can buy them.
+        sent.ifPresent(going -> SoukDelivery.bring(c.state, made, mine, c.ask.item().orElseThrow(), going));
         c.note = SoukActions.NOTE_LISTED;
         c.noteText = Integer.toString(made.id());
     }
 
+    /* The site's network does not take them, or cannot be reached. */
+    private static void cannotSend(final SoukPayloads.Asked c) {
+        c.note = SoukActions.NOTE_CANNOT_SEND;
+        c.noteText = NetworkNames.of(c.level.getServer(), c.site.network())
+                .orElse(ShortId.of(c.site.network().asString()));
+    }
+
     /*
-     * The items of a listing: what the seller's network keeps and no listing holds yet, sent into the site's network
-     * when that is another; null, the note set, when they cannot be.
+     * The items of a listing: what the seller's network keeps and no listing holds yet, which the site's network lets
+     * in when that is another; null, the note set, when they cannot be.
      */
     @Nullable
     private static SoukSite.Goods items(final SoukPayloads.Asked c) {
@@ -88,11 +107,8 @@ final class SoukSelling {
             c.noteText = Long.toString(Math.max(0L, free));
             return null;
         }
-        if (!own && !SoukDelivery.maySend(c.level, mine, c.site.network())
-                || !SoukDelivery.toSite(c.level, c.site, mine, key.get(), count)) {
-            c.note = SoukActions.NOTE_CANNOT_SEND;
-            c.noteText = NetworkNames.of(c.level.getServer(), c.site.network())
-                    .orElse(ShortId.of(c.site.network().asString()));
+        if (!own && !SoukDelivery.maySend(c.level, mine, c.site.network())) {
+            cannotSend(c);
             return null;
         }
         return new SoukSite.Goods(encoded, count, "", "", 0);

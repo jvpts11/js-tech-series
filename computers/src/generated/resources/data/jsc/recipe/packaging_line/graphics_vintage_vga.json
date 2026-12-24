@@ -76,5 +76,6 @@
       "count": 4,
       "id": "jsc:graphics_chip_vintage_vga"
     }
-  ]
+  ],
+  "ticks": 400
 }

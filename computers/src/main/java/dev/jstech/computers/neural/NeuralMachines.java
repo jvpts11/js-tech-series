@@ -8,6 +8,7 @@
 package dev.jstech.computers.neural;
 
 import dev.jstech.computers.ai.Offload;
+import dev.jstech.computers.ai.TokenShares;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.RackUnitHost;
 import dev.jstech.computers.internet.NetworkHosts;
@@ -18,6 +19,7 @@ import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,6 +28,12 @@ import org.jetbrains.annotations.Nullable;
  * AI framework or an inference service, read as {@link AiMachine}s, with what their memory has room for.
  */
 public final class NeuralMachines {
+
+    /**
+     * What works on each machine's accelerators now, the INFERs and the TRAINs alike, sharing its tokens by the weight
+     * of their priority.
+     */
+    static final TokenShares<NodeUuid> SHARES = new TokenShares<>();
 
     /** The longest a duration is said in, in whole minutes, before it is said in hours. */
     private static final long MINUTES_SAID = 120L;
@@ -81,12 +89,25 @@ public final class NeuralMachines {
     /** The video memory and the system memory {@code found} has left for a model, after what is loaded there. */
     public static Offload free(final NeuralState state, final ServerLevel level, final NetworkUuid network,
                                final Found found) {
+        return freeFor(state, level, network, found, null);
+    }
+
+    /**
+     * What {@link #free} answers, for a LOAD of the model with id {@code loading}: a copy of it already on
+     * {@code found} gives its place up to the new one, so what that copy takes counts as free.
+     */
+    public static Offload freeFor(final NeuralState state, final ServerLevel level, final NetworkUuid network,
+                                  final Found found, @Nullable final UUID loading) {
         long usedVram = 0L;
         long usedMemory = 0L;
         for (final NodeUuid node : pool(level, network, found)) {
+            final boolean here = node.equals(found.machine().node());
             for (final NeuralState.Loaded loaded : state.loaded(node)) {
+                if (here && loaded.model().id().equals(loading)) {
+                    continue;
+                }
                 usedVram += loaded.offload().vramBytes();
-                if (node.equals(found.machine().node())) {
+                if (here) {
                     usedMemory += loaded.offload().memoryBytes();
                 }
             }

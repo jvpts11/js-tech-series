@@ -64,10 +64,16 @@ public final class OwnApps {
         return chars <= 0L ? 0L : PortableStorage.pictureWeight(model, chars);
     }
 
-    /** Puts {@code app} on the device, or over an older version of it; false when it has as many as it can. */
+    /**
+     * Puts {@code app} on the device, or over an older version of it; false when it has as many as it can, or when
+     * another maker's app of the same name is on it ({@link OwnApp#takes}).
+     */
     public boolean install(final AppPackage app) {
         final OwnApp older = apps.get(app.id());
         if (older != null) {
+            if (!older.takes(app)) {
+                return false;
+            }
             older.updated(app);
             return true;
         }

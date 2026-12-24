@@ -36,6 +36,7 @@ public final class AdkCommands {
                     ? new IAdkCommand.Erase(point(words[1], layer), point(words[2], layer))
                     : words.length >= 2 && "PICKED".equalsIgnoreCase(words[1]) ? new IAdkCommand.Erase(null, null)
                     : new IAdkCommand.Asks("ERASE", 2);
+            case "SELECT", "SE" -> pick(words, layer);
             case "MOVE", "M", "COPY", "CO" -> shift(words, word.startsWith("C"));
             case "MIRROR", "MI" -> words.length >= 2 && ("X".equalsIgnoreCase(words[1])
                     || "Z".equalsIgnoreCase(words[1])) ? new IAdkCommand.Mirror("X".equalsIgnoreCase(words[1]))
@@ -81,6 +82,25 @@ public final class AdkCommands {
         } catch (final NumberFormatException e) {
             return null;
         }
+    }
+
+    /** What ALL or NONE picks, as typed after SELECT or at its first corner; null for any other word. */
+    public static IAdkCommand pickedBy(final String word) {
+        return switch (word.trim().toUpperCase(Locale.ROOT)) {
+            case "ALL", "A" -> new IAdkCommand.Pick(null, null, false);
+            case "NONE", "N" -> new IAdkCommand.Pick(null, null, true);
+            default -> null;
+        };
+    }
+
+    private static IAdkCommand pick(final String[] words, final int layer) {
+        final IAdkCommand named = words.length >= 2 ? pickedBy(words[1]) : null;
+        if (named != null) {
+            return named;
+        }
+        final int[] a = words.length >= 3 ? point(words[1], layer) : null;
+        final int[] b = words.length >= 3 ? point(words[2], layer) : null;
+        return a != null && b != null ? new IAdkCommand.Pick(a, b, false) : new IAdkCommand.Asks("SELECT", 2);
     }
 
     private static IAdkCommand at(final int[] point) {

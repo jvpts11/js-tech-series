@@ -10,6 +10,7 @@ package dev.jstech.computers.internet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Linux's firewall as nftables writes it (computers/docs/design/internet.md): one table, {@code inet filter}, its
@@ -25,6 +26,8 @@ public final class NftRules {
     private static final String OUTPUT = "output";
     /** The handles nft gives the table and its two chains, which the rules' come after. */
     private static final int FIRST_HANDLE = 4;
+    /* Every address there is, as a rule for everyone writes it. */
+    private static final Set<String> EVERY_ADDRESS = Set.of("0.0.0.0/0", "::/0");
 
     private NftRules() {
     }
@@ -98,10 +101,20 @@ public final class NftRules {
             if (way == null) {
                 return noSuchChain(firewall, args);
             }
+            final String address = strangeAddress(args.subList(5, args.size()), ownRange);
+            if (!address.isEmpty()) {
+                return Applied.refused(firewall, "Error: Could not process rule: " + address + " cannot be matched, "
+                        + "only this network" + (ownRange.isEmpty() ? "" : " (" + ownRange + ")")
+                        + ", every other (!=) or any address");
+            }
             final List<Firewall.Rule> rules = rules(args.subList(5, args.size()), way, ownRange);
             if (rules == null) {
                 return Applied.refused(firewall, "Error: syntax error in rule: " + String.join(" ",
                         args.subList(5, args.size())));
+            }
+            if (!firewall.hasRoomFor(rules.size())) {
+                return Applied.refused(firewall, "Error: Could not process rule: No space left on device (a firewall "
+                        + "holds at most " + Firewall.MOST_RULES + " rules)");
             }
             Firewall out = firewall;
             for (int i = rules.size() - 1; verb.equals("insert") && i >= 0; i--) {
@@ -219,6 +232,23 @@ public final class NftRules {
                 + "inet? (" + String.join(" ", args) + ")");
     }
 
+    /* The address of a rule of nft that these rules cannot keep, neither this network's range nor any; else empty. */
+    private static String strangeAddress(final List<String> words, final String ownRange) {
+        for (int i = 0; i + 2 < words.size(); i++) {
+            final boolean addressed = words.get(i + 1).equals("saddr") || words.get(i + 1).equals("daddr");
+            if (!addressed || !words.get(i).equals("ip") && !words.get(i).equals("ip6")) {
+                continue;
+            }
+            final boolean not = words.get(i + 2).equals("!=");
+            final int at = not ? i + 3 : i + 2;
+            if (at < words.size() && !words.get(at).equals(ownRange)
+                    && (not || !EVERY_ADDRESS.contains(words.get(at)))) {
+                return words.get(at).equals("{") ? "a set of addresses" : words.get(at);
+            }
+        }
+        return "";
+    }
+
     /* The rules one rule of nft makes, one a port of its set; null when it is not one this reader knows. */
     private static List<Firewall.Rule> rules(final List<String> words, final Firewall.Direction way,
                                              final String ownRange) {
@@ -240,6 +270,9 @@ public final class NftRules {
                     }
                     if (words.get(at).equals(ownRange)) {
                         profile = not ? Firewall.Profile.PUBLIC : Firewall.Profile.PRIVATE;
+                    } else if (not || !EVERY_ADDRESS.contains(words.get(at))) {
+                        // Kept without its address, a rule for one computer would be a rule for everybody.
+                        return null;
                     }
                     i = at + 1;
                 }

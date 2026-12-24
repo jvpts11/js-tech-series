@@ -22,6 +22,7 @@ import dev.jstech.computers.crafting.NetworkCraftOperation;
 import dev.jstech.computers.crafting.PatternsByName;
 import dev.jstech.computers.crafting.PendingCraftOperation;
 import dev.jstech.computers.crafting.ProcessingPattern;
+import dev.jstech.computers.crafting.ResumingCraft;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.engine.EngineDef;
 import dev.jstech.computers.engine.ICraftPlanning;
@@ -88,6 +89,8 @@ public final class NextgreEngine implements INetworkEngine {
 
     /** What a store is taken to carry a tick when nothing on the way to it limits it. */
     private static final long UNLIMITED_PER_TICK = 1024L;
+    /* How many ticks a plan's Operation may not be there before it is taken for lost: a minute, well past a load. */
+    private static final int LOST_AFTER = 1_200;
     private static final String NAME_COLUMN = "step";
     private static final List<String> COLUMNS = List.of(NAME_COLUMN, "where", "estimate", "actual", "hints");
     private static final String INDENT = "  ";
@@ -145,10 +148,51 @@ public final class NextgreEngine implements INetworkEngine {
             if (!plan.ok() || !parsed.analyze()) {
                 return plan;
             }
-            final IqlEngine.Outcome ran = new IqlEngine(core, caller, rowLimit, false).run(parsed.core());
-            return ran.ok() ? new IqlEngine.Outcome(true, ran.said(), plan.rows(), plan.table()) : ran;
+            final MainframeBlockEntity.Started<IqlEngine.Outcome> ran = core.capturingStarted(
+                    () -> new IqlEngine(core, caller, rowLimit, false).run(parsed.core()));
+            followSelect(core, ran);
+            return ran.answer().ok() ? new IqlEngine.Outcome(true, ran.answer().said(), plan.rows(), plan.table())
+                    : ran.answer();
         }
         return fail((parsed.explain() ? NextgreTexts.EXPLAINS_ONLY : NextgreTexts.HINTS_ON_CRAFT).text());
+    }
+
+    /** An extension made or dropped, an EXPLAIN and the hints read first; what is left of them is the core's. */
+    @Override
+    @Nullable
+    public Text unreadable(final String statement) {
+        if (isExtension(statement)) {
+            return null;
+        }
+        final Matcher explained = EXPLAIN_QUERY.matcher(statement.strip());
+        if (explained.matches()) {
+            return INetworkEngine.super.unreadable(explained.group(1));
+        }
+        final NextgreStatement parsed;
+        try {
+            parsed = NextgreStatement.parse(statement, NextgreExtensions.dialectOperators());
+        } catch (final IllegalArgumentException nothing) {
+            return NextgreTexts.EXPLAIN_NEEDS.text();
+        }
+        return INetworkEngine.super.unreadable(parsed.core());
+    }
+
+    /**
+     * Whether {@code statement} makes or drops an extension of the engine's: a setting of its own, which has no plan
+     * to explain.
+     */
+    public static boolean isExtension(final String statement) {
+        return EXTENSION.matcher(statement.strip()).matches();
+    }
+
+    /**
+     * Follows the plans that run with no craft of theirs watched: a SELECT's, and those a reload cut short. There is
+     * none nearly always, and then this is a look at an empty map.
+     */
+    @Override
+    public void tick(final MainframeBlockEntity core, final ServerLevel level) {
+        final NextgreState state = state(core);
+        state.followed().forEach((id, order) -> follow(core, state, id, order));
     }
 
     @Override
@@ -388,8 +432,9 @@ public final class NextgreEngine implements INetworkEngine {
             final NextgrePlanView view = remember(core, statement, false, at, weighed, in, null, explained);
             return new IqlEngine.Outcome(true, explained, rows(view), table(view));
         }
-        final NetworkCraftOperation craft = core.submitPlannedCraft(key, best.target(), best.plan(), label(core),
-                null, best.routing());
+        // Asked for as the statement asks, so one made short says so; the plan is what can be made of it.
+        final NetworkCraftOperation craft = core.submitPlannedCraft(key, quantity, best.plan(), label(core), null,
+                best.routing());
         if (craft == null) {
             return fail(NextgreTexts.NOT_STARTED.with(GameText.of(key.displayName())));
         }
@@ -475,6 +520,95 @@ public final class NextgreEngine implements INetworkEngine {
             state.replace(measuredOn(plan, craft, craft.finishedAt()));
         }
         state.settled(id);
+        time(state, craft);
+        save(core, state);
+    }
+
+    /*
+     * The SELECT of an EXPLAIN ANALYZE was asked for: its plan, the last one kept, runs until the Operation it started
+     * settles; one that started none is over as soon as it answered.
+     */
+    private void followSelect(final MainframeBlockEntity core,
+                              final MainframeBlockEntity.Started<IqlEngine.Outcome> ran) {
+        final NextgreState state = state(core);
+        final NextgrePlanView plan = state.latest();
+        if (plan == null) {
+            return;
+        }
+        if (ran.answer().ok() && !ran.operations().isEmpty()) {
+            final NextgreState.Order order = state.follow(plan.id(), ran.operations().getFirst());
+            // Seen now, as it may settle before the engine's next turn and be on the list no more by then.
+            for (final INetworkOperation live : core.liveOperations()) {
+                if (live.operationId().equals(order.operation)) {
+                    order.see(live);
+                }
+            }
+            save(core, state);
+        } else {
+            over(core, state, plan.id(), ran.answer().ok());
+        }
+    }
+
+    /*
+     * Looks at what carries plan {@code id} out: an Operation that settled ends the plan, and an order a reload cut
+     * short is followed into the craft that makes the rest of it. One nothing shows for a while did not come back.
+     */
+    private void follow(final MainframeBlockEntity core, final NextgreState state, final int id,
+                        final NextgreState.Order order) {
+        INetworkOperation now = order.seen();
+        for (final INetworkOperation live : now == null ? core.liveOperations() : List.<INetworkOperation>of()) {
+            if (live.operationId().equals(order.operation)) {
+                now = live;
+            }
+        }
+        if (now == null) {
+            if (++order.unseen > LOST_AFTER) {
+                over(core, state, id, false);
+            }
+            return;
+        }
+        if (now instanceof ResumingCraft resuming && resuming.isDone()) {
+            now = resuming.became();
+            if (now == null) {
+                over(core, state, id, false);
+                return;
+            }
+        }
+        now = PendingCraftOperation.following(now);
+        order.see(now);
+        if (now instanceof NetworkCraftOperation craft) {
+            // Its steps are those of the rest of the order, not this plan's, so only how it ends is written in it.
+            state.follow(id, craft.operationId()).watched = true;
+            save(core, state);
+            craft.observe(done -> {
+                final NextgreState then = state(core);
+                time(then, done);
+                over(core, then, id, done.craftStatus() == OperationRecord.STATUS_COMPLETED);
+            });
+        } else if (now.isDone()) {
+            over(core, state, id, now.toRecord().status() == OperationRecord.STATUS_COMPLETED);
+        }
+    }
+
+    /* Ends the plan {@code id}, well or short, at the time it has now. */
+    private void over(final MainframeBlockEntity core, final NextgreState state, final int id, final boolean well) {
+        final NextgrePlanView plan = state.plan(id);
+        if (plan != null) {
+            final long took = core.getLevel() == null ? NextgrePlanView.UNKNOWN
+                    : Math.max(0L, core.getLevel().getGameTime() - plan.at());
+            final List<NextgrePlanView.Node> nodes = new ArrayList<>();
+            for (final NextgrePlanView.Node node : plan.nodes()) {
+                nodes.add(node.kind() == NextgrePlanView.SEEK || node.kind() == NextgrePlanView.ROOT
+                        ? node.measured(took, true) : node);
+            }
+            state.replace(plan.with(nodes, took, well ? NextgrePlanView.DONE : NextgrePlanView.FAILED));
+        }
+        state.settled(id);
+        save(core, state);
+    }
+
+    /* Adds what each step of a craft that settled took to the times the planner reckons with. */
+    private static void time(final NextgreState state, final NetworkCraftOperation craft) {
         for (int i = 0; i < craft.plan().steps().size(); i++) {
             final CraftPlanner.Step step = craft.plan().steps().get(i);
             final long from = craft.stepStartedAt(i);
@@ -484,7 +618,6 @@ public final class NextgreEngine implements INetworkEngine {
                         craft.stepRunsDone(i));
             }
         }
-        save(core, state);
     }
 
     /* The plan as it stands now: with what its craft has taken so far, while it runs. */

@@ -7,16 +7,22 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.advancement.MachineOperators;
 import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.cluster.ClusterBook;
 import dev.jstech.computers.neural.SupercomputerTraining;
+import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.cli.tab.LineChoice;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.seismic.SeismicSurveys;
 import dev.jstech.computers.slurry.JobState;
 import dev.jstech.computers.slurry.Slurry;
 import dev.jstech.computers.slurry.SlurryJob;
 import dev.jstech.computers.supercomputer.SupercomputerTexts;
 import dev.jstech.computers.supercomputer.Supercomputers;
+import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.top500.Top500;
 import dev.jstech.computers.weather.NetworkForecasts;
 import dev.jstech.core.text.GameText;
@@ -30,6 +36,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
@@ -48,6 +55,10 @@ final class SupercomputerShell {
     private static final TextKey SUBMITTED = TextKey.of("jsc.cli.slurry.submitted", "Submitted batch job %s");
     private static final TextKey REFUSED = TextKey.of("jsc.cli.slurry.refused",
             "the job was not taken: too few nodes, or nothing to work on");
+    private static final TextKey NOT_READY = TextKey.of("jsc.cli.slurry.not_ready",
+            "the job was not taken: no node of the machine is up");
+    private static final TextKey WAITS_FOR_NODES = TextKey.of("jsc.cli.slurry.waits_for_nodes",
+            "(waits: %s of its %s nodes ready)");
     private static final TextKey NO_JOBS = TextKey.of("jsc.cli.slurry.no_jobs", "no jobs in the queue");
     private static final TextKey CANCELLED = TextKey.of("jsc.cli.slurry.cancelled", "job %s cancelled");
     private static final TextKey NO_JOB = TextKey.of("jsc.cli.slurry.no_job", "no job %s to cancel");
@@ -66,6 +77,18 @@ final class SupercomputerShell {
     private static final int TICKS_PER_SECOND = 20;
 
     private SupercomputerShell() {
+    }
+
+    /** The jobs that are not over, by number and listed with their kind, for a cancel being typed. */
+    static Offered queued(final WordAt at) {
+        final ServerLevel level = level(at.computer());
+        final NetworkUuid network = network(at.computer());
+        if (level == null || network == null) {
+            return Offered.NOTHING;
+        }
+        return Offered.choices(Slurry.jobs(level, network).stream().filter(job -> !job.state().over())
+                .map(job -> new LineChoice(String.valueOf(job.id()), false, job.id() + " " + job.kind().name()))
+                .toList());
     }
 
     /** Runs {@code kind} of Slurry's commands, typed as {@code name} with {@code usage}. */
@@ -139,16 +162,16 @@ final class SupercomputerShell {
             ctx.out().error(CliTexts.SAID_BY.with(name, NO_MACHINE.with(on)));
             return;
         }
+        final UUID owner = sender(ctx);
         final Slurry.Submission sent = switch (what) {
-            case "weather" -> NetworkForecasts.run(level, network, on, number(ctx.arg(1), NetworkForecasts.NODES),
-                    null);
-            case "hpl", "linpack" -> Top500.run(level, network, hub.get(), null);
-            case "seismic" -> SeismicSurveys.image(level, network, number(ctx.arg(1), 0), hub.get(), null);
+            case "weather" -> NetworkForecasts.runFor(level, network, on, number(ctx.arg(1), 0), owner);
+            case "hpl", "linpack" -> Top500.run(level, network, hub.get(), owner);
+            case "seismic" -> SeismicSurveys.image(level, network, number(ctx.arg(1), 0), hub.get(), owner);
             // A model taught a dataset across the nodes; a path with no host in it is on this computer's disks.
             case "train" -> {
                 final NodeUuid here = ctx.computer().hostNode();
                 yield here == null ? null : SupercomputerTraining.run(level, network, hub.get(), ctx.arg(1),
-                        ctx.arg(2), here, number(ctx.arg(3), SupercomputerTraining.NODES), null);
+                        ctx.arg(2), here, number(ctx.arg(3), SupercomputerTraining.NODES), owner);
             }
             default -> null;
         };
@@ -157,10 +180,23 @@ final class SupercomputerShell {
             return;
         }
         if (!sent.queued()) {
-            ctx.out().error(CliTexts.SAID_BY.with(name, REFUSED));
+            ctx.out().error(CliTexts.SAID_BY.with(name, sent.refusal() == Slurry.Refusal.NOT_READY ? NOT_READY
+                    : REFUSED));
             return;
         }
         ctx.out().line(SUBMITTED.with(sent.job().id()));
+    }
+
+    /*
+     * Whose job it is, whose name the TOP500 lists and who earns what the job earns: whoever typed it, or, for a
+     * script or cron, which have nobody at them, whoever works the machine. Null when nobody ever did.
+     */
+    @Nullable
+    private static UUID sender(final CliContext ctx) {
+        final Optional<UUID> typing = ctx.computer() instanceof ServerCliComputer shell
+                ? shell.typist().map(ServerPlayer::getUUID) : Optional.empty();
+        return typing.or(() -> ctx.computer().hostBlock() instanceof BlockEntity block ? MachineOperators.idOf(block)
+                : Optional.empty()).orElse(null);
     }
 
     /* Every job of the queue, a line each, as squeue lists them. */
@@ -177,8 +213,24 @@ final class SupercomputerShell {
             final String time = job.started() <= 0L ? "-" : GameText.resolve(SupercomputerTexts.duration(
                     Math.max(0L, until - job.started()) / TICKS_PER_SECOND));
             ctx.out().line(String.format(Locale.ROOT, "%-6d %-9s %-6d %-10s %-9s %s", job.id(), job.kind().name(),
-                    job.nodes(), stateWord(job.state()), time, GameText.resolve(SupercomputerTexts.what(job))));
+                    job.nodes(), stateWord(job.state()), time, GameText.resolve(SupercomputerTexts.what(job))
+                            + reason(level, network, job)));
         }
+    }
+
+    /* Why a waiting job cannot start with the machine all to itself, as squeue's reason says it; empty otherwise. */
+    private static String reason(final ServerLevel level, final NetworkUuid network, final SlurryJob job) {
+        if (job.state() != JobState.WAITING) {
+            return "";
+        }
+        for (final HbwInterfaceBlockEntity hub : Supercomputers.on(level, network)) {
+            if (job.supercomputer().equals(hub.nodeUuid())) {
+                final int ready = Supercomputers.figures(level, hub).readyNodes();
+                final int wanted = Slurry.WHOLES.contains(job.kind()) ? 1 : job.nodes();
+                return ready >= wanted ? "" : " " + GameText.resolve(WAITS_FOR_NODES.with(ready, job.nodes()));
+            }
+        }
+        return "";
     }
 
     private static void cancel(final CliContext ctx, final ServerLevel level, final NetworkUuid network,
@@ -201,18 +253,24 @@ final class SupercomputerShell {
 
     @Nullable
     private static ServerLevel level(final CliContext ctx) {
-        return ctx.computer().hostBlock() instanceof BlockEntity block && block.getLevel() instanceof ServerLevel level
+        return level(ctx.computer());
+    }
+
+    @Nullable
+    private static ServerLevel level(final ICliComputer computer) {
+        return computer.hostBlock() instanceof BlockEntity block && block.getLevel() instanceof ServerLevel level
                 ? level : null;
     }
 
     @Nullable
     private static NetworkUuid network(final CliContext ctx) {
-        try {
-            final String id = ctx.computer().networkId();
-            return id == null || id.isBlank() ? null : new NetworkUuid(UUID.fromString(id));
-        } catch (final IllegalArgumentException e) {
-            return null;
-        }
+        return network(ctx.computer());
+    }
+
+    /* The network the machine is on, asked of the machine: what the shell calls it is only its id's first letters. */
+    @Nullable
+    private static NetworkUuid network(final ICliComputer computer) {
+        return computer.hostBlock() instanceof IComputerTerminalHost machine ? machine.networkUuid() : null;
     }
 
     private static int number(final String word, final int fallback) {

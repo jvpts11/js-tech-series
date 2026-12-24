@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 
@@ -292,27 +293,37 @@ public final class Programs {
     }
 
     /**
-     * The program a player means by {@code typed}, in any case: its whole id ({@code jsc:minesweeper}), the path of
-     * its id ({@code minesweeper}) or the name its package goes by ({@code mines}), which is the one its disc's
-     * tooltip shows and its package manager installs it by; {@code null} when none is. The path of an id is looked
-     * for first, so a name that ever meant a program still means it.
+     * The program a player means by {@code typed}, in any case: its whole id ({@code jsc:minesweeper}), the name its
+     * package goes by ({@code mines}), which is the one its disc's tooltip shows and its package manager installs it
+     * by, or the path of its id ({@code minesweeper}); {@code null} when none is.
      */
     @Nullable
     public static ProgramSpec named(@Nullable final String typed) {
+        return named(typed, OsRegistry.programs());
+    }
+
+    /**
+     * The one of {@code among} a player means by {@code typed}. A package's name is looked for in all of them before
+     * the path of any id: the window and the terminal program of one thing are two packages, and the id of the one may
+     * be the name of the other.
+     */
+    @Nullable
+    public static ProgramSpec named(@Nullable final String typed, final Collection<ProgramSpec> among) {
         final String wanted = typed == null ? "" : typed.strip();
         if (wanted.isEmpty()) {
             return null;
         }
         if (wanted.contains(":")) {
-            return get(ResourceLocation.tryParse(wanted.toLowerCase(Locale.ROOT)));
+            final ProgramSpec whole = get(ResourceLocation.tryParse(wanted.toLowerCase(Locale.ROOT)));
+            return whole != null && among.contains(whole) ? whole : null;
         }
-        for (final ProgramSpec program : OsRegistry.programs()) {
-            if (program.id().getPath().equalsIgnoreCase(wanted)) {
+        for (final ProgramSpec program : among) {
+            if (program.commandName().equalsIgnoreCase(wanted)) {
                 return program;
             }
         }
-        for (final ProgramSpec program : OsRegistry.programs()) {
-            if (program.commandName().equalsIgnoreCase(wanted)) {
+        for (final ProgramSpec program : among) {
+            if (program.id().getPath().equalsIgnoreCase(wanted)) {
                 return program;
             }
         }

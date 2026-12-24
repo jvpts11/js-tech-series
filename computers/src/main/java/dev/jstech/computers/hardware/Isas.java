@@ -124,6 +124,7 @@ public final class Isas {
         add(POWERPC);
         add(ARM64);
         add(X86_64_APX);
+        add(SPARC_V7);
         add(SPARC_V8);
         add(SPARC_V9);
         add(IA_64);

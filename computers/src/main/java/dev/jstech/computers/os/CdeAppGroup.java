@@ -35,7 +35,7 @@ public enum CdeAppGroup {
             "prophet_console", "gateway_manager", "borderlink", "remote_control", "cluster_manager", "crafting_manager",
             "storage_insights", "craft_planner", "automation_manager", "pattern_studio");
 
-    private static final Set<String> PLAYED = Set.of("minesweeper");
+    private static final Set<String> PLAYED = Set.of("minesweeper", "solitaire", "snake", "kubiki");
 
     CdeAppGroup(final String label, final int place) {
         this.label = label;

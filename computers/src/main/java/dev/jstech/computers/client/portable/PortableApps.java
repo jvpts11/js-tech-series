@@ -78,6 +78,7 @@ public final class PortableApps {
     /** A device's Crypto Wallet came. */
     public static void take(final PortableWalletPayload view) {
         WALLET.put(view.device(), view);
+        WalletAppView.answered(PortableViews.session(view.device()).apps(), view);
     }
 
     /** The Messenger came, for whichever window or app of it is open. */

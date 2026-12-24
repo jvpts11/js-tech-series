@@ -104,6 +104,8 @@ public enum ProjectTemplate {
     private static final TextKey CONSOLE_APP_SIGMA = TextKey.of("jsc.project.console_app.description_sigma",
             "A program that starts at its int main, runs at the terminal it was started from, prints as it goes, "
                     + "and is gone when main returns.");
+    private static final TextKey DESKTOP_APP_SIGMA = TextKey.of("jsc.project.desktop_app.description_sigma",
+            "Starts at its int main and prints at a terminal, as a console app does: this language draws no windows.");
     /* The types a script's starter stands on, in the smaller language and in the full one. */
     private static final Set<String> SCRIPT_BASES = Set.of("Script", "IScript");
     /* Where a Blazar Web App's first page, its entry and a library's first component go. */
@@ -152,12 +154,17 @@ public enum ProjectTemplate {
 
         /**
          * What the list says under the title, which for the smaller language says where it runs. A console program in
-         * Σ starts at int main, not at a Main, and says so.
+         * Σ starts at int main, not at a Main, and says so; a desktop one has no window, which Σ cannot draw.
          */
         public Text description() {
-            final Text own = this.template == CONSOLE_APP && this.language == LanguageLevel.SIGMA
-                    ? CONSOLE_APP_SIGMA.text() : this.template.description();
-            return this.language.full() ? own : RUNS_EVERYWHERE.with(own);
+            if (this.language.full()) {
+                return this.template.description();
+            }
+            return RUNS_EVERYWHERE.with(switch (this.template) {
+                case CONSOLE_APP -> CONSOLE_APP_SIGMA.text();
+                case DESKTOP_APP -> DESKTOP_APP_SIGMA.text();
+                default -> this.template.description();
+            });
         }
 
         /** The words the filters match: the language, the platforms, and the kind. */
@@ -251,11 +258,11 @@ public enum ProjectTemplate {
         return EMPTY_PROJECT;
     }
 
-    /** The kinds the filter steps through, in the order the templates are listed. */
+    /** The kinds the filter steps through, each once, in the order the templates are listed. */
     public static List<TextKey> kindWords() {
         final List<TextKey> out = new ArrayList<>();
         for (final ProjectTemplate template : values()) {
-            if (template.kindWord != null) {
+            if (template.kindWord != null && !out.contains(template.kindWord)) {
                 out.add(template.kindWord);
             }
         }
@@ -387,17 +394,24 @@ public enum ProjectTemplate {
                     }
                     """.formatted(projectName, projectName, projectName);
             case DESKTOP_APP -> """
+                    using System.*;
                     using System.UI.*;
 
                     namespace %s;
 
-                    class %s {
-                        static void Main() {
+                    class %s : IScript {
+                        public void OnInit() {
                             Window window = new Window("%s", 200, 120);
                             Column column = new Column();
                             column.Add(new Label("Hello from %s"));
                             window.Content = column;
                             window.Show();
+                        }
+
+                        public void OnTick() {
+                        }
+
+                        public void OnDestroy() {
                         }
                     }
                     """.formatted(projectName, projectName, projectName, projectName);

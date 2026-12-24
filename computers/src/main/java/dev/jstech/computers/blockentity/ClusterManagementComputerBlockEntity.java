@@ -269,28 +269,21 @@ public class ClusterManagementComputerBlockEntity extends AbstractSmallComputerB
     /** Every datacenter section on this machine's network, router by router. */
     public List<SectionRef> datacenterSections() {
         final List<SectionRef> refs = new ArrayList<>();
-        if (!(level instanceof ServerLevel serverLevel) || networkUuid() == null) {
-            return refs;
-        }
-        final NetworkSystem system = NetworkSystem.get(serverLevel);
         /*
          * A router rebuilds its sections on its own only about once a second. A manager acting on a
          * section must see the servers that registered this tick, not a second-old picture, so the
          * caches are forced up to date first, once per tick, however many times this is asked.
          */
-        final long now = serverLevel.getGameTime();
+        final long now = level == null ? 0L : level.getGameTime();
         final boolean refresh = now != routersRefreshedAt;
         routersRefreshedAt = now;
-        for (final ServerRouterElement router : system.routersOf(networkUuid())) {
-            if (Loaded.blockEntity(serverLevel, BlockPos.of(router.pos()))
-                    instanceof ServerRouterBlockEntity routerBe) {
-                if (refresh) {
-                    routerBe.recomputeNow();
-                }
-                for (final DatacenterSection section : routerBe.sections()) {
-                    refs.add(new SectionRef(BlockPos.of(router.pos()), section.face(),
-                            routerBe.sectionLabel(section.face()), section));
-                }
+        for (final ServerRouterBlockEntity router : routers()) {
+            if (refresh) {
+                router.recomputeNow();
+            }
+            for (final DatacenterSection section : router.sections()) {
+                refs.add(new SectionRef(router.getBlockPos(), section.face(), router.sectionLabel(section.face()),
+                        section));
             }
         }
         return refs;
@@ -352,6 +345,32 @@ public class ClusterManagementComputerBlockEntity extends AbstractSmallComputerB
             }
         }
         return hosts;
+    }
+
+    /* The Server Routers of this machine's network that are loaded. */
+    private List<ServerRouterBlockEntity> routers() {
+        final List<ServerRouterBlockEntity> routers = new ArrayList<>();
+        if (!(level instanceof ServerLevel serverLevel) || networkUuid() == null) {
+            return routers;
+        }
+        for (final ServerRouterElement router : NetworkSystem.get(serverLevel).routersOf(networkUuid())) {
+            if (Loaded.blockEntity(serverLevel, BlockPos.of(router.pos())) instanceof ServerRouterBlockEntity at) {
+                routers.add(at);
+            }
+        }
+        return routers;
+    }
+
+    /*
+     * How many sections the assembly window shows, as the routers last worked them out: it asks every tick, and working
+     * them out walks every cable of every branch, which each router does by itself once a second.
+     */
+    private int sectionCount() {
+        int count = 0;
+        for (final ServerRouterBlockEntity router : routers()) {
+            count += router.sections().size();
+        }
+        return count;
     }
 
     @Nullable
@@ -582,6 +601,15 @@ public class ClusterManagementComputerBlockEntity extends AbstractSmallComputerB
         }
         final InstallJob j = job;
         j.ticks++;
+        if (!managerReady()) {
+            /*
+             * This machine writes every install: switched off, or without its card, the ones it was at break off with
+             * it and nothing queued is started. It is asked for again once the machine is back, as its window is.
+             */
+            j.cancelled = true;
+            j.queue.clear();
+            j.lanes.clear();
+        }
         // Fill the lanes the card allows, skipping nodes the install cannot apply to.
         while (j.lanes.size() < parallelLanes() && !j.queue.isEmpty()) {
             final NodeRef node = j.queue.remove(0);
@@ -792,7 +820,7 @@ public class ClusterManagementComputerBlockEntity extends AbstractSmallComputerB
     private final DerivedInt assemblySupercomputers = fields().derived("AssemblySupercomputers",
             () -> supercomputers().size()).toMenu();
     private final DerivedInt assemblyDatacenters = fields().derived("AssemblyDatacenters",
-            () -> datacenterSections().size()).toMenu();
+            this::sectionCount).toMenu();
     private final DerivedInt assemblyLanes = fields().derived("AssemblyLanes", this::parallelLanes).toMenu();
     private final DerivedInt assemblyManagerInstalled = fields().derived("AssemblyManagerInstalled",
             () -> console() != null && console().isInstalled(Programs.CLUSTER_MANAGER.toString())).toMenu();

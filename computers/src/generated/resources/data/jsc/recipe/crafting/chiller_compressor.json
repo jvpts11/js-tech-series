@@ -10,11 +10,14 @@
     },
     "P": {
       "item": "jscore:steel_plate"
+    },
+    "U": {
+      "item": "minecraft:copper_ingot"
     }
   },
   "pattern": [
     "PMP",
-    "PCP"
+    "UCU"
   ],
   "result": {
     "count": 1,

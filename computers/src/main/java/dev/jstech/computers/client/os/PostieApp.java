@@ -192,7 +192,8 @@ public final class PostieApp implements IDesktopApp {
         final int py = (int) Math.floor(my) - lastY;
         focus = NO_FOCUS;
         if (px < PostieLayout.rightX()) {
-            final int row = (py - PostieLayout.PAD - PostieLayout.ROW_H - 2) / PostieLayout.ROW_H;
+            // Rounded down, so a click on the caption over the rows is above the first of them and not on it.
+            final int row = Math.floorDiv(py - PostieLayout.PAD - PostieLayout.ROW_H - 2, PostieLayout.ROW_H);
             if (row >= 0 && row < collection.size()) {
                 final Saved saved = collection.get(row);
                 method = saved.method();

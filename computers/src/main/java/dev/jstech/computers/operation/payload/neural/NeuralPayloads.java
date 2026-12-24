@@ -33,6 +33,8 @@ import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
@@ -81,14 +83,16 @@ public final class NeuralPayloads {
         }
         final NetworkUuid network = computer.networkUuid();
         if (network == null) {
-            PacketDistributor.sendToPlayer(player, NeuralStatePayload.empty("", NOT_ON_NETWORK.text()));
+            PacketDistributor.sendToPlayer(player,
+                    NeuralStatePayload.empty("", NOT_ON_NETWORK.text()).answering(payload.host()));
             return;
         }
         final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
         final Text note = payload.action() == NeuralRequestPayload.LOOK || mainframe == null
                 ? (payload.action() == NeuralRequestPayload.LOOK ? Text.EMPTY : NeuralTexts.NO_MACHINE.text())
                 : act(level, mainframe, network, computer, payload);
-        PacketDistributor.sendToPlayer(player, NeuralStates.build(level, mainframe, network, computer, note));
+        PacketDistributor.sendToPlayer(player,
+                NeuralStates.build(level, mainframe, network, computer, note).answering(payload.host()));
     }
 
     /* Does what {@code payload} asks, as the computer {@code computer}; what to tell the player. */
@@ -122,10 +126,11 @@ public final class NeuralPayloads {
             case NeuralRequestPayload.RENAME -> rename(level, network, payload);
             case NeuralRequestPayload.DELETE -> delete(level, network, payload.arg(0));
             case NeuralRequestPayload.LOAD -> byId(level, network, payload.arg(0))
-                    .map(model -> NeuralWork.load(mainframe, model.model().name(), payload.arg(1), label).said())
+                    // By its file, as every generation fine-tuned from a model goes by the same name.
+                    .map(model -> NeuralWork.load(mainframe, model.path(), payload.arg(1), label).said())
                     .orElse(NeuralTexts.NO_SUCH_MODEL.with(payload.arg(0)));
             case NeuralRequestPayload.UNLOAD -> byId(level, network, payload.arg(0))
-                    .map(model -> NeuralWork.unload(mainframe, model.model().name(), payload.arg(1)).said())
+                    .map(model -> NeuralWork.unload(mainframe, model.path(), payload.arg(1)).said())
                     .orElse(NeuralTexts.NO_SUCH_MODEL.with(payload.arg(0)));
             case NeuralRequestPayload.FINE_TUNE -> byId(level, network, payload.arg(0))
                     .map(model -> NeuralWork.fineTune(mainframe, model).said())
@@ -142,7 +147,9 @@ public final class NeuralPayloads {
 
     private static Text rename(final ServerLevel level, final NetworkUuid network,
                                final NeuralRequestPayload payload) {
-        final Optional<NeuralState.ModelEntry> model = byId(level, network, payload.arg(0));
+        // As its file is now: writing the new name into one that was deleted would bring the model back.
+        final Optional<NeuralState.ModelEntry> model = byId(level, network, payload.arg(0))
+                .flatMap(entry -> NeuralWork.asItsFileIs(level, network, entry));
         if (model.isEmpty()) {
             return NeuralTexts.NO_SUCH_MODEL.with(payload.arg(0));
         }
@@ -160,9 +167,22 @@ public final class NeuralPayloads {
         if (model.isEmpty()) {
             return NeuralTexts.NO_SUCH_MODEL.with(id);
         }
+        final NeuralState state = NeuralState.of(level.getServer());
+        unloadEverywhere(state, model.get());
         NeuralFiles.delete(level, network, model.get().via(), model.get().path());
-        NeuralState.of(level.getServer()).forgetModel(network, model.get().via(), model.get().path());
+        state.forgetModel(network, model.get().via(), model.get().path());
         return DELETED.with(NeuralFiles.stem(model.get().path()));
+    }
+
+    /* Lets the model go from every machine it was loaded on out of that file, as deleting one stops it being served. */
+    private static void unloadEverywhere(final NeuralState state, final NeuralState.ModelEntry model) {
+        for (final Map.Entry<NodeUuid, List<NeuralState.Loaded>> machine : Map.copyOf(state.allLoaded()).entrySet()) {
+            for (final NeuralState.Loaded one : List.copyOf(machine.getValue())) {
+                if (one.via().equals(model.via()) && one.path().equals(model.path())) {
+                    state.unload(machine.getKey(), one.model().id());
+                }
+            }
+        }
     }
 
     private static Text training(final MainframeBlockEntity mainframe, final NeuralRequestPayload payload) {

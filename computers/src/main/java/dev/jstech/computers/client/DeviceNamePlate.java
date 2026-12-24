@@ -17,6 +17,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 
@@ -34,12 +35,16 @@ final class DeviceNamePlate {
     /* A plate's text starts this far in, past its screw, and leaves as much at its other end. */
     private static final int PLATE_INSET = 8;
 
-    /** A name on a plate or a title at ({@code x}, {@code y}), {@code width} wide, {@code height} tall. */
+    /**
+     * A name on a plate or a title at ({@code x}, {@code y}), {@code width} wide, {@code height} tall; {@code before}
+     * is the one the screen had until it laid itself out again, whose typed name it goes on with, or null.
+     */
     DeviceNamePlate(final Font font, final int x, final int y, final int width, final int height,
-                    final NamedDeviceMenu menu, final String defaultName) {
+                    final NamedDeviceMenu menu, final String defaultName, @Nullable final DeviceNamePlate before) {
         this.defaultName = defaultName;
         this.field = new NameField(font, x, y, width, height, GameText.component(IntegrationScreenTexts.NAME_FIELD),
-                NamedDeviceMenu.MAX_NAME, menu.opening().name(),
+                NamedDeviceMenu.MAX_NAME,
+                NameField.startingWith(before == null ? null : before.field, menu.opening().name()),
                 typed -> PacketDistributor.sendToServer(new RenameDevicePayload(menu.devicePos(), typed)));
     }
 

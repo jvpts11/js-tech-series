@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/fibre_draw_tower_capstan",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/fibre_draw_tower_capstan"
+    },
+    "facing=south": {
+      "model": "jsc:block/fibre_draw_tower_capstan",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/fibre_draw_tower_capstan",
+      "y": 270
     }
   }
 }

@@ -35,4 +35,14 @@ interface IOwnInstallerPage {
 
     /** A click at that point of the screen; answers whether it landed on something. */
     boolean click(double mouseX, double mouseY);
+
+    /** Escape pressed: closes what is open over the page, or answers false, and the player leaves the monitor. */
+    default boolean escape() {
+        return false;
+    }
+
+    /** The wheel turned, up above zero; answers whether something on the page moved with it. */
+    default boolean scrolled(final double delta) {
+        return false;
+    }
 }

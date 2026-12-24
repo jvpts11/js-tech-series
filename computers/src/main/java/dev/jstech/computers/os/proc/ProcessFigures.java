@@ -24,6 +24,15 @@ public final class ProcessFigures {
     private static final int FRAMES_FIRST = 96;
     private static final int UNIX_FIRST = 2;
     private static final int UNIX_STEP_MOST = 37;
+    /*
+     * The first and the last of the numbers a machine keeps for the windows, the desktop's shell, the work run for its
+     * devices and the miner ({@link ProcessTable}): the system's crowd is numbered around them, as two processes of
+     * one number could not be told apart when one of them is ended.
+     */
+    static final int FRAMES_KEPT_FROM = 4_800;
+    static final int FRAMES_KEPT_TO = 7_124;
+    static final int UNIX_KEPT_FROM = 2_093;
+    static final int UNIX_KEPT_TO = 4_242;
     /* What each kind of disk moves a second at most, in kilobytes, and how a disk's busyness reads at most. */
     private static final int PERMILLE = 1_000;
     /* How long the queue of a disk kept busy makes it answer against its access time, and the least shown, 0.1 ms. */
@@ -49,14 +58,21 @@ public final class ProcessFigures {
 
     /**
      * The numbers a roster's processes run under on a machine, in roster order: Frames' scattered multiples of four,
-     * a Unix's rising from just after its init. The same machine starting the same run numbers them the same way.
+     * a Unix's rising from just after its init, none of them one of those the machine keeps for what the player runs.
+     * The same machine starting the same run numbers them the same way.
      */
     public static int[] pids(final int count, final boolean frames, final long seed) {
         final int[] out = new int[count];
+        final int step = frames ? FRAMES_STEP * 7 : 1;
+        final int keptFrom = frames ? FRAMES_KEPT_FROM : UNIX_KEPT_FROM;
+        final int keptTo = frames ? FRAMES_KEPT_TO : UNIX_KEPT_TO;
         int next = frames ? FRAMES_FIRST : UNIX_FIRST;
         for (int i = 0; i < count; i++) {
             final int gap = Math.floorMod(mix((int) seed + i, seed >>> 16), UNIX_STEP_MOST) + 1;
-            next += frames ? gap * FRAMES_STEP * 7 : gap;
+            next += gap * step;
+            if (next >= keptFrom && next <= keptTo) {
+                next += ((keptTo - keptFrom) / step + 1) * step;
+            }
             out[i] = next;
         }
         return out;

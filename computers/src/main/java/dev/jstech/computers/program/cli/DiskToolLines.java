@@ -107,62 +107,6 @@ final class DiskToolLines {
         return FIRST_SECTOR + startMb * SECTORS_PER_MB;
     }
 
-    /** A partition's type as fdisk names it on a GUID Partition Table. */
-    static String gptType(final DiskReport.Part part) {
-        final FileSystemType fs = part.fileSystem();
-        if (part.role() == PartitionRole.EFI) {
-            return "EFI System";
-        }
-        if (fs == null) {
-            return "Linux filesystem";
-        }
-        return switch (fs) {
-            case SWAP -> "Linux swap";
-            case EXT2, EXT3, EXT4, XFS, BTRFS -> "Linux filesystem";
-            case UFS -> "FreeBSD UFS";
-            case ZFS -> "FreeBSD ZFS";
-            case VXFS -> "PK-UX data";
-            case HFS, HFS_PLUS, HFS_PLUS_JOURNALED -> "Apple HFS/HFS+";
-            case APFS -> "Apple APFS";
-            default -> "Microsoft basic data";
-        };
-    }
-
-    /** A partition's type as fdisk names it on a Master Boot Record, with its id. */
-    static String dosType(final DiskReport.Part part) {
-        final FileSystemType fs = part.fileSystem();
-        if (part.role() == PartitionRole.EFI) {
-            return "ef EFI (FAT-12/16/32)";
-        }
-        if (fs == null) {
-            return "83 Linux";
-        }
-        return switch (fs) {
-            case FAT12 -> " 1 FAT12";
-            case FAT16 -> " 6 FAT16";
-            case FAT32 -> " c W95 FAT32 (LBA)";
-            case NTFS, EXFAT -> " 7 HPFS/NTFS/exFAT";
-            case SWAP -> "82 Linux swap / Solaris";
-            case UFS, ZFS -> "a5 FreeBSD";
-            case HFS, HFS_PLUS, HFS_PLUS_JOURNALED, APFS -> "af HFS / HFS+";
-            default -> "83 Linux";
-        };
-    }
-
-    /** A partition's file system as lsblk names it: vfat for every FAT. */
-    static String lsblkType(final DiskReport.Part part) {
-        final FileSystemType fs = part.fileSystem();
-        if (fs == null) {
-            return "";
-        }
-        return switch (fs) {
-            case FAT12, FAT16, FAT32 -> "vfat";
-            case ZFS -> "zfs_member";
-            case HFS_PLUS, HFS_PLUS_JOURNALED -> "hfsplus";
-            default -> fs.serializedName();
-        };
-    }
-
     /** A partition's type as gpart names it. */
     static String gpartType(final DiskReport.Part part) {
         final FileSystemType fs = part.fileSystem();

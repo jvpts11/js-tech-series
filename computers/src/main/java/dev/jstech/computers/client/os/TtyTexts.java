@@ -24,7 +24,6 @@ final class TtyTexts {
     static final TextKey WRITTEN = TextKey.of("jsc.tty.written", "\"%s\" written");
 
     // emacs.
-    static final TextKey ANSWER_Y_OR_N = TextKey.of("jsc.emacs.answer_y_or_n", "Please answer y or n.");
     static final TextKey QUIT = TextKey.of("jsc.emacs.quit", "Quit");
     static final TextKey UNDO = TextKey.of("jsc.emacs.undo", "Undo");
     static final TextKey NO_FURTHER_UNDO = TextKey.of("jsc.emacs.no_further_undo", "No further undo information");

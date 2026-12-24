@@ -29,4 +29,11 @@ public interface IPureContext {
      * now: asked before such a text is built, so a text too big for the program is never made at all.
      */
     void fitsText(long characters, int line);
+
+    /**
+     * Charges the program for work that grows with what it was given: {@code looks} letters read, or as much done on
+     * something else. A call that only ever does the same small work asks nothing. One call that would do more than any
+     * call may stops the program, so it is asked before the work rather than after.
+     */
+    void worked(long looks, int line);
 }

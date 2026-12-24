@@ -7,6 +7,9 @@
  */
 package dev.jstech.computers.teracoin;
 
+import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.storage.SaveCopies;
+import dev.jstech.core.persistence.SaveLayout;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -35,11 +38,20 @@ public final class TeracoinState extends SavedData {
     private final Map<String, UUID> owners = new HashMap<>();
     /* Since when, in game ticks, each wallet has held enough without sending any. */
     private final Map<String, Long> heldSince = new HashMap<>();
+    /* The layout version of the file just read, until a copy of it is kept if it needs one; -1 with nothing to do. */
+    private int readAt = -1;
 
+    /** The layout the file is saved in; one saved before Ethera says no version, which reads as version 0. */
+    public static final SaveLayout LAYOUT = SaveLayout.of(JsComputers.MODID + ":teracoin");
     private static final String FILE = "jsc_teracoin";
 
     public static TeracoinState of(final MinecraftServer server) {
         final TeracoinState state = server.overworld().getDataStorage().computeIfAbsent(factory(), FILE);
+        if (state.readAt >= 0) {
+            // Before the first save over it: the version before would save this file again without Ethera's chain.
+            SaveCopies.keep(server.overworld(), FILE, LAYOUT, state.readAt);
+            state.readAt = -1;
+        }
         state.chain.useRules(TeracoinSettings.rules());
         state.ethera.useRules(EtheraSettings.rules());
         return state;
@@ -118,11 +130,13 @@ public final class TeracoinState extends SavedData {
             made.add(one);
         }
         tag.put("Owners", made);
-        return tag;
+        return LAYOUT.stamp(tag);
     }
 
-    private static TeracoinState load(final CompoundTag tag, final HolderLookup.Provider registries) {
+    private static TeracoinState load(final CompoundTag saved, final HolderLookup.Provider registries) {
         final TeracoinState state = new TeracoinState();
+        state.readAt = SaveLayout.versionOf(saved);
+        final CompoundTag tag = LAYOUT.read(saved);
         TeracoinNbt.load(state.chain, tag.getCompound("Chain"));
         if (tag.contains("Ethera")) {
             TeracoinNbt.load(state.ethera, tag.getCompound("Ethera"));

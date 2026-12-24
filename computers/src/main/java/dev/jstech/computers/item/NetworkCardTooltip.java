@@ -20,7 +20,7 @@ import net.minecraft.network.chat.Component;
 final class NetworkCardTooltip {
 
     private static final TextKey FIBRE =
-            TextKey.of("jsc.item.network_card.fibre", "Lets a Mainframe, a rack or a CMC take the fibre backbone");
+            TextKey.of("jsc.item.network_card.fibre", "Lets a Mainframe, a WAN Gateway or a CMC take the fibre");
 
     private NetworkCardTooltip() {
     }

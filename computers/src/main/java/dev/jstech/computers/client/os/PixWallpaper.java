@@ -73,17 +73,17 @@ public final class PixWallpaper {
         PacketDistributor.sendToServer(new RequestWallpaperImagePayload(host, path));
     }
 
-    /** Takes the picture a machine sent back, for every machine that asked for that path. */
-    public static void accept(final String path, final String content) {
+    /** Takes the picture the machine at {@code host} sent back, when its desktop asked for that path. */
+    public static void accept(final IHostAddress host, final String path, final String content) {
+        final String key = keyOf(host, path);
+        if (!ASKED.contains(key)) {
+            return;
+        }
         final PixImage image = content.isEmpty() ? null : PixImage.decode(content);
-        for (final String key : ASKED) {
-            if (key.endsWith(KEY_JOIN + path)) {
-                if (image == null) {
-                    PICTURES.remove(key);
-                } else {
-                    PICTURES.put(key, image);
-                }
-            }
+        if (image == null) {
+            PICTURES.remove(key);
+        } else {
+            PICTURES.put(key, image);
         }
     }
 
@@ -140,7 +140,7 @@ public final class PixWallpaper {
         return true;
     }
 
-    /* A machine's picture's key: the machine, then the path, which a reply names alone. */
+    /* A machine's picture's key: the machine, then the path. */
     private static String keyOf(final IHostAddress host, final String path) {
         return host.asText() + KEY_JOIN + path;
     }

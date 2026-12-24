@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.gui.layout.IsmsLayout;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.DeleteFilePayload;
 import dev.jstech.computers.operation.payload.IqlResultPayload;
 import dev.jstech.computers.operation.payload.IsmsActionPayload;
 import dev.jstech.computers.operation.payload.IsmsPlanPayload;
@@ -18,6 +19,7 @@ import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.RequestIsmsSchemaPayload;
 import dev.jstech.computers.operation.payload.RunIqlPayload;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
+import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.printer.PrintLayout;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.iql.IqlScript;
@@ -35,8 +37,12 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -83,11 +89,17 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
     private final Deque<String> opening = new ArrayDeque<>();
     /** The saves sent and not yet answered, in the order they were sent. */
     private final Deque<PendingSave> saving = new ArrayDeque<>();
+    /** The recovery files being read back, each with the file its query was opened from, empty for none. */
+    private final Map<String, String> recovering = new HashMap<>();
+    private final Every recovery = new Every(RECOVERY_MS);
     private IsmsSettings settings = new IsmsSettings();
     @Nullable
     private IsmsSchemaPayload schema;
     /* The database the window's statements run in, as its last USE chose. */
     private String database = "master";
+    /* The database the picker asked for and the network has not answered for, and the number it was asked under. */
+    private String choosing = "";
+    private int choice;
     private IsmsLook look = IsmsLook.STUDIO_2012;
     private Font font = Minecraft.getInstance().font;
     private int active;
@@ -120,11 +132,11 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
     private static final int DOUBLE_CLICK_MS = 400;
     private static final int ACTIVITY_EVERY = 20;
     private static final int MOST_COMPLETIONS = 12;
-    private static final int MOST_SAVED_TEXT = 2000;
+    /* How often a query too long for the computer to keep with the window is written to its recovery file. */
+    private static final long RECOVERY_MS = 2000L;
     private static final String COMMENT = "-- ";
-    private static final String STATE_FILE = "file\t";
-    private static final String STATE_QUERY = "query\t";
     private static final String SCRIPT_EXTENSION = "iql";
+    private static final String RECOVERY_FILE = "isms_recovery_";
     private static final String RESULTS_EXTENSION = "csv";
 
     /** Every studio window open on this client, which the network's answers are routed among. */
@@ -245,6 +257,16 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
     }
 
     @Override
+    public boolean unsavedWork() {
+        for (final IsmsDocument doc : docs) {
+            if (doc.dirty && doc.isQuery()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
     public void onRestored() {
         if (!OPEN.contains(this)) {
             OPEN.add(this);
@@ -254,29 +276,21 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
 
     @Override
     public String saveState() {
-        final StringBuilder out = new StringBuilder();
-        for (final IsmsDocument doc : docs) {
-            if (!doc.isQuery()) {
-                continue;
-            }
-            if (!doc.path.isEmpty() && !doc.dirty) {
-                out.append(STATE_FILE).append(doc.path).append('\n');
-            } else {
-                final String text = doc.code.text();
-                final String kept = text.length() > MOST_SAVED_TEXT ? text.substring(0, MOST_SAVED_TEXT) : text;
-                out.append(STATE_QUERY).append(IsmsQueryEscaping.escape(kept)).append('\n');
-            }
-        }
-        return out.toString();
+        return IsmsKeptTabs.write(keptTabs(), OpenWindow.STATE_MAX);
     }
 
     @Override
     public void restoreState(final String state) {
-        for (final String line : state.split("\n")) {
-            if (line.startsWith(STATE_FILE)) {
-                openPath(line.substring(STATE_FILE.length()));
-            } else if (line.startsWith(STATE_QUERY)) {
-                openNew("", IsmsQueryEscaping.unescape(line.substring(STATE_QUERY.length())));
+        for (final IsmsKeptTabs.Tab tab : IsmsKeptTabs.read(state)) {
+            if (!tab.recovery().isEmpty()) {
+                recovering.put(tab.recovery(), tab.path());
+                openPath(tab.recovery());
+            } else if (!tab.unsaved() && !tab.path().isEmpty()) {
+                openPath(tab.path());
+            } else {
+                final IsmsDocument doc = openNew("", tab.text());
+                doc.path = tab.path();
+                doc.dirty = tab.unsaved();
             }
         }
     }
@@ -297,6 +311,9 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         start();
         if (frame % ACTIVITY_EVERY == 0 && showing(IsmsDocument.Kind.ACTIVITY)) {
             action(IsmsActionPayload.ACTIVITY, "", 0);
+        }
+        if (!OffscreenDesktop.drawingFace() && recovery.due()) {
+            keepLongQueries();
         }
         final IsmsLook.Colours c = look.colours();
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
@@ -405,6 +422,9 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
 
     @Override
     public boolean mouseScrolled(final double delta) {
+        if (dialogs.isOpen()) {
+            return dialogs.mouseScrolled(mouseX, mouseY, delta);
+        }
         final int lx = mouseX - originX;
         final int ly = mouseY - originY;
         final int step = delta > 0 ? -1 : 1;
@@ -503,7 +523,15 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
             settings = exists ? IsmsSettings.read(content) : new IsmsSettings();
             applySettings();
         } else if (asked != null && asked.equals(path)) {
-            if (exists) {
+            final String original = recovering.remove(path);
+            if (exists && original != null) {
+                // Work that was never saved, back in its tab, which still says so.
+                final IsmsDocument doc = openNew("", content);
+                doc.path = original;
+                doc.dirty = true;
+                doc.recovery = path;
+                doc.recovered = content;
+            } else if (exists) {
                 final IsmsDocument doc = openNew("", content);
                 doc.path = path;
                 doc.dirty = false;
@@ -520,6 +548,7 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
     @Override
     public void onContentTooLarge(final String path) {
         opening.poll();
+        recovering.remove(path);
         say(IsmsTexts.TOO_LARGE.with(path), false);
         askNextFile();
     }
@@ -532,7 +561,11 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         }
         if (done.doc() != null && ok) {
             done.doc().path = done.path();
-            done.doc().dirty = false;
+            // What was typed after the save was sent is not in the file, so the tab stays marked as changed.
+            if (done.doc().code.text().equals(done.content())) {
+                done.doc().dirty = false;
+                forgetRecovery(done.doc());
+            }
             settings.opened(done.path());
             saveSettings();
         }
@@ -673,7 +706,9 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
             return;
         }
         opening.add(path);
-        if (opening.size() == 1) {
+        // Before the window is first drawn nothing is asked for: the settings go first, or a file opened before they
+        // are read would write the defaults over them.
+        if (started && opening.size() == 1) {
             askNextFile();
         }
     }
@@ -695,10 +730,8 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
                 drop(doc);
             }
         }
-        final IsmsDocument left = current();
-        if (left != null) {
-            closeDocument(left);
-        }
+        // Whatever is left has changes not saved: each is asked about in turn, and one kept does not stop the rest.
+        closeNext(new ArrayDeque<>(docs));
     }
 
     void save(@Nullable final IsmsDocument doc) {
@@ -957,15 +990,15 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         if (saved != null) {
             openNew(node.name, node.kind == IsmsExplorer.Kind.VIEW
                     ? IsmsTemplates.createView(saved.name(), saved.body())
-                    : IsmsTemplates.createProcedure(saved.name(), saved.body()));
+                    : IsmsTemplates.createProcedure(saved.name(), saved.params(), saved.body()));
         }
     }
 
-    /** Opens the statements that replace the procedure of {@code node} with what is edited. */
+    /** Opens the statement that puts what is edited in the place of the procedure of {@code node}. */
     void modify(final IsmsExplorer.Node node) {
         final IsmsSchemaPayload.Saved saved = explorer.saved(IsmsExplorer.Kind.PROCEDURE, node.name);
         if (saved != null) {
-            openNew(node.name, IsmsTemplates.modifyProcedure(saved.name(), saved.body()));
+            openNew(node.name, IsmsTemplates.modifyProcedure(saved.name(), saved.params(), saved.body()));
         }
     }
 
@@ -1294,15 +1327,116 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
             say(IsmsTexts.TOO_LARGE.with(path), false);
             return;
         }
-        CodeFileReplies.expectSaved(this);
-        saving.add(new PendingSave(path, doc, after, quiet));
-        send(new SaveFilePayload(host, path, content));
+        if (!FileSaves.send(host, path, content, this)) {
+            say(FileSaves.tooLong(path, content), false);
+            return;
+        }
+        saving.add(new PendingSave(path, content, doc, after, quiet));
+    }
+
+    /*
+     * The query tabs as the computer keeps them with the window, and after them the files still to be read into one: a
+     * studio brought back on the panel reads none until it is shown, and left again it must not have forgotten them.
+     */
+    private List<IsmsKeptTabs.Tab> keptTabs() {
+        final List<IsmsKeptTabs.Tab> out = new ArrayList<>();
+        for (final IsmsDocument doc : docs) {
+            if (doc.isQuery()) {
+                final String text = doc.code.text();
+                out.add(new IsmsKeptTabs.Tab(doc.path, text, doc.dirty,
+                        doc.recovered.isEmpty() || text.isEmpty() ? "" : doc.recovery));
+            }
+        }
+        for (final String path : opening) {
+            if (!IsmsSettings.FILE.equals(path)) {
+                final String original = recovering.get(path);
+                out.add(original == null ? new IsmsKeptTabs.Tab(path, "", false, "")
+                        : new IsmsKeptTabs.Tab(original, "", true, path));
+            }
+        }
+        return out;
+    }
+
+    /*
+     * Writes each query with work not saved that is too long to be kept with the window to its recovery file, when it
+     * changed since it was last written. It is done as the player works, since a computer takes no file from a window
+     * that is already gone.
+     */
+    private void keepLongQueries() {
+        final List<IsmsDocument> open = docs.stream().filter(IsmsDocument::isQuery).toList();
+        for (final int index : IsmsKeptTabs.tooLong(keptTabs(), OpenWindow.STATE_MAX)) {
+            if (index >= open.size()) {
+                // One still to be read is in its file already.
+                break;
+            }
+            final IsmsDocument doc = open.get(index);
+            final String text = doc.code.text();
+            if (text.equals(doc.recovered)) {
+                continue;
+            }
+            if (doc.recovery.isEmpty()) {
+                doc.recovery = freeRecoveryFile();
+            }
+            final boolean sent = FileSaves.send(host, doc.recovery, text, new CodeFileReplies.IReader() {
+                @Override
+                public void onSaved(final boolean ok, final Text message) {
+                    if (!ok) {
+                        // A disk with no room for it keeps the work nowhere, which its tab has to say.
+                        doc.status = message;
+                        doc.statusOk = false;
+                    }
+                }
+            });
+            if (sent) {
+                doc.recovered = text;
+            }
+        }
+    }
+
+    /* A recovery file no query open in any studio of this computer keeps its text in. */
+    private String freeRecoveryFile() {
+        final Set<String> taken = new HashSet<>();
+        for (final IsmsApp app : OPEN) {
+            if (app.host.equals(host)) {
+                taken.addAll(app.recovering.keySet());
+                app.docs.forEach(doc -> taken.add(doc.recovery));
+            }
+        }
+        int number = 1;
+        while (taken.contains(RECOVERY_FILE + number + "." + SCRIPT_EXTENSION)) {
+            number++;
+        }
+        return RECOVERY_FILE + number + "." + SCRIPT_EXTENSION;
+    }
+
+    /* Takes a query's recovery file off the disk, its work saved or thrown away. */
+    private void forgetRecovery(final IsmsDocument doc) {
+        if (!doc.recovered.isEmpty()) {
+            send(new DeleteFilePayload(host, doc.recovery));
+            FilesApps.diskChanged();
+        }
+        doc.recovery = "";
+        doc.recovered = "";
+    }
+
+    /* Asks about the first of {@code left}, then goes on to the next, whichever way it is answered. */
+    private void closeNext(final Deque<IsmsDocument> left) {
+        final IsmsDocument doc = left.poll();
+        if (doc == null) {
+            return;
+        }
+        activate(docs.indexOf(doc));
+        dialogs.ask(IsmsTexts.UNSAVED.with(doc.title()), () -> {
+            drop(doc);
+            closeNext(left);
+        }, () -> closeNext(left));
     }
 
     private void drop(final IsmsDocument doc) {
         if (doc.running()) {
             queries.cancel(doc);
         }
+        forgetRecovery(doc);
         // The tab in front stays in front: one closed before it moves it a place along.
         final int index = docs.indexOf(doc);
         docs.remove(doc);
@@ -1498,8 +1632,20 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         if (!connected()) {
             return;
         }
-        database = name;
-        send(new RunIqlPayload(host(), monitor(), window(), IsmsActionPayload.NO_TAB, 0, "USE " + name));
+        choosing = name;
+        // From one up: nought is what the answers to everything else asked beside a statement come back under.
+        choice++;
+        send(new RunIqlPayload(host(), monitor(), window(), IsmsActionPayload.NO_TAB, choice, "USE " + name));
+    }
+
+    /** The network's answer to the database chosen last in the picker, which is the one in use once it is granted. */
+    void chosen(final int asked, final boolean ok) {
+        if (asked == choice && !choosing.isEmpty()) {
+            if (ok) {
+                database = choosing;
+            }
+            choosing = "";
+        }
     }
 
     /** Notes that {@code statement}, run and answered without fault, may have changed the database in use. */
@@ -2120,7 +2266,8 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         }
     }
 
-    /** A save sent and waiting for its answer: where, the tab it saves, what follows, and whether it says so. */
-    private record PendingSave(String path, @Nullable IsmsDocument doc, @Nullable Runnable after, boolean quiet) {
+    /** A save sent and waiting for its answer: where, what, the tab it saves, what follows, and whether it says so. */
+    private record PendingSave(String path, String content, @Nullable IsmsDocument doc, @Nullable Runnable after,
+                               boolean quiet) {
     }
 }

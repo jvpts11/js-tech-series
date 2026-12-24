@@ -10,13 +10,13 @@ package dev.jstech.computers.operation.payload.wan;
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.resolveMainframe;
 import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.niHost;
 
+import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.InteractorFederation;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.operation.DataHandoff;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
-import dev.jstech.computers.operation.payload.NetworkInteractorPayload;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.crafting.CraftingPayloads;
@@ -231,6 +231,8 @@ public final class FederationPayloads {
     private static FederationStatePayload.Peer peer(final ServerLevel level, final FederationPath path,
                                                     final List<OperationRecord> live) {
         final NetworkUuid target = path.target();
+        // The dimension it stands in, which is another one across an interdimensional link.
+        final ServerLevel there = DataWires.homeOf(level, target);
         final String name = WanFederation.farName(level, path);
         final NetworkStorage storage = NetworkStorage.of(level, target);
         int crossing = 0;
@@ -245,21 +247,14 @@ public final class FederationPayloads {
         return new FederationStatePayload.Peer(target.asString(), name, networkName, ourGateway,
                 path.out().getFirst().port(),
                 path.out().getFirst().line().serializedName(), path.speed(), path.grant().bits(), path.hops(),
-                storage.query().size(), NetworkSystem.get(level).serversOf(target).size(),
-                CraftingPayloads.buildCraftCatalog(level, target).size(), crossing, storage.usedMb(),
+                storage.query().size(), NetworkSystem.get(there).serversOf(target).size(),
+                CraftingPayloads.buildCraftCatalog(there, target).size(), crossing, storage.usedMb(),
                 storage.capacityMb());
     }
 
     /* What {@code network} holds, as the grid lists it. */
     private static List<NetworkItemEntry> items(final ServerLevel level, final NetworkUuid network) {
-        final List<NetworkItemEntry> out = new ArrayList<>();
-        for (final Map.Entry<StorageKey, Long> entry : NetworkStorage.of(level, network).query().entrySet()) {
-            if (out.size() >= NetworkInteractorPayload.MAX_ENTRIES) {
-                break;
-            }
-            out.add(new NetworkItemEntry(entry.getKey(), entry.getValue()));
-        }
-        return out;
+        return NetworkItemEntry.ranked(NetworkStorage.of(level, network).query(), key -> List.of());
     }
 
     /*
@@ -285,14 +280,7 @@ public final class FederationPayloads {
                 }
             }
         }
-        final List<NetworkItemEntry> out = new ArrayList<>();
-        for (final Map.Entry<StorageKey, Long> total : totals.entrySet()) {
-            if (out.size() >= NetworkInteractorPayload.MAX_ENTRIES) {
-                break;
-            }
-            out.add(new NetworkItemEntry(total.getKey(), total.getValue(), shares.get(total.getKey())));
-        }
-        return out;
+        return NetworkItemEntry.ranked(totals, shares::get);
     }
 
     /* What the networks in {@code ways} that let this one craft there can make, each once. */
@@ -313,7 +301,7 @@ public final class FederationPayloads {
     /* What {@code network} can craft, by the data each recipe gives. */
     private static List<StorageKey> craftable(final ServerLevel level, final NetworkUuid network) {
         final List<StorageKey> out = new ArrayList<>();
-        for (final var entry : CraftingPayloads.buildCraftCatalog(level, network)) {
+        for (final var entry : CraftingPayloads.buildCraftCatalog(DataWires.homeOf(level, network), network)) {
             if (out.size() >= FederationStatePayload.MOST_CRAFTABLE) {
                 break;
             }

@@ -25,7 +25,7 @@ public record NetworkStorageSink(ServerLevel level, NetworkUuid network) impleme
     public long insert(final StorageKey key, final long amount, final boolean simulate) {
         final NetworkStorage storage = NetworkStorage.of(level, network);
         if (simulate) {
-            return Math.min(amount, Math.max(0L, storage.capacity() - storage.used()));
+            return Math.min(amount, storage.roomFor(key));
         }
         return storage.insert(key, amount);
     }

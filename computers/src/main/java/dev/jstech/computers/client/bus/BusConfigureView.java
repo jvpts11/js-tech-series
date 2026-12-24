@@ -22,13 +22,17 @@ import dev.jstech.computers.operation.payload.CraftingView;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -916,6 +920,13 @@ final class BusConfigureView {
     private void addTag() {
         final String typed = tagField.getValue().trim();
         if (!typed.isEmpty()) {
+            final String bare = typed.startsWith("#") ? typed.substring(1) : typed;
+            if (bare.isEmpty() || ResourceLocation.tryParse(bare) == null) {
+                // The bus takes no tag written so: the field stays open with it, to be put right.
+                say(BusTexts.NOT_A_TAG.with(typed));
+                tagField.setFocused(true);
+                return;
+            }
             send.accept(new BusEditPayload(BusEditPayload.ADD_TAG, 0, 0L, typed));
         }
         editingTag = false;
@@ -924,6 +935,12 @@ final class BusConfigureView {
 
     private void addCondition() {
         final String typed = conditionField.getValue().trim();
+        if (editKind == BusCondition.Kind.AFTER && typed.isEmpty()) {
+            // Open still, as a stock condition with no item is: there is no bus to wait for yet.
+            say(BusTexts.AFTER_NEEDS_NAME.text());
+            conditionField.setFocused(true);
+            return;
+        }
         switch (editKind) {
             case STOCK -> send.accept(new BusEditPayload(BusEditPayload.ADD_CONDITION, editKind.id(), editBelow,
                     typed));
@@ -937,6 +954,14 @@ final class BusConfigureView {
         }
         editingCondition = false;
         conditionField.setFocused(false);
+    }
+
+    /* Says why something typed was not added, over the hotbar, where the bus's own refusals are said. */
+    private static void say(final Text why) {
+        final LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            player.displayClientMessage(GameText.component(why), true);
+        }
     }
 
     /* Where ADD and CANCEL go at the right of the condition being written, as wide as their words: x, w, x, w. */
@@ -961,6 +986,9 @@ final class BusConfigureView {
                 show(tagField, left + BusLayout.CONTROL_X + 3, y + 2, BusLayout.TAG_FIELD_W - 6, viewTop, viewH);
             } else if (row.kind() == BusLayout.Kind.CONDITION_EDITOR && editKind != BusCondition.Kind.HOURS) {
                 final int w = editKind == BusCondition.Kind.STOCK ? BusLayout.EDIT_FIELD_W : BusLayout.ROW_W;
+                // A bus's name is never longer than this, so no more of one is typed than a bus can have.
+                conditionField.setMaxLength(editKind == BusCondition.Kind.AFTER ? AbstractBusPart.MAX_NAME_LENGTH
+                        : BusEditPayload.MAX_TEXT);
                 show(conditionField, left + BusLayout.LABEL_X + 3, y + BusLayout.ROW + 2, w - 6, viewTop, viewH);
                 conditionField.setHint(GameText.component(editKind == BusCondition.Kind.STOCK ? BusTexts.STOCK_FIELD
                         : BusTexts.AFTER_FIELD));

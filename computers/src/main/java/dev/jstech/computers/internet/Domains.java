@@ -11,6 +11,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.state.CoreState;
 import dev.jstech.core.state.ServerState;
 import dev.jstech.core.text.Text;
@@ -29,7 +30,8 @@ import net.minecraft.server.MinecraftServer;
 /**
  * The domains every network gave itself, and the names set in them, kept with the world for the whole server
  * (computers/docs/design/internet.md). There is no registry and nothing to buy: any network may give itself any
- * domain, and two networks holding the same one conflict only once they are federated.
+ * domain but the one another network has by its name, and two networks holding the same one conflict only once they are
+ * federated.
  */
 @TextHolder
 public final class Domains {
@@ -39,7 +41,10 @@ public final class Domains {
 
     private static final TextKey BAD_DOMAIN = TextKey.of("jsc.dns.bad_domain",
             "%s is not a domain: labels of letters, digits and hyphens, with an ending, as oresnetwork.com");
+    /* The ending a network's own name takes as its domain. */
+    private static final String COM = ".com";
     private static final TextKey HELD = TextKey.of("jsc.dns.held", "this network already holds %s");
+    private static final TextKey NAMED = TextKey.of("jsc.dns.named", "%s comes with the name of the network %s");
     private static final TextKey TOO_MANY = TextKey.of("jsc.dns.too_many", "a network holds at most %s domains");
     private static final TextKey NO_DOMAIN = TextKey.of("jsc.dns.no_domain", "this network holds no domain %s");
     private static final TextKey BAD_NAME = TextKey.of("jsc.dns.bad_name",
@@ -89,6 +94,10 @@ public final class Domains {
         }
         if (held.size() >= MOST_DOMAINS) {
             return Optional.of(TOO_MANY.with(MOST_DOMAINS));
+        }
+        final Optional<NetworkUuid> named = namedBy(server, domain).filter(other -> !other.equals(network));
+        if (named.isPresent()) {
+            return Optional.of(NAMED.with(domain, NetworkNames.of(server, named.get()).orElse(domain)));
         }
         final List<OwnDomain> out = new ArrayList<>(held);
         out.add(new OwnDomain(domain, everyComputer, List.of()));
@@ -160,6 +169,15 @@ public final class Domains {
                 return Map.copyOf(out);
             });
         }
+    }
+
+    /* The network whose name gives it {@code domain}: names are one network's alone, and so are the domains of them. */
+    private static Optional<NetworkUuid> namedBy(final MinecraftServer server, final String domain) {
+        if (!domain.endsWith(COM)) {
+            return Optional.empty();
+        }
+        return NetworkNames.holder(server, domain.substring(0, domain.length() - COM.length()))
+                .filter(holder -> NetworkDns.zone(server, holder).equals(domain));
     }
 
     private static int indexOf(final List<OwnDomain> held, final String domain) {

@@ -169,6 +169,17 @@ final class ExplorerHome {
         }
     }
 
+    /**
+     * Forgets what was opened, visited and starred on every machine, as the player leaves a world: a computer
+     * standing at the same place in the next one is another computer.
+     */
+    static void forgetAll() {
+        RECENT_FILES.clear();
+        VISITS.clear();
+        STARRED.clear();
+        STARRED_FOLDERS.clear();
+    }
+
     /** Remembers that a file was opened on the machine at {@code host}, for Quick access's recent files. */
     static void opened(final IHostAddress host, final String path) {
         final List<String> recent = RECENT_FILES.computeIfAbsent(host, any -> new ArrayList<>());

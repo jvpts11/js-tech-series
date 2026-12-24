@@ -49,6 +49,9 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
     /** Took everything of it the network had, which was less than was asked for. */
     private static final TextKey NOT_ENOUGH_STORED = TextKey.of("jsc.operation.failure.not_enough_stored",
             "the network was not holding enough %s");
+    /* Moved as much of it as went in where it was going, which was full before all of it was there. */
+    private static final TextKey NO_ROOM_THERE = TextKey.of("jsc.operation.failure.no_room_there",
+            "there was no room left for the %s where it was going");
     /** NOWAIT: what it needed was held, and it was told not to wait. */
     public static final TextKey HELD_NOW = TextKey.of("jsc.operation.failure.held_now",
             "another Operation was holding the %s it needed, and it was told not to wait");
@@ -76,6 +79,8 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
     /* Refused at once, as NOWAIT asks, because what it needs is held; or partial because SKIP LOCKED left the rest. */
     private boolean refusedHeld;
     private boolean skippedHeld;
+    /* Whether the last it tried to move found no room where it was going. */
+    private boolean noRoomThere;
     @Nullable
     private BooleanSupplier abortWhen;
     /* Where the items go when that is not whoever asked; empty when the asker is where they go. */
@@ -97,7 +102,7 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
                                   final UUID operationId, final NetworkIndex index,
                                   @Nullable final ILatencyScheduler scheduler,
                                   final Set<NodeUuid> sourceFilter, final int waitTimeoutTicks) {
-        super(level, network, key, demand);
+        super(level, network, key, asked(demand, operationId, key, index, sourceFilter));
         this.destination = destination;
         this.destinationLabel = destinationLabel;
         this.recordType = recordType;
@@ -116,35 +121,51 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
         final Map<NodeUuid, StorageTier> tiers = captureTiers();
         final Map<NodeUuid, Integer> ramLatencies = captureRamLatencies();
         /*
+         * Whether what it needs is there but others hold (part of) it, asked before anything is reserved: a hold the
+         * request may spend is spent as it reserves, and must not be when the request then waits or is refused.
+         */
+        final long lockable = index.lockable(operationId, key, sourceFilter);
+        final boolean heldNow = lockable < this.demand && index.grossAvailable(key, sourceFilter) >= this.demand;
+        if (heldNow && heldMode != HeldItems.Mode.WAIT
+                && (heldMode != HeldItems.Mode.SKIP_LOCKED || lockable <= 0L)) {
+            // NOWAIT, or SKIP LOCKED with nothing free at all: refused at once rather than waiting.
+            refusedHeld = true;
+            finish();
+            return;
+        }
+        if (heldNow && heldMode == HeldItems.Mode.WAIT) {
+            // Hold nothing and wait for them to free up, a hold it may spend left as it is until then.
+            index.handLocks().keepSpending(operationId);
+            waiting = true;
+            return;
+        }
+        // SKIP LOCKED: what is free now is taken, and the rest, which others hold, is left to them.
+        skippedHeld = heldNow;
+        /*
          * Reserve the items and split the reservation into one SubOperation per server. A non-null
          * sourceFilter restricts the pull to the picked servers (the terminal's source picker).
          */
-        final Allocation plan = index.lock(operationId, key, demand, sourceFilter);
-        final boolean heldNow = !plan.covers(demand) && index.grossAvailable(key, sourceFilter) >= demand;
-        if (heldNow && heldMode == HeldItems.Mode.SKIP_LOCKED && plan.allocated() > 0L) {
-            // SKIP LOCKED: what is free now is taken, and the rest, which others hold, is left to them.
-            skippedHeld = true;
-            buildSources(plan, tiers, ramLatencies);
-            traceLock(plan);
-        } else if (heldNow && heldMode != HeldItems.Mode.WAIT) {
-            // NOWAIT, or SKIP LOCKED with nothing free at all: refused at once rather than waiting.
-            index.unlock(operationId);
-            refusedHeld = true;
-            finish();
-        } else if (heldNow) {
-            /*
-             * The items physically exist but another Operation holds (part of) them LOCKed. Hold
-             * nothing and wait for them to free up.
-             */
-            index.unlock(operationId);
-            waiting = true;
-        } else {
-            buildSources(plan, tiers, ramLatencies);
-            traceLock(plan);
-            if (sourcesEmpty()) {
-                finish(); // nothing to serve, settles immediately as FAILED
-            }
+        final Allocation plan = index.lock(operationId, key, this.demand, sourceFilter);
+        buildSources(plan, tiers, ramLatencies);
+        traceLock(plan);
+        if (sourcesEmpty()) {
+            finish(); // nothing to serve, settles immediately as FAILED
         }
+    }
+
+    /*
+     * How much a request for {@code demand} asks for: as many as it says, or, for one with no end that takes all there
+     * is, what it can have as it is made, so it is done once it moved all of that; with every one of them held by
+     * others, all of those, which it waits for as any request does. One of nothing still asks for one, and fails for
+     * want of it.
+     */
+    private static long asked(final long demand, final UUID operationId, final StorageKey key,
+                              final NetworkIndex index, @Nullable final Set<NodeUuid> sourceFilter) {
+        if (demand < Long.MAX_VALUE) {
+            return demand;
+        }
+        final long now = index.lockable(operationId, key, sourceFilter);
+        return Math.max(1L, now > 0L ? now : index.grossAvailable(key, sourceFilter));
     }
 
     /* Tells a trace what the SELECT now holds, once it holds anything. */
@@ -218,6 +239,8 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
              */
             index.release(operationId, key, server, moved);
         }
+        // Nothing moved though it is reserved there: where it is going may be full, which is why it stops if it does.
+        noRoomThere = moved <= 0L && destination.insert(key, 1L, true) <= 0L;
         return moved;
     }
 
@@ -228,7 +251,7 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
             return;
         }
         final long gross = index.grossAvailable(key, sourceFilter);
-        if (gross >= demand && index.available(key, sourceFilter) < demand) {
+        if (gross >= demand && index.lockable(operationId, key, sourceFilter) < demand) {
             // Still held by another Operation: nothing to take yet, so skip the captures and the lock.
             return;
         }
@@ -258,6 +281,7 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
         }
         waiting = false;
         index.unlock(operationId);
+        index.handLocks().forget(operationId);
         if (timedOut) {
             markSettled(OperationRecord.STATUS_RESOURCE_LOCKED,
                     OperationFailure.of(HELD_BY_ANOTHER, key.displayName().getString()));
@@ -270,7 +294,8 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
             markSettled(OperationRecord.STATUS_COMPLETED);
         } else {
             markSettled(movedTotal > 0L ? OperationRecord.STATUS_PARTIAL : OperationRecord.STATUS_FAILED,
-                    OperationFailure.of(NOT_ENOUGH_STORED, key.displayName().getString()));
+                    OperationFailure.of(noRoomThere ? NO_ROOM_THERE : NOT_ENOUGH_STORED,
+                            key.displayName().getString()));
         }
     }
 
@@ -296,6 +321,13 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
         final long carried = destination.dropHeld();
         finish();
         return carried > 0L ? Map.of(key, carried) : Map.of();
+    }
+
+    /* What its destination holds back until the end, on its way to a player. */
+    @Override
+    public Map<NetworkUuid, Map<StorageKey, Long>> inHand() {
+        final long held = settled() ? 0L : destination.heldBack();
+        return held > 0L ? Map.of(network, Map.of(key, held)) : Map.of();
     }
 
     public NetworkSelectOperation onSettle(final Runnable callback) {

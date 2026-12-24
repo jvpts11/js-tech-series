@@ -84,6 +84,8 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
     private int selected;
     /* Where the liquid cooling's drop was drawn this frame, its left edge on the screen, or -1 when it was not. */
     private int dropX = -1;
+    /* Where what tells of the liquid cooling ends: the drop's right edge, or the state's while it is short of water. */
+    private int dropEnd = -1;
 
     private static final int ROWS = ServerRackLayout.ROWS;
     private static final int PITCH = ServerRackLayout.ROW_PITCH;
@@ -254,7 +256,7 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
     @Override
     protected void renderTooltip(final GuiGraphics g, final int mouseX, final int mouseY) {
         final int dropY = topPos + ServerRackLayout.TITLE_Y;
-        if (dropX >= 0 && mouseX >= dropX && mouseX < dropX + DROP_W && mouseY >= dropY && mouseY < dropY
+        if (dropX >= 0 && mouseX >= dropX && mouseX < dropEnd && mouseY >= dropY && mouseY < dropY
                 + DROP.length) {
             g.renderComponentTooltip(font, dropTooltip(), mouseX, mouseY);
             return;
@@ -290,8 +292,6 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
     /* The header: the cabinet's name, and beside the link lamp the rack units in use and the cabinet's state. */
     private void drawHeader(final GuiGraphics g, final int x, final int y) {
         JsTechTheme.headerBar(g, x + ServerRackLayout.HEADER_X, y + ServerRackLayout.HEADER_Y, ServerRackLayout.HEADER_W);
-        JsTechTheme.text(g, font, title.getString().toUpperCase(Locale.ROOT), x + ServerRackLayout.TITLE_X,
-                y + ServerRackLayout.TITLE_Y, JsTechTheme.accent());
         final int usedU = RackLayout.usedU(menu.mountedUnits());
         /*
          * A cabinet past its thermal budget says so where the link state would sit: it is the thing the player most
@@ -308,6 +308,10 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
             pill = GameText.resolve((battery ? ServerRackTexts.ON_BATTERY_PILL : ServerRackTexts.BYPASS_PILL)
                     .with(usedU, ROWS));
             colour = battery ? JsTechTheme.amber() : JsTechTheme.red();
+        } else if (menu.coolingAskedWatts() > 0 && menu.coolingWatts() <= 0) {
+            // Hotter than its air sheds with no water coming: why it slows its machines, and what to bring it.
+            pill = GameText.resolve(ServerRackTexts.NO_WATER.with(usedU, ROWS, menu.temperature()));
+            colour = JsTechTheme.amber();
         } else {
             pill = GameText.resolve(throttle < 100
                     ? ServerRackTexts.THROTTLED.with(usedU, ROWS, menu.temperature(), throttle)
@@ -321,10 +325,18 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         // amber when short of cold water.
         dropX = -1;
         if (menu.coolingAskedWatts() > 0 || menu.coolingWatts() > 0) {
+            final boolean dry = menu.coolingWatts() < menu.coolingAskedWatts();
             dropX = pillX - 7 - DROP_GAP - DROP_W;
-            drawDrop(g, dropX, y + ServerRackLayout.TITLE_Y, menu.coolingWatts() < menu.coolingAskedWatts()
+            // Short of water, the state's words tell of it as the drop does, so the way out is easy to find.
+            dropEnd = dry ? pillX + font.width(pill) : dropX + DROP_W;
+            drawDrop(g, dropX, y + ServerRackLayout.TITLE_Y, dry
                     ? JsTechTheme.amber() : FastColor.ARGB32.opaque(CoolingWater.COLD_WATER.colour()));
         }
+        // The cabinet's name in the room the state leaves it, the longest names being as wide as the longest states.
+        final int titleX = x + ServerRackLayout.TITLE_X;
+        JsTechTheme.text(g, font, Texts.clip(font, title.getString().toUpperCase(Locale.ROOT),
+                (dropX < 0 ? pillX - 7 : dropX) - DROP_GAP - titleX), titleX, y + ServerRackLayout.TITLE_Y,
+                JsTechTheme.accent());
     }
 
     /* The liquid cooling's drop, five pixels wide and seven high, its tip up, a glint on its left. */
@@ -335,7 +347,7 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         g.fill(x + 1, y + 4, x + 2, y + 5, AssemblyPainter.mix(colour, JsTechTheme.text(), 0.7f));
     }
 
-    /* The drop's tooltip: the watts the water carried of those asked, and its flow or that it ran short. */
+    /* The drop's tooltip: the watts the water carried of those asked, and its flow, or where to bring more. */
     private List<Component> dropTooltip() {
         final int cooled = menu.coolingWatts();
         final int asked = menu.coolingAskedWatts();
@@ -347,6 +359,10 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         lines.add((cooled < asked ? GameText.component(ServerRackTexts.LIQUID_SHORT)
                 : GameText.component(ServerRackTexts.LIQUID_FLOW.with(cooled / WATTS_A_MILLIBUCKET)))
                 .withStyle(ChatFormatting.GRAY));
+        if (cooled < asked) {
+            lines.add(GameText.component(ServerRackTexts.LIQUID_INLET));
+            lines.add(GameText.component(ServerRackTexts.LIQUID_BUCKET));
+        }
         return lines;
     }
 
@@ -1159,8 +1175,13 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         }
         if (ServerItem.build(server) == null) {
             lines.add(GameText.component(ServerRackTexts.NEEDS_BOARD).withStyle(ChatFormatting.RED));
-        } else if (!menu.networkLinked()) {
-            lines.add(GameText.component(ServerRackTexts.NOT_ON_NETWORK).withStyle(ChatFormatting.YELLOW));
+        } else {
+            // A supercomputer's node says why it is not online; a server, that its rack is on no network.
+            final TextKey why = menu.rackType() == RackChassis.RackType.SUPERCOMPUTER ? menu.nodeState(top).why()
+                    : menu.networkLinked() ? null : ServerRackTexts.NOT_ON_NETWORK;
+            if (why != null) {
+                lines.add(GameText.component(why).withStyle(ChatFormatting.YELLOW));
+            }
         }
         g.renderComponentTooltip(font, lines, mouseX, mouseY);
     }

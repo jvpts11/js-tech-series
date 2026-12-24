@@ -77,10 +77,20 @@ final class CommunityPackages {
     @Nullable
     ICliComputer.OpResult install(final String wanted) {
         final String held = this.mirror.playerPackage(wanted);
-        if (held == null) {
-            return null;
+        return held == null ? null : this.install(wanted, Packed.read(held));
+    }
+
+    /** Installs the package built into the file at {@code path}, on this machine or on a disk in one of its drives. */
+    ICliComputer.OpResult installFile(final String path) {
+        final ICliComputer.FsResult read = this.files.readFile(path);
+        if (!read.ok()) {
+            return ICliComputer.OpResult.fail(read.message());
         }
-        final Packed packed = Packed.read(held);
+        final Packed packed = Packed.read(read.message().english());
+        return this.install(packed == null ? path : packed.manifest().name(), packed);
+    }
+
+    private ICliComputer.OpResult install(final String wanted, @Nullable final Packed packed) {
         // A player's system is installed by the firmware, which boots its installer from the Mirror.
         if (packed != null && Manifest.SYSTEM.equals(packed.manifest().kind())) {
             return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(wanted, A_SYSTEM));
@@ -91,10 +101,13 @@ final class CommunityPackages {
         if (packed == null || !packed.problems().isEmpty()) {
             return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(wanted, UNREADABLE));
         }
-        // A package of a built program (an .exe, an .app) runs on the machine itself; only a listing needs the runtime.
+        /*
+         * A package of a built program (an .exe, an .app, a bare name on a Unix) runs on the machine itself; only a
+         * listing needs the runtime.
+         */
         final String entry = packed.manifest().entry().toLowerCase(Locale.ROOT);
         final boolean built = entry.endsWith("." + MachineListing.EXECUTABLE)
-                || entry.endsWith("." + MachineListing.APPLICATION);
+                || entry.endsWith("." + MachineListing.APPLICATION) || entry.indexOf('.') < 0;
         if (!built && !this.hasRuntime.getAsBoolean()) {
             return ICliComputer.OpResult.fail(NEEDS_SIGMA.with(wanted));
         }
@@ -145,17 +158,8 @@ final class CommunityPackages {
         if (installed == null) {
             return null;
         }
-        // Where it was installed: its entry's folder for a program, the folder itself for a desktop.
-        final String entry = installed.entry().startsWith(ROOT) ? installed.entry() : ROOT + installed.entry();
-        final boolean desktop = !entry.substring(entry.lastIndexOf('/') + 1).contains(".");
-        final String folder = onSystem(desktop ? entry : entry.substring(0, entry.lastIndexOf('/')));
-        // Its own files and nothing else: what was written when it was installed.
-        for (final ICliComputer.FsEntry file : this.files.listDisk(folder).entries()) {
-            // The listing's name is the whole last segment, extension and all.
-            this.files.deleteFile(folder + "/" + file.name());
-        }
-        // And the folder it was installed into, which was its own: left behind, it stood in a reinstall's way.
-        this.files.removeDir(folder);
+        // The folder it was installed into, which was its own, goes whole: left behind, it stood in a reinstall's way.
+        this.removeWhole(onSystem(installedFolder(installed)));
         console.removeCommunity(wanted);
         ((BlockEntity) this.terminal).setChanged();
         return ICliComputer.OpResult.ok(REMOVED.with(wanted));
@@ -204,6 +208,42 @@ final class CommunityPackages {
      */
     private static String folderOf(final String name) {
         return ROOT + Packed.folderOf(name);
+    }
+
+    /*
+     * The folder a package was installed into, from the disk's root. What is recorded of it is its entry, which a
+     * program may keep in a folder inside its own (bin/tool), with an extension or none; so the folder is told by its
+     * name, the package's, in one of the places the systems put packages in.
+     */
+    private static String installedFolder(final ComputerConsoleState.Community installed) {
+        final String entry = installed.entry().startsWith(ROOT) ? installed.entry() : ROOT + installed.entry();
+        final String own = folderOf(installed.name());
+        if (entry.equals(own) || entry.startsWith(own + "/")) {
+            return own;
+        }
+        for (final Platform platform : Platform.values()) {
+            final String folder = ROOT + Packed.programFolderOf(platform, installed.name());
+            if (entry.startsWith(folder + "/")) {
+                return folder;
+            }
+        }
+        // Recorded in no such place, it is in the folder its entry is in, and never in the disk's root.
+        final int parent = entry.lastIndexOf('/');
+        return parent > 0 ? entry.substring(0, parent) : entry;
+    }
+
+    /* Takes a folder with everything in it off the disk, the deepest first, since only an empty folder is removed. */
+    private void removeWhole(final String folder) {
+        for (final ICliComputer.FsEntry held : this.files.listDisk(folder).entries()) {
+            // The listing's name is the whole last segment, extension and all.
+            final String path = folder + "/" + held.name();
+            if (held.isDir()) {
+                this.removeWhole(path);
+            } else {
+                this.files.deleteFile(path);
+            }
+        }
+        this.files.removeDir(folder);
     }
 
     /* The system of the machine the package goes on, which decides where its programs live; null with none. */

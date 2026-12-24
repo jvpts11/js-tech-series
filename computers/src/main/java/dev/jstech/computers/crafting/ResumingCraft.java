@@ -50,6 +50,9 @@ public final class ResumingCraft implements IPersistentOperation {
     private boolean replanning;
     /* Whether it became the craft that plans the rest: then the craft carries the record, and this leaves none. */
     private boolean replanned;
+    /* The craft it became, for whoever waited on this one; null until then, or when nothing makes the rest. */
+    @Nullable
+    private INetworkOperation became;
     private byte status = OperationRecord.STATUS_DISCARDED;
     private OperationFailure cause = OperationFailure.NONE;
 
@@ -81,6 +84,12 @@ public final class ResumingCraft implements IPersistentOperation {
         return operationId;
     }
 
+    /** The craft that plans the rest of the order once this one stepped aside for it; null until then. */
+    @Nullable
+    public INetworkOperation became() {
+        return became;
+    }
+
     @Override
     public String typeId() {
         return ComputingOperations.CRAFT;
@@ -103,6 +112,7 @@ public final class ResumingCraft implements IPersistentOperation {
             final INetworkOperation craft = embedded == null
                     ? mainframe.resumeCraft(result, remaining, label, priority)
                     : NetworkCraftOperation.replan(mainframe, result, remaining, label, embedded, priority);
+            became = craft;
             replanned = craft != null;
             status = replanned ? OperationRecord.STATUS_COMPLETED : OperationRecord.STATUS_FAILED;
             if (!replanned) {

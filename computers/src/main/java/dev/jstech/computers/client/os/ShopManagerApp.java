@@ -173,6 +173,20 @@ public final class ShopManagerApp implements IDesktopApp {
             if (payload.note() == ShopManagerPayload.NOTE_DONE) {
                 active.popup.close();
             }
+            // Why the last change was not made, or nothing would seem to have happened.
+            final TextKey why = switch (payload.note()) {
+                case ShopManagerPayload.NOTE_NAME_TAKEN -> ShopManagerTexts.NOTE_NAME_TAKEN;
+                case ShopManagerPayload.NOTE_NO_PRICE -> ShopManagerTexts.NOTE_NO_PRICE;
+                case ShopManagerPayload.NOTE_NO_ITEM -> ShopManagerTexts.NOTE_NO_ITEM;
+                case ShopManagerPayload.NOTE_NO_TERMINAL -> ShopManagerTexts.NOTE_NO_TERMINAL;
+                case ShopManagerPayload.NOTE_FULL -> ShopManagerTexts.NOTE_FULL;
+                case ShopManagerPayload.NOTE_NO_WALLET -> ShopManagerTexts.NOTE_NO_WALLET;
+                default -> null;
+            };
+            if (why != null) {
+                ActiveDesktop.raise(payload.host(), GameText.resolve(ShopManagerTexts.TITLE), GameText.resolve(why),
+                        "");
+            }
         }
     }
 

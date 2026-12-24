@@ -121,8 +121,10 @@ final class CryptoWalletTexts {
     static final TextKey NOTE_TOO_MUCH = TextKey.of("jsc.crypto_wallet.note.too_much",
             "The wallet does not hold that much.");
     static final TextKey NOTE_CREATED = TextKey.of("jsc.crypto_wallet.note.created", "The wallet is made.");
+    static final TextKey NOTE_NOT_COPIED = TextKey.of("jsc.crypto_wallet.note.not_copied",
+            "The wallet is made, but its copy could not be written on the drive.");
     static final TextKey NOTE_NAME_TAKEN = TextKey.of("jsc.crypto_wallet.note.name_taken",
-            "There is a wallet of that name in that folder already.");
+            "There is a wallet of that name there, or on the drive, already.");
     static final TextKey NOTE_NOT_WRITTEN = TextKey.of("jsc.crypto_wallet.note.not_written",
             "The wallet could not be written: the folder is not there or the disk is full.");
     static final TextKey NOTE_NO_NAME = TextKey.of("jsc.crypto_wallet.note.no_name",

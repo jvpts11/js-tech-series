@@ -7,6 +7,9 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.program.job.JobWhen;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -90,6 +93,10 @@ final class NetSoftwareCommands {
             return List.of("schedule", "tasklist", "end");
         }
 
+        @Override public Offered next(final WordAt at) {
+            return Offered.lineFrom(0);
+        }
+
         @Override public void run(final CliContext ctx) {
             if (!ctx.hasArgs()) {
                 ctx.out().error(CliTexts.USAGE.with(name(), usage()));
@@ -155,6 +162,11 @@ final class NetSoftwareCommands {
 
         @Override public List<String> seeAlso() {
             return List.of("runbackground", "worldtime", "end");
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return JobWhen.hourOf(at.word(0)) >= 0 ? Offered.lineFrom(JobCommands.namesDays(at.word(1)) ? 2 : 1)
+                    : at.following("forget <job>", Map.of("job", MachineNames::jobs));
         }
 
         @Override public void run(final CliContext ctx) {

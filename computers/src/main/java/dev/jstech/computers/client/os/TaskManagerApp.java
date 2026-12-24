@@ -22,6 +22,8 @@ import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.VramLedger;
+import dev.jstech.computers.os.WindowKeys;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
@@ -154,7 +156,7 @@ public final class TaskManagerApp implements IDesktopApp {
             // Frames 10's Task Manager was already the one 11 kept, with its graphs; 7's was still XP's tabs.
             case FRAMES_10, FRAMES_11 -> Form.MODERN;
             case KDE -> Form.PLASMA;
-            case GNOME, CINNAMON, PLAYER, DROIDIX -> Form.GNOME;
+            case GNOME, CINNAMON, PLAYER, DROIDIX, CHROMO -> Form.GNOME;
             case FRAMES_XP, FRAMES_7, CDE, OPEN_LOOK, CTWM -> Form.LUNA;
         };
     }
@@ -170,7 +172,7 @@ public final class TaskManagerApp implements IDesktopApp {
     public static void accept(final SettingsSnapshotPayload payload) {
         for (final TaskManagerApp manager : OPEN) {
             if (manager.host.equals(payload.hostPos())) {
-                manager.data = payload;
+                manager.take(payload);
             }
         }
     }
@@ -316,6 +318,42 @@ public final class TaskManagerApp implements IDesktopApp {
     private RamUse selectedRow() {
         final List<RamUse> rows = rows();
         return selected >= 0 && selected < rows.size() ? rows.get(selected) : null;
+    }
+
+    /*
+     * The machine as it stands now. What was picked stays picked by what it is, wherever the new list has it, and
+     * nothing is when it is gone: kept by its place, a program closing moved the pick to the next one, which End Task
+     * then ended.
+     */
+    private void take(final SettingsSnapshotPayload snapshot) {
+        final RamUse picked = selectedRow();
+        int alike = 0;
+        for (int i = 0; picked != null && i < selected; i++) {
+            alike += same(rows().get(i), picked) ? 1 : 0;
+        }
+        data = snapshot;
+        selected = picked == null ? -1 : placeOf(picked, alike);
+    }
+
+    /* The row of the page in front that {@code picked} is, the one after {@code alike} others like it; -1 for none. */
+    private int placeOf(final RamUse picked, final int alike) {
+        final List<RamUse> rows = rows();
+        int before = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            if (!same(rows.get(i), picked)) {
+                continue;
+            }
+            if (before == alike) {
+                return i;
+            }
+            before++;
+        }
+        return -1;
+    }
+
+    /* Whether two rows are the same thing at two moments: what it holds moves, its kind, number and name do not. */
+    private static boolean same(final RamUse one, final RamUse other) {
+        return one.kind().equals(other.kind()) && one.id() == other.id() && one.label().equals(other.label());
     }
 
     /**
@@ -1509,6 +1547,9 @@ public final class TaskManagerApp implements IDesktopApp {
             endSelected();
             return;
         }
+        if (pressBeside(mouseX, mouseY, x, y, w, h)) {
+            return;
+        }
         final int[] list = listRect(x, y, w, h);
         if (list != null && mouseX >= list[0] && mouseX < list[0] + list[2]
                 && mouseY >= list[1] && mouseY < list[1] + list[3]) {
@@ -1527,6 +1568,46 @@ public final class TaskManagerApp implements IDesktopApp {
                                  final int w, final int h) {
         final int[] end = endButtonRect(x, y, w, h);
         return end != null && mx >= end[0] && mx < end[0] + end[2] && my >= end[1] && my < end[1] + end[3];
+    }
+
+    /*
+     * The two buttons that stand after End on Frames 95's Close Program box and on the Applications page of XP's
+     * manager, each a button and its gap further on; whether the click landed on one.
+     */
+    private boolean pressBeside(final double mx, final double my, final int x, final int y, final int w,
+                                final int h) {
+        final boolean closeBox = form == Form.CLOSE_BOX;
+        final int[] end = closeBox || form == Form.LUNA && page == 0 ? endButtonRect(x, y, w, h) : null;
+        if (end == null || my < end[1] || my >= end[1] + end[3]) {
+            return false;
+        }
+        // End answers across the gap after it on XP's page, and only on its own face in the box.
+        final int pitch = closeBox ? end[2] + 4 : end[2];
+        final int which = (int) Math.floor((mx - end[0]) / pitch);
+        if (which < 1 || which > 2 || mx - end[0] - which * pitch >= pitch - 4) {
+            return false;
+        }
+        if (closeBox) {
+            shutDownOrCancel(which == 1);
+        } else if (which == 2) {
+            // A new task is started by its name, which this system takes at its prompt.
+            ActiveDesktop.openOrFocus(WindowKeys.of(Programs.COMMAND_PROMPT));
+        } else if (canEnd()) {
+            ActiveDesktop.openOrFocus(selectedRow().label());
+        }
+        return true;
+    }
+
+    /* The Close Program box's other two: Shut Down asks how to, as the Start menu does, and Cancel puts it away. */
+    private void shutDownOrCancel(final boolean shutDown) {
+        if (!shutDown) {
+            ActiveDesktop.closeWindowFor(this);
+            return;
+        }
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null) {
+            desktop.power().open();
+        }
     }
 
     /*

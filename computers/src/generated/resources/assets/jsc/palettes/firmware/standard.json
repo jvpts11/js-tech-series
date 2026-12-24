@@ -1,0 +1,16 @@
+{
+  "accent": "#FF38C2E8",
+  "card": "#FF1A222C",
+  "chosen": "#FF1D2C3A",
+  "dim": "#FF8497AA",
+  "edge": "#FF2C3A49",
+  "gold": "#FFE8C25A",
+  "head": "#FF233446",
+  "headLow": "#FF131B25",
+  "low": "#FF1B2836",
+  "ok": "#FF5FE07A",
+  "text": "#FFEAF2FA",
+  "top": "#FF0C1118",
+  "warns": "#FFEF6A5A",
+  "well": "#FF0B1016"
+}

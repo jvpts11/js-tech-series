@@ -109,6 +109,8 @@ public class NetworkGatewayBlockEntity extends SyncedBlockEntity implements IPer
     private int spentThisTick;
     private final int[] spent = new int[BUDGET_TICKS];
     private int spentAt;
+    /* The ticks until an unlinked gateway looks for a computer again. */
+    private int searchIn;
     /** What each attached computer watches: by computer id, the name and the total it last heard. */
     private final Map<Integer, Map<String, Long>> watches = new LinkedHashMap<>();
     /**
@@ -120,6 +122,8 @@ public class NetworkGatewayBlockEntity extends SyncedBlockEntity implements IPer
     private final Deque<Message> messages = new ArrayDeque<>();
 
     public static final int BUFFER_SLOTS = 9;
+    /* How often an unlinked gateway looks for a computer along its cable, in ticks. */
+    private static final int SEARCH_EVERY = 10;
 
     private static final TextKey HOST_FALLBACK = TextKey.of("jsc.gateway.host_fallback", "host");
     private static final TextKey NOT_LINKED =TextKey.of("jsc.gateway.not_linked", "not linked");
@@ -478,7 +482,8 @@ public class NetworkGatewayBlockEntity extends SyncedBlockEntity implements IPer
 
     /** Notes that computer {@code computerId} just called, for the "last seen" column. */
     public void ccSeen(final int computerId) {
-        attached.put(computerId, level == null ? 0L : level.getGameTime());
+        // Only of one still attached: a call may be answered a tick after its computer went.
+        attached.replace(computerId, level == null ? 0L : level.getGameTime());
     }
 
     /** The ComputerCraft computers attached right now, in the order they came. */
@@ -514,7 +519,11 @@ public class NetworkGatewayBlockEntity extends SyncedBlockEntity implements IPer
         final long socket = socketPos().asLong();
         final PeripheralLinkValidator validator = PeripheralLinks.validator(level);
         final Long owner = link.linkedOwner().orElse(null);
-        if (owner == null) {
+        // A computer whose chunk is away cannot be asked: the link stands, and its name with it, until it can be.
+        final boolean away = owner != null && !level.isLoaded(BlockPos.of(owner));
+        // The search walks the whole run of cable: an unlinked one makes it at once, then waits, as peripherals do.
+        if (owner == null && searchIn-- <= 0) {
+            searchIn = SEARCH_EVERY + (int) Math.floorMod(self, 4L);
             /*
              * Only the back socket carries the link: a computer or a cable against any other face is
              * ignored, so the front stays ComputerCraft's and the block reads the way it looks.
@@ -528,14 +537,17 @@ public class NetworkGatewayBlockEntity extends SyncedBlockEntity implements IPer
                     logged(hostName(), LOG_LINK.text(), linkKind(), GatewayLog.Tone.OK);
                 }
             });
-        } else if (!(Loaded.blockEntity(level, BlockPos.of(owner)) instanceof IPeripheralOwner)
+        } else if (owner != null && !away
+                && (!(Loaded.blockEntity(level, BlockPos.of(owner)) instanceof IPeripheralOwner)
                 || !validator.isLinkStillValid(owner, self, PeripheralCableType.COMPUTING)
-                || !PeripheralLinks.socketReaches(level, socket, owner, PeripheralCableType.COMPUTING)) {
+                || !PeripheralLinks.socketReaches(level, socket, owner, PeripheralCableType.COMPUTING))) {
             final String was = hostName();
             unlink(level);
             logged(was, LOG_LINK_LOST.text(), LOG_LINK_GONE.text(), GatewayLog.Tone.DENIED);
         }
-        hostSeen.set(workOutHostName());
+        if (!away) {
+            hostSeen.set(workOutHostName());
+        }
         if (bridge != null && !peripheralName().equals(publishedAs)) {
             bridge.publish(peripheralName());
             publishedAs = peripheralName();

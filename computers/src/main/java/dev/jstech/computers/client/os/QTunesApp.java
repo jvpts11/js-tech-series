@@ -47,9 +47,13 @@ final class QTunesApp implements IDesktopApp {
     private int listY;
     private int listX;
     private int sourcesW;
-    /* The Import button's place, and the song being imported with when it started; -1 for none. */
+    /*
+     * The Import button's place, and the song being imported with when it started, or null for none: the song itself,
+     * since the library may change while it goes on and another stand in its row.
+     */
     private int importX;
-    private int importing = -1;
+    @Nullable
+    private SoundfoundryStatePayload.Song importing;
     private long importStartedAt;
     private boolean importAltivec;
 
@@ -127,7 +131,7 @@ final class QTunesApp implements IDesktopApp {
         final SoundfoundryStatePayload.Song now = current(songs, state);
         this.importX = x + width - IMPORT_W - 6;
         renderImport(g, font, c, songs, y);
-        if (this.importing >= 0) {
+        if (this.importing != null) {
             renderImportProgress(g, font, c, songs, lcdX, lcdW, y);
         } else if (now != null) {
             Draw.textCentered(g, font, clip(font, now.title(), lcdW - 8), lcdX + lcdW / 2, y + 6,
@@ -248,17 +252,18 @@ final class QTunesApp implements IDesktopApp {
     private void renderImportProgress(final GuiGraphics g, final Font font, final QuinceLook.Colours c,
                                       final List<SoundfoundryStatePayload.Song> songs, final int lcdX,
                                       final int lcdW, final int y) {
-        if (this.importing >= songs.size()) {
-            this.importing = -1;
+        final SoundfoundryStatePayload.Song song = this.importing;
+        // A song taken out of the library while it was being imported is imported no further.
+        if (song == null || !lists(songs, song)) {
+            this.importing = null;
             return;
         }
-        final SoundfoundryStatePayload.Song song = songs.get(this.importing);
         final int hundredths = IMPORT_HUNDREDTHS * (this.importAltivec ? ALTIVEC_TIMES : 1);
         final long encoded = (Util.getMillis() - this.importStartedAt) * hundredths / 100L;
         final long length = Math.max(1L, song.millis());
         if (encoded >= length) {
             IMPORTED.computeIfAbsent(this.host, key -> new HashSet<>()).add(song.title());
-            this.importing = -1;
+            this.importing = null;
             return;
         }
         final long leftMillis = (length - encoded) * 100L / hundredths;
@@ -276,7 +281,7 @@ final class QTunesApp implements IDesktopApp {
     private void startImport() {
         final SoundfoundryStates.Known known = SoundfoundryStates.of(this.host);
         final List<SoundfoundryStatePayload.Song> songs = known == null ? List.of() : known.songs();
-        if (songs.isEmpty() || this.importing >= 0) {
+        if (songs.isEmpty() || this.importing != null) {
             return;
         }
         int index = this.picked >= 0 && this.picked < songs.size() ? this.picked : -1;
@@ -289,7 +294,7 @@ final class QTunesApp implements IDesktopApp {
         if (index < 0) {
             return;
         }
-        this.importing = index;
+        this.importing = songs.get(index);
         this.importStartedAt = Util.getMillis();
         this.importAltivec = QuinceSystemProfilerApp.altivec(this.host);
     }
@@ -316,6 +321,17 @@ final class QTunesApp implements IDesktopApp {
             return null;
         }
         return songs.get(state.current());
+    }
+
+    /* Whether the library still has that song, whichever row it stands in now. */
+    private static boolean lists(final List<SoundfoundryStatePayload.Song> songs,
+                                 final SoundfoundryStatePayload.Song song) {
+        for (final SoundfoundryStatePayload.Song one : songs) {
+            if (one.path().equals(song.path()) && one.title().equals(song.title())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The text cut to the room it has, with dots where it was cut. */

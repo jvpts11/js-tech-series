@@ -35,6 +35,9 @@ import java.util.Set;
  */
 public final class SigmaSemantics {
 
+    /* How deep one construct may sit inside others, as the parser counts it. */
+    private static final int MOST_NESTED = 128;
+
     private SigmaSemantics() {
     }
 
@@ -104,7 +107,19 @@ public final class SigmaSemantics {
     private static Result analyse(final List<SourceFile> sources, final Options options) {
         // Each source names itself to the bag before anything is reported, so it starts with no file of its own.
         final DiagnosticBag bag = new DiagnosticBag("");
-        return result(sources, bag, analyse(sources, bag, options));
+        try {
+            return result(sources, bag, analyse(sources, bag, options));
+        } catch (final StackOverflowError deep) {
+            final DiagnosticBag refused = tooDeep(sources);
+            return new Result(new SemanticModel(), refused.sorted(), refused.wasCapped(), Map.of());
+        }
+    }
+
+    /** What is said of sources that nest deeper than the compiler can go, found out by going. */
+    static DiagnosticBag tooDeep(final List<SourceFile> sources) {
+        final DiagnosticBag bag = new DiagnosticBag(sources.isEmpty() ? "" : sources.getFirst().name());
+        bag.error(1, 1, SigmaError.NESTING_TOO_DEEP, MOST_NESTED);
+        return bag;
     }
 
     private static Result result(final List<SourceFile> sources, final DiagnosticBag bag, final Analysis analysis) {

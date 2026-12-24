@@ -185,6 +185,7 @@ abstract class RemoteViewerApp implements IDesktopApp, IRemoteViewer {
     @Override
     public void onClosed() {
         disconnect();
+        RemoteBar.waitNoMore(this);
         RemoteViewers.remove(this);
     }
 

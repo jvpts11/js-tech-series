@@ -48,12 +48,15 @@ final class RefinedKeys {
             final FluidStack fluid = key.fluidStack(1);
             return new FluidResource(fluid.getFluid(), fluid.getComponentsPatch());
         }
-        if (!key.isChemical()) {
+        // A gas J's Core links to Mekanism's, hydrogen or oxygen, is kept as that gas and crosses as the chemical it is
+        // there; one kept in another state than the chemical stands for, a plasma, has nothing to cross as.
+        final ResourceLocation chemical = key.chemicalId();
+        if (chemical == null || !StorageKey.chemical(chemical).equals(key)) {
             return null;
         }
         final JsonObject written = new JsonObject();
         written.addProperty(TYPE_FIELD, CHEMICAL_TYPE.toString());
-        written.addProperty(CHEMICAL_FIELD, key.chemicalId().toString());
+        written.addProperty(CHEMICAL_FIELD, chemical.toString());
         return ResourceCodecs.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, registries), written).result()
                 .orElse(null);
     }

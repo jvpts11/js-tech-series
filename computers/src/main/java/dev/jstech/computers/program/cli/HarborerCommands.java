@@ -12,6 +12,8 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.harbor.Container;
 import dev.jstech.computers.os.harbor.Harbor;
 import dev.jstech.computers.os.harbor.HarborImages;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -258,6 +260,14 @@ final class HarborerCommands {
 
         @Override public List<Text> description() {
             return List.of(ABOUT.text());
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("run [-d] [-m <size>] [-p <ports>] [--name <name>] <image> | ps [-a] | stats"
+                    + " [--no-stream] | images | logs <container> | stop <container> | start <container>"
+                    + " | rm <container>", Map.of("image", there -> Offered.words(HarborImages.ALL.stream()
+                            .map(HarborImages.Image::ref).toList()), "container", there -> Offered.words(there
+                            .computer().containers().stream().map(Container::name).toList())));
         }
 
         @Override public void run(final CliContext ctx) {

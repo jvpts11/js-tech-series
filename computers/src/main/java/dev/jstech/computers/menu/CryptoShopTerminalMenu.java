@@ -28,8 +28,9 @@ import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -57,8 +58,14 @@ public final class CryptoShopTerminalMenu extends CoreMenu {
     private final CryptoShopTerminalBlockEntity terminal;
     /* Who looks at the window: the phone in their hand pays when the stick slot is empty. */
     private final Player viewer;
-    private final int[] basket = new int[ShopBook.MOST_OFFERS];
+    /*
+     * What the buyer picked, by the item's saved form, at the price shown as it was picked: by its place in the list, a
+     * listing taken off or priced again while someone buys would sell another thing, or at a price never shown.
+     */
+    private final Map<String, Picked> basket = new HashMap<>();
     private final SyncedValue<View> view;
+    /* What the rows of the buying tab stand for, in their order, as the window was last told of them. */
+    private List<ShopBook.Offer> shown = List.of();
     private int tab;
     private int note;
     private View cached = View.EMPTY;
@@ -79,6 +86,7 @@ public final class CryptoShopTerminalMenu extends CoreMenu {
     /** The most of one listing a basket takes. */
     public static final int MOST_IN_BASKET = 64;
     private static final long LOOK_TICKS = 5L;
+    private static final Picked NONE_PICKED = new Picked(0L, 0);
 
     public CryptoShopTerminalMenu(final int containerId, final Inventory inventory,
                                   final CryptoShopTerminalBlockEntity terminal) {
@@ -109,18 +117,21 @@ public final class CryptoShopTerminalMenu extends CoreMenu {
             final int chosen = i;
             button(BUTTON_TAB + i, player -> {
                 tab = chosen;
-                clearBasket();
+                basket.clear();
+                // The rows of the tab before are nobody's to click any more: the new one's are worked out at once.
+                shown = List.of();
+                nextLook = 0L;
                 note = 0;
             });
         }
-        button(BUTTON_CLEAR, player -> clearBasket());
+        button(BUTTON_CLEAR, player -> basket.clear());
         button(BUTTON_PAY, player -> buy(player, false));
         button(BUTTON_SIGN, player -> buy(player, true));
         button(BUTTON_SELL, player -> trade(player, ShopTrade.sell(serverLevel(player), terminal, player)));
         for (int i = 0; i < ShopBook.MOST_OFFERS; i++) {
             final int chosen = i;
-            button(BUTTON_ADD + i, player -> basket[chosen] = Math.min(MOST_IN_BASKET, basket[chosen] + 1));
-            button(BUTTON_LESS + i, player -> basket[chosen] = Math.max(0, basket[chosen] - 1));
+            button(BUTTON_ADD + i, player -> pick(chosen, 1));
+            button(BUTTON_LESS + i, player -> pick(chosen, -1));
             button(BUTTON_COLLECT + i, player -> collect(player, chosen));
         }
     }
@@ -162,20 +173,67 @@ public final class CryptoShopTerminalMenu extends CoreMenu {
         return onClient() ? view.get().tab() : tab;
     }
 
-    private void clearBasket() {
-        Arrays.fill(basket, 0);
+    /* One more of what row {@code row} of the list shows in the basket, or with {@code change} -1 one fewer. */
+    private void pick(final int row, final int change) {
+        if (row >= shown.size()) {
+            return;
+        }
+        final ShopBook.Offer offer = shown.get(row);
+        final Picked had = basket.getOrDefault(offer.item(), new Picked(offer.price(), 0));
+        final int count = Math.clamp(had.count() + change, 0, MOST_IN_BASKET);
+        if (count == 0) {
+            basket.remove(offer.item());
+        } else {
+            basket.put(offer.item(), new Picked(had.price(), count));
+        }
     }
 
     private void buy(final Player player, final boolean signed) {
-        final List<Integer> lines = new ArrayList<>();
-        for (final int count : basket) {
-            lines.add(count);
+        final ServerLevel level = serverLevel(player);
+        final NetworkUuid network = terminal.network();
+        final List<ShopBook.Offer> offers = network == null ? List.of()
+                : ShopsState.of(level.getServer()).book(network.asString()).on(terminal.terminalName(), false);
+        if (network != null && !asPicked(offers)) {
+            trade(player, ShopTrade.Result.CHANGED);
+            return;
         }
-        final ShopTrade.Result result = ShopTrade.buy(serverLevel(player), terminal, player, lines, signed);
+        final ShopTrade.Result result = ShopTrade.buy(level, terminal, player, counts(offers), signed);
         if (result == ShopTrade.Result.DONE) {
-            clearBasket();
+            basket.clear();
         }
         trade(player, result);
+    }
+
+    /*
+     * Whether the shop, offering {@code offers} now, still sells everything in the basket at the price it was picked
+     * at. What it does not is put right in the basket, so the buyer sees it gone or at its price now and pays again,
+     * or not.
+     */
+    private boolean asPicked(final List<ShopBook.Offer> offers) {
+        final Map<String, Long> prices = new HashMap<>();
+        offers.forEach(offer -> prices.put(offer.item(), offer.price()));
+        boolean same = true;
+        for (final String item : List.copyOf(basket.keySet())) {
+            final Picked picked = basket.get(item);
+            final Long price = prices.get(item);
+            if (price == null) {
+                basket.remove(item);
+                same = false;
+            } else if (price != picked.price()) {
+                basket.put(item, new Picked(price, picked.count()));
+                same = false;
+            }
+        }
+        return same;
+    }
+
+    /* How many of each of {@code offers} the basket holds, in their order. */
+    private List<Integer> counts(final List<ShopBook.Offer> offers) {
+        final List<Integer> out = new ArrayList<>(offers.size());
+        for (final ShopBook.Offer offer : offers) {
+            out.add(basket.getOrDefault(offer.item(), NONE_PICKED).count());
+        }
+        return out;
     }
 
     private void collect(final Player player, final int index) {
@@ -195,9 +253,10 @@ public final class CryptoShopTerminalMenu extends CoreMenu {
             return View.EMPTY;
         }
         if (level.getGameTime() < nextLook) {
-            return cached.withBasket(basket(), tab, note);
+            return cached.withBasket(counts(shown), tab, note);
         }
         nextLook = level.getGameTime() + LOOK_TICKS;
+        shown = List.of();
         final NetworkUuid network = terminal.network();
         final ShopBook book = network == null ? null : ShopsState.of(level.getServer()).book(network.asString());
         final List<Row> rows = new ArrayList<>();
@@ -211,7 +270,11 @@ public final class CryptoShopTerminalMenu extends CoreMenu {
                 }
             } else {
                 final NetworkStorage storage = NetworkStorage.of(level, network);
-                for (final ShopBook.Offer offer : book.on(terminal.terminalName(), tab == TAB_SELL)) {
+                final List<ShopBook.Offer> offers = book.on(terminal.terminalName(), tab == TAB_SELL);
+                if (tab == TAB_BUY) {
+                    shown = offers;
+                }
+                for (final ShopBook.Offer offer : offers) {
                     final Optional<StorageKey> key = SoukItems.decode(offer.item(), level.registryAccess());
                     final ItemStack icon = key.map(found -> found.stack(1)).orElse(ItemStack.EMPTY);
                     rows.add(new Row(icon, icon.getHoverName().getString(), offer.price(),
@@ -228,21 +291,17 @@ public final class CryptoShopTerminalMenu extends CoreMenu {
         cached = new View(tab, book == null ? "" : book.name(), terminal.terminalName(),
                 network == null ? "" : NetworkNames.of(level.getServer(), network).orElse(ShortId.of(
                         network.asString())),
-                network != null, rows, basket(), payer.map(WalletFiles.Wallet::file).orElse(""), balance,
+                network != null, rows, counts(shown), payer.map(WalletFiles.Wallet::file).orElse(""), balance,
                 ShopTrade.coldkey(terminal), today.items(), today.sold(), sellWorth, note);
         return cached;
     }
 
-    private List<Integer> basket() {
-        final List<Integer> out = new ArrayList<>();
-        for (final int count : basket) {
-            out.add(count);
-        }
-        return out;
-    }
-
     private static ServerLevel serverLevel(final Player player) {
         return (ServerLevel) player.level();
+    }
+
+    /* How many of a listing are in the basket, and the price it was shown at as the first was put there. */
+    private record Picked(long price, int count) {
     }
 
     /** A row of the list: the item's picture, its name or an order's title, its price, and how many are left. */

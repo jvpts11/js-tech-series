@@ -23,12 +23,12 @@ public final class QueueSpeeds {
     }
 
     /**
-     * The queues of a machine built as {@code build}: the processor's first, then one for each card in turn, cards
-     * linked into one taking one queue, as fast as they are together and no faster than the processor.
+     * The queues of a machine built as {@code build}: the processor's first, then one for each card in turn, cards a
+     * bridge links into one taking one queue, as fast as they are together and no faster than the processor.
      */
     public static long[] of(final ComputerBuild build) {
         final long cpu = build.totalCapacity();
-        final List<ComputerBuild.Graphics> graphics = build.graphics();
+        final List<ComputerBuild.Graphics> graphics = build.queueGraphics();
         final long[] speeds = new long[1 + graphics.size()];
         speeds[0] = cpu;
         for (int i = 0; i < graphics.size(); i++) {

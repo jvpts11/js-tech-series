@@ -30,6 +30,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,9 +62,10 @@ public final class CraftPlannerPayloads {
     private static void handleRequestCraftPlanner(final RequestCraftPlannerPayload payload, final ServerPlayer player,
                                                   final ServerLevel level) {
         final var host = niHost(player, level, payload.host(), payload.monitorPos());
-        if (host == null || host.networkUuid() == null) {
+        if (host == null) {
             return;
         }
+        // A computer on no network is told it has nothing to craft, rather than left waiting for an answer.
         if (payload.target().isEmpty()) {
             dispatchCraftCatalog(player, host.networkUuid(), level);
         } else {
@@ -77,9 +79,9 @@ public final class CraftPlannerPayloads {
     }
 
     /** Runs the recursive planner for the Craft Planner: feasibility, the ordered stages, and the raw bill. */
-    private static CraftPlannerPayload collectCraftPlanner(final ServerLevel level, final NetworkUuid net,
+    private static CraftPlannerPayload collectCraftPlanner(final ServerLevel level, final @Nullable NetworkUuid net,
                                                            final StorageKey key, final long quantity) {
-        final MainframeBlockEntity mf = resolveMainframe(level, net);
+        final MainframeBlockEntity mf = net == null ? null : resolveMainframe(level, net);
         // A craft's plan is the network's engine's to make: with none running there is nothing to show.
         final ICraftPlanning planner = mf == null ? null : mf.networkOperations().planner();
         if (planner == null) {

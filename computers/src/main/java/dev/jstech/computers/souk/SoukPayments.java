@@ -86,7 +86,7 @@ public final class SoukPayments {
         }
         final TeracoinState chainState = TeracoinState.of(server);
         final Optional<WalletFiles.Wallet> wallet = Coldkeys.names(path)
-                ? Coldkeys.read(host, path, chainState.chain(), RANDOM) : WalletFiles.read(files, path);
+                ? Coldkeys.read(host, path, chainState, RANDOM) : WalletFiles.read(files, path);
         if (wallet.isEmpty() || !wallet.get().address().equals(request.from())) {
             return Paid.NOT_YOURS;
         }
@@ -107,7 +107,8 @@ public final class SoukPayments {
         final Optional<SoukService.Site> site = SoukService.byId(server, request.site());
         final SoukSite state = site.map(found -> SoukService.state(server, found)).orElse(null);
         final SoukSite.Listing listing = state == null ? null : state.listing(request.listing());
-        if (listing == null || !listing.open()) {
+        if (listing == null || !listing.open() || listing.kind() == SoukSite.Kind.ITEM
+                && !SoukDelivery.inStock(level, site.get(), state, listing)) {
             REQUESTS.remove(id);
             return Paid.GONE;
         }
@@ -171,7 +172,7 @@ public final class SoukPayments {
     /** What came of confirming a payment. */
     public enum Paid {
         PAID,
-        /** It waited too long, or what it was for was sold. */
+        /** It waited too long, or what it was for was sold or is in the site's storage no more. */
         GONE,
         NOT_YOURS,
         /** A Coldkey's payment waits for its button. */

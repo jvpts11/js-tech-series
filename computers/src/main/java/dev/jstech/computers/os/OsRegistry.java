@@ -8,8 +8,8 @@
 package dev.jstech.computers.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.os.player.OwnKernel;
 import dev.jstech.computers.os.player.PlayerDesktop;
-import dev.jstech.computers.os.player.PlayerSystem;
 import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
@@ -166,9 +166,8 @@ public final class OsRegistry {
      */
     @Nullable
     public static KernelDef kernelOf(final OsDef os) {
-        final PlayerSystem player = PlayerSystems.withFiles(os.id());
-        final KernelDef own = player == null ? null : player.ownKernel();
-        return own != null ? own : getKernel(os.kernelId());
+        final OwnKernel own = PlayerSystems.ownKernel(os.id());
+        return own != null ? own.kernel() : getKernel(os.kernelId());
     }
 
     /**
@@ -176,9 +175,9 @@ public final class OsRegistry {
      * system with a kernel of its own chose, or the one each of the mod's does.
      */
     public static FileSystemType fileSystemOf(final OsDef os, @Nullable final Era era) {
-        final PlayerSystem player = PlayerSystems.withFiles(os.id());
-        if (player != null && player.facts().kernel().own()) {
-            return FileSystemType.chosen(player.facts().kernel().fileSystem(), era);
+        final OwnKernel own = PlayerSystems.ownKernel(os.id());
+        if (own != null) {
+            return FileSystemType.chosen(own.files(), era);
         }
         return FileSystemType.installedBy(os.platform(), os.familyRank(), os.installMode() != InstallMode.GUIDED,
                 os.id().getPath(), era);

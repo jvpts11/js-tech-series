@@ -40,6 +40,9 @@ final class IsmsDocument {
     final List<Integer> planDepth = new ArrayList<>();
     /** The file the query was opened from or saved to; empty until it has one. */
     String path = "";
+    /** The recovery file a long query with work not saved is written to, and what was last written; empty for none. */
+    String recovery = "";
+    String recovered = "";
     /** What the tab is called while it has no file. */
     String name;
     boolean dirty;

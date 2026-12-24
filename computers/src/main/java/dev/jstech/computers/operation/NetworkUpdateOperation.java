@@ -49,8 +49,9 @@ import org.jetbrains.annotations.Nullable;
  * same queue as the Workshop's own smelting; enchanting and the anvil at once, at the card's price, paid in the
  * computer's energy or the asker's levels as the server's settings choose. SUB_INSERT writes the result back, as an
  * INSERT does, trying the item's own server first; what the network then has no room for is left at the card's
- * output. Smelting more than a stack goes round the three again, a stack at a time; a step that cannot be done sends
- * the item back as it was.
+ * output. Until it is written it stays in the drawer, which is saved with the computer: whenever the world stops, each
+ * thing is either on a server or in the drawer. Smelting more than a stack goes round the three again, a stack at a
+ * time; a step that cannot be done sends the item back as it was.
  *
  * <p>The UPDATE belongs to the computer that asked. If that computer stops or loses its card, the UPDATE is
  * discarded and what the card held is left at its output; for the same reason it does not outlive the world being
@@ -105,6 +106,10 @@ public final class NetworkUpdateOperation implements INetworkOperation {
     public static final TextKey NOT_DONE = TextKey.of("jsc.operation.failure.update.not_done",
             "the card could not do it to the %s: nothing to change, too expensive or too few levels");
 
+    /** The enchantments whoever asked was shown are not the ones the table would give any more. */
+    public static final TextKey OFFERS_CHANGED = TextKey.of("jsc.operation.failure.update.offers_changed",
+            "the enchantments on offer changed before the %s was worked: look at them again");
+
     /** The rows the three steps are shown under, the words of the network's own log. */
     private static final String SUB_SELECT = "SUB_SELECT";
     private static final String SUB_UPDATE = "SUB_UPDATE";
@@ -134,8 +139,27 @@ public final class NetworkUpdateOperation implements INetworkOperation {
         RETURNING
     }
 
-    /** One stack on its way back, from which of the drawer's slots, and the INSERT writing it. */
-    private record Returning(ItemStack stack, boolean second, NetworkInsertOperation insert) {
+    /** What one of the drawer's slots holds on its way back: the INSERT writing it, and how much left the slot. */
+    private static final class Returning {
+        private final int slot;
+        private final NetworkInsertOperation insert;
+        private long gone;
+
+        private Returning(final int slot, final NetworkInsertOperation insert) {
+            this.slot = slot;
+            this.insert = insert;
+        }
+
+        /* One tick of the INSERT, what it wrote taken out of the slot at once, so a save never has it twice. */
+        private void tick(final UpdateDrawer drawer, final long budget) {
+            tickChild(insert, budget);
+            final long written = insert.writtenTotal() - gone;
+            if (written > 0L) {
+                final ItemStack here = drawer.slot(slot);
+                drawer.put(slot, here.copyWithCount((int) Math.max(0L, here.getCount() - written)));
+                gone += written;
+            }
+        }
     }
 
     /** What was asked for. */
@@ -215,14 +239,27 @@ public final class NetworkUpdateOperation implements INetworkOperation {
     }
 
     /**
-     * A machine went dark with this UPDATE under way, the Mainframe or the computer with the card: the drawer's work
-     * and what was on its way back are lost rather than left at the card's output.
+     * A machine went dark with this UPDATE under way, the Mainframe or the computer with the card: what the drawer
+     * holds, worked on or on its way back, is lost rather than left at the card's output.
      */
     @Override
     public Map<StorageKey, Long> lose() {
         final Map<StorageKey, Long> lost = new LinkedHashMap<>();
         stop(computer(), lost);
         return lost;
+    }
+
+    /* Nothing: what it works on and what is on its way back are in the drawer, saved with the computer it is in. */
+    @Override
+    public Map<NetworkUuid, Map<StorageKey, Long>> inHand() {
+        return Map.of();
+    }
+
+    /* The card keeps what the drawer held, at its output, or in the drawer while the computer is out of reach. */
+    @Override
+    public Map<NetworkUuid, Map<StorageKey, Long>> handOver() {
+        abandon();
+        return Map.of();
     }
 
     @Override
@@ -262,14 +299,25 @@ public final class NetworkUpdateOperation implements INetworkOperation {
                 : OperationRecord.STATUS_PROCESSING);
     }
 
-    /* The card is free and, for smelting, the Workshop is not smelting: the UPDATE takes the drawer. */
+    /*
+     * The card is free and, for smelting, the Workshop is not smelting: the UPDATE takes the drawer. A furnace the
+     * Workshop left blocked, its output full or of another kind, is not smelting and could stand so for ever; the
+     * network's smelting has an output of its own in the drawer, so it goes ahead.
+     */
     private void claim(final PersonalComputerBlockEntity computer, final UpdateDrawer drawer) {
         final boolean smelt = request.action() == UpdateAction.SMELT;
-        if (!drawer.free() || smelt && !computer.workshop().slot(Workshop.FURNACE_IN).isEmpty()) {
+        if (!drawer.free() || smelt && smelting(computer.workshop())) {
             return;
         }
         drawer.hold(operationId, request.action().card(), smelt);
         startRound(drawer);
+    }
+
+    /* Whether the Workshop's own furnace has something to smelt and somewhere to put it. */
+    private boolean smelting(final Workshop workshop) {
+        final ItemStack input = workshop.slot(Workshop.FURNACE_IN);
+        final Workshop.Smelt smelt = input.isEmpty() ? null : workshop.smeltCached(level, input);
+        return smelt != null && Workshop.hasRoomFor(workshop.slot(Workshop.FURNACE_OUT), smelt.result());
     }
 
     /* SUB_SELECT: as much of the item as one round takes, and the second item a repair or a combine needs. */
@@ -357,6 +405,11 @@ public final class NetworkUpdateOperation implements INetworkOperation {
             return;
         }
         final ItemStack before = drawer.slot(UpdateDrawer.WORK).copy();
+        if (request.offersSeed() != null && request.offersSeed() != payer.getEnchantmentSeed()) {
+            // They enchanted something else meanwhile, and what they were shown is on offer no more.
+            failure = OperationFailure.of(OFFERS_CHANGED, before.getHoverName().getString());
+            return;
+        }
         final ItemStack enchanted = Workshop.enchanted(payer, drawer.slot(UpdateDrawer.WORK).copy(), request.offer(),
                 computer);
         if (enchanted.isEmpty()) {
@@ -396,33 +449,30 @@ public final class NetworkUpdateOperation implements INetworkOperation {
     private void giveBack(final PersonalComputerBlockEntity computer, final UpdateDrawer drawer, final long budget) {
         if (returning.isEmpty()) {
             for (final int slot : new int[] {UpdateDrawer.MADE, UpdateDrawer.WORK, UpdateDrawer.SECOND}) {
-                final ItemStack stack = drawer.take(slot);
+                final ItemStack stack = drawer.slot(slot);
                 if (!stack.isEmpty()) {
-                    returning.add(new Returning(stack, slot == UpdateDrawer.SECOND, new NetworkInsertOperation(level,
-                            network, StorageKey.of(stack), stack.getCount(), request.label(), index, scheduler,
-                            origin)));
+                    returning.add(new Returning(slot, new NetworkInsertOperation(level, network,
+                            StorageKey.of(stack), stack.getCount(), request.label(), index, scheduler, origin)));
                 }
             }
         }
         boolean all = true;
         for (final Returning back : returning) {
-            tickChild(back.insert(), budget);
-            all &= back.insert().isDone();
+            back.tick(drawer, budget);
+            all &= back.insert.isDone();
         }
         if (!all) {
             return;
         }
         for (final Returning back : returning) {
-            final NetworkInsertOperation insert = back.insert();
+            final NetworkInsertOperation insert = back.insert;
             inserted += insert.writtenTotal();
             for (final Map.Entry<NodeUuid, Long> written : insert.perNode()) {
                 moves.add(new OperationRecord.MoveRow(request.label(), written.getValue(),
                         NetworkLookup.serverLabel(level, written.getKey())));
             }
-            final long left = insert.leftover();
-            if (left > 0L) {
-                leave(computer, back.second(), back.stack().copyWithCount((int) left));
-            }
+            // What the network had no room for is still in its slot.
+            leave(computer, back.slot == UpdateDrawer.SECOND, drawer.take(back.slot));
         }
         returning.clear();
         if (!failure.isPresent() && request.action() == UpdateAction.SMELT && selected < demand && roundTaken > 0L) {
@@ -445,10 +495,10 @@ public final class NetworkUpdateOperation implements INetworkOperation {
     }
 
     /*
-     * Stops here: what is on its way is stopped where it is, and everything the card held, the drawer's work and what
-     * was on its way back alike, is left at the card's output, or written straight back to the network when the
-     * computer is not there to take it; with {@code lost}, a machine went dark with it, and it is counted there and
-     * lost instead.
+     * Stops here: what is on its way is stopped where it is, and everything the drawer still holds, worked on or on
+     * its way back, is left at the card's output. With the computer out of reach it stays in the drawer, which hands
+     * it to the card's output when the computer is next loaded. With {@code lost}, a machine went dark with it, and it
+     * is counted there and lost instead.
      */
     private void stop(@Nullable final PersonalComputerBlockEntity computer,
                       @Nullable final Map<StorageKey, Long> lost) {
@@ -457,20 +507,9 @@ public final class NetworkUpdateOperation implements INetworkOperation {
         }
         abandonChild(taking);
         abandonChild(takingSecond);
-        final boolean held = computer != null && computer.updateDrawer().heldBy(operationId);
-        for (final Returning back : returning) {
-            if (lost != null) {
-                back.insert().lose().forEach((key, amount) -> lost.merge(key, amount, Long::sum));
-                continue;
-            }
-            back.insert().abandon();
-            final long left = back.insert().leftover();
-            if (left > 0L) {
-                leave(held ? computer : null, back.second(), back.stack().copyWithCount((int) left));
-            }
-        }
+        returning.forEach(back -> abandonChild(back.insert));
         returning.clear();
-        if (held) {
+        if (computer != null && computer.updateDrawer().heldBy(operationId)) {
             final UpdateDrawer drawer = computer.updateDrawer();
             for (final int slot : new int[] {UpdateDrawer.MADE, UpdateDrawer.WORK, UpdateDrawer.SECOND}) {
                 final ItemStack stack = drawer.take(slot);
@@ -486,22 +525,15 @@ public final class NetworkUpdateOperation implements INetworkOperation {
     }
 
     /*
-     * Leaves {@code stack} at the card's output on {@code computer}; with no computer to take it, back into the
-     * network; what neither takes falls out where the computer stands, so nothing is ever lost.
+     * Leaves {@code stack} at the card's output on {@code computer}; what finds no place there falls out where the
+     * computer stands, so nothing is ever lost.
      */
-    private void leave(@Nullable final PersonalComputerBlockEntity computer, final boolean second,
-                       final ItemStack stack) {
+    private void leave(final PersonalComputerBlockEntity computer, final boolean second, final ItemStack stack) {
         if (stack.isEmpty()) {
             return;
         }
-        ItemStack left = stack;
-        if (computer != null) {
-            left = computer.updateDrawer().park(computer.workshop(), request.action().card(), second, stack);
-        } else {
-            final long stored = NetworkStorage.of(level, network).insert(StorageKey.of(stack), stack.getCount());
-            left = stored >= stack.getCount() ? ItemStack.EMPTY
-                    : stack.copyWithCount((int) (stack.getCount() - stored));
-        }
+        final ItemStack left = computer.updateDrawer().park(computer.workshop(), request.action().card(), second,
+                stack);
         if (!left.isEmpty()) {
             final BlockPos at = request.computer();
             Containers.dropItemStack(level, at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5, left);
@@ -590,7 +622,7 @@ public final class NetworkUpdateOperation implements INetworkOperation {
         final boolean returningNow = phase == Phase.RETURNING && !done;
         long writing = inserted;
         for (final Returning back : returning) {
-            writing += back.insert().writtenTotal();
+            writing += back.insert.writtenTotal();
         }
         return List.of(
                 new OperationRecord.SubRow(SUB_SELECT, demand, taken, done || taken >= demand

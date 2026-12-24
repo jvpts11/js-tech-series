@@ -8,6 +8,7 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.advancement.Acting;
+import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.crafting.CraftCheck;
 import dev.jstech.computers.operation.HandLocks;
@@ -27,6 +28,8 @@ import dev.jstech.computers.program.iql.IqlPlace;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.FederatedRequests;
+import dev.jstech.computers.wan.FederationPath;
+import dev.jstech.computers.wan.WanFederation;
 import dev.jstech.core.jstechseries.operation.OperationBalance;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
@@ -34,6 +37,7 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.ShortId;
+import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -44,6 +48,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
@@ -72,6 +77,8 @@ final class ComposedRun implements IMachineWork {
     /* The holds kept to the end of the chain, by a step that is a LOCK; and those kept for the step at hand. */
     private final List<String> chainLocks = new ArrayList<>();
     private final List<String> stepLocks = new ArrayList<>();
+    /* The holds taken on federated networks for what is fetched from them, by name, whatever the fetch left of them. */
+    private final List<String> farLocks = new ArrayList<>();
     private final List<UUID> children = new ArrayList<>();
     private final Deque<Kind> pending = new ArrayDeque<>();
     private OperationPriority priority = OperationPriority.DEFAULT;
@@ -104,6 +111,13 @@ final class ComposedRun implements IMachineWork {
             "step %s found none of %s to bring from another network");
     private static final TextKey CHAIN = TextKey.of("jsc.composed.chain", "composed");
     private static final String LOCK_NAME = "composed-";
+    /* The names a run gives what it holds, here and on a federated network, told from any a player types. */
+    private static final Pattern OWN_HOLD = Pattern.compile("composed-[0-9a-f]+-(?:far-)?-?\\d+-\\d+(?:-\\d+)?");
+    /*
+     * How long a federated network keeps what a fetch held there when this one can no longer let it go, its line cut
+     * or its Mainframe unloaded: a day of the world.
+     */
+    private static final long FAR_HOLD_TICKS = 24_000L;
 
     private ComposedRun(final MainframeBlockEntity mainframe, final ServerLevel level, final IqlService iql,
                         final IqlComposed composed, final String by, @Nullable final UUID owner) {
@@ -113,6 +127,11 @@ final class ComposedRun implements IMachineWork {
         this.composed = composed;
         this.by = by;
         this.owner = owner;
+    }
+
+    /** Whether {@code name} is one a run gives what it holds, which only it lets go. */
+    static boolean ownHold(final String name) {
+        return OWN_HOLD.matcher(name).matches();
     }
 
     /** Starts the composed Operation {@code composed} on the network of {@code mainframe}, its steps run as asked. */
@@ -450,9 +469,10 @@ final class ComposedRun implements IMachineWork {
         for (final Map.Entry<StorageKey, Long> lack : missing.entrySet()) {
             final String spends = holdThere ? LOCK_NAME + shortId + "-far-" + step + "-" + n++ : "";
             if (holdThere) {
+                farLocks.add(spends);
                 FederatedRequests.lockThere(mainframe, network, new HandLocks.Request(spends, lack.getKey(),
-                        lack.getValue(), null, owner, ManualLocking.ownerName(level, owner, by), HandLocks.FOREVER),
-                        by);
+                        lack.getValue(), null, owner, ManualLocking.ownerName(level, owner, by),
+                        level.getGameTime() + FAR_HOLD_TICKS), by);
             }
             started(at.text(), () -> FederatedRequests.receive(mainframe, network, lack.getKey(), lack.getValue(),
                     new NetworkStorageSink(level, mainframe.networkUuid()), spends, priority));
@@ -575,6 +595,7 @@ final class ComposedRun implements IMachineWork {
     private void end(final byte ending, final OperationFailure why) {
         releaseAll(stepLocks);
         releaseAll(chainLocks);
+        releaseFar();
         lockingFor = Map.of();
         status = ending;
         cause = why;
@@ -596,6 +617,23 @@ final class ComposedRun implements IMachineWork {
             locks.letGoNamed(name);
         }
         names.clear();
+    }
+
+    /*
+     * Lets go of what is left of the holds taken on the federated networks: what a fetch brought less of than was held,
+     * failed to bring or was stopped at. Their names are this run's alone, so each network lets go of its own.
+     */
+    private void releaseFar() {
+        final NetworkUuid home = mainframe.networkUuid();
+        if (!farLocks.isEmpty() && home != null) {
+            for (final FederationPath path : WanFederation.of(level).reachable(home, level.getGameTime())) {
+                final MainframeBlockEntity far = DataWires.mainframeOf(level, path.target());
+                if (far != null) {
+                    farLocks.forEach(far.networkIndex().handLocks()::letGoNamed);
+                }
+            }
+        }
+        farLocks.clear();
     }
 
     @Nullable

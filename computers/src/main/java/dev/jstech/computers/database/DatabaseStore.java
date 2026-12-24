@@ -101,6 +101,11 @@ public final class DatabaseStore extends SavedData {
         return DatabaseNbt.load(tag);
     }
 
+    /** The same database read back as another: all it holds, under the id {@code id}. */
+    public static Database readAs(final CompoundTag tag, final UUID id) {
+        return DatabaseNbt.load(DatabaseNbt.named(tag, id));
+    }
+
     @Override
     public CompoundTag save(final CompoundTag tag, final HolderLookup.Provider registries) {
         final ListTag list = new ListTag();

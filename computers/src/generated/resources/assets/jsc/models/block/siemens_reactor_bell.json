@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/siemens_reactor_bell"
+    "front": "jsc:block/chain/machine/siemens_reactor_bell_front",
+    "side": "jsc:block/chain/machine/siemens_reactor_bell_side",
+    "top": "jsc:block/chain/machine/siemens_reactor_bell_top"
   }
 }

@@ -75,7 +75,8 @@ enum MediaPlayerLook {
             case "frames_7" -> FRAMES_7;
             case "frames_10" -> FRAMES_10;
             case "kde_plasma" -> KDE;
-            case "gnome" -> GNOME;
+            // ChromoOS's Gallery is as plain as GNOME's Videos.
+            case "gnome", "chromo_os" -> GNOME;
             case "cinnamon" -> CINNAMON;
             case "cde" -> CDE;
             default -> FRAMES_11;

@@ -157,6 +157,7 @@ public class ScannerScreen extends AbstractComputerScreen<ScannerMenu> {
                 case NO_SYSTEM -> ScannerTexts.STATE_NO_SYSTEM;
                 case DISK_FULL -> ScannerTexts.STATE_DISK_FULL;
                 case NOT_SAVED -> ScannerTexts.STATE_NOT_SAVED;
+                case DISABLED -> ScannerTexts.STATE_DISABLED;
             });
             colour = scanner.problem() == ScannerBlockEntity.Problem.NONE ? JsTechTheme.green() : JsTechTheme.red();
         }

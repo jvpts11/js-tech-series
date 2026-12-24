@@ -40,6 +40,8 @@ public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
 
     /** Its inputs: one case and as many parts as the kit of a computer it builds holds. */
     public static final int INPUTS = 17;
+    /** The input its window shows apart, under CASE: the case it builds in; the others take the parts. */
+    public static final int CASE_SLOT = INPUTS - 1;
     /* How far through its work it is, in thousandths, as the players' games draw it. */
     private static final int WHOLE = 1_000;
     private static final int TICKS_A_SECOND = 20;
@@ -78,7 +80,16 @@ public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
         }
     }
 
-    /* The case and every other part in its inputs, put together; the parts it cannot put together, why. */
+    /* Each thing where its window shows it, by hand and by pipe: the case in its own slot, the parts in the others. */
+    @Override
+    protected boolean goesIn(final int slot, final ItemStack stack) {
+        return slot == CASE_SLOT ? ComputerKit.isCase(stack) : ComputerKit.isPart(stack);
+    }
+
+    /*
+     * The case and every other part in its inputs, put together; the parts it cannot put together, why. A case an
+     * older world left among the parts is still found there.
+     */
     @Override
     protected Optional<Processing> process(final Level level, final ProcessingInput input) {
         if (!sameStacks(lastInputs, input.items())) {
@@ -107,17 +118,17 @@ public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
     }
 
     private void workOut(final List<ItemStack> items) {
-        int caseAt = -1;
+        int caseAt = ComputerKit.isCase(items.get(CASE_SLOT)) ? CASE_SLOT : -1;
         for (int i = 0; i < items.size() && caseAt < 0; i++) {
             if (ComputerKit.isCase(items.get(i))) {
                 caseAt = i;
             }
         }
-        final List<Take> takes = new ArrayList<>();
+        final List<Integer> from = new ArrayList<>();
         final List<ItemStack> parts = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
-            if (i != caseAt && !items.get(i).isEmpty()) {
-                takes.add(new Take(i, items.get(i).getCount()));
+            if (i != caseAt && !items.get(i).isEmpty() && !ComputerKit.isCase(items.get(i))) {
+                from.add(i);
                 parts.add(items.get(i));
             }
         }
@@ -127,8 +138,15 @@ public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
             return;
         }
         final ComputerKit.Built built = ComputerKit.assemble(items.get(caseAt), parts);
-        lastRefusal = built.refusal();
+        lastRefusal = built.said();
         if (built.built()) {
+            // Only what went in is taken: what is over stays in its slot for the next computer.
+            final List<Take> takes = new ArrayList<>();
+            for (int i = 0; i < parts.size(); i++) {
+                if (built.used().get(i) > 0) {
+                    takes.add(new Take(from.get(i), built.used().get(i)));
+                }
+            }
             takes.add(new Take(caseAt, 1));
             lastWork = Optional.of(new Processing(takes, List.of(), List.of(built.computer()), List.of(),
                     machine().seconds() * TICKS_A_SECOND, 0));

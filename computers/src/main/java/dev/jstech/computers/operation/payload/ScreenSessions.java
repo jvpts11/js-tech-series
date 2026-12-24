@@ -8,11 +8,14 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.block.MonitorBlock;
+import dev.jstech.computers.blockentity.IServerHost;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
+import dev.jstech.computers.os.SharedWindows;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -49,7 +52,8 @@ public final class ScreenSessions {
     /** How long a closed desktop's last word is still taken, in ticks. */
     private static final long CLOSING_TICKS = 40;
 
-    private record Closed(ResourceKey<Level> level, IHostAddress host, long tick) {
+    /* A desktop closed: where, whose, when, and for a rack's which of its servers it was, -1 for any other machine. */
+    private record Closed(ResourceKey<Level> level, IHostAddress host, long tick, int row) {
     }
 
     private static final Map<UUID, Closed> CLOSED_DESKTOPS = new HashMap<>();
@@ -144,15 +148,43 @@ public final class ScreenSessions {
                 && player.level().getGameTime() - closed.tick() <= CLOSING_TICKS;
     }
 
+    /**
+     * Closes every screen on the rack at {@code host} but {@code picker}'s, null for none to spare, as it is about to
+     * show another of its servers: left open, what was typed, saved or deleted there would go to that server from then
+     * on. Another player's own channel picker stays, since it is on no server yet.
+     */
+    public static void closeOthers(final ServerLevel level, final IHostAddress host,
+                                   @Nullable final ServerPlayer picker) {
+        eachAtMachine(level, host, (player, monitor) -> {
+            if (player != picker && !(player.containerMenu instanceof MonitorSessionMenu session
+                    && session.phase() == MonitorSessionMenu.Phase.KVM)) {
+                player.closeContainer();
+            }
+        });
+    }
+
+    /**
+     * Which of the servers of the rack at {@code host} the desktop {@code player} closed a moment ago was, whose the
+     * last word it sends is, whichever server the rack shows by then; -1 for any other machine, and while the player
+     * is at a screen of it.
+     */
+    public static int closedRow(final ServerPlayer player, final IHostAddress host) {
+        return closedDesktopOf(player, host) && !ComputerAccess.atScreenOf(player, host)
+                ? CLOSED_DESKTOPS.get(player.getUUID()).row() : -1;
+    }
+
     public static void onMenuClosed(final PlayerContainerEvent.Close event) {
         if (event.getContainer() instanceof DesktopMenu desktop) {
-            CLOSED_DESKTOPS.put(event.getEntity().getUUID(), new Closed(event.getEntity().level().dimension(),
-                    desktop.hostAddress(), event.getEntity().level().getGameTime()));
+            final Level level = event.getEntity().level();
+            CLOSED_DESKTOPS.put(event.getEntity().getUUID(), new Closed(level.dimension(), desktop.hostAddress(),
+                    level.getGameTime(), Hosts.loaded(level, desktop.hostAddress()) instanceof IServerHost rack
+                    ? rack.shownRow() : -1));
         }
     }
 
     public static void onLoggedOut(final PlayerEvent.PlayerLoggedOutEvent event) {
         CLOSED_DESKTOPS.remove(event.getEntity().getUUID());
+        SharedWindows.forget(event.getEntity().getUUID());
     }
 
     /* The glass a player's open menu shows that machine on, or null when it shows another or none. */

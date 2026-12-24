@@ -45,6 +45,7 @@ import dev.jstech.core.jstechseries.network.NetworkMembership;
 import dev.jstech.core.jstechseries.operation.OperationType;
 import dev.jstech.core.machine.MachineBlockEntity;
 import dev.jstech.core.machine.MachineEnergy;
+import dev.jstech.core.machine.MachineResource;
 import dev.jstech.core.machine.MachineStatus;
 import dev.jstech.core.machine.MachineStructure;
 import dev.jstech.core.material.MatterState;
@@ -109,6 +110,8 @@ public class QuantumComputerBlockEntity extends MachineBlockEntity implements IN
     /* The part of a joule the last tick's draw left over. */
     private double owed;
     private int ticks;
+    /* When it last ticked, in the level's time. */
+    private long tickedAt = Long.MIN_VALUE / 2;
     /* What its model and its console show. */
     private final IntField shown = fields().integer("Shown", 0).toClient();
     private final BoolField solving = fields().flag("Solving", false).toClient();
@@ -124,6 +127,8 @@ public class QuantumComputerBlockEntity extends MachineBlockEntity implements IN
 
     /** How much helium its refrigerator's mixture is, in millibuckets: filled once, and kept. */
     public static final int MIXTURE = 60;
+    /* How long without a tick of its own it is taken as standing still, in ticks. */
+    private static final int STILL = 40;
     /** A thousand, which the shares its console reads are out of. */
     public static final int WHOLE = 1_000;
     /* What its store holds, in joules, some ticks of the biggest processor's draw, and the most it takes in a tick. */
@@ -150,7 +155,7 @@ public class QuantumComputerBlockEntity extends MachineBlockEntity implements IN
         control().setOn(false);
         getInventory().toClient().slotLimit(1)
                 .accepts((slot, stack) -> HardwareRegistry.quantumModule(stack) != null)
-                .onChange(slot -> opened());
+                .lockedWhile(this::switchedOn).onChange(slot -> opened());
         fields().part("Cryostat", IFieldPart.of((tag, registries) -> {
             tag.put(COLD, cold.writeToNBT(registries, new CompoundTag()));
             tag.put(HOT, hot.writeToNBT(registries, new CompoundTag()));
@@ -257,6 +262,15 @@ public class QuantumComputerBlockEntity extends MachineBlockEntity implements IN
         return kind == PortKind.GAS_INPUT && portMeets(part, side) ? heliumInlet : null;
     }
 
+    /*
+     * Energy alone crosses its faces of what a machine's do: its processor is set and taken by hand, never by a pipe or
+     * a hopper beside its console, which would warm it and lose every problem it holds.
+     */
+    @Override
+    protected Set<MachineResource> resources() {
+        return Set.of(MachineResource.ENERGY);
+    }
+
     /* It draws energy unless the server lets the computers run free, as every one does. */
     @Override
     public boolean takesEnergy() {
@@ -324,9 +338,13 @@ public class QuantumComputerBlockEntity extends MachineBlockEntity implements IN
 
     // The problems it is handed.
 
-    /** Whether it takes problems now: cold, calibrated, with everything it needs. */
+    /**
+     * Whether it takes problems now: cold, calibrated, with everything it needs, and at work. One in a chunk that is
+     * loaded and no longer ticks stands as it last stood, and would keep whoever asked it waiting for ever.
+     */
     public boolean ready() {
-        return running && spec() != null && cryostat.phase(true) == Cryostat.Phase.READY;
+        return running && spec() != null && cryostat.phase(true) == Cryostat.Phase.READY && level != null
+                && level.getGameTime() - tickedAt <= STILL;
     }
 
     /** How many problems it holds. */
@@ -334,9 +352,10 @@ public class QuantumComputerBlockEntity extends MachineBlockEntity implements IN
         return work.size();
     }
 
-    /** Hands it {@code problem}, to wait its turn. */
+    /** Hands it {@code problem}, to wait its turn, and to go on from where it was left if it was begun elsewhere. */
     public void hand(final IQuantumWork problem) {
-        if (work.add(problem, problem.problem())) {
+        final int worked = (int) Math.floor(problem.begun() * problem.problem().ticks(gateBudget()));
+        if (work.add(problem, problem.problem(), worked)) {
             showJobs();
         }
     }
@@ -432,6 +451,7 @@ public class QuantumComputerBlockEntity extends MachineBlockEntity implements IN
     }
 
     private void tick(final ServerLevel level) {
+        tickedAt = level.getGameTime();
         final QpuSpec spec = let ? spec() : null;
         final int drawn = spec == null ? 0 : drawNow(spec);
         if (spec != null && !feed(drawn)) {
@@ -529,6 +549,16 @@ public class QuantumComputerBlockEntity extends MachineBlockEntity implements IN
         }
         if (spec() == null) {
             return QuantumStatus.NO_MODULE;
+        }
+        if (!let) {
+            // Its line may be live and well: what holds it is said, and not that it has no energy.
+            return switch (status()) {
+                case DAMAGED -> QuantumStatus.DAMAGED;
+                case OVERVOLTAGE, UNDERVOLTAGE -> QuantumStatus.BAD_VOLTAGE;
+                case FUSE_BLOWN -> QuantumStatus.BLOWN_FUSE;
+                case OFF_BY_REDSTONE -> QuantumStatus.HELD_BY_REDSTONE;
+                default -> QuantumStatus.NO_POWER;
+            };
         }
         if (!fed) {
             return QuantumStatus.NO_POWER;

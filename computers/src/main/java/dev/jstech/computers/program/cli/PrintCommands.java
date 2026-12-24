@@ -7,12 +7,15 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Printing from a prompt, each family its own way: MC-DOS's {@code PRINT}, which puts a resident part in memory the
@@ -125,6 +128,11 @@ final class PrintCommands {
 
         @Override public Text usage() { return USAGE.text(); }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("[-d <printer>] [-n <copies>] <file>...", Map.of("printer", there -> Offered.words(
+                    there.computer().printers().stream().map(ICliComputer.PrinterInfo::queue).toList())));
+        }
+
         @Override public void run(final CliContext ctx) {
             String destination = "";
             int copies = 1;
@@ -158,11 +166,13 @@ final class PrintCommands {
                 return;
             }
             for (final String file : files) {
-                final ICliComputer.PrintAnswer answer = ctx.computer().printFile(file, destination, copies);
+                final ICliComputer.PrintAnswer answer = ctx.computer().printFile(
+                        PosixPath.typed(ctx.computer(), file), destination, copies);
                 if (answer.ok()) {
                     ctx.out().line(REQUEST.with(answer.requestId()));
                 } else {
-                    ctx.out().error(CliTexts.SAID_BY.with(name(), answer.message()));
+                    ctx.out().error(CliTexts.SAID_BY.with(name(),
+                            PosixPath.said(ctx.computer(), answer.message(), file)));
                 }
             }
         }

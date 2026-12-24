@@ -48,10 +48,10 @@ public final class Coldkeys {
     }
 
     /**
-     * The Coldkeys plugged into {@code host}, each a wallet, the device given its address on {@code chain} the first
-     * time a computer sees it.
+     * The Coldkeys plugged into {@code host}, each a wallet, the device given its address on Teracoin's chain the first
+     * time a computer sees it, the chain saved with it from then on.
      */
-    public static List<WalletFiles.Wallet> on(final IOsHost host, final TeracoinChain chain,
+    public static List<WalletFiles.Wallet> on(final IOsHost host, final TeracoinState state,
                                               final RandomGenerator random) {
         final List<WalletFiles.Wallet> out = new ArrayList<>();
         if (!(host instanceof AbstractSmallComputerBlockEntity computer)) {
@@ -61,16 +61,16 @@ public final class Coldkeys {
         for (int port = 1; port <= front.ports(); port++) {
             final ItemStack stack = front.held(CaseFront.BAYS + port - 1);
             if (stack.getItem() instanceof ColdkeyItem) {
-                out.add(wallet(stack, port, chain, random, computer));
+                out.add(wallet(stack, port, state, random, computer));
             }
         }
         return out;
     }
 
     /** The Coldkey at {@code path} on {@code host}, or none when that port holds none. */
-    public static Optional<WalletFiles.Wallet> read(final IOsHost host, final String path, final TeracoinChain chain,
+    public static Optional<WalletFiles.Wallet> read(final IOsHost host, final String path, final TeracoinState state,
                                                     final RandomGenerator random) {
-        for (final WalletFiles.Wallet wallet : on(host, chain, random)) {
+        for (final WalletFiles.Wallet wallet : on(host, state, random)) {
             if (wallet.path().equals(path)) {
                 return Optional.of(wallet);
             }
@@ -128,11 +128,13 @@ public final class Coldkeys {
         return stack.getItem() instanceof ColdkeyItem ? stack : null;
     }
 
-    private static WalletFiles.Wallet wallet(final ItemStack stack, final int port, final TeracoinChain chain,
+    private static WalletFiles.Wallet wallet(final ItemStack stack, final int port, final TeracoinState state,
                                              final RandomGenerator random, final IOsHost host) {
         final boolean fresh = !stack.has(ComputingComponents.COLDKEY.get());
-        final WalletFiles.Wallet wallet = walletOf(stack, pathOf(port), chain, random);
+        final WalletFiles.Wallet wallet = walletOf(stack, pathOf(port), state.chain(), random);
         if (fresh) {
+            // The chain keeps its key too: saved with the device alone, a wallet nobody could spend from would be left.
+            state.setDirty();
             host.markChanged();
         }
         return wallet;

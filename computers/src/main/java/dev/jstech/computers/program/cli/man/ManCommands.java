@@ -15,10 +15,14 @@ import dev.jstech.computers.program.cli.CommandGroup;
 import dev.jstech.computers.program.cli.CommandScope;
 import dev.jstech.computers.program.cli.ICliCommand;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.cli.tab.MachineNames;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -87,6 +91,10 @@ public final class ManCommands {
 
         @Override public List<String> seeAlso() {
             return List.of("man", "apropos");
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("<page>", Map.of("page", MachineNames::manualPages));
         }
 
         @Override public void run(final CliContext ctx) {

@@ -12,6 +12,7 @@ import dev.jstech.computers.gui.TaskbarGroups;
 import dev.jstech.computers.gui.layout.CdeExitLayout;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout;
 import dev.jstech.computers.gui.layout.CdeWindowIconLayout;
+import dev.jstech.computers.gui.layout.ChromoShellLayout;
 import dev.jstech.computers.gui.layout.TransitionPanelLayout;
 import dev.jstech.computers.gui.layout.VolumePopupLayout;
 import dev.jstech.computers.gui.layout.WifiPopupLayout;
@@ -743,7 +744,27 @@ interface DesktopInspection {
             final DesktopViewport view = desktop().view();
             return view.screenX(desktop().taskbar().modernStartLeft(view.width()) + DesktopScreen.WIN11_SLOT / 2);
         }
+        if (style == PanelStyle.CHROMO) {
+            return desktop().view().screenX(ChromoShellLayout.SHELF_FIRST / 2);
+        }
         return desktop().view().screenX(30);
+    }
+
+    /** Screen coordinates of the status at the right of ChromoOS's shelf, which opens its quick settings. */
+    default int[] chromoStatusPoint() {
+        final DesktopViewport view = desktop().view();
+        return new int[] {view.screenX(view.width() - DesktopScreen.TASKBAR_H / 2),
+                view.screenY(view.height() - DesktopScreen.TASKBAR_H / 2)};
+    }
+
+    /** Whether ChromoOS's launcher is up. */
+    default boolean chromoLauncherOpen() {
+        return desktop().chromoShell().launcherOpen();
+    }
+
+    /** Whether ChromoOS has its launcher or its quick settings up. */
+    default boolean chromoOpen() {
+        return desktop().chromoShell().open();
     }
 
     /** Screen coordinates of a part of Frames 10's taskbar: {@code search}, {@code view} or {@code action}. */

@@ -15,6 +15,7 @@ import dev.jstech.computers.os.OsGating;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.framer.Framer;
 import dev.jstech.computers.os.work.Workloads;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -106,7 +107,9 @@ public final class SetupGate {
         if (os == null) {
             return Optional.of(NEEDS_SYSTEM.with(name));
         }
-        if (!spec.platforms().contains(os.platform())) {
+        // A Frames program's setup runs on Linux through Framer, which then runs the program.
+        final boolean framed = Framer.takes(host, spec);
+        if (!framed && !spec.platforms().contains(os.platform())) {
             return Optional.of(WRONG_PLATFORM.with(name, platforms(spec), os.platform().label()));
         }
         if (OsRegistry.belowRank(os, spec.minOsRank())) {
@@ -135,7 +138,7 @@ public final class SetupGate {
             return Optional.of(PUT_DISC_IN.with(name));
         }
         // The registry's own word is the last one, in case a rule lives there and nowhere above.
-        if (!OsRegistry.canInstallProgram(os.id(), spec.id(), host.maxCpuMhz(), host.totalVramMb(),
+        if (!framed && !OsRegistry.canInstallProgram(os.id(), spec.id(), host.maxCpuMhz(), host.totalVramMb(),
                 host.systemDiskFreeMb())) {
             return Optional.of(CANNOT_INSTALL_HERE.with(name));
         }

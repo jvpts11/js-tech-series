@@ -37,9 +37,10 @@ record KnotAtPrompt(KnotHubs.Reach reach, KnotRepository repository, String auth
         return reach.send();
     }
 
+    /* The day's time, which a commit made in Knot's window is dated with too, so the two sort and read as one log. */
     @Override
     public long now() {
-        return level.getGameTime();
+        return level.getDayTime();
     }
 
     @Override

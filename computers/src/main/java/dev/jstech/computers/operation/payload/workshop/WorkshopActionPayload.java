@@ -42,7 +42,7 @@ public record WorkshopActionPayload(IHostAddress host, IHostAddress monitorPos, 
     public static final int ANVIL_NAME = 6;
     /** Takes what the anvil card makes. */
     public static final int ANVIL_TAKE = 7;
-    /** The window closed: the grid, the enchanting item and the anvil's two go back to the player. */
+    /** The window closed: what the player left on the grid, the enchanting card and the anvil goes back to them. */
     public static final int CLOSED = 8;
     /** A shift-click on Workshop slot {@code index}: its stack goes to the player's inventory, as much as fits. */
     public static final int SHIFT_TAKE = 9;

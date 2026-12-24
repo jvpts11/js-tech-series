@@ -157,6 +157,9 @@
               "jsc:russet_book_pro_15_2016",
               "jsc:mf_realm_g752",
               "jsc:tokiba_portage_z930",
+              "jsc:doodle_chromobook_pixel",
+              "jsc:pakard_chromobook_11",
+              "jsc:tokiba_chromobook_2",
               "jsc:tokiba_portage_x30",
               "jsc:midsoft_surfaze_pro_x",
               "jsc:midsoft_surfaze_laptop_3",
@@ -184,6 +187,9 @@
               "jsc:russet_book_pro_14_q5",
               "jsc:russet_book_pro_16_q5_max",
               "jsc:dwell_xpz_14",
+              "jsc:doodle_pixelbook",
+              "jsc:dwell_chromobook_3100",
+              "jsc:legendo_flex_5_chromobook",
               "jsc:russet_book_pro_14_q6",
               "jsc:legendo_thinkpack_x1_nova",
               "jsc:formwork_notebook_13_medusa",
@@ -193,7 +199,9 @@
               "jsc:russet_air_q10",
               "jsc:midsoft_surfaze_laptop_8",
               "jsc:formwork_notebook_13_exa",
-              "jsc:legio_9"
+              "jsc:legio_9",
+              "jsc:doodle_pixelbook_exa",
+              "jsc:pakard_chromobook_exa_14"
             ]
           }
         ]

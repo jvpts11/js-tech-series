@@ -9,6 +9,8 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.RamLedger;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -77,6 +79,10 @@ public final class SwapCommands {
             return List.of(ABOUT.text());
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("[-h]");
+        }
+
         @Override public void run(final CliContext ctx) {
             final boolean human = ctx.hasArgs() && ctx.arg(0).startsWith("-h");
             final ICliComputer.MemoryUse memory = ctx.computer().memory();
@@ -132,6 +138,10 @@ public final class SwapCommands {
 
         @Override public List<Text> description() {
             return List.of(ABOUT.text());
+        }
+
+        @Override public Offered next(final WordAt at) {
+            return at.following("--show");
         }
 
         @Override public void run(final CliContext ctx) {
@@ -324,6 +334,10 @@ public final class SwapCommands {
             return CommandScope.on(Platform.FREEBSD, Platform.OPENBSD, Platform.NETBSD);
         }
 
+        @Override public Offered next(final WordAt at) {
+            return at.following("hw.physmem|vm.swap_total");
+        }
+
         @Override public String name() {
             return "sysctl";
         }
@@ -345,6 +359,7 @@ public final class SwapCommands {
                 ctx.out().line(USAGE);
                 return;
             }
+            // The two it knows are the ones next() names.
             final String name = ctx.arg(0);
             final long value = switch (name) {
                 case "hw.physmem" -> ctx.computer().memory().totalMb() * RamLedger.BYTES_PER_MB;

@@ -27,6 +27,7 @@ import dev.jstech.core.client.model.kit.KitClock;
 import dev.jstech.core.client.model.kit.KitInstance;
 import dev.jstech.core.client.model.kit.KitModel;
 import dev.jstech.core.client.model.kit.KitModels;
+import dev.jstech.core.client.model.kit.KitRenderer;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.model.IAnimationListener;
@@ -64,14 +65,19 @@ import org.joml.Matrix4f;
  * the disks and the case fans; and over each processor the cooler fitted on it, unless the processor is a cartridge
  * that brings its own (computers/docs/design/temperature.md). A fan sits the way the case's seat for it names: against
  * the back, under the roof or behind the front; a water cooler's radiator under the roof or behind the front, as the
- * pair of seats it takes lies. A case with a light lights the fans and coolers in it. The parts are drawn only when
- * they can be seen: with the side off, or through the glass or the mesh of a case that has some.
+ * pair of seats it takes lies. A case with a light lights the fans and coolers in it. The cables that join them come
+ * with them ({@link CaseCables}). The parts are drawn only when they can be seen: with the side off, or through the
+ * glass or the mesh of a case that has some.
  */
 public final class ComputerRenderer implements IKitDriver<AbstractSmallComputerBlockEntity>,
         IKitExtras<AbstractSmallComputerBlockEntity> {
 
     /** A case whose glass or mesh shows its inside carries this bone. */
     private static final String SEE_THROUGH = "see_through";
+    /** What stands proud of a case's inner walls: the opening's lip, the supply's angles, the disks' plate. */
+    private static final String INSIDE = "inside";
+    /** The light of a case whose fans run through every colour. */
+    private static final String ARGB = "argb";
     /* The middle of a block's floor, in blocks, where every block's model stands. */
     private static final double BLOCK_MIDDLE = 0.5;
     private static final String SEAT_CPU = "seat_cpu";
@@ -91,6 +97,9 @@ public final class ComputerRenderer implements IKitDriver<AbstractSmallComputerB
     /** The controllers each bay's tray and caddy play on. */
     private static final String[] TRAYS = DeviceLamps.numbered("tray_", CaseFront.BAYS);
     private static final String[] CADDIES = DeviceLamps.numbered("caddy_", CaseFront.BAYS);
+    /** Where a drive in each bay takes its cables, at its back. */
+    private static final String[] BAY_POWER = DeviceLamps.numbered("back_power_", CaseFront.BAYS);
+    private static final String[] BAY_DATA = DeviceLamps.numbered("back_data_", CaseFront.BAYS);
     /* A two-socket board's later processors' seats: seat_cpu_1 on, the first being seat_cpu. */
     private static final String[] CPU_SEATS = DeviceLamps.numbered("seat_cpu_", NAMED);
     private static final String[] RAM_SEATS = DeviceLamps.numbered("seat_ram_", NAMED);
@@ -148,7 +157,21 @@ public final class ComputerRenderer implements IKitDriver<AbstractSmallComputerB
         } finally {
             PartModels.stopNoting();
         }
+        for (int bay = 0; bay < CaseFront.BAYS; bay++) {
+            noteBone(seats, instance, bayPower(bay), poses);
+            noteBone(seats, instance, bayData(bay), poses);
+        }
         return seats;
+    }
+
+    /** What {@link #seats} names the place a drive in bay {@code bay} takes its power by, at its back. */
+    static String bayPower(final int bay) {
+        return BAY_POWER[bay];
+    }
+
+    /** What {@link #seats} names the place a drive in bay {@code bay} takes its data by, at its back. */
+    static String bayData(final int bay) {
+        return BAY_DATA[bay];
     }
 
     /* Each bay's tray and caddy ride with what goes in and out; the fans are the parts', turned as they are drawn. */
@@ -170,6 +193,8 @@ public final class ComputerRenderer implements IKitDriver<AbstractSmallComputerB
         DeviceLamps.show(pose, ComputingLooks.COMPUTER_POWER_LAMP, running);
         DeviceLamps.show(pose, ComputingLooks.COMPUTER_DISK_LAMP, running && computer.visualDiskBusy() && blink);
         DeviceLamps.show(pose, ComputingLooks.COMPUTER_SIDE_PANEL, !computer.sidePanelOff());
+        // The lips, the angles and the plates of the case's inside, only while something shows it.
+        DeviceLamps.show(pose, INSIDE, computer.sidePanelOff() || pose.index(SEE_THROUGH) >= 0);
         final CaseSeats seats = CASES.of(pose.model());
         if (running) {
             seats.ownFans().turn(pose, PartModels.fanTurn(seconds));
@@ -209,8 +234,11 @@ public final class ComputerRenderer implements IKitDriver<AbstractSmallComputerB
                 || !computer.sidePanelOff() && instance.pose().index(SEE_THROUGH) < 0) {
             return;
         }
-        new Drawing(computer, chassis, instance, new PartModels.Drawer(computer, computer.visualRunning(), poses,
-                buffers, light, overlay, partialTick)).parts();
+        final Drawing drawing = new Drawing(computer, chassis, instance, new PartModels.Drawer(computer,
+                computer.visualRunning(), poses, buffers, light, overlay, partialTick));
+        drawing.parts();
+        CaseCables.draw(computer, chassis, drawing.ledToTheBoard(), ARGB.equals(drawing.caseSeats.light()), poses,
+                buffers, light, overlay);
     }
 
     /*
@@ -229,6 +257,16 @@ public final class ComputerRenderer implements IKitDriver<AbstractSmallComputerB
                 pose.setHidden(hookups[k], !plugged[k]);
             }
         }
+    }
+
+    /* Notes where the bone {@code bone} of the case stands, when it has it, by the bone's own name. */
+    private static void noteBone(final Map<String, Matrix4f> seats, final KitInstance instance, final String bone,
+                                 final PoseStack poses) {
+        poses.pushPose();
+        if (KitRenderer.toBone(instance, bone, poses)) {
+            seats.put(bone, new Matrix4f(poses.last().pose()));
+        }
+        poses.popPose();
     }
 
     /* The bones of each part in each bay, named once rather than every frame: <prefix><bay>_<part>. */
@@ -333,12 +371,22 @@ public final class ComputerRenderer implements IKitDriver<AbstractSmallComputerB
                             PartModels.nth(CARD_SEATS, "seat_card_", k));
                 }
             }
-            final String lead = chassis.drawsSupplyLead()
-                    ? LEADS.computeIfAbsent(chassis.chassisEra(), era -> LEAD + HardwareEra.withParts(era).path())
-                    : PartModels.Drawer.NO_LEADS;
-            drawer.supply(layout.psuSlot(), computer.installedPart(layout.psuSlot()), caseInstance, lead);
+            drawer.supply(layout.psuSlot(), computer.installedPart(layout.psuSlot()), caseInstance, lead());
             disks(layout, boardInstance);
             fans(layout, coolers);
+        }
+
+        /* Whether the supply in the case is drawn with a cable of its own to a board of the case's age. */
+        boolean ledToTheBoard() {
+            final PartModels.Part supply = PartModels.part(computer.installedPart(computer.hardwareLayout().psuSlot()));
+            return supply != null && Arrays.asList(supply.shape().leadNames()).contains(lead());
+        }
+
+        /* The one lead of its supply this case shows, or none in a case with no cables. */
+        private String lead() {
+            return chassis.drawsSupplyLead()
+                    ? LEADS.computeIfAbsent(chassis.chassisEra(), era -> LEAD + HardwareEra.withParts(era).path())
+                    : PartModels.Drawer.NO_LEADS;
         }
 
         /*

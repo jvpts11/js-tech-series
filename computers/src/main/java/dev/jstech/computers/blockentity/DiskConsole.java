@@ -19,7 +19,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The console a computer keeps: its history, where its shell sits, what is installed on it and what is
  * building. It rides on the system disk rather than on the machine, so pulling the drive takes the
- * software with it and putting it in another computer brings it along.
+ * software with it and putting it in another computer brings it along; a machine with no system on any
+ * disk keeps it itself.
  */
 final class DiskConsole {
 
@@ -38,6 +39,9 @@ final class DiskConsole {
      * partition changes the same stack in place, so the stack alone does not say the console is still this disk's.
      */
     private int openAtRead;
+
+    /* What the console is under in the machine's own save, when no disk has it. */
+    private static final String CONSOLE = "Console";
 
     DiskConsole(final AbstractComputerBlockEntity machine) {
         this.machine = machine;
@@ -76,14 +80,28 @@ final class DiskConsole {
     }
 
     /**
-     * A world saved before the software moved onto the disk still carries the old block-level tag; it is
-     * adopted once here, and lands on the disk at the next flush.
+     * Writes the console down with the machine while no disk in it carries a system for it to ride on. A machine is at
+     * its busiest then: a system being installed by hand onto a blank disk is all in its console until the restart that
+     * ends it, and went with the world when it closed.
      */
-    void loadLegacy(final CompoundTag tag) {
-        if (!tag.contains("Console")) {
+    void saveWithoutDisk(final CompoundTag tag) {
+        if (this.disk == null || !this.disk.isEmpty() || !this.machine.systemDisk().isEmpty()) {
             return;
         }
-        this.console.load(tag.getCompound("Console"));
+        final CompoundTag kept = new CompoundTag();
+        this.console.save(kept);
+        tag.put(CONSOLE, kept);
+    }
+
+    /**
+     * Takes back the console written down with the machine: the one of a machine with no system on any disk, and the
+     * one of a world saved before the software moved onto the disk, which lands there at the next flush.
+     */
+    void loadWithoutDisk(final CompoundTag tag) {
+        if (!tag.contains(CONSOLE)) {
+            return;
+        }
+        this.console.load(tag.getCompound(CONSOLE));
         this.disk = this.machine.systemDisk();
         this.openAtRead = openOf(this.disk);
     }

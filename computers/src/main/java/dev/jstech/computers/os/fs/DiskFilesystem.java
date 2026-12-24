@@ -22,6 +22,7 @@ import dev.jstech.core.audio.media.MediaStore;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -43,6 +44,9 @@ import java.util.Set;
  * the Network Interactor.
  */
 public final class DiskFilesystem {
+
+    /* How far past the world's tick a file's may be and still be of this world, written over and over within one. */
+    private static final long SAME_TICK = 1_000L;
 
     /**
      * The hardware era a volume was made for, which decides what its files' bytes weigh: a drive's own era,
@@ -89,7 +93,8 @@ public final class DiskFilesystem {
      * @param type     the file type
      * @param weight   space consumed on disk in mB-equivalents
      * @param readOnly true if the entry cannot be written or deleted via this API
-     * @param modified the world game time (total ticks) the file was last written; {@code 0} means unknown
+     * @param modified the world's day time (total ticks) the file was last written, as the machines' clocks have it;
+     *                 {@code 0} means unknown
      */
     public record FileEntry(String path, FileType type, long weight, boolean readOnly, long modified) {
 
@@ -202,7 +207,8 @@ public final class DiskFilesystem {
      * @return the file's content, or empty if not readable
      */
     public static Optional<String> read(final ItemStack disk, final String path) {
-        return stored(disk, path).map(StoredFile::content);
+        // One of the kinds a machine seals carries its seal wherever it goes from here, also one from before seals.
+        return stored(disk, path).map(file -> MachineSeal.sealed(file.type(), file.content()));
     }
 
     /**
@@ -247,17 +253,24 @@ public final class DiskFilesystem {
     public static WriteResult write(final ItemStack disk, final String path, final FileType type,
                                     final String content, final long freeWeight,
                                     final FilesystemKind kind) {
-        return write(disk, path, type, content, freeWeight, kind, 0L);
+        return write(disk, path, type, content, freeWeight, kind, 0L, StoredFile.NO_TICK);
     }
 
     /**
      * As {@link #write(ItemStack, String, FileType, String, long, FilesystemKind)}, but stamps the file's
-     * modification time with {@code now} (the world game time in ticks). The caller supplies the time so this
-     * class stays free of Minecraft's world; pass {@code 0} for an unknown time.
+     * modification time with {@code now}, the world's day time, which is what the machine's clock shows; pass
+     * {@code 0} for an unknown time. The world's own tick is written down beside it, for the programs that ask when
+     * the file changed.
      */
     public static WriteResult write(final ItemStack disk, final String path, final FileType type,
                                     final String content, final long freeWeight,
                                     final FilesystemKind kind, final long now) {
+        return write(disk, path, type, content, freeWeight, kind, now, tickAfter(DiskFiles.of(disk).files().get(path)));
+    }
+
+    private static WriteResult write(final ItemStack disk, final String path, final FileType type,
+                                     final String content, final long freeWeight, final FilesystemKind kind,
+                                     final long now, final long tick) {
         if (!FsPaths.isValidPath(path, kind)) {
             return WriteResult.INVALID_PATH;
         }
@@ -277,7 +290,7 @@ public final class DiskFilesystem {
         if (namesAFolder(current, path) || standsUnderAFile(current, path)) {
             return WriteResult.INVALID_PATH;
         }
-        final FilesystemContents updated = current.with(new StoredFile(path, type, kept, now));
+        final FilesystemContents updated = current.with(new StoredFile(path, type, kept, now, tick));
         if (overfull(updated)) {
             return WriteResult.DISK_FULL;
         }
@@ -290,7 +303,7 @@ public final class DiskFilesystem {
      * checks as {@link #write(ItemStack, String, FileType, String, long, FilesystemKind, long)}, except that only what
      * the file grows by has to fit in {@code freeWeight}.
      *
-     * @param now the world game time in ticks the file is stamped with, or {@code 0} for an unknown time
+     * @param now the world's day time the file is stamped with, or {@code 0} for an unknown time
      */
     public static WriteResult append(final ItemStack disk, final String path, final FileType type,
                                      final String addition, final long freeWeight,
@@ -326,7 +339,7 @@ public final class DiskFilesystem {
         if (!holdsItsKind(type, content)) {
             return WriteResult.READ_ONLY;
         }
-        final FilesystemContents updated = current.with(new StoredFile(path, type, content, now));
+        final FilesystemContents updated = current.with(new StoredFile(path, type, content, now, tickAfter(had)));
         if (overfull(updated)) {
             return WriteResult.DISK_FULL;
         }
@@ -650,12 +663,27 @@ public final class DiskFilesystem {
         if (type == FileType.ENCH || type == FileType.MAP) {
             return ScanSeal.key().map(key -> ScanFile.open(content, key) != null).orElse(false);
         }
+        // A model makes items and a dataset stands for items eaten, so neither is anything a hand wrote.
+        if (!MachineSeal.holds(type, content)) {
+            return false;
+        }
         final RecordingFile recording = RecordingFile.read(content);
         if (!type.recording()) {
             return recording == null;
         }
         return recording != null && type.keptAs().equals(recording.media().format())
                 && MediaStore.current().map(store -> store.has(recording.media())).orElse(false);
+    }
+
+    /*
+     * The world's tick a file written now changes in. One written twice in a tick says a tick later the second time, so
+     * a program that looked between the two still sees it change; a disk from a world far older starts afresh.
+     */
+    private static long tickAfter(@Nullable final StoredFile had) {
+        final long now = DiskFiles.tick();
+        final boolean again = had != null && now != StoredFile.NO_TICK && had.tick() >= now
+                && had.tick() - now < SAME_TICK;
+        return again ? had.tick() + 1L : now;
     }
 
     /**
@@ -701,13 +729,36 @@ public final class DiskFilesystem {
         return false;
     }
 
+    /*
+     * Whether something inside the folder {@code src} would have a longer path than a file keeps once the folder is at
+     * {@code dest}: there it could be neither saved nor renamed, and past what travels to the players not even opened.
+     * A folder going somewhere no longer always may, which is the way back for one that outgrew them before.
+     */
+    private static boolean outgrowsItsPaths(final FilesystemContents fs, final String src, final String dest) {
+        if (dest.length() <= src.length()) {
+            return false;
+        }
+        final int longest = FsPaths.MAX_PATH_LENGTH - (dest.length() - src.length());
+        for (final String file : fs.files().keySet()) {
+            if (file.length() > longest && FsPaths.isUnder(src, file)) {
+                return true;
+            }
+        }
+        for (final String folder : fs.directories()) {
+            if (folder.length() > longest && FsPaths.isUnder(src, folder)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Re-keys a file or directory from {@code src} to the full path {@code dest}.
      *
      * <p>Returns {@code false}, without mutation, when the kind is not hierarchical, the
      * destination is the source, the destination path is invalid, the source does not exist, the
-     * source is a {@code .dat} projection, the destination already holds a file, or the move would
-     * place a directory inside its own subtree.
+     * source is a {@code .dat} projection, the destination already holds a file, the move would
+     * place a directory inside its own subtree, or what is inside a directory would outgrow the longest path.
      */
     private static boolean relocate(final ItemStack disk, final String src, final String dest,
                                     final FilesystemKind kind) {
@@ -747,8 +798,7 @@ public final class DiskFilesystem {
             if (newType != file.type() && !holdsItsKind(newType, file.content())) {
                 return false;
             }
-            DiskFiles.set(disk,
-                    fs.without(src).with(new StoredFile(dest, newType, file.content(), file.modified())));
+            DiskFiles.set(disk, fs.without(src).with(file.at(dest, newType)));
             return true;
         }
 
@@ -771,6 +821,9 @@ public final class DiskFilesystem {
                 || fs.files().keySet().stream().anyMatch(p -> FsPaths.isUnder(dest, p))) {
             return false;
         }
+        if (outgrowsItsPaths(fs, src, dest)) {
+            return false;
+        }
         FilesystemContents updated = fs.withDir(dest);
         for (final String d : new ArrayList<>(fs.directories())) {
             if (d.equals(src) || FsPaths.isUnder(src, d)) {
@@ -780,8 +833,7 @@ public final class DiskFilesystem {
         for (final String f : new ArrayList<>(fs.files().keySet())) {
             if (FsPaths.isUnder(src, f)) {
                 final StoredFile sf = fs.files().get(f);
-                updated = updated.without(f)
-                        .with(new StoredFile(dest + f.substring(src.length()), sf.type(), sf.content(), sf.modified()));
+                updated = updated.without(f).with(sf.at(dest + f.substring(src.length()), sf.type()));
             }
         }
         DiskFiles.set(disk,updated);
@@ -793,7 +845,8 @@ public final class DiskFilesystem {
      * {@code freeWeight} is the disk's remaining space; the caller computes it (this class stays disk-spec-free).
      * Returns {@code false} without mutation when the kind is not hierarchical, the destination path is invalid,
      * the source is missing or a read-only projection, the destination is already occupied, the copy would place
-     * a directory inside itself, or the copied weight would exceed {@code freeWeight}.
+     * a directory inside itself or give what is in it a longer path than a file keeps, or the copied weight would
+     * exceed {@code freeWeight}.
      */
     public static boolean copy(final ItemStack disk, final String src, final String dest,
                                final long freeWeight, final FilesystemKind kind) {
@@ -820,8 +873,7 @@ public final class DiskFilesystem {
                     || !holdsItsKind(newType, file.content()))) {
                 return false;
             }
-            final FilesystemContents copied = fs.with(new StoredFile(dest, newType, file.content(),
-                    file.modified()));
+            final FilesystemContents copied = fs.with(file.at(dest, newType));
             if (overfull(copied)) {
                 return false;
             }
@@ -837,6 +889,9 @@ public final class DiskFilesystem {
         }
         if (fs.hasDir(dest) || fs.files().containsKey(dest) || standsUnderAFile(fs, dest)
                 || fs.files().keySet().stream().anyMatch(p -> FsPaths.isUnder(dest, p))) {
+            return false;
+        }
+        if (outgrowsItsPaths(fs, src, dest)) {
             return false;
         }
         long added = 0;
@@ -858,7 +913,7 @@ public final class DiskFilesystem {
         for (final String f : new ArrayList<>(fs.files().keySet())) {
             if (FsPaths.isUnder(src, f)) {
                 final StoredFile sf = fs.files().get(f);
-                updated = updated.with(new StoredFile(dest + f.substring(src.length()), sf.type(), sf.content(), sf.modified()));
+                updated = updated.with(sf.at(dest + f.substring(src.length()), sf.type()));
             }
         }
         if (overfull(updated)) {

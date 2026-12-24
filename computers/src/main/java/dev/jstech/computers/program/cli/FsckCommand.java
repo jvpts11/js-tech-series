@@ -11,6 +11,8 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.defrag.DefragLook;
 import dev.jstech.computers.os.defrag.DefragState;
 import dev.jstech.computers.os.defrag.FsckLines;
+import dev.jstech.computers.program.cli.tab.Offered;
+import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.computers.program.tty.ITtyProcess;
 import dev.jstech.computers.program.tty.ITtySink;
 import dev.jstech.computers.program.tty.TtyQuestion;
@@ -18,6 +20,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
+import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -72,6 +75,11 @@ public final class FsckCommand implements ICliCommand {
     @Override
     public List<Example> examples() {
         return List.of(new Example("fsck -y /dev/sdb1", EXAMPLE));
+    }
+
+    @Override
+    public Offered next(final WordAt at) {
+        return at.following("[-y] [<disk>]", Map.of("disk", DiskNames::toRepair));
     }
 
     @Override

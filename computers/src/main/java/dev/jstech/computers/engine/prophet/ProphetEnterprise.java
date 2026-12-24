@@ -80,15 +80,20 @@ final class ProphetEnterprise {
             case IProphetCommand.ShowFeatures show -> features(ctx);
             case IProphetCommand.ExplainPlan explain -> explain(ctx, explain.query());
             case IProphetCommand.BlockchainTable table -> blockchain(ctx, table.createTable());
-            case IProphetCommand.Malformed bad -> ProphetContext.fail(switch (bad.what()) {
-                case IProphetCommand.BAD_QUEUE -> ProphetDbTexts.USAGE_QUEUE.text();
-                case IProphetCommand.BAD_VIEW -> ProphetDbTexts.USAGE_VIEW.text();
-                case IProphetCommand.BAD_INMEMORY -> ProphetDbTexts.USAGE_INMEMORY.text();
-                case IProphetCommand.BAD_BACKUP -> ProphetDbTexts.USAGE_BACKUP.text();
-                case IProphetCommand.BAD_REPLICATION -> ProphetDbTexts.USAGE_REPLICATION.text();
-                default -> ProphetDbTexts.USAGE_PLUGGABLE.text();
-            });
+            case IProphetCommand.Malformed bad -> ProphetContext.fail(usageOf(bad));
         };
+    }
+
+    /** How the statement that begins as {@code bad} does is written. */
+    static Text usageOf(final IProphetCommand.Malformed bad) {
+        return (switch (bad.what()) {
+            case IProphetCommand.BAD_QUEUE -> ProphetDbTexts.USAGE_QUEUE;
+            case IProphetCommand.BAD_VIEW -> ProphetDbTexts.USAGE_VIEW;
+            case IProphetCommand.BAD_INMEMORY -> ProphetDbTexts.USAGE_INMEMORY;
+            case IProphetCommand.BAD_BACKUP -> ProphetDbTexts.USAGE_BACKUP;
+            case IProphetCommand.BAD_REPLICATION -> ProphetDbTexts.USAGE_REPLICATION;
+            default -> ProphetDbTexts.USAGE_PLUGGABLE;
+        }).text();
     }
 
     /** What the engine keeps going on {@code ctx}'s Mainframe at {@code now}; whether anything it keeps changed. */
@@ -232,13 +237,14 @@ final class ProphetEnterprise {
 
     /*
      * Tunes how often it looks and how much it asks for by how its states stand: a state at work or failing to hold
-     * has it look as often as it can and ask for more at once; every state holding lets it look less often. Whether
-     * either changed.
+     * has it look as often as it can and ask for more at once; every state holding lets it look less often. One above
+     * its band asks for nothing, so it counts as holding. Whether either changed.
      */
     private static boolean tune(final ProphetContext ctx, final long now) {
         boolean struggling = false;
         for (final ProphetStates.KeepState keep : ctx.mind().states().keeps()) {
-            if (keep.status() != ProphetStates.Status.HOLDING) {
+            if (keep.status() == ProphetStates.Status.WORKING
+                    || keep.status() == ProphetStates.Status.CANNOT_HOLD) {
                 struggling = true;
                 break;
             }

@@ -76,7 +76,9 @@ public final class RemoteTargets {
         }
         for (final String name : recent) {
             for (final Target target : found) {
-                if (target.fullName().equalsIgnoreCase(name) || target.name().equalsIgnoreCase(name)) {
+                // Connected to once by its name and once by its full name, it is one computer still.
+                if ((target.fullName().equalsIgnoreCase(name) || target.name().equalsIgnoreCase(name))
+                        && out.stream().noneMatch(seen -> seen.fullName().equals(target.fullName()))) {
                     out.add(new Target(target.name(), target.fullName(), target.address(), target.federated(), true,
                             target.number()));
                 }

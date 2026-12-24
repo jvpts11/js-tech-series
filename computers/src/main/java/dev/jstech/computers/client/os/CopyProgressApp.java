@@ -205,8 +205,8 @@ final class CopyProgressApp implements IDesktopApp {
             case GNOME -> period ? Style.GNOME1 : null;
             case CINNAMON -> Style.CINNAMON;
             // Neither CDE nor Quince's Seeker shows a copy in a window of its own here, nor a player's desktop, nor
-            // Droidix, whose Files shows it in its own row.
-            case CDE, OPEN_LOOK, CTWM, QUINCE_CLASSIC, QUINCE_X, PLAYER, DROIDIX -> null;
+            // Droidix or ChromoOS, whose Files shows it in its own row.
+            case CDE, OPEN_LOOK, CTWM, QUINCE_CLASSIC, QUINCE_X, PLAYER, DROIDIX, CHROMO -> null;
         };
     }
 

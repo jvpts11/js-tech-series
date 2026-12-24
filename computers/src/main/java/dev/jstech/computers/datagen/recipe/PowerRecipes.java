@@ -116,6 +116,11 @@ final class PowerRecipes {
             made(output, era, big, copperPlate, 1, motor, 1, aluminiumSheet(), 6, caseFan(era), 3,
                     mouldedFor(output, big, pvc(), 1), 1, water, 1, paste, 1);
         }
+        // The overclocker's pot is turned from solid copper and wrapped in foam; the Dewar is a steel flask in another.
+        made(output, HardwareEra.TRANSITION, CoolingItems.NITROGEN_POT.get(), copperPlate, 6, polycarbonate(), 2, paste,
+                1);
+        made(output, HardwareEra.TRANSITION, CoolingItems.NITROGEN_DEWAR.get(), steelSheet(), 8, polycarbonate(), 1,
+                copperPlate, 1);
         // The Russet Pros' heat sinks are passive, the case's fans blowing through them: no fan of their own, and more
         // aluminium and heat pipes than the era's tower cooler for their size. The 2006 one screws onto a steel plate.
         made(output, HardwareEra.TRANSITION, QuinceItems.HEAT_SINK_PRO_2006.get(), aluminiumSheet(), 4, copperRod, 2,

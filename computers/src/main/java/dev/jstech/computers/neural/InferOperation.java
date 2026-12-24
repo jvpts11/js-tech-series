@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.neural;
 
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.ai.Architecture;
 import dev.jstech.computers.ai.ContextWindow;
 import dev.jstech.computers.ai.HitCounter;
@@ -15,12 +16,14 @@ import dev.jstech.computers.ai.Offload;
 import dev.jstech.computers.ai.TokenShares;
 import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.IMachineWork;
+import dev.jstech.computers.operation.IPersistentOperation;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.synthetic.SyntheticFlow;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
+import dev.jstech.core.persistence.SavedValue;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.math.BigInteger;
@@ -31,6 +34,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,11 +48,12 @@ import org.jetbrains.annotations.Nullable;
  * tick a machine makes {@code tokens x the architecture's factor / the item's tokens}; of what it makes, the model's
  * accuracy worth come out right (the expected hits of the batch, the remainder carried), the rest as AI Slop. What it
  * makes goes into the network's storage, into one server when it was told ({@code INTO srv-ai}), and is synthetic;
- * with no room, it waits. The work is the accelerators': it holds none of the Mainframe's queues.
+ * with no room, it waits. The work is the accelerators': it holds none of the Mainframe's queues. Saved with its
+ * Mainframe, it goes on after a reload from what it had made.
  */
-public final class InferOperation implements IMachineWork {
+public final class InferOperation implements IMachineWork, IPersistentOperation {
 
-    private final UUID operationId = UUID.randomUUID();
+    private final UUID operationId;
     private final ServerLevel level;
     private final NetworkUuid network;
     private final StorageKey key;
@@ -72,14 +80,24 @@ public final class InferOperation implements IMachineWork {
     private byte status = OperationRecord.STATUS_PENDING;
     private OperationFailure cause = OperationFailure.NONE;
 
+    public static final String KIND = "infer";
+
     /* How often it looks again for the machines that can serve it. */
     private static final int LOOK_EVERY = 20;
-    /* The INFERs each machine serves, sharing its tokens by the weight of their priority. */
-    private static final TokenShares<NodeUuid> SHARES = new TokenShares<>();
+    /* The INFERs each machine's Tallas HX1 serves, on the card's own tokens, apart from its accelerators' work. */
+    private static final TokenShares<NodeUuid> CARD_SHARES = new TokenShares<>();
 
     public InferOperation(final ServerLevel level, final NetworkUuid network, final StorageKey key, final long demand,
                           final long tokensPerItem, @Nullable final NodeUuid into, final String intoName,
                           @Nullable final String modelName, final String label) {
+        this(UUID.randomUUID(), level, network, key, demand, tokensPerItem, into, intoName, modelName, label);
+    }
+
+    private InferOperation(final UUID operationId, final ServerLevel level, final NetworkUuid network,
+                           final StorageKey key, final long demand, final long tokensPerItem,
+                           @Nullable final NodeUuid into, final String intoName, @Nullable final String modelName,
+                           final String label) {
+        this.operationId = operationId;
         this.level = level;
         this.network = network;
         this.key = key;
@@ -110,6 +128,59 @@ public final class InferOperation implements IMachineWork {
         return null;
     }
 
+    /** An INFER saved by {@link #saveState}, or null when the item it makes no longer reads. */
+    @Nullable
+    public static InferOperation restore(final CompoundTag tag, final ServerLevel level, final NetworkUuid network,
+                                         final HolderLookup.Provider registries) {
+        final StorageKey key = !tag.contains("Item") ? null : SavedValue.readOr(StorageKey.CODEC.parse(
+                RegistryOps.create(NbtOps.INSTANCE, registries), tag.get("Item")), JsComputers.LOGGER,
+                "the item a saved INFER was making", null);
+        if (key == null) {
+            return null;
+        }
+        final InferOperation infer = new InferOperation(
+                tag.hasUUID(ID_KEY) ? tag.getUUID(ID_KEY) : UUID.randomUUID(), level, network, key,
+                tag.getLong("Demand"), tag.getLong("TokensPerItem"),
+                tag.hasUUID("Into") ? new NodeUuid(tag.getUUID("Into")) : null, tag.getString("IntoName"),
+                tag.contains("ModelName") ? tag.getString("ModelName") : null, tag.getString("Label"));
+        infer.made = Math.max(0L, Math.min(infer.demand, tag.getLong("Made")));
+        infer.owed = Math.max(0L, Math.min(infer.made, tag.getLong("Owed")));
+        infer.slop = Math.max(0L, tag.getLong("Slop"));
+        infer.priority = OperationPriority.byId(tag.getByte("Priority"));
+        final CompoundTag makers = tag.getCompound("MadeBy");
+        for (final String machine : makers.getAllKeys()) {
+            infer.madeBy.put(machine, makers.getLong(machine));
+        }
+        return infer;
+    }
+
+    @Override
+    public CompoundTag saveState(final HolderLookup.Provider registries) {
+        final CompoundTag tag = new CompoundTag();
+        tag.putString(KIND_KEY, KIND);
+        tag.putUUID(ID_KEY, operationId);
+        SavedValue.written(StorageKey.CODEC.encodeStart(RegistryOps.create(NbtOps.INSTANCE, registries), key),
+                JsComputers.LOGGER, "the item an INFER makes").ifPresent(saved -> tag.put("Item", saved));
+        tag.putLong("Demand", demand);
+        tag.putLong("TokensPerItem", tokensPerItem);
+        if (into != null) {
+            tag.putUUID("Into", into.value());
+        }
+        tag.putString("IntoName", intoName);
+        if (modelName != null) {
+            tag.putString("ModelName", modelName);
+        }
+        tag.putString("Label", label);
+        tag.putLong("Made", made);
+        tag.putLong("Owed", owed);
+        tag.putLong("Slop", slop);
+        tag.putByte("Priority", (byte) priority.id());
+        final CompoundTag makers = new CompoundTag();
+        madeBy.forEach(makers::putLong);
+        tag.put("MadeBy", makers);
+        return tag;
+    }
+
     @Override
     public UUID operationId() {
         return operationId;
@@ -137,7 +208,7 @@ public final class InferOperation implements IMachineWork {
         }
         final long now = level.getGameTime();
         for (final Serving each : serving.values()) {
-            SHARES.ask(each.found.machine().node(), this, priority.id(), now);
+            each.shares().ask(each.found.machine().node(), this, priority.id(), now);
         }
         final NeuralState state = NeuralState.of(level.getServer());
         long tokensUsed = 0L;
@@ -145,8 +216,8 @@ public final class InferOperation implements IMachineWork {
             if (made >= demand) {
                 break;
             }
-            final long share = SHARES.shareOf(each.found.machine().node(), this, now);
-            // The conversations with its language models hold theirs first, and the INFERs share what is left.
+            final long share = each.shares().shareOf(each.found.machine().node(), this, now);
+            // The conversations with its language models hold theirs first, and the rest share what is left.
             final long full = each.onCard ? Hx1Cards.tokens() : Math.max(0L, each.found.machine().tokensFor(
                     each.model.model().bytes(), each.model.offload().memoryBp())
                     - TokenLeases.heldOn(each.found.machine().node()));
@@ -267,7 +338,7 @@ public final class InferOperation implements IMachineWork {
             }
             NeuralState.Loaded best = null;
             for (final NeuralState.Loaded loaded : state.loaded(found.machine().node())) {
-                if (!loaded.model().generates(item) || (modelName != null && !named(loaded, modelName))) {
+                if (!loaded.model().generates(item) || (modelName != null && !loaded.isCalled(modelName))) {
                     continue;
                 }
                 final OperationFailure refused = refusal(loaded, item, tokensPerItem);
@@ -306,11 +377,6 @@ public final class InferOperation implements IMachineWork {
             waiting = now.isEmpty();
             cause = waiting ? why : OperationFailure.NONE;
         }
-    }
-
-    private boolean named(final NeuralState.Loaded loaded, final String name) {
-        return loaded.model().name().equalsIgnoreCase(name)
-                || NeuralFiles.stem(loaded.path()).equalsIgnoreCase(name);
     }
 
     /* The good items a machine makes a tick with a model: its tokens, the factor, the item's tokens, the accuracy. */
@@ -398,6 +464,11 @@ public final class InferOperation implements IMachineWork {
             this.found = found;
             this.model = model;
             this.onCard = onCard;
+        }
+
+        /* Where it asks for its share of the machine: of its accelerators, or of the card that serves it. */
+        private TokenShares<NodeUuid> shares() {
+            return onCard ? CARD_SHARES : NeuralMachines.SHARES;
         }
     }
 }

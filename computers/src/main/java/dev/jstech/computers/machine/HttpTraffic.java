@@ -49,6 +49,8 @@ public final class HttpTraffic {
     private static final int FORGOTTEN_AFTER = Process.HTTP_TIMEOUT_TICKS + 20;
     /* When a word is due that has no server to time it by: the next tick there is. */
     private static final int NEXT_TICK = Integer.MIN_VALUE;
+    /* How often the exchanges are looked over for a machine that left the world with requests unanswered. */
+    private static final int LOOKED_OVER_EVERY = 20;
     private static long nextId = 1L;
 
     private HttpTraffic() {
@@ -71,8 +73,9 @@ public final class HttpTraffic {
         private MachinePrograms server;
         private int serverProgram;
         private boolean answered;
-        /* What was asked for, and the tick its server took it, which a site's journal reads off its answer. */
+        /* What was asked for, by whom, and the tick its server took it, which a site's journal reads off its answer. */
         private String target = "";
+        private String remote = "";
         private int servedAt;
 
         Exchange(@Nullable final MachinePrograms client, final int clientProgram,
@@ -206,9 +209,11 @@ public final class HttpTraffic {
             return false;
         }
         exchange.answered = true;
-        POSTS.add(reply(id, status, headers, exchange.bodyOf(body)), minecraft.getTickCount() + exchange.ticks);
-        BlazarSites.answered(minecraft, from, program, exchange.port, exchange.method, exchange.target, status,
-                headers, minecraft.getTickCount() - exchange.servedAt);
+        final int now = minecraft.getTickCount();
+        final HttpDelivery full = BlazarSites.answered(minecraft, from, program, exchange.port, exchange.method,
+                exchange.target, status, headers, now - exchange.servedAt, exchange.remote);
+        POSTS.add(full == null ? reply(id, status, headers, exchange.bodyOf(body))
+                : reply(id, full.status(), full.headers(), exchange.bodyOf(full.body())), now + exchange.ticks);
         return true;
     }
 
@@ -236,7 +241,25 @@ public final class HttpTraffic {
     /* Hands everything that arrives this tick to the programs it is for. */
     private static void arrive(final MinecraftServer minecraft) {
         final int now = minecraft.getTickCount();
+        if (now % LOOKED_OVER_EVERY == 0) {
+            resetLost(now);
+            BlazarSites.dropGone();
+        }
         POSTS.drain(now, packet -> arrive(minecraft, packet, now));
+    }
+
+    /*
+     * Resets the requests a machine was serving when it left the world with its programs running, as its piece of world
+     * being put away takes it: the programs that come back later know nothing of them.
+     */
+    private static void resetLost(final int now) {
+        for (final Map.Entry<Long, Exchange> one : EXCHANGES.entrySet()) {
+            final Exchange exchange = one.getValue();
+            if (!exchange.answered && exchange.server != null && exchange.server.gone()) {
+                exchange.answered = true;
+                POSTS.add(error(one.getKey(), RESET.english(), HttpRefusal.RESET), now + exchange.ticks);
+            }
+        }
     }
 
     private static void arrive(final MinecraftServer minecraft, final Packet packet, final int now) {
@@ -283,6 +306,12 @@ public final class HttpTraffic {
         if (there == null) {
             return;
         }
+        if (there.gone()) {
+            exchange.answered = true;
+            POSTS.add(error(packet.id(), REFUSED.with(exchange.serverAddress, exchange.port).english(),
+                    HttpRefusal.REFUSED), now + exchange.ticks);
+            return;
+        }
         final HttpDelivery site = BlazarSites.before(minecraft, there, packet.port(), packet.target(),
                 packet.headers(), packet.remote(), packet.own());
         if (site != null) {
@@ -297,6 +326,7 @@ public final class HttpTraffic {
             exchange.server = there;
             exchange.serverProgram = handed.program();
             exchange.target = packet.target();
+            exchange.remote = packet.remote();
             exchange.servedAt = now;
             index(there, handed.program(), packet.id());
             // Its handler may never answer: the exchange is let go once its caller can no longer be waiting.

@@ -35,6 +35,8 @@ final class QueryFunctions {
     static final String VECTOR_ALIKE = "VECTOR_ALIKE";
     /* A distance is told to two places. */
     private static final double DISTANCE_PLACES = 100.0;
+    /** The most letters a text a statement works out may have. */
+    static final int MOST_TEXT = 65_535;
 
     private QueryFunctions() {
     }
@@ -47,7 +49,10 @@ final class QueryFunctions {
         final boolean texts = left.type() == IqlType.TEXT || right.type() == IqlType.TEXT
                 || left.type() == IqlType.ITEM || right.type() == IqlType.ITEM;
         if ("||".equals(op) || "+".equals(op) && texts && !numeric(left, right)) {
-            return IqlValue.text(left.shown() + right.shown());
+            final String one = left.shown();
+            final String other = right.shown();
+            fits((long) one.length() + other.length());
+            return IqlValue.text(one + other);
         }
         final boolean whole = left.type() == IqlType.INT && right.type() == IqlType.INT;
         final double a = left.number();
@@ -139,8 +144,7 @@ final class QueryFunctions {
 
     /** Whether {@code text} matches SQL's {@code pattern}: % any run, _ any one character; case does not count. */
     static boolean like(final String text, final String pattern) {
-        // A run of % is one %: the same match, without the search trying each of them in turn.
-        return matches(text.toLowerCase(Locale.ROOT), 0, pattern.toLowerCase(Locale.ROOT).replaceAll("%+", "%"), 0);
+        return matches(text.toLowerCase(Locale.ROOT), pattern.toLowerCase(Locale.ROOT));
     }
 
     /** The function {@code name} of {@code args}; an error for a name no function has. */
@@ -161,6 +165,7 @@ final class QueryFunctions {
                 final StringBuilder joined = new StringBuilder();
                 for (final IqlValue arg : args) {
                     joined.append(arg.isNull() ? "" : arg.shown());
+                    fits(joined.length());
                 }
                 return IqlValue.text(joined.toString());
             }
@@ -271,7 +276,7 @@ final class QueryFunctions {
             case "LOWER" -> IqlValue.text(value.shown().toLowerCase(Locale.ROOT));
             case "TRIM" -> IqlValue.text(value.shown().trim());
             case "SUBSTRING", "SUBSTR" -> substring(value.shown(), args);
-            case "REPLACE" -> args.size() < 3 ? value : IqlValue.text(value.shown().replace(args.get(1).shown(),
+            case "REPLACE" -> args.size() < 3 ? value : IqlValue.text(replaced(value.shown(), args.get(1).shown(),
                     args.get(2).shown()));
             default -> throw new QueryError(QueryTexts.NO_SUCH_FUNCTION.with(name));
         };
@@ -329,23 +334,61 @@ final class QueryFunctions {
         if (from >= text.length()) {
             return IqlValue.text("");
         }
-        final int length = args.size() > 2 ? Math.max(0, (int) args.get(2).number()) : text.length() - from;
-        return IqlValue.text(text.substring(from, Math.min(text.length(), from + length)));
+        final int left = text.length() - from;
+        final int length = args.size() > 2 ? Math.clamp((long) args.get(2).number(), 0, left) : left;
+        return IqlValue.text(text.substring(from, from + length));
     }
 
-    private static boolean matches(final String text, final int t, final String pattern, final int p) {
-        if (p == pattern.length()) {
-            return t == text.length();
+    /*
+     * REPLACE, its result's length worked out before it is made: each of a few nested ones can make a text twenty
+     * times as long as the one inside it.
+     */
+    private static String replaced(final String text, final String found, final String with) {
+        if (found.isEmpty()) {
+            return text;
         }
-        final char c = pattern.charAt(p);
-        if (c == '%') {
-            for (int skip = t; skip <= text.length(); skip++) {
-                if (matches(text, skip, pattern, p + 1)) {
-                    return true;
-                }
+        long count = 0L;
+        for (int at = text.indexOf(found); at >= 0; at = text.indexOf(found, at + found.length())) {
+            count++;
+        }
+        fits(text.length() + count * ((long) with.length() - found.length()));
+        return text.replace(found, with);
+    }
+
+    /* A text of that many letters is one a statement may make. */
+    private static void fits(final long letters) {
+        if (letters > MOST_TEXT) {
+            throw new QueryError(QueryTexts.TEXT_TOO_LONG.with(MOST_TEXT));
+        }
+    }
+
+    /*
+     * Gone over once, going back only to just after the last % when what follows it does not match: a pattern of many
+     * of them costs its length times the text's, never every way of sharing the text out among them.
+     */
+    private static boolean matches(final String text, final String pattern) {
+        int t = 0;
+        int p = 0;
+        int any = -1;
+        int resumed = 0;
+        while (t < text.length()) {
+            final char c = p < pattern.length() ? pattern.charAt(p) : '\0';
+            if (p < pattern.length() && c == '%') {
+                any = p++;
+                resumed = t;
+            } else if (p < pattern.length() && (c == '_' || c == text.charAt(t))) {
+                p++;
+                t++;
+            } else if (any >= 0) {
+                p = any + 1;
+                t = ++resumed;
+            } else {
+                return false;
             }
-            return false;
         }
-        return t < text.length() && (c == '_' || c == text.charAt(t)) && matches(text, t + 1, pattern, p + 1);
+        while (p < pattern.length() && pattern.charAt(p) == '%') {
+            p++;
+        }
+        return p == pattern.length();
     }
 }

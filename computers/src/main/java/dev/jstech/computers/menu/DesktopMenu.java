@@ -67,6 +67,10 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
     /* The machine's open windows as the desktop opened, read from the open buffer on the player's game. */
     @Nullable
     private DesktopWindowsPayload openingWindows;
+    /* The scale the machine's desktop is drawn at, in percent, 0 for its system's own; read from the open buffer. */
+    private int openingScale;
+    /* What the player wears and holds in the other hand, which the 36 slots of this menu do not tell. */
+    private final ShownInventory shownInventory;
 
     /** Whether the 36 inventory slots are live this frame (true only while a Network Interactor window is focused). */
     private boolean slotsActive;
@@ -110,6 +114,7 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
         this.ramTotalMb = ramTotalMb;
         this.ramReservedMb = ramReservedMb;
         this.era = era;
+        this.shownInventory = new ShownInventory(playerInventory.player, INVENTORY_SLOTS);
         /*
          * The player's 36 inventory slots in vanilla order: 27 main (indices 9-35) then 9 hotbar (0-8). The
          * x/y are placeholders, and the client recreates them with real positions when a window shows them
@@ -122,6 +127,12 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
         }
         slots(inventorySlots);
         IWatchedConsole.opened(playerInventory.player, host);
+    }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        shownInventory.tell();
     }
 
     @Override
@@ -206,6 +217,7 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
         final DesktopMenu menu = new DesktopMenu(containerId, playerInventory, monitor, host, os, desktop,
                 machineName, ramTotalMb, ramReservedMb, era);
         menu.openingWindows = DesktopWindowsPayload.STREAM_CODEC.decode(buf);
+        menu.openingScale = buf.readVarInt();
         return menu;
     }
 
@@ -218,15 +230,21 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
         return openingWindows;
     }
 
+    /** The scale the machine's desktop is drawn at in percent, 0 for its system's own; known before the first frame. */
+    public int openingScale() {
+        return openingScale;
+    }
+
     /**
      * The full open buffer: positions, OS id, desktop environment id, name, the RAM, what is already held of it, the
-     * machine's era, which says what each window holds, and the windows it has open.
+     * machine's era, which says what each window holds, the windows it has open, and the scale it is drawn at.
      */
     public static void writeOpenBuffer(final RegistryFriendlyByteBuf buf, final IHostAddress screen,
                                        final IHostAddress host, final ResourceLocation osId,
                                        final ResourceLocation desktopId, final String name,
                                        final int ramTotalMb, final int ramReservedMb,
-                                       @Nullable final Era era, final DesktopWindowsPayload windows) {
+                                       @Nullable final Era era, final DesktopWindowsPayload windows,
+                                       final int scale) {
         IHostAddress.STREAM_CODEC.encode(buf, screen);
         IHostAddress.STREAM_CODEC.encode(buf, host);
         buf.writeResourceLocation(osId);
@@ -236,6 +254,7 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
         buf.writeVarInt(ramReservedMb);
         buf.writeVarInt(EraCodecs.placeOf(era));
         DesktopWindowsPayload.STREAM_CODEC.encode(buf, windows);
+        buf.writeVarInt(scale);
     }
 
     /** The desktop environment the screen draws (equals the OS id for the Frames editions). */

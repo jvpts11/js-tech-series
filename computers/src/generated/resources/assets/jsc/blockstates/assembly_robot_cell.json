@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jsc:block/assembly_robot_cell",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jsc:block/assembly_robot_cell"
+    },
+    "facing=south": {
+      "model": "jsc:block/assembly_robot_cell",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/assembly_robot_cell",
+      "y": 270
     }
   }
 }

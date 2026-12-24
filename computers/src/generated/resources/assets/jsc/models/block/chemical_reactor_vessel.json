@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/chemical_reactor_vessel"
+    "front": "jsc:block/chain/machine/chemical_reactor_vessel_front",
+    "side": "jsc:block/chain/machine/chemical_reactor_vessel_side",
+    "top": "jsc:block/chain/machine/chemical_reactor_vessel_top"
   }
 }

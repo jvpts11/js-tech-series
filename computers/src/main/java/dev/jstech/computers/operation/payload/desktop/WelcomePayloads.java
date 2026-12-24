@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation.payload.desktop;
 
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.client.os.CachyHelloApp;
 import dev.jstech.computers.client.os.WelcomeApp;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
@@ -46,12 +47,13 @@ public final class WelcomePayloads {
      */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, RequestWelcomePayload.TYPE, RequestWelcomePayload.STREAM_CODEC,
-                ComputerAccess.anyOf(ComputerAccess.machine(RequestWelcomePayload::hostPos),
-                        ComputerAccess.inSightOfMachine(RequestWelcomePayload::hostPos, ComputerAccess.FACE_REACH)),
-                WelcomePayloads::handleRequest);
+                ComputerAccess.machineOrFace(RequestWelcomePayload::hostPos), WelcomePayloads::handleRequest);
         registrar.playToClient(WelcomePayload.TYPE, WelcomePayload.STREAM_CODEC,
-                ClientPayloadHandlers.onMainThread((payload, player) ->
-                        WelcomeApp.accept(payload)));
+                ClientPayloadHandlers.onMainThread((payload, player) -> {
+                    WelcomeApp.accept(payload);
+                    // CachyOS's own welcome shows the same choice of coming up at the next start.
+                    CachyHelloApp.accept(payload);
+                }));
         ComputerAccess.accept(registrar, WelcomeStartupPayload.TYPE, WelcomeStartupPayload.STREAM_CODEC,
                 ComputerAccess.machine(WelcomeStartupPayload::hostPos), WelcomePayloads::handleStartup);
     }

@@ -15,10 +15,14 @@ import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.TerminalForeground;
 import dev.jstech.computers.program.cli.CliCommands;
+import dev.jstech.computers.program.cli.CliLine;
+import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.program.tty.ITtyProcess;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -33,6 +37,7 @@ import org.jetbrains.annotations.Nullable;
  * tool if it is Ctrl+C, and otherwise it goes nowhere, exactly as at a real terminal. So that is decided here,
  * once, and both handlers send what comes of it in their own packet.
  */
+@TextHolder
 public final class TerminalTools {
 
     /**
@@ -44,6 +49,8 @@ public final class TerminalTools {
      * window would answer the question for the player.
      */
     public static final String ENTER = String.valueOf((char) 0x0D);
+    private static final TextKey TAKEN = TextKey.of("jsc.cli.terminal_tools.taken",
+            "the prompt is taken by what is running, so the line went nowhere");
 
     private TerminalTools() {
     }
@@ -81,6 +88,9 @@ public final class TerminalTools {
             ended = true;
         } else if (front.tool().asking() != null && !line.isEmpty()) {
             ended = front.answer(ENTER.equals(line) ? "" : line, front.tool().asking().masked(), now, out);
+        } else if (!line.isEmpty() && !ENTER.equals(line)) {
+            // Typed at a window that did not know yet: it is said to have gone nowhere rather than let vanish.
+            out.line(new CliLine(TAKEN.text(), CliStyle.DIM));
         }
         changed(host);
         return new Turn(out.lines(), keyboardOf(console), ended);

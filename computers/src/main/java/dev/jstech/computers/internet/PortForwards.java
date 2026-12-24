@@ -87,6 +87,21 @@ public final class PortForwards {
     }
 
     /**
+     * Where among {@code network}'s rules the one that takes {@code outside} for {@code protocol} is, in force or not;
+     * -1 when none does. No two rules share both, so they tell a rule from the rest however the list has changed.
+     */
+    public static int placeOf(final MinecraftServer server, final NetworkUuid network, final int outside,
+                              final PortProtocol protocol) {
+        final List<PortForward> held = of(server, network);
+        for (int i = 0; i < held.size(); i++) {
+            if (held.get(i).outside() == outside && held.get(i).protocol() == protocol) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
      * Puts {@code rule} in {@code network}'s gateway, in place of the one at {@code index} or after the rest when it is
      * -1; the reason it was refused, if it was.
      */

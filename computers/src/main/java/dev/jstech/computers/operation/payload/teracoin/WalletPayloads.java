@@ -21,6 +21,7 @@ import dev.jstech.computers.teracoin.LedgerEntry;
 import dev.jstech.computers.teracoin.Staking;
 import dev.jstech.computers.teracoin.StakingPool;
 import dev.jstech.computers.teracoin.StakingPools;
+import dev.jstech.computers.teracoin.TeracoinAddress;
 import dev.jstech.computers.teracoin.TeracoinAwards;
 import dev.jstech.computers.teracoin.TeracoinChain;
 import dev.jstech.computers.teracoin.TeracoinState;
@@ -33,6 +34,10 @@ import dev.jstech.core.id.StableIds;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.time.GameCalendar;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
@@ -95,15 +100,18 @@ public final class WalletPayloads {
         // A Coldkey keeps a Teracoin key alone: on Ethera it is not a wallet at all.
         if (coin == Coin.ETA && shown.isPresent() && !shown.get().hasEthera()
                 && !Coldkeys.names(shown.get().path())) {
+            final WalletFiles.Wallet wallet = shown.get();
+            final Optional<TeracoinChain.Keys> had = etheraOf(state, wallet, found);
             // Its Ethera key signs as its Teracoin one does.
-            final TeracoinChain.Keys keys = state.ethera().createWallet(RANDOM,
-                    Coin.TRC.quantumSafe(shown.get().address()));
-            final Optional<WalletFiles.Wallet> written = WalletFiles.addEthera(files, shown.get(), keys);
-            if (written.isEmpty()) {
-                state.ethera().forget(keys.address());
-            } else {
+            final TeracoinChain.Keys keys = had.isPresent() ? had.get()
+                    : state.ethera().createWallet(drawnFrom(wallet.key()), Coin.TRC.quantumSafe(wallet.address()));
+            final Optional<WalletFiles.Wallet> written = WalletFiles.addEthera(files, wallet, keys);
+            if (written.isPresent()) {
                 shown = written;
+                writeToCopies(files, wallet, keys, found);
                 found = all(files, host, state);
+            } else if (had.isEmpty()) {
+                state.ethera().forget(keys.address());
             }
             state.setDirty();
         }
@@ -165,21 +173,24 @@ public final class WalletPayloads {
                     break;
                 }
                 final String folder = payload.other().isBlank() ? WalletFiles.folder(host) : payload.other();
-                if (files.exists(WalletFiles.pathOf(folder.replace('\\', '/'), name))) {
+                final char copyTo = payload.amount() == 1L ? WalletFiles.copyDrive(files) : 0;
+                // The drive's file of that name may be the only copy of another wallet: it is never written over.
+                if (files.exists(WalletFiles.pathOf(folder.replace('\\', '/'), name))
+                        || copyTo != 0 && files.exists(WalletFiles.copyPath(copyTo, name))) {
                     note = WalletStatePayload.NOTE_NAME_TAKEN;
                     break;
                 }
                 final TeracoinChain.Keys keys = state.chain().createWallet(RANDOM,
                         payload.count() == QUANTUM_SAFE && offersQuantumSafe(host));
                 state.setDirty();
-                final String written = WalletFiles.write(files, folder.replace('\\', '/'), name, keys,
-                        payload.amount() == 1L ? WalletFiles.copyDrive(files) : 0);
+                final String written = WalletFiles.write(files, folder.replace('\\', '/'), name, keys, copyTo);
                 if (written == null) {
                     state.chain().forget(keys.address());
                     note = WalletStatePayload.NOTE_NOT_WRITTEN;
                 } else {
                     path = written;
-                    note = WalletStatePayload.NOTE_CREATED;
+                    note = copyTo != 0 && !files.exists(WalletFiles.copyPath(copyTo, name))
+                            ? WalletStatePayload.NOTE_NOT_COPIED : WalletStatePayload.NOTE_CREATED;
                     TeracoinAwards.walletMade(player, keys.address());
                 }
             }
@@ -206,6 +217,58 @@ public final class WalletPayloads {
             }
         }
         return state(level, payload.hostPos(), host, files, path, note, coin);
+    }
+
+    /*
+     * The Ethera address and key {@code wallet} has already: those of another copy of it among {@code found}, or those
+     * its Teracoin key gives, once the chain has made them for a copy that is not here now.
+     */
+    private static Optional<TeracoinChain.Keys> etheraOf(final TeracoinState state, final WalletFiles.Wallet wallet,
+                                                         final List<WalletFiles.Wallet> found) {
+        for (final WalletFiles.Wallet copy : found) {
+            if (copy.hasEthera() && sameWallet(copy, wallet) && owns(state, copy)) {
+                return Optional.of(new TeracoinChain.Keys(copy.etaAddress(), copy.etaKey()));
+            }
+        }
+        // Drawn in the order the chain draws a new wallet: its address, then its key.
+        final RandomGenerator drawn = drawnFrom(wallet.key());
+        final String address = Coin.ETA.create(drawn, Coin.TRC.quantumSafe(wallet.address()));
+        final String key = TeracoinAddress.key(drawn);
+        return state.ethera().owns(address, key) ? Optional.of(new TeracoinChain.Keys(address, key))
+                : Optional.empty();
+    }
+
+    /* Writes Ethera's {@code keys} into every other copy of {@code wallet} in sight that has none, a stick's too. */
+    private static void writeToCopies(final FileService files, final WalletFiles.Wallet wallet,
+                                      final TeracoinChain.Keys keys, final List<WalletFiles.Wallet> found) {
+        for (final WalletFiles.Wallet copy : found) {
+            if (!copy.hasEthera() && sameWallet(copy, wallet) && !copy.path().equals(wallet.path())
+                    && !Coldkeys.names(copy.path())) {
+                WalletFiles.addEthera(files, copy, keys);
+            }
+        }
+    }
+
+    /* Whether two files hold one Teracoin wallet, key and all: an address alone is text anybody may write. */
+    private static boolean sameWallet(final WalletFiles.Wallet one, final WalletFiles.Wallet other) {
+        return one.address().equals(other.address()) && one.key().equals(other.key());
+    }
+
+    /*
+     * The draws a wallet's Ethera address and key are made of: from its Teracoin key and nothing else, so a copy of the
+     * wallet made before it was ever switched to Ethera comes to the same address, and what is on it is not lost with
+     * the file it was first switched in.
+     */
+    private static RandomGenerator drawnFrom(final String key) {
+        final long[] draws = {0L};
+        return () -> {
+            try {
+                return ByteBuffer.wrap(MessageDigest.getInstance("SHA-256")
+                        .digest(("ethera/" + key + "/" + draws[0]++).getBytes(StandardCharsets.UTF_8))).getLong();
+            } catch (final NoSuchAlgorithmException impossible) {
+                throw new IllegalStateException("every Java runtime has SHA-256", impossible);
+            }
+        };
     }
 
     /* Whether {@code host} makes wallets that sign with ML-DSA: a computer of the Exa or later. */
@@ -263,13 +326,18 @@ public final class WalletPayloads {
         }
         final String address = wallet.get().etaAddress();
         final int number = state.staking().nextNumber(address);
+        final String keyFile = ValidatorKeys.reserve(files, WalletFiles.folderOf(wallet.get().path()), number);
+        if (keyFile == null) {
+            return WalletStatePayload.NOTE_NOT_WRITTEN;
+        }
         final Validator made = state.staking().deposit(state.ethera(), address, wallet.get().etaKey(), number,
                 level.getServer().overworld().getGameTime(), level.getServer().overworld().getDayTime(), RANDOM);
         if (made == null) {
+            files.delete(keyFile);
             return WalletStatePayload.NOTE_CANNOT_STAKE;
         }
         state.setDirty();
-        ValidatorKeys.write(files, WalletFiles.folderOf(wallet.get().path()), number, made.index(), made.secret());
+        ValidatorKeys.fill(files, keyFile, made.index(), made.secret());
         return WalletStatePayload.NOTE_DEPOSITED;
     }
 
@@ -278,6 +346,9 @@ public final class WalletPayloads {
                                 final WalletRequestPayload payload) {
         final Optional<WalletFiles.Wallet> wallet = WalletFiles.read(files, payload.wallet());
         if (wallet.isEmpty() || !wallet.get().hasEthera()) {
+            return WalletStatePayload.NOTE_NOT_YOURS;
+        }
+        if (!owns(state, wallet.get())) {
             return WalletStatePayload.NOTE_NOT_YOURS;
         }
         if (!poolOnNetwork(level, host, payload.text())) {
@@ -295,7 +366,7 @@ public final class WalletPayloads {
     private static int leavePool(final ServerLevel level, final FileService files, final TeracoinState state,
                                  final WalletRequestPayload payload) {
         final Optional<WalletFiles.Wallet> wallet = WalletFiles.read(files, payload.wallet());
-        if (wallet.isEmpty() || !wallet.get().hasEthera()) {
+        if (wallet.isEmpty() || !wallet.get().hasEthera() || !owns(state, wallet.get())) {
             return WalletStatePayload.NOTE_NOT_YOURS;
         }
         final boolean leaving = state.staking().leave(state.ethera(), payload.text(), wallet.get().etaAddress(),
@@ -307,7 +378,7 @@ public final class WalletPayloads {
     private static int exit(final ServerLevel level, final FileService files, final TeracoinState state,
                             final WalletRequestPayload payload) {
         final Optional<WalletFiles.Wallet> wallet = WalletFiles.read(files, payload.wallet());
-        if (wallet.isEmpty() || !wallet.get().hasEthera()) {
+        if (wallet.isEmpty() || !wallet.get().hasEthera() || !owns(state, wallet.get())) {
             return WalletStatePayload.NOTE_NOT_YOURS;
         }
         final boolean out = state.staking().exit(payload.count(), wallet.get().etaAddress(),
@@ -316,18 +387,23 @@ public final class WalletPayloads {
         return out ? WalletStatePayload.NOTE_EXITING : WalletStatePayload.NOTE_CANNOT_EXIT;
     }
 
+    /* Whether the wallet's Ethera key is that address': a wallet's file is text, and anybody may write another's in. */
+    private static boolean owns(final TeracoinState state, final WalletFiles.Wallet wallet) {
+        return state.ethera().owns(wallet.etaAddress(), wallet.etaKey());
+    }
+
     /** The computer's wallets: its wallets' files, then the Coldkeys in its USB ports. */
     public static List<WalletFiles.Wallet> all(final FileService files, final IOsHost host,
                                                final TeracoinState state) {
         final List<WalletFiles.Wallet> out = new ArrayList<>(WalletFiles.all(files, host));
-        out.addAll(Coldkeys.on(host, state.chain(), RANDOM));
+        out.addAll(Coldkeys.on(host, state, RANDOM));
         return out;
     }
 
     /** The wallet at {@code path}: a Coldkey in a USB port, or a wallet's file. */
     public static Optional<WalletFiles.Wallet> read(final IOsHost host, final FileService files, final String path,
                                                     final TeracoinState state) {
-        return Coldkeys.names(path) ? Coldkeys.read(host, path, state.chain(), RANDOM) : WalletFiles.read(files, path);
+        return Coldkeys.names(path) ? Coldkeys.read(host, path, state, RANDOM) : WalletFiles.read(files, path);
     }
 
     /* Whether the pool {@code id} runs on a server of the computer's network. */

@@ -47,6 +47,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -74,6 +75,11 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
     // What it watches of each section once a second, for the Cluster Manager's diagnostics; kept with the faces.
     private final SectionWatch watch = new SectionWatch();
     private final PartField faces = fields().part("Faces", new FacesPart()).save();
+    /*
+     * Whether its input is its front, as it is on every router placed since; on one saved before that it was its back,
+     * where the backbone's cable still is, and the router turns round once so both stay where they were wired.
+     */
+    private boolean inputInFront = true;
     @Nullable
     private NetworkUuid registeredNetwork;
     @Nullable
@@ -82,7 +88,6 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
     private Set<Long> unmanagedRacks = Set.of();
     private boolean overCapacity;
     private int recomputeCooldown;
-    private int warnCooldown;
 
     // Values the config GUI shows, worked out on the server and mirrored to the client while the menu is open.
     private final DerivedInt inputFaceShown =
@@ -98,8 +103,8 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
     /** A block has six faces; one is the auto-detected input, leaving at most five output sections. */
     public static final int MAX_SECTIONS = 5;
 
+    private static final String INPUT_IN_FRONT = "InputInFront";
     private static final int RECOMPUTE_INTERVAL = 20;
-    private static final int WARN_INTERVAL = 200;
 
     public ServerRouterBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.SERVER_ROUTER_BE.get(), pos, state);
@@ -113,6 +118,9 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
             sectionShown[i][3] = fields().derived("Section" + i + "Mode",
                     () -> sectionRow(section, row -> loadBalanceMode(row.face()).id())).toMenu();
         }
+        fields().part(INPUT_IN_FRONT, IFieldPart.of(
+                (tag, registries) -> tag.putBoolean(INPUT_IN_FRONT, inputInFront),
+                (tag, registries) -> inputInFront = tag.getBoolean(INPUT_IN_FRONT))).save();
         // A router broken or replaced leaves its network's topology at once, not when its chunk unloads.
         fields().whenBroken((level, at) -> onBroken(level));
     }
@@ -120,6 +128,9 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
     public static void serverTick(final Level level, final BlockPos pos,
                                   final BlockState state, final ServerRouterBlockEntity be) {
         if (level instanceof ServerLevel serverLevel) {
+            if (!be.inputInFront) {
+                be.turnRound(serverLevel);
+            }
             be.tick(serverLevel);
         }
     }
@@ -286,6 +297,7 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
         return inputFace;
     }
 
+    /** The racks it reaches past its budget, which are in none of its sections. */
     public Set<Long> unmanagedRacks() {
         return unmanagedRacks;
     }
@@ -303,6 +315,7 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
         return getBlockState().getBlock() instanceof ServerRouterBlock router ? router.era() : HardwareEra.STANDARD;
     }
 
+    /** How many racks its sections hold together, never more than its budget. */
     public int managedRackCount() {
         int count = 0;
         for (final DatacenterSection section : sections) {
@@ -318,6 +331,17 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
     public void cycleLoadBalanceMode(final Direction face) {
         loadBalanceModes.put(face, loadBalanceMode(face).next());
         faces.changed();
+    }
+
+    /* Its names, modes and cursors are kept by the side of the world each face looks to, so they stay as they were. */
+    private void turnRound(final ServerLevel level) {
+        inputInFront = true;
+        setChanged();
+        final BlockState state = getBlockState();
+        if (state.hasProperty(HorizontalDirectionalBlock.FACING)) {
+            level.setBlockAndUpdate(worldPosition, state.setValue(HorizontalDirectionalBlock.FACING,
+                    state.getValue(HorizontalDirectionalBlock.FACING).getOpposite()));
+        }
     }
 
     private void tick(final ServerLevel level) {
@@ -352,12 +376,6 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
             recomputeSections(level, system, network);
         }
         watch.tick(level, network, this);
-        if (overCapacity && --warnCooldown <= 0) {
-            warnCooldown = WARN_INTERVAL;
-            JsComputers.LOGGER.warn(
-                    "Server Router at {} manages {} racks but its era's budget is {}; {} rack(s) left unmanaged.",
-                    worldPosition, managedRackCount(), maxRacks(), unmanagedRacks.size());
-        }
     }
 
     private void recomputeSections(final ServerLevel level, final NetworkSystem system, final NetworkUuid network) {
@@ -374,6 +392,12 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
                 ? getBlockState().getValue(HorizontalDirectionalBlock.FACING) : null;
         final Direction uplink = facing == null ? null : ServerRouterFaces.input(facing);
         final List<Direction> faces = facing == null ? List.of(Direction.values()) : ServerRouterFaces.sections(facing);
+        /*
+         * The router's budget of racks is one across every section, spent in the sections' order. A rack past it is
+         * unmanaged: in no section, so nothing is installed, spread or switched there through the router.
+         */
+        final Set<Long> unmanaged = new LinkedHashSet<>();
+        int budget = maxRacks();
 
         for (final Direction face : faces) {
             if (face == uplink) {
@@ -402,31 +426,30 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
                 continue; // a looped topology surfaced the same racks on two faces, count once
             }
 
+            final Set<Long> managed = nearest(scan.rackOrigins, budget);
+            budget -= managed.size();
+            for (final long rack : scan.rackOrigins) {
+                if (!managed.contains(rack)) {
+                    unmanaged.add(rack);
+                }
+            }
             final List<NodeUuid> servers = new ArrayList<>();
             long storage = 0L;
             for (final ServerNode server : system.serversOf(network)) {
                 final var location = system.locationOf(server.nodeUuid());
-                if (location.isPresent() && scan.rackOrigins.contains(location.get().rackPos())) {
+                if (location.isPresent() && managed.contains(location.get().rackPos())) {
                     servers.add(server.nodeUuid());
                     storage += server.storageItems();
                 }
             }
-            found.add(new DatacenterSection(face, new LinkedHashSet<>(scan.rackOrigins), servers, storage));
+            found.add(new DatacenterSection(face, managed, servers, storage));
         }
 
-        // Capacity is a single budget across every section: walk the racks in section order and mark
-        final int budget = maxRacks();
-        final Set<Long> unmanaged = new LinkedHashSet<>();
-        int rackCount = 0;
-        for (final DatacenterSection section : found) {
-            for (final long rack : section.rackPositions()) {
-                rackCount++;
-                if (rackCount > budget) {
-                    unmanaged.add(rack);
-                }
-            }
+        if (!unmanaged.isEmpty() && !unmanaged.equals(this.unmanagedRacks)) {
+            JsComputers.LOGGER.warn(
+                    "Server Router at {} manages the {} racks its era allows; {} more rack(s) are left unmanaged.",
+                    worldPosition, maxRacks(), unmanaged.size());
         }
-
         if (this.sections.isEmpty() && !found.isEmpty()) {
             JscEvents.awardOperator(this, JscEvents.DATACENTER_FORMED);
         }
@@ -437,6 +460,22 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
         for (final DatacenterSection section : found) {
             loadBalanceModes.putIfAbsent(section.face(), LoadBalanceMode.ROUND_ROBIN);
         }
+    }
+
+    /*
+     * The racks of {@code racks} a budget of {@code most} covers, in the order given: all of them, or the nearest to
+     * the router, which are the same ones at every look whatever order the cables are walked in.
+     */
+    private Set<Long> nearest(final Set<Long> racks, final int most) {
+        if (racks.size() <= most) {
+            return racks;
+        }
+        final List<Long> byDistance = new ArrayList<>(racks);
+        byDistance.sort(Comparator.<Long>comparingDouble(rack -> BlockPos.of(rack).distSqr(worldPosition))
+                .thenComparing(Comparator.naturalOrder()));
+        final Set<Long> covered = new LinkedHashSet<>(racks);
+        covered.retainAll(new HashSet<>(byDistance.subList(0, most)));
+        return covered;
     }
 
     private BranchScan scanBranch(final ServerLevel level, final Set<Long> branchCables) {

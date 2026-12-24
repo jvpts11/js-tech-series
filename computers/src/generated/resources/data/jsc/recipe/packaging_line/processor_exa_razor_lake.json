@@ -56,5 +56,6 @@
       "count": 4,
       "id": "jsc:processor_chip_exa_razor_lake"
     }
-  ]
+  ],
+  "ticks": 400
 }

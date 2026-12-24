@@ -11,7 +11,6 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -39,8 +38,15 @@ final class DesktopRequests {
     private DesktopRequests() {
     }
 
+    /**
+     * Asks the desktop that is up to open {@code request}. With none up there is no machine to ask, and the request
+     * goes nowhere: kept for later, it would be carried out on whichever computer the player looked at next.
+     */
     static void open(final OpenRequest request) {
-        OPEN.add(new Pending<>(asking(), request));
+        final IHostAddress up = asking();
+        if (up != null) {
+            OPEN.add(new Pending<>(up, request));
+        }
     }
 
     /** Asks the desktop of the machine at {@code host}, whichever desktop is up, to open {@code request}. */
@@ -52,8 +58,12 @@ final class DesktopRequests {
         WINDOWS.add(new Pending<>(payload.hostPos(), payload));
     }
 
+    /** Asks the desktop that is up to end a window by its key; with none up, it goes nowhere. */
     static void close(final String key) {
-        CLOSE.add(new Pending<>(asking(), key));
+        final IHostAddress up = asking();
+        if (up != null) {
+            CLOSE.add(new Pending<>(up, key));
+        }
     }
 
     /** Asks the desktop of the machine at {@code host}, whichever desktop is up, to end a window by its key. */
@@ -85,7 +95,7 @@ final class DesktopRequests {
          * more than once closes the one on top rather than the oldest copy of it.
          */
         for (final String asked : take(CLOSE, desktop.host())) {
-            desktop.wm().closeNewest(desktop.keyFor(asked));
+            desktop.wm().askCloseNewest(desktop.keyFor(asked));
         }
     }
 
@@ -94,9 +104,9 @@ final class DesktopRequests {
      * desktop shows any more would otherwise wait for good.
      */
     static void dropAllBut(final List<IHostAddress> shown) {
-        OPEN.removeIf(request -> request.host() != null && !shown.contains(request.host()));
-        WINDOWS.removeIf(request -> request.host() != null && !shown.contains(request.host()));
-        CLOSE.removeIf(request -> request.host() != null && !shown.contains(request.host()));
+        OPEN.removeIf(request -> !shown.contains(request.host()));
+        WINDOWS.removeIf(request -> !shown.contains(request.host()));
+        CLOSE.removeIf(request -> !shown.contains(request.host()));
     }
 
     /* The machine whose desktop is up as a request is made: the one asked of; none while no desktop is up. */
@@ -106,14 +116,14 @@ final class DesktopRequests {
         return up == null ? null : up.host();
     }
 
-    /* The requests of {@code host}, and those of no machine, taken off the list. */
+    /* The requests of {@code host}, taken off the list. */
     private static <T> List<T> take(final List<Pending<T>> pending, final IHostAddress host) {
         if (pending.isEmpty()) {
             return List.of();
         }
         final List<T> now = new ArrayList<>();
         pending.removeIf(request -> {
-            if (request.host() == null || Objects.equals(request.host(), host)) {
+            if (request.host().equals(host)) {
                 now.add(request.value());
                 return true;
             }
@@ -123,6 +133,6 @@ final class DesktopRequests {
     }
 
     /** A request and the machine it was asked of. */
-    private record Pending<T>(@Nullable IHostAddress host, T value) {
+    private record Pending<T>(IHostAddress host, T value) {
     }
 }

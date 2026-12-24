@@ -54,6 +54,8 @@ public final class EngineMessages {
         number(DatabaseTexts.NO_TRANSACTION, 3902, 1399, 1086);
         number(DatabaseTexts.ALREADY_IN_TRANSACTION, 3903, 1400, 1453);
         number(DatabaseTexts.ITEMS_IN_TRANSACTION, 3910, 1568, 1453);
+        number(DatabaseTexts.NOT_IN_TRANSACTION, 226, 1568, 1453);
+        number(DatabaseTexts.HAS_KEY, 1779, 1068, 2260);
         number(DatabaseTexts.SELECT_TAKES_ITEMS, 4100, 1064, 900);
         number(DatabaseTexts.NO_TRIGGER, 3701, 1360, 4080);
         number(DatabaseTexts.STATEMENT_UNDONE, 3609, 1442, 4088);

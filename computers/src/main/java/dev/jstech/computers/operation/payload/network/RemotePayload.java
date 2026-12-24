@@ -10,6 +10,7 @@ package dev.jstech.computers.operation.payload.network;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
+import dev.jstech.computers.remote.RemoteLine;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.text.Text;
@@ -100,7 +101,7 @@ public final class RemotePayload {
      * @param given      the name its owner gave it, empty for none
      * @param name       its full name, which the connection bar shows
      * @param protocol   how it is reached
-     * @param quality    the session's quality by the cable between: 0 the best to 3 the worst
+     * @param line       the line it runs over, which decides the picture
      * @param via        the computer it was connected from
      * @param windowed   whether the far desktop is drawn in a window of the near one
      * @param osId       the far machine's system, for a window to draw its desktop; empty over the whole screen
@@ -109,9 +110,9 @@ public final class RemotePayload {
      * @param ramReservedMb what its system and services already hold
      * @param era        its era, null when not known
      */
-    public record Started(IHostAddress far, String given, String name, int protocol, int quality, IHostAddress via,
-                          boolean windowed, String osId, String desktopId, int ramTotalMb, int ramReservedMb,
-                          @Nullable Era era) implements CustomPacketPayload {
+    public record Started(IHostAddress far, String given, String name, int protocol, RemoteLine line,
+                          IHostAddress via, boolean windowed, String osId, String desktopId, int ramTotalMb,
+                          int ramReservedMb, @Nullable Era era) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Started> TYPE = typeOf("remote_started");
         public static final StreamCodec<RegistryFriendlyByteBuf, Started> STREAM_CODEC = StreamCodec.of(
@@ -120,7 +121,7 @@ public final class RemotePayload {
                     buf.writeUtf(p.given(), MOST_TEXT);
                     buf.writeUtf(p.name(), MOST_TEXT);
                     buf.writeVarInt(p.protocol());
-                    buf.writeVarInt(p.quality());
+                    buf.writeVarInt(p.line().id());
                     IHostAddress.STREAM_CODEC.encode(buf, p.via());
                     buf.writeBoolean(p.windowed());
                     buf.writeUtf(p.osId(), MOST_TEXT);
@@ -130,7 +131,7 @@ public final class RemotePayload {
                     EraCodecs.OPTIONAL_STREAM_CODEC.encode(buf, p.era());
                 },
                 buf -> new Started(IHostAddress.STREAM_CODEC.decode(buf), buf.readUtf(MOST_TEXT),
-                        buf.readUtf(MOST_TEXT), buf.readVarInt(), buf.readVarInt(),
+                        buf.readUtf(MOST_TEXT), buf.readVarInt(), RemoteLine.byId(buf.readVarInt()),
                         IHostAddress.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readUtf(MOST_TEXT),
                         buf.readUtf(MOST_TEXT), buf.readVarInt(),
                         buf.readVarInt(), EraCodecs.OPTIONAL_STREAM_CODEC.decode(buf)));

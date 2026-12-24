@@ -49,6 +49,12 @@ public final class ProgramKeyboard {
         return one == null ? null : one.process();
     }
 
+    /** Whether the program holding that machine's terminal waits for a line to be typed. */
+    public static boolean waits(@Nullable final MachinePrograms programs) {
+        final IMachineRuntime held = heldBy(programs);
+        return held != null && held.waitingForInput();
+    }
+
     @Nullable
     private static TerminalKeyboard asking(final IMachineRuntime held) {
         if (!held.waitingForInput()) {

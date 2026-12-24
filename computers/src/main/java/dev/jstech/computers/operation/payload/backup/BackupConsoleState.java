@@ -88,9 +88,9 @@ final class BackupConsoleState {
             return out;
         }
         for (final BackupJob job : jobs.all()) {
-            final BackupJob.Target target = job.target();
-            final TapeLibrary library = target.library()
-                    ? TapeLibrary.find(level, network, target.rack(), target.row()) : null;
+            // As the form's places name it, so the form shows a job's own library picked, a moved one where it is now.
+            final BackupJob.Target target = BackupService.whereNow(level, network, job.target()).place();
+            final TapeLibrary library = target.library() ? TapeLibrary.find(level, network, target) : null;
             final String where = target.library() ? library == null ? "" : BackupHolders.libraryName(library)
                     : machineName(machines, target.server());
             // A job whose backup went with its library's rack is shown as cut short, which is what it was.

@@ -11,6 +11,7 @@ import com.simibubi.create.api.contraption.BlockMovementChecks;
 import com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult;
 import com.simibubi.create.api.contraption.transformable.MovedBlockTransformerRegistries;
 import com.simibubi.create.api.contraption.transformable.MovedBlockTransformerRegistries.BlockEntityTransformer;
+import com.simibubi.create.api.packager.unpacking.UnpackingHandler;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import dev.jstech.core.bigblock.BigBlockPartBlockEntity;
 import dev.jstech.core.machine.IMachineParameters;
@@ -19,6 +20,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,6 +44,14 @@ final class CreateHooks {
             part.turn(way -> turned(transform, way));
         }
     };
+    /*
+     * How a package is opened into a Logistics Uplink. Create's own way asks a chest about each stack alone and takes
+     * no notice of what the chest hands back, so what a network nearly full had no room for was gone.
+     */
+    private static final UnpackingHandler UNPACK = (level, pos, state, side, items, order, simulate) -> {
+        final LogisticsUplinkBlockEntity uplink = LogisticsUplinkBlockEntity.of(level.getBlockEntity(pos));
+        return uplink != null && uplink.unpack(items, simulate);
+    };
 
     private CreateHooks() {
     }
@@ -51,6 +61,7 @@ final class CreateHooks {
         BlockMovementChecks.registerMovementAllowedCheck(CreateHooks::allowed);
         BlockMovementChecks.registerAttachedCheck(CreateHooks::attached);
         MovedBlockTransformerRegistries.BLOCK_ENTITY_TRANSFORMERS.registerProvider(CreateHooks::transformerOf);
+        UnpackingHandler.REGISTRY.registerProvider(CreateHooks::unpackerOf);
         modBus.addListener(RegisterCapabilitiesEvent.class, CreateHooks::capabilities);
     }
 
@@ -71,6 +82,12 @@ final class CreateHooks {
     @Nullable
     private static BlockEntityTransformer transformerOf(final BlockEntityType<?> kind) {
         return Contraptions.turnsParts(kind) ? SET_DOWN : null;
+    }
+
+    /* A package opened against a Logistics Uplink is taken whole or not at all; any other block is Create's to fill. */
+    @Nullable
+    private static UnpackingHandler unpackerOf(final Block block) {
+        return block instanceof LogisticsUplinkBlock ? UNPACK : null;
     }
 
     /*

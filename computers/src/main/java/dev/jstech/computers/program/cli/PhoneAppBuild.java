@@ -75,13 +75,14 @@ final class PhoneAppBuild {
         final List<IProgrammingLanguage.SourceText> sources = new ArrayList<>();
         final Map<String, String> pictures = new LinkedHashMap<>();
         String manifest = "";
-        for (final String name : ctx.computer().fileNames(folder)) {
+        for (final String name : ctx.computer().fileNames(SigmaCommands.at(ctx.computer(), folder))) {
             final String lower = name.toLowerCase(Locale.ROOT);
             final boolean source = lower.endsWith("." + LanguageLevel.SIGMA_SHARP.sourceExtension());
             if (!source && !lower.endsWith(AppBuild.PICTURE) && !AppFacts.FILE.equals(lower)) {
                 continue;
             }
-            final ICliComputer.FsResult read = ctx.computer().readFile(within + name);
+            final ICliComputer.FsResult read = ctx.computer().readFile(SigmaCommands.at(ctx.computer(),
+                    within + name));
             if (!read.ok()) {
                 ctx.out().error(CliTexts.SAID_BY.with(verb, read.message()));
                 return;
@@ -113,9 +114,10 @@ final class PhoneAppBuild {
             ctx.out().error(CliTexts.SAID_BY.with(verb, TOO_BIG.with(project)));
             return;
         }
-        ctx.computer().makeDir(within + BIN);
+        ctx.computer().makeDir(SigmaCommands.at(ctx.computer(), within + BIN));
         final String path = within + BIN + separator + AppPackage.fileName(project, family);
-        final ICliComputer.FsResult written = ctx.computer().writeMade(path, text);
+        final ICliComputer.FsResult written = ctx.computer().writeMade(SigmaCommands.at(ctx.computer(), path),
+                text);
         if (!written.ok()) {
             ctx.out().error(CliTexts.SAID_BY.with(verb, written.message()));
             return;

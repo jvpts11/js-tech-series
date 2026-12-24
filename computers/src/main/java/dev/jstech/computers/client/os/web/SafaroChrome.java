@@ -55,6 +55,19 @@ final class SafaroChrome implements IBrowserChrome {
     private static final TextKey PRETENDING = TextKey.of("jsc.browser.safaro.pretending",
             "This website may be pretending to be \"%s\" to steal your personal or financial information.");
     private static final TextKey SHOW_DETAILS = TextKey.of("jsc.browser.safaro.show_details", "Show Details");
+    private static final TextKey HIDE_DETAILS = TextKey.of("jsc.browser.safaro.hide_details", "Hide Details");
+    private static final TextKey WHY_EXPIRED = TextKey.of("jsc.browser.safaro.why_expired",
+            "The certificate of \"%s\" has expired.");
+    private static final TextKey WHY_NAME = TextKey.of("jsc.browser.safaro.why_name",
+            "The certificate was issued for another name, not for \"%s\".");
+    private static final TextKey WHY_SELF_SIGNED = TextKey.of("jsc.browser.safaro.why_self_signed",
+            "\"%s\" signed its certificate itself: no authority vouches for it.");
+    private static final TextKey WHY_REVOKED = TextKey.of("jsc.browser.safaro.why_revoked",
+            "The authority that issued the certificate of \"%s\" has taken it back.");
+    private static final TextKey WHY_UNTRUSTED = TextKey.of("jsc.browser.safaro.why_untrusted",
+            "No authority this computer trusts issued the certificate of \"%s\".");
+    private static final TextKey VISIT_ANYWAY = TextKey.of("jsc.browser.safaro.visit_anyway",
+            "I understand the risks: visit this website");
     private static final TextKey FAVOURITES = TextKey.of("jsc.browser.safaro.favourites", "Favourites");
 
     SafaroChrome(final BrowserLayout.Look look) {
@@ -138,10 +151,13 @@ final class SafaroChrome implements IBrowserChrome {
             final int ty = centredLines(g, font, GameText.resolve(PRETENDING.with(view.host())), cx,
                     page.y() + 84, page.width() - 60, c.dim());
             final List<PageButton> out = new ArrayList<>();
-            out.add(button(g, font, cx - 110, ty + 10, GameText.resolve(SHOW_DETAILS), false,
-                    PageButton.Action.PROCEED, c));
+            out.add(button(g, font, cx - 110, ty + 10, GameText.resolve(view.details() ? HIDE_DETAILS : SHOW_DETAILS),
+                    false, PageButton.Action.DETAILS, c));
             out.add(button(g, font, cx + 10, ty + 10, GameText.resolve(BrowserTexts.GO_BACK), true,
                     PageButton.Action.GO_BACK, c));
+            if (view.details()) {
+                out.addAll(details(g, font, page, view, ty + 32, c));
+            }
             return out;
         }
         ChromeKit.mark(g, BrowserKind.SAFARO, cx - 16, page.y() + 24, 4);
@@ -163,6 +179,32 @@ final class SafaroChrome implements IBrowserChrome {
         g.fill(page.x(), page.y(), page.x() + page.width(), page.y() + page.height(), c.favourites());
         Draw.textScaled(g, font, GameText.resolve(FAVOURITES), page.x() + 30, page.y() + 20, c.ink(), 1.5f);
         return Tiles.draw(g, font, page.x() + page.width() / 2, page.y() + 50, 5, c.white(), c.ink(), c.accent());
+    }
+
+    /*
+     * What Show Details shows under the buttons: what is wrong with the certificate, and under it the one way on to
+     * the site, a link of its own that nobody presses to read more.
+     */
+    private static List<PageButton> details(final GuiGraphics g, final Font font, final BrowserLayout.Box page,
+                                            final BrowserView view, final int y, final Colours c) {
+        final int cx = page.x() + page.width() / 2;
+        final TextKey why = switch (view.refusal()) {
+            case CERT_EXPIRED -> WHY_EXPIRED;
+            case CERT_NAME -> WHY_NAME;
+            case CERT_SELF_SIGNED -> WHY_SELF_SIGNED;
+            case CERT_REVOKED -> WHY_REVOKED;
+            default -> WHY_UNTRUSTED;
+        };
+        Draw.pushScissor(g, page.x(), page.y(), page.x() + page.width(), page.y() + page.height());
+        final int under = centredLines(g, font, GameText.resolve(why.with(view.host())), cx, y, page.width() - 60,
+                c.dim());
+        final String link = GameText.resolve(VISIT_ANYWAY);
+        final int lx = cx - font.width(link) / 2;
+        Draw.text(g, font, link, lx, under + 4, c.accent());
+        g.fill(lx, under + 13, lx + font.width(link), under + 14, c.accent());
+        Draw.popScissor(g);
+        return List.of(PageButton.of(new BrowserLayout.Box(lx, under + 3, font.width(link), 11),
+                PageButton.Action.PROCEED));
     }
 
     private static void light(final GuiGraphics g, final BrowserLayout.Parts parts, final BrowserLayout.Button button,

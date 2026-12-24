@@ -62,7 +62,7 @@ final class FirewallCommands {
      * false when there is no such file.
      */
     static boolean load(final CliContext ctx, final String tool, final String file) {
-        final ICliComputer.FsResult read = ctx.computer().readFile(file);
+        final ICliComputer.FsResult read = ctx.computer().readFile(PosixPath.typed(ctx.computer(), file));
         if (!read.ok()) {
             ctx.out().error(String.format(Locale.ROOT, NO_FILE, tool, file));
             return false;
@@ -70,6 +70,10 @@ final class FirewallCommands {
         final PfRules.Read rules = PfRules.read(read.message().english(), ownRange(ctx.computer()));
         for (final int line : rules.unread()) {
             ctx.out().error(file + ":" + line + ": syntax error");
+        }
+        if (rules.left() > 0) {
+            ctx.out().error(file + ": " + rules.left() + " rules were left out: a firewall holds at most "
+                    + Firewall.MOST_RULES);
         }
         ctx.computer().setFirewall(rules.firewall().turned(ctx.computer().firewall().on()));
         return true;
@@ -161,6 +165,11 @@ final class FirewallCommands {
             if (name.isBlank() || way.isEmpty() || action.isEmpty() || port < 0
                     || protocol == null && !protocolWord.equalsIgnoreCase("any")) {
                 ctx.out().error("A specified value is not valid.");
+                return;
+            }
+            if (!ctx.computer().firewall().hasRoomFor(1)) {
+                ctx.out().error("The rule was not added: a firewall holds at most " + Firewall.MOST_RULES
+                        + " rules.");
                 return;
             }
             final Firewall.Profile profile = Firewall.Profile.byId(pairs.getOrDefault("profile", "any"))

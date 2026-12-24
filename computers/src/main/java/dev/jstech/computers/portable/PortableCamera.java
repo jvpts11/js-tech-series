@@ -154,7 +154,10 @@ public final class PortableCamera implements IMediaUploadHandler {
                 .thenAcceptAsync(small -> {
                     final PortableDevices devices = PortableDevices.get(level.getServer());
                     final PortablePicture kept = devices.addPicture(device, media, take, small);
-                    store.used(media);
+                    if (kept != null) {
+                        // One no gallery keeps is left for the store to let go of in its time.
+                        store.used(media);
+                    }
                     final PortableState now = devices.find(device);
                     if (now != null && !player.hasDisconnected()) {
                         PortableGallery.view(player, level, device, now, kept == null ? NO_ROOM.text()

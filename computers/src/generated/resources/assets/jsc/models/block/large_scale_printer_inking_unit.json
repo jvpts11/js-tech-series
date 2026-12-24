@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "jsc:block/chain/machine/large_scale_printer_inking_unit"
+    "front": "jsc:block/chain/machine/large_scale_printer_inking_unit_front",
+    "side": "jsc:block/chain/machine/large_scale_printer_inking_unit_side",
+    "top": "jsc:block/chain/machine/large_scale_printer_inking_unit_top"
   }
 }

@@ -11,7 +11,6 @@ import dev.jstech.computers.plant.CduBlockEntity;
 import dev.jstech.computers.plant.CoolingPlant;
 import dev.jstech.core.client.model.kit.IKitDriver;
 import dev.jstech.core.client.model.kit.KitBlockEntityRenderer;
-import dev.jstech.core.machine.MachineStatus;
 import dev.jstech.core.model.ModelAnimator;
 import dev.jstech.core.model.ModelPose;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -36,7 +35,7 @@ public final class CduRenderer implements IKitDriver<CduBlockEntity> {
 
     @Override
     public void drive(final CduBlockEntity cdu, final ModelAnimator animator, final double seconds) {
-        if (cdu.status() == MachineStatus.WORKING) {
+        if (cdu.running()) {
             animator.play("main", WORKING, seconds);
         } else {
             animator.controller("main").stop(seconds, BLEND);

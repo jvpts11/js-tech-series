@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.engine.nextgre.NextgreEngine;
 import dev.jstech.computers.engine.nextgre.NextgrePlanView;
+import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextCodecs;
 import java.util.ArrayList;
@@ -22,25 +23,28 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Server to client: what the Nextgre Planner Studio window {@code window} shows. The engine and its version, the
- * network, what the last request came to, the plan asked for (if any), the plans made lately, the planner's rules and
- * hints, and its statistics.
+ * network, what the last request came to, the plan asked for (if any) or the rows it answered, the plans made lately,
+ * the planner's rules and hints, and its statistics.
  *
  * @param ok         whether what was asked went through
  * @param engine     the engine with its version, as the status bar shows it
  * @param network    the network's name
  * @param message    what the last request came to, or empty
  * @param plan       the plan the window is to show, when one was asked for
+ * @param table      the rows the window is to show in the plan's place: a QUERY's plan, a step a row, or none
  * @param history    the plans made lately, the newest first
  * @param rules      the planner's rules and the dialect's hints
  * @param statistics what the planner reckons with
  */
 public record NextgreStudioPayload(int window, boolean ok, Text engine, Text network, Text message,
-                                   Optional<NextgrePlanView> plan, List<HistoryRow> history,
+                                   Optional<NextgrePlanView> plan, IqlTable table, List<HistoryRow> history,
                                    List<NextgreEngine.RuleRow> rules, List<NextgreEngine.StatRow> statistics)
         implements CustomPacketPayload {
 
     /** The most rows of each list sent, so a packet stays small whatever other mods add. */
     public static final int MAX_ROWS = 64;
+    /* The most columns of the table sent, past what any of the engine's own answers has. */
+    private static final int MAX_COLUMNS = 12;
 
     public static final CustomPacketPayload.Type<NextgreStudioPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "nextgre_studio"));
@@ -49,6 +53,7 @@ public record NextgreStudioPayload(int window, boolean ok, Text engine, Text net
             NextgreStudioPayload::write, NextgreStudioPayload::read);
 
     public NextgreStudioPayload {
+        table = cut(table);
         history = List.copyOf(history.subList(0, Math.min(history.size(), MAX_ROWS)));
         rules = List.copyOf(rules.subList(0, Math.min(rules.size(), MAX_ROWS)));
         statistics = List.copyOf(statistics.subList(0, Math.min(statistics.size(), MAX_ROWS)));
@@ -67,6 +72,16 @@ public record NextgreStudioPayload(int window, boolean ok, Text engine, Text net
         TextCodecs.STREAM_CODEC.encode(buf, payload.message());
         buf.writeBoolean(payload.plan().isPresent());
         payload.plan().ifPresent(plan -> NextgrePlanView.STREAM_CODEC.encode(buf, plan));
+        buf.writeVarInt(payload.table().columns().size());
+        for (final String column : payload.table().columns()) {
+            ByteBufCodecs.STRING_UTF8.encode(buf, column);
+        }
+        buf.writeVarInt(payload.table().rows().size());
+        for (final List<Text> row : payload.table().rows()) {
+            for (final Text cell : row) {
+                TextCodecs.STREAM_CODEC.encode(buf, cell);
+            }
+        }
         buf.writeVarInt(payload.history().size());
         for (final HistoryRow row : payload.history()) {
             buf.writeVarInt(row.id());
@@ -100,6 +115,20 @@ public record NextgreStudioPayload(int window, boolean ok, Text engine, Text net
         final Text message = TextCodecs.STREAM_CODEC.decode(buf);
         final Optional<NextgrePlanView> plan = buf.readBoolean()
                 ? Optional.of(NextgrePlanView.STREAM_CODEC.decode(buf)) : Optional.empty();
+        final int columnCount = Math.min(buf.readVarInt(), MAX_COLUMNS);
+        final List<String> columns = new ArrayList<>(columnCount);
+        for (int i = 0; i < columnCount; i++) {
+            columns.add(ByteBufCodecs.STRING_UTF8.decode(buf));
+        }
+        final int rowCount = Math.min(buf.readVarInt(), MAX_ROWS);
+        final List<List<Text>> cells = new ArrayList<>(rowCount);
+        for (int i = 0; i < rowCount; i++) {
+            final List<Text> row = new ArrayList<>(columnCount);
+            for (int c = 0; c < columnCount; c++) {
+                row.add(TextCodecs.STREAM_CODEC.decode(buf));
+            }
+            cells.add(row);
+        }
         final int historyCount = Math.min(buf.readVarInt(), MAX_ROWS);
         final List<HistoryRow> history = new ArrayList<>(historyCount);
         for (int i = 0; i < historyCount; i++) {
@@ -120,7 +149,22 @@ public record NextgreStudioPayload(int window, boolean ok, Text engine, Text net
             statistics.add(new NextgreEngine.StatRow(TextCodecs.STREAM_CODEC.decode(buf),
                     TextCodecs.STREAM_CODEC.decode(buf)));
         }
-        return new NextgreStudioPayload(window, ok, engine, network, message, plan, history, rules, statistics);
+        return new NextgreStudioPayload(window, ok, engine, network, message, plan, new IqlTable(columns, cells),
+                history, rules, statistics);
+    }
+
+    /* The table as much of it as travels, every row a cell for each of its columns. */
+    private static IqlTable cut(final IqlTable table) {
+        final int width = Math.min(table.columns().size(), MAX_COLUMNS);
+        final List<List<Text>> rows = new ArrayList<>(Math.min(table.rows().size(), MAX_ROWS));
+        for (final List<Text> row : table.rows().subList(0, Math.min(table.rows().size(), MAX_ROWS))) {
+            final List<Text> cells = new ArrayList<>(width);
+            for (int c = 0; c < width; c++) {
+                cells.add(c < row.size() ? row.get(c) : Text.EMPTY);
+            }
+            rows.add(cells);
+        }
+        return new IqlTable(table.columns().subList(0, width), rows);
     }
 
     /**

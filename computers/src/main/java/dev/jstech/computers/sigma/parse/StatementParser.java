@@ -70,10 +70,7 @@ final class StatementParser {
             if (statement != null) {
                 statements.add(statement);
             }
-            // What one C line declared beyond its first name, in the same block, so it is in the same scope.
-            while (!this.pending.isEmpty()) {
-                statements.add(this.pending.poll());
-            }
+            this.takePending(statements);
             if (this.cursor.at() == before) {
                 this.cursor.advance();
             }
@@ -93,6 +90,13 @@ final class StatementParser {
         this.functionTypes = functionTypes;
     }
 
+    /* What one C line declared beyond its first name, put after it, so it is in the same scope. */
+    private void takePending(final List<IStmt> statements) {
+        while (!this.pending.isEmpty()) {
+            statements.add(this.pending.poll());
+        }
+    }
+
     /**
      * A C declaration of locals: a type, then one name or more, each with brackets for an array and a value after an
      * equals sign. The first comes back; the rest, and what an array's value needs written into it, wait in line.
@@ -104,11 +108,7 @@ final class StatementParser {
         }
         IStmt first = null;
         do {
-            TypeRef type = base;
-            while (this.cursor.check(TokenKind.STAR)) {
-                final Token star = this.cursor.advance();
-                type = TypeRef.pointer(type, 0, star.line(), star.column());
-            }
+            final TypeRef type = this.types.pastStars(base);
             final Token at = this.cursor.peek();
             final String name = this.cursor.expectIdentifier();
             final CDeclarator declarator = this.cDeclarator(type, name, at, constant != null);
@@ -391,7 +391,15 @@ final class StatementParser {
         final Token start = this.cursor.advance();
         this.cursor.expect(TokenKind.LEFT_PAREN);
         final List<IStmt> initializers = new ArrayList<>();
-        if (!this.cursor.check(TokenKind.SEMICOLON)) {
+        final boolean several = this.c && !this.cursor.check(TokenKind.SEMICOLON) && this.looksLikeDeclaration();
+        if (several) {
+            // "for (int i = 0, j = 10; ...)": a declaration as C writes one, its semicolon read with it.
+            final IStmt first = this.parseCDeclaration(null);
+            if (first != null) {
+                initializers.add(first);
+            }
+            this.takePending(initializers);
+        } else if (!this.cursor.check(TokenKind.SEMICOLON)) {
             if (this.looksLikeDeclaration()) {
                 initializers.add(this.parseLocalDeclaration(false));
             } else {
@@ -404,7 +412,9 @@ final class StatementParser {
                 } while (this.cursor.match(TokenKind.COMMA));
             }
         }
-        this.cursor.expect(TokenKind.SEMICOLON);
+        if (!several) {
+            this.cursor.expect(TokenKind.SEMICOLON);
+        }
         final IExpr condition = this.cursor.check(TokenKind.SEMICOLON)
                 ? null : this.expressions.parseExpression();
         this.cursor.expect(TokenKind.SEMICOLON);
@@ -485,6 +495,7 @@ final class StatementParser {
             if (statement != null) {
                 statements.add(statement);
             }
+            this.takePending(statements);
             if (this.cursor.at() == before) {
                 this.cursor.advance();
             }
