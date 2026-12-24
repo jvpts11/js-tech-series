@@ -68,9 +68,9 @@ cards come along if their bus is of the same family; disks and power supplies al
 ## Exa and Singularity
 
 The Exa starts in 2027: it is the era in which computing at the scale of exaflops becomes something a player can own.
-The Singularity comes after it. Neither has parts yet, and their hardware is still to be designed; with J's Industrial
-installed, the Singularity's hardware is made of its computronium, matter arranged to compute. Wherever a rule is given
-era by era, both use the Advanced values until they have their own.
+The Singularity comes after it. It has no parts yet, and its hardware is still to be designed; with J's Industrial
+installed, it is made of its computronium, matter arranged to compute. Wherever a rule is given era by era, the
+Singularity uses the Exa's values until it has its own.
 
 ## Telling the eras apart
 
@@ -119,8 +119,7 @@ The software houses (Midsoft, Nouvell Networks, Autodeck and the rest) are in [P
 
 ## How hardware is made
 
-Today every part comes from the creative menu, with no recipes. J's Computers never depends on J's Industrial, so it has
-its own path, and J's Industrial adds another:
+J's Computers never depends on J's Industrial, so it has its own path, and J's Industrial adds another:
 
 - **On its own**, J's Computers makes every part of every era, up to the Singularity, from vanilla materials and J's
   Core's materials: the easy chain, with its own machines and a bench per era, each era asking for a new part of the
@@ -158,15 +157,15 @@ wait on it, and operators set it with `/jstech progress`.
   standard REACHED` or `WHEN TIER t3 REACHED`, set off once ([Operations](operations.md)). Nothing else shows: the
   advancement already marks the era.
 
-## To build
+## The Exa, the slots and the makers
 
 - **Motherboards with slots in groups**, like real ones, each board copying the real chipset it stands for (430TX,
   440BX, nForce2, i915, P55, X58, Z97, X670E, the SP5 servers and so on): the video slot (AGP or PCI Express x16) and,
   next to it, the slots for other cards (ISA and PCI on old boards, PCI and PCI Express x1 later). For example "1x AGP
   8x + 5x PCI" on a Legacy board, or "1x PCIe 2.0 x16 + 2x PCIe x1 + 2x PCI" on a Transition one. PCI goes away in the
   Advanced; before AGP a graphics card goes in any slot of its bus. Legacy sound cards are PCI, as the real ones were,
-  and so is the Legacy Crafting Card. Today each board has a single kind of slot, and the Legacy sound cards sit on AGP
-  8x and PCIe 1.0. The widths and the linked graphics cards that come with the groups are in [Hardware](hardware.md).
+  and so is the Legacy Crafting Card. The widths and the linked graphics cards that come with the groups are in
+  [Hardware](hardware.md).
 - **The Exa, whole.** It spans 2027 to 2037. Where a real roadmap exists (announced chips, memory and bus standards,
   process nodes), the Exa follows it with its real codenames, the ones the market already uses even when leaked (Nova
   Lake, Razor Lake, Coral Rapids, the RTX 60), with leaked figures as estimates like every balance number; the public
@@ -192,7 +191,6 @@ wait on it, and operators set it with `/jstech progress`.
   | Video memory one monitor block holds | 1 GB |
   | Memory of a program of the era that says none of its own | 512 MB |
   | Systems that start here | Frames 12, Droidix for PCs, quinceOS 30 |
-
 - **Parts go by their real release date.** The Advanced's gaps (Turin and the Zen 5 Threadkillers, Granite Rapids, the
   B200, the B300 and the MI355X) belong to the Advanced; the Exa's own parts start in 2027, with Rubin, the MI455X,
   Venice and Clearwater Forest, which ship that year.

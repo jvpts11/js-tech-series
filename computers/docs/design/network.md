@@ -280,7 +280,7 @@ The cards' draw, estimates: the WAN Interface Cards 3, 6, 12, 18 and 25 W, the N
 15 W, from the Vintage to the Advanced. MC-NET's Federated tab gets a stack with GET, every stack with Shift, and
 crafts 1, or 64 with Shift.
 
-## To build
+## Names, quotas and other networks
 
 - **Addresses, names, ports and the web** across the network and between networks: see [The Internet of the
   world](internet.md).

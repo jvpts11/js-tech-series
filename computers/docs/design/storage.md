@@ -165,8 +165,11 @@ terminal shows each with its picture: a liquid's texture, a gas's or a plasma's 
 list them by state: Items, Liquids, Gases, Plasmas, Supercritical, Slurries and Exotic matter, with Chemicals for
 Mekanism's.
 
+## As databases
+
+- **The network's storage as databases**: master and the player's databases, item tables, their files on the servers'
+  disks and their weight in memory ([Databases](databases.md)).
+
 ## To build
 
 - **Viruses and hacking**, the corruption security brings ([Security](security.md)).
-- **The network's storage as databases**: master and the player's databases, item tables, their files on the servers'
-  disks and their weight in memory ([Databases](databases.md)).

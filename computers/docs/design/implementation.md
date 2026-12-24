@@ -93,7 +93,7 @@ outside_components = false
 **What isn't a setting.** The formulas' constants (the processor's 40, the 256 items per GB, the server bonus's 0.05,
 the efficiencies) live in the code, not in the settings: changing them on one server would unbalance the whole
 catalogue. Whoever wants a faster or slower network has the keys that exist (the disks' waits, the programs' clock, the
-setting that turns the energy draw off). The keys of each system still to build come with it (security, for example).
+setting that turns the energy draw off). The keys of security come with it.
 The lists of items (the 3D Printer's and the AI's) are in the server's settings, not in data packs; models in loot come
 in through a loot function ([Artificial intelligence](ai.md)); the hardware's recipes follow J's Computers' easy chain,
 and J's Industrial's with it installed ([Survival](survival.md)).
@@ -195,9 +195,9 @@ lost_device_hours = 72                   # a portable out of every inventory thi
 notifications_on_hud = false             # the network's alerts on the HUD too (Wireless)
 ```
 
-## To build
+## The later settings
 
-- **The `[ai]` section**, the AI's list of the items that can be generated and the tokens of each, comes with the AI
+- **The `[ai]` section** has the AI's list of the items that can be generated and the tokens of each
   ([Artificial intelligence](ai.md)), and its switch for AI Slop (off, failures give nothing).
 - **No chunk-loading quota by default**: an off switch with the per owner and server numbers under it
   ([The network](network.md)).

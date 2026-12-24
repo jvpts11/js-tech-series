@@ -496,12 +496,8 @@ Every engine and every version has its own dialect. A line that is refused says 
   the `clock` and `weekday` fields of WHEN ([Programs](programs.md)).
 - **Longer statistics:** see [Interface](interface.md).
 
-## To build
+## What a database and an item cost
 
-- **Access control:** GRANT, REVOKE and AUTH are security's Operations. They are checked when the dispatch admits an
-  Operation, in O(1); a network without a directory allows everything; permissions belong to players, and ID Cards serve
-  physical access ([Security](security.md)).
-- The **audit** log (who did what) belongs to security ([Security](security.md)).
 - **Databases**: every network an IQL server with `master` and the player's own databases, item tables, the player's
   tables, the whole of QUERY, transactions, triggers, procedures, the fourth engine (the Prophet Database) and what a
   database weighs ([Databases](databases.md)).
@@ -514,4 +510,11 @@ Every engine and every version has its own dialect. A line that is refused says 
   kind costing index memory, with swap when it is short; crafting is the plan's load, its writes and its traffic. A
   chest on a bus costs no disk. It is worked out per batch of an Operation, never per tick, its numbers in the
   configuration.
+
+## To build
+
+- **Access control:** GRANT, REVOKE and AUTH are security's Operations. They are checked when the dispatch admits an
+  Operation, in O(1); a network without a directory allows everything; permissions belong to players, and ID Cards serve
+  physical access ([Security](security.md)).
+- The **audit** log (who did what) belongs to security ([Security](security.md)).
 - **SIMULATE** on the QPU, for J's Industrial's research ([Quantum computing](quantum.md)).

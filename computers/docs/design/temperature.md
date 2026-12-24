@@ -205,9 +205,12 @@ Quinces) keep theirs. Every number here is an estimate.
   restart_below_c = 60                     # a machine that tripped starts again under this
   ```
 
+## In a notebook
+
+- **A notebook's small thermal budget**: a gaming notebook heats and slows down fast ([Computers](computers.md)).
+
 ## To build
 
 - **The immersion tank's heat to J's Industrial**: with J's Industrial installed, the tank's heat goes out through
   J's Core's HEAT line to warm the industry's machines, as real datacenters reuse their heat, by pipe and never by
   radius; its window's HEAT LINE switch, greyed until then, chooses it.
-- **A notebook's small thermal budget**: a gaming notebook heats and slows down fast ([Computers](computers.md)).

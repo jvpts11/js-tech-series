@@ -141,9 +141,8 @@ the DNS page and the Addresses page ([The Internet of the world](internet.md)).
 - **Portable devices** have no tabs: they run their mobile system and its apps; the network app is a simpler Network
   Interactor ([Wireless](wireless.md)). The **notifications** are in [Wireless](wireless.md) too.
 
-## To build
+## Where items are, and the task managers
 
-- **A graphics card's temperature**, when graphics cards have one.
 - **The Network Interactor and the Operations list** show where each item is, by database, table and server, the
   Advanced mode picking them, and each Operation's statement ([Databases](databases.md)).
 - **The task managers full**, as each system's real ones: each system's background crowd of processes as data, a
@@ -164,3 +163,7 @@ the DNS page and the Addresses page ([The Internet of the world](internet.md)).
   systemd restarts a killed service by itself; the ones there for flavour do nothing special.
 - **Every program's workload**, CPU, memory, video memory, graphics, disk and network, shown in the task managers
   ([Programs](programs.md)).
+
+## To build
+
+- **A graphics card's temperature**, when graphics cards have one.

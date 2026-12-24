@@ -41,7 +41,7 @@ and a Σ# program submits them like the others.
 
 ## Hardware and recipes
 
-Today everything comes from the creative tab. J's Computers makes every part of every era by its own easy chain, from
+J's Computers makes every part of every era by its own easy chain, from
 vanilla materials and J's Core's materials, and with J's Industrial installed the industrial chain is the hardcore path,
 at scale; switching J's Computers' chain off leaves the industrial one alone ([Survival](survival.md),
 [Eras](eras.md)). J's Computers has no generator: its computers and machines run on the energy other mods make.
@@ -97,7 +97,7 @@ at scale; switching J's Computers' chain off leaves the industrial one alone ([S
 What each of the other mods does with J's Computers (its Operations, its programs, its hardware) is designed with that
 mod, always as something that works when both are installed and is simply absent when J's Computers is not.
 
-## To build
+## Beside the other mods
 
 - **The recipes of the new things are J's Computers' own**, made with J's Computers and J's Core alone; the paths J's
   Industrial adds when installed come later ([Recipes](recipes.md)).
@@ -106,9 +106,12 @@ mod, always as something that works when both are installed and is simply absent
   dimensions and J's Computers never depends on J's Space ([The Internet of the world](internet.md)).
 - **J's Core's Structure Projector** keeps working alone; it takes a drawing from a projection source J's Core defines
   on its peripheral link, which J's Computers' Workstation Computer fills ([Peripherals](peripherals.md)).
-- **With J's Industrial**: the immersion tank's heat out through J's Core's HEAT line to its machines; the
-  supercomputer's simulated data for its Computational Research Computer; liquid helium for the QPU
-  ([Temperature](temperature.md), [Servers and racks](servers-and-racks.md), [Quantum computing](quantum.md)).
 - **With Create**: AutodeckCAD exports a Create schematic, and a Schematicannon against the Logistics Uplink's item
   face takes its blocks from the network ([Programs](programs.md), [Autocrafting](autocrafting.md)).
 - **J's Agents**, an add-on of its own ([The API](api.md)).
+
+## To build
+
+- **With J's Industrial**: the immersion tank's heat out through J's Core's HEAT line to its machines; the
+  supercomputer's simulated data for its Computational Research Computer; liquid helium for the QPU
+  ([Temperature](temperature.md), [Servers and racks](servers-and-racks.md), [Quantum computing](quantum.md)).

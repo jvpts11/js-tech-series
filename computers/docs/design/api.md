@@ -142,15 +142,13 @@ layout, an item from before reading as version 0.
 Everything Carbon added is **experimental** for its first cycle, as J's Core's three levels say, raised
 `JsComputersApi.VERSION` and is written line by line into `api/computers.txt`.
 
-
 Cable types already belong to J's Core. J's Space (its machines that run as computers, the Flight Control and Aerospace
 Design Computers, the Satellite Cards and the rest of its hardware, and the Enigmatic hardware) and J's Industrial (the
 Industrial Control Computer and its Fieldbus Cards, the machines that run as computers, and the hardware's industrial
 recipes) build on these registries.
 
-## To build
+## What the later systems opened
 
-- Teracoin's API for J's Economy, designed with J's Economy ([Teracoin](teracoin.md)).
 - **The new instruction sets** (SPARC, IA-64, 32 and 64-bit ARM) registered through the hardware registry, as any mod's
   may be, with their translators (Champollion 2, Refract) on the instruction set translator's base
   ([Hardware](hardware.md)).
@@ -159,3 +157,7 @@ recipes) build on these registries.
 - **J's Core's dimension tag** "no interdimensional link here", which the ICI card reads, and **J's Core's projection
   source** on its peripheral link, which the Workstation Computer fills for the Structure Projector
   ([The Internet of the world](internet.md), [Peripherals](peripherals.md)).
+
+## To build
+
+- Teracoin's API for J's Economy, designed with J's Economy ([Teracoin](teracoin.md)).

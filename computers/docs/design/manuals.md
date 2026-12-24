@@ -62,10 +62,5 @@ printed by the Large Scale Printer from the help of a computer whose system has 
 ([Peripherals](peripherals.md)), and turn up in libraries, offices and universities ([Recipes](recipes.md)): the
 chests of a library, a university lab, a Midsoft office and a software house office may hold any of them.
 
-## To build
-
-- **Every new thing in the manuals**, in English and Portuguese, as it is built: the Exa and its machines, the
-  Workstation Computers, the Floor Servers, the notebooks, the new systems and programs, the internet of the world,
-  the databases, the Crypto Shop Terminal, OpenSouk and Ethera, the Seismic Survey Station
-  and every new setting
-  ([The Internet of the world](internet.md), [Databases](databases.md)).
+**Every new thing goes in the manuals**, in English and in Portuguese, as it is built, and every setting with it: what
+it is for, where it comes from, the first steps, how to know it worked, and what to do when it does not.

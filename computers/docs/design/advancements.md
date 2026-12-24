@@ -123,7 +123,7 @@ earned. Before and after:
   | You Wouldn't Download a Car | Print an item on a 3D printer | task | Not Your Keys, Not Your Coins | a 3D printer's first item | Prosa i3 MK3 |
   | The Halvening | Be there when the reward halves | task, hidden | Proof of Work | being on the server when the reward halves | clock |
 
-## To build
+## The later marks
 
 - **"Of course it runs NetBSD"**: install NetBSD on machines of five different instruction sets
   ([Operating systems](operating-systems.md)).

@@ -377,11 +377,10 @@ file (`WIN386.SWP` on Frames 95, `pagefile.sys` from Frames XP on). MC-DOS and M
   partly in swap and the speed they run at. At the prompt: `free`, `swapon` and `top` (with its SWAP column) on Linux,
   `swapinfo` and `sysctl` on FreeBSD; MC-DOS's `mem` has no swap to show.
 
-## To build
+## Slots, linked cards and the other platforms
 
-- **Expansion slots in groups** on every motherboard: see [Eras](eras.md). Today each board has one kind of slot.
-- **Compute cards without video outputs**, on the AI Server's GPU baseboard: see [Artificial intelligence](ai.md). Today
-  the Tessera cards work as ordinary graphics cards; the MI300X and the NPUs only exist as art.
+- **Expansion slots in groups** on every motherboard: see [Eras](eras.md).
+- **Compute cards without video outputs**, on the AI Server's GPU baseboard: see [Artificial intelligence](ai.md).
 - **Slot widths.** Every slot has one of four physical widths (x1, x4, x8, x16), and a card goes in a slot at least as
   wide as it is. Each slot also has its electrical width (an x16 slot may be wired x8 or x4), and on consumer boards
   the pairs of slots that share lanes do as the real ones: a card in the second x16 slot drops the first from x16 to

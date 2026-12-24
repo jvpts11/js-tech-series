@@ -84,8 +84,11 @@ A Σ# program plays through the machine it runs on ([Σ and Σ#](sigma.md)):
 
 The notes have the card's voice: FM's metallic ring, wavetable's round sound.
 
-## To build
+## The old cards
 
 - **Legacy sound cards on PCI**, as the real ones were, with motherboards whose slots come in groups
-  ([Hardware](hardware.md), [Eras](eras.md)). Today the Legacy cards sit on AGP 8x and PCIe 1.0.
+  ([Hardware](hardware.md), [Eras](eras.md)).
+
+## To build
+
 - **Linux Mint's own sounds** ([Operating systems](operating-systems.md)).

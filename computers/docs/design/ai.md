@@ -4,12 +4,7 @@ The AI exists to **generate items** in huge amounts: a model trained on an item 
 the 3D Printer ([Teracoin](teracoin.md)), at the cost of energy, heat and hardware. It also does **forecasting** and
 **planning** for the network.
 
-Today none of it exists. The Envya Tessera compute cards (K40, V100, A100, H100) work as ordinary graphics cards, and
-the MI300X and the NPUs only exist as art.
-
-## To build
-
-### From the Vintage to the Advanced
+## From the Vintage to the Advanced
 
 It follows real history:
 
@@ -23,7 +18,7 @@ It follows real history:
 The old architectures are tiny and have short context windows, so they only reach cheap items (below): no other gate is
 needed. Generated items go into the network's storage, so the computer has to be on a network.
 
-### The AI Server and the AI Rack
+## The AI Server and the AI Rack
 
 The **AI Server** is a server made for AI, and differs from an ordinary server as it does in reality:
 
@@ -53,7 +48,7 @@ The **AI Rack** (Standard, Advanced and Exa) is the third type of rack, next to 
 Every bay has a **media slot** at the front (like the USB ports and front disk bays of a DGX): a USB stick, an optical
 disc or a disk in a caddy with a dataset or a model, read at the medium's speed.
 
-### Datasets and models are files
+## Datasets and models are files
 
 Everything is data: datasets and models are files on the network's disks ([Storage](storage.md)), with backups
 ([Programs](programs.md)) and sharing through the Mirror, which is the network's model hub. They reach the AI Servers
@@ -119,7 +114,7 @@ shows each item's accuracy (the validation).
 
 The Exa and the Singularity bring their own when they have hardware.
 
-### Training (TRAIN)
+## Training (TRAIN)
 
 TRAIN is an Operation the Mainframe dispatches to an AI Server or an AI Rack (from the Standard on; before that, to the
 computer running the framework). It reads the dataset, trains, and writes the model to its destination.
@@ -136,7 +131,7 @@ computer running the framework). It reads the dataset, trains, and writes the mo
   trip can corrupt the checkpoint itself ([Temperature](temperature.md)). On a clean shutdown, it writes a checkpoint
   before stopping and loses nothing.
 
-### Loading and serving
+## Loading and serving
 
 An AI Server's **inference service** **loads** a model: the weights and the context window go into video memory, in a
 time that is the file's size divided by the link's speed. The model stays resident until it is unloaded.
@@ -151,7 +146,7 @@ time that is the file's size divided by the link's speed. The model stays reside
   half of it in memory crawls. What doesn't fit even in video memory plus memory doesn't load. The AI program shows how
   much of each model is in video memory and how much in memory, in red when there is offload.
 
-### Generating (INFER)
+## Generating (INFER)
 
 INFER is the Operation that generates items: from the AI program, from IQL (`INFER 10000 diamond`, or
 `... USING MODEL 'diamond-v2'`) or from Σ#, with priority and logging like the others.
@@ -180,7 +175,7 @@ INFER is the Operation that generates items: from the AI program, from IQL (`INF
   needs its CDU.
 - A stopped or cancelled INFER ends COMPLETED_PARTIAL with what it already generated.
 
-### Forecasting and planning
+## Forecasting and planning
 
 - A dataset can also be made from the **network's data**, without using up items (`SAMPLE STOCK OF iron_ingot`: the
   series of stock and demand, taken from the Operations log and the event log). It teaches forecasting only: a
@@ -204,7 +199,7 @@ INFER is the Operation that generates items: from the AI program, from IQL (`INF
   and Prophet can't.
 - There is no assistant in J's Computers, but Frames 12's Autopilot ([Operating systems](operating-systems.md)).
 
-### The software
+## The software
 
 The real layers, as parodies with their houses (their names are below):
 
@@ -215,13 +210,13 @@ The real layers, as parodies with their houses (their names are below):
 - the **AI management program:** datasets, trainings, the models loaded on each server, video memory and offload; it
   loads, unloads and trains, from the network or from the media slot.
 
-### Settings
+## Settings
 
 **The AI's list** in `jscomputers-server.toml`, separate from the 3D Printer's: only what is on it can be generated, and
 every item has its tokens per item. There is no on and off switch ([Overview](overview.md)). The numbers on this page
 are estimates.
 
-### Other mods
+## Other mods
 
 - **Pre-trained models:** media with a model already trained, found in other mods' structures (J's Overworld's abandoned
   labs, J's Space's wrecks). J's Computers gives a **loot function** any mod or data pack uses to put "a USB stick with
@@ -234,7 +229,7 @@ are estimates.
   dataset, TRAIN runs on the AI Servers, and the model is installed in the robot. J's Computers lets add-ons **register
   dataset and model types** through the API ([The API](api.md)) and never knows what a robot is.
 
-### The balance
+## The balance
 
 Calibrated on what the top card of each era generates (estimates):
 
@@ -254,7 +249,7 @@ Calibrated on what the top card of each era generates (estimates):
   window is what keeps the old architectures on cheap items, with no other gate. The Exa's architectures come with
   its catalogue.
 
-### Tokens per tick
+## Tokens per tick
 
 ```
 AI power of a card  = its power × its slot cut × its chip's matrix factor
@@ -279,7 +274,7 @@ for each model      ÷ (its share in video memory + 10 × its share in system me
   compute cards, in the game as in reality. The model's size does not enter the speed (it weighs on video memory,
   offload, loading time and the window); the absolute scale is free, set by the AI's list in the settings.
 
-### The software's names
+## The software's names
 
 By real date: **NeuroSim** (Vintage, after SNNS), **Lantern** (Legacy, after Torch), **Theia** (Transition, after
 Theano) and **Espresso** (Standard, after Caffe), all from **Stuttgard Lab**, a university lab; **OpenCompute**
@@ -288,7 +283,7 @@ after TensorFlow) and its inference service **TensorServe** by **Doodle**; **PyL
 Lantern's heir) by **Metta**; **vServe** (Advanced, after vLLM, open); and the **Neural Manager**, the AI management
 program of every era, by JSC Technologies. The Exa gets extrapolated frameworks.
 
-### The Exa's AI
+## The Exa's AI
 
 - **A neural processor in every processor**: a small one in the Advanced's, by their real dates, and one in every
   Exa processor (the servers' at half the desktops'): INFER runs on any PC, its model loaded in the system's memory;
@@ -311,14 +306,14 @@ program of every era, by JSC Technologies. The Exa gets extrapolated frameworks.
   each (fits, too big, untrained) and the die and mask set it would make; writing the set needs an Exa station, and the
   mask carries the model to the die and the card. An HX1 does not sit on an AI Server's baseboard.
 
-### AI Slop
+## AI Slop
 
 Each item an INFER fails to make comes out as one **AI Slop** into the network's storage (worked out per batch, as
 today), a melted, glitching blob, animated: junk the composter takes (as bone meal) and DELETE clears. A dataset SAMPLEd
 from slop teaches a model to make slop, and a model trained past half synthetic collapses (above), with its
 advancement. A server setting turns it off, and the failures then give nothing.
 
-### The Neural Manager
+## The Neural Manager
 
 The AI management program, every era (JSC Technologies): a sidebar of pages (Overview, Models, Datasets, Trainings,
 Servers) and a command bar (Generate, Train, Sample, search). The Overview shows the tokens of the last hour, the
@@ -328,7 +323,7 @@ name) and shows what it knows, its synthetic share and its lineage generation by
 each AI Server painted by the model in its memory, the machines rack by rack under each AI Rack's strip: the water its
 CDU carries away, its Power Shelf's supply units and the cards its GPU Interconnect Switch joins. Generate (an INFER) chooses where the items go.
 
-### J's Agents
+## J's Agents
 
 Assistants and coding agents come as an add-on, **J's Agents** (`jsagents`, its own repository), which depends only on
 J's Computers' public API ([The API](api.md)). Its agents chat, work on a computer's files and at its prompt, stay behind

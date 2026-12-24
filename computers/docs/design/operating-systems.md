@@ -358,11 +358,9 @@ the kernel ignores a kill of init from the system; here it is what it would do i
   Quince OS X, Quince OS X Server, quinceOS and qOS) and the instruction sets they bring (68k, PowerPC, ARM64)
   ([Quince](quince.md)). The classic Quince systems have no prompt, as the real ones had none.
 
-## To build
+## The later systems and the missing pieces
 
-- **Accounts and passwords:** every system has real user accounts and its `passwd`; with a directory on the network, the
-  login is the network's ([Security](security.md)).
-- **The web of the world**, now designed: addresses, names, ports, HTTP, the browsers of every era, Midsoft Blazar and
+- **The web of the world**: addresses, names, ports, HTTP, the browsers of every era, Midsoft Blazar and
   the sites, the firewall of every system and the network tools ([The Internet of the world](internet.md)). Services
   start at boot and restart when they fall (systemd, Services, rc.d).
 - **The new systems**, each at its real date ([Eras](eras.md)):
@@ -401,8 +399,13 @@ the kernel ignores a kill of init from the system; here it is what it would do i
   MS-DOS mode, log on as another user), its Printers folder and its "Please insert a disk".
 - **Linux's missing pieces**: Mint's installer with its "Something else" partitioner; pulling the stick out of a live
   session takes the live system's root away, as on a real one (I/O errors, then the panic page asking for a restart;
-  an install under way leaves a disk that does not boot); Linux Mint's sounds; the distribution's greeter when more
+  an install under way leaves a disk that does not boot); the distribution's greeter when more
   than one desktop is installed (LightDM on Mint, GDM on Ubuntu, Fedora and Debian, SDDM on KDE), with its session menu
   and the choice remembered; GNOME Files' Starred; Nemo's compact view.
 - **Each system's background crowd of processes** and the task managers that show it ([Interface](interface.md)).
 - **Frames' translator for x86 programs on ARM**, Refract ([Hardware](hardware.md)).
+
+## To build
+
+- **Accounts and passwords:** every system has real user accounts and its `passwd`; with a directory on the network, the
+  login is the network's ([Security](security.md)).

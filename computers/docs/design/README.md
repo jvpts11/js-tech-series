@@ -58,66 +58,25 @@ For using the mod rather than building it, the player and developer guides are o
 
 ## To build
 
-Everything below is designed and waiting to be built, in the order of the pages. Each item links to the page that
-describes it.
+What is designed and waits to be built. Each item links to the page that describes it.
 
-- The lithography program on the computer linked to a Legacy or later Lithography Station, with its mask picker.
-  [Survival](survival.md)
-- Motherboards with expansion slots in groups, and PCI sound cards on Legacy boards. [Eras](eras.md),
-  [Hardware](hardware.md)
-- Compute cards without video outputs, and the two-socket boards drawn inside their case. [Hardware](hardware.md)
-- Owners of files, with accounts. [Storage devices](storage-devices.md)
-- The bypass beep and the coil whine, with the sound pass. [Power](power.md)
-- The AI Server, the Security Control Computer and the Simulation Node. [Computers](computers.md)
-- The AI Rack, and the bay drives' own draw. [Servers and racks](servers-and-racks.md),
-  [Artificial intelligence](ai.md)
-- The NPUs, the HSM modules and the Simulation Interface. [Peripherals](peripherals.md)
-- Access control (GRANT, REVOKE and AUTH) and the audit log. [Operations](operations.md)
-- Viruses and hacking. [Storage](storage.md)
-- A graphics card's temperature. [Interface](interface.md)
-- The firewall, the IDS and the antivirus, and the AI's programs. [Programs](programs.md)
+- Security: the directory, roles, ID cards, hardware security modules, the audit log, GRANT, REVOKE and AUTH, and later
+  offensive security with its viruses, the IDS and the antivirus. [Security](security.md), [Operations](operations.md),
+  [Storage](storage.md)
+- Accounts and passwords, and the owners of files that come with them. [Operating systems](operating-systems.md),
+  [Storage devices](storage-devices.md)
+- Trust in the players' systems, with signatures, and who sees what on a portable, by role.
+  [Systems written by players](player-systems.md), [Wireless](wireless.md)
 - The player's generics, in version 4, and `System.Robots`. [Σ and Σ#](sigma.md)
-- Accounts and passwords, and the web of the world. [Operating systems](operating-systems.md)
-- Trust in the players' systems, with signatures. [Systems written by players](player-systems.md)
-- Security: the directory, roles, ID cards, hardware security modules, and later offensive security.
-  [Security](security.md)
-- The AI: AI Servers, datasets, models, training, generation and forecasting. [Artificial intelligence](ai.md)
-- Teracoin as J's Economy's currency. [Teracoin](teracoin.md)
-- The cosmological simulator. [The cosmological simulator](simulator.md)
-- The AI's dataset and model types, and Teracoin's API for J's Economy. [The API](api.md)
-- The `[ai]` settings. [Implementation](implementation.md)
-- The Exa, whole: its machine table, its makers and its features; slot groups and widths; the new makers.
-  [Eras](eras.md)
-- The workstation boards leaving the PC, slot widths, linked graphics cards, SPARC, the Itanic, ARM beyond Quince,
-  and the Exa's processors, memory, graphics and boards. [Hardware](hardware.md)
-- Every part designed and not in the code yet. [New parts](new-parts.md)
-- The Exa's ores and materials, its benches and machines (the Hybrid Bonder, the Fibre Draw Tower), titanium by the
-  Kroll process, the Hyperscale Datacenter, the Networked Village and the new finds. [Survival](survival.md)
-- The recipes of every new thing. [Recipes](recipes.md)
-- Disks' real speeds, the Exa's disks and the computational drives. [Storage devices](storage-devices.md)
-- The bypass beep and a power supply's coil whine. [Power](power.md)
-- The immersion tank's heat to J's Industrial's HEAT line. [Temperature](temperature.md)
-- The Memory Expansion Module's memory in the index, the Subframes splitting the index, and the network that
-  disappears with its Mainframe. [Computers](computers.md)
-- The AI Rack's units by era, the Exa's among them, the Exa's qServe, cards lent by demand, the supercomputer's uses,
-  Slurry, the Seismic Survey Station and the Cluster Manager. [Servers and racks](servers-and-racks.md)
-- The cards still to build, the modems, the holographic monitor's 3D views and the
-  Structure Projector's drawings. [Peripherals](peripherals.md)
-- Who sees what on a portable, by role. [Wireless](wireless.md)
-- No chunk quota by default, names and the call right. [The network](network.md)
-- Addresses, names, ports, HTTP, the web, dial-up and the ICI card. [The Internet of the world](internet.md)
-- Databases, the query in the log, item work's weight and OPTIMIZE. [Operations](operations.md),
-  [Databases](databases.md)
-- The Map, the Interactor and the task managers. [Interface](interface.md)
-- The new houses, the professional programs, AutodeckCAD, workloads, the remote control, TeamPeeker, the Mirror and the
-  new programs. [Programs](programs.md)
-- Ports, Http, Blazar, Iql.Connect and phone apps. [Σ and Σ#](sigma.md)
-- The new systems, Frames' two shells and missing pieces, Linux's. [Operating systems](operating-systems.md)
-- quinceOS 30. [Quince](quince.md)
-- The AI's balance, its formula, its software's names, the Exa's AI, AI Slop and J's Agents.
-  [Artificial intelligence](ai.md)
-- The Crypto Shop Terminal, OpenSouk, Ethera, the fees, the difficulty, the cold wallet. [Teracoin](teracoin.md)
-- The QPU with J's Industrial: liquid helium and SIMULATE. [Quantum computing](quantum.md)
-- The new advancements, the manuals, the formulas, the API, the settings and the series.
-  [Advancements](advancements.md), [Manuals](manuals.md), [Formulas](formulas.md), [The API](api.md),
-  [Implementation](implementation.md), [The series](series.md)
+- What a database still lacks: views, procedures and jobs of its own, what depends on a dropped table, subqueries in the
+  item verbs, window functions, a federated engine from Σ#, near-data timing, encryption. [Databases](databases.md)
+- Cards lent to an INFER by demand, the Exa's qServe and the bay drives' own draw.
+  [Servers and racks](servers-and-racks.md)
+- A graphics card's temperature. [Interface](interface.md)
+- With J's Industrial: the supercomputer's simulated research data, the immersion tank's heat to its machines, liquid
+  helium and SIMULATE on the QPU. [Servers and racks](servers-and-racks.md), [Temperature](temperature.md),
+  [Quantum computing](quantum.md)
+- Teracoin as J's Economy's currency, and its API. [Teracoin](teracoin.md), [The API](api.md)
+- The cosmological simulator, with the Singularity's hardware. [The cosmological simulator](simulator.md)
+- The bypass beep, the coil whine and Linux Mint's own sounds, with the sound pass. [Power](power.md),
+  [Sound](sound.md)

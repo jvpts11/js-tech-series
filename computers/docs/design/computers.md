@@ -307,19 +307,17 @@ as its Mainframe. Only the orchestrator's role fails over this way:
 The computers J's Space adds when both mods are installed (Mission Control, Satellite Control, Space Research, Flight
 Control and Aerospace Design) belong to J's Space ([The series](series.md)).
 
-## To build
+## The index, and a network with no Mainframe
 
-Each of these is designed with its own system, and like everything in J's Computers, each exists per era.
+Two computers are told on the pages of their own systems:
 
 | Computer | What it is | Designed in |
 | --- | --- | --- |
 | AI Server | A server built for AI, with a GPU baseboard that pools its cards' video memory, in the AI Rack. | [Artificial intelligence](ai.md) |
-| Security Control Computer | Not a block: the role of the server that runs the network's directory service. | [Security](security.md) |
-| Simulation Node | A node of the cosmological simulator's cluster, with the Singularity's hardware. | [The cosmological simulator](simulator.md) |
 | Quantum computer | The QPU, a multiblock the Mainframe dispatches to. | [Quantum computing](quantum.md) |
 
-- **The Memory Expansion Module's memory in the index**: the memory its modules hold, counted and shown today,
-  enlarges the network's index ([Databases](databases.md)), of the machine's real date: core planes in the Vintage,
+- **The Memory Expansion Module's memory in the index**: the memory its modules hold enlarges the
+  network's index ([Databases](databases.md)), of the machine's real date: core planes in the Vintage,
   SIMMs in the Legacy, SDRAM in the Starflare, DDR in the Hyperdome, FB-DIMMs in the Transition, DDR3 in the
   Hyperdome 2, DDR4 RDIMMs in the Standard, DDR5 in the Advanced, CXL drives in the Exa.
 - **The Subframes split the index**: each takes a part of it, by item kind, and an Operation whose item lies in another
@@ -329,3 +327,12 @@ Each of these is designed with its own system, and like everything in J's Comput
   its place, the network disappears: its NetworkUuid, its name (free again), its DNS zone and its `<name>.com`, its
   federation links. A new Mainframe makes a new network; the servers keep their files, and the engine attaches the
   databases it finds in them when they join, so the items are not lost ([Databases](databases.md)).
+
+## To build
+
+Each is designed with its own system, and like everything in J's Computers, each exists per era.
+
+| Computer | What it is | Designed in |
+| --- | --- | --- |
+| Security Control Computer | Not a block: the role of the server that runs the network's directory service. | [Security](security.md) |
+| Simulation Node | A node of the cosmological simulator's cluster, with the Singularity's hardware. | [The cosmological simulator](simulator.md) |

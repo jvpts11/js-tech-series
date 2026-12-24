@@ -42,9 +42,7 @@ kept on the parts: it always comes from the formula, and a computer keeps the re
 There is no "effective capacity" formula (the total minus what programs take): programs take no capacity
 ([Programs](programs.md)).
 
-## To build
-
-The formulas of the systems still to build:
+## The other systems
 
 | What | Formula | Page |
 | --- | --- | --- |
@@ -68,4 +66,6 @@ The formulas of the systems still to build:
 | An Exa supply | a transformer for every 1 kW (the earlier eras' every 300 W), one more than the smaller supply of its era | [New parts](new-parts.md) |
 | Teracoin's extra adjustment | when a window has run four times its expected time without its ten blocks, judged on the time gone, lowering the difficulty four times at most | [Teracoin](teracoin.md) |
 
-The formulas of hacking come with security's second phase ([Security](security.md)).
+## To build
+
+- The formulas of hacking, with security's second phase ([Security](security.md)).

@@ -690,10 +690,13 @@ spacing = 112                            # chunks between two of them, on averag
 eras = ["legacy", "transition", "standard", "advanced"]
 ```
 
-## To build
+## The Exa's recipes, and the structures
 
-- The coil whine of a machine under load, with the sound pass.
 - **The Exa's recipes** are J's Computers' own, made with J's Computers and J's Core alone; the paths J's Industrial
   adds when installed come later ([Recipes](recipes.md)).
 - **Structures with no structure void left in them**: every mod's templates are written without void positions, and a
   GameTest places each one and finds none (the village's computer shop once spawned full of it).
+
+## To build
+
+- The coil whine of a machine under load, with the sound pass.

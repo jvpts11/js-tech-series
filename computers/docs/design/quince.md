@@ -134,7 +134,7 @@ Utility** is Quince's disk tool from Quince OS X on; Quince OS 9 has **Drive Set
 only at its install. On the classic systems, the Special menu's **Erase Disk** erases a volume, after asking, and **Set
 Startup** chooses the volume the machine starts from.
 
-## To build
+## The Exa's system
 
 - **quinceOS 30**, the Quince's Exa system, as every era has a new one: its desktop with widgets, Seeker, About and
   Control Centre, its own icons.

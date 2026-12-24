@@ -380,9 +380,8 @@ drawing; and the Exa's on Frames 12, a rail of tools round a glass volume, the b
 sentence by rules (as Autopilot does, on the same neural processor) and drafts three variants in the stones the stock
 holds most of, each priced against the stock. Simulation Studio waits for the cosmological simulator's design.
 
-## To build
+## The houses, the workloads and the Mirror
 
-- **The firewall, the IDS and the antivirus**, with security's second phase ([Security](security.md)).
 - **The AI framework** of each era, the **inference service** and the **AI management program**
   ([Artificial intelligence](ai.md)).
 - **New houses**:
@@ -447,3 +446,7 @@ holds most of, each priced against the stock. Simulation Studio waits for the co
   **Prophet IQL Developer**, Prophet's studio (its connections, the Multitenant page, a worksheet whose Explain Plan says
   where each step ran, Data Guard's primary and standby) ([Databases](databases.md)); **Shop Manager** for the Crypto
   Shop Terminals ([Teracoin](teracoin.md)).
+
+## To build
+
+- **The IDS and the antivirus**, with security's second phase ([Security](security.md)).

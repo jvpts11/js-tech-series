@@ -431,12 +431,8 @@ from the studio or from the prompt with `sigma build --app <folder> --target dro
 `sgpack publish` puts it in the Mirror. Its `app.manifest` has the app's name, version, maker, whether it is a game,
 what it does, its icon's colour and drawing, and why it wants what it asks for.
 
-## To build
+## Ports, the web and databases
 
-- **Generics defined by the player** (classes and methods with type parameters), in version 4, with no cycle set.
-  Σ# only has the built-in collections as generics. Σ, written in functions, has none.
-- **`System.Robots`**, commanding J's Core's robots (queued tasks, with loops, conditions and sensing written in the
-  program), designed now and built when J's Robotics exists.
 - **Ports**: a program opens a port, and others connect to it by address and port, with connections both ways and
   single messages, the same on one machine, on a network, across networks and across dimensions; `Process.Send` and
   `Channel` stay as shortcuts on top ([The Internet of the world](internet.md)).
@@ -448,3 +444,10 @@ what it does, its icon's colour and drawing, and why it wants what it asks for.
   ([The Internet of the world](internet.md)).
 - **`Iql.Connect`** with a connection string (`Server=mainframe.ores.com;Database=shop`), `@parameters` against
   injection ([Databases](databases.md)).
+
+## To build
+
+- **Generics defined by the player** (classes and methods with type parameters), in version 4, with no cycle set.
+  Σ# only has the built-in collections as generics. Σ, written in functions, has none.
+- **`System.Robots`**, commanding J's Core's robots (queued tasks, with loops, conditions and sensing written in the
+  program), designed now and built when J's Robotics exists.

@@ -180,9 +180,8 @@ only the modern ones do.
 - **Every partition is a volume of its own** ([Volumes](#volumes), above), and the network counts each partition in a
   file system it reads as a volume of its storage. A swap partition is never one.
 
-## To build
+## Speeds, and the Exa's disks
 
-- **Owners of files**, once accounts come ([Security](security.md)): FAT and exFAT keep none, the others do.
 - **How fast a disk is, as the real ones**: a hard disk about 120 MB/s with 10 ms to find its place, a SATA SSD about
   500 MB/s and 0.1 ms, an NVMe drive about 3,500 MB/s and 0.02 ms; several disks add up. A system boots in time with
   its disk (Frames 10 about 35 seconds from a hard disk, 8 from an SSD, 4 from NVMe), and moving items weighs as items
@@ -194,3 +193,7 @@ only the modern ones do.
   run ([Databases](databases.md)).
 - **The notebooks' disks** are the PCs' by interface: IDE to the Legacy, SATA after, M.2 as the NVMe drives; some
   notebooks solder their flash, which then comes with the notebook.
+
+## To build
+
+- **Owners of files**, once accounts come ([Security](security.md)): FAT and exFAT keep none, the others do.

@@ -136,18 +136,18 @@ cannot be read returns to the default. All three also appear on J's Core's setti
 
 Every key, with its default and range, is listed in [Implementation](implementation.md).
 
-## To build
+## The later systems
 
-The systems still to build follow the same rule:
+They follow the same rule:
 
 - **Wireless** is an essential part of the mod, like the cables: it cannot be turned off ([Wireless](wireless.md)).
 - Temperature, Teracoin, the AI and the simulator have no on and off switch, only number keys: temperature's
-  (`[temperature]`) and Teracoin's (`[teracoin]`) are in [Implementation](implementation.md); the AI's and the
-  simulator's come with their design.
+  (`[temperature]`) and Teracoin's (`[teracoin]`) and the AI's (`[ai]`) are in
+  [Implementation](implementation.md); the simulator's come with its design.
 - What creates items out of nothing (Teracoin's 3D Printer and the AI's item generation) has its own list of items in
   the server's configuration, one for each, and only what is on the list can be created ([Teracoin](teracoin.md),
   [Artificial intelligence](ai.md)).
 - **The Exa**, the sixth era, whole ([Eras](eras.md)), and the new computers of every era: the Workstation Computer,
   the Floor Server, the notebooks and, in the Exa, the quantum computer ([Computers](computers.md),
-  [Quantum computing](quantum.md)); the internet of the world and the databases ([The Internet of the world](internet.md),
-  [Databases](databases.md)).
+  [Quantum computing](quantum.md)); the internet of the world and the databases
+  ([The Internet of the world](internet.md), [Databases](databases.md)).

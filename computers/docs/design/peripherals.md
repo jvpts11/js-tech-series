@@ -320,15 +320,17 @@ Another key (B) opens the desktop of the computer looked at, or of the one they 
 player: the same remote session a computer opens ([Programs](programs.md)), refused for the same reasons, smaller than
 a monitor and with the world going on round it. The far monitor says who is there, "from AR glasses".
 
-## To build
+## The modems
 
-- **Cards still to build**, each designed with its system and existing per era:
-  - the NPUs ([Artificial intelligence](ai.md));
-  - the HSM modules ([Security](security.md));
-  - the Simulation Interface ([The cosmological simulator](simulator.md)).
-
-  The Satellite Cards belong to J's Space ([The series](series.md)).
 - **The PC's modems are cards of their own**, by real date: Hayzes' Smartmodem 2400B (1985, 8-bit ISA, Vintage),
   Accura 56K (1998, 16-bit ISA, Legacy) and Accura V.92 (2001, PCI, for the late Legacy boards with no ISA), the
   telephone line in and the phone out on each. They dial out over the telephone line ([The Internet of the
   world](internet.md)). The WAN Gateway's Modem Card stays the gateway's line card only.
+
+## To build
+
+- **Cards still to build**, each designed with its system and existing per era:
+  - the HSM modules ([Security](security.md));
+  - the Simulation Interface ([The cosmological simulator](simulator.md)).
+
+  The Satellite Cards belong to J's Space ([The series](series.md)).

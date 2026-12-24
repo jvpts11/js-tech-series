@@ -392,8 +392,8 @@ other by the **High compute** line (InfiniBand in the Transition, High Compute i
 ## The supercomputer at work
 
 Everything a supercomputer does is a **job in Slurry's queue** (`sbatch`, `squeue`, `scancel` at a Linux prompt with
-the slurry package; the Cluster Manager's Jobs tab): each job its kind (WEATHER, HPL, SEISMIC, IQL; TRAIN and RESEARCH
-to come), its nodes and cards, its time. Jobs start in the order sent, a smaller job backfilling past one that does not
+the slurry package; the Cluster Manager's Jobs tab): each job its kind (WEATHER, HPL, SEISMIC, IQL and TRAIN;
+RESEARCH to come), its nodes and cards, its time. Jobs start in the order sent, a smaller job backfilling past one that does not
 fit; LINPACK takes the whole machine. A job runs at its nodes' speed: each node's Rpeak (its processors' cores, clock
 and work per cycle by microarchitecture, and its graphics cards' shaders) times 0.7, its Rmax, at the share of
 its clock its rack's heat leaves it. A job works its nodes flat out, so their rack heats: without the Supercomputer
@@ -513,7 +513,7 @@ How racks are made is decided with how hardware is made ([Eras](eras.md)).
 - A Network Anchor Card keeps its chunks loaded under the quota of the rack's operator, the last player to place or
   use it ([The network](network.md)).
 
-## To build
+## The AI Rack
 
 - **The AI Rack** (Standard, Advanced and Exa), the third type of rack: only AI Servers and their units, with a much
   larger thermal budget ([Artificial intelligence](ai.md)). Each era's units are after its real machines: the AI
@@ -522,15 +522,16 @@ How racks are made is decided with how hardware is made ([Eras](eras.md)).
   the Power Shelf (1U) and the High Compute Switch (1U, the high compute line lit blue). Its cabinet has its posts lit
   in the era's accent, honeycomb sides, no roof fans, a cold ring behind and a warm one in front, and rear doors with
   the cold and warm manifolds. The Cerebrum CS-3 is an AI Rack unit three bays tall.
-- **The bay drives' own draw**, when bay drives draw energy: the Drive Shelf then shows its watts.
 - **The Exa's AI Rack**, in the Exa's cabinet, with the AI Rack (above), and its lending over CXL as the other two
   Exa racks'.
+
+## To build
+
+- **The bay drives' own draw**, when bay drives draw energy: the Drive Shelf then shows its watts.
 - **The Exa's qServe**, once Quince has a socketed Exa processor for it ([Quince](quince.md)).
 - **Cards lent by demand**: an INFER asking for graphics borrows the Accelerator Pool's cards, as a server short of
   memory borrows modules today ([Artificial intelligence](ai.md)).
-- **The supercomputer's uses still to come**: AI training across its nodes, Slurry's TRAIN jobs ([Artificial
-  intelligence](ai.md)); and, with J's Industrial,
-  research simulation, Slurry's RESEARCH jobs (below).
+- **The supercomputer's use still to come**, with J's Industrial: research simulation, Slurry's RESEARCH jobs (below).
 - **Research data, simulated.** With J's Industrial installed, the supercomputer makes simulated data for the
   Computational Research Computer's discoveries, never research points: crystal data (density functional theory),
   spectral and particle data (Monte Carlo), as files the CRC reads as its instruments' (marked `.sim`, in
