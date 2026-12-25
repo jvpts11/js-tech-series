@@ -26,6 +26,9 @@ import dev.jstech.computers.os.media.MediaReaderBlockEntity;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.cli.CliCommands;
+import dev.jstech.computers.program.cli.CliLine;
+import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
@@ -161,6 +164,30 @@ public final class SetupGameTests {
                 .thenExecuteAfter(ticks + 10, () -> helper.assertFalse(
                         mainframe.console().isInstalled(MINESWEEPER.toString()),
                         "a cancelled setup installs nothing, however long you wait"))
+                .thenSucceed();
+    }
+
+    /**
+     * The disc's own setup, run by its path at the prompt as its README says to, starts the installation: from the
+     * drive's own letter, with its extension or without. A path that only looks like it finds nothing.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void setup_runByItsPathAtThePromptInstallsWhatItsDiscHolds(final GameTestHelper helper) {
+        final BlockPos pos = new BlockPos(2, 2, 2);
+        final MainframeBlockEntity mainframe = machineWithFloppy(helper, pos, MINESWEEPER);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE + 4, () -> {
+                    final ServerCliComputer cli = new ServerCliComputer(mainframe, helper.getLevel());
+                    final CliShell shell = CliCommands.shellFor(cli, 80);
+                    final char letter = cli.mounts().stream().filter(mount -> mount.drive() != 'C').findFirst()
+                            .orElseThrow().drive();
+                    shell.run(letter + ":\\SUPPORT\\SETUP.EXE", cli);
+                    helper.assertTrue(mainframe.console().setup() == null, "a setup that is not there starts nothing");
+                    final String said = shell.run(letter + ":\\SETUP", cli).lines().stream().map(CliLine::text)
+                            .toList().toString();
+                    final SetupJob job = mainframe.console().setup();
+                    helper.assertTrue(job != null && !job.removing(), "the setup is under way; it said " + said);
+                })
                 .thenSucceed();
     }
 

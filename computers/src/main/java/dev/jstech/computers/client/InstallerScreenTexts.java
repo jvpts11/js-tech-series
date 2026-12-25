@@ -396,19 +396,19 @@ final class InstallerScreenTexts {
 
     // UNIX System V's own page.
     static final TextKey SYSV_CHOOSE_DISK = TextKey.of("jsc.installer.screen.sysv_choose_disk",
-            "Choose the disk to install the %s on:");
+            "Choose the disk to install %s on:");
     static final TextKey SYSV_HOLDS_QUESTION = TextKey.of("jsc.installer.screen.sysv_holds_question",
             "%s holds %s. What should happen to it?");
     static final TextKey SYSV_ERASE_OPTION = TextKey.of("jsc.installer.screen.sysv_erase_option",
-            "1  Erase %s and install the %s");
+            "1  Erase %s and install %s");
     static final TextKey SYSV_BESIDE_OPTION = TextKey.of("jsc.installer.screen.sysv_beside_option",
-            "2  Install the %s beside %s");
+            "2  Install %s beside %s");
     static final TextKey SYSV_INSTALLING_BESIDE = TextKey.of("jsc.installer.screen.sysv_installing_beside",
-            "Installing the %s on %s (beside %s)");
+            "Installing %s on %s (beside %s)");
     static final TextKey SYSV_INSTALLING = TextKey.of("jsc.installer.screen.sysv_installing",
-            "Installing the %s on %s");
+            "Installing %s on %s");
     static final TextKey SYSV_DONE_LINE_1 =
-            TextKey.of("jsc.installer.screen.sysv_done_line_1", "The %s is installed on %s.");
+            TextKey.of("jsc.installer.screen.sysv_done_line_1", "%s is installed on %s.");
     static final TextKey SYSV_DONE_NAME = TextKey.of("jsc.installer.screen.sysv_done_name",
             "Computer name     %s");
     static final TextKey SYSV_DONE_SPACE = TextKey.of("jsc.installer.screen.sysv_done_space",

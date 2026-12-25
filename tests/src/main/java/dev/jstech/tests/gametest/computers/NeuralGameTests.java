@@ -20,6 +20,7 @@ import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.uuid.NodeUuid;
 import dev.jstech.tests.JsTests;
@@ -99,10 +100,9 @@ public final class NeuralGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     net.seed(Items.COBBLESTONE, STOCK);
-                    final IqlEngine.Outcome sampled = mainframe.networkOperations().query(IqlEngine.viewOf(
-                            new ServerCliComputer(net.cc(), helper.getLevel())), "SAMPLE " + SAMPLED
-                            + " cobblestone INTO '" + DATASET + "'", ROWS);
-                    helper.assertTrue(sampled.ok(), "the SAMPLE starts; said " + sampled.message());
+                    final ICliComputer.StatementResult sampled = new ServerCliComputer(net.cc(), helper.getLevel())
+                            .runStatement("SAMPLE " + SAMPLED + " cobblestone INTO '" + DATASET + "'", ROWS);
+                    helper.assertTrue(sampled.ok(), "the SAMPLE starts; said " + sampled.said().english());
                 })
                 .thenWaitUntil(() -> {
                     final Optional<NeuralState.DatasetEntry> dataset = dataset(helper, mainframe);
@@ -110,8 +110,13 @@ public final class NeuralGameTests {
                             "the dataset holds " + SAMPLED + " samples: " + dataset + "; the Operations "
                                     + mainframe.recentOperations().stream().map(record -> record.query() + " "
                                     + record.status() + " " + record.cause()).toList());
+                    helper.assertTrue(dataset.get().via().equals(net.cc().nodeUuid()),
+                            "on the disk of the computer it was typed at, not the Mainframe's");
                 })
                 .thenExecute(() -> {
+                    helper.assertTrue(mainframe.recentOperations().stream().anyMatch(record -> record.by().startsWith(
+                            net.cc().hostname())), "and the log names that computer; it names " + mainframe
+                            .recentOperations().stream().map(OperationRecord::by).toList());
                     final long left = NetworkStorage.of(helper.getLevel(), mainframe.networkUuid())
                             .count(Items.COBBLESTONE);
                     helper.assertTrue(left == STOCK - SAMPLED, "the sampled items were read away, " + left + " left");

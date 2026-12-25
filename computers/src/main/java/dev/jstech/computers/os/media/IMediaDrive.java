@@ -243,7 +243,7 @@ public sealed interface IMediaDrive {
         @Nullable
         public Text eject(final ServerLevel level, final ServerPlayer player) {
             final Text stays = slot < IoModuleBlockEntity.BAYS && hasTray(module.kind(slot))
-                    ? whyItStays(false, module.tray(slot).isOpen()) : null;
+                    ? whyItStays(module.reading(slot), module.tray(slot).isOpen()) : null;
             module.eject(slot, level, player);
             return stays;
         }

@@ -166,6 +166,7 @@ final class AssemblyTexts {
     static final TextKey DIMM = TextKey.of("jsc.assembly.dimm", "DIMM");
     static final TextKey BUS_ISA = TextKey.of("jsc.assembly.bus_isa", "ISA");
     static final TextKey BUS_PCI = TextKey.of("jsc.assembly.bus_pci", "PCI");
+    static final TextKey BUS_SBUS = TextKey.of("jsc.assembly.bus_sbus", "SBus");
 
     // The front panel and the service panel.
     static final TextKey AUTO_START = TextKey.of("jsc.assembly.auto_start", "AUTO START");

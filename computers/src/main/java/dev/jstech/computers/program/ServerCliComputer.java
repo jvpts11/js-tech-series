@@ -255,6 +255,17 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     @Override
+    @Nullable
+    public String setupAt(final String typed) {
+        // A Unix runs a file by its path alone, never by a bare name, which it looks for on the PATH.
+        if (shellFamily() == ShellFamily.POSIX && !typed.contains("/")) {
+            return null;
+        }
+        final ResourceLocation program = files().setupAt(PosixPath.typed(this, typed));
+        return program == null ? null : program.toString();
+    }
+
+    @Override
     public boolean hasProgram(final ResourceLocation id) {
         return installs().has(id);
     }

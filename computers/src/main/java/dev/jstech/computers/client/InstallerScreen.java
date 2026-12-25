@@ -1536,9 +1536,17 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         this.say(g, of(FOUND_DISK.with(this.flow.systemName())), f.x(), ty, p.dim());
         ty += step;
         // Cut to the page, since a drive names itself at whatever length its maker chose.
-        this.say(g, this.fit(of(DISK_WIDE.with(disk.slot(), disk.label())), f.w()), f.x() + 8, ty, p.bright());
+        this.say(g, this.fit(of(DISK_WIDE.with(this.numberOf(disk), disk.label())), f.w()), f.x() + 8, ty, p.bright());
         ty += step;
         this.say(g, of(HOLDS_FREE.with(holds(disk), size(this.flow.freeOn(disk)))), f.x() + 8, ty, p.dim());
+    }
+
+    /*
+     * The number a disk goes by on every page and at the self-test, its place among the machine's disks: the bay it
+     * sits in counts empty ones and those of a cabinet with none.
+     */
+    private int numberOf(final InstallerFlow.Disk disk) {
+        return Math.max(0, this.flow.disks().indexOf(disk));
     }
 
     /**
@@ -1558,7 +1566,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
                 {of(GENERATION), machine == null || machine.eraLabel().isEmpty() ? unknown : of(machine.eraLabel())},
                 {of(PROCESSOR), machine == null || machine.cpuName().isEmpty() ? unknown : of(machine.cpuName())},
                 {of(MEMORY), machine == null ? unknown : size(machine.ramMb())},
-                {of(DISK.with(disk == null ? "-" : Integer.toString(disk.slot()))),
+                {of(DISK.with(disk == null ? "-" : Integer.toString(this.numberOf(disk)))),
                         disk == null ? noRoom : of(FREE.with(size(this.flow.freeOn(disk))))},
                 {of(INSTALLATION_MEDIUM), this.flow.systemName()},
         };
@@ -1660,7 +1668,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             if (table) {
                 final String sizeText = size(disk.sizeMb());
                 final int sizeLeft = f.x() + f.w() - InstallerLayout.SIZE_COLUMN - font.width(sizeText);
-                Draw.text(g, font, InstallerFrames.clip(font, of(DISK_NARROW.with(disk.slot(), disk.label())),
+                Draw.text(g, font, InstallerFrames.clip(font, of(DISK_NARROW.with(i, disk.label())),
                         sizeLeft - InstallerLayout.COLUMN_GAP - (f.x() + InstallerLayout.TABLE_INSET)),
                         f.x() + InstallerLayout.TABLE_INSET, ty, row);
                 right(g, sizeText, f.x() + f.w() - InstallerLayout.SIZE_COLUMN, ty, faint);
@@ -1669,7 +1677,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
                         ty, faint);
             } else {
                 final String state = of(HOLDS_FREE.with(holds(disk), size(this.flow.freeOn(disk))));
-                this.say(g, this.fit(of(DISK_WIDE.with(disk.slot(), disk.label())),
+                this.say(g, this.fit(of(DISK_WIDE.with(i, disk.label())),
                         f.w() - this.width(state) - InstallerLayout.COLUMN_GAP), f.x(), ty, row);
                 this.sayRight(g, state, f.x() + f.w(), ty, faint);
             }

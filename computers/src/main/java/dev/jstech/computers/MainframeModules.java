@@ -74,8 +74,7 @@ public final class MainframeModules {
      */
     private static final CabinetBlockItem.Fit FIT = new CabinetBlockItem.Fit(32.0F, 0.0F, -1.0F, -0.5F);
     /* What a module shows in the world only when it holds it or lights it: its slot shows the module as it comes. */
-    private static final List<String> FITTED = List.of("disk_", "slot_lamp_", "jumper_", "lamps", "usb_stick",
-            "bay1_disc", "bay2_disc");
+    private static final List<String> FITTED = List.of("disk_", "slot_lamp_", "jumper_", "lamps");
     /** The three blocks of every module round its origin. */
     public static final BlockEntry<MainframeModulePartBlock> PART = CONTENT.block("mainframe_module_part",
                     MainframeModulePartBlock::new).properties(MainframeModules::properties).named("Mainframe Module")

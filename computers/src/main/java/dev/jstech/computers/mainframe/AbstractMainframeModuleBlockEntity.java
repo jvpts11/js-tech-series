@@ -8,6 +8,7 @@
 package dev.jstech.computers.mainframe;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.os.raid.MdArrays;
 import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.util.Loaded;
@@ -118,6 +119,19 @@ public abstract class AbstractMainframeModuleBlockEntity extends SyncedBlockEnti
         final MainframeBlockEntity mainframe = mainframe();
         if (mainframe != null) {
             mainframe.moduleHardwareChanged();
+        }
+    }
+
+    /**
+     * Tells its Mainframe that {@code disk}, in one of the module's bays, is about to come out: a software array it is
+     * in keeps the items it holds, as when one of the cabinet's own disks leaves.
+     */
+    protected void diskLeaves(final ItemStack disk) {
+        final MainframeBlockEntity mainframe = level instanceof ServerLevel ? mainframe() : null;
+        if (mainframe != null) {
+            // What the system still keeps in memory of its disks is on them before one leaves.
+            mainframe.setChanged();
+            MdArrays.diskLeaves(mainframe, disk, ItemStack.EMPTY);
         }
     }
 }

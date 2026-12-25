@@ -412,7 +412,9 @@ public final class FirmwarePayloads {
         final Text name = computer.customName().isEmpty()
                 ? GameText.of(Hosts.nameOf(level, pos)) : Text.literal(computer.customName());
         final X86Level x86 = cpu == null ? null : X86Level.of(cpu);
-        return new FirmwareStatePayload.Machine(name, cpuName, cpu == null ? 0 : cpu.cores(),
+        // Several processors are told as several, each with its own cores, as the memory's modules are.
+        final Text processors = FirmwareStatePayload.Machine.several(build == null ? 0 : build.cpus().size(), cpuName);
+        return new FirmwareStatePayload.Machine(name, processors, cpu == null ? 0 : cpu.cores(),
                 cpu == null ? 0 : cpu.freqMhz(),
                 cpu == null ? "" : cpu.isa().name(), cpu == null ? 0 : cpu.isa().bits(),
                 x86 == null ? "" : x86.shown(),

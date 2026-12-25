@@ -22,6 +22,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -54,30 +55,53 @@ final class CaseFrontMedia {
                 drawn = anchor.kind().equals(front.shown(anchor.index())) ? front.held(anchor.index())
                         : ItemStack.EMPTY;
             }
-            if (!(drawn.getItem() instanceof FormattedMediaItem)) {
-                continue;
-            }
-            poses.pushPose();
-            if (KitRenderer.toBone(instance, anchor.bone(), poses)) {
-                poses.scale(HALF, HALF, HALF);
-                if (anchor.port()) {
-                    /*
-                     * The model's plug runs along its +x, wide in y and thin in z, its light strip on its -z face.
-                     * Turned so the plug goes into the case (+z), lying as the slot does, wide across and thin up and
-                     * down, the strip up.
-                     */
-                    poses.mulPose(Axis.YP.rotationDegrees(-90));
-                    poses.mulPose(Axis.XP.rotationDegrees(90));
-                    poses.translate(-BayMedium.USB_JOINT, -BayMedium.USB_RISE, 0);
-                } else {
-                    poses.mulPose(Axis.YP.rotationDegrees(180));
-                    poses.mulPose(Axis.XP.rotationDegrees(-90));
-                }
-                Minecraft.getInstance().getItemRenderer().renderStatic(drawn, ItemDisplayContext.NONE, light,
-                        overlay, poses, buffers, computer.getLevel(), 0);
-            }
-            poses.popPose();
+            drawAt(instance, anchor.bone(), anchor.port(), drawn, computer.getLevel(), poses, buffers, light, overlay);
         }
+    }
+
+    /**
+     * Draws the disc {@code disc} flat on a drive's tray, at the anchor {@code bone} the tray carries, so it rides out
+     * and in with it; nothing where the model has no such anchor, as a drawer of disks has none.
+     */
+    static void drawDisc(final KitInstance instance, final String bone, final ItemStack disc,
+                         @Nullable final Level level, final PoseStack poses, final MultiBufferSource buffers,
+                         final int light, final int overlay) {
+        drawAt(instance, bone, false, disc, level, poses, buffers, light, overlay);
+    }
+
+    /** Draws the USB flash drive {@code stick} plugged into the port whose anchor is {@code bone}. */
+    static void drawStick(final KitInstance instance, final String bone, final ItemStack stick,
+                          @Nullable final Level level, final PoseStack poses, final MultiBufferSource buffers,
+                          final int light, final int overlay) {
+        drawAt(instance, bone, true, stick, level, poses, buffers, light, overlay);
+    }
+
+    private static void drawAt(final KitInstance instance, final String bone, final boolean port,
+                               final ItemStack drawn, @Nullable final Level level, final PoseStack poses,
+                               final MultiBufferSource buffers, final int light, final int overlay) {
+        if (!(drawn.getItem() instanceof FormattedMediaItem)) {
+            return;
+        }
+        poses.pushPose();
+        if (KitRenderer.toBone(instance, bone, poses)) {
+            poses.scale(HALF, HALF, HALF);
+            if (port) {
+                /*
+                 * The model's plug runs along its +x, wide in y and thin in z, its light strip on its -z face. Turned
+                 * so the plug goes into the case (+z), lying as the slot does, wide across and thin up and down, the
+                 * strip up.
+                 */
+                poses.mulPose(Axis.YP.rotationDegrees(-90));
+                poses.mulPose(Axis.XP.rotationDegrees(90));
+                poses.translate(-BayMedium.USB_JOINT, -BayMedium.USB_RISE, 0);
+            } else {
+                poses.mulPose(Axis.YP.rotationDegrees(180));
+                poses.mulPose(Axis.XP.rotationDegrees(-90));
+            }
+            Minecraft.getInstance().getItemRenderer().renderStatic(drawn, ItemDisplayContext.NONE, light, overlay,
+                    poses, buffers, level, 0);
+        }
+        poses.popPose();
     }
 
     /* Every bone of a case's model that is an anchor: disc_<bay>_<kind> on a drive's tray, usb_<port> in a port. */

@@ -11,6 +11,7 @@ import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.FloorServerBlock;
 import dev.jstech.computers.blockentity.FloorServerBlockEntity;
 import dev.jstech.computers.gui.layout.FloorServerLayout;
+import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.ExpansionCardKind;
 import dev.jstech.computers.hardware.FloorServer;
 import dev.jstech.computers.item.ServerItem;
@@ -62,7 +63,8 @@ public class FloorServerMenu extends CoreMenu {
     public static final int POWER = 0;
     /** The button that opens the server's assembly. */
     public static final int ASSEMBLY = 1;
-    private static final TextKey SWITCH_OFF_FIRST = TextKey.of("jsc.floor_server.switch_off_first",
+    /** Why the assembly does not open: the server is working. */
+    public static final TextKey SWITCH_OFF_FIRST = TextKey.of("jsc.floor_server.switch_off_first",
             "Switch the server off before opening it");
     private static final TextKey ASSEMBLY_TITLE = TextKey.of("menu.jsc.floor_server_assembly", "Server Assembly");
 
@@ -117,6 +119,15 @@ public class FloorServerMenu extends CoreMenu {
     /** Whether its server's bay is switched on. */
     public boolean powerOn() {
         return (floor.bayPowerShown() & 1 << FloorServerBlockEntity.SERVER_ROW) != 0;
+    }
+
+    /**
+     * Whether its server is working: whole, and switched on. One with parts still to go in, as every new one is, does
+     * nothing whatever its switch says, and opens to take them.
+     */
+    public boolean working() {
+        final ComputerBuild build = ServerItem.build(server());
+        return powerOn() && build != null && build.isPowered();
     }
 
     public boolean networkLinked() {
@@ -178,7 +189,7 @@ public class FloorServerMenu extends CoreMenu {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        if (floor.bayPowerOn(FloorServerBlockEntity.SERVER_ROW)) {
+        if (working()) {
             serverPlayer.displayClientMessage(GameText.component(SWITCH_OFF_FIRST), true);
             return;
         }

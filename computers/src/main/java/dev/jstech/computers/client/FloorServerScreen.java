@@ -53,6 +53,11 @@ public class FloorServerScreen extends AbstractComputerScreen<FloorServerMenu> {
     public void render(final GuiGraphics g, final int mouseX, final int mouseY, final float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         renderTooltip(g, mouseX, mouseY);
+        if (menu.working() && hover(mouseX, mouseY, FloorServerLayout.ASSEMBLY_X,
+                FloorServerLayout.buttonsY(model().trayRows()), FloorServerLayout.ASSEMBLY_W,
+                FloorServerLayout.BUTTON_H)) {
+            g.renderTooltip(font, GameText.component(FloorServerMenu.SWITCH_OFF_FIRST), mouseX, mouseY);
+        }
     }
 
     @Override
@@ -147,8 +152,7 @@ public class FloorServerScreen extends AbstractComputerScreen<FloorServerMenu> {
                 FloorServerLayout.BUTTON_H, hover(mouseX, mouseY, FloorServerLayout.ASSEMBLY_X, by,
                         FloorServerLayout.ASSEMBLY_W, FloorServerLayout.BUTTON_H));
         JsTechTheme.text(g, font, GameText.resolve(FloorServerTexts.ASSEMBLY), x + FloorServerLayout.ASSEMBLY_X + 6,
-                y + by + 3,
-                JsTechTheme.accent());
+                y + by + 3, menu.working() ? JsTechTheme.dim() : JsTechTheme.accent());
         JsTechTheme.textS(g, font, GameText.resolve(FloorServerTexts.DRIVES.with(menu.drives(), model().drives())),
                 x + FloorServerLayout.COUNT_X, y + by + 4, JsTechTheme.dim());
     }

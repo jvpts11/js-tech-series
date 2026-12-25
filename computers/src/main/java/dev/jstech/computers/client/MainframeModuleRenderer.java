@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.jstech.computers.ComputingLooks;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.monitor.GlassFaces;
+import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.hardware.CaseGlass;
 import dev.jstech.computers.hardware.FrontArea;
 import dev.jstech.computers.mainframe.AbstractMainframeModuleBlockEntity;
@@ -46,6 +47,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Draws a Mainframe module as the module of its style (computers/docs/design/computers.md): the blanking covers off on
@@ -66,6 +68,12 @@ public final class MainframeModuleRenderer<T extends BlockEntity> implements IKi
     private static final String[] SLOT_LAMPS = DeviceLamps.numbered("slot_lamp_", 7);
     private static final String[] SLOT_BLANKS = DeviceLamps.numbered("slot_blank_", 7);
     private static final String[] TRAYS = {"tray_1", "tray_2"};
+    /* The anchors on the I/O Module's trays that carry their discs. */
+    private static final String[] DISCS = {"bay1_disc", "bay2_disc"};
+    /* The I/O Module's bays' trays and lamps, by the bones they are, and the anchors of the sticks in its ports. */
+    private static final String[] BAY_TRAYS = {"bay1_tray", "bay2_tray"};
+    private static final String[] BAY_LAMPS = {"bay1_lamp", "bay2_lamp"};
+    private static final String[] STICKS = DeviceLamps.numbered("usb_", IoModuleBlockEntity.PORTS);
     /* The parts' slot keys, past any machine's own, so a card drawn here is noted apart from a cabinet's. */
     private static final int CARD_KEYS = 1_000;
     /*
@@ -107,10 +115,7 @@ public final class MainframeModuleRenderer<T extends BlockEntity> implements IKi
         final boolean running = running(thing, module);
         if (thing instanceof IoModuleBlockEntity io) {
             for (int bay = 0; bay < IoModuleBlockEntity.BAYS; bay++) {
-                final String prefix = model + "bay" + (bay + 1) + "_";
-                final DiscTray.Clips clips = io.kind(bay) == null ? null
-                        : new DiscTray.Clips(prefix + "open_tray", prefix + "close_tray", prefix + "tray_out");
-                DeviceClips.play(animator, TRAYS[bay], io.tray(bay).playing(clips, thing.getLevel()), seconds);
+                DeviceClips.play(animator, TRAYS[bay], bayClip(io, bay, model + "bay" + (bay + 1) + "_"), seconds);
             }
             return;
         }
@@ -138,15 +143,7 @@ public final class MainframeModuleRenderer<T extends BlockEntity> implements IKi
         if (thing instanceof PartsModuleBlockEntity parts) {
             moveParts(parts, pose, running);
         } else if (thing instanceof IoModuleBlockEntity io) {
-            for (int bay = 0; bay < IoModuleBlockEntity.BAYS; bay++) {
-                DeviceLamps.show(pose, "bay" + (bay + 1) + "_disc", !io.held(bay).isEmpty());
-                DeviceLamps.show(pose, "bay" + (bay + 1) + "_lamp", running);
-            }
-            boolean stick = false;
-            for (int port = 0; port < io.ports(); port++) {
-                stick |= !io.stick(port).isEmpty();
-            }
-            DeviceLamps.show(pose, "usb_stick", stick);
+            moveBays(io, pose);
         }
         if (thing instanceof ConsoleJumper.IJumpered jumpered
                 && thing instanceof AbstractMainframeModuleBlockEntity own) {
@@ -176,6 +173,16 @@ public final class MainframeModuleRenderer<T extends BlockEntity> implements IKi
                 }
             }
         }
+        if (thing instanceof IoModuleBlockEntity io) {
+            for (int bay = 0; bay < DISCS.length; bay++) {
+                CaseFrontMedia.drawDisc(model, DISCS[bay], io.held(bay), io.getLevel(), poses, buffers, light,
+                        overlay);
+            }
+            for (int port = 0; port < io.ports(); port++) {
+                CaseFrontMedia.drawStick(model, STICKS[port], io.stick(port), io.getLevel(), poses, buffers, light,
+                        overlay);
+            }
+        }
         if (thing instanceof IMainframeModule module) {
             ModulePanels.words(thing, module, model, poses, buffers, running(thing, module));
         }
@@ -192,6 +199,40 @@ public final class MainframeModuleRenderer<T extends BlockEntity> implements IKi
         final IPartsPose shows = PARTS_POSES.get(parts.kind());
         if (shows != null) {
             shows.show(parts, pose, running);
+        }
+    }
+
+    /*
+     * The clip an I/O Module's bay plays, its clips' names begun with {@code prefix}: a drive's tray riding out and in,
+     * or standing out; a hot-swap bay's caddy riding in as its disk goes in and out as it comes out; none at rest.
+     */
+    @Nullable
+    private static String bayClip(final IoModuleBlockEntity io, final int bay, final String prefix) {
+        final BayDriveSpec.Kind kind = io.kind(bay);
+        if (kind == null) {
+            return null;
+        }
+        final DiscTray.Clips clips = new DiscTray.Clips(prefix + "open_tray", prefix + "close_tray",
+                prefix + "tray_out");
+        if (kind != BayDriveSpec.Kind.HOT_SWAP) {
+            return io.tray(bay).playing(clips, io.getLevel());
+        }
+        if (!io.caddies().moving(bay, io.getLevel())) {
+            return null;
+        }
+        return io.caddies().wentIn(bay) ? clips.closing() : clips.opening();
+    }
+
+    /*
+     * The I/O Module's bays: a hot-swap bay shows its caddy only with a disk in it, and a bay's lamp blinks while the
+     * Mainframe reads its disc or works its disk, as on a small computer's case.
+     */
+    private static void moveBays(final IoModuleBlockEntity io, final ModelPose pose) {
+        final boolean blink = DeviceLamps.blinkLit(io.getLevel());
+        for (int bay = 0; bay < IoModuleBlockEntity.BAYS; bay++) {
+            DeviceLamps.show(pose, BAY_LAMPS[bay], blink && io.works(bay));
+            DeviceLamps.show(pose, BAY_TRAYS[bay], io.kind(bay) != BayDriveSpec.Kind.HOT_SWAP
+                    || io.caddies().shown(bay));
         }
     }
 

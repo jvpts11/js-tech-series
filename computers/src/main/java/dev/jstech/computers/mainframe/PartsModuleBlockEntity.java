@@ -47,6 +47,11 @@ import java.util.function.BiPredicate;
 public class PartsModuleBlockEntity extends AbstractMainframeModuleBlockEntity implements IModuleDisks {
 
     private final FieldItemHandler parts;
+    /*
+     * Whether each bay held a disk a moment ago: the system writes to a disk in place, which swaps the stack in the bay
+     * for another, and only a disk going in or coming out changes the Mainframe's build.
+     */
+    private final boolean[] diskIn;
     /* The Card Expansion Module's cover, on as it is made; the other kinds have none. */
     private final BoolField cover = fields().flag("CoverOn", true).save().toClient();
 
@@ -67,8 +72,10 @@ public class PartsModuleBlockEntity extends AbstractMainframeModuleBlockEntity i
         super(MainframeModules.PARTS_BE.get(), pos, state);
         final MainframeModuleKind kind = state.getBlock() instanceof MainframeModuleBlock block ? block.kind()
                 : MainframeModuleKind.STORAGE;
-        this.parts = fields().items("Parts", Math.max(1, kind.places())).save().toClient().slotLimit(1)
-                .accepts((slot, stack) -> fits(stack)).onChange(slot -> partsChanged());
+        final int places = Math.max(1, kind.places());
+        this.diskIn = new boolean[places];
+        this.parts = fields().items("Parts", places).save().toClient().slotLimit(1)
+                .accepts((slot, stack) -> fits(stack)).onChange(this::changed).onLoad(this::settle);
     }
 
     /** The part in place {@code n}, counted from 0, or an empty stack. */
@@ -164,7 +171,27 @@ public class PartsModuleBlockEntity extends AbstractMainframeModuleBlockEntity i
 
     @Override
     public void spill(final ServerLevel level) {
+        for (int bay = 0; bay < diskBays(); bay++) {
+            diskLeaves(disk(bay));
+        }
         BlockDrops.spill(level, getBlockPos(), parts);
+    }
+
+    /* Place {@code slot} changed: a disk written to in place is the same disk, any other change is a part's. */
+    private void changed(final int slot) {
+        final boolean was = diskIn[slot];
+        diskIn[slot] = !parts.getStackInSlot(slot).isEmpty();
+        if (diskBays() > 0 && was && diskIn[slot]) {
+            setChanged();
+        } else {
+            partsChanged();
+        }
+    }
+
+    private void settle() {
+        for (int slot = 0; slot < diskIn.length; slot++) {
+            diskIn[slot] = !parts.getStackInSlot(slot).isEmpty();
+        }
     }
 
     /* Whether {@code stack} is a part this module takes, as its Mainframe would seat it, or by its era undocked. */
@@ -200,6 +227,9 @@ public class PartsModuleBlockEntity extends AbstractMainframeModuleBlockEntity i
     /* The last part it holds out into the hand, or by the module when the hand has no room. */
     private ItemInteractionResult takeLast(final ServerLevel server, final Player player) {
         for (int n = parts.getSlots() - 1; n >= 0; n--) {
+            if (n < diskBays()) {
+                diskLeaves(disk(n));
+            }
             final ItemStack out = parts.extractItem(n, 1, false);
             if (!out.isEmpty()) {
                 if (!player.addItem(out)) {

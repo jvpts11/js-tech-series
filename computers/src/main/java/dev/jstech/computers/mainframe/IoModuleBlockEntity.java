@@ -8,32 +8,41 @@
 package dev.jstech.computers.mainframe;
 
 import dev.jstech.computers.MainframeModules;
-import dev.jstech.computers.audio.ComputingSounds;
+import dev.jstech.computers.block.CaseFrontClicks;
 import dev.jstech.computers.block.DeviceFront;
+import dev.jstech.computers.blockentity.FrontMachine;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.hardware.PartFitting;
+import dev.jstech.computers.os.media.CaddyRide;
 import dev.jstech.computers.os.media.DiscTray;
+import dev.jstech.computers.os.media.EjectButton;
 import dev.jstech.computers.os.media.FormattedMediaItem;
+import dev.jstech.computers.os.media.FrontMoves;
+import dev.jstech.computers.os.media.IDriveFront;
 import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.registry.HardwareRegistry;
-import dev.jstech.core.audio.Audio;
+import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.FieldItemHandler;
 import dev.jstech.core.blockentity.IntField;
-import dev.jstech.core.text.GameText;
 import dev.jstech.core.util.BlockDrops;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -45,18 +54,24 @@ import java.util.Map;
  * peripheral port to the Console Module beside it.
  */
 public class IoModuleBlockEntity extends AbstractMainframeModuleBlockEntity
-        implements IModuleDisks, ConsoleJumper.IJumpered {
+        implements IModuleDisks, IDriveFront, ConsoleJumper.IJumpered {
 
     private final FieldItemHandler media = fields().items("Media", SLOTS).save().toClient().slotLimit(1)
-            .accepts(this::accepts).onChange(slot -> moved());
+            .accepts(this::accepts).onChange(this::moved).onLoad(this::settle);
     private final DiscTray[] trays = new DiscTray[BAYS];
+    /* What goes in and out of the slots, heard and told to the Mainframe's system. */
+    private final FrontMoves moves = new FrontMoves(this, SLOTS);
+    /* Which bays' parts the Mainframe is working, one bit a bay, worked out on the server and told to the client. */
+    private final DerivedInt working = fields().derived("BayReading", this::workingNow).toClient();
+    /* On the client, each hot-swap bay's caddy, drawn riding in and out with its disk. */
+    private final CaddyRide caddies = new CaddyRide(this);
     /* The side the console cable leaves it by, by its ordinal; -1 for none. */
     private final IntField jumper = fields().integer("Jumper", -1).save().toClient();
     /* The length of cable the jumper was made of, when it was put in from here. */
     private final FieldItemHandler jumperCable = fields().items("JumperCable", 1).save();
+    /* Whether the module is being broken, when what it holds leaves without the sound of an eject. */
+    private boolean breaking;
 
-    /** Its two bays, top first. */
-    public static final int BAYS = 2;
     /** The most USB ports one has. */
     public static final int PORTS = 4;
     /* Its bays' slots, then its ports'. */
@@ -66,21 +81,6 @@ public class IoModuleBlockEntity extends AbstractMainframeModuleBlockEntity
      * in; the Advanced's cases have no bay, so its module keeps the Standard's hot-swap caddies.
      */
     private static final Map<MainframeStyle, Front> FRONTS = fronts();
-    /* Its front, in model pixels: across from its left as it is seen, up from its foot. */
-    private static final double FRONT_LEFT = 2.0;
-    private static final double FRONT_RIGHT = 14.0;
-    private static final double[] BAY_TOP = {25.5, 21.0};
-    private static final double BAY_HEIGHT = 2.6;
-    private static final double USB_BOTTOM = 14.5;
-    private static final double USB_TOP = 17.0;
-    private static final double PORT_PITCH = 3.0;
-    private static final double PERIPHERAL_LEFT = 10.5;
-    private static final double PERIPHERAL_RIGHT = 13.5;
-    private static final double PERIPHERAL_BOTTOM = 10.5;
-    private static final double PERIPHERAL_TOP = 12.3;
-    /* Sixty-fourths of a block in a model pixel. */
-    private static final double SIXTY_FOURTHS = 4.0;
-    private static final double BLOCK_PIXELS = 16.0;
 
     public IoModuleBlockEntity(final BlockPos pos, final BlockState state) {
         super(MainframeModules.IO_BE.get(), pos, state);
@@ -89,56 +89,145 @@ public class IoModuleBlockEntity extends AbstractMainframeModuleBlockEntity
         }
     }
 
+    /**
+     * The I/O Module whose front the block at {@code pos} carries, its origin or the block over it, or none for any
+     * other block, a module's back blocks among them.
+     */
+    @Nullable
+    public static IoModuleBlockEntity frontAt(final BlockGetter level, final BlockPos pos) {
+        final BlockEntity found = level.getBlockEntity(pos);
+        if (found instanceof IoModuleBlockEntity module) {
+            return module;
+        }
+        final BlockPos origin = found instanceof MainframeModulePartBlockEntity part ? part.originPos() : null;
+        return origin != null && pos.equals(origin.above())
+                && level.getBlockEntity(origin) instanceof IoModuleBlockEntity module ? module : null;
+    }
+
+    /** Where each part of its front lies. */
+    public IoModuleLayout layout() {
+        return IoModuleLayout.of(style());
+    }
+
+    /** The block its front is counted from: its upper front one, whose top left is the front's. */
+    public BlockPos top() {
+        return getBlockPos().above();
+    }
+
+    /**
+     * Where the look from {@code eye} through {@code hit}, on the block of its front at {@code clicked}, meets the
+     * plane {@code depth} sixty-fourths behind its face, as its {@link #layout} counts; null when the look landed on
+     * another face or on a part standing out of it.
+     */
+    @Nullable
+    public double[] point(final BlockPos clicked, final BlockHitResult hit, final Vec3 eye, final int depth) {
+        final double[] at = DeviceFront.point(facing(), clicked, hit, eye, depth);
+        return at == null || clicked.equals(top()) ? at : new double[] {at[0], at[1] + EjectButton.FRONT};
+    }
+
+    /** The boxes of the sticks and the open trays standing out of it, in the block its front is counted from. */
+    public List<AABB> standingBoxes() {
+        return CaseFrontClicks.boxes(CaseFrontClicks.standing(this, layout()), layout(), facing());
+    }
+
+    @Override
+    public int bays() {
+        return BAYS;
+    }
+
+    @Override
+    public int ports() {
+        return FRONTS.get(style()).ports();
+    }
+
     /** The drive in bay {@code bay}, or none for an empty bay. */
+    @Override
     @Nullable
     public BayDriveSpec.Kind kind(final int bay) {
         return bay >= 0 && bay < BAYS ? FRONTS.get(style()).bays()[bay] : null;
     }
 
-    /** How many USB ports it has. */
-    public int ports() {
-        return FRONTS.get(style()).ports();
-    }
-
-    /** The tray of bay {@code bay}. */
+    @Override
     public DiscTray tray(final int bay) {
         return trays[bay];
     }
 
+    @Override
+    public boolean reading(final int bay) {
+        final BayDriveSpec.Kind kind = kind(bay);
+        return kind != null && kind.reads() != null && works(bay);
+    }
+
+    /**
+     * Whether its Mainframe is working the part in bay {@code bay}, a drive whose disc it installs from or the disk it
+     * runs on, as the bay's lamp shows by blinking. Both sides answer alike.
+     */
+    public boolean works(final int bay) {
+        return (working.getAsInt() & (1 << bay)) != 0;
+    }
+
+    /** Its hot-swap bays' caddies, as the client draws them. */
+    public CaddyRide caddies() {
+        return caddies;
+    }
+
     /** What lies in slot {@code slot}: a bay's disc or disk, then a port's stick. */
+    @Override
     public ItemStack held(final int slot) {
         return media.getStackInSlot(slot);
     }
 
-    /** The disc the drive in bay {@code bay} reads: one on its tray with the tray in; nothing otherwise. */
-    public ItemStack readable(final int bay) {
-        final BayDriveSpec.Kind kind = kind(bay);
-        final ItemStack disc = held(bay);
-        return kind != null && kind.reads() != null && trays[bay].reads(disc) ? disc : ItemStack.EMPTY;
-    }
-
-    /** The stick in port {@code port}, or nothing. */
-    public ItemStack stick(final int port) {
-        return port >= 0 && port < ports() ? held(BAYS + port) : ItemStack.EMPTY;
-    }
-
-    /** The slot of port {@code port}. */
-    public static int portSlot(final int port) {
-        return BAYS + port;
-    }
-
-    /**
-     * What a screen's eject does with slot {@code slot}: an optical drive opens its tray, the disc waiting on it; a
-     * stick is handed to the player.
-     */
-    public void eject(final int slot, final ServerLevel level, final ServerPlayer player) {
-        if (slot < BAYS) {
-            if (!trays[slot].isOpen()) {
-                trays[slot].press(level, getBlockPos());
-            }
-            return;
+    /** What goes in slot {@code slot}: a disc its drive reads, a disk of its era in a hot-swap bay, a port's stick. */
+    @Override
+    public boolean accepts(final int slot, final ItemStack stack) {
+        if (slot >= BAYS) {
+            return slot - BAYS < ports() && stack.getItem() instanceof FormattedMediaItem stick
+                    && stick.format() == MediaFormat.USB;
         }
-        give(player, media.extractItem(slot, 1, false));
+        final BayDriveSpec.Kind kind = kind(slot);
+        if (kind == BayDriveSpec.Kind.HOT_SWAP) {
+            final MainframeBlockEntity mainframe = mainframe();
+            return mainframe != null ? mainframe.acceptsDisk(stack) : HardwareRegistry.disk(stack) != null
+                    && PartFitting.diskFits(HardwareRegistry.disk(stack), style().era());
+        }
+        return kind != null && stack.getItem() instanceof FormattedMediaItem disc && disc.format().onTray()
+                && kind.reads().accepts(disc.format());
+    }
+
+    @Override
+    public ItemStack insert(final int slot, final ItemStack stack) {
+        return media.insertItem(slot, stack, false);
+    }
+
+    @Override
+    public ItemStack take(final int slot) {
+        final ItemStack out = held(slot);
+        if (!out.isEmpty()) {
+            if (kind(slot) == BayDriveSpec.Kind.HOT_SWAP) {
+                diskLeaves(out);
+            }
+            media.setStackInSlot(slot, ItemStack.EMPTY);
+        }
+        return out;
+    }
+
+    @Override
+    public void settleDisks() {
+        final MainframeBlockEntity mainframe = mainframe();
+        if (mainframe != null) {
+            mainframe.setChanged();
+        }
+    }
+
+    @Override
+    @Nullable
+    public Level level() {
+        return level;
+    }
+
+    @Override
+    public BlockPos at() {
+        return getBlockPos();
     }
 
     @Override
@@ -169,41 +258,43 @@ public class IoModuleBlockEntity extends AbstractMainframeModuleBlockEntity
         setChanged();
     }
 
-    /** Used as on a PC: the bay, the port or the peripheral port the player's look lands on. */
+    /** Used as on a PC: the stick, the open tray, the button, the bay or the port the player's look lands on. */
     @Override
     public ItemInteractionResult used(final ItemStack held, final BlockPos clicked, final Player player,
                                       final InteractionHand hand, final BlockHitResult hit) {
-        final int height = clicked.getY() - getBlockPos().getY();
         // Only its two front blocks have a front to press: its origin and the block over it.
-        final boolean front = clicked.equals(getBlockPos()) || clicked.equals(getBlockPos().above());
-        final double[] at = front ? DeviceFront.point(facing(), clicked, hit, player.getEyePosition(), 0) : null;
-        if (at == null || !(level instanceof ServerLevel server)) {
-            return at == null ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.SUCCESS;
+        if (level == null || !clicked.equals(getBlockPos()) && !clicked.equals(top())) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        final double across = at[0] / SIXTY_FOURTHS;
-        final double up = (height + 1) * BLOCK_PIXELS - at[1] / SIXTY_FOURTHS;
-        if (within(across, up, PERIPHERAL_LEFT, PERIPHERAL_RIGHT, PERIPHERAL_BOTTOM, PERIPHERAL_TOP)) {
-            return ConsoleJumper.use(server, this, held, player);
+        final List<CaseFrontClicks.StandingPart> parts = CaseFrontClicks.standing(this, layout());
+        final int part = clicked.equals(top()) ? DeviceFront.partAt(CaseFrontClicks.boxes(parts, layout(), facing()),
+                clicked, hit.getLocation()) : -1;
+        if (part >= 0) {
+            CaseFrontClicks.clickStanding(this, parts.get(part), held, player);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }
-        for (int bay = 0; bay < BAYS; bay++) {
-            if (kind(bay) != null && within(across, up, FRONT_LEFT, FRONT_RIGHT, BAY_TOP[bay] - BAY_HEIGHT,
-                    BAY_TOP[bay])) {
-                return bay(server, bay, held, player);
-            }
+        final double[] at = point(clicked, hit, player.getEyePosition(), 0);
+        if (at == null) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        if (up >= USB_BOTTOM && up <= USB_TOP && across >= FRONT_LEFT) {
-            final int port = (int) ((across - FRONT_LEFT) / PORT_PITCH);
-            if (port < ports()) {
-                return port(server, port, held, player);
-            }
+        if (layout().peripheral().contains(at[0], at[1])) {
+            return level instanceof ServerLevel server ? ConsoleJumper.use(server, this, held, player)
+                    : ItemInteractionResult.SUCCESS;
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        final double[] ahead = point(clicked, hit, player.getEyePosition(), -CaseFrontClicks.TRAY_REACH);
+        return CaseFrontClicks.click(this, layout(), at, ahead, held, player)
+                ? ItemInteractionResult.sidedSuccess(level.isClientSide())
+                : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override
-    public void spill(final ServerLevel level) {
-        BlockDrops.spill(level, getBlockPos(), media);
-        BlockDrops.spill(level, getBlockPos(), jumperCable);
+    public void spill(final ServerLevel server) {
+        for (int bay = 0; bay < diskBays(); bay++) {
+            diskLeaves(disk(bay));
+        }
+        breaking = true;
+        BlockDrops.spill(server, getBlockPos(), media);
+        BlockDrops.spill(server, getBlockPos(), jumperCable);
     }
 
     @Override
@@ -230,82 +321,57 @@ public class IoModuleBlockEntity extends AbstractMainframeModuleBlockEntity
         return jumperCable.extractItem(0, jumperCable.getStackInSlot(0).getCount(), false);
     }
 
-    /* What goes in slot {@code slot}: a disc its drive reads, a disk of its era in a hot-swap bay, a port's stick. */
-    private boolean accepts(final int slot, final ItemStack stack) {
-        if (slot >= BAYS) {
-            return slot - BAYS < ports() && stack.getItem() instanceof FormattedMediaItem stick
-                    && stick.format() == MediaFormat.USB;
-        }
-        final BayDriveSpec.Kind kind = kind(slot);
-        if (kind == BayDriveSpec.Kind.HOT_SWAP) {
-            final MainframeBlockEntity mainframe = mainframe();
-            return mainframe != null ? mainframe.acceptsDisk(stack) : HardwareRegistry.disk(stack) != null
-                    && PartFitting.diskFits(HardwareRegistry.disk(stack), style().era());
-        }
-        return kind != null && stack.getItem() instanceof FormattedMediaItem disc && disc.format().onTray()
-                && kind.reads().accepts(disc.format());
+    @Override
+    protected void beforeClientUpdate() {
+        super.beforeClientUpdate();
+        caddies.beforeClientUpdate();
     }
 
-    /* A disc, a disk or a stick went in or out: the Mainframe sees its drives and disks again. */
-    private void moved() {
-        partsChanged();
+    @Override
+    protected void afterClientUpdate() {
+        super.afterClientUpdate();
+        caddies.afterClientUpdate();
+    }
+
+    /*
+     * Slot {@code slot} changed: a disk, a disc or a stick that came or went, and the Mainframe sees its drives and
+     * its disks again; a disk its system only wrote to in place is the same disk, and nothing came or went.
+     */
+    private void moved(final int slot) {
+        final ServerLevel server = !breaking && level instanceof ServerLevel in ? in : null;
+        final FrontMoves.Move move = moves.changed(slot, server);
+        if (server == null) {
+            return;
+        }
+        setChanged();
         fields().syncToClients();
+        final MainframeBlockEntity mainframe = mainframe();
+        if (mainframe == null) {
+            return;
+        }
+        if (move != null && move.disk()) {
+            // A disk in or out is a part put in or taken out, as on the assembly screen.
+            mainframe.moduleHardwareChanged();
+        } else {
+            mainframe.moduleMediaChanged();
+        }
+        if (move != null) {
+            FrontMachine.deviceMoved(mainframe, server, move.in());
+        }
     }
 
-    /* The bay's eject button, its tray, or its caddy. */
-    private ItemInteractionResult bay(final ServerLevel server, final int bay, final ItemStack held,
-                                      final Player player) {
-        if (kind(bay) == BayDriveSpec.Kind.HOT_SWAP) {
-            return swap(server, bay, held, player);
-        }
-        final DiscTray tray = trays[bay];
-        if (!held.isEmpty() && accepts(bay, held)) {
-            if (!tray.isOpen()) {
-                player.displayClientMessage(GameText.component(DiscTray.CLOSED), true);
-            } else if (held(bay).isEmpty()) {
-                putIn(server, bay, held, player);
-            }
-            return ItemInteractionResult.SUCCESS;
-        }
-        if (held.isEmpty() && player.isShiftKeyDown() && tray.isOpen() && !held(bay).isEmpty()) {
-            give(player, media.extractItem(bay, 1, false));
-            return ItemInteractionResult.SUCCESS;
-        }
-        tray.press(server, getBlockPos());
-        fields().syncToClients();
-        return ItemInteractionResult.SUCCESS;
+    private void settle() {
+        moves.settle();
     }
 
-    /* A hot-swap bay: a disk slides in with the disk in the hand, out with the hand empty while sneaking. */
-    private ItemInteractionResult swap(final ServerLevel server, final int bay, final ItemStack held,
-                                       final Player player) {
-        if (held.isEmpty() && player.isShiftKeyDown() && !held(bay).isEmpty()) {
-            give(player, media.extractItem(bay, 1, false));
-            Audio.at(server, getBlockPos(), ComputingSounds.RACK_SLIDE_OUT);
-        } else if (!held.isEmpty() && held(bay).isEmpty() && accepts(bay, held)) {
-            putIn(server, bay, held, player);
+    /* Which bays' parts its Mainframe is working now, one bit a bay; an empty front asks nobody. */
+    private int workingNow() {
+        boolean any = false;
+        for (int bay = 0; bay < BAYS; bay++) {
+            any |= !held(bay).isEmpty();
         }
-        return ItemInteractionResult.SUCCESS;
-    }
-
-    /* A port: a stick plugs in with the stick in the hand, comes out with the hand empty while sneaking. */
-    private ItemInteractionResult port(final ServerLevel server, final int port, final ItemStack held,
-                                       final Player player) {
-        final int slot = portSlot(port);
-        if (held.isEmpty() && player.isShiftKeyDown() && !held(slot).isEmpty()) {
-            give(player, media.extractItem(slot, 1, false));
-        } else if (!held.isEmpty() && held(slot).isEmpty() && accepts(slot, held)) {
-            putIn(server, slot, held, player);
-        }
-        return ItemInteractionResult.SUCCESS;
-    }
-
-    private void putIn(final ServerLevel server, final int slot, final ItemStack held, final Player player) {
-        media.setStackInSlot(slot, held.copyWithCount(1));
-        if (!player.getAbilities().instabuild) {
-            held.shrink(1);
-        }
-        Audio.at(server, getBlockPos(), ComputingSounds.RACK_SLIDE_IN);
+        final MainframeBlockEntity mainframe = any ? mainframe() : null;
+        return mainframe == null ? 0 : FrontMachine.working(mainframe, this);
     }
 
     /* The slot of the {@code bay}th hot-swap bay, or -1. */
@@ -317,17 +383,6 @@ public class IoModuleBlockEntity extends AbstractMainframeModuleBlockEntity
             }
         }
         return -1;
-    }
-
-    private static boolean within(final double across, final double up, final double left, final double right,
-                                  final double bottom, final double top) {
-        return across >= left && across <= right && up >= bottom && up <= top;
-    }
-
-    private static void give(final Player player, final ItemStack out) {
-        if (!out.isEmpty() && !player.addItem(out)) {
-            player.drop(out, false);
-        }
     }
 
     private static Map<MainframeStyle, Front> fronts() {

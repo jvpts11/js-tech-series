@@ -126,8 +126,8 @@ public record FirmwareStatePayload(
      *
      * @param name       what the player called the machine, or what kind of machine it is when they called it
      *                   nothing
-     * @param cpuName    the processor by model
-     * @param cores      how many cores it has
+     * @param cpuName    the processor by model, with how many there are where there are several
+     * @param cores      how many cores each has
      * @param cpuMhz     its clock, zero when no processor is seated
      * @param cpuArch    the instruction set by name, "x86-64"; the self-test reads it out on its own and the
      *                   hardware page puts the word size beside it
@@ -156,6 +156,11 @@ public record FirmwareStatePayload(
 
         /** How many modules of which kind: "2x DDR4 Module". */
         private static final TextKey MODULES = TextKey.of("jsc.payload.firmware_state.modules", "%sx %s");
+
+        /** The part {@code name} as a self-test names {@code count} of it: "4x Sun UltraSPARK II 400", one alone. */
+        public static Text several(final int count, final Text name) {
+            return count > 1 && !name.isEmpty() ? MODULES.with(count, name) : name;
+        }
 
         /** Whether a processor was found at all, which is what decides that there is a self-test to show. */
         public boolean hasCpu() {

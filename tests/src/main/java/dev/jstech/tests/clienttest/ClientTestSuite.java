@@ -58,6 +58,7 @@ import dev.jstech.tests.clienttest.computers.FloorServerClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkedPlacesClientTests;
 import dev.jstech.tests.clienttest.computers.NotebookClientTests;
 import dev.jstech.tests.clienttest.computers.HolographicMonitorClientTests;
+import dev.jstech.tests.clienttest.computers.IoModuleClientTests;
 import dev.jstech.tests.clienttest.computers.EraEndClientTests;
 import dev.jstech.tests.clienttest.computers.EraEverydayClientTests;
 import dev.jstech.tests.clienttest.computers.KubikiMusicClientTests;
@@ -435,6 +436,7 @@ public final class ClientTestSuite {
             LinkedGraphicsClientTests.class,
             RackCoolingClientTests.class,
             ExaRackClientTests.class,
+            IoModuleClientTests.class,
             ExaDevicesClientTests.class,
             CduClientTests.class,
             FloorServerClientTests.class,

@@ -1234,6 +1234,16 @@ public final class IqlService {
             public long fileSize(final String path) {
                 return IqlService.this.files.sizeOf(path);
             }
+
+            @Override
+            public NodeUuid node() {
+                return IqlService.this.terminal instanceof IOsHost machine ? machine.nodeUuid() : null;
+            }
+
+            @Override
+            public String origin() {
+                return IqlService.this.originLabel();
+            }
         };
     }
 

@@ -1199,6 +1199,16 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   it.
 
 ### Fixed
+- (Computers) The setup on an installer's disc runs by its path at the prompt, `D:\SETUP` or `/mnt/d/install.sh`, as the
+  disc's README says to. It was a command not found.
+- (Computers) Installers: the text installers numbered a machine's disks by their bays, so a cabinet with none of its own
+  offered disks 4, 5 and 6 where the self-test and the rest of the page said 0, 1 and 2.
+- (Computers) `df` names each drive as its system does, by controller and target on Solarix, `ada0p1` on FreeBSD, `wd0a`
+  on OpenBSD, as its other tools did already. It called them all as Linux would.
+- (Computers) At a Unix prompt, a drive with nothing in it, or one the machine does not have, is told by where it would be
+  mounted. It was told as at a DOS prompt, by a letter.
+- (Computers) Firmware: the self-test and the setup say how many processors a machine has, as they do its memory.
+- (Computers) The assembly screen prints the bus the board's slots are. It printed ISA on every board of the Vintage.
 - (Computers) Save As and Open windows: a name typed and then Cancel, or a click on a folder, saved or opened it anyway,
   as did the names Exposure and VS Code ask for. Only Enter and the window's own button do it now, and Enter does it with
   the name left as it was offered too. A line typed for a program being debugged waits for Enter as well, and an address

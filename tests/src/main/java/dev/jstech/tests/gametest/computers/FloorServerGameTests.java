@@ -209,6 +209,15 @@ public final class FloorServerGameTests {
             helper.assertTrue(player.containerMenu instanceof ServerAssemblyMenu,
                     "switched off, its server's assembly opens: " + player.containerMenu);
             helper.assertTrue(player.containerMenu.stillValid(player), "and stays open at the Floor Server");
+            // A new one has its bay switched on and nothing in it to run: it opens to be built.
+            floor.getServers().setStackInSlot(FloorServerBlockEntity.SERVER_ROW, new ItemStack(floor.getServers()
+                    .getStackInSlot(FloorServerBlockEntity.SERVER_ROW).getItem()));
+            floor.setBayPower(FloorServerBlockEntity.SERVER_ROW, true);
+            final FloorServerMenu again = new FloorServerMenu(2, player.getInventory(), floor);
+            player.containerMenu = again;
+            again.clickMenuButton(player, FloorServerMenu.ASSEMBLY);
+            helper.assertTrue(player.containerMenu instanceof ServerAssemblyMenu,
+                    "a server with no parts opens whatever its switch says: " + player.containerMenu);
         } finally {
             GameTestPlayers.leave(player);
         }

@@ -229,6 +229,17 @@ public final class CliShell {
             if (script != null) {
                 return script;
             }
+            // The setup on an installer's medium, run by its path as the disc's own README says to.
+            final String setup = computer.setupAt(word);
+            if (setup != null) {
+                final ICliComputer.OpResult started = computer.install(setup);
+                if (started.ok()) {
+                    out.ok(started.message());
+                } else {
+                    out.error(started.message());
+                }
+                return new Response(out.lines(), false);
+            }
             final Response ranByName = ByNameProgram.tryRun(word, args, computer, out);
             if (ranByName != null) {
                 return ranByName;

@@ -25,6 +25,7 @@ import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.IMediaDrive;
 import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.MachineMedia;
+import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.registry.ComputingComponents;
@@ -142,6 +143,21 @@ public final class DriveTable {
     public static List<Character> mediaLetters(final IOsHost computer, final ServerLevel level) {
         return mediaLetters(computer, MachineMedia.of(computer, level).drives(),
                 new HashSet<>(volumeLetters(computer).values()));
+    }
+
+    /** The letters the machine's optical drives go by, whether there is a disc in them or not. */
+    public static Set<Character> opticalLetters(final IOsHost computer, final ServerLevel level) {
+        final List<IMediaDrive> media = MachineMedia.of(computer, level).drives();
+        final List<Character> letters = mediaLetters(computer, media,
+                new HashSet<>(volumeLetters(computer).values()));
+        final Set<Character> out = new HashSet<>();
+        for (int i = 0; i < letters.size(); i++) {
+            // Every optical drive reads CDs, and nothing else does.
+            if (media.get(i).type().accepts(MediaFormat.CD)) {
+                out.add(letters.get(i));
+            }
+        }
+        return out;
     }
 
     /**

@@ -9,6 +9,7 @@ package dev.jstech.computers.os;
 
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.os.disk.DeviceNames;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.registry.HardwareRegistry;
@@ -78,16 +79,15 @@ public final class MachineSwap {
     }
 
     /**
-     * A swap partition's name as {@code platform} writes it: {@code /dev/sda5} on Linux and UNIX,
-     * {@code /dev/ada0p3} on FreeBSD, {@code /dev/wd0b} on OpenBSD.
+     * A swap partition's name as {@code platform} writes it: {@code /dev/sda5} on Linux, {@code /dev/ada0p3} on
+     * FreeBSD. The systems that always swap to one place of a disk name that place, whichever partition holds it:
+     * {@code /dev/wd0b} on OpenBSD, the second slice on Solarix, the second volume on PK-UX.
      */
     public static String deviceName(final Platform platform, final Area area) {
-        return switch (platform) {
-            case FREEBSD -> "/dev/ada" + area.disk() + "p" + area.partition();
-            case OPENBSD, NETBSD -> "/dev/wd" + area.disk() + "b";
-            case SOLARIX -> "/dev/dsk/c0t" + area.disk() + "d0s1";
-            case PK_UX -> "/dev/vg00/lvol2";
-            default -> "/dev/sd" + (char) ('a' + area.disk()) + area.partition();
+        return "/dev/" + switch (platform) {
+            case OPENBSD, NETBSD, SOLARIX -> DeviceNames.partition(platform, area.disk(), 2);
+            case PK_UX -> DeviceNames.partition(platform, 0, 2);
+            default -> DeviceNames.partition(platform, area.disk(), area.partition());
         };
     }
 

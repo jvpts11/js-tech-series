@@ -13,6 +13,7 @@ import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.operation.IMachineWork;
+import dev.jstech.computers.operation.IPersistentOperation;
 import dev.jstech.computers.operation.IndexUpkeep;
 import dev.jstech.computers.operation.OperationTypeId;
 import dev.jstech.computers.operation.payload.OperationRecord;
@@ -34,11 +35,17 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -48,11 +55,14 @@ import net.minecraft.world.item.Items;
  * its speed, the servers side by side, each a SubOperation. Once a server's disks are read, what is corrupted on a bay
  * that keeps a copy or parity (RAID 1, RAID 5) or on a ZFS mirror comes back whole; what is not is left to the Defrag
  * and counted. The network's event log says what it mended and what it could not.
+ *
+ * <p>Large disks take it an hour, so it is saved with the world and goes on from where each server's disks had got to.
+ * A server out of the loaded world is read no further meanwhile, and one taken off the network is left out.
  */
 @TextHolder
-final class ScrubRun implements IMachineWork {
+public final class ScrubRun implements IMachineWork, IPersistentOperation {
 
-    private final UUID operationId = UUID.randomUUID();
+    private final UUID operationId;
     private final MainframeBlockEntity mainframe;
     private final ServerLevel level;
     private final List<Bay> bays;
@@ -64,6 +74,8 @@ final class ScrubRun implements IMachineWork {
     private long repaired;
     private long left;
 
+    /** What the save knows it by. */
+    public static final String KIND = "scrub";
     private static final TextKey NO_SERVERS = TextKey.of("jsc.scrub.no_servers", "this network has no server to scrub");
     private static final TextKey SCRUBBING = TextKey.of("jsc.scrub.scrubbing", "scrubbing the disks of %s servers");
     private static final TextKey SCRUBBED = TextKey.of("jsc.event_log.scrubbed",
@@ -72,11 +84,14 @@ final class ScrubRun implements IMachineWork {
             "SCRUB found a disk of %s past half corrupted: replace it before it dies");
     private static final TextKey DISKS = TextKey.of("jsc.scrub.disks", "every disk");
     private static final int TICKS_PER_SECOND = 20;
+    /* How long a server that left the network is waited for, as one does after a reload: two minutes, a boot. */
+    private static final int GIVES_UP_AFTER = 2_400;
     /* What one item weighs, in megabytes, as every disk counts it. */
     private static final long ITEM_MB = 4L;
 
-    private ScrubRun(final MainframeBlockEntity mainframe, final ServerLevel level, final List<Bay> bays,
-                     final OperationPriority priority, final String by) {
+    private ScrubRun(final UUID operationId, final MainframeBlockEntity mainframe, final ServerLevel level,
+                     final List<Bay> bays, final OperationPriority priority, final String by) {
+        this.operationId = operationId;
         this.mainframe = mainframe;
         this.level = level;
         this.bays = bays;
@@ -98,17 +113,58 @@ final class ScrubRun implements IMachineWork {
         for (final ServerNode server : NetworkSystem.get(level).serversOf(network)) {
             NetworkSystem.get(level).locationOf(server.nodeUuid()).ifPresent(at -> {
                 if (Loaded.blockEntity(level, BlockPos.of(at.rackPos())) instanceof IServerHost host) {
-                    bays.add(new Bay(host, at.slot(), NetworkLookup.serverLabel(level, server.nodeUuid()),
-                            readTicks(host.claimedDriveStacks(at.slot()))));
+                    bays.add(new Bay(server.nodeUuid(), NetworkLookup.serverLabel(level, server.nodeUuid()),
+                            readTicks(host.claimedDriveStacks(at.slot())), 0L));
                 }
             });
         }
         if (bays.isEmpty()) {
             return ICliComputer.OpResult.fail(NO_SERVERS);
         }
-        mainframe.submitNeural((serverLevel, net) -> new ScrubRun(mainframe, serverLevel, bays, asked.priority(),
-                by));
+        mainframe.submitNeural((serverLevel, net) -> new ScrubRun(UUID.randomUUID(), mainframe, serverLevel, bays,
+                asked.priority(), by));
         return ICliComputer.OpResult.ok(SCRUBBING.with(bays.size()));
+    }
+
+    /** A SCRUB saved by {@link #saveState}, which goes on on the network of {@code mainframe}. */
+    public static ScrubRun restore(final CompoundTag tag, final MainframeBlockEntity mainframe,
+                                   final ServerLevel level) {
+        final List<Bay> bays = new ArrayList<>();
+        for (final Tag one : tag.getList("Bays", Tag.TAG_COMPOUND)) {
+            if (one instanceof CompoundTag bay && bay.hasUUID("Node")) {
+                bays.add(new Bay(new NodeUuid(bay.getUUID("Node")), bay.getString("Label"),
+                        Math.max(1L, bay.getLong("Ticks")), Math.max(0L, bay.getLong("Read"))));
+            }
+        }
+        final ScrubRun run = new ScrubRun(tag.hasUUID(ID_KEY) ? tag.getUUID(ID_KEY) : UUID.randomUUID(), mainframe,
+                level, bays, OperationPriority.byId(tag.getByte("Priority")), tag.getString("By"));
+        run.paused = tag.getBoolean("Paused");
+        run.repaired = Math.max(0L, tag.getLong("Repaired"));
+        run.left = Math.max(0L, tag.getLong("Left"));
+        return run;
+    }
+
+    @Override
+    public CompoundTag saveState(final HolderLookup.Provider registries) {
+        final CompoundTag tag = new CompoundTag();
+        tag.putString(KIND_KEY, KIND);
+        tag.putUUID(ID_KEY, operationId);
+        tag.putByte("Priority", (byte) priority.id());
+        tag.putString("By", by);
+        tag.putBoolean("Paused", paused);
+        tag.putLong("Repaired", repaired);
+        tag.putLong("Left", left);
+        final ListTag saved = new ListTag();
+        for (final Bay bay : bays) {
+            final CompoundTag one = new CompoundTag();
+            one.putUUID("Node", bay.node.value());
+            one.putString("Label", bay.label);
+            one.putLong("Ticks", bay.ticks);
+            one.putLong("Read", bay.read);
+            saved.add(one);
+        }
+        tag.put("Bays", saved);
+        return tag;
     }
 
     @Override
@@ -136,9 +192,21 @@ final class ScrubRun implements IMachineWork {
             if (bay.read >= bay.ticks) {
                 continue;
             }
+            // Found again each tick by who it is: its rack may have come back as another block, or it to another rack.
+            final Optional<NetworkSystem.ServerLocation> at = NetworkSystem.get(level).locationOf(bay.node);
+            if (at.isEmpty() && ++bay.missing > GIVES_UP_AFTER) {
+                bay.read = bay.ticks;
+                continue;
+            }
+            if (at.isEmpty()
+                    || !(Loaded.blockEntity(level, BlockPos.of(at.get().rackPos())) instanceof IServerHost host)) {
+                all = false;
+                continue;
+            }
+            bay.missing = 0;
             bay.read++;
             if (bay.read >= bay.ticks) {
-                mend(bay);
+                mend(host, at.get().slot(), bay.label);
             } else {
                 all = false;
             }
@@ -219,17 +287,17 @@ final class ScrubRun implements IMachineWork {
     }
 
     /* Mends what a copy or parity can mend on the bay's disks, once they are read, and counts the rest. */
-    private void mend(final Bay bay) {
-        final List<ItemStack> disks = bay.host.claimedDriveStacks(bay.slot);
-        final RaidMode mode = bay.host.raidModeOf(bay.slot);
-        final boolean redundant = mode != RaidMode.NONE && mode != RaidMode.RAID0 && !bay.host.raidFailed(bay.slot)
-                && bay.host.raidMemberCount(bay.slot) >= 2;
+    private void mend(final IServerHost host, final int slot, final String label) {
+        final List<ItemStack> disks = host.claimedDriveStacks(slot);
+        final RaidMode mode = host.raidModeOf(slot);
+        final boolean redundant = mode != RaidMode.NONE && mode != RaidMode.RAID0 && !host.raidFailed(slot)
+                && host.raidMemberCount(slot) >= 2;
         boolean changed = false;
         for (final ItemStack disk : disks) {
             final StorageVolume volume = DriveVolumes.of(disk);
             if (volume.usedWeight() > 0L && volume.corruptedWeight() * 2L > volume.usedWeight()) {
                 NetworkEvents.record(level, mainframe.networkUuid(), EventLevel.ERROR, mainframe.nodeUuid(),
-                        mainframe.hostname(), FAILING.with(bay.label));
+                        mainframe.hostname(), FAILING.with(label));
             }
             for (final Map.Entry<StorageKey, Long> bad : Map.copyOf(volume.corrupted()).entrySet()) {
                 final long mended = redundant ? volume.recover(bad.getKey(), bad.getValue())
@@ -243,7 +311,7 @@ final class ScrubRun implements IMachineWork {
             }
         }
         if (changed) {
-            bay.host.markStorageChanged(bay.slot);
+            host.markStorageChanged(slot);
         }
     }
 
@@ -260,19 +328,20 @@ final class ScrubRun implements IMachineWork {
         return ticks;
     }
 
-    /** One server's bay being read: where, what it is called, how long its disks take, how far it has got. */
+    /** One server's disks being read: which, what it is called, how long its disks take, how far it has got. */
     private static final class Bay {
-        private final IServerHost host;
-        private final int slot;
+        private final NodeUuid node;
         private final String label;
         private final long ticks;
         private long read;
+        /* For how long it has not been on the network. */
+        private int missing;
 
-        private Bay(final IServerHost host, final int slot, final String label, final long ticks) {
-            this.host = host;
-            this.slot = slot;
+        private Bay(final NodeUuid node, final String label, final long ticks, final long read) {
+            this.node = node;
             this.label = label;
             this.ticks = ticks;
+            this.read = read;
         }
     }
 }

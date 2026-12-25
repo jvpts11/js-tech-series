@@ -358,6 +358,18 @@ final class MainframeScheduler {
         clear();
     }
 
+    /**
+     * The log's row of an Operation given up on before it settled, for the caller that settles one outside the tick:
+     * how long it had waited and run, who asked for it and the statement it came from, as one that settled keeps.
+     */
+    OperationRecord discarded(final INetworkOperation operation) {
+        final int[] counted = timingOf(operation);
+        final OperationRecord made = operation.toRecord().withTiming(counted[WAITED], counted[RAN])
+                .withBy(operation.askedBy()).withStatus(OperationRecord.STATUS_DISCARDED);
+        final String statement = statementOf.get(operation);
+        return statement == null ? made : made.withQuery(statement);
+    }
+
     /** Says an Operation was given up on, for the caller that settled one outside the tick. */
     void postDiscarded(final INetworkOperation operation) {
         post(net -> new IOperationLifecycleEvent.Discarded(

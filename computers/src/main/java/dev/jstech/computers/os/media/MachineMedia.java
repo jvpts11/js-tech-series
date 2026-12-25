@@ -159,7 +159,7 @@ public final class MachineMedia {
         }
         for (int port = 0; port < module.ports(); port++) {
             if (!module.stick(port).isEmpty()) {
-                drives.add(new IMediaDrive.OnModule(module, IoModuleBlockEntity.portSlot(port)));
+                drives.add(new IMediaDrive.OnModule(module, IDriveFront.portSlot(port)));
             }
         }
     }

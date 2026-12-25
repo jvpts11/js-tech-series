@@ -13,6 +13,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What a command reaches of the programs installed on a computer: which there are, installing one, and the manual
@@ -40,6 +41,15 @@ public interface ICliInstallation {
     /** The programs whose install media sit in this computer's drives right now, in the order of the drives. */
     default List<ICliComputer.ProgramInfo> programsOnMedia() {
         return List.of();
+    }
+
+    /**
+     * The id of the program whose install medium, in one of this computer's drives, has its setup at the path typed:
+     * {@code D:\SETUP.EXE}, {@code /mnt/f/install.sh}. Null when the path is no such file.
+     */
+    @Nullable
+    default String setupAt(final String typed) {
+        return null;
     }
 
     /** Whether the program with the given id is present on this computer (installed, or a service flag). */

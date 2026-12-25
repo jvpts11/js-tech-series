@@ -36,6 +36,7 @@ import dev.jstech.computers.machine.PackageService;
 import dev.jstech.computers.machine.PortsService;
 import dev.jstech.computers.machine.ProgramService;
 import dev.jstech.computers.machine.RemoteComputerService;
+import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.payload.files.FileAccess;
 import dev.jstech.computers.operation.payload.social.KeptConversations;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
@@ -159,6 +160,11 @@ abstract class ServerCliShell implements ICliComputer {
     /** The terminal window's shell session this one speaks for, 0 for the machine's own prompt. */
     public int session() {
         return this.session;
+    }
+
+    /** The name the network's log knows a statement typed here by: the computer's, and that it was IQL. */
+    String originLabel() {
+        return host.originLabel(MoveLabels.IQL);
     }
 
     /** The machine this shell is, on its network, or null for one with no node yet. */

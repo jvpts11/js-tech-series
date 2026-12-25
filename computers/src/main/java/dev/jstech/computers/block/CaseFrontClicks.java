@@ -7,45 +7,48 @@
  */
 package dev.jstech.computers.block;
 
-import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
-import dev.jstech.computers.blockentity.CaseFront;
 import dev.jstech.computers.hardware.BayDriveSpec;
-import dev.jstech.computers.hardware.CaseFrontLayout;
 import dev.jstech.computers.hardware.FrontArea;
+import dev.jstech.computers.hardware.IFrontLayout;
 import dev.jstech.computers.os.media.DiscTray;
 import dev.jstech.computers.os.media.EjectButton;
 import dev.jstech.computers.os.media.FormattedMediaItem;
+import dev.jstech.computers.os.media.IDriveFront;
 import dev.jstech.computers.os.media.MediaReaderBlock;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A click on the parts of a small computer's front, past its power button: the eject button of the drive in each bay,
- * which opens and closes its tray as an external drive's does; the disc laid on an open tray with a click and lifted
- * off it with a sneak-click; a USB flash drive plugged into a port with a click and pulled out with a sneak-click; and
- * a disk slid into the hot-swap bay with a click and taken out with a click of an empty hand, with the machine on or
- * off.
+ * A click on the drives and the ports of a front, a small computer's past its power button or a Mainframe's I/O
+ * Module's: the eject button of the drive in each bay, which opens and closes its tray as an external drive's does; the
+ * disc laid on an open tray with a click and lifted off it with a sneak-click; a USB flash drive plugged into a port
+ * with a click and pulled out with a sneak-click; and a disk slid into the hot-swap bay with a click and taken out with
+ * a click of an empty hand, with the machine on or off.
  *
- * <p>Each answers only where it would do something, so a click anywhere else on the case is still the case's own: its
- * assembly screen, or with a sneak its side panel. What is refused says why, as the external drives do.
+ * <p>Each answers only where it would do something, so a click anywhere else on the front is still the machine's own: a
+ * case's assembly screen, or with a sneak its side panel. What is refused says why, as the external drives do.
  */
 @TextHolder
-final class CaseFrontClicks {
+public final class CaseFrontClicks {
 
-    /*
-     * How far in front of the face an open tray reaches, in sixty-fourths, halfway along: a look at the tray standing out
-     * is followed to there, so a click on the tray finds its bay from above or from the side as well as head on.
+    /**
+     * How far in front of the face an open tray reaches, in sixty-fourths, halfway along: a look at the tray standing
+     * out is followed to there, so a click on the tray finds its bay from above or from the side as well as head on.
      */
-    static final int TRAY_REACH = 8;
+    public static final int TRAY_REACH = 8;
 
     private static final TextKey PORT_TAKEN = TextKey.of("jsc.case_front.port_taken",
             "The port already holds a stick - sneak-click to pull it out.");
@@ -66,30 +69,28 @@ final class CaseFrontClicks {
      * @param held  what the hand holds, empty for a sneak-click, which only an empty hand makes
      * @return whether a part of the front took the click
      */
-    static boolean click(final AbstractSmallComputerBlockEntity computer, final CaseFrontLayout layout,
-                         final double[] at, @Nullable final double[] ahead, final ItemStack held,
-                         final Player player) {
-        final CaseFront front = computer.front();
+    public static boolean click(final IDriveFront front, final IFrontLayout layout, final double[] at,
+                                @Nullable final double[] ahead, final ItemStack held, final Player player) {
         final int bays = Math.min(front.bays(), layout.bays().size());
         // The eject buttons answer whatever the hand holds, as a real one does.
         for (int bay = 0; bay < bays; bay++) {
             final BayDriveSpec.Kind kind = front.kind(bay);
             final EjectButton button = kind == null ? null : layout.ejectButton(bay, kind);
             if (button != null && button.pressedAt(at[0], at[1])) {
-                pressEject(computer, bay, player);
+                pressEject(front, bay, player);
                 return true;
             }
         }
         final int ports = Math.min(front.ports(), layout.ports().size());
         for (int port = 0; port < ports; port++) {
-            if (layout.ports().get(port).contains(at[0], at[1]) && port(computer, port, held, player)) {
+            if (layout.ports().get(port).contains(at[0], at[1]) && port(front, port, held, player)) {
                 return true;
             }
         }
         for (int bay = 0; bay < bays; bay++) {
             final FrontArea area = layout.bays().get(bay);
             final boolean onTray = front.tray(bay).isOpen() && ahead != null && area.contains(ahead[0], ahead[1]);
-            if ((area.contains(at[0], at[1]) || onTray) && bay(computer, bay, held, player)) {
+            if ((area.contains(at[0], at[1]) || onTray) && bay(front, bay, held, player)) {
                 return true;
             }
         }
@@ -101,47 +102,84 @@ final class CaseFrontClicks {
      * its port, an open tray as the drive in its bay, and an open tray pushed with an empty hand slides back in, as a
      * real one does. The part takes the click whatever came of it, so a click on it never opens the case behind.
      */
-    static void clickStanding(final AbstractSmallComputerBlockEntity computer, final StandingPart part,
-                              final ItemStack held, final Player player) {
+    public static void clickStanding(final IDriveFront front, final StandingPart part, final ItemStack held,
+                                     final Player player) {
         if (part.stick()) {
-            port(computer, part.index(), held, player);
+            port(front, part.index(), held, player);
             return;
         }
-        final BayDriveSpec.Kind kind = computer.front().kind(part.index());
+        final BayDriveSpec.Kind kind = front.kind(part.index());
         if (kind == null || kind == BayDriveSpec.Kind.HOT_SWAP) {
             return;
         }
         if (held.isEmpty() && !player.isShiftKeyDown()) {
-            pressEject(computer, part.index(), player);
+            pressEject(front, part.index(), player);
         } else {
-            drive(computer, part.index(), kind, held, player);
+            drive(front, part.index(), kind, held, player);
         }
     }
 
-    /* The eject button of the drive in a bay: its tray rides out or back in, unless the computer is reading its disc. */
-    private static void pressEject(final AbstractSmallComputerBlockEntity computer, final int bay,
-                                   final Player player) {
-        final Level level = computer.getLevel();
+    /**
+     * What stands out of the front now: a stick in each port that holds one, and the tray of each open drive. A front
+     * with nothing out allocates nothing, since this is asked every frame a look passes near.
+     */
+    public static List<StandingPart> standing(final IDriveFront front, final IFrontLayout layout) {
+        List<StandingPart> out = List.of();
+        final int ports = Math.min(front.ports(), layout.ports().size());
+        for (int port = 0; port < ports; port++) {
+            if (!front.stick(port).isEmpty()) {
+                out = added(out, new StandingPart(true, port));
+            }
+        }
+        final int bays = Math.min(front.bays(), layout.bays().size());
+        for (int bay = 0; bay < bays; bay++) {
+            final BayDriveSpec.Kind kind = front.kind(bay);
+            if (kind != null && kind != BayDriveSpec.Kind.HOT_SWAP && front.tray(bay).isOpen()) {
+                out = added(out, new StandingPart(false, bay));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Each part standing out of a front facing {@code facing} as the box it fills, measured in the block the front's
+     * top left is counted from.
+     */
+    public static List<AABB> boxes(final List<StandingPart> parts, final IFrontLayout layout,
+                                   final Direction facing) {
+        if (parts.isEmpty()) {
+            return List.of();
+        }
+        final List<AABB> boxes = new ArrayList<>(parts.size());
+        for (final StandingPart part : parts) {
+            boxes.add(part.stick()
+                    ? DeviceFront.box(layout.stick(part.index()), -IFrontLayout.STICK_OUT, 0, facing)
+                    : DeviceFront.box(layout.tray(part.index()), -IFrontLayout.TRAY_OUT, 0, facing));
+        }
+        return boxes;
+    }
+
+    /* The eject button of the drive in a bay: its tray rides out or back in, unless its machine is reading its disc. */
+    private static void pressEject(final IDriveFront front, final int bay, final Player player) {
+        final Level level = front.level();
         if (level == null || level.isClientSide()) {
             return;
         }
-        if (computer.front().reading(bay)) {
+        if (front.reading(bay)) {
             tell(player, MediaReaderBlock.READING_WAIT.text());
             return;
         }
-        computer.front().tray(bay).press(level, computer.getBlockPos());
+        front.tray(bay).press(level, front.at());
     }
 
     /* A port: a stick in the hand plugs in, a sneak-click pulls out the one plugged in. */
-    private static boolean port(final AbstractSmallComputerBlockEntity computer, final int port,
-                                final ItemStack held, final Player player) {
-        final CaseFront front = computer.front();
-        final int slot = CaseFront.portSlot(port);
+    private static boolean port(final IDriveFront front, final int port, final ItemStack held, final Player player) {
+        final int slot = IDriveFront.portSlot(port);
         if (player.isShiftKeyDown()) {
             if (front.stick(port).isEmpty()) {
                 return false;
             }
-            takeOut(computer, slot, player);
+            takeOut(front, slot, player);
             return true;
         }
         if (!front.accepts(slot, held)) {
@@ -151,35 +189,33 @@ final class CaseFrontClicks {
             tell(player, PORT_TAKEN.text());
             return true;
         }
-        insert(computer, slot, held);
+        insert(front, slot, held);
         return true;
     }
 
     /* A bay: what the part in it does with what the hand holds, or with a sneak-click. */
-    private static boolean bay(final AbstractSmallComputerBlockEntity computer, final int bay, final ItemStack held,
-                               final Player player) {
-        final BayDriveSpec.Kind kind = computer.front().kind(bay);
+    private static boolean bay(final IDriveFront front, final int bay, final ItemStack held, final Player player) {
+        final BayDriveSpec.Kind kind = front.kind(bay);
         if (kind == null) {
             return false;
         }
-        return kind == BayDriveSpec.Kind.HOT_SWAP ? hotSwap(computer, bay, held, player)
-                : drive(computer, bay, kind, held, player);
+        return kind == BayDriveSpec.Kind.HOT_SWAP ? hotSwap(front, bay, held, player)
+                : drive(front, bay, kind, held, player);
     }
 
     /*
      * The hot-swap bay: a click with a disk the computer takes slides it in, and a click with an empty hand, sneaking
      * or not, takes the one in it out. An empty hand on an empty bay does nothing: the bay is not the case's door.
      */
-    private static boolean hotSwap(final AbstractSmallComputerBlockEntity computer, final int bay,
-                                   final ItemStack held, final Player player) {
-        final CaseFront front = computer.front();
+    private static boolean hotSwap(final IDriveFront front, final int bay, final ItemStack held,
+                                   final Player player) {
         if (held.isEmpty()) {
             if (!front.held(bay).isEmpty()) {
                 // What the system wrote is on the disk before it leaves, as when it comes out on the assembly screen.
-                if (isServer(computer)) {
-                    computer.setChanged();
+                if (isServer(front)) {
+                    front.settleDisks();
                 }
-                takeOut(computer, bay, player);
+                takeOut(front, bay, player);
             }
             return true;
         }
@@ -191,15 +227,14 @@ final class CaseFrontClicks {
         } else if (!front.accepts(bay, held)) {
             tell(player, DISK_REFUSED.text());
         } else {
-            insert(computer, bay, held);
+            insert(front, bay, held);
         }
         return true;
     }
 
     /* An internal optical drive: a disc goes on its open tray and comes off it, as on an external drive. */
-    private static boolean drive(final AbstractSmallComputerBlockEntity computer, final int bay,
-                                 final BayDriveSpec.Kind kind, final ItemStack held, final Player player) {
-        final CaseFront front = computer.front();
+    private static boolean drive(final IDriveFront front, final int bay, final BayDriveSpec.Kind kind,
+                                 final ItemStack held, final Player player) {
         final DiscTray tray = front.tray(bay);
         if (player.isShiftKeyDown()) {
             if (front.held(bay).isEmpty()) {
@@ -208,7 +243,7 @@ final class CaseFrontClicks {
             if (!tray.isOpen()) {
                 tell(player, DiscTray.CLOSED.text());
             } else {
-                takeOut(computer, bay, player);
+                takeOut(front, bay, player);
             }
             return true;
         }
@@ -223,32 +258,33 @@ final class CaseFrontClicks {
         } else if (!front.held(bay).isEmpty()) {
             tell(player, MediaReaderBlock.ALREADY_HOLDS.text());
         } else {
-            insert(computer, bay, held);
+            insert(front, bay, held);
         }
         return true;
     }
 
     /* One of what the hand holds goes in, on the server, which tells the hand of it. */
-    private static void insert(final AbstractSmallComputerBlockEntity computer, final int slot, final ItemStack held) {
-        if (isServer(computer) && computer.front().insert(slot, held.copyWithCount(1)).isEmpty()) {
+    private static void insert(final IDriveFront front, final int slot, final ItemStack held) {
+        if (isServer(front) && front.insert(slot, held.copyWithCount(1)).isEmpty()) {
             held.shrink(1);
         }
     }
 
     /*
-     * What a slot holds comes out, on the server, which tells the case of it: to the player, or falling by the case
+     * What a slot holds comes out, on the server, which tells the front of it: to the player, or falling by the machine
      * when the player has no room.
      */
-    private static void takeOut(final AbstractSmallComputerBlockEntity computer, final int slot, final Player player) {
-        if (!isServer(computer)) {
+    private static void takeOut(final IDriveFront front, final int slot, final Player player) {
+        final Level level = front.level();
+        if (level == null || level.isClientSide()) {
             return;
         }
-        final ItemStack out = computer.front().take(slot);
+        final ItemStack out = front.take(slot);
         if (out.isEmpty() || player.addItem(out)) {
             return;
         }
-        final BlockPos at = computer.getBlockPos();
-        Containers.dropItemStack(computer.getLevel(), at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5, out);
+        final BlockPos at = front.at();
+        Containers.dropItemStack(level, at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5, out);
     }
 
     /* A line on the action bar, sent by the server. */
@@ -258,16 +294,24 @@ final class CaseFrontClicks {
         }
     }
 
+    private static boolean isServer(final IDriveFront front) {
+        final Level level = front.level();
+        return level != null && !level.isClientSide();
+    }
+
+    /* A list with one more, made only once something stands out. */
+    private static List<StandingPart> added(final List<StandingPart> list, final StandingPart part) {
+        final List<StandingPart> out = list.isEmpty() ? new ArrayList<>(2) : list;
+        out.add(part);
+        return out;
+    }
+
     /**
-     * A part standing out of a case's front: a stick in a port, or a drive's open tray.
+     * A part standing out of a front: a stick in a port, or a drive's open tray.
      *
      * @param stick whether it is a stick in a port, rather than a tray
      * @param index the port the stick is in, or the bay the tray slides out of
      */
-    record StandingPart(boolean stick, int index) {
-    }
-
-    private static boolean isServer(final AbstractSmallComputerBlockEntity computer) {
-        return computer.getLevel() != null && !computer.getLevel().isClientSide();
+    public record StandingPart(boolean stick, int index) {
     }
 }

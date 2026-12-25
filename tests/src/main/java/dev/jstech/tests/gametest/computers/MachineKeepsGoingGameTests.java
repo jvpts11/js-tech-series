@@ -14,7 +14,9 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.IPersistentOperation;
+import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.harbor.Harbor;
@@ -25,6 +27,7 @@ import dev.jstech.computers.os.virt.ZoneDef;
 import dev.jstech.computers.os.virt.Zones;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.quantum.CrackOperation;
 import dev.jstech.computers.storage.LocalStore;
 import dev.jstech.computers.storage.StorageKey;
@@ -174,6 +177,64 @@ public final class MachineKeepsGoingGameTests {
     }
 
     /**
+     * A SCRUB saved with its Mainframe goes on from where each server's disks had been read to, under its own id and
+     * in the name of who asked for it, and finishes.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 800)
+    public static void scrub_savedWithTheWorld_goesOnFromWhereItWas(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork net = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        final MainframeBlockEntity mainframe = net.mainframe();
+        final HolderLookup.Provider registries = helper.getLevel().registryAccess();
+        final UUID[] id = new UUID[1];
+        final long[] read = new long[1];
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(new ServerCliComputer(mainframe, helper.getLevel()).runStatement("SCRUB", 1)
+                            .ok(), "the scrub starts");
+                    id[0] = mainframe.liveOperations().getFirst().operationId();
+                })
+                .thenExecuteAfter(2, () -> {
+                    final INetworkOperation scrub = mainframe.findOperation(id[0]);
+                    helper.assertTrue(scrub != null, "it is under way");
+                    read[0] = scrub.liveRecord().moved();
+                    final CompoundTag saved = mainframe.saveWithoutMetadata(registries);
+                    helper.assertTrue(saved.getList(RUNNING, Tag.TAG_COMPOUND).size() == 1, "the save has it");
+                    scrub.cancel();
+                    mainframe.loadWithComponents(saved, registries);
+                })
+                .thenWaitUntil(() -> {
+                    final INetworkOperation scrub = mainframe.findOperation(id[0]);
+                    helper.assertTrue(scrub != null && !scrub.isDone() || mainframe.recentOperations().stream()
+                            .anyMatch(MachineKeepsGoingGameTests::scrubbed), "it is under way again");
+                    helper.assertTrue(scrub == null || scrub.liveRecord().moved() >= read[0],
+                            "from where it was, " + read[0]);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.recentOperations().stream()
+                                .anyMatch(MachineKeepsGoingGameTests::scrubbed),
+                        "and finishes, in its asker's name; the log has " + mainframe.recentOperations()))
+                .thenSucceed();
+    }
+
+    /** What is given up on as a Mainframe is switched off keeps in the log its statement, and who asked for it. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void discarded_keepsItsStatementAndItsAsker(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork net = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        final MainframeBlockEntity mainframe = net.mainframe();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(new ServerCliComputer(net.cc(), helper.getLevel()).runStatement(
+                            "INFER 4 diamond", 1).ok(), "an INFER waits for a model");
+                    mainframe.togglePower();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.recentOperations().stream()
+                                .anyMatch(record -> record.status() == OperationRecord.STATUS_DISCARDED
+                                        && record.query().equals("INFER 4 diamond")
+                                        && record.by().startsWith(net.cc().hostname())),
+                        "the log says what was asked, and where; it has " + mainframe.recentOperations()))
+                .thenSucceed();
+    }
+
+    /**
      * A kernel out of memory ends the guest that holds the most of it, a container of a Debian and a zone of a
      * Solarix, which gives its memory back, and its own system stays up.
      */
@@ -198,6 +259,12 @@ public final class MachineKeepsGoingGameTests {
                             "the zone is halted");
                 })
                 .thenSucceed();
+    }
+
+    /* Whether a row of the log is a SCRUB done, with its statement and who asked for it. */
+    private static boolean scrubbed(final OperationRecord record) {
+        return record.type() == OperationRecord.TYPE_SCRUB && record.status() == OperationRecord.STATUS_COMPLETED
+                && !record.by().isEmpty() && record.query().equals("SCRUB");
     }
 
     /* A search for a new wallet's key as a save says it, asked for by a computer that is nowhere in sight now. */

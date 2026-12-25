@@ -37,6 +37,7 @@ import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.util.ShortId;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -523,6 +524,16 @@ public final class ProphetEngine implements INetworkEngine {
             @Override
             public ICliComputer.OpResult setRedstone(final IqlRedstoneStatement statement, final String by) {
                 return made.get().setRedstone(statement, by);
+            }
+
+            @Override
+            public NodeUuid node() {
+                return made.get().node();
+            }
+
+            @Override
+            public String origin() {
+                return made.get().origin();
             }
         };
     }

@@ -8,10 +8,8 @@
 package dev.jstech.computers.block;
 
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
-import dev.jstech.computers.blockentity.CaseFront;
 import dev.jstech.computers.blockentity.ChunkAnchor;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
-import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.hardware.CaseFrontLayout;
 import dev.jstech.computers.hardware.CaseGlass;
 import dev.jstech.computers.hardware.FrontArea;
@@ -22,7 +20,6 @@ import dev.jstech.core.content.IStandingParts;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.util.BlockDrops;
 import dev.jstech.core.util.BlockEntityTickers;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -187,10 +184,10 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
         final Direction facing = state.getValue(FACING);
         if (computer != null) {
             // A look that landed on a stick or an open tray, out of the case, works that part and nothing behind it.
-            final List<CaseFrontClicks.StandingPart> parts = standingPartsOf(computer);
-            final int part = DeviceFront.partAt(boxesOf(parts, facing), pos, hit.getLocation());
+            final List<CaseFrontClicks.StandingPart> parts = CaseFrontClicks.standing(computer.front(), front);
+            final int part = DeviceFront.partAt(CaseFrontClicks.boxes(parts, front, facing), pos, hit.getLocation());
             if (part >= 0) {
-                CaseFrontClicks.clickStanding(computer, parts.get(part), held, player);
+                CaseFrontClicks.clickStanding(computer.front(), parts.get(part), held, player);
                 return ItemInteractionResult.sidedSuccess(level.isClientSide());
             }
         }
@@ -218,7 +215,7 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
         }
         final double[] ahead = DeviceFront.point(facing, pos, hit, player.getEyePosition(),
                 -CaseFrontClicks.TRAY_REACH);
-        if (CaseFrontClicks.click(computer, front, at, ahead, held, player)) {
+        if (CaseFrontClicks.click(computer.front(), front, at, ahead, held, player)) {
             return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -228,7 +225,8 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
     @Override
     public List<AABB> standingParts(final BlockState state, final BlockGetter level, final BlockPos pos) {
         final E computer = computerAt(level, pos);
-        return computer == null ? List.of() : boxesOf(standingPartsOf(computer), state.getValue(FACING));
+        return computer == null ? List.of() : CaseFrontClicks.boxes(CaseFrontClicks.standing(computer.front(), front),
+                front, state.getValue(FACING));
     }
 
     @Override
@@ -334,47 +332,5 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
     private E computerAt(final BlockGetter level, final BlockPos pos) {
         final BlockEntity found = level.getBlockEntity(pos);
         return entityClass.isInstance(found) ? entityClass.cast(found) : null;
-    }
-
-    /* What stands out of the case now: a stick in each port that holds one, and the tray of each open drive. */
-    private List<CaseFrontClicks.StandingPart> standingPartsOf(final E computer) {
-        final CaseFront parts = computer.front();
-        List<CaseFrontClicks.StandingPart> out = List.of();
-        final int sockets = Math.min(parts.ports(), front.ports().size());
-        for (int port = 0; port < sockets; port++) {
-            if (!parts.stick(port).isEmpty()) {
-                out = added(out, new CaseFrontClicks.StandingPart(true, port));
-            }
-        }
-        final int bays = Math.min(parts.bays(), front.bays().size());
-        for (int bay = 0; bay < bays; bay++) {
-            final BayDriveSpec.Kind kind = parts.kind(bay);
-            if (kind != null && kind != BayDriveSpec.Kind.HOT_SWAP && parts.tray(bay).isOpen()) {
-                out = added(out, new CaseFrontClicks.StandingPart(false, bay));
-            }
-        }
-        return out;
-    }
-
-    /* Each part as the box it fills, out of the front of a case facing {@code facing}. */
-    private List<AABB> boxesOf(final List<CaseFrontClicks.StandingPart> parts, final Direction facing) {
-        if (parts.isEmpty()) {
-            return List.of();
-        }
-        final List<AABB> boxes = new ArrayList<>(parts.size());
-        for (final CaseFrontClicks.StandingPart part : parts) {
-            boxes.add(part.stick()
-                    ? DeviceFront.box(front.stick(part.index()), -CaseFrontLayout.STICK_OUT, 0, facing)
-                    : DeviceFront.box(front.tray(part.index()), -CaseFrontLayout.TRAY_OUT, 0, facing));
-        }
-        return boxes;
-    }
-
-    /* A list with one more, made only once something stands out, so a case with nothing out allocates nothing. */
-    private static List<CaseFrontClicks.StandingPart> added(final List<CaseFrontClicks.StandingPart> list,
-                                                            final CaseFrontClicks.StandingPart part) {
-        final List<CaseFrontClicks.StandingPart> out = list.isEmpty() ? new ArrayList<>(2) : list;
-        out.add(part);
-        return out;
     }
 }

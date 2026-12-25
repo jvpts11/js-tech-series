@@ -16,7 +16,13 @@ import dev.jstech.computers.blockentity.CaseFront;
 import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.hardware.CaseFrontLayout;
 import dev.jstech.computers.hardware.FrontArea;
+import dev.jstech.computers.hardware.IFrontLayout;
+import dev.jstech.computers.mainframe.IoModuleBlockEntity;
+import dev.jstech.computers.mainframe.IoModuleLayout;
+import dev.jstech.computers.mainframe.MainframeModuleBlock;
+import dev.jstech.computers.mainframe.MainframeModulePartBlock;
 import dev.jstech.computers.os.media.EjectButton;
+import dev.jstech.computers.os.media.IDriveFront;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -34,8 +40,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The outline a part of a computer's front gets while the player looks at it, the {@link ButtonOutline part alone}:
  * the power button of a small computer's case or of a Mainframe's cabinet, the eject button of a drive in a bay, a
- * USB port and the hot-swap bay, each measured on the front as a click is, so it stands exactly where a click works
- * it. Looked at anywhere else, the machine is outlined whole.
+ * USB port and the hot-swap bay, on a case or on a Mainframe's I/O Module, and that module's peripheral port, each
+ * measured on the front as a click is, so it stands exactly where a click works it. Looked at anywhere else, the
+ * machine is outlined whole.
  */
 public final class CaseFrontOutline {
 
@@ -67,6 +74,13 @@ public final class CaseFrontOutline {
         final BlockHitResult hit = event.getTarget();
         final BlockPos pos = hit.getBlockPos();
         final BlockState state = minecraft.level.getBlockState(pos);
+        if (state.getBlock() instanceof MainframeModuleBlock || state.getBlock() instanceof MainframeModulePartBlock) {
+            final IoModuleBlockEntity module = IoModuleBlockEntity.frontAt(minecraft.level, pos);
+            if (module != null) {
+                outline(event, module.top(), modulePart(module, module.point(pos, hit, viewer.getEyePosition(), 0)));
+            }
+            return;
+        }
         if (!(state.getBlock() instanceof AbstractSmallComputerBlock<?>)
                 && !(state.getBlock() instanceof MainframeBlock) && !(state.getBlock() instanceof WanGatewayBlock)) {
             return;
@@ -86,6 +100,11 @@ public final class CaseFrontOutline {
                     : MainframeBlock.POWER_BUTTON;
             box = sill.contains(at[0], at[1]) ? DeviceFront.box(sill, SILL_BUTTON_NEAR, SILL_BUTTON_FAR, facing) : null;
         }
+        outline(event, pos, box);
+    }
+
+    /* Draws the outline of a part, a box in the block at {@code pos}, in place of the whole block's; none for null. */
+    private static void outline(final RenderHighlightEvent.Block event, final BlockPos pos, @Nullable final AABB box) {
         if (box == null) {
             return;
         }
@@ -95,16 +114,35 @@ public final class CaseFrontOutline {
         event.setCanceled(true);
     }
 
-    /*
-     * The part of a case's front at that point, in the order a click finds them: the power button, the eject button of
-     * a drive in a bay, a port, then the hot-swap bay; null where none is.
-     */
+    /* The part of a case's front at that point: the power button, then its drives and ports; null where none is. */
     @Nullable
     private static AABB casePart(final CaseFrontLayout layout, final CaseFront front, final Direction facing,
                                  final double[] at) {
-        if (layout.power().contains(at[0], at[1])) {
-            return DeviceFront.box(layout.power(), CASE_BUTTON_NEAR, CASE_BUTTON_FAR, facing);
+        return layout.power().contains(at[0], at[1])
+                ? DeviceFront.box(layout.power(), CASE_BUTTON_NEAR, CASE_BUTTON_FAR, facing)
+                : drivePart(layout, front, facing, at);
+    }
+
+    /* The part of an I/O Module's front at that point: the peripheral port, then its drives and ports, as a case's. */
+    @Nullable
+    private static AABB modulePart(final IoModuleBlockEntity module, @Nullable final double[] at) {
+        if (at == null) {
+            return null;
         }
+        final IoModuleLayout layout = module.layout();
+        // The peripheral port's shroud stands out of the front.
+        return layout.peripheral().contains(at[0], at[1])
+                ? DeviceFront.box(layout.peripheral(), CASE_BUTTON_NEAR, CASE_BUTTON_FAR, module.facing())
+                : drivePart(layout, module, module.facing(), at);
+    }
+
+    /*
+     * The drive or the port at that point, in the order a click finds them: the eject button of a drive in a bay, a
+     * port, then the hot-swap bay; null where none is.
+     */
+    @Nullable
+    private static AABB drivePart(final IFrontLayout layout, final IDriveFront front, final Direction facing,
+                                  final double[] at) {
         final int bays = Math.min(front.bays(), layout.bays().size());
         for (int bay = 0; bay < bays; bay++) {
             final BayDriveSpec.Kind kind = front.kind(bay);

@@ -43,11 +43,6 @@ final class PosixFileCommands {
     /** How wide the size column of a long listing is. */
     private static final int SIZE_W = 12;
 
-    /** Which column {@code df} writes where a filesystem is mounted in. */
-    private static final int MOUNT_AT = 44;
-    /* How much further df -T puts where a drive is mounted: the width of its type column. */
-    private static final int TYPE_WIDTH = 6;
-
     private PosixFileCommands() {
     }
 
@@ -657,12 +652,17 @@ final class PosixFileCommands {
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.posix.df.summary", "report filesystem space usage");
         private static final TextKey NONE_MOUNTED =
                 TextKey.of("jsc.cli.posix.df.none_mounted", "no filesystems mounted");
-        /* The spacing of the heading lines up with the columns of the rows printed under it. */
-        private static final TextKey HEADING = TextKey.of("jsc.cli.posix.df.heading",
-                "Filesystem       Size   Used   Avail  Use%  Mounted on");
-        // df -T: the same, with each file system's type after its device.
-        private static final TextKey TYPED_HEADING = TextKey.of("jsc.cli.posix.df.typed_heading",
-                "Filesystem   Type      Size   Used   Avail  Use%  Mounted on");
+        private static final TextKey FILESYSTEM = TextKey.of("jsc.cli.posix.df.filesystem", "Filesystem");
+        // df -T: each file system's type after its device.
+        private static final TextKey TYPE = TextKey.of("jsc.cli.posix.df.type", "Type");
+        /* The spacing of the figures' heading lines up with the columns of the figures printed under it. */
+        private static final TextKey FIGURES = TextKey.of("jsc.cli.posix.df.figures",
+                "  Size   Used  Avail Use%  Mounted on");
+        /* The least room a drive's name has, how wide a type is, and the figures from the size to the mount. */
+        private static final int LEAST_NAME = 14;
+        private static final int TYPE_WIDTH = 7;
+        private static final int FIGURES_WIDTH = 27;
+        private static final String DEV = "/dev/";
         /*
          * Said after where the drive is mounted, where its length cannot push anything out of line, since a
          * drive with nothing in it has no figures to line up.
@@ -696,13 +696,24 @@ final class PosixFileCommands {
             for (int i = 0; i < ctx.argCount(); i++) {
                 typed |= ctx.arg(i).startsWith("-") && ctx.arg(i).contains("T");
             }
-            ctx.out().header(typed ? TYPED_HEADING : HEADING);
+            // The names decide where the rest begins: a Sun disk's, by controller, target and slice, is a long one.
+            int nameEnds = LEAST_NAME;
+            for (final ICliComputer.MountInfo m : mounts) {
+                nameEnds = Math.max(nameEnds, DEV.length() + m.device().length());
+            }
+            final int typeAt = nameEnds + 1;
+            final int figuresAt = typed ? typeAt + TYPE_WIDTH : typeAt;
+            ctx.out().line(typed ? CliLine.of(CliSpan.of(FILESYSTEM, CliStyle.HEADER), CliSpan.pad(typeAt),
+                    CliSpan.of(TYPE, CliStyle.HEADER), CliSpan.pad(figuresAt), CliSpan.of(FIGURES, CliStyle.HEADER))
+                    : CliLine.of(CliSpan.of(FILESYSTEM, CliStyle.HEADER), CliSpan.pad(figuresAt),
+                    CliSpan.of(FIGURES, CliStyle.HEADER)));
             for (final ICliComputer.MountInfo m : mounts) {
                 final String mount = PosixPath.render(ctx.computer().tree(), DosPath.Location.root(m.drive()));
-                final String device = typed ? String.format(Locale.ROOT, "/dev/%-7s %-6s", m.device(), m.type())
-                        : "/dev/" + m.device();
+                final String device = CliText.pad(CliText.pad(DEV + m.device(), typeAt) + (typed ? m.type() : ""),
+                        figuresAt);
                 if (!m.ready()) {
-                    ctx.out().line(NO_MEDIUM.with(Text.literal(CliText.pad(device, MOUNT_AT) + mount)));
+                    ctx.out().line(NO_MEDIUM.with(Text.literal(CliText.pad(device, figuresAt + FIGURES_WIDTH)
+                            + mount)));
                     continue;
                 }
                 // In megabytes as the file system counts them, the same sizes lsblk gives the disk.
@@ -712,9 +723,7 @@ final class PosixFileCommands {
                 final int pct = capacity <= 0 ? 0 : (int) (used * 100 / capacity);
                 final String figures = String.format(Locale.ROOT, "%6s %6s %6s %3d%%", size(capacity),
                         size(used), size(free), pct);
-                ctx.out().line(Text.literal(CliText.pad(typed ? device + " " + figures
-                        : String.format(Locale.ROOT, "/dev/%-8s %s", m.device(), figures),
-                        typed ? MOUNT_AT + TYPE_WIDTH : MOUNT_AT) + mount));
+                ctx.out().line(Text.literal(CliText.pad(device + figures, figuresAt + FIGURES_WIDTH) + mount));
             }
         }
 

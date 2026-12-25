@@ -9,6 +9,8 @@ package dev.jstech.computers.mainframe;
 
 import com.mojang.serialization.MapCodec;
 import dev.jstech.core.bigblock.AbstractBigBlock;
+import dev.jstech.core.content.IStandingParts;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -16,6 +18,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -24,6 +27,7 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
@@ -32,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
  * One of the three blocks of a Mainframe module round its origin, every module's alike. Used, it is the module used at
  * this block; broken, the whole module goes with it; the middle mouse button picks the module off it.
  */
-public class MainframeModulePartBlock extends HorizontalDirectionalBlock implements EntityBlock {
+public class MainframeModulePartBlock extends HorizontalDirectionalBlock implements EntityBlock, IStandingParts {
 
     public static final MapCodec<MainframeModulePartBlock> CODEC = simpleCodec(MainframeModulePartBlock::new);
 
@@ -66,6 +70,16 @@ public class MainframeModulePartBlock extends HorizontalDirectionalBlock impleme
             return new ItemStack(module);
         }
         return super.getCloneItemStack(state, target, level, pos, player);
+    }
+
+    /*
+     * The sticks in an I/O Module's ports and its drives' open trays stand out of its upper front block, which its
+     * front is counted from, looked at and clicked as its own.
+     */
+    @Override
+    public List<AABB> standingParts(final BlockState state, final BlockGetter level, final BlockPos pos) {
+        final IoModuleBlockEntity module = IoModuleBlockEntity.frontAt(level, pos);
+        return module == null ? List.of() : module.standingBoxes();
     }
 
     @Override

@@ -83,4 +83,12 @@ public interface IIqlView {
     default NodeUuid node() {
         return null;
     }
+
+    /**
+     * The name the log knows whoever runs the statement by, the computer's and how it asked, "lab (IQL)"; empty where
+     * no computer runs it.
+     */
+    default String origin() {
+        return "";
+    }
 }

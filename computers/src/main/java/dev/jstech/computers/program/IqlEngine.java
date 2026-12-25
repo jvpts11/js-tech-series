@@ -265,6 +265,11 @@ public final class IqlEngine {
             public NodeUuid node() {
                 return computer instanceof ServerCliShell shell ? shell.hostNode() : null;
             }
+
+            @Override
+            public String origin() {
+                return computer instanceof ServerCliShell shell ? shell.originLabel() : "";
+            }
         };
     }
 
@@ -445,7 +450,7 @@ public final class IqlEngine {
         if (parsed.isAi()) {
             final String job = RUNNING_JOB.get();
             final NeuralWork.Outcome done = IqlAiRunner.run(mainframe, parsed.ai(), computer.node(),
-                    job == null ? "" : job);
+                    job == null ? computer.origin() : job);
             return new Outcome(done.ok(), done.said(), List.of());
         }
         // What this network keeps goes across a federation to the network the MOVE names.

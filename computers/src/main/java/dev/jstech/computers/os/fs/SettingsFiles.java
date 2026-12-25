@@ -16,6 +16,7 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.os.ShellKind;
 import dev.jstech.computers.os.boot.BootLines;
+import dev.jstech.computers.os.disk.DeviceNames;
 import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.install.Installers;
@@ -128,7 +129,7 @@ public final class SettingsFiles {
                 if (kind == null || !part.mounted() && !efi) {
                     continue;
                 }
-                final String device = device(os.platform(), disk.index(), part.number());
+                final String device = "/dev/" + DeviceNames.partition(os.platform(), disk.index(), part.number());
                 final String point = part.swap() ? solarix ? "-" : "none" : efi ? "/boot/efi" : "/";
                 final String type = kind.serializedName();
                 out.append(solarix
@@ -138,16 +139,5 @@ public final class SettingsFiles {
             }
         }
         return out.toString();
-    }
-
-    /* A partition by the name its system has for it. */
-    private static String device(final Platform platform, final int disk, final int part) {
-        return "/dev/" + switch (platform) {
-            case FREEBSD -> "ada" + disk + "p" + part;
-            case OPENBSD, NETBSD -> "wd" + disk + (char) ('a' + part - 1);
-            case SOLARIX -> "dsk/c0t" + disk + "d0s" + (part - 1);
-            case PK_UX -> "vg0" + disk + "/lvol" + part;
-            default -> "sd" + (char) ('a' + disk) + part;
-        };
     }
 }

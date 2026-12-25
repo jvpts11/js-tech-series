@@ -25,6 +25,7 @@ import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralOwnerSupport;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -471,6 +472,16 @@ abstract class ServerCliNetwork extends ServerCliFiles {
             @Override
             public long fileSize(final String path) {
                 return ServerCliNetwork.this.fileSize(path);
+            }
+
+            @Override
+            public NodeUuid node() {
+                return ServerCliNetwork.this.hostNode();
+            }
+
+            @Override
+            public String origin() {
+                return ServerCliNetwork.this.originLabel();
             }
         };
     }

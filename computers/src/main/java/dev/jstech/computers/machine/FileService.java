@@ -19,7 +19,10 @@ import dev.jstech.computers.os.KernelDef;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.UnixTree;
+import dev.jstech.computers.os.disk.DeviceNames;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.fs.DiskFiles;
@@ -33,11 +36,14 @@ import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.MediaFormat;
+import dev.jstech.computers.os.media.MediaItem;
+import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.DosPath;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.NetPath;
+import dev.jstech.computers.program.cli.PosixPath;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
@@ -55,6 +61,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -82,6 +89,7 @@ public final class FileService {
     private static final TextKey DAT_READ_ONLY = TextKey.of("jsc.service.file.dat_read_only",
             "%s: .dat files are read-only (use the Network Interactor to access items)");
     private static final TextKey NOT_FOUND = TextKey.of("jsc.service.file.not_found", "%s: file not found");
+    private static final TextKey NO_MEDIUM = TextKey.of("jsc.service.file.no_medium", "%s: No medium found");
     private static final TextKey BINARY =
             TextKey.of("jsc.service.file.binary", "%s: a binary file, with no text to read");
     private static final TextKey BAD_HOSTNAME = TextKey.of("jsc.service.file.bad_hostname",
@@ -195,14 +203,39 @@ public final class FileService {
 
     /** What the drive a path lands on answers when it is not there or has nothing in it, or null when it is ready. */
     @Nullable
-    private static ICliComputer.FsResult unready(final Resolved r) {
+    private ICliComputer.FsResult unready(final Resolved r) {
         if (r.drive() == null) {
-            return DriveTable.missing(r.letter());
+            return this.noDrive(r.letter());
         }
         if (r.drive().disk().isEmpty()) {
-            return DriveTable.notReady(r.letter());
+            return this.nothingIn(r.letter());
         }
         return null;
+    }
+
+    /* What a drive the machine does not have answers: a Unix has no letters, only a folder that is not there. */
+    private ICliComputer.FsResult noDrive(final char letter) {
+        return this.posix() && Character.toUpperCase(letter) != 'C'
+                ? ICliComputer.FsResult.fail(CliTexts.NO_SUCH_FILE.with(this.mountOf(letter)))
+                : DriveTable.missing(letter);
+    }
+
+    /* What a drive with nothing in it answers, by its letter at a DOS prompt and by where it is mounted on a Unix. */
+    private ICliComputer.FsResult nothingIn(final char letter) {
+        return this.posix() ? ICliComputer.FsResult.fail(NO_MEDIUM.with(this.mountOf(letter)))
+                : DriveTable.notReady(letter);
+    }
+
+    /* Where the running Unix mounts the drive a DOS prompt would call {@code letter}. */
+    private String mountOf(final char letter) {
+        return PosixPath.render(UnixTree.of(this.platform()), DosPath.Location.root(Character.toUpperCase(letter)));
+    }
+
+    /* The family of the system running here; Linux where none is, whose names the tools fall back to. */
+    private Platform platform() {
+        final IOsHost host = this.osHost();
+        final OsDef system = host == null ? null : host.installedOs();
+        return system == null ? Platform.LINUX : system.platform();
     }
 
     /*
@@ -227,6 +260,22 @@ public final class FileService {
             return ICliComputer.FsResult.fail(SHARED_READ_ONLY.with(net.display(), net.share()));
         }
         return null;
+    }
+
+    /**
+     * The program whose installer has its setup at {@code path}, on a disc or stick in one of this machine's drives:
+     * what running that file by its path installs. A DOS prompt may leave its extension out. Null for anything else.
+     */
+    @Nullable
+    public ResourceLocation setupAt(final String path) {
+        final String named = this.posix() || path.contains(".") ? path : path + ".exe";
+        final Resolved r = this.resolve(named);
+        if (r.drive() == null || r.path().contains("/")) {
+            return null;
+        }
+        final ItemStack medium = r.drive().disk();
+        return MediaItem.kind(medium) == MediaKind.PROGRAM_INSTALL && InstallerProjection.isSetup(medium, r.path())
+                ? MediaItem.payload(medium) : null;
     }
 
     /** What is in the folder at that path, on a drive of this machine or on a share of another. */
@@ -877,6 +926,9 @@ public final class FileService {
     /** Every drive the machine can see, the system disk first, as {@code df} shows them. */
     public List<ICliComputer.MountInfo> mounts() {
         final List<ICliComputer.MountInfo> out = new ArrayList<>();
+        final Platform platform = this.platform();
+        final IOsHost host = this.osHost();
+        final Set<Character> opticals = host == null ? Set.of() : DriveTable.opticalLetters(host, this.level);
         int index = 0;
         int optical = 0;
         for (final DriveTable.Drive drive : DriveTable.of(this.machine, this.level).all()) {
@@ -900,17 +952,17 @@ public final class FileService {
                 capacity = 0L;
             }
             /*
-             * As lsblk names them: the root partition by its number on the first disk, a disc in an optical drive as
-             * sr0 and on, and any other drive by its place.
+             * As the system's other tools name them: the root partition by its number on the first disk, an optical
+             * drive by its own, with a disc in it or not, and any other by its place.
              */
             final String device;
             if (drive.drive() == 'C') {
                 final PartitionEntry root = DiskPartitions.partitionOf(stack);
-                device = "sda" + (root == null ? 1 : Math.max(1, root.number()));
-            } else if (type.equals("iso9660") || type.equals("udf")) {
-                device = "sr" + optical++;
+                device = DeviceNames.partition(platform, 0, root == null ? 1 : Math.max(1, root.number()));
+            } else if (opticals.contains(drive.drive())) {
+                device = DeviceNames.optical(platform, optical++);
             } else {
-                device = "sd" + (char) ('a' + index);
+                device = DeviceNames.whole(platform, index);
             }
             out.add(new ICliComputer.MountInfo(drive.drive(), device, capacity,
                     ready ? DriveTable.freeWeightOf(stack) : 0L, ready, type, bytesPerItem));
@@ -927,10 +979,10 @@ public final class FileService {
         final DosPath.Location target = DosPath.resolve(this.where.get(), input);
         final DriveTable.Drive drive = DriveTable.of(this.machine, this.level).find(target.drive());
         if (drive == null) {
-            return DriveTable.missing(target.drive());
+            return this.noDrive(target.drive());
         }
         if (drive.disk().isEmpty()) {
-            return DriveTable.notReady(target.drive());
+            return this.nothingIn(target.drive());
         }
         if (!DriveTable.dirExists(this.osHost(), drive, target.storagePath())) {
             return this.notThere(input, CliTexts.PATH_NOT_FOUND.text());

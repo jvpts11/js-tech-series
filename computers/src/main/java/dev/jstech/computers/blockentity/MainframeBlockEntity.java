@@ -75,6 +75,7 @@ import dev.jstech.computers.machine.BroughtWork;
 import dev.jstech.computers.machine.IqlService;
 import dev.jstech.computers.machine.LockWarming;
 import dev.jstech.computers.machine.NetworkListening;
+import dev.jstech.computers.machine.ScrubRun;
 import dev.jstech.computers.portable.PortableAlerts;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.iql.IqlCatalog;
@@ -546,6 +547,12 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity imp
         frontDisksChanged();
     }
 
+    /** A disc or a stick came or went in one of its I/O Modules, or a disk there was written to; its build stands. */
+    public void moduleMediaChanged() {
+        // What was put in may be a copy of one in another drive, which it is told apart from.
+        identitiesChanged();
+    }
+
     /** What one of its Cooling Modules carries away changed: its thermal budget is worked out again. */
     public void moduleCoolingChanged() {
         markBuildDirty();
@@ -777,7 +784,7 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity imp
                 if (operation.silent()) {
                     continue; // its record travels with the Operation it turned into
                 }
-                recordOperation(operation.toRecord().withStatus(OperationRecord.STATUS_DISCARDED));
+                recordOperation(scheduler.discarded(operation));
                 scheduler.postDiscarded(operation);
             }
             if (level instanceof ServerLevel server) {
@@ -1526,6 +1533,14 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity imp
                     restored.byId().put(savedId, op);
                 }
             }
+            // A SCRUB goes on from where each server's disks had been read to.
+            case ScrubRun.KIND -> {
+                if (!expired) {
+                    final ScrubRun op = ScrubRun.restore(tag, this, level);
+                    track(op);
+                    restored.byId().put(savedId, op);
+                }
+            }
             // So does the search for a wallet's key, on whichever quantum computer takes it next.
             case CrackOperation.KIND -> {
                 final CrackOperation op = expired ? null : CrackOperation.restore(tag, level, networkUuid());
@@ -2160,7 +2175,7 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity imp
             }
             to.owe(operation.handOver());
             if (!operation.silent()) {
-                recordOperation(operation.toRecord().withStatus(OperationRecord.STATUS_DISCARDED));
+                recordOperation(scheduler.discarded(operation));
             }
         }
     }

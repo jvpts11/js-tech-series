@@ -1314,8 +1314,17 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
             return;
         }
         // An AI Server's cards sit on its GPU baseboard, which the board names where a server's bus is printed.
-        final String bus = GameText.resolve(geo.baseboard() ? AssemblyTexts.GPU_BASEBOARD : BUS_LABELS.get(era));
+        final String bus = GameText.resolve(geo.baseboard() ? AssemblyTexts.GPU_BASEBOARD : busOf(board, era));
         JsTechTheme.textS(g, font, bus, x + geo.busX(), y + geo.busY(), boardIn ? SILK.get().of(era) : dim);
+    }
+
+    /* The bus the seated board's slots are, as its silkscreen says it; the era's own before there is a board. */
+    private static TextKey busOf(@Nullable final MotherboardSpec board, final Era era) {
+        if (board != null && board.pcieGeneration().family() == ExpansionBus.SBUS) {
+            return AssemblyTexts.BUS_SBUS;
+        }
+        return board != null && board.pcieGeneration().family() == ExpansionBus.PCI ? AssemblyTexts.BUS_PCI
+                : BUS_LABELS.get(era);
     }
 
     private void drawOperations(final GuiGraphics g, final AssemblyGeometry geo, final int x, final int y) {

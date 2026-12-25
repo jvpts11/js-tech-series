@@ -284,7 +284,8 @@ public final class OsBootstrap {
              * date: OpenWindows on Solarix 2, CDE on 8 and 9, GNOME from 10, which also brought ZFS, DTrace and Zones.
              * From 11 it is Prophet's, after Prophet bought Sun in 2010.
              */
-            OsDef.terminalSystem(rl("solarix_2"), rl("solos"), Platform.SOLARIX, VINTAGE, 150, "Solarix 2",
+            // Small enough to leave the Prophet Database, its machines' own trade, room on a Vintage disk of 200 MB.
+            OsDef.terminalSystem(rl("solarix_2"), rl("solos"), Platform.SOLARIX, VINTAGE, 110, "Solarix 2",
                     ShellKind.SH, PackageManagerKind.PKGADD, InstallMode.GUIDED, SoftwareHouse.SUN_MESOSYSTEMS)
                     .withRam(16).withInstaller(InstallerStyle.SOLARIX).withRank(SolarixFamily.SOLARIX_2)
                     .withIsas(Isas.SPARC_V7, Isas.X86).withPackages(rl("openwindows")),
