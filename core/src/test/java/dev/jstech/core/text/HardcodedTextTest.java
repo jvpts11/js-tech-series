@@ -366,6 +366,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "os/fs/InstallerLayout.java", 29, FILES),
             data(COMPUTERS + "os/fs/McDosTree.java", 7, FILES),
             data(COMPUTERS + "os/fs/ProgramFilesProjection.java", 13, FILES),
+            data(COMPUTERS + "os/fs/SettingsFiles.java", 12, FILES + ": what a Unix keeps under /etc, as it is"),
             data(COMPUTERS + "os/fs/SystemTree.java", 15, FILES),
             data(COMPUTERS + "os/fs/TrashFolder.java", 1, FILES),
             data(COMPUTERS + "wireless/NetworkWifi.java", 2,

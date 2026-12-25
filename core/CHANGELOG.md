@@ -157,6 +157,7 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   it.
 
 ### Fixed
+- Buttons: a button that opens a dialog stayed drawn pressed after it.
 - Resource packs: a pack with glowing textures filled the log with thousands of lines each time the game loaded.
 - Settings: the words of the chosen tab could hardly be read on the settings screen opened from the menu.
 - Recipe viewers: JEI's list left out the disks that come with a system on them, all but the first

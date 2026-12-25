@@ -21,6 +21,7 @@ import dev.jstech.core.client.gui.component.Popup;
 import dev.jstech.core.client.gui.component.ScrollPanel;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.guide.TextTable;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
@@ -503,8 +504,15 @@ final class NetworkAddressingView {
                 g.fill(x, rowY - 2, x + NetworkAddressingLayout.SIDE_W, rowY + NetworkAddressingLayout.SIDE_ROW_H - 2,
                         skin.listSelect());
             }
-            Draw.text(g, f, Texts.clip(f, GameText.resolve(PAGES.get(i)), NetworkAddressingLayout.SIDE_W - 8), x + 4,
-                    rowY, skin.text());
+            // In small letters, a long name on two lines, so none is cut.
+            final List<String> name = TextTable.wrap(GameText.resolve(PAGES.get(i)),
+                    Texts.smallFits(NetworkAddressingLayout.SIDE_W - 6), f::width);
+            final int lines = Math.min(name.size(), 2);
+            for (int line = 0; line < lines; line++) {
+                Texts.small(g, f, name.get(line), x + 4, rowY + (NetworkAddressingLayout.SIDE_ROW_H
+                        - lines * NetworkAddressingLayout.SIDE_LINE_H) / 2 - 1 + line
+                        * NetworkAddressingLayout.SIDE_LINE_H, skin.text());
+            }
         }
         final int px = x + NetworkAddressingLayout.PAGE_X;
         if (page == PAGE_DNS) {

@@ -278,6 +278,15 @@ public interface ICliMachine {
         return false;
     }
 
+    /**
+     * The program with a window of its own that goes by the command {@code word}, on this computer and on a desktop
+     * that shows it: what the desktop starts it by, or null when none does.
+     */
+    @Nullable
+    default String windowNamed(final String word) {
+        return null;
+    }
+
     /** Whether the computer has ports for peripherals. */
     default boolean hasPorts() {
         return false;

@@ -56,6 +56,7 @@ final class InstallerDiskPages {
     private static final char FIRST_LETTER = 'C';
     private static final char CD_LETTER = 'D';
     private static final int MB_PER_GB = 1_024;
+    private static final long MB_PER_TB = 1_048_576L;
     /* How wide the size field's arrows are. */
     private static final int SPIN_W = 7;
 
@@ -182,10 +183,11 @@ final class InstallerDiskPages {
         final Map<Integer, String> letters = framesLetters(picks);
         /*
          * Setup gives sizes in whole megabytes, and a column is as wide as its widest figure, so a size is never cut:
-         * the names take what is left. A disk so big that megabytes would leave the names no room is given in
-         * gigabytes instead.
+         * the names take what is left. A disk so big that megabytes would leave the names no room, or one of a
+         * terabyte or more, whose megabytes nobody reads, is given in gigabytes and terabytes instead.
          */
-        final boolean megabytes = columnsFit(pen, picks, letters, f.w(), true);
+        final boolean megabytes = picks.stream().allMatch(pick -> pick.spot().sizeMb() < MB_PER_TB)
+                && columnsFit(pen, picks, letters, f.w(), true);
         final int holdsW = holdsWidth(pen, picks);
         final int freeW = sizeWidth(pen, picks, true, megabytes, of(InstallerScreenTexts.COLUMN_FREE));
         final int sizeW = sizeWidth(pen, picks, false, megabytes, of(InstallerScreenTexts.COLUMN_SIZE));
@@ -462,7 +464,6 @@ final class InstallerDiskPages {
         return swap == null ? says : says + " " + of(InstallerScreenTexts.PLAN_SWAP.with(tableSize(swap.sizeMb())));
     }
 
-    /** A size as the table of Frames 7 to 11 writes it: megabytes, whole gigabytes, or gigabytes to a tenth. */
     /* A size in the table: whole megabytes as Setup gives them, or gigabytes when megabytes do not fit. */
     static String tableCell(final long mb, final boolean megabytes) {
         return megabytes ? mb + " MB" : tableSize(mb);
@@ -508,19 +509,21 @@ final class InstallerDiskPages {
         return names + 12 + figures <= width;
     }
 
+    /** A size as a person reads it: megabytes, or gigabytes or terabytes, whole or to a tenth. */
     static String tableSize(final long mb) {
         if (mb < MB_PER_GB) {
             return mb + " MB";
         }
-        if (mb % MB_PER_GB == 0) {
-            return mb / MB_PER_GB + " GB";
-        }
-        return String.format(Locale.ROOT, "%.1f GB", mb / (double) MB_PER_GB);
+        final boolean terabytes = mb >= MB_PER_TB;
+        final long unit = terabytes ? MB_PER_TB : MB_PER_GB;
+        final String word = terabytes ? " TB" : " GB";
+        return mb % unit == 0 ? mb / unit + word : String.format(Locale.ROOT, "%.1f", mb / (double) unit) + word;
     }
 
-    /** A size as Ubuntu's server installer writes it: gigabytes to a tenth, with a G. */
+    /** A size as Ubuntu's server installer writes it: gigabytes to a tenth, with a G, or terabytes with a T. */
     static String ubuntuSize(final long mb) {
-        return String.format(Locale.ROOT, "%.1fG", mb / (double) MB_PER_GB);
+        return mb >= MB_PER_TB ? String.format(Locale.ROOT, "%.1fT", mb / (double) MB_PER_TB)
+                : String.format(Locale.ROOT, "%.1fG", mb / (double) MB_PER_GB);
     }
 
     /*

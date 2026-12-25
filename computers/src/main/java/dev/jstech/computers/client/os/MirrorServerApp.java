@@ -105,6 +105,8 @@ public final class MirrorServerApp implements IDesktopApp {
 
     static final TextKey SERVING = TextKey.of("jsc.mirror_server.serving",
             "  -  serving %s repositories  -  on the server %s, %s");
+    static final TextKey SERVING_ONE = TextKey.of("jsc.mirror_server.serving_one",
+            "  -  serving one repository  -  on the server %s, %s");
     static final TextKey NOT_SERVING = TextKey.of("jsc.mirror_server.not_serving",
             "The Mirror Server is not running on this computer.");
     static final TextKey REPOSITORIES = TextKey.of("jsc.mirror_server.repositories", "Repositories");
@@ -350,7 +352,7 @@ public final class MirrorServerApp implements IDesktopApp {
     /* The Mirror Server wears the Mirror's icon, the program it grew out of. */
     @Override
     public ResourceLocation iconId() {
-        return ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "mirror");
+        return ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "mirror_server");
     }
 
     @Override
@@ -484,7 +486,9 @@ public final class MirrorServerApp implements IDesktopApp {
                             final int y) {
         final int hx = x + MirrorServerLayout.PAD;
         Draw.text(g, font, v.address(), hx, y + MirrorServerLayout.HEADER_Y, skin.text());
-        final String rest = GameText.resolve(SERVING.with(v.repositories().size(), v.hostname(), v.ipv4()));
+        final int count = v.repositories().size();
+        final String rest = GameText.resolve(count == 1 ? SERVING_ONE.with(v.hostname(), v.ipv4())
+                : SERVING.with(count, v.hostname(), v.ipv4()));
         Draw.text(g, font, font.plainSubstrByWidth(rest, MirrorServerLayout.WIDTH - font.width(v.address())
                 - 2 * MirrorServerLayout.PAD), hx + font.width(v.address()), y + MirrorServerLayout.HEADER_Y,
                 skin.dim());

@@ -247,6 +247,11 @@ public final class CliShell {
             out.dim(NO_DESKTOP);
             return new Response(out.lines(), false);
         }
+        // A program of the desktop, typed by its command, opens in a window of its own beside the terminal.
+        final String windowed = unresolved ? computer.windowNamed(word) : null;
+        if (windowed != null) {
+            return new Response(out.lines(), false, new HandOver(HandOver.WINDOW, windowed));
+        }
         /*
          * A command that is not available on this computer (another distribution's package manager, an
          * uninstalled program's verbs) does not exist here, exactly like an unknown word this system found no
@@ -397,7 +402,8 @@ public final class CliShell {
         final String name = dos && leaf.toLowerCase(Locale.ROOT).endsWith(EXECUTABLE)
                 ? leaf.substring(0, leaf.length() - EXECUTABLE.length()) : leaf;
         final ICliCommand command = name.isEmpty() ? null : find(name, computer);
-        final boolean runs = command != null && command.available(computer) || computer.windowsWithoutDesktop(name);
+        final boolean runs = command != null && command.available(computer) || computer.windowsWithoutDesktop(name)
+                || computer.windowNamed(name) != null;
         // A disk's root keeps its slash; any other folder is named without one.
         final boolean root = slash == 0 || word.charAt(slash - 1) == ':';
         final ICliComputer.FsResult folder = runs

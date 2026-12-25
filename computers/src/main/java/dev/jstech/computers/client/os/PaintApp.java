@@ -142,6 +142,8 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     /* Where the canvas, the tool column and the colour strip were last drawn, so a click agrees with them. */
     private int canvasX;
     private int canvasY;
+    private int canvasW;
+    private int canvasH;
     private int toolsX;
     private int toolsY;
     private int paletteX;
@@ -472,13 +474,20 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
         this.canvasY = top;
         g.fill(left - 1, top - 1, left + shownW + 1, top + shownH + 1, PALETTE.get().canvasEdge());
         drawPicture(g, image, left, top, shownW, shownH);
-        this.hoverX = (mouseX - left) / zoom;
-        this.hoverY = (mouseY - top) / zoom;
-        if (!onCanvas(mouseX, mouseY, shownW, shownH)) {
-            this.hoverX = -1;
-            this.hoverY = -1;
-        }
+        this.canvasW = shownW;
+        this.canvasH = shownH;
+        pointAt(mouseX, mouseY);
         drawPreview(g, left, top, shownW, shownH);
+    }
+
+    /*
+     * Takes the pixel of the picture under the pointer, none off the canvas. A click and a drag say where they are, so
+     * they paint there and not where the pointer was when the window was last drawn.
+     */
+    private void pointAt(final double mouseX, final double mouseY) {
+        final boolean on = onCanvas(mouseX, mouseY, canvasW, canvasH);
+        this.hoverX = on ? ((int) mouseX - canvasX) / zoom : -1;
+        this.hoverY = on ? ((int) mouseY - canvasY) / zoom : -1;
     }
 
     /**
@@ -660,6 +669,7 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
         if (clickedTool(mouseX, mouseY) || clickedSwatch(mouseX, mouseY)) {
             return;
         }
+        pointAt(mouseX, mouseY);
         if (hoverX < 0 || hoverX >= image.width() || hoverY < 0 || hoverY >= image.height()) {
             return;
         }
@@ -744,6 +754,7 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     @Override
     public void mouseDragged(final DesktopWindow window, final double mouseX, final double mouseY,
                              final int button) {
+        pointAt(mouseX, mouseY);
         if (dragFromX >= 0 || hoverX < 0) {
             this.strokeX = -1;
             return;
@@ -771,6 +782,7 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     public void mouseReleased(final DesktopWindow window, final double mouseX, final double mouseY,
                               final int button) {
         root.mouseReleased(mouseX, mouseY, button);
+        pointAt(mouseX, mouseY);
         this.strokeX = -1; // the next stroke starts where it starts, not where the last one ended
         this.strokeY = -1;
         if (dragFromX < 0) {

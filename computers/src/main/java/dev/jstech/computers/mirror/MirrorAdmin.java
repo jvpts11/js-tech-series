@@ -170,26 +170,33 @@ public final class MirrorAdmin {
     }
 
     /**
-     * The tape holding a complete mirror in a tape library of {@code served}'s network, the first one found: a
-     * datacenter kept its mirror on it (computers/docs/design/internet.md).
+     * The tape holding a complete mirror in a tape library of {@code served}'s network: the first whose repository the
+     * mirror lacks packages of, or the first there is when it lacks none. A datacenter kept its mirror on it
+     * (computers/docs/design/internet.md).
      */
     public static Optional<TapeFind> tapeIn(final ServerLevel level, final MirrorServers.Served served) {
         final NetworkUuid network = served.network();
         if (network == null) {
             return Optional.empty();
         }
+        TapeFind first = null;
         for (final TapeLibrary library : TapeLibrary.of(level, network)) {
             for (int n = 0; n < library.slots(); n++) {
                 final ItemStack tape = library.tape(n);
                 final String id = tape.get(ComputingComponents.MIRROR_TAPE.get());
-                final Optional<MirrorRepository> repository = id == null ? Optional.empty()
-                        : MirrorRepositories.byId(id);
-                if (repository.isPresent()) {
-                    return Optional.of(new TapeFind(tape.getHoverName().getString(), n + 1, repository.get()));
+                final MirrorRepository repository = id == null ? null : MirrorRepositories.byId(id).orElse(null);
+                if (repository == null) {
+                    continue;
                 }
+                final TapeFind found = new TapeFind(tape.getHoverName().getString(), n + 1, repository);
+                if (!MirrorMedia.lacking(MirrorRepositories.catalogue(repository), served.held(level, repository))
+                        .isEmpty()) {
+                    return Optional.of(found);
+                }
+                first = first == null ? found : first;
             }
         }
-        return Optional.empty();
+        return Optional.ofNullable(first);
     }
 
     /** Restores from the tape {@link #tapeIn} finds every package its repository lacks, at the tape's pace. */

@@ -186,7 +186,8 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     }
 
     private void askNext() {
-        final String dir = this.toList.poll();
+        // Its folders are read by who is at the screen, not by who sees the editor on a monitor in the world.
+        final String dir = OffscreenDesktop.drawingFace() ? null : this.toList.poll();
         if (dir == null) {
             return;
         }

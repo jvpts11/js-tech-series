@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.client.gui.component;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
@@ -102,6 +103,8 @@ public final class Button extends UiComponent {
     @Override
     public void render(final GuiGraphics g, final UiContext ctx) {
         final boolean lit = hovered(ctx) || isFocused();
+        // A press that opens a dialog has its release go to the dialog, and never back here.
+        pressed &= Minecraft.getInstance().mouseHandler.isLeftPressed();
         if (face != null) {
             face.draw(g, ctx, x(), y(), width(), height(), lit, pressed, enabled());
             return;

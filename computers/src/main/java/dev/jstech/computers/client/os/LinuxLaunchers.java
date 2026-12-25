@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.operation.payload.MachinePowerPayload;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -15,10 +16,13 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * How the Linux desktops open their programs: KDE's Kickoff, Cinnamon's Mint menu, GNOME's overview.
@@ -42,6 +46,8 @@ final class LinuxLaunchers {
     private final DesktopState desktop;
     /** The category Cinnamon's menu lists, by its place in the column; nought is All, and the menu opens on it. */
     private int cinnamonChosen;
+    /** The place Kickoff lists, by its place in the column; nought is Favorites, and the menu opens on it. */
+    private int kdeChosen;
 
     /** KDE Plasma: a Kickoff-style launcher (places column left, app list right, header, session footer). */
     static final int KDE_MENU_W = 214;
@@ -49,6 +55,7 @@ final class LinuxLaunchers {
     static final int KDE_HEADER_H = 26;
     static final int KDE_ROW_H = 16;
     static final int KDE_FOOTER_H = 16;
+    static final int KDE_PLACE_H = 14;
 
     /** Cinnamon: the Mint menu (favourites rail, categories, app list with a search box). */
     static final int CIN_MENU_W = 236;
@@ -61,6 +68,9 @@ final class LinuxLaunchers {
     static final int GN_COLS = 6;
     static final int GN_TILE_W = 40;
     static final int GN_TILE_H = 34;
+    private static final int GN_RESULT_H = 16;
+    /** What the workspace strip takes over the grid, its gap with it. */
+    private static final int GN_STRIP_H = 42;
 
     /** Kickoff's places column and Cinnamon's categories, top to bottom; the first of each is the one shown. */
     private static final List<TextKey> KDE_PLACES =
@@ -107,27 +117,36 @@ final class LinuxLaunchers {
         g.fill(x + 2, y + 3, x + w + 2, y + h + 3, c.shadow());
         g.fill(x - 1, y - 1, x + w + 1, y + h + 1, c.border());
         g.fill(x, y, x + w, y + h, c.fill());
-        // Header: the user and the search hint.
+        // Header: the user and the search, which typing goes to at once.
         g.fill(x + 6, y + 6, x + 20, y + 20, desktop.themeColours().startButton());
         Draw.text(g, desktop.textFont(), desktop.accountLabel(), x + 26, y + 6, c.ink());
-        Draw.text(g, desktop.textFont(), words(DesktopTexts.TYPE_TO_SEARCH_MORE), x + 26, y + 15, c.hint());
+        final String typed = desktop.start().searchText();
+        Draw.text(g, desktop.textFont(), typed.isEmpty() ? words(DesktopTexts.TYPE_TO_SEARCH_MORE) : typed, x + 26,
+                y + 15, typed.isEmpty() ? c.hint() : c.ink());
         // Side column: places.
         final int bodyTop = y + KDE_HEADER_H;
         final int bodyBot = y + h - KDE_FOOTER_H;
         g.fill(x, bodyTop, x + KDE_SIDE_W, bodyBot, c.side());
         for (int i = 0; i < KDE_PLACES.size(); i++) {
-            final int py = bodyTop + 4 + i * 14;
-            if (i == 0) {
+            final int py = bodyTop + 4 + i * KDE_PLACE_H;
+            // What is typed is looked for in every place, so none is lit meanwhile.
+            final boolean up = i == kdeChosen && typed.isEmpty();
+            if (up) {
                 g.fill(x, py - 2, x + KDE_SIDE_W, py + 10, desktop.themeColours().startButton());
+            } else if (desktop.hoverIn(x, py - 2, KDE_SIDE_W, KDE_PLACE_H)) {
+                g.fill(x, py - 2, x + KDE_SIDE_W, py + 10, c.rowHover());
             }
-            Draw.text(g, desktop.textFont(), words(KDE_PLACES.get(i)), x + 8, py, i == 0 ? c.chosen() : c.muted());
+            Draw.text(g, desktop.textFont(), words(KDE_PLACES.get(i)), x + 8, py, up ? c.chosen() : c.muted());
         }
         // App list: as many as the launcher has room for, from where the wheel turned it.
         int my = bodyTop + 4;
         final int listX = x + KDE_SIDE_W + 4;
         final int listW = w - KDE_SIDE_W - 8;
-        final List<Launcher> all = desktop.launcherList();
-        final int shown = desktop.start().kdeRows();
+        final List<Launcher> all = kdeShown();
+        if (all.isEmpty()) {
+            Draw.text(g, desktop.textFont(), words(DesktopTexts.NO_RESULTS), listX + 4, my + 4, c.hint());
+        }
+        final int shown = kdeRowsShown(all.size());
         final int first = desktop.start().firstRow(all.size(), shown);
         for (int i = first; i < first + shown; i++) {
             final Launcher l = all.get(i);
@@ -143,7 +162,9 @@ final class LinuxLaunchers {
                 c.muted());
         // Footer: session actions.
         g.fill(x, bodyBot, x + w, y + h, c.side());
-        Draw.text(g, desktop.textFont(), words(DesktopTexts.SLEEP), x + 8, bodyBot + 4, c.hint());
+        final String again = words(DesktopTexts.RESTART);
+        final boolean againHov = desktop.hoverIn(x + 4, bodyBot, desktop.textFont().width(again) + 8, KDE_FOOTER_H);
+        Draw.text(g, desktop.textFont(), again, x + 8, bodyBot + 4, againHov ? c.chosen() : c.muted());
         final String off = words(DesktopTexts.START_SHUT_DOWN);
         final int offX = x + w - desktop.textFont().width(off) - 8;
         final boolean offHov = desktop.hoverBelowRight(bodyBot, offX - 4, x + w);
@@ -164,18 +185,83 @@ final class LinuxLaunchers {
             if (mx >= x + w - desktop.textFont().width(words(DesktopTexts.START_SHUT_DOWN)) - 12) {
                 desktop.power().open();
                 desktop.start().close();
+            } else if (mx < x + 12 + desktop.textFont().width(words(DesktopTexts.RESTART))) {
+                desktop.start().close();
+                desktop.cyclePower(MachinePowerPayload.ACTION_RESTART);
+            }
+            return true;
+        }
+        if (mx < x + KDE_SIDE_W) {
+            final int row = Math.floorDiv(my - (bodyTop + 2), KDE_PLACE_H);
+            if (row >= 0 && row < KDE_PLACES.size()) {
+                desktop.start().searchAgain();
+                kdeChosen = row;
             }
             return true;
         }
         if (my >= bodyTop + 4 && mx >= x + KDE_SIDE_W + 4) {
-            final int shown = desktop.start().kdeRows();
+            final List<Launcher> all = kdeShown();
+            final int shown = kdeRowsShown(all.size());
             final int row = (my - (bodyTop + 4)) / KDE_ROW_H;
             if (row < shown) {
-                desktop.start().choose(desktop.start().firstRow(desktop.launcherList().size(), shown) + row);
+                desktop.start().choose(all.get(desktop.start().firstRow(all.size(), shown) + row));
                 desktop.start().close();
             }
         }
         return true;
+    }
+
+    /** How many programs Kickoff's list holds, of the place chosen or of what was typed. */
+    int kdeCount() {
+        return kdeShown().size();
+    }
+
+    /** The middle of the place {@code row} of Kickoff's column, for a test. */
+    int[] kdePlacePoint(final int row, final int tbY) {
+        return new int[] {desktop.start().left() + KDE_SIDE_W / 2, tbY - desktop.start().height() + KDE_HEADER_H + 4
+                + row * KDE_PLACE_H + KDE_PLACE_H / 2 - 2};
+    }
+
+    /** The middle of {@code target}'s row in Kickoff's list, for a test; null when the list does not show it. */
+    @Nullable
+    int[] kdePoint(final Launcher target, final int tbY) {
+        final List<Launcher> all = kdeShown();
+        final int shown = kdeRowsShown(all.size());
+        final int row = all.indexOf(target) - desktop.start().firstRow(all.size(), shown);
+        if (!all.contains(target) || row < 0 || row >= shown) {
+            return null;
+        }
+        return new int[] {desktop.start().left() + KDE_SIDE_W + 40, tbY - desktop.start().height() + KDE_HEADER_H + 4
+                + row * KDE_ROW_H + KDE_ROW_H / 2};
+    }
+
+    /* How many of the {@code count} programs Kickoff's list holds it shows at once, sized as the menu is by all. */
+    private int kdeRowsShown(final int count) {
+        return Math.min(count, desktop.start().kdeRows());
+    }
+
+    /*
+     * The programs Kickoff's list shows: what was typed, looked for in every program; or the place chosen, Favorites
+     * the everyday ones, and the others every program, the system's own tools or the rest, by name.
+     */
+    private List<Launcher> kdeShown() {
+        if (!desktop.start().searchText().isBlank()) {
+            return desktop.start().filtered();
+        }
+        final TextKey place = KDE_PLACES.get(kdeChosen);
+        if (place == DesktopTexts.FAVORITES) {
+            return desktop.start().everyday();
+        }
+        final List<Launcher> out = new ArrayList<>();
+        for (final Launcher l : desktop.launcherList()) {
+            final TextKey filed = CIN_FILED.getOrDefault(l.programId().getPath(), DesktopTexts.ACCESSORIES);
+            final boolean ofTheSystem = filed == DesktopTexts.SYSTEM || filed == DesktopTexts.PREFERENCES;
+            if (place == DesktopTexts.ALL_APPS || ofTheSystem == (place == DesktopTexts.SYSTEM)) {
+                out.add(l);
+            }
+        }
+        out.sort(Comparator.comparing(l -> l.label().toLowerCase(Locale.ROOT)));
+        return out;
     }
 
     /**
@@ -206,7 +292,7 @@ final class LinuxLaunchers {
         int contentTop = fieldY + 22;
         if (q.isEmpty()) {
             contentTop = drawWorkspaceStrip(g, sw, contentTop);
-            drawAppGrid(g, sw, sh, contentTop, filtered);
+            drawAppGrid(g, sw, contentTop, filtered);
             drawDash(g, sw, sh);
         } else {
             drawSearchResults(g, fieldX, fieldW, contentTop, filtered);
@@ -227,13 +313,14 @@ final class LinuxLaunchers {
         if (!desktop.start().searchText().isEmpty()) {
             return clickSearchResults(mx, my, fieldX, fieldW, fieldY, filtered);
         }
-        final int gridTop = fieldY + 22 + 42;
+        final int gridTop = fieldY + 22 + GN_STRIP_H;
         final int gridX = (sw - GN_COLS * GN_TILE_W) / 2;
         if (my >= gridTop && mx >= gridX && mx < gridX + GN_COLS * GN_TILE_W) {
+            final int[] rows = gnomeRows();
             final int col = (mx - gridX) / GN_TILE_W;
             final int row = (my - gridTop) / GN_TILE_H;
-            final int idx = row * GN_COLS + col;
-            if (idx >= 0 && idx < filtered.size() && gridTop + (row + 1) * GN_TILE_H <= sh - 26) {
+            final int idx = (row + desktop.start().firstRow(rows[0], rows[1])) * GN_COLS + col;
+            if (idx < filtered.size() && row < rows[1]) {
                 desktop.start().choose(filtered.get(idx));
                 desktop.start().close();
                 return true;
@@ -371,9 +458,10 @@ final class LinuxLaunchers {
         return true;
     }
 
-    /** The menu was put away: Cinnamon's opens again on All, as Mint's does. */
-    void forgetCinnamonCategory() {
+    /** The menu was put away: Cinnamon's opens again on All, as Mint's does, and Kickoff on Favorites. */
+    void forgetChoices() {
         cinnamonChosen = 0;
+        kdeChosen = 0;
     }
 
     /** How many programs Cinnamon's list holds, of the category chosen and what was typed. */
@@ -444,21 +532,22 @@ final class LinuxLaunchers {
             g.fill(wsX + 8, contentTop + 8, wsX + wsW - 8, contentTop + 26, c.windowHint());
         }
         g.fill(wsX + wsW + 10, contentTop, wsX + wsW * 2 + 10, contentTop + 34, c.emptyWorkspace());
-        return contentTop + 42;
+        return contentTop + GN_STRIP_H;
     }
 
-    private void drawAppGrid(final GuiGraphics g, final int sw, final int sh, final int contentTop,
-                             final List<Launcher> filtered) {
+    private void drawAppGrid(final GuiGraphics g, final int sw, final int contentTop, final List<Launcher> filtered) {
         final Overview c = GNOME.get();
         final int gridX = (sw - GN_COLS * GN_TILE_W) / 2;
-        for (int i = 0; i < filtered.size(); i++) {
+        // As many rows as there is room for over the dash, from where the wheel turned them.
+        final int[] rows = gnomeRows();
+        final int first = desktop.start().firstRow(rows[0], rows[1]) * GN_COLS;
+        desktop.start().drawThumb(g, gridX + GN_COLS * GN_TILE_W + 4, contentTop, rows[1] * GN_TILE_H, rows[0],
+                rows[1], c.hint());
+        for (int i = first; i < Math.min(filtered.size(), first + rows[1] * GN_COLS); i++) {
             final int col = i % GN_COLS;
-            final int row = i / GN_COLS;
+            final int row = (i - first) / GN_COLS;
             final int tx = gridX + col * GN_TILE_W;
             final int ty = contentTop + row * GN_TILE_H;
-            if (ty + GN_TILE_H > sh - 26) {
-                break;
-            }
             final Launcher l = filtered.get(i);
             if (desktop.hoverIn(tx, ty, GN_TILE_W, GN_TILE_H)) {
                 g.fill(tx + 2, ty, tx + GN_TILE_W - 2, ty + GN_TILE_H - 2, c.hover());
@@ -494,26 +583,50 @@ final class LinuxLaunchers {
                 words(filtered.isEmpty() ? DesktopTexts.NO_RESULTS : DesktopTexts.APPLICATIONS),
                 fieldX, contentTop, c.hint());
         int my = contentTop + 12;
-        for (final Launcher l : filtered) {
-            if (desktop.hoverIn(fieldX, my, fieldW, 16)) {
-                g.fill(fieldX, my, fieldX + fieldW, my + 16, c.hover());
+        final int[] rows = gnomeRows();
+        desktop.start().drawThumb(g, fieldX + fieldW + 4, my, rows[1] * GN_RESULT_H, rows[0], rows[1], c.hint());
+        for (final Launcher l : gnomeResults(filtered)) {
+            if (desktop.hoverIn(fieldX, my, fieldW, GN_RESULT_H)) {
+                g.fill(fieldX, my, fieldX + fieldW, my + GN_RESULT_H, c.hover());
             }
             ProgramIcons.draw(g, fieldX + 2, my, 16, 16, l.programId(), desktop.icons());
             Draw.text(g, desktop.textFont(), l.label(), fieldX + 22, my + 4, c.ink());
-            my += 16;
+            my += GN_RESULT_H;
         }
+    }
+
+    /**
+     * The rows of GNOME's overview as {all there are, those there is room for}: its grid's, over the dash, or its
+     * search results' while something is typed.
+     */
+    int[] gnomeRows() {
+        final int count = desktop.start().filtered().size();
+        final int top = DesktopScreen.TASKBAR_H + 8 + 22;
+        final int bottom = desktop.view().height() - 26;
+        if (!desktop.start().searchText().isEmpty()) {
+            return new int[] {count, Math.min(count, Math.max(1, (bottom - top - 12) / GN_RESULT_H))};
+        }
+        final int rows = StartMenus.tileRows(count, GN_COLS);
+        return new int[] {rows, Math.min(rows, Math.max(1, (bottom - top - GN_STRIP_H) / GN_TILE_H))};
+    }
+
+    /* The results the overview shows, of those the search found, from where the wheel turned them. */
+    private List<Launcher> gnomeResults(final List<Launcher> filtered) {
+        final int[] rows = gnomeRows();
+        final int first = desktop.start().firstRow(rows[0], rows[1]);
+        return filtered.subList(first, Math.min(filtered.size(), first + rows[1]));
     }
 
     private boolean clickSearchResults(final int mx, final int my, final int fieldX, final int fieldW,
                                        final int fieldY, final List<Launcher> filtered) {
         int ry = fieldY + 22 + 12;
-        for (final Launcher l : filtered) {
-            if (my >= ry && my < ry + 16 && mx >= fieldX && mx < fieldX + fieldW) {
+        for (final Launcher l : gnomeResults(filtered)) {
+            if (my >= ry && my < ry + GN_RESULT_H && mx >= fieldX && mx < fieldX + fieldW) {
                 desktop.start().choose(l);
                 desktop.start().close();
                 return true;
             }
-            ry += 16;
+            ry += GN_RESULT_H;
         }
         if (my >= fieldY && my < fieldY + 14) {
             return true;

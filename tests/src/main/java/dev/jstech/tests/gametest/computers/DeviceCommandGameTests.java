@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.RedstoneInterfaceBlock;
+import dev.jstech.computers.blockentity.CaseFront;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.RedstoneInterfaceBlockEntity;
@@ -112,6 +113,25 @@ public final class DeviceCommandGameTests {
                                     && usb.contains("ugen0.2: <CD Drive> at usbus0, cfg=255 md=HOST"),
                             "usbconfig lists the controller and the drive, disabled at configuration 255; got "
                                     + usb);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void linux_lsusbListsAStickInThePortsOfTheCasesFront(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper)
+                .placeRunningPersonalComputer(COMPUTER, UBUNTU);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
+                    final CliShell shell = CliCommands.shellFor(cli, 80);
+                    final String without = text(shell.run("lsusb", cli));
+                    helper.assertFalse(without.contains("Vaultis Pocket"), "no stick, none listed; got " + without);
+                    helper.assertTrue(pc.front().insert(CaseFront.portSlot(0),
+                            new ItemStack(ComputingModule.USB_FLASH_DRIVE.get())).isEmpty(), "the stick goes in");
+                    final String with = text(shell.run("lsusb", cli));
+                    helper.assertTrue(with.contains("Vaultis Pocket 32G"),
+                            "the stick in the front is listed; got " + with);
                 })
                 .thenSucceed();
     }

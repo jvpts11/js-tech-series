@@ -279,7 +279,7 @@ public final class SetupApp implements IDesktopApp {
         final int textW = right - textX;
         final boolean strip = this.skin.form() == OsSkin.Form.BEVEL || this.skin.form() == OsSkin.Form.GNOME1;
         this.leastW = Math.max(LEAST_W, DesktopWindow.windowWidthFor(
-                roomFor(font, strip ? textX - x : HEADLINE_X, textX - x)));
+                roomFor(font, strip ? textX - x : HEADLINE_X, textX - x, strip ? "" : subtitle())));
         if (this.skin.glossForm()) {
             // The header carries the headline and the publisher; the body starts below it.
             this.headline.setBounds(x + HEADLINE_X, y + 4, width - HEADLINE_X - EDGE, 10);
@@ -317,9 +317,13 @@ public final class SetupApp implements IDesktopApp {
         this.root.mouseClicked(mouseX, mouseY, button);
     }
 
-    /* How wide the content must be for the headline and the line under it, a refusal's aside, which folds. */
-    private int roomFor(final Font font, final int headlineX, final int lineX) {
-        final int headlineW = headlineX + Math.min(MOST_LINE_W, font.width(headlineText()));
+    /*
+     * How wide the content must be for the headline, the publisher's line where one is drawn, and the line under
+     * them, a refusal's aside, which folds.
+     */
+    private int roomFor(final Font font, final int headlineX, final int lineX, final String publisher) {
+        final int headlineW = headlineX
+                + Math.min(MOST_LINE_W, Math.max(font.width(headlineText()), font.width(publisher)));
         final int lineW = refused() ? 0 : lineX + Math.min(MOST_LINE_W, font.width(lineText()));
         return Math.max(headlineW, lineW) + EDGE;
     }

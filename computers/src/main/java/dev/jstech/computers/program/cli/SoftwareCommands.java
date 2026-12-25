@@ -138,7 +138,8 @@ final class SoftwareCommands {
         }
 
         @Override public Offered next(final WordAt at) {
-            return at.following("install <package> | remove|uninstall <installed> | search <text> | list [--available]"
+            return at.following("install <package>... | remove|uninstall <installed>... | search <text>"
+                    + " | list [--available]"
                     + " | update | source [list | add <name> <address> | remove <name>]",
                     Map.of("installed", MachineNames::installed));
         }
@@ -268,7 +269,15 @@ final class SoftwareCommands {
                 ctx.out().error(CliTexts.SAID_BY.with(this.name, NEEDS_NAME));
                 return;
             }
-            report(ctx, action.apply(ctx.arg(1)));
+            if (ctx.argCount() == 2) {
+                report(ctx, action.apply(ctx.arg(1)));
+                return;
+            }
+            // Several named are done one after the other, as the machine sets one thing up at a time.
+            ctx.out().start(new PackageRun(ctx.computer(),
+                    ctx.args().subList(1, ctx.argCount()).stream().distinct().toList(),
+                    (name, out) -> report(new CliContext(ctx.args(), ctx.computer(), out, ctx.shell()),
+                            action.apply(name))));
         }
 
         private static void report(final CliContext ctx, final ICliComputer.OpResult result) {

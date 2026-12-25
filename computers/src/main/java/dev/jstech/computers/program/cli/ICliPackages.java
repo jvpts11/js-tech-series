@@ -104,6 +104,19 @@ public interface ICliPackages {
     }
 
     /**
+     * Whether this computer could be given a package of that name: one the Mirror offers it, one a player published
+     * there, or one built into a file here.
+     */
+    default boolean packageServed(final String name) {
+        return true;
+    }
+
+    /** Whether a program is still being set up or taken off here, which the next one waits for. */
+    default boolean settingUp() {
+        return false;
+    }
+
+    /**
      * Removes the named installed program (a package manager's remove verb, or the DOS-family
      * {@code uninstall} command). Mainframe services turn their agent off; a removed desktop
      * environment drops the computer back to the TTY on its next boot.

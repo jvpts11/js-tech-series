@@ -34,6 +34,7 @@ import dev.jstech.computers.program.cli.SigmaCommands;
 import dev.jstech.computers.program.install.MirrorPackage;
 import dev.jstech.computers.program.install.voice.PackageManagerVoices;
 import dev.jstech.computers.program.tty.TtyScriptProcess;
+import dev.jstech.computers.sigma.pack.Packed;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -312,6 +313,16 @@ public final class PackageService {
                     () -> builtHere(machine, console, spec))));
         }
         return ICliPackages.Installing.said(this.installAtOnce(spec));
+    }
+
+    /**
+     * Whether {@link #install} would find a package of that name: one the Mirror offers this machine, one a player
+     * published there, or a file one was built into.
+     */
+    public boolean serves(final String name) {
+        final String wanted = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+        return wanted.endsWith(Packed.EXTENSION) || this.offeredAs(wanted) != null
+                || this.mirror.playerPackage(wanted) != null;
     }
 
     /** Installs the package a player built into the file at {@code path}, which asks no Mirror for anything. */

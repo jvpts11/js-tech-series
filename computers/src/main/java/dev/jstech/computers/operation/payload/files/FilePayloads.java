@@ -27,9 +27,11 @@ import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.RequestFolderContentPayload;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.VolumeLabel;
+import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.defrag.DefragRunner;
 import dev.jstech.computers.os.defrag.DefragState;
 import dev.jstech.computers.os.disk.DiskCommand;
@@ -43,6 +45,7 @@ import dev.jstech.computers.os.media.IMediaDrive;
 import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaVolume;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.FetchView;
 import dev.jstech.computers.program.cli.ICliComputer;
@@ -59,6 +62,7 @@ import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.host.Hosts;
+import dev.jstech.core.network.payload.IPayloadGate;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -98,14 +102,21 @@ import static dev.jstech.computers.operation.payload.files.FileAccess.volumeOf;
 public final class FilePayloads {
 
     private static final long BYTES_A_MEGABYTE = 1_048_576L;
+    private static final String FILES = WindowKeys.of(Programs.FILES);
+    private static final String THIS_PC = WindowKeys.of(Programs.THIS_PC);
+    private static final IPayloadGate<RequestDiskFilesPayload> AT_THE_MACHINE =
+            ComputerAccess.machine(RequestDiskFilesPayload::hostPos);
 
     private FilePayloads() {
     }
 
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
+        // At the machine any folder; in sight of its desktop on a monitor, the one its own window there shows.
         ComputerAccess.accept(registrar, RequestDiskFilesPayload.TYPE, RequestDiskFilesPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestDiskFilesPayload::hostPos), FilePayloads::handleRequestDiskFiles,
+                ComputerAccess.anyOf(AT_THE_MACHINE,
+                        ComputerAccess.inSightOfFace(RequestDiskFilesPayload::hostPos)),
+                FilePayloads::handleRequestDiskFiles,
                 (player, asked) -> unanswered(player, FileUnansweredPayload.LISTING, asked.dir()));
         registrar.playToClient(DiskFilesPayload.TYPE, DiskFilesPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(FilePayloads::handleDiskFiles));
@@ -126,8 +137,28 @@ public final class FilePayloads {
                 ClientPayloadHandlers.onMainThread(FilePayloads::handleFileContent));
     }
 
+    /*
+     * Whether a Files window open on that computer shows the folder {@code dir}: the one it stands in, or one above it,
+     * which a view in columns lists beside it.
+     */
+    private static boolean onItsGlass(final IOsHost computer, final String dir) {
+        for (final OpenWindow open : computer.openWindows()) {
+            final boolean files = open.key().startsWith(FILES) || open.key().startsWith(THIS_PC);
+            if (files && (dir.isEmpty() || open.state().equals(dir) || open.state().startsWith(dir + "/")
+                    || open.state().startsWith(dir + "\\"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void handleRequestDiskFiles(final RequestDiskFilesPayload payload, final ServerPlayer player,
                                                final ServerLevel level) {
+        if (!AT_THE_MACHINE.admits(player, payload)
+                && !(Hosts.at(level, payload.hostPos()) instanceof IOsHost shown && onItsGlass(shown, payload.dir()))) {
+            unanswered(player, FileUnansweredPayload.LISTING, payload.dir());
+            return;
+        }
         final List<DiskFilesPayload.WireFile> wire = new ArrayList<>();
         final List<DiskFilesPayload.WireVolume> volumes = new ArrayList<>();
         long diskMb = 0L;

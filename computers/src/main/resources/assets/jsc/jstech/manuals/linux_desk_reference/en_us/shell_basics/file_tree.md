@@ -21,7 +21,7 @@ Table: Where each system keeps things
 
 Under the hood the storage keeps the drive letters of DOS (Disk Operating System), and the shell translates them. The system disk is drive C:, which is the top folder. The next drive is D:, and its folder is named d: /media/d on Linux. Type df to see every drive the computer has and the folder it is in ([](jsc:file_commands)).
 
-The top folder also holds the system's own folders. The one you meet most is /etc, where programs keep their settings, such as /etc/wpa_supplicant.conf.
+The top folder also holds the system's own folders. The one you meet most is /etc, where programs keep their settings, such as /etc/wpa_supplicant.conf. The system's own files there say what the computer is, and cat shows them: /etc/hosts has its address and its name, /etc/fstab the disks it starts with, /etc/passwd its accounts. The logs, in /var/log, tell how it started.
 
 ## Paths
 

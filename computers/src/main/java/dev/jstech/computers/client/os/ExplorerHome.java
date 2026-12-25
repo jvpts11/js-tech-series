@@ -33,6 +33,8 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -134,6 +136,10 @@ final class ExplorerHome {
     private static final int RECENT_H = 12;
     private static final int ICON = 16;
     private static final int PAD = 4;
+    /* The most columns folders stand in, the room a pinned one's pin takes, and a line of small words. */
+    private static final int MOST_COLUMNS = 3;
+    private static final int PIN_W = 9;
+    private static final int HINT_H = 8;
     /* A drive's usage bar, its edge included: four pixels of fill, as This PC draws it. */
     private static final int BAR_H = 6;
     /* A recent file's picture, at the size its row has room for. */
@@ -171,6 +177,13 @@ final class ExplorerHome {
         boolean contains(final double mx, final double my) {
             return mx >= x && mx < x + w && my >= y && my < y + h;
         }
+    }
+
+    /**
+     * A place as it was drawn: where a click lands on it, and how tall all of it is, more than its well when there is
+     * more to scroll to.
+     */
+    record Page(List<Hit> hits, int tall) {
     }
 
     /**
@@ -235,9 +248,9 @@ final class ExplorerHome {
      * GNOME Files' Starred: each starred file and folder with its name and where it lives, and the star that marks it
      * at the row's end.
      */
-    static List<Hit> drawStarred(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y,
-                                 final int w, final int h, final List<Folder> starred, final Set<String> folders,
-                                 final String chosen, final IconSet icons) {
+    static Page drawStarred(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y,
+                            final int w, final int h, final List<Folder> starred, final Set<String> folders,
+                            final String chosen, final IconSet icons) {
         final List<Hit> hits = new ArrayList<>();
         Draw.pushScissor(g, x, y, x + w, y + h);
         Draw.text(g, font, GameText.resolve(NAME_COLUMN), x + PAD + 14, y + 3, skin.dim());
@@ -263,7 +276,7 @@ final class ExplorerHome {
             ty += RECENT_H;
         }
         Draw.popScissor(g);
-        return hits;
+        return new Page(hits, ty - y);
     }
 
     /* A star, seven pixels across: its point, its arms and its two feet. */
@@ -305,15 +318,16 @@ final class ExplorerHome {
      * Draws This PC into the well at {@code (x, y)}: the folders three to a row, the drives two to a row with how full
      * each is, then the network's storage. Hands back where each was drawn.
      */
-    static List<Hit> drawComputer(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y,
-                                  final int w, final int h, final List<Folder> folders,
-                                  final List<DiskFilesPayload.WireVolume> drives, final String networkName,
-                                  final String chosen, final IconSet icons, final Form form) {
+    static Page drawComputer(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y,
+                             final int w, final int h, final List<Folder> folders,
+                             final List<DiskFilesPayload.WireVolume> drives, final String networkName,
+                             final String chosen, final IconSet icons, final Form form) {
         if (form == Form.XP || form == Form.NINETY_FIVE) {
-            return drawMyComputer(g, font, skin, x, y, w, h, folders, drives, networkName, chosen, icons, form);
+            return downToTheLast(drawMyComputer(g, font, skin, x, y, w, h, folders, drives, networkName, chosen,
+                    icons, form), y);
         }
         if (form == Form.NEMO) {
-            return drawNemoComputer(g, font, skin, x, y, w, h, drives, chosen);
+            return downToTheLast(drawNemoComputer(g, font, skin, x, y, w, h, drives, chosen), y);
         }
         final List<Hit> hits = new ArrayList<>();
         Draw.pushScissor(g, x, y, x + w, y + h);
@@ -323,11 +337,12 @@ final class ExplorerHome {
         if (!shown.isEmpty()) {
             ty = heading(g, font, skin, x, ty, w, GameText.resolve(FOLDERS.with(shown.size())));
         }
-        final int folderW = (w - PAD * 2) / 3;
+        final int columns = folderColumns(font, shown, w - PAD * 2, 0);
+        final int folderW = (w - PAD * 2) / columns;
         for (int i = 0; i < shown.size(); i++) {
             final Folder folder = shown.get(i);
-            final int fx = x + PAD + i % 3 * folderW;
-            final int fy = ty + i / 3 * TILE_H;
+            final int fx = x + PAD + i % columns * folderW;
+            final int fy = ty + i / columns * TILE_H;
             final boolean lit = folder.path().equals(chosen);
             if (lit) {
                 g.fill(fx, fy, fx + folderW - 2, fy + TILE_H - 2, skin.listSelect());
@@ -337,7 +352,7 @@ final class ExplorerHome {
                     skin.text());
             hits.add(new Hit(fx, fy, folderW - 2, TILE_H - 2, folder.path(), false));
         }
-        ty += (shown.size() + 2) / 3 * TILE_H + (shown.isEmpty() ? 0 : 2);
+        ty += (shown.size() + columns - 1) / columns * TILE_H + (shown.isEmpty() ? 0 : 2);
         final int driveW = (w - PAD * 2) / 2;
         if (form == Form.SEVEN) {
             // Frames 7 groups the drives by kind: the hard disks, then what takes a removable medium.
@@ -373,9 +388,10 @@ final class ExplorerHome {
             Draw.text(g, font, Texts.clip(font, storage, driveW - ICON - 14), x + PAD + ICON + 8, ty + 4, skin.text());
             Texts.small(g, font, GameText.resolve(STORED_ITEMS), x + PAD + ICON + 8, ty + 15, skin.dim());
             hits.add(new Hit(x + PAD, ty, driveW - 2, DRIVE_H - 2, FilesApp.STORAGE_KEY, false));
+            ty += DRIVE_H;
         }
         Draw.popScissor(g);
-        return hits;
+        return new Page(hits, ty - y);
     }
 
     /*
@@ -628,9 +644,9 @@ final class ExplorerHome {
      * Draws Frames 7's Libraries: the four libraries side by side, each a folder with its mark. Hands back where each
      * was drawn.
      */
-    static List<Hit> drawLibraries(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y,
-                                   final int w, final int h, final List<Folder> libraries, final String chosen,
-                                   final IconSet icons) {
+    static Page drawLibraries(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y,
+                              final int w, final int h, final List<Folder> libraries, final String chosen,
+                              final IconSet icons) {
         final List<Hit> hits = new ArrayList<>();
         Draw.pushScissor(g, x, y, x + w, y + h);
         final int ty = heading(g, font, skin, x, y + 2, w, GameText.resolve(LIBRARIES.with(libraries.size())));
@@ -648,7 +664,7 @@ final class ExplorerHome {
             hits.add(new Hit(fx, fy, tileW - 2, TILE_H + 8, library.path(), false));
         }
         Draw.popScissor(g);
-        return hits;
+        return downToTheLast(hits, y);
     }
 
     /*
@@ -695,12 +711,13 @@ final class ExplorerHome {
     }
 
     /**
-     * Draws Quick access: the frequent folders three to a row, each with where it lives, then the files opened last.
-     * Frames 11's Home is the same page under its own headings, with its Favorites between them.
+     * Draws Quick access: the frequent folders three to a row, or as many as show their names whole, each with where it
+     * lives, then the files opened last. Frames 11's Home is the same page under its own headings, with its Favorites
+     * between them.
      */
-    static List<Hit> drawQuick(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y,
-                               final int w, final int h, final List<Folder> frequent, final List<Folder> recent,
-                               final String chosen, final IconSet icons, final Form form) {
+    static Page drawQuick(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y,
+                          final int w, final int h, final List<Folder> frequent, final List<Folder> recent,
+                          final String chosen, final IconSet icons, final Form form) {
         final List<Hit> hits = new ArrayList<>();
         Draw.pushScissor(g, x, y, x + w, y + h);
         int ty = y + 2;
@@ -710,32 +727,39 @@ final class ExplorerHome {
             ty = heading(g, font, skin, x, ty, w, GameText.resolve(eleven ? FilesTexts.QUICK_ACCESS.text()
                     : FREQUENT.with(frequent.size())));
         }
-        final int folderW = (w - PAD * 2) / 3;
+        // A folder pinned to Quick access carries the pin, at its tile's top right, as File Explorer marks it.
+        final boolean pinned = form == Form.TEN || eleven;
+        final int columns = folderColumns(font, frequent, w - PAD * 2, pinned ? PIN_W : 0);
+        final int folderW = (w - PAD * 2) / columns;
         for (int i = 0; i < frequent.size(); i++) {
             final Folder folder = frequent.get(i);
-            final int fx = x + PAD + i % 3 * folderW;
-            final int fy = ty + i / 3 * TILE_H;
+            final int fx = x + PAD + i % columns * folderW;
+            final int fy = ty + i / columns * TILE_H;
             if (folder.path().equals(chosen)) {
                 g.fill(fx, fy, fx + folderW - 2, fy + TILE_H - 2, skin.listSelect());
             }
             FolderMark.draw(g, fx + 2, fy + 2, folder.mark(), icons);
-            Draw.text(g, font, Texts.clip(font, folder.name(), folderW - ICON - 10), fx + ICON + 6, fy + 2,
-                    skin.text());
+            final int nameW = folderW - ICON - 10 - (pinned ? PIN_W : 0);
+            Draw.text(g, font, Texts.clip(font, folder.name(), nameW), fx + ICON + 6, fy + 2, skin.text());
             // Frames 11 says where a pinned folder is kept: on the machine itself.
             final String where = eleven && !folder.path().equals(FilesApp.STORAGE_KEY)
                     ? GameText.resolve(STORED_LOCALLY) : folder.where();
-            Texts.small(g, font, Texts.clip(font, where, folderW - ICON - 14), fx + ICON + 6, fy + 12, skin.dim());
-            // A folder pinned to Quick access carries the pin, at its tile's top right, as File Explorer marks it.
-            if (form == Form.TEN || eleven) {
-                drawPin(g, fx + folderW - 9, fy + 3, skin.dim());
+            Texts.small(g, font, Texts.clip(font, where, Texts.smallFits(folderW - ICON - 10)), fx + ICON + 6,
+                    fy + 12, skin.dim());
+            if (pinned) {
+                drawPin(g, fx + folderW - PIN_W, fy + 3, skin.dim());
             }
             hits.add(new Hit(fx, fy, folderW - 2, TILE_H - 2, folder.path(), false));
         }
-        ty += (frequent.size() + 2) / 3 * TILE_H + (form == Form.RECENT ? 0 : 2);
+        ty += (frequent.size() + columns - 1) / columns * TILE_H + (form == Form.RECENT ? 0 : 2);
         if (eleven) {
             ty = heading(g, font, skin, x, ty, w, GameText.resolve(FAVORITES));
-            Texts.small(g, font, GameText.resolve(FAVORITES_EMPTY), x + PAD + 6, ty, skin.dim());
-            ty += RECENT_H;
+            for (final FormattedText line : font.getSplitter().splitLines(GameText.resolve(FAVORITES_EMPTY),
+                    Texts.smallFits(w - PAD * 2 - 6), Style.EMPTY)) {
+                Texts.small(g, font, line.getString().strip(), x + PAD + 6, ty, skin.dim());
+                ty += HINT_H;
+            }
+            ty += RECENT_H - HINT_H;
         }
         ty = heading(g, font, skin, x, ty, w, GameText.resolve(eleven ? RECENT_PLAIN.text()
                 : RECENT.with(recent.size())));
@@ -757,7 +781,7 @@ final class ExplorerHome {
             ty += RECENT_H;
         }
         Draw.popScissor(g);
-        return hits;
+        return new Page(hits, ty - y);
     }
 
     /* A pin, five pixels wide: its head, the bar under it, and its point. */
@@ -765,6 +789,27 @@ final class ExplorerHome {
         g.fill(x + 1, y, x + 4, y + 3, colour);
         g.fill(x, y + 3, x + 5, y + 4, colour);
         g.fill(x + 2, y + 4, x + 3, y + 7, colour);
+    }
+
+    /* A place whose last thing drawn is its end. */
+    private static Page downToTheLast(final List<Hit> hits, final int y) {
+        int bottom = y;
+        for (final Hit hit : hits) {
+            bottom = Math.max(bottom, hit.y() + hit.h());
+        }
+        return new Page(hits, bottom - y);
+    }
+
+    /*
+     * How many columns folders stand in across {@code room}: three, or fewer when three would cut a name, each beside
+     * its icon with {@code extra} kept at its end.
+     */
+    private static int folderColumns(final Font font, final List<Folder> folders, final int room, final int extra) {
+        int widest = 0;
+        for (final Folder folder : folders) {
+            widest = Math.max(widest, font.width(folder.name()));
+        }
+        return Math.max(1, Math.min(MOST_COLUMNS, room / Math.max(1, ICON + 10 + widest + extra)));
     }
 
     private static StarredFiles starredOn(final IHostAddress host) {

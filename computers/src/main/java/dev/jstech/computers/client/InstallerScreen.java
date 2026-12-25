@@ -92,6 +92,9 @@ import static dev.jstech.computers.client.InstallerScreenTexts.READING_MEDIUM;
 import static dev.jstech.computers.client.InstallerScreenTexts.READING_NETWORK;
 import static dev.jstech.computers.client.InstallerScreenTexts.RESTARTS_WHEN_FINISHED;
 import static dev.jstech.computers.client.InstallerScreenTexts.RESTART_TO_START;
+import static dev.jstech.computers.client.InstallerScreenTexts.SECOND_LEFT;
+import static dev.jstech.computers.client.InstallerScreenTexts.SECOND_LEFT_MEDIUM;
+import static dev.jstech.computers.client.InstallerScreenTexts.SECOND_LEFT_SENTENCE;
 import static dev.jstech.computers.client.InstallerScreenTexts.SECONDS_LEFT;
 import static dev.jstech.computers.client.InstallerScreenTexts.SECONDS_LEFT_MEDIUM;
 import static dev.jstech.computers.client.InstallerScreenTexts.SECONDS_LEFT_SENTENCE;
@@ -145,6 +148,7 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.TextKey;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -2082,7 +2086,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         }
         this.say(g, "]  " + (this.flow.permille(this.ticksDone) / 10) + "%", cellX, ty, p.text());
         ty += step * 2;
-        this.say(g, of(SECONDS_LEFT_SENTENCE.with(this.secondsLeft())), f.x(), ty, p.text());
+        this.say(g, this.secondsLeft(SECOND_LEFT_SENTENCE, SECONDS_LEFT_SENTENCE), f.x(), ty, p.text());
         ty += step * 2;
         this.say(g, of(SYSV_MONITOR_NOTE), f.x(), ty, p.dim());
     }
@@ -2114,7 +2118,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         g.fill(f.x(), ty, f.x() + f.w() * this.flow.permille(this.ticksDone) / 1000, ty + barH, p.accent());
         ty += barH + InstallerLayout.WORK_BAR_GAP;
         this.say(g, of(COMPLETE.with(percent)), f.x(), ty, p.text());
-        this.sayRight(g, of(SECONDS_LEFT.with(this.secondsLeft())), f.x() + f.w(), ty, p.dim());
+        this.sayRight(g, this.secondsLeft(SECOND_LEFT, SECONDS_LEFT), f.x() + f.w(), ty, p.dim());
         ty += step;
         this.say(g, of(this.overTheNetwork() ? READING_NETWORK.text() : READING_MEDIUM.with(this.mediumName())),
                 f.x(), ty, p.dim());
@@ -2144,7 +2148,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             ty += step;
         }
         ty += step;
-        this.say(g, of(SECONDS_LEFT_MEDIUM.with(this.secondsLeft())), f.x(), ty, p.dim());
+        this.say(g, this.secondsLeft(SECOND_LEFT_MEDIUM, SECONDS_LEFT_MEDIUM), f.x(), ty, p.dim());
     }
 
     /** The steps with a figure against each and one bar under them, as the newest installer shows them. */
@@ -2173,7 +2177,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
          * time that grows a digit made it longer still.
          */
         Draw.text(g, font, of(RESTARTS_WHEN_FINISHED), f.x(), ty + InstallerLayout.CARD_LINE1_DY, p.dim());
-        Draw.text(g, font, of(SECONDS_LEFT_SENTENCE.with(this.secondsLeft())), f.x(),
+        Draw.text(g, font, this.secondsLeft(SECOND_LEFT_SENTENCE, SECONDS_LEFT_SENTENCE), f.x(),
                 ty + InstallerLayout.CARD_LINE2_DY, p.dim());
     }
 
@@ -2236,8 +2240,9 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     }
 
     /** How long the whole installation still has, in the seconds every one of these counts in. */
-    private int secondsLeft() {
-        return Math.max(0, (this.flow.ticksTotal() - this.ticksDone) / 20);
+    private String secondsLeft(final TextKey one, final TextKey many) {
+        final int left = (this.flow.ticksTotal() - this.ticksDone + 19) / 20;
+        return left <= 1 ? of(one) : of(many.with(left));
     }
 
     /**

@@ -38,6 +38,10 @@ public final class Programs {
     public static final ResourceLocation FILES =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "files");
 
+    /** This PC, My Computer or whatever the desktop calls it: the file manager's window on the machine's drives. */
+    public static final ResourceLocation THIS_PC =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "this_pc");
+
     /** Settings: the machine's own knobs, and the list of everything installed on it. */
     public static final ResourceLocation SETTINGS =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "settings");

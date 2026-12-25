@@ -18,10 +18,12 @@ import dev.jstech.computers.program.Programs;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.testkit.client.ClientTestFailure;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Each desktop's launcher on a computer with every program its system takes installed: however many there are, the
@@ -67,6 +69,21 @@ public final class StartMenuFitClientTests {
     @ClientTest(timeoutTicks = 3000)
     public static void cinnamon_launcherStaysOnTheScreenWithEveryProgram(final ClientTestContext ctx) {
         fits(ctx, "ubuntu", "jsc:cinnamon");
+    }
+
+    /** The Task Manager is in no list of the Start menu, and searching for it finds it and Enter opens it. */
+    @ClientTest(timeoutTicks = 3000)
+    public static void frames11_searchFindsTheTaskManager(final ClientTestContext ctx) {
+        fits(ctx, "frames_11", null);
+        ctx.thenAssert(0, () -> !ctx.screen(DesktopScreen.class).startFound().contains("Task Manager"),
+                        "no list of the menu has it")
+                .then(SETTLE, () -> ctx.type("task"))
+                .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).startFound().equals(List.of("Task Manager")),
+                        SCREEN_WAIT, "the search to find it")
+                .thenScreenshot(SETTLE, "frames_11-search")
+                .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_ENTER))
+                .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).shownWindowLabels().contains("Task Manager"),
+                        SCREEN_WAIT, "its window to open");
     }
 
     /*

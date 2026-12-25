@@ -6,7 +6,7 @@ order: 291
 
 apt is the package manager of Ubuntu, Debian, Linux Mint and ChromoOS: the command that installs, removes and updates programs by their names. You type apt, a verb such as install, then the name of what it works on, and it fetches from the network's Mirror ([](jsc:mirror_and_packages)). On Fedora the word is not a command: use dnf ([](jsc:dnf)).
 
-Words that start with a dash are skipped, so apt install -y vim installs vim.
+You can name several packages on one line, as in apt install vim emacs: each is set up after the one before it. When one of the names is no package, apt says so and installs none of them. Words that start with a dash are skipped, so apt install -y vim installs vim.
 
 Table: The apt verbs
 

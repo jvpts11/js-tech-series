@@ -34,7 +34,7 @@ Table: Some settings of config
 
 | Setting | What it takes |
 | --- | --- |
-| `hostname` | The name the network knows the computer by, which the prompt shows: lower case letters, digits and hyphens. The command hostname sets it too. |
+| `hostname` | The name the network knows the computer by, which the prompt shows: lower case letters, digits and hyphens. The command hostname sets it, and so does writing it to /etc/hostname. |
 | `name` | A free name for you to tell the computer by, such as Workshop PC. |
 | `netshare` | How much of the system disk the network may read, a number from 0 to 1000 in thousandths: 500 is half ([](jsc:local_storage)). |
 | `share` | A folder to open to the other computers, and read or write after it ([](jsc:shared_folders)). |

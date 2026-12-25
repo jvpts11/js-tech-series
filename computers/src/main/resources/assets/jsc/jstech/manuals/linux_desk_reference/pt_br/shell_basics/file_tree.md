@@ -21,7 +21,7 @@ Table: Onde cada sistema guarda as coisas
 
 Por baixo, o armazenamento ainda usa as letras de unidade do DOS (Disk Operating System), e o shell traduz. O disco do sistema é a unidade C:, que é a própria raiz. A unidade seguinte é a D:, e a pasta dela se chama d: no Linux, /media/d. Para ver todas as unidades do computador e a pasta de cada uma, digite df ([](jsc:file_commands)).
 
-Na raiz ficam também as pastas do próprio sistema. A que você mais vai ver é a /etc, onde os programas guardam as configurações, como o arquivo /etc/wpa_supplicant.conf.
+Na raiz ficam também as pastas do próprio sistema. A que você mais vai ver é a /etc, onde os programas guardam as configurações, como o arquivo /etc/wpa_supplicant.conf. Os arquivos do sistema que ficam lá dizem o que o computador é, e o cat mostra cada um: /etc/hosts tem o endereço e o nome, /etc/fstab os discos com que ele liga, e /etc/passwd as contas. Os logs, em /var/log, contam como foi o boot.
 
 ## Os caminhos
 

@@ -59,6 +59,7 @@ import dev.jstech.core.client.gui.component.Label;
 import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.Popup;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.SearchField;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
@@ -153,6 +154,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
 
     /** GNOME Files' Connect to Server row at the foot of Other Locations, and the longest address it takes. */
     private static final int CONNECT_ROW_H = 15;
+    /** How far a turn of the wheel moves a place the explorer draws itself, and how wide its scroll bar is. */
+    private static final int HOME_STEP = 11;
+    private static final int HOME_BAR_W = 4;
     private static final int SERVER_MAX = 120;
     private static final int ICON_CELL_H = 30;
     private static final int BIG_ICON_CELL_H = 46;
@@ -241,6 +245,8 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     private long freeMb;
 
     private final IHostAddress host;
+    /* Its windows are made while the face is being drawn, which is when a face's are told from a screen's. */
+    private final boolean onFace = OffscreenDesktop.drawingFace();
     /*
      * The monitor the desktop is shown on, needed to authenticate the sanctioned .dat-to-medium item
      * transfer (the server validates the player is within reach of this monitor). May be null when the
@@ -264,6 +270,10 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     private int[] homeWell = {0, 0, 0, 0};
     private String homeChosen = "";
     private long homeClickAt;
+    /* How far the place is scrolled, in steps, how many there are to go, and the bar that shows it. */
+    private int homeScroll;
+    private int homeMost;
+    private final ScrollBar homeBar;
     /** The machine's network by its name, which This PC calls its storage by; empty off any network. */
     private String network = "";
     /** The machine's name and parts, which Frames 7's details pane shows under Computer. */
@@ -683,6 +693,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         volumeField.setOnCommit(this::commitVolumeRename).setOnBlur(this::endVolumeRename);
         volumeField.setVisible(false);
 
+        homeBar = root.add(new ScrollBar(() -> homeMost, () -> homeScroll, v -> homeScroll = v));
+        homeBar.setVisible(false);
+
         statusLeft = root.add(new Label(this::statusLeftText));
         statusRight = root.add(new Label(this::statusRightText, Label.Tone.DIM).setAlign(Label.Align.RIGHT));
 
@@ -987,6 +1000,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         this.dir = target;
         this.selected = -1;
         this.homeChosen = "";
+        this.homeScroll = 0;
         if (moved) {
             // The ribbon's commands were read from the place it dropped down on; the folders opened in place close.
             closeRibbon();
@@ -1030,6 +1044,11 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     /** The machine whose disk this explorer shows. */
     public IHostAddress host() {
         return host;
+    }
+
+    /** Whether this explorer is one a monitor in the world shows, and not the one of a screen the player is at. */
+    boolean onFace() {
+        return onFace;
     }
 
     /* At This PC, File Explorer's window wears This PC's icon, as the real one does. */
@@ -2211,12 +2230,22 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
                     drives.add(v);
                 }
             }
+            /*
+             * A place taller than its well is drawn as far up as it is scrolled, narrower by its scroll bar, and cut
+             * to the well.
+             */
+            final int homeX = wellX + 1;
+            final int homeY = listY + 1 - homeScroll * HOME_STEP;
+            final int homeW = wellW - 2 - (homeMost > 0 ? HOME_BAR_W : 0);
+            final int homeH = listY + listH - 1 - homeY;
+            ExplorerHome.Page page = null;
+            Draw.pushScissor(g, wellX + 1, listY + 1, wellX + wellW - 1, listY + listH - 1);
             if (dir.equals(ExplorerHome.COMPUTER)) {
-                homeHits = ExplorerHome.drawComputer(g, font, skin, wellX + 1, listY + 1, wellW - 2, listH - 2,
-                        computerFolders(), drives, network, homeChosen, icons, homeForm());
+                page = ExplorerHome.drawComputer(g, font, skin, homeX, homeY, homeW, homeH, computerFolders(), drives,
+                        network, homeChosen, icons, homeForm());
             } else if (dir.equals(ExplorerHome.LIBRARIES_KEY)) {
-                homeHits = ExplorerHome.drawLibraries(g, font, skin, wellX + 1, listY + 1, wellW - 2, listH - 2,
-                        libraries(), homeChosen, icons);
+                page = ExplorerHome.drawLibraries(g, font, skin, homeX, homeY, homeW, homeH, libraries(), homeChosen,
+                        icons);
             } else if (dir.equals(ExplorerHome.OTHER_KEY)) {
                 final List<DiskFilesPayload.WireVolume> others = new ArrayList<>();
                 for (final DiskFilesPayload.WireVolume v : drives) {
@@ -2231,16 +2260,24 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
                 Draw.text(g, font, GameText.resolve(ExplorerHome.CONNECT_TO_SERVER), wellX + 4,
                         cy + (CONNECT_ROW_H - 8) / 2, skin.text());
             } else if (dir.equals(RECENT_KEY)) {
-                homeHits = ExplorerHome.drawQuick(g, font, skin, wellX + 1, listY + 1, wellW - 2, listH - 2,
-                        List.of(), recentFiles(), homeChosen, icons, ExplorerHome.Form.RECENT);
+                page = ExplorerHome.drawQuick(g, font, skin, homeX, homeY, homeW, homeH, List.of(), recentFiles(),
+                        homeChosen, icons, ExplorerHome.Form.RECENT);
             } else if (dir.equals(STARRED_KEY)) {
-                homeHits = ExplorerHome.drawStarred(g, font, skin, wellX + 1, listY + 1, wellW - 2, listH - 2,
-                        starredFiles(), ExplorerHome.starredFolders(host), homeChosen, icons);
+                page = ExplorerHome.drawStarred(g, font, skin, homeX, homeY, homeW, homeH, starredFiles(),
+                        ExplorerHome.starredFolders(host), homeChosen, icons);
             } else {
-                homeHits = ExplorerHome.drawQuick(g, font, skin, wellX + 1, listY + 1, wellW - 2, listH - 2,
-                        quickFolders(), recentFiles(), homeChosen, icons, homeForm());
+                page = ExplorerHome.drawQuick(g, font, skin, homeX, homeY, homeW, homeH, quickFolders(),
+                        recentFiles(), homeChosen, icons, homeForm());
             }
+            Draw.popScissor(g);
+            if (page != null) {
+                homeHits = page.hits();
+            }
+            homeMost = page == null ? 0 : Math.max(0, (page.tall() - (listH - 2) + HOME_STEP - 1) / HOME_STEP);
+            homeScroll = Math.min(homeScroll, homeMost);
+            homeBar.setBounds(wellX + wellW - 1 - HOME_BAR_W, listY + 1, HOME_BAR_W, listH - 2);
         }
+        homeBar.setVisible(atHome() && homeMost > 0);
         if (listWidth < width) {
             drawDetailsPane(g, font, x + listWidth, y + FilesLayout.colsY(bar), width - listWidth,
                     FilesLayout.listY(bar) + FilesLayout.listH(height, bar) - FilesLayout.colsY(bar));
@@ -4791,7 +4828,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
      */
     private boolean homeClicked(final double mx, final double my, final int button) {
         if (mx < homeWell[0] || mx >= homeWell[0] + homeWell[2] || my < homeWell[1]
-                || my >= homeWell[1] + homeWell[3]) {
+                || my >= homeWell[1] + homeWell[3] || homeBar.visible() && homeBar.contains(mx, my)) {
             return false;
         }
         for (final ExplorerHome.Hit hit : homeHits) {
@@ -5679,7 +5716,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         }
         // The wheel anywhere else in the window moves the listing.
         final int step = delta > 0 ? -1 : 1;
-        if (iconView) {
+        if (atHome()) {
+            homeScroll = Math.max(0, Math.min(homeMost, homeScroll + step));
+        } else if (iconView) {
             iconGrid.scrollBy(step);
         } else {
             fileList.setScroll(fileList.scroll() + step);

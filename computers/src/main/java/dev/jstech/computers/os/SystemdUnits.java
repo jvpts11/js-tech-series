@@ -29,9 +29,6 @@ public final class SystemdUnits {
     private static final String CRONIE = "cronie";
     private static final String SSH = "ssh";
     private static final String SSHD = "sshd";
-    /* The distributions that name them their own way, by their id's path. */
-    private static final String FEDORA = "fedora";
-    private static final String ARCH = "arch";
 
     private SystemdUnits() {
     }
@@ -55,18 +52,27 @@ public final class SystemdUnits {
         }
         final ComputerSettings settings = console.settings();
         final List<Unit> out = new ArrayList<>();
-        // Each distribution's own names for the two: Fedora's crond and sshd, Arch's and Gentoo's cronie, Debian's cron
-        // and ssh.
-        final String path = system.id().getPath();
-        if (path.contains(FEDORA)) {
-            out.add(new Unit(CROND, "Command Scheduler", settings.cronEnabled()));
-            out.add(new Unit(SSHD, "OpenSSH server daemon", settings.remoteAllowed()));
-        } else if (path.contains(ARCH) || SystemProcesses.openRc(system.platform(), system.packageManager())) {
-            out.add(new Unit(CRONIE, "Periodic Command Scheduler", settings.cronEnabled()));
-            out.add(new Unit(SSHD, "OpenSSH Daemon", settings.remoteAllowed()));
-        } else {
-            out.add(new Unit(CRON, "Regular background program processing daemon", settings.cronEnabled()));
-            out.add(new Unit(SSH, "OpenBSD Secure Shell server", settings.remoteAllowed()));
+        /*
+         * Each family's own names for the two, told by the manager it installs with: Fedora's crond and sshd, Arch's
+         * (CachyOS too) and Gentoo's cronie, NixOS's cron and sshd, Debian's cron and ssh.
+         */
+        switch (system.packageManager()) {
+            case DNF -> {
+                out.add(new Unit(CROND, "Command Scheduler", settings.cronEnabled()));
+                out.add(new Unit(SSHD, "OpenSSH server daemon", settings.remoteAllowed()));
+            }
+            case PACMAN, EMERGE -> {
+                out.add(new Unit(CRONIE, "Periodic Command Scheduler", settings.cronEnabled()));
+                out.add(new Unit(SSHD, "OpenSSH Daemon", settings.remoteAllowed()));
+            }
+            case NIX -> {
+                out.add(new Unit(CRON, "Cron Daemon", settings.cronEnabled()));
+                out.add(new Unit(SSHD, "SSH Daemon", settings.remoteAllowed()));
+            }
+            default -> {
+                out.add(new Unit(CRON, "Regular background program processing daemon", settings.cronEnabled()));
+                out.add(new Unit(SSH, "OpenBSD Secure Shell server", settings.remoteAllowed()));
+            }
         }
         for (final ProgramSpec service : OpenBsdServices.installedServices(console)) {
             out.add(new Unit(service.commandName(), service.displayName(), machine.serviceRunning(service)));

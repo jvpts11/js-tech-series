@@ -26,7 +26,9 @@ import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -38,6 +40,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import static dev.jstech.tests.testkit.computers.TestShell.fullShell;
 import static dev.jstech.tests.testkit.computers.TestShell.says;
+import static dev.jstech.tests.testkit.computers.TestShell.text;
 
 /**
  * The shell commands whose machine side nothing else exercised, run on a real network the way a player types them:
@@ -200,6 +203,53 @@ public final class ShellCoverageGameTests {
         helper.assertTrue(says(install, "could not resolve mirror://") && !says(install, "not found"),
                 "pckmgr answers, and says why it cannot install; got " + install);
         helper.succeed();
+    }
+
+    /**
+     * A program with a window of its own opens beside the terminal by its command, on a desktop that shows it; with no
+     * desktop the prompt says there is none, and one the machine lacks stays a word it does not know.
+     */
+    @GameTest(template = ARENA)
+    public static void programs_openTheirWindowByTheirCommandOnADesktop(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(
+                new BlockPos(2, 2, 2), ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "ubuntu"));
+        final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
+        final CliShell shell = CliCommands.shellFor(cli, 80);
+        pc.console().install("jsc:minesweeper");
+        final CliShell.Response bare = shell.run("mines", cli);
+        helper.assertTrue(bare.handOver() == null && bare.lines().stream()
+                        .anyMatch(line -> line.text().contains("cannot open display")),
+                "with no desktop nothing opens; got " + bare.lines());
+        pc.console().install("jsc:gnome");
+        final CliShell.HandOver opened = shell.run("mines", cli).handOver();
+        helper.assertTrue(opened != null && CliShell.HandOver.WINDOW.equals(opened.editor())
+                && "minesweeper".equals(opened.path()), "on a desktop its window opens; got " + opened);
+        final CliShell.Response unknown = shell.run("exposure", cli);
+        helper.assertTrue(unknown.handOver() == null, "a program that is not there opens nothing");
+        helper.succeed();
+    }
+
+    /** Each family of Linux has its own names for the services of the scheduled lines and of ssh. */
+    @GameTest(template = ARENA)
+    public static void systemctl_namesTheServicesAsTheDistributionDoes(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final Map<String, List<String>> names = Map.of("ubuntu", List.of("cron.service", "ssh.service"), "fedora",
+                List.of("crond.service", "sshd.service"), "cachyos", List.of("cronie.service", "sshd.service"),
+                "nixos", List.of("cron.service", "sshd.service"));
+        // A Mainframe is machine enough for each of them, the newest too.
+        final Map<String, MainframeBlockEntity> machines = new HashMap<>();
+        for (final String system : names.keySet()) {
+            machines.put(system, world.placeMainframeWithSystem(new BlockPos(1 + 2 * machines.size(), 2, 2),
+                    ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, system)));
+        }
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> names.forEach((system, units) -> {
+                    final ServerCliComputer cli = new ServerCliComputer(machines.get(system), helper.getLevel());
+                    final String said = text(CliCommands.shellFor(cli, 80).run("systemctl", cli));
+                    helper.assertTrue(units.stream().allMatch(said::contains),
+                            system + " lists " + units + "; got " + said);
+                }))
+                .thenSucceed();
     }
 
     @GameTest(template = ARENA)

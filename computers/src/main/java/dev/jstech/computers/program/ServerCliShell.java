@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program;
 
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.api.machine.IComputer;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
@@ -325,6 +326,23 @@ abstract class ServerCliShell implements ICliComputer {
             }
         }
         return false;
+    }
+
+    /* A program of the desktop the machine starts, by its command: installed, and one this kind of machine runs. */
+    @Override
+    @Nullable
+    public String windowNamed(final String word) {
+        if (!(hostBlock instanceof IOsHost computer) || computer.installedDesktopId() == null || dosMode()) {
+            return null;
+        }
+        for (final ProgramSpec spec : Programs.all()) {
+            if (spec.kind().launchedFromDesktop() && spec.commandName().equalsIgnoreCase(word)
+                    && spec.hostScope().admits(computer.machine()) && hasProgram(spec.id())) {
+                return JsComputers.MODID.equals(spec.id().getNamespace()) ? spec.id().getPath()
+                        : spec.id().toString();
+            }
+        }
+        return null;
     }
 
     /* Whether the machine has a port of any kind a peripheral could take. */

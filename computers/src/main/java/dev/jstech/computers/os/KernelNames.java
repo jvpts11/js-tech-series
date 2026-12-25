@@ -63,10 +63,12 @@ public final class KernelNames {
 
     /**
      * The release each system of a family whose kernel moved with the system runs, by the system's id: a Gentoo or an
-     * Arch installed by hand runs the kernel its install built; each Solarix its SolOS; each PK-UX its own release.
+     * Arch installed by hand runs the kernel its install built; CachyOS and NixOS a newer one than the rest; each
+     * Solarix its SolOS; each PK-UX its own release.
      */
     private static final Map<String, String> SYSTEM_RELEASES = Map.ofEntries(
             Map.entry("gentoo", GENTOO_KERNEL + "-gentoo"), Map.entry("arch", ARCH_RELEASE),
+            Map.entry("cachyos", NixGenerations.LINUX + "-cachyos"), Map.entry("nixos", NixGenerations.LINUX),
             Map.entry("solarix_2", "5.5.1"), Map.entry("solarix_8", "5.8"), Map.entry("solarix_9", "5.9"),
             Map.entry("solarix_10", "5.10"), Map.entry("solarix_11", "5.11"), Map.entry("solarix_11_4", "5.11"),
             Map.entry("pk_ux_11i_v1_5", "B.11.20"), Map.entry("pk_ux_11i_v2", "B.11.23"),

@@ -39,7 +39,7 @@ final class NetworkMapTexts {
     static final TextKey CLOSED = TextKey.of("jsc.network_map.closed", "%s, closed");
     static final TextKey OPENED = TextKey.of("jsc.network_map.opened", "%s, open");
     static final TextKey FEDERATED = TextKey.of("jsc.network_map.federated", "federated");
-    static final TextKey ROUTER = TextKey.of("jsc.network_map.router", "Router");
+    static final TextKey ROUTER = TextKey.of("jsc.network_map.router", "Optical Router");
     static final TextKey DATACENTER = TextKey.of("jsc.network_map.datacenter", "Datacenter %s");
     static final TextKey RUNNING = TextKey.of("jsc.network_map.running", "running");
     static final TextKey RUNNING_BUSY = TextKey.of("jsc.network_map.running_busy", "running, busy");

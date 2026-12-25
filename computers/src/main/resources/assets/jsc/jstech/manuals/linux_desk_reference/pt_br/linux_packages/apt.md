@@ -6,7 +6,7 @@ order: 291
 
 O apt é o gerenciador de pacotes do Ubuntu, do Debian, do Linux Mint e do ChromoOS: é com ele que você instala, remove e atualiza programas pelo nome. Digite apt, um verbo, como install, e o nome do programa, e ele busca no Mirror da rede ([](jsc:mirror_and_packages)). No Fedora esse comando não existe, e quem faz o trabalho é o dnf ([](jsc:dnf)).
 
-Ele ignora palavras que começam com hífen, então apt install -y vim instala o vim normalmente.
+Dá para pedir vários pacotes numa linha só, como em apt install vim emacs, e ele instala um depois do outro. Se um dos nomes não existir, o apt avisa e não instala nenhum. Ele também ignora palavras que começam com hífen, então apt install -y vim instala o vim normalmente.
 
 Table: Os verbos do apt
 

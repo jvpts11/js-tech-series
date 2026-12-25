@@ -88,6 +88,7 @@ final class FramesLaunchers {
     static final int W11_TILE_H = 30;
     static final int W11_SEARCH_H = 14;
     static final int W11_FOOTER_H = 18;
+    private static final int W11_RESULT_H = 15;
 
     FramesLaunchers(final DesktopState desktop) {
         this.desktop = desktop;
@@ -155,7 +156,7 @@ final class FramesLaunchers {
         final int x = desktop.start().left();
         final int h = desktop.start().height();
         final int y = tbY - h;
-        final int w = MENU_W;
+        final int w = desktop.start().width();
         final DesktopTheme theme = desktop.themeColours();
         final Classic c = CLASSIC.get();
         // Raised panel.
@@ -203,7 +204,7 @@ final class FramesLaunchers {
         final int h = desktop.start().height();
         final int y = tbY - h;
         final int x = desktop.start().left();
-        if (mx < x || mx > x + MENU_W || my < y || my > y + h) {
+        if (mx < x || mx > x + desktop.start().width() || my < y || my > y + h) {
             return false;
         }
         final int itemsTop = y + 4;
@@ -327,11 +328,36 @@ final class FramesLaunchers {
         if (index < 0 || !desktop.start().searchText().isEmpty()) {
             return null;
         }
+        final int[] rows = rows11();
+        final int row = index / W11_COLS - desktop.start().firstRow(rows[0], rows[1]);
+        if (row < 0 || row >= rows[1]) {
+            return null;
+        }
         final int x = desktop.start().left();
         final int gridTop = desktop.start().top(tbY) + 6 + W11_SEARCH_H + 5 + 9;
         final int gridX = x + (W11_MENU_W - W11_COLS * W11_TILE_W) / 2;
         return new int[] {gridX + (index % W11_COLS) * W11_TILE_W + W11_TILE_W / 2,
-                gridTop + (index / W11_COLS) * W11_TILE_H + W11_TILE_H / 2};
+                gridTop + row * W11_TILE_H + W11_TILE_H / 2};
+    }
+
+    /**
+     * The rows of Frames 11's Start as {all there are, those it shows}: its grid's, or its search results' while
+     * something is typed.
+     */
+    int[] rows11() {
+        final int shown = desktop.start().pinnedRows();
+        final int count = desktop.start().filtered().size();
+        if (desktop.start().searchText().isEmpty()) {
+            return new int[] {StartMenus.tileRows(count, W11_COLS), shown};
+        }
+        return new int[] {count, Math.min(count, (shown * W11_TILE_H - 2) / W11_RESULT_H)};
+    }
+
+    /* The results Frames 11's Start shows, of those the search found, from where the wheel turned them. */
+    private List<Launcher> results11(final List<Launcher> filtered) {
+        final int[] rows = rows11();
+        final int first = desktop.start().firstRow(rows[0], rows[1]);
+        return filtered.subList(first, Math.min(filtered.size(), first + rows[1]));
     }
 
     boolean click11(final int mx, final int my, final int tbY) {
@@ -355,13 +381,13 @@ final class FramesLaunchers {
         final List<Launcher> filtered = desktop.start().filtered();
         if (!desktop.start().searchText().isEmpty()) {
             int ry = contentTop + 11;
-            for (final Launcher l : filtered) {
-                if (my >= ry && my < ry + 15) {
+            for (final Launcher l : results11(filtered)) {
+                if (my >= ry && my < ry + W11_RESULT_H) {
                     desktop.start().choose(l);
                     desktop.start().close();
                     return true;
                 }
-                ry += 15;
+                ry += W11_RESULT_H;
             }
             return true; // absorb clicks on the search box / empty space
         }
@@ -371,8 +397,9 @@ final class FramesLaunchers {
         if (my >= gridTop && mx >= gridX) {
             final int col = (mx - gridX) / W11_TILE_W;
             final int row = (my - gridTop) / W11_TILE_H;
-            if (col >= 0 && col < W11_COLS) {
-                final int idx = row * W11_COLS + col;
+            final int[] rows = rows11();
+            if (col >= 0 && col < W11_COLS && row < rows[1]) {
+                final int idx = (row + desktop.start().firstRow(rows[0], rows[1])) * W11_COLS + col;
                 if (idx >= 0 && idx < filtered.size()) {
                     desktop.start().choose(filtered.get(idx));
                     desktop.start().close();
@@ -559,9 +586,13 @@ final class FramesLaunchers {
         Draw.text(g, desktop.textFont(), GameText.resolve(DesktopTexts.PINNED), x + 8, contentTop, panelDim);
         final int gridTop = contentTop + 9;
         final int gridX = x + (w - W11_COLS * W11_TILE_W) / 2;
-        for (int i = 0; i < filtered.size(); i++) {
+        // As many rows as there is room for above the taskbar, from where the wheel turned them.
+        final int[] rows = rows11();
+        final int first = desktop.start().firstRow(rows[0], rows[1]) * W11_COLS;
+        desktop.start().drawThumb(g, x + w - 4, gridTop, rows[1] * W11_TILE_H, rows[0], rows[1], panelDim);
+        for (int i = first; i < Math.min(filtered.size(), first + rows[1] * W11_COLS); i++) {
             final int col = i % W11_COLS;
-            final int row = i / W11_COLS;
+            final int row = (i - first) / W11_COLS;
             drawW11Tile(g, filtered.get(i), gridX + col * W11_TILE_W,
                     gridTop + row * W11_TILE_H, panelText, panelHover, panelEdge);
         }
@@ -575,13 +606,15 @@ final class FramesLaunchers {
                 x + 8, contentTop, panelDim);
         int my = contentTop + 11;
         final int rowW = w - 12;
-        for (final Launcher l : filtered) {
-            if (desktop.hoverIn(x + 6, my, rowW, 15)) {
-                g.fill(x + 6, my, x + 6 + rowW, my + 15, panelHover);
+        final int[] rows = rows11();
+        desktop.start().drawThumb(g, x + w - 4, my, rows[1] * W11_RESULT_H, rows[0], rows[1], panelDim);
+        for (final Launcher l : results11(filtered)) {
+            if (desktop.hoverIn(x + 6, my, rowW, W11_RESULT_H)) {
+                g.fill(x + 6, my, x + 6 + rowW, my + W11_RESULT_H, panelHover);
             }
             ProgramIcons.draw(g, x + 8, my + 1, 13, 12, l.programId(), desktop.icons());
             Draw.text(g, desktop.textFont(), l.label(), x + 24, my + 4, panelText);
-            my += 15;
+            my += W11_RESULT_H;
         }
     }
 

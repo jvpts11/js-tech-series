@@ -21,6 +21,7 @@ import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.WindowKeys;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -89,6 +90,22 @@ final class DesktopLaunchers {
     /** What the wallpaper wears as icons, ahead of the files of the desktop folder. */
     List<Launcher> icons() {
         return icons;
+    }
+
+    /**
+     * The Frames' Task Manager, which no menu lists and their search finds; null on the systems whose System Monitor
+     * is the one searched for.
+     */
+    @Nullable
+    Launcher taskManager() {
+        final ProgramSpec spec = desktop.platform() == Platform.FRAMES ? OsRegistry.getProgram(Programs.TASK_MANAGER)
+                : null;
+        if (spec == null) {
+            return null;
+        }
+        final ProgramClient.IDesktopAppFactory factory = ProgramClient.factory(spec.id());
+        return new Launcher(WindowKeys.of(spec.id()), labelOf(spec), spec.id(),
+                () -> factory.create(host, monitorPos, desktopId));
     }
 
     /** The programs installed on this machine, by id path. */

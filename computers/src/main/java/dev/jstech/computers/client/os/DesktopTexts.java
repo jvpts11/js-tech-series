@@ -123,7 +123,6 @@ final class DesktopTexts {
     static final TextKey TYPE_TO_SEARCH_MORE = TextKey.of("jsc.desktop.start.type_to_search_more", "Type to search...");
     static final TextKey SEARCH = TextKey.of("jsc.desktop.start.search", "Search");
     static final TextKey APPLICATIONS = TextKey.of("jsc.desktop.start.applications", "Applications");
-    static final TextKey SLEEP = TextKey.of("jsc.desktop.start.sleep", "Sleep");
     static final TextKey FAVORITES = TextKey.of("jsc.desktop.start.favorites", "Favorites");
     static final TextKey ALL_APPS = TextKey.of("jsc.desktop.start.all_apps", "All Apps");
     static final TextKey SYSTEM = TextKey.of("jsc.desktop.start.system", "System");

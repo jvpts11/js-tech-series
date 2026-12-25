@@ -52,6 +52,7 @@ public record DeviceMap(String host, Text board, List<Text> processors, List<Tex
 
     private static final TextKey OUTPUT = TextKey.of("jsc.devices.output", "Output %s");
     private static final TextKey HUB_PORT = TextKey.of("jsc.devices.hub_port", "Hub port %s");
+    private static final TextKey FRONT_PORT = TextKey.of("jsc.devices.front_port", "Front USB %s");
     private static final TextKey USB_PORT = TextKey.of("jsc.devices.usb_port", "USB %s");
     private static final TextKey SERIAL_PORT = TextKey.of("jsc.devices.serial_port", "Serial (COM%s)");
     private static final TextKey PARALLEL_PORT = TextKey.of("jsc.devices.parallel_port", "Parallel (LPT%s)");
@@ -266,6 +267,11 @@ public record DeviceMap(String host, Text board, List<Text> processors, List<Tex
     /** The name of a hub's port, counted from one. */
     public static Text hubPortName(final int number) {
         return HUB_PORT.with(number);
+    }
+
+    /** The name of a USB port on the front of the case, or of a Mainframe's I/O Module, counted from one. */
+    public static Text frontPortName(final int number) {
+        return FRONT_PORT.with(number);
     }
 
     /** The audio a board carries, named as a sound source. */

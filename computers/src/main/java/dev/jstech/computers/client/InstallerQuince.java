@@ -485,6 +485,9 @@ final class InstallerQuince {
         if (look == QuinceLook.ONE_BIT) {
             return thousands(mb * 1024L) + "K";
         }
+        if (mb >= 1_048_576L) {
+            return String.format(Locale.ROOT, "%.1f TB", mb / 1_048_576.0);
+        }
         if (mb >= 1024) {
             return String.format(Locale.ROOT, "%.1f GB", mb / 1024.0);
         }

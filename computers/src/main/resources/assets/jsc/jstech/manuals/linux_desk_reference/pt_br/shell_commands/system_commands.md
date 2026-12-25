@@ -34,7 +34,7 @@ Table: Algumas configurações do config
 
 | Configuração | O que recebe |
 | --- | --- |
-| `hostname` | O nome pelo qual a rede conhece o computador, que é o que o prompt mostra: letras minúsculas, algarismos e hífens. O comando hostname também muda ele. |
+| `hostname` | O nome pelo qual a rede conhece o computador, que é o que o prompt mostra: letras minúsculas, algarismos e hífens. O comando hostname muda ele, e escrever o nome novo em /etc/hostname também. |
 | `name` | Um nome livre, para você saber qual computador é, como PC da Oficina. |
 | `netshare` | Quanto do disco do sistema a rede pode ler, um número de 0 a 1000, em milésimos: 500 é a metade ([](jsc:local_storage)). |
 | `share` | Uma pasta para abrir aos outros computadores, com read ou write depois dela ([](jsc:shared_folders)). |

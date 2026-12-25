@@ -31,7 +31,7 @@ Table: What systemctl does
 | `systemctl daemon-reload` | Reads the unit files again, after you changed one. |
 | `systemctl is-active cron` | Answers active or inactive, for a script you write to test. |
 
-The service that runs your scheduled lines is named cron on Ubuntu and Debian, crond on Fedora and cronie on Arch Linux; stop it, and no scheduled line runs. The one that lets other computers in is ssh on the first two and sshd on the others.
+The service that runs your scheduled lines is named cron on Ubuntu, Debian and NixOS, crond on Fedora and cronie on Arch Linux and CachyOS; stop it, and no scheduled line runs. The one that lets other computers in is ssh on Ubuntu and Debian and sshd on the others.
 
 You can make a service of your own program too: write a unit file for it in /etc/systemd/system ([](jsc:services)).
 

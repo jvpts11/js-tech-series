@@ -33,7 +33,7 @@ Uma instalação no Fedora escreve estas linhas, nesta ordem ({{table}}).
 ```
 
 ```text
-{"text": "Ao remover, no lugar das linhas de instalação aparece \"Removendo:  <pacote>\". As recusas são as mesmas do apt, e começam com \"E: \" ([](jsc:apt))."}
+{"text": "Ao remover, no lugar das linhas de instalação aparece \"Removendo:  <pacote>\". As recusas dizem o mesmo que as do apt ([](jsc:apt)), e começam com \"Erro: \"."}
 ```
 
 ## Se algo der errado
@@ -41,10 +41,10 @@ Uma instalação no Fedora escreve estas linhas, nesta ordem ({{table}}).
 > [!PROBLEM] comando não encontrado: dnf
 > Esse sistema não é o Fedora. O Ubuntu, o Debian, o Linux Mint e o ChromoOS usam o apt, então digite apt no lugar ([](jsc:apt)).
 
-> [!PROBLEM] E: não foi possível resolver mirror:// - conecte este computador a uma rede com um Mirror
+> [!PROBLEM] Erro: não foi possível resolver mirror:// - conecte este computador a uma rede com um Mirror
 > O computador não está numa rede com um Mirror ligado. Veja como resolver em [](jsc:mirror_and_packages).
 
-> [!PROBLEM] E: não foi possível localizar o pacote <nome>
+> [!PROBLEM] Erro: não foi possível localizar o pacote <nome>
 > O nome está errado, ou o Mirror ainda não tem esse programa. Procure com dnf search. Se não aparecer, leve para o Mirror o disco em que ele vem.
 
 > [!PROBLEM] <nome> já é a versão mais recente

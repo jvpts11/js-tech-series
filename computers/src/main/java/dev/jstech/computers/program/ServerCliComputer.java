@@ -21,9 +21,9 @@ import dev.jstech.computers.dialup.InstalledModem;
 import dev.jstech.computers.dialup.ModemReading;
 import dev.jstech.computers.internet.Firewall;
 import dev.jstech.computers.internet.Hostnames;
-import dev.jstech.computers.internet.NameConflicts;
 import dev.jstech.computers.machine.DebugSession;
 import dev.jstech.computers.machine.DiskTools;
+import dev.jstech.computers.machine.MachineHostname;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.PackageService;
 import dev.jstech.computers.mirror.MirrorConsole;
@@ -357,6 +357,16 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     @Override
+    public boolean packageServed(final String name) {
+        return packages().serves(name);
+    }
+
+    @Override
+    public boolean settingUp() {
+        return host.console() != null && host.console().setup() != null;
+    }
+
+    @Override
     public OpResult packageUpdate() {
         return packages().update();
     }
@@ -481,16 +491,7 @@ public final class ServerCliComputer extends ServerCliNetwork {
     @Override
     public boolean setHostname(final String name) {
         final IOsHost machine = machineWithOwnProcesses();
-        if (machine == null || machine.console() == null || !machine.console().setChosenHostname(name)) {
-            return false;
-        }
-        machine.setChanged();
-        // A hostname another computer of the network holds: both desktops say so.
-        if (!name.isEmpty() && machine instanceof AbstractComputerBlockEntity computer
-                && computer.networkUuid() != null && computer.getLevel() instanceof ServerLevel server) {
-            NameConflicts.tell(server, computer.networkUuid(), name);
-        }
-        return true;
+        return machine != null && MachineHostname.set(machine, name);
     }
 
     @Override

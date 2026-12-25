@@ -55,6 +55,11 @@ interface DesktopInspection {
         return out;
     }
 
+    /** The programs the open launcher lists for what is typed in its search, or every one with nothing typed. */
+    default List<String> startFound() {
+        return desktop().start().filtered().stream().map(Launcher::label).toList();
+    }
+
     /** Screen y of the top of the launcher, which a test holds against the top of the desktop. */
     default int startMenuTop() {
         final DesktopViewport view = desktop().view();

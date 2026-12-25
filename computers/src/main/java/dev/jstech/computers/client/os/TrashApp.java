@@ -55,6 +55,8 @@ public final class TrashApp implements IDesktopApp {
     private final Set<String> selected = new LinkedHashSet<>();
     /** The picture each item name opens with, kept until the next listing so it is not worked out every frame. */
     private final Map<String, ResourceLocation> icons = new HashMap<>();
+    /* Whether a monitor in the world shows it, whose windows are made while its face is drawn. */
+    private final boolean onFace = OffscreenDesktop.drawingFace();
     private int scroll;
     private Order order = Order.AS_DELETED;
     private OsSkin skin = OsSkin.fallback();
@@ -97,10 +99,15 @@ public final class TrashApp implements IDesktopApp {
         }
     }
 
-    /** Has every trash window ask again, which a change to the disk calls for. */
+    /**
+     * Has every trash window ask again, which a change to the disk calls for; one on a monitor's face the player is
+     * out of sight of asks nothing, since its machine would not answer.
+     */
     public static void refreshAll() {
         for (final TrashApp app : List.copyOf(OPEN)) {
-            app.ask();
+            if (!app.onFace || FaceReach.near(app.host)) {
+                app.ask();
+            }
         }
     }
 

@@ -13,6 +13,7 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.X86Level;
+import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.LiveOverlay;
 import dev.jstech.computers.os.NixGenerations;
@@ -520,7 +521,8 @@ final class OsSession {
             }
             // NixOS lays down the file the machine is declared in, and its first generation, built from it.
             if (system != null && NixGenerations.keepsGenerations(osId.toString())) {
-                final String host = this.machine.customName().isEmpty() ? "nixos" : this.machine.customName();
+                final String named = Hostnames.normalize(this.machine.customName());
+                final String host = named.isEmpty() ? "nixos" : named;
                 OsDisks.writeSystemFile(diskCount(), this::diskInSlot, this::putDisk, osId, NixGenerations.CONFIG,
                         NixGenerations.configuration(host, "player"));
                 final long day = this.machine.getLevel() == null ? 0L : this.machine.getLevel().getDayTime() / 24_000L;

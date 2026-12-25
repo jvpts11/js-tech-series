@@ -29,6 +29,9 @@ import dev.jstech.computers.hardware.WorkshopCardSpec;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.os.install.Installers;
+import dev.jstech.computers.os.media.IMediaDrive;
+import dev.jstech.computers.os.media.MachineMedia;
+import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralHub;
 import dev.jstech.core.jstechseries.peripheral.PortKind;
@@ -232,6 +235,7 @@ public final class DeviceMaps {
             out.add(device == null ? DeviceMap.Port.free(family.portName(i))
                     : new DeviceMap.Port(family.portName(i), List.of(linked.device(device))));
         }
+        out.addAll(linked.sticks());
         return out;
     }
 
@@ -242,6 +246,7 @@ public final class DeviceMaps {
         private final IOsHost computer;
         private final List<Long> order;
 
+        private static final String STICK_ICON = "usb_stick";
         /** How deep a chain of hubs is drawn, as deep as the links themselves allow. */
         private static final int MAX_HUB_DEPTH = 16;
 
@@ -280,6 +285,20 @@ public final class DeviceMaps {
 
         DeviceMap.Device device(final long pos) {
             return deviceWithPorts(pos, 0);
+        }
+
+        /* The ports on the case's front, or on a Mainframe's I/O Modules, that hold a stick, each with its stick. */
+        List<DeviceMap.Port> sticks() {
+            final List<DeviceMap.Port> out = new ArrayList<>();
+            for (final IMediaDrive drive : MachineMedia.of(computer, level).drives()) {
+                if ((drive instanceof IMediaDrive.OnFront || drive instanceof IMediaDrive.OnModule)
+                        && drive.format() == MediaFormat.USB) {
+                    out.add(new DeviceMap.Port(DeviceMap.frontPortName(out.size() + 1), List.of(new DeviceMap.Device(
+                            STICK_ICON, GameText.of(drive.medium().getHoverName()), DeviceRows.NO_DEVICE, false,
+                            List.of()))));
+                }
+            }
+            return out;
         }
 
         /*

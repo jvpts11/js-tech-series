@@ -47,7 +47,10 @@ import org.lwjgl.glfw.GLFW;
 final class NetworkMapView extends UiComponent {
 
     private final IMapSource source;
-    private final Set<String> open = new HashSet<>();
+    /** The groups the player opened or closed, against what each comes up as. */
+    private final Set<String> turned = new HashSet<>();
+    /** The groups open in this frame. */
+    private Set<String> open = Set.of();
     private final List<Spot> spots = new ArrayList<>();
     private final StringBuilder search = new StringBuilder();
     private boolean floorPlan;
@@ -70,6 +73,8 @@ final class NetworkMapView extends UiComponent {
     private static final int MINI_W = 64;
     private static final int MINI_H = 40;
     private static final int ASK_EVERY = 40;
+    /** The most machines a network has for its groups to come up open; past that each comes up closed. */
+    private static final int MOST_OPENED = 40;
     private static final double MOST_ZOOM = 4.0;
     private static final double LEAST_ZOOM = 0.3;
     private static final String PEER = "peer:";
@@ -92,8 +97,8 @@ final class NetworkMapView extends UiComponent {
 
     /** Opens or closes the group {@code id}. */
     void toggle(final String id) {
-        if (!this.open.remove(id)) {
-            this.open.add(id);
+        if (!this.turned.remove(id)) {
+            this.turned.add(id);
         }
     }
 
@@ -123,6 +128,7 @@ final class NetworkMapView extends UiComponent {
             nodes.put(node.id(), node);
         }
         final List<MapTree.Item> items = items(this.source.nodes(), data);
+        this.open = opened(data);
         final Map<String, double[]> places = this.floorPlan ? MapTree.floorPlan(items, this.open)
                 : MapTree.hierarchy(items, this.open);
         final double[] fit = MapTree.fit(places.values(), mapW, mapH, MARGIN);
@@ -272,6 +278,34 @@ final class NetworkMapView extends UiComponent {
         return items;
     }
 
+    /* The groups open now: every one while the Map has room for all its machines, else none, but for those turned. */
+    private Set<String> opened(@Nullable final NetworkMapPayload data) {
+        final Set<String> out = new HashSet<>();
+        if (data != null) {
+            final boolean roomForAll = data.nodes().size() <= MOST_OPENED;
+            for (final NetworkMapPayload.Group group : data.groups()) {
+                if (roomForAll != this.turned.contains(group.id())) {
+                    out.add(group.id());
+                }
+            }
+        }
+        return out;
+    }
+
+    /* The machines that hang from the group: a section's servers as the network counts them, a router's as they are. */
+    private static int machinesOf(final NetworkMapPayload data, final NetworkMapPayload.Group group) {
+        if (group.kind() == NetworkMapPayload.GROUP_SECTION) {
+            return group.count();
+        }
+        int count = 0;
+        for (final NetworkMapPayload.Node node : data.nodes()) {
+            if (node.parent().equals(group.id())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     private static Map<String, NetworkMapPayload.Node> extras(@Nullable final NetworkMapPayload data) {
         final Map<String, NetworkMapPayload.Node> extras = new HashMap<>();
         if (data != null) {
@@ -382,9 +416,9 @@ final class NetworkMapView extends UiComponent {
             name = GameText.resolve(section ? NetworkMapTexts.DATACENTER.with(group.name())
                     : NetworkMapTexts.ROUTER.text());
             kind = section ? MapGlyphs.Kind.SECTION : MapGlyphs.Kind.ROUTER;
-            if (group != null && section) {
+            if (group != null) {
                 second = GameText.resolve((this.open.contains(id) ? NetworkMapTexts.OPENED : NetworkMapTexts.CLOSED)
-                        .with(group.count()));
+                        .with(machinesOf(data, group)));
             }
         }
         final boolean matches = this.search.isEmpty() || name.toLowerCase(Locale.ROOT)
@@ -530,16 +564,17 @@ final class NetworkMapView extends UiComponent {
             tx += font.width(word) + 10;
         }
         ly += 11;
-        Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(NetworkMapTexts.RINGS), sw - 8), sx + 4, ly,
-                ctx.skin().dim());
-        ly += 11;
-        for (final String part : TextTable.wrap(GameText.resolve(NetworkMapTexts.HINT), sw - 8,
-                font::width)) {
-            if (ly + 9 > sy + sh) {
+        for (final TextKey note : List.of(NetworkMapTexts.RINGS, NetworkMapTexts.HINT)) {
+            final List<String> parts = TextTable.wrap(GameText.resolve(note), sw - 8, font::width);
+            // A note there is no room for whole is left out, never cut in its middle.
+            if (ly + parts.size() * 9 > sy + sh) {
                 break;
             }
-            Draw.text(g, font, part, sx + 4, ly, ctx.skin().dim());
-            ly += 9;
+            for (final String part : parts) {
+                Draw.text(g, font, part, sx + 4, ly, ctx.skin().dim());
+                ly += 9;
+            }
+            ly += 2;
         }
     }
 
@@ -559,9 +594,7 @@ final class NetworkMapView extends UiComponent {
         int closed = 0;
         if (data != null) {
             for (final NetworkMapPayload.Group group : data.groups()) {
-                if (group.kind() == NetworkMapPayload.GROUP_SECTION && !this.open.contains(group.id())) {
-                    closed++;
-                }
+                closed += this.open.contains(group.id()) ? 0 : 1;
             }
         }
         Draw.text(g, font, GameText.resolve(NetworkMapTexts.STATUS_LINE.with(this.source.networkName(), machines,

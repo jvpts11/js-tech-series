@@ -28,6 +28,7 @@ import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.fs.InstallerLayout;
 import dev.jstech.computers.os.fs.ProgramFilesProjection;
+import dev.jstech.computers.os.fs.SettingsFiles;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.InstallerProjection;
@@ -81,6 +82,10 @@ public final class FileService {
     private static final TextKey DAT_READ_ONLY = TextKey.of("jsc.service.file.dat_read_only",
             "%s: .dat files are read-only (use the Network Interactor to access items)");
     private static final TextKey NOT_FOUND = TextKey.of("jsc.service.file.not_found", "%s: file not found");
+    private static final TextKey BINARY =
+            TextKey.of("jsc.service.file.binary", "%s: a binary file, with no text to read");
+    private static final TextKey BAD_HOSTNAME = TextKey.of("jsc.service.file.bad_hostname",
+            "%s: a hostname is letters, digits and hyphens, with no hyphen at either end");
     /* A Unix's word for a file there is no taking: it is only shown of something installed. */
     private static final TextKey NOT_PERMITTED =
             TextKey.of("jsc.service.file.not_permitted", "%s: Operation not permitted");
@@ -312,6 +317,9 @@ public final class FileService {
             if (system.isPresent()) {
                 return ICliComputer.FsResult.content(system.get());
             }
+            if (ProgramFilesProjection.isFile(host, real)) {
+                return ICliComputer.FsResult.fail(BINARY.with(path));
+            }
         }
         if (content.isEmpty()) {
             // Distinguish a .dat rejection from a plain missing file for a cleaner error.
@@ -387,6 +395,13 @@ public final class FileService {
         this.heard(r);
         final DriveTable.Drive drive = r.drive();
         final String real = r.path();
+        final IOsHost host = this.osHost();
+        if (host != null && drive.drive() == 'C' && host.installedOs() != null
+                && SettingsFiles.holdsHostname(host.installedOs().platform(), real)) {
+            // The file is the machine's name: written over, the machine goes by what it says.
+            return MachineHostname.set(host, content.strip().toLowerCase(Locale.ROOT))
+                    ? ICliComputer.FsResult.ok("") : ICliComputer.FsResult.fail(BAD_HOSTNAME.with(path));
+        }
         // Free space available, crediting back the file being overwritten so a same-size rewrite fits.
         final long oldWeight = DiskFilesystem.weightOf(drive.disk(), real);
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(drive.disk(), real, type, content,

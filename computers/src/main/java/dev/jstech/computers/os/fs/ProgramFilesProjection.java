@@ -507,6 +507,10 @@ public final class ProgramFilesProjection {
         if (openBsd.isPresent()) {
             return openBsd;
         }
+        final Optional<String> setting = SettingsFiles.text(host, os, path);
+        if (setting.isPresent()) {
+            return setting;
+        }
         if (path.equals("etc/inittab")) {
             // The run level the system comes up at, and the one line that keeps a login on the console.
             return Optional.of("is:2:initdefault:\nco:234:respawn:/etc/getty console console\n");

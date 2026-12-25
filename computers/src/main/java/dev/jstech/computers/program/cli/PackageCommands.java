@@ -19,6 +19,8 @@ import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -74,40 +76,49 @@ final class PackageCommands {
                 "install and remove packages from the network mirror");
         /* Each manager's own flags; the words in brackets are the reader's. */
         private static final TextKey USAGE_PACMAN = TextKey.of("jsc.cli.package.pacman.usage",
-                "-S <package> | -R <package> | -Ss [term] | -Q | -Qu | -Syu");
+                "-S <package>... | -R <package>... | -Ss [term] | -Q | -Qu | -Syu");
         private static final TextKey USAGE_EMERGE = TextKey.of("jsc.cli.package.emerge.usage",
-                "[--ask] <package> | --unmerge <package> | --search [term] | --sync | -pvuD @world | --update @world");
+                "[--ask] <package>... | --unmerge <package>... | --search [term] | --sync | -pvuD @world"
+                        + " | --update @world");
         private static final TextKey USAGE_PKG = TextKey.of("jsc.cli.package.pkg.usage",
-                "install <package> | delete <package> | search [term] | info | version -vRL= | update | upgrade");
-        private static final TextKey USAGE_KEG = TextKey.of("jsc.cli.package.keg.usage",
-                "install <formula> | uninstall <formula> | search [term] | list | outdated | update | upgrade");
-        private static final TextKey USAGE = TextKey.of("jsc.cli.package.usage",
-                "install <package> | remove <package> | search [term] | list [--upgradable] | check-update | update"
+                "install <package>... | delete <package>... | search [term] | info | version -vRL= | update"
                         + " | upgrade");
+        private static final TextKey USAGE_KEG = TextKey.of("jsc.cli.package.keg.usage",
+                "install <formula>... | uninstall <formula>... | search [term] | list | outdated | update"
+                        + " | upgrade");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.package.usage",
+                "install <package>... | remove <package>... | search [term] | list [--upgradable] | check-update"
+                        + " | update | upgrade");
         private static final TextKey USAGE_PKG_ADD = TextKey.of("jsc.cli.package.pkg_add.usage",
-                "<package> | -u | -un");
+                "<package>... | -u | -un");
         private static final TextKey USAGE_PKG_DELETE = TextKey.of("jsc.cli.package.pkg_delete.usage",
-                "<package>");
+                "<package>...");
         private static final TextKey USAGE_PKG_INFO = TextKey.of("jsc.cli.package.pkg_info.usage",
                 "[-Q term]");
         /* Solarix's three SVR4 tools, Prophet's Image Packaging System, PK-UX's Software Distributor, and Nix. */
-        private static final TextKey USAGE_PKGADD = TextKey.of("jsc.cli.package.pkgadd.usage", "-d <package>");
-        private static final TextKey USAGE_PKGRM = TextKey.of("jsc.cli.package.pkgrm.usage", "<package>");
+        private static final TextKey USAGE_PKGADD = TextKey.of("jsc.cli.package.pkgadd.usage", "-d <package>...");
+        private static final TextKey USAGE_PKGRM = TextKey.of("jsc.cli.package.pkgrm.usage", "<package>...");
         private static final TextKey USAGE_PKGINFO = TextKey.of("jsc.cli.package.pkginfo.usage", "[-l term]");
         private static final TextKey USAGE_IPS = TextKey.of("jsc.cli.package.ips.usage",
-                "install <package> | uninstall <package> | search [term] | list | refresh | update");
+                "install <package>... | uninstall <package>... | search [term] | list | refresh | update");
         private static final TextKey USAGE_SWINSTALL = TextKey.of("jsc.cli.package.swinstall.usage",
-                "-s <depot> <bundle>");
-        private static final TextKey USAGE_SWREMOVE = TextKey.of("jsc.cli.package.swremove.usage", "<bundle>");
+                "-s <depot> <bundle>...");
+        private static final TextKey USAGE_SWREMOVE = TextKey.of("jsc.cli.package.swremove.usage", "<bundle>...");
         private static final TextKey USAGE_SWLIST = TextKey.of("jsc.cli.package.swlist.usage", "[-a term]");
         private static final TextKey USAGE_NIX = TextKey.of("jsc.cli.package.nix.usage",
-                "-iA nixos.<package> | -e <package> | -q | -qa [term] | -u");
+                "-iA nixos.<package>... | -e <package>... | -q | -qa [term] | -u");
         /* What OpenBSD's tools say of a repository they could not read. */
         private static final TextKey PKG_ADD_NO_MIRROR = TextKey.of("jsc.cli.package.pkg_add.no_mirror",
                 "https://mirror.network/pub/OpenBSD/7.5/packages/: no route to the Mirror");
         /* How the apt family opens a line about a repository it could not read, and one about a refusal. */
         private static final TextKey ERR = TextKey.of("jsc.cli.package.err", "Err: %s");
         private static final TextKey REFUSED = TextKey.of("jsc.cli.package.refused", "E: %s");
+        /* And how the others open theirs: pacman and Nix, dnf and keg, emerge, and the Software Distributor. */
+        private static final TextKey ERROR_LINE = TextKey.of("jsc.cli.package.error_line", "error: %s");
+        private static final TextKey ERROR_TITLED = TextKey.of("jsc.cli.package.error_titled", "Error: %s");
+        private static final TextKey ERROR_MARKED = TextKey.of("jsc.cli.package.error_marked", "!!! %s");
+        private static final TextKey ERROR_IN_CAPITALS = TextKey.of("jsc.cli.package.error_in_capitals",
+                "ERROR:   %s");
         private static final TextKey NO_MIRROR = TextKey.of("jsc.cli.package.no_mirror",
                 "could not resolve mirror://");
         private static final TextKey NOT_ON_A_MIRROR = TextKey.of("jsc.cli.package.not_on_a_mirror",
@@ -317,8 +328,8 @@ final class PackageCommands {
                 case NIX -> {
                     // nix-env's flags; a package is named by its attribute, nixos.vim, which is the program's name.
                     switch (verb) {
-                        case "-iA", "-i", "--install" -> install(ctx, attribute(arg), false);
-                        case "-e", "--uninstall" -> remove(ctx, attribute(arg));
+                        case "-iA", "-i", "--install" -> install(ctx, arg, false);
+                        case "-e", "--uninstall" -> remove(ctx, arg);
                         case "-q", "--query" -> installed(ctx);
                         case "-qa" -> search(ctx, arg);
                         case "-u", "--upgrade" -> upgrade(ctx);
@@ -398,8 +409,15 @@ final class PackageCommands {
                         installed(ctx);
                     }
                 }
-                default -> install(ctx, verb.equals("-d") ? lastWord(arg) : ctx.hasArgs() ? ctx.rest(0) : "", false);
+                default -> install(ctx, verb.equals("-d") ? afterDevice(arg) : ctx.hasArgs() ? ctx.rest(0) : "",
+                        false);
             }
+        }
+
+        /* The packages named after the device -d takes; the one word there is, when it is alone, is the package. */
+        private static String afterDevice(final String words) {
+            final String trimmed = words.trim();
+            return trimmed.substring(trimmed.indexOf(' ') + 1);
         }
 
         /*
@@ -419,16 +437,17 @@ final class PackageCommands {
                 default -> {
                     // The depot is the Mirror whatever it is called, so the bundle is the word beside it; -p previews.
                     final String typed = ctx.hasArgs() ? ctx.rest(0) : "";
-                    String bundle = "";
+                    final List<String> bundles = new ArrayList<>();
                     for (int at = 0; at < ctx.argCount(); at++) {
                         if (ctx.arg(at).equals("-s")) {
                             at++;
                         } else if (!ctx.arg(at).startsWith("-")) {
-                            bundle = ctx.arg(at);
+                            bundles.add(ctx.arg(at));
                         }
                     }
                     // Named after -s alone, it is the bundle there is.
-                    install(ctx, (dryRun(typed) ? "-p " : "") + (bundle.isEmpty() ? lastWord(typed) : bundle), false);
+                    install(ctx, (dryRun(typed) ? "-p " : "")
+                            + (bundles.isEmpty() ? lastWord(typed) : String.join(" ", bundles)), false);
                 }
             }
         }
@@ -541,33 +560,59 @@ final class PackageCommands {
          */
         private Text noMirror() {
             return switch (kind) {
-                case PKG -> CliTexts.SAID_BY.with(name, NO_MIRROR);
+                case APT -> ERR.with(NO_MIRROR);
                 case PKG_ADD -> CliTexts.SAID_BY.with(name, PKG_ADD_NO_MIRROR);
-                default -> ERR.with(NO_MIRROR);
+                default -> refusal(NO_MIRROR.text());
             };
         }
 
         /** A package the manager would not install or remove, opened in its own way too. */
         private Text refusal(final Text why) {
-            return kind == PackageManagerKind.PKG || kind == PackageManagerKind.PKG_ADD
-                    ? CliTexts.SAID_BY.with(name, why) : REFUSED.with(why);
+            return switch (kind) {
+                case PACMAN, NIX -> ERROR_LINE.with(why);
+                case DNF, KEG -> ERROR_TITLED.with(why);
+                case EMERGE -> ERROR_MARKED.with(why);
+                case SWINSTALL -> ERROR_IN_CAPITALS.with(why);
+                case PKG, PKG_ADD, PKGADD, IPS -> CliTexts.SAID_BY.with(name, why);
+                default -> REFUSED.with(why);
+            };
         }
 
         /**
-         * Installs the first package named, passing over whatever options were typed round it.
+         * Installs the packages named, one after the other, passing over whatever options were typed round them. As
+         * the real ones do, each name is looked up before anything is fetched, and one that is no package stops them
+         * all.
          *
          * @param ask whether the manager was told to list what it would do and ask first
          */
         private void install(final CliContext ctx, final String typed, final boolean ask) {
-            final String pkg = packageIn(typed);
-            if (pkg.isEmpty()) {
+            final List<String> packages = packagesIn(typed);
+            if (packages.isEmpty()) {
                 ctx.out().error(usageLine());
                 return;
             }
             if (dryRun(typed)) {
-                wouldInstall(ctx, pkg);
+                packages.forEach(pkg -> wouldInstall(ctx, pkg));
                 return;
             }
+            final ICliComputer computer = ctx.computer();
+            if (packages.size() == 1 || !computer.mirrorReachable() && kind != PackageManagerKind.PKG_ADD) {
+                installOne(ctx, packages.getFirst(), ask);
+                return;
+            }
+            // pkg_add takes a package from a disc too, which it finds as it comes to it.
+            final List<String> unknown = kind == PackageManagerKind.PKG_ADD ? List.of()
+                    : packages.stream().filter(pkg -> !computer.packageServed(pkg)).toList();
+            if (!unknown.isEmpty()) {
+                unknown.forEach(pkg -> ctx.out().error(refusal(ICliPackages.UNABLE_TO_LOCATE.with(pkg))));
+                return;
+            }
+            ctx.out().start(new PackageRun(computer, packages,
+                    (pkg, out) -> installOne(new CliContext(ctx.args(), computer, out, ctx.shell()), pkg, ask)));
+        }
+
+        /* Installs one package, as the manager was asked. */
+        private void installOne(final CliContext ctx, final String pkg, final boolean ask) {
             if (kind == PackageManagerKind.PKG_ADD && fromDisc(ctx, pkg)) {
                 return;
             }
@@ -620,14 +665,15 @@ final class PackageCommands {
             return true;
         }
 
-        /* The first package a line names, whatever options are typed round it; empty when it names none. */
-        private static String packageIn(final String typed) {
+        /* The packages a line names, each once and in its order, whatever options are typed round them. */
+        private List<String> packagesIn(final String typed) {
+            final Set<String> named = new LinkedHashSet<>();
             for (final String word : typed.trim().split("\\s+")) {
                 if (!word.isEmpty() && !word.startsWith("-")) {
-                    return word;
+                    named.add(kind == PackageManagerKind.NIX ? attribute(word) : word);
                 }
             }
-            return "";
+            return List.copyOf(named);
         }
 
         /* Whether an option on the line has the manager say what it would do and do nothing. */
@@ -675,17 +721,28 @@ final class PackageCommands {
             ctx.out().error(NO_MATCH.with(pkg));
         }
 
+        /* Takes off the packages named, one after the other, whatever options are typed round them. */
         private void remove(final CliContext ctx, final String typed) {
-            final String first = packageIn(typed);
-            if (first.isEmpty()) {
+            final List<String> packages = packagesIn(typed);
+            if (packages.isEmpty()) {
                 ctx.out().error(usageLine());
                 return;
             }
             if (dryRun(typed)) {
-                wouldRemove(ctx, first);
+                packages.forEach(pkg -> wouldRemove(ctx, pkg));
                 return;
             }
-            final ICliComputer.OpResult result = ctx.computer().packageRemove(first);
+            if (packages.size() == 1) {
+                removeOne(ctx, packages.getFirst());
+                return;
+            }
+            final ICliComputer computer = ctx.computer();
+            ctx.out().start(new PackageRun(computer, packages,
+                    (pkg, out) -> removeOne(new CliContext(ctx.args(), computer, out, ctx.shell()), pkg)));
+        }
+
+        private void removeOne(final CliContext ctx, final String pkg) {
+            final ICliComputer.OpResult result = ctx.computer().packageRemove(pkg);
             if (result.ok()) {
                 done(ctx, result.message());
             } else {
@@ -770,8 +827,11 @@ final class PackageCommands {
 
         @Override
         public void run(final CliContext ctx) {
-            final ICliComputer.OpResult result = ctx.computer().nixosRebuild(ctx.hasArgs() ? ctx.arg(0) : "");
-            if (result.ok()) {
+            final String action = ctx.hasArgs() ? ctx.arg(0) : "";
+            final ICliComputer.OpResult result = ctx.computer().nixosRebuild(action);
+            if (result.ok() && action.equals("list-generations")) {
+                ICliPackages.rows(result.message()).forEach(ctx.out()::line);
+            } else if (result.ok()) {
                 done(ctx, result.message());
             } else {
                 ctx.out().error(result.message());

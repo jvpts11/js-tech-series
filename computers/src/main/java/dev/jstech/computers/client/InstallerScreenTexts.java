@@ -211,6 +211,11 @@ final class InstallerScreenTexts {
             "Your PC restarts when setup is finished.");
     static final TextKey SECONDS_LEFT_SENTENCE =
             TextKey.of("jsc.installer.screen.seconds_left_sentence", "About %s seconds left.");
+    static final TextKey SECOND_LEFT = TextKey.of("jsc.installer.screen.second_left", "About a second left");
+    static final TextKey SECOND_LEFT_MEDIUM = TextKey.of("jsc.installer.screen.second_left_medium",
+            "About a second left. Leave the medium in.");
+    static final TextKey SECOND_LEFT_SENTENCE =
+            TextKey.of("jsc.installer.screen.second_left_sentence", "About a second left.");
     static final TextKey INSTALLING_ON = TextKey.of("jsc.installer.screen.installing_on", "Installing on Disk %s, %s");
     static final TextKey THE_DRIVE = TextKey.of("jsc.installer.screen.the_drive", "the %s");
     static final TextKey THE_INSTALLATION_MEDIUM =

@@ -33,7 +33,7 @@ An install on Fedora prints its own lines, in this order ({{table}}).
 ```
 
 ```text
-{"text": "A remove prints \"Removing:  <package>\" in place of the install lines. Every refusal is the same as apt's, and begins with \"E: \" ([](jsc:apt))."}
+{"text": "A remove prints \"Removing:  <package>\" in place of the install lines. Every refusal says what apt's says ([](jsc:apt)), and begins with \"Error: \"."}
 ```
 
 ## If something goes wrong
@@ -41,10 +41,10 @@ An install on Fedora prints its own lines, in this order ({{table}}).
 > [!PROBLEM] command not found: dnf
 > This is not Fedora. Ubuntu, Debian, Linux Mint and ChromoOS use apt. Type apt in its place ([](jsc:apt)).
 
-> [!PROBLEM] E: could not resolve mirror:// - connect this computer to a network with a Mirror
+> [!PROBLEM] Error: could not resolve mirror:// - connect this computer to a network with a Mirror
 > The computer is not on a network with a Mirror that is on. Connect it, as [](jsc:mirror_and_packages) explains.
 
-> [!PROBLEM] E: unable to locate package <name>
+> [!PROBLEM] Error: unable to locate package <name>
 > The name is wrong, or the Mirror does not hold the program yet. Find the right name with dnf search. If it is not listed, take the disc it comes on to the Mirror.
 
 > [!PROBLEM] <name> is already the newest version

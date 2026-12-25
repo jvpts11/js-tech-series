@@ -31,7 +31,7 @@ Table: O que o systemctl faz
 | `systemctl daemon-reload` | Lê os arquivos de unidade de novo, depois que você mudou um. |
 | `systemctl is-active cron` | Responde active ou inactive, para um script seu testar. |
 
-O serviço que roda as suas linhas agendadas se chama cron no Ubuntu e no Debian, crond no Fedora e cronie no Arch Linux; se você parar ele, nenhuma linha agendada roda. O que deixa os outros computadores entrarem é o ssh nos dois primeiros, e o sshd nos outros.
+O serviço que roda as suas linhas agendadas se chama cron no Ubuntu, no Debian e no NixOS, crond no Fedora e cronie no Arch Linux e no CachyOS; se você parar ele, nenhuma linha agendada roda. O que deixa os outros computadores entrarem é o ssh no Ubuntu e no Debian, e o sshd nos outros.
 
 Dá para transformar um programa seu em serviço também: escreva um arquivo de unidade para ele em /etc/systemd/system ([](jsc:services)).
 

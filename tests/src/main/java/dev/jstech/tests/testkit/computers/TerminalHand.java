@@ -63,10 +63,16 @@ public final class TerminalHand {
                 said.append(printed.text()).append('\n');
             }
         };
-        // A tick at a time, as the machine's own tick moves it, so no line a tool draws on the way is skipped.
+        /*
+         * A tick at a time, as the machine's own tick moves it, so no line a tool draws on the way is skipped; a setup
+         * the tool waits for moves along beside it.
+         */
         for (int i = 0; i < MOST_SECONDS * SECOND && this.term.busy() && this.term.asking().isEmpty(); i++) {
             this.clock++;
             this.machine.console().foreground().advance(this.clock, sink);
+            if (this.term.busy() && this.machine.console().setup() != null) {
+                SetupRunner.tick(this.machine, this.level, IHostAddress.of(this.machine.getBlockPos()));
+            }
         }
         /*
          * A package manager that hands the work to the machine's own setup, rather than keeping the terminal, is

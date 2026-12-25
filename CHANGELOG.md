@@ -1196,6 +1196,33 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   it.
 
 ### Fixed
+- (Computers) Package managers: with several packages named on one line, `apt install vim emacs`, only the first was
+  installed, and nothing said so of the rest. Each is set up after the one before it, on every system, and a name that
+  is no package is told before anything is fetched. Taking packages off works the same way.
+- (Computers) Launchers: a machine with more programs than its launcher shows at once had some nobody could reach.
+  The wheel moves the lists of Frames 11's Start, Kickoff and GNOME's Activities, and the results of their searches.
+- (Computers) KDE: Kickoff's Favorites, System and Utilities all listed every program, and its foot offered a Sleep that
+  did nothing. Each lists its own programs, what is typed is searched for, and the foot has Restart.
+- (Computers) Frames: searching for the Task Manager in Start finds it.
+- (Computers) Frames 95: Start is as wide as its longest name needs. "Disk Defragmenter" ran out past its edge.
+- (Computers) Files: Home on Frames 10 and 11 cut the names of its folders and ran one into its pin, and what did not
+  fit under the window's edge could not be reached. The folders stand in as many columns as their names fit, and the
+  page scrolls.
+- (Computers) Files: the settings files and logs of a Linux or a Unix, /etc/hosts, /etc/fstab, /etc/passwd,
+  /var/log/syslog and the others, were listed and could not be opened. They say what the machine is, a name written to
+  /etc/hostname becomes its hostname, and a program says it is a binary file.
+- (Computers) Devices: a USB stick in a port of a case's front was missing from lsusb, usbconfig, Device Manager and
+  Info Center.
+- (Computers) Installers: a disk of a terabyte or more is given in terabytes, where Frames' Setup wrote 16777216 MB, and
+  the last second is "About a second left".
+- (Computers) Terminals: pacman, dnf, emerge and keg open an error as the real ones do, and no longer with apt's "E:".
+- (Computers) Terminals: a program with a window of its own opens by its command in a terminal window, `mines` for one,
+  as the manual says. The prompt answered that it knew no such command.
+- (Computers) Monitors: a trash window left open on a monitor in the world shows what is in it, and an explorer left
+  open on one far away no longer asks its computer again at every change to a disk, each time writing a warning in the
+  server's log.
+- (Computers) Paint: a stroke drawn while the game ran slowly could lose where it began. It paints where the click was.
+- (Core) Buttons: a button that opens a dialog stayed drawn pressed after it.
 - (Computers) Racks and servers: on a player's screen the servers of one rack shared the console of whichever was up
   first, its greeting, the lines typed at it, the windows left open. Each one keeps its own now.
 - (Computers) Monitors: with the same program open at a screen and on a monitor in sight, or on two monitors, only one
@@ -2172,8 +2199,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) Programs: a desktop, This PC, Settings, a prompt's hints and the Network Manager's Services tab listed
   only so many programs, commands or engines, and any past that were left out with no word. They list every one,
   however many mods bring them.
-- (Computers) Programs: the Setup window cut short why it refused a program, and a long line in Portuguese. The reason
-  is folded over as many lines as it takes, and the window grows to hold it.
+- (Computers) Programs: the Setup window cut short why it refused a program, where a program comes from, and a long line
+  in Portuguese. The reason is folded over as many lines as it takes, and the window grows to hold the rest.
 
 ## [0.6.9a] - 2026-12-23
 

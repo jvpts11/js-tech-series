@@ -13,6 +13,7 @@ import dev.jstech.computers.client.os.OffscreenDesktop;
 import dev.jstech.computers.client.os.WallpaperStyle;
 import dev.jstech.computers.gui.layout.InstallerLayout;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.operation.payload.InstallerActionPayload;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerPage;
@@ -85,7 +86,7 @@ final class InstallerCalamares implements IOwnInstallerPage {
     private static final int WIN_W = 304;
     private static final int WIN_H = 214;
     private static final int TITLE_H = 12;
-    private static final int SIDE_W = 66;
+    private static final int SIDE_W = 72;
     private static final int MARK_SIZE = 26;
     private static final int PAD = 8;
     private static final int BUTTON_H = 11;
@@ -118,8 +119,8 @@ final class InstallerCalamares implements IOwnInstallerPage {
     private static final TextKey CHECK_MEMORY = TextKey.of("jsc.installer.calamares.check_memory",
             "at least %s of memory");
     private static final TextKey CHECK_DISK = TextKey.of("jsc.installer.calamares.check_disk", "at least %s of disk");
-    private static final TextKey CHECK_NETWORK = TextKey.of("jsc.installer.calamares.check_network",
-            "connected to the network");
+    private static final TextKey CHECK_MIRROR = TextKey.of("jsc.installer.calamares.check_mirror",
+            "a Mirror Server on the network");
     private static final TextKey CHECK_LEVEL = TextKey.of("jsc.installer.calamares.check_level",
             "the processor runs %s");
     private static final TextKey CHECK_NO_LEVEL = TextKey.of("jsc.installer.calamares.check_no_level",
@@ -327,7 +328,7 @@ final class InstallerCalamares implements IOwnInstallerPage {
                 GameText.resolve(CHECK_MEMORY.with(gigabytes(this.brand.memoryMb()))));
         ty = this.check(g, font, c, x, ty, this.anyDiskHolds(),
                 GameText.resolve(CHECK_DISK.with(gigabytes(this.flow.footprintMb()))));
-        ty = this.check(g, font, c, x, ty, this.flow.mirrorAnswers(), GameText.resolve(CHECK_NETWORK.text()));
+        ty = this.check(g, font, c, x, ty, this.flow.mirrorAnswers(), GameText.resolve(CHECK_MIRROR.text()));
         if (this.brand == Brand.CACHYOS) {
             final boolean onLine = !m.level().isEmpty();
             ty = this.check(g, font, c, x, ty, onLine, GameText.resolve(onLine ? CHECK_LEVEL.with(m.level())
@@ -497,7 +498,7 @@ final class InstallerCalamares implements IOwnInstallerPage {
         final List<Code> lines = List.of(
                 new Code("{ config, pkgs, ... }:", "", ""),
                 new Code("{", "", ""),
-                new Code("  networking.hostName = ", "\"" + this.flow.computerName() + "\"", ";"),
+                new Code("  networking.hostName = ", "\"" + Hostnames.normalize(this.flow.computerName()) + "\"", ";"),
                 new Code("  services.desktopManager." + desktop + ".enable = ", "true", ";"),
                 new Code("  users.users." + player + " = { isNormalUser = ", "true", "; };"),
                 new Code("  environment.systemPackages = with pkgs; [ vim ];", "", ""),

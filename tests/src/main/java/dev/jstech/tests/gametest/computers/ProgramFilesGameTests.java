@@ -17,6 +17,7 @@ import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TerminalHand;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -184,6 +185,43 @@ public final class ProgramFilesGameTests {
                     helper.assertTrue(bin.contains("screenfetch"), "an installed package has its binary; got " + bin);
                     final String share = run(shell, cli, "cat /usr/share/screenfetch/readme");
                     helper.assertTrue(share.contains("screenfetch 3.9.1"), "and its readme with its version; got " + share);
+                })
+                .thenSucceed();
+    }
+
+    /** Linux: what is under /etc and in the logs says what the machine is, and /etc/hostname takes a name. */
+    @GameTest(template = ARENA)
+    public static void linux_settingsFilesSayWhatTheMachineIsAndHostnameTakesAName(final GameTestHelper helper) {
+        final CraftingComputerBlockEntity computer = computer(helper, new BlockPos(2, 2, 2), "ubuntu");
+        if (computer == null) {
+            return;
+        }
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final TerminalHand hand = new TerminalHand(computer, helper.getLevel());
+                    final String name = hand.type("hostname").strip();
+                    helper.assertTrue(hand.type("cat /etc/hostname").strip().equals(name),
+                            "/etc/hostname holds the machine's name");
+                    final String hosts = hand.type("cat /etc/hosts");
+                    helper.assertTrue(hosts.contains("127.0.0.1") && hosts.contains(name),
+                            "/etc/hosts names the machine; got " + hosts);
+                    final String passwd = hand.type("cat /etc/passwd");
+                    helper.assertTrue(passwd.contains("root:x:0:0") && passwd.contains("player:x:1000"),
+                            "/etc/passwd lists the accounts; got " + passwd);
+                    final String fstab = hand.type("cat /etc/fstab");
+                    helper.assertTrue(fstab.contains("/dev/sda") && fstab.contains("ext4"),
+                            "/etc/fstab lists what is mounted; got " + fstab);
+                    final String taken = hand.type("echo quarry-7 > /etc/hostname");
+                    helper.assertTrue(taken.isBlank() && hand.type("hostname").strip().equals("quarry-7"),
+                            "a name written there is the machine's from then on; got " + taken);
+                    final String refused = hand.type("echo -bad-name- > /etc/hostname");
+                    helper.assertTrue(refused.contains("a hostname is letters, digits and hyphens"),
+                            "what is no hostname is refused; got " + refused);
+                    helper.assertTrue(hand.type("cat /etc/hostname").strip().equals("quarry-7"),
+                            "and the name stays");
+                    computer.console().install(jsc("screenfetch").toString());
+                    final String binary = hand.type("cat /usr/bin/screenfetch");
+                    helper.assertTrue(binary.contains("binary file"), "a program says it is no text; got " + binary);
                 })
                 .thenSucceed();
     }

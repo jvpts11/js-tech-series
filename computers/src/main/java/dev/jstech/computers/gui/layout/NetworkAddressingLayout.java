@@ -24,9 +24,10 @@ public final class NetworkAddressingLayout {
     public static final int COLUMNS_H = 12;
     public static final int BUTTON_H = 12;
     public static final int FIELD_H = 12;
-    /** The pages' list on the left, and a row of it. */
-    public static final int SIDE_W = 60;
-    public static final int SIDE_ROW_H = 13;
+    /** The pages' list on the left, a row of it, and a line of a row whose name takes two. */
+    public static final int SIDE_W = 66;
+    public static final int SIDE_ROW_H = 18;
+    public static final int SIDE_LINE_H = 7;
     /** Where a page starts, right of the list. */
     public static final int PAGE_X = SIDE_W + 6;
     /** The value column of the network's lines. */

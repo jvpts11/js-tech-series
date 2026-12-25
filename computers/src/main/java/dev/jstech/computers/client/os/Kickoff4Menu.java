@@ -48,6 +48,8 @@ final class Kickoff4Menu {
     private static final int HEADER_H = 32;
     private static final int TABS_H = 28;
     private static final int ROW_H = 21;
+    /** The rows there is room for between the header and the tabs; the wheel turns the list past them. */
+    private static final int ROOM = (H - HEADER_H - 2 - TABS_H) / ROW_H;
     private static final int ICON = 16;
     private static final float TAB_SCALE = 0.65F;
 
@@ -55,10 +57,6 @@ final class Kickoff4Menu {
             new Colours(0xF7FAFCFF, 0xF7E9EFF6, 0xFFFFFFFF, 0xFFDEE9F5, 0xFF34495E, 0xFF9FB0C4, 0xFFFFFFFF,
                     0xFF8A9AAC, 0x808CBEF0, 0x4D5A96DC, 0xFF1D2B3A, 0xFF6B7A8A, 0xFFC5D3E2, 0xFFB8D6F5,
                     0xFFE3A21A, 0xFFC0392B, 0x40001E46));
-
-    /** The everyday programs Favorites starts with on a machine that has them, by id path. */
-    private static final List<String> EVERYDAY = List.of("files", "command_prompt", "editor", "system_monitor",
-            "soundfoundry", "network_manager", "settings");
 
     /** Kickoff's five tabs along its foot, each in its column from the left. */
     enum Tab {
@@ -127,12 +125,12 @@ final class Kickoff4Menu {
             final TextKey empty = typed.isEmpty() ? TransitionTexts.NOTHING_RECENT : DesktopTexts.NO_RESULTS;
             Draw.text(g, desktop.textFont(), GameText.resolve(empty), x + 10, listTop + 6, c.line());
         }
-        for (int i = 0; i < rows.size(); i++) {
+        final int shown = Math.min(rows.size(), ROOM);
+        final int first = desktop.start().firstRow(rows.size(), shown);
+        desktop.start().drawThumb(g, x + W - 3, listTop, listBottom - listTop - 2, rows.size(), shown, c.line());
+        for (int i = 0; i < shown; i++) {
             final int ry = listTop + i * ROW_H;
-            if (ry + ROW_H > listBottom) {
-                break;
-            }
-            final Row row = rows.get(i);
+            final Row row = rows.get(first + i);
             if (desktop.hoverIn(x + 3, ry, W - 6, ROW_H)) {
                 g.fillGradient(x + 3, ry, x + W - 3, ry + ROW_H, c.rowTop(), c.rowBottom());
             }
@@ -154,6 +152,7 @@ final class Kickoff4Menu {
         }
         final int tabsTop = y + H - TABS_H;
         if (my >= tabsTop) {
+            desktop.start().searchAgain();
             tab = Tab.inColumn((mx - x) * Tab.values().length / W);
             return true;
         }
@@ -161,12 +160,20 @@ final class Kickoff4Menu {
         if (my >= listTop) {
             final int index = (my - listTop) / ROW_H;
             final List<Row> rows = rows();
-            if (index >= 0 && index < rows.size() && listTop + (index + 1) * ROW_H <= tabsTop) {
+            final int shown = Math.min(rows.size(), ROOM);
+            if (index < shown) {
+                final Row picked = rows.get(desktop.start().firstRow(rows.size(), shown) + index);
                 desktop.start().close();
-                rows.get(index).action().run();
+                picked.action().run();
             }
         }
         return true;
+    }
+
+    /** The rows of its list as {all there are, those there is room for}. */
+    int[] listed() {
+        final int count = rows().size();
+        return new int[] {count, Math.min(count, ROOM)};
     }
 
     /** The desktop-local middle of tab {@code tab}, for a test. */
@@ -179,7 +186,9 @@ final class Kickoff4Menu {
     /** The desktop-local middle of the row that says {@code name}, or null when the list has none. */
     @Nullable
     int[] rowPoint(final String name, final int tbY) {
-        final List<Row> rows = rows();
+        final int[] listed = listed();
+        final int first = desktop.start().firstRow(listed[0], listed[1]);
+        final List<Row> rows = rows().subList(first, first + listed[1]);
         final int listTop = tbY - H + HEADER_H + 2;
         for (int i = 0; i < rows.size(); i++) {
             if (rows.get(i).name().equals(name)) {
@@ -234,11 +243,8 @@ final class Kickoff4Menu {
 
     private List<Row> favorites() {
         final List<Row> out = new ArrayList<>();
-        for (final String id : EVERYDAY) {
-            final Launcher l = launcher(id);
-            if (l != null) {
-                out.add(program(l));
-            }
+        for (final Launcher l : desktop.start().everyday()) {
+            out.add(program(l));
         }
         return out;
     }

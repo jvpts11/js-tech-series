@@ -61,7 +61,7 @@ public final class TrashPayloads {
         ComputerAccess.accept(registrar, TrashFilePayload.TYPE, TrashFilePayload.STREAM_CODEC,
                 ComputerAccess.machine(TrashFilePayload::hostPos), TrashPayloads::handleTrashFile);
         ComputerAccess.accept(registrar, RequestTrashPayload.TYPE, RequestTrashPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestTrashPayload::hostPos), TrashPayloads::handleRequestTrash);
+                ComputerAccess.machineOrFace(RequestTrashPayload::hostPos), TrashPayloads::handleRequestTrash);
         ComputerAccess.accept(registrar, TrashActionPayload.TYPE, TrashActionPayload.STREAM_CODEC,
                 ComputerAccess.machine(TrashActionPayload::hostPos), TrashPayloads::handleTrashAction);
         registrar.playToClient(TrashListingPayload.TYPE, TrashListingPayload.STREAM_CODEC,

@@ -69,6 +69,14 @@ final class StartMenus {
     private static final int CLASSIC_FRAME = 6 + FramesLaunchers.MENU_ITEM_H + 8;
     private static final int KDE_FRAME = LinuxLaunchers.KDE_HEADER_H + LinuxLaunchers.KDE_FOOTER_H + 8;
     private static final int CINNAMON_FRAME = LinuxLaunchers.CIN_HEADER_H + 10;
+    /* Frames 11's: a pad, the search box, the "Pinned" label, the footer and a pad under it. */
+    private static final int W11_FRAME =
+            6 + FramesLaunchers.W11_SEARCH_H + 5 + 9 + 5 + FramesLaunchers.W11_FOOTER_H + 5;
+    /** How far over the taskbar Frames 11's floats. */
+    private static final int W11_FLOAT = 6;
+    /** The everyday programs, by the path of their ids, in the order Kickoff's Favorites list them. */
+    private static final List<String> EVERYDAY = List.of("fireferret", "files", "command_prompt", "editor", "network",
+            "system_monitor", "soundfoundry", "network_manager", "settings");
 
     StartMenus(final DesktopState desktop) {
         this.desktop = desktop;
@@ -205,12 +213,43 @@ final class StartMenus {
         xpAllOpen = false;
         scroll = 0;
         search.setLength(0);
-        linux.forgetCinnamonCategory();
+        linux.forgetChoices();
     }
 
     /** What has been typed into the search box, empty when nothing has. */
     String searchText() {
         return search.toString();
+    }
+
+    /** Empties the search box and puts the list back at its top, as another of the menu's lists comes up. */
+    void searchAgain() {
+        search.setLength(0);
+        scroll = 0;
+    }
+
+    /** The programs Kickoff's Favorites hold: the everyday ones, of those this machine has. */
+    List<Launcher> everyday() {
+        final List<Launcher> out = new ArrayList<>();
+        for (final String id : EVERYDAY) {
+            for (final Launcher l : desktop.launcherList()) {
+                if (l.programId().getPath().equals(id)) {
+                    out.add(l);
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /** How many rows {@code count} tiles take, {@code columns} to a row; one at least. */
+    static int tileRows(final int count, final int columns) {
+        return Math.max(1, (count + columns - 1) / columns);
+    }
+
+    /** The rows of tiles Frames 11's Start shows, sized to every program so it never resizes typing. */
+    int pinnedRows() {
+        return listRows(tileRows(desktop.launcherList().size(), FramesLaunchers.W11_COLS), W11_FRAME + W11_FLOAT + 2,
+                FramesLaunchers.W11_TILE_H);
     }
 
     /** The programs whose names hold what was typed, or all of them when nothing was. */
@@ -225,6 +264,11 @@ final class StartMenus {
             if (l.label().toLowerCase(Locale.ROOT).contains(q)) {
                 out.add(l);
             }
+        }
+        // The Task Manager is in no list of the menu, and the Frames' search finds it all the same.
+        final Launcher taskManager = desktop.catalogue().taskManager();
+        if (taskManager != null && taskManager.label().toLowerCase(Locale.ROOT).contains(q)) {
+            out.add(taskManager);
         }
         return out;
     }
@@ -288,15 +332,8 @@ final class StartMenus {
             case FRAMES_XP -> FramesLaunchers.XP_HEADER_H + FramesLaunchers.XP_ORANGE_H
                     + Math.max(xpLeftColumnHeight(), xpRight().size() * FramesLaunchers.XP_ROW_H)
                     + FramesLaunchers.XP_FOOTER_H + 6;
-            /*
-             * A pinned grid sized to every program, so the panel does not resize as the search filters it: a pad,
-             * the search box, the "Pinned" label, the rows, the footer and a pad under it.
-             */
-            case FRAMES_11 -> {
-                final int rows = Math.max(1, (count + FramesLaunchers.W11_COLS - 1) / FramesLaunchers.W11_COLS);
-                yield 6 + FramesLaunchers.W11_SEARCH_H + 5 + 9 + rows * FramesLaunchers.W11_TILE_H + 5
-                        + FramesLaunchers.W11_FOOTER_H + 5;
-            }
+            // A pinned grid sized to every program, so the panel does not resize as the search filters it.
+            case FRAMES_11 -> pinnedRows() * FramesLaunchers.W11_TILE_H + W11_FRAME;
             default -> classicRows() * FramesLaunchers.MENU_ITEM_H + CLASSIC_FRAME;
         };
     }
@@ -322,7 +359,7 @@ final class StartMenus {
     /** The launcher's top edge over a panel whose top is {@code tbY}: flush with it, but floating on Frames 11. */
     int top(final int tbY) {
         if (desktop.panelStyle() == PanelStyle.FRAMES_11) {
-            return Math.max(2, tbY - height() - 6); // it floats above the taskbar, but never off the top
+            return Math.max(2, tbY - height() - W11_FLOAT); // it floats above the taskbar, but never off the top
         }
         if (desktop.view().panelOnTop()) {
             return DesktopScreen.TASKBAR_H; // the overview hangs below the top bar
@@ -544,6 +581,7 @@ final class StartMenus {
     boolean type(final char c) {
         if (open && searchable() && c >= 32 && c != 127 && search.length() < SEARCH_MAX) {
             search.append(c);
+            scroll = 0;
             return true;
         }
         return false;
@@ -568,6 +606,7 @@ final class StartMenus {
         if (key == 259) {
             if (!search.isEmpty()) {
                 search.deleteCharAt(search.length() - 1);
+                scroll = 0;
             }
         } else if ((key == 257 || key == 335) && !search.isEmpty()) {
             final List<Launcher> hits = filtered();
@@ -609,12 +648,13 @@ final class StartMenus {
         return tbY - height() + 4 + index * FramesLaunchers.MENU_ITEM_H + FramesLaunchers.MENU_ITEM_H / 2;
     }
 
-    /** Whether the launcher has a live search box: Frames 11's Start and GNOME's Activities overview do. */
+    /** Whether what is typed is searched for: the later Frames' Starts, Kickoff, Mint's menu and GNOME's overview. */
     private boolean searchable() {
-        // A period launcher is a plain list with no search box, even on the GNOME whose modern shell has one.
+        // A period launcher is a plain list with no search box, even on the desktops whose modern shell has one.
         final PanelStyle style = desktop.panelStyle();
         return style == PanelStyle.FRAMES_11 || style == PanelStyle.FRAMES_7 || style == PanelStyle.FRAMES_10
                 || style == PanelStyle.CINNAMON || desktop.kde4()
+                || style == PanelStyle.KDE && !desktop.periodPanel()
                 || (style == PanelStyle.GNOME && !desktop.periodPanel() && !desktop.gnome2());
     }
 
@@ -632,6 +672,7 @@ final class StartMenus {
             return desktop.kickoff4().rowPoint(all.get(index).label(), tbY);
         }
         return switch (desktop.panelStyle()) {
+            case KDE -> desktop.periodPanel() ? null : linux.kdePoint(all.get(index), tbY);
             case FRAMES_7 -> aero.pointOf(all.get(index), tbY);
             case FRAMES_11 -> frames.point11(all.get(index), tbY);
             case FRAMES_10 -> {
@@ -668,12 +709,14 @@ final class StartMenus {
             return new int[] {count, periodRows()};
         }
         if (desktop.kde4()) {
-            return null;
+            return desktop.kickoff4().listed();
         }
         return switch (desktop.panelStyle()) {
-            case KDE -> new int[] {count, kdeRows()};
+            case KDE -> new int[] {linux.kdeCount(), kdeRows()};
             case CINNAMON -> new int[] {linux.cinnamonCount(), cinnamonRows(count)};
-            case FRAMES_XP, FRAMES_7, FRAMES_10, FRAMES_11, GNOME -> null;
+            case GNOME -> linux.gnomeRows();
+            case FRAMES_11 -> frames.rows11();
+            case FRAMES_XP, FRAMES_7, FRAMES_10 -> null;
             default -> new int[] {count, classicRows()};
         };
     }

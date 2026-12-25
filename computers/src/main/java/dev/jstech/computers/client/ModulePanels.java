@@ -82,6 +82,11 @@ final class ModulePanels {
     private static final int MOST_LIGHTS = 10;
     private static final String[] LOAD_LIGHTS = DeviceLamps.numbered("load_", MOST_LIGHTS);
     private static final String[] BATTERY_LIGHTS = DeviceLamps.numbered("gauge_", MOST_LIGHTS);
+    /* The Tape Library Module's tapes: on its shelves, on the way to its drive, and run between its reels. */
+    private static final String[] TAPES_ON_SHELVES =
+            DeviceLamps.numbered("tape_", MainframeModuleKind.TAPE_LIBRARY.places());
+    private static final String[] TAPES_MOVING = {"picked", "cart"};
+    private static final String[] TAPE_ON_REELS = {"reel0", "reel1", "thread"};
     private static final float PIXEL = 1.0F / 16.0F;
     /* How far a needle turns from one end of its meter to the other: half a circle. */
     private static final float HALF_TURN = 180.0F;
@@ -112,6 +117,22 @@ final class ModulePanels {
         // The Console Module's lamp is its monitor's: lit with a picture on it.
         DeviceLamps.show(pose, LAMP_ON, thing instanceof ConsoleModuleBlockEntity console ? console.lit() : running);
         DeviceLamps.show(pose, LAMP_WAIT, thing instanceof TapeModuleBlockEntity tape && tape.working());
+        if (thing instanceof TapeModuleBlockEntity tape) {
+            tapes(tape, pose);
+        }
+    }
+
+    /* The Tape Library Module: each tape in its place, one in the picker and the drive at work, a reel's tape. */
+    private static void tapes(final TapeModuleBlockEntity tape, final ModelPose pose) {
+        for (int place = 0; place < TAPES_ON_SHELVES.length; place++) {
+            DeviceLamps.show(pose, TAPES_ON_SHELVES[place], !tape.tapes().getStackInSlot(place).isEmpty());
+        }
+        for (final String moving : TAPES_MOVING) {
+            DeviceLamps.show(pose, moving, tape.working());
+        }
+        for (final String reel : TAPE_ON_REELS) {
+            DeviceLamps.show(pose, reel, tape.held() > 0);
+        }
     }
 
     /** Writes what {@code module}'s display says, where its model marks its glass. */

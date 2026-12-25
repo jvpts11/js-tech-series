@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.internet.NetworkDns;
 import dev.jstech.computers.machine.PackageService;
 import dev.jstech.computers.mirror.MirrorAdmin;
@@ -22,6 +23,7 @@ import dev.jstech.computers.mirror.MirrorRepositories;
 import dev.jstech.computers.mirror.MirrorRepository;
 import dev.jstech.computers.mirror.MirrorServers;
 import dev.jstech.computers.operation.payload.firmware.NetworkBoot;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramKind;
@@ -34,11 +36,14 @@ import dev.jstech.computers.os.media.MediaReaderBlockEntity;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.install.LiveInstallState;
+import dev.jstech.computers.rack.RackLayout;
+import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.sigma.pack.Manifest;
 import dev.jstech.computers.sigma.pack.Packed;
 import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
+import dev.jstech.tests.testkit.computers.NetworkFixtures;
 import dev.jstech.tests.testkit.computers.TerminalHand;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import dev.jstech.tests.testkit.computers.WanFixtures;
@@ -70,6 +75,9 @@ public final class MirrorServerGameTests {
     private static final int SETTLE = 10;
     private static final ResourceLocation UBUNTU = id("ubuntu");
     private static final MirrorChange ADDED = new MirrorChange(1, 0, 1, MirrorChange.How.UPLOADED, "a disc");
+    /* The rack row a tape library goes in under the seeded server, and its first tape's front slot. */
+    private static final int LIBRARY_ROW = 4;
+    private static final int FIRST_TAPE = LIBRARY_ROW * RackLayout.SLOTS_PER_U;
 
     private MirrorServerGameTests() {
     }
@@ -397,6 +405,69 @@ public final class MirrorServerGameTests {
                             "and pacman installs a desktop from it; got " + said);
                 })
                 .thenSucceed();
+    }
+
+    /* Several packages on one line are set up one after the other, and a name that is no package stops them all. */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void packageManager_installsAndRemovesEveryPackageNamedOnTheLine(final GameTestHelper helper) {
+        final Network net = network(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    holds(helper, net, MirrorRepositories.DEBIAN, "vim", "emacs");
+                    final TerminalHand hand = new TerminalHand(net.source(), helper.getLevel());
+                    final String none = hand.type("apt install vim nothing emacs");
+                    helper.assertTrue(none.contains("E: unable to locate package nothing")
+                                    && !net.source().console().isInstalled("jsc:vim"),
+                            "a name that is no package stops them all; got " + none);
+                    final String said = hand.type("sudo apt install -y vim emacs");
+                    helper.assertTrue(net.source().console().isInstalled("jsc:vim")
+                                    && net.source().console().isInstalled("jsc:emacs"),
+                            "both are installed; got " + said);
+                    final String gone = hand.type("apt remove vim emacs");
+                    helper.assertTrue(!net.source().console().isInstalled("jsc:vim")
+                                    && !net.source().console().isInstalled("jsc:emacs"),
+                            "and both are taken off; got " + gone);
+                })
+                .thenSucceed();
+    }
+
+    /* A tape library with two complete mirrors: once the first is held, restoring goes on to the second. */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void mirrorRestore_goesOnToTheTapeWhoseRepositoryIsLacking(final GameTestHelper helper) {
+        NetworkFixtures.storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerRackBlockEntity rack = NetworkFixtures.seededRack(helper);
+                    rack.getServers().insertItem(LIBRARY_ROW, new ItemStack(ComputingModule.TAPE_LIBRARY.get()),
+                            false);
+                    rack.getFrontSlots().insertItem(FIRST_TAPE, tapeOf(MirrorRepositories.DEBIAN), false);
+                    rack.getFrontSlots().insertItem(FIRST_TAPE + 1, tapeOf(MirrorRepositories.ARCH), false);
+                    rack.unitHost(0).installOs(id("debian"));
+                    rack.unitHost(0).console().install(MirrorServers.PROGRAM.toString());
+                })
+                .thenExecuteAfter(SETTLE, () -> {
+                    final IOsHost server = NetworkFixtures.seededRack(helper).unitHost(0);
+                    final MirrorServers.Served served = MirrorAdmin.servedBy(helper.getLevel(), server).orElseThrow();
+                    final MirrorAdmin.TapeFind first = MirrorAdmin.tapeIn(helper.getLevel(), served).orElseThrow();
+                    helper.assertTrue(first.slot() == 1 && first.repository().equals(MirrorRepositories.DEBIAN),
+                            "an empty mirror starts with the first tape; got " + first);
+                    helper.assertTrue(served.onIt(helper.getLevel(), shell -> MirrorDisk.add(shell,
+                            MirrorRepositories.DEBIAN, MirrorRepositories.catalogue(MirrorRepositories.DEBIAN),
+                            ADDED)), "the mirror takes all of Debian");
+                    final MirrorAdmin.TapeFind next = MirrorAdmin.tapeIn(helper.getLevel(), served).orElseThrow();
+                    helper.assertTrue(next.slot() == 2 && next.repository().equals(MirrorRepositories.ARCH),
+                            "with Debian whole, the next tape is the one to read; got " + next);
+                    helper.assertTrue(MirrorAdmin.restore(helper.getLevel(), served)
+                            && MirrorJobs.of(served.node()).isPresent(), "and restoring reads it");
+                })
+                .thenSucceed();
+    }
+
+    /* An LTO-6 tape holding {@code repository} complete, as a datacenter kept it. */
+    private static ItemStack tapeOf(final MirrorRepository repository) {
+        final ItemStack tape = new ItemStack(ComputingModule.LTO6_TAPE.get());
+        tape.set(ComputingComponents.MIRROR_TAPE.get(), repository.id());
+        return tape;
     }
 
     /* Puts {@code names} into {@code repository} of the network's mirror. */

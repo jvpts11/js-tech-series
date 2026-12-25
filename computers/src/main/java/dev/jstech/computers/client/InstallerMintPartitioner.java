@@ -555,7 +555,8 @@ final class InstallerMintPartitioner {
     }
 
     private static String megabytes(final long mb) {
-        return mb >= 1_024L ? String.format(Locale.ROOT, "%.1f GB", mb / 1_024.0) : mb + " MB";
+        return mb >= 1_048_576L ? String.format(Locale.ROOT, "%.1f TB", mb / 1_048_576.0)
+                : mb >= 1_024L ? String.format(Locale.ROOT, "%.1f GB", mb / 1_024.0) : mb + " MB";
     }
 
     private static String gigabytes(final long mb) {
