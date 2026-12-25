@@ -30,19 +30,21 @@ and tables sit beside it. Every number on it is a first estimate.
 - Each database has its own tables; `USE shop` (kept for each player and each job); `shop.prices` reads another
   database's table.
 - **Items in tables**: `CREATE TABLE ores AS ITEMS [(price REAL)]` holds real items, a row a kind, with columns of its
-  own if given. The items lie on the network's servers and the table holds them apart, so nothing else takes them.
+  own if given. The items lie on the network's servers and the table holds them apart, so nothing else takes them, and
+  `items`, master's own table, counts what is left (*added 2026-12-25*).
   The item verbs address tables: `SELECT 64 diamond FROM shop.ores`, `MOVE 64 diamond FROM items TO shop.ores`,
   `MOVE * FROM shop TO master.items`. `INSERT INTO` an item table is refused (it would invent items): its rows come and
   go only by the item verbs, and no item verb runs inside a transaction. The columns of its own are written by
   `UPDATE shop.ores SET price = 2.5 WHERE item = 'iron_ore'`, by their types and rules, and never `item` or `qty`; what
-  was written for a kind goes with the last of it to leave the table (*added 2026-12-24*). A database with servers of its
-  own takes only items lying on them.
-- **The player's tables**, with the types INT, REAL, TEXT, BOOL, TIME (game time), ITEM (an item, by its id or its
-  shown name, comparable with `items.item`) and **FILEPOINTER**, a whole file stored in the database, weighing on its
-  disks what it weighs on a computer's (`INSERT INTO docs VALUES ('manual', FILE '/home/steve/manual.pdf')`); PRIMARY
-  KEY, NOT NULL, UNIQUE, DEFAULT; ALTER TABLE (ADD and DROP COLUMN), DROP TABLE, TRUNCATE, CREATE INDEX. The verbs on
-  rows go by their shape: `INSERT INTO t VALUES` or `INSERT INTO t QUERY ...` against `INSERT <item>`; `UPDATE t SET`
-  against `UPDATE <item> WITH <card>`; `DELETE FROM t WHERE` against `DELETE ... TO <dest>`.
+  was written for a kind goes with the last of it to leave the table (*added 2026-12-24*). A database with servers of
+  its own takes only items lying on them.
+- **The player's tables**, with the types INT, REAL, TEXT, BOOL, TIME (game time), ITEM (an item, written by its id or
+  its shown name and kept as `items.item` writes it, so the two join) and **FILEPOINTER**, a whole file stored in the
+  database, weighing on its disks what it weighs on a computer's (`INSERT INTO docs VALUES ('manual', FILE
+  '/home/steve/manual.pdf')`); PRIMARY KEY, NOT NULL, UNIQUE (any number of rows may have no value there), DEFAULT;
+  ALTER TABLE (ADD and DROP COLUMN), DROP TABLE, TRUNCATE, CREATE INDEX. The verbs on rows go by their shape: `INSERT
+  INTO t VALUES` or `INSERT INTO t QUERY ...` against `INSERT <item>`; `UPDATE t SET` against `UPDATE <item> WITH
+  <card>`; `DELETE FROM t WHERE` against `DELETE ... TO <dest>`.
 
 ## QUERY, in full
 
@@ -76,7 +78,8 @@ and tables sit beside it. Every number on it is a first estimate.
   runs, so a mistake moves nothing; one that is refused as it runs stops the text there. A job's body may hold several
   statements and a WAIT, the job never starting again while its last run waits; one that stops writes in the network's
   event log at which statement and why, once for each reason.
-- **COUNT** (*changed 2026-12-24*): after an item, how many of it the network holds, 0 when none; after a table, its rows.
+- **COUNT** (*changed 2026-12-24*): after an item, how many of it the network holds, 0 when none; after a table, its
+  rows.
 - **What follows a view's name**, a WHERE, an ORDER BY and a LIMIT, works on the rows the view gives
   (*changed 2026-12-24*).
 - **Each engine's touch of dialect**: TOP n in Midsoft's, LIMIT in NextgreIQL's and Prophet YourIQL's, FETCH FIRST n

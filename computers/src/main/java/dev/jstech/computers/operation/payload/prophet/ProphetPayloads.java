@@ -68,7 +68,7 @@ public final class ProphetPayloads {
         final NetworkUuid net = host.networkUuid();
         final MainframeBlockEntity mainframe = net == null ? null : resolveMainframe(level, net);
         final INetworkEngine running = mainframe == null ? null : mainframe.runningEngine();
-        final Text network = net == null ? Text.EMPTY : Text.literal(networkLabel(net));
+        final Text network = net == null ? Text.EMPTY : Text.literal(networkLabel(level, net));
         if (!(running instanceof ProphetEngine prophet)) {
             final ProgramSpec console = Programs.get(Programs.PROPHET_CONSOLE);
             final Text unmet = console == null ? null : EngineRequirements.unmet(console, mainframe);

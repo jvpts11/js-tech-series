@@ -132,12 +132,12 @@ public final class NetworkManagerApp implements IDesktopApp {
     private static final int TAB_SERVICES = 7;
     private static final int TAB_WIRELESS = 8;
     private static final int STAT_ROW_H = 12;
-    private static final int STATS_REFRESH_FRAMES = 100;
+    private static final long STATS_REFRESH_MS = 2_000L;
     /* The Stats tab's period buttons at their widest, and the least height its graph keeps. */
     private static final int STATS_PERIOD_W = 180;
     private static final int STATS_GRAPH_MIN_H = 24;
 
-    private static final int OPS_REFRESH_FRAMES = 40;
+    private static final long OPS_REFRESH_MS = 1_000L;
     private static final int DEV_ROW_H = 12;
     private static final int LOG_ROW_H = 12;
     /* The Operations view's columns: the id and what it was after the time, the status and who asked at the right. */
@@ -222,7 +222,8 @@ public final class NetworkManagerApp implements IDesktopApp {
     /** Whether the Log tab shows the network's events rather than its Operations. */
     private boolean showingEvents;
     private int tab;
-    private int frame;
+    private final Every operationsRefresh = new Every(OPS_REFRESH_MS);
+    private final Every statsRefresh = new Every(STATS_REFRESH_MS);
     private int lastX;
     private int lastY;
     private int lastW;
@@ -1455,15 +1456,14 @@ public final class NetworkManagerApp implements IDesktopApp {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
         lastFont = font;
-        frame++;
         final boolean asks = !OffscreenDesktop.drawingFace();
         if (!asks) {
             showOnFace();
         }
-        if (asks && (tab == TAB_PROCESSES || tab == TAB_LOG) && frame % OPS_REFRESH_FRAMES == 0) {
+        if (asks && (tab == TAB_PROCESSES || tab == TAB_LOG) && operationsRefresh.due()) {
             requestOps();
         }
-        if (asks && tab == TAB_STATS && frame % STATS_REFRESH_FRAMES == 0) {
+        if (asks && tab == TAB_STATS && statsRefresh.due()) {
             PacketDistributor.sendToServer(new RequestNetworkManagerPayload(host));
         }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);

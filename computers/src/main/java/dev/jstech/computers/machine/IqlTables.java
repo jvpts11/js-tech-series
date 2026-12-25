@@ -17,6 +17,7 @@ import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.database.SystemTables;
+import dev.jstech.computers.database.TableHolds;
 import dev.jstech.computers.eventlog.NetworkWorldEvents;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.neural.NeuralMachines;
@@ -117,6 +118,11 @@ public final class IqlTables {
             "network");
     /** The table of what the computer asking holds, which a studio counts on the computer it runs on. */
     public static final String LOCAL_TABLE = "local";
+    /**
+     * What the engine reads to count an item by its name, no table a statement can write: everything the network holds,
+     * the items table's rows with what the tables of items hold apart among them.
+     */
+    public static final String STOCK = "stock*";
     /**
      * The network's own tables, in the order a studio lists them, the ones describing it as an IQL server last; the
      * other mods' come after.
@@ -314,7 +320,7 @@ public final class IqlTables {
      */
     public static int count(final ServerLevel level, final NetworkUuid network, final String table) {
         return switch (table.toLowerCase(Locale.ROOT)) {
-            case "items" -> NetworkStorage.of(level, network).query().size();
+            case "items" -> TableHolds.ofMaster(level, network, NetworkStorage.of(level, network).query(), null).size();
             case "servers" -> NetworkSystem.get(level).serversOf(network).size();
             case "disks" -> disks(level, network).size();
             case "operations" -> {
@@ -461,7 +467,8 @@ public final class IqlTables {
                 : NetworkStorage.ofServers(level, List.of(scope));
         final NetworkStorage whole = NetworkStorage.of(level, network);
         final List<Map<String, Text>> rows = new ArrayList<>();
-        for (final Map.Entry<StorageKey, Long> entry : storage.query().entrySet()) {
+        for (final Map.Entry<StorageKey, Long> entry : TableHolds.ofMaster(level, network, storage.query(), scope)
+                .entrySet()) {
             final StorageKey key = entry.getKey();
             final Map<String, Text> row = stackRow(key.stack(1), key.registryId().getPath(), entry.getValue());
             row.put("server", scope == null ? location(level, whole, key) : Text.literal(server));

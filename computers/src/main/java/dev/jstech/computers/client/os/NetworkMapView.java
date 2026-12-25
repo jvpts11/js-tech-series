@@ -62,7 +62,7 @@ final class NetworkMapView extends UiComponent {
     private boolean panning;
     private double lastX;
     private double lastY;
-    private int frame;
+    private final Every asking = Every.startingNow(ASK_MS);
 
     static final int SIDE_W = 146;
     static final int BAR_H = 14;
@@ -72,7 +72,7 @@ final class NetworkMapView extends UiComponent {
     private static final int GRID = 16;
     private static final int MINI_W = 64;
     private static final int MINI_H = 40;
-    private static final int ASK_EVERY = 40;
+    private static final long ASK_MS = 1_000L;
     /** The most machines a network has for its groups to come up open; past that each comes up closed. */
     private static final int MOST_OPENED = 40;
     private static final double MOST_ZOOM = 4.0;
@@ -111,7 +111,7 @@ final class NetworkMapView extends UiComponent {
     @Override
     public void render(final GuiGraphics g, final UiContext ctx) {
         final IHostAddress host = this.source.host();
-        if (host != null && this.frame++ % ASK_EVERY == 0) {
+        if (host != null && this.asking.due()) {
             PacketDistributor.sendToServer(new RequestNetworkMapPayload(host));
         }
         this.spots.clear();

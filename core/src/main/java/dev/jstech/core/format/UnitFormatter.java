@@ -12,6 +12,8 @@ import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Supplier;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Formats numeric values with mod units, locale-aware.
@@ -30,6 +32,10 @@ public final class UnitFormatter {
     };
     /** The SI prefixes, a thousand apart, from none to exa. */
     private static final String[] SI_PREFIXES = {"", "k", "M", "G", "T", "P", "E"};
+    /* The last one made on each thread: its formats serve one thread at a time. */
+    private static final ThreadLocal<UnitFormatter> KEPT = new ThreadLocal<>();
+    /* The game's language, as a player's game tells it; English where there is no player. */
+    private static volatile Supplier<Locale> language = () -> Locale.ENGLISH;
 
     private final Locale locale;
     private final NumberFormat fullFormat;
@@ -43,8 +49,25 @@ public final class UnitFormatter {
         this.compactFormat.setMaximumFractionDigits(FRACTION_DIGITS);
     }
 
-    public static UnitFormatter forCurrentLocale(){
-        return new UnitFormatter(Locale.getDefault());
+    /**
+     * One that writes numbers as the game's language does, whatever the computer it runs on speaks: on a server of its
+     * own, whose texts are English, as English does. Kept for each thread, as screens ask for one every frame.
+     */
+    public static UnitFormatter forCurrentLocale() {
+        final Locale now = language.get();
+        final UnitFormatter before = KEPT.get();
+        if (before != null && before.locale.equals(now)) {
+            return before;
+        }
+        final UnitFormatter made = new UnitFormatter(now);
+        KEPT.set(made);
+        return made;
+    }
+
+    /** Has {@link #forCurrentLocale()} write as {@code spoken} says the game's language does, asked each time. */
+    @ApiStatus.Internal
+    public static void writeAs(final Supplier<Locale> spoken) {
+        language = Objects.requireNonNull(spoken, "spoken must not be null");
     }
 
     public String full(final long value, final Unit unit) {

@@ -62,7 +62,7 @@ A job can run a query too, but it throws the rows away, so a job gives you no re
 > [!PROBLEM] The reply reads "the network's engine keeps no views or procedures".
 > The network runs NextgreIQL, or an old YourIQL. Type the query itself each time, keep it in a file of the studio, or change the engine ([](jsc:engine_services)).
 
-> [!PROBLEM] The reply reads "IQL recursion too deep (a procedure or view referencing itself?)".
+> [!PROBLEM] The reply reads "IQL recursion too deep (a procedure, a view or a trigger running itself?)".
 > The view calls itself. Remove the reference to the view's own name.
 
 > [!PROBLEM] The reply reads "a name is at most 64 characters long".

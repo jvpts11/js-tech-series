@@ -90,9 +90,9 @@ final class NetworkEventLogView {
     /** The whole of the line under the pointer when its column cuts it, drawn in the window's tooltip pass. */
     @Nullable
     private String hoveredMessage;
-    private int frame;
+    private final Every refresh = Every.startingNow(REFRESH_MS);
 
-    private static final int REFRESH_FRAMES = 40;
+    private static final long REFRESH_MS = 1_000L;
     private static final int TIP_H = 13;
     /*
      * Plain text, which the Editor opens: a .log is the system's own, written only by the system, so a program's save
@@ -221,7 +221,7 @@ final class NetworkEventLogView {
         if (!shown) {
             return;
         }
-        if (frame++ % REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
+        if (!OffscreenDesktop.drawingFace() && refresh.due()) {
             request();
         }
         // The panel passes a click on only to what lies inside its own bounds.

@@ -12,7 +12,6 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.OpenBootMenuPayload;
 import dev.jstech.computers.operation.payload.OpenComputerUiPayload;
 import dev.jstech.computers.operation.payload.OpenInstallDonePayload;
-import dev.jstech.computers.operation.payload.OpenInstallerPayload;
 import dev.jstech.computers.operation.payload.OpenPostPayload;
 import dev.jstech.computers.operation.payload.OpenSystemBootPayload;
 import dev.jstech.computers.operation.payload.OsInstallProgressPayload;
@@ -130,8 +129,7 @@ public final class SessionOpenings {
         final InstallerFlow flow = computer.installer();
         final OsInstallJob job = computer.installing();
         if (flow != null) {
-            final int done = job == null ? flow.ticksTotal() : job.ticksTotal() - job.ticksLeft();
-            return OpenInstallerPayload.of(owner, monitorPos, flow, done);
+            return OsInstallRunner.pageOf(owner, monitorPos, flow, job);
         }
         if (job == null) {
             return null;

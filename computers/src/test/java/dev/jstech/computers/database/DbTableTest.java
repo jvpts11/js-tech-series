@@ -97,6 +97,14 @@ class DbTableTest {
     }
 
     @Test
+    void clash_letsAnyNumberOfRowsLeaveAUniqueColumnEmpty() {
+        prices.rows().add(new ArrayList<>(List.of(new IqlValue.Item("diamond"), IqlValue.of(8.5),
+                IqlValue.text("new"), IqlValue.NULL)));
+        assertNull(prices.clash(List.of(new IqlValue.Item("coal"), IqlValue.of(0.1), IqlValue.text("new"),
+                IqlValue.NULL), -1));
+    }
+
+    @Test
     void clash_skipsTheRowBeingChanged() {
         prices.rows().add(row("diamond", 8.5, 1L));
         assertNull(prices.clash(row("diamond", 9.0, 1L), 0));

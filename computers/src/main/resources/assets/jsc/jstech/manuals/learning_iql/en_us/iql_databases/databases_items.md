@@ -20,7 +20,7 @@ MOVE * FROM shop TO master.items;
 3. MOVE them FROM the table TO items to let them go, or SELECT them FROM the table to take them out to your computer.
 4. MOVE * FROM a database TO master.items lets every item of every table go.
 
-Moving items into a table or out of it takes no time, since they do not leave their disks: only who holds them changes. Read the table with QUERY * FROM shop.ores, which shows the columns item and qty, then the table's own.
+Moving items into a table or out of it takes no time, since they do not leave their disks: only who holds them changes. Read the table with QUERY * FROM shop.ores, which shows the columns item and qty, then the table's own. What a table holds is not in the items table while it holds it: QUERY items counts what is left to the rest of the network.
 
 Its rows come and go only by the item verbs: MOVE, SELECT, DELETE and DROP of items. INSERT INTO with values is refused, since a row written there would invent items, and so is DELETE FROM. The columns of its own are yours to write, with UPDATE: UPDATE shop.ores SET price = 2.5 WHERE item = 'iron_ore'. Until you write one, it holds its DEFAULT, or NULL when it has none. The item and qty columns cannot be written, and what you wrote for a kind goes when the last of that kind leaves the table. No item verb runs inside a transaction, as items moved cannot be put back.
 

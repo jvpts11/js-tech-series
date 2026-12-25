@@ -8,6 +8,7 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.database.TableHolds;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.os.IOsHost;
@@ -160,7 +161,7 @@ public final class NetworkReadService {
 
     /** Every kind of thing the network holds and how much of it, the most first. */
     public List<ICliComputer.StoredItem> everything() {
-        return this.query(null, "", EVERYTHING);
+        return this.listed(null, "", EVERYTHING, false);
     }
 
     /*
@@ -182,7 +183,8 @@ public final class NetworkReadService {
     }
 
     /**
-     * What the network holds, item by item, filtered by a condition and scoped to one server by name.
+     * The items table, item by item, filtered by a condition and scoped to one server by name: what the network holds,
+     * but for what its tables of items hold apart.
      *
      * @param where  the condition an item has to meet, or null for every item
      * @param server a server name to scope the read to, or {@code ""} for the whole network
@@ -190,6 +192,12 @@ public final class NetworkReadService {
      */
     public List<ICliComputer.StoredItem> query(@Nullable final IIqlCondition where, final String server,
                                                final int limit) {
+        return this.listed(where, server, limit, true);
+    }
+
+    /* What the network holds, {@code masters} leaving out what its tables of items hold apart. */
+    private List<ICliComputer.StoredItem> listed(@Nullable final IIqlCondition where, final String server,
+                                                 final int limit, final boolean masters) {
         final NetworkUuid net = this.terminal.networkUuid();
         if (net == null) {
             return List.of();
@@ -203,11 +211,13 @@ public final class NetworkReadService {
                 : server;
         final NetworkStorage storage;
         final String scopedServer;
+        final NodeUuid scoped;
         if (serverName == null || serverName.isBlank()) {
             storage = NetworkStorage.of(this.level, net);
             scopedServer = "";
+            scoped = null;
         } else {
-            final NodeUuid scoped = this.serverNamed(net, serverName);
+            scoped = this.serverNamed(net, serverName);
             if (scoped == null) {
                 return List.of(); // a WHERE server that names no server yields nothing
             }
@@ -218,7 +228,9 @@ public final class NetworkReadService {
          * Filter by the condition, then sort by quantity and take the top rows: the limit applies after the
          * sort so the result is the largest holdings, not an arbitrary slice.
          */
-        return storage.query().entrySet().stream()
+        final Map<StorageKey, Long> stock = masters ? TableHolds.ofMaster(this.level, net, storage.query(), scoped)
+                : storage.query();
+        return stock.entrySet().stream()
                 .filter(entry -> where == null
                         || where.matches(rowOf(entry.getKey(), entry.getValue(), scopedServer)))
                 .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
@@ -315,6 +327,7 @@ public final class NetworkReadService {
                                                      final String server, final int limit) {
         return switch (object.toLowerCase(Locale.ROOT)) {
             case "items", "*" -> this.query(where, server, limit); // '*' means every item, like SELECT *
+            case IqlTables.STOCK -> this.listed(where, server, limit, false);
             case "servers" -> this.queryRows("servers", where, limit, "name", "used", "era");
             case "operations" -> this.queryRows("operations", where, limit, "item", "moved", "state");
             case "computers" -> this.queryRows("computers", where, limit, "name", null, "kind");

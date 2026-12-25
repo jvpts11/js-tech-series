@@ -86,7 +86,7 @@ import static dev.jstech.computers.client.os.CraftPlannerTexts.WHEEL_TO_SCROLL;
 @PaletteHolder
 public final class CraftPlannerApp implements IDesktopApp {
 
-    private static final int REFRESH_FRAMES = 60;
+    private static final long REFRESH_MS = 1_000L;
     /* The spaces a printed table leaves between its columns. */
     private static final int NAME_GAP = 2;
     /* The program's id, which names it as the desktop does on what it prints. */
@@ -116,7 +116,7 @@ public final class CraftPlannerApp implements IDesktopApp {
     private StorageKey selected;
     private long qty = 1;
     private boolean treeMode;
-    private int frame;
+    private final Every refresh = new Every(REFRESH_MS);
     private int lastMouseX;
     private int lastMouseY;
 
@@ -365,8 +365,7 @@ public final class CraftPlannerApp implements IDesktopApp {
         if (!OffscreenDesktop.drawingFace()) {
             drawnKeys.clear();
         }
-        frame++;
-        if (frame % REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
+        if (!OffscreenDesktop.drawingFace() && refresh.due()) {
             requestPlan();
         }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);

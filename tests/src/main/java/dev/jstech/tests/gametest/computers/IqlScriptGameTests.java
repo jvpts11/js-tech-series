@@ -73,7 +73,7 @@ public final class IqlScriptGameTests {
                 .thenExecute(() -> {
                     runOn(helper, mainframe, NetworkEngines.PROPHET_DATABASE.program());
                     says(helper, prompt(helper, mainframe, "iql KEEP cobblestone >= 10"), "kept at 10 or more");
-                    says(helper, prompt(helper, mainframe, "iql SHOW STATES"), "1 states and 0 watches");
+                    says(helper, prompt(helper, mainframe, "iql SHOW STATES"), "States: 1, watches: 0");
                     says(helper, prompt(helper, mainframe, "iql KEEP cobblestone"), "KEEP");
                     prompt(helper, mainframe, "iql BEGIN DROP 5 cobblestone; DROP 5 cobblestone; END;");
                 })

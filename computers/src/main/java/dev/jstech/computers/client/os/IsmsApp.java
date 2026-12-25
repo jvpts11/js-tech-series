@@ -115,7 +115,7 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
     private Drag dragging = Drag.NONE;
     private boolean started;
     private String noticeShownFor = "";
-    private int frame;
+    private final Every activity = Every.startingNow(ACTIVITY_MS);
     private int originX;
     private int originY;
     private int width = IsmsLayout.DEFAULT_W;
@@ -131,7 +131,7 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
     public static final String KEY = Programs.ISMS.toString();
     private static final int TAB_ROOM = 18;
     private static final int DOUBLE_CLICK_MS = 400;
-    private static final int ACTIVITY_EVERY = 20;
+    private static final long ACTIVITY_MS = 500L;
     private static final int MOST_COMPLETIONS = 12;
     /* How often a query too long for the computer to keep with the window is written to its recovery file. */
     private static final long RECOVERY_MS = 2000L;
@@ -307,11 +307,10 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         this.height = height;
         this.mouseX = mouseX;
         this.mouseY = mouseY;
-        this.frame++;
         look = IsmsSkin.lookOf(host);
         skin.wear(look);
         start();
-        if (frame % ACTIVITY_EVERY == 0 && showing(IsmsDocument.Kind.ACTIVITY)) {
+        if (!OffscreenDesktop.drawingFace() && showing(IsmsDocument.Kind.ACTIVITY) && activity.due()) {
             action(IsmsActionPayload.ACTIVITY, "", 0);
         }
         if (!OffscreenDesktop.drawingFace() && recovery.due()) {

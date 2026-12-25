@@ -40,7 +40,7 @@ import java.util.List;
 public final class RemoteControlApp implements IDesktopApp {
 
     private static final int ROW_H = 22;
-    private static final int REFRESH_FRAMES = 60;
+    private static final long REFRESH_MS = 1_000L;
     /** This app's own colours: a reachable host up or down. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/remote_control",
             new Colours(0xFF3FA34D, 0xFFC04A3E));
@@ -50,7 +50,7 @@ public final class RemoteControlApp implements IDesktopApp {
     private OsSkin skin = OsSkin.fallback();
     private List<RemoteHostsPayload.Entry> hosts = List.of();
     private int selected = -1;
-    private int frame;
+    private final Every refresh = new Every(REFRESH_MS);
     private int lastMouseX;
     private int lastMouseY;
 
@@ -128,7 +128,7 @@ public final class RemoteControlApp implements IDesktopApp {
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y,
                               final int width, final int height, final int mouseX, final int mouseY,
                               final float partialTick) {
-        if (++frame % REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
+        if (!OffscreenDesktop.drawingFace() && refresh.due()) {
             request();
         }
         lastMouseX = mouseX;

@@ -29,6 +29,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -44,8 +45,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -94,6 +102,8 @@ public final class PlayActing {
     /* What a hold of a key asks for, the most ticks it may last, four minutes, and the ticks it is given to let go. */
     private static final String MAPPING = "mapping";
     private static final String WITH = "with";
+    /* The keys there is one of at each side of the keyboard. */
+    private static final Set<String> MODIFIERS = Set.of("control", "shift", "alt");
     private static final String TICKS = "ticks";
     private static final int MOST_HOLD = 4_800;
     private static final int LET_GO_TICKS = 5;
@@ -163,8 +173,12 @@ public final class PlayActing {
                         call -> use(call, true)),
                 new McpTool("player_break", "Breaks a block as the attack key held on it does, and answers once it is "
                         + "gone; or why it cannot: out of reach, a block nothing breaks, or the game mode keeping the "
-                        + "player from it.", McpSchema.object().place(Play.PLACE, "The block.", true).build(),
-                        McpPermission.ACT, PlayActing::breakBlock),
+                        + "player from it. Of a block in parts, as a cable with a bus on it, the part looked at is "
+                        + "broken and the rest stays, left in the answer.", McpSchema.object()
+                        .place(Play.PLACE, "The block; the one looked at when left out.", false)
+                        .oneOf("face", "Which face of it.", faces(), false)
+                        .point(Play.AT, AT_ABOUT, Play.SIXTEENTHS, false)
+                        .build(), McpPermission.ACT, PlayActing::breakBlock),
                 new McpTool("screen_click", "Clicks the screen open as the mouse does: a component or a part by its "
                         + "name (as screen_tree names it), the first thing that takes a click and reads the words "
                         + "given, or a point of the screen.", McpSchema.object()
@@ -199,8 +213,10 @@ public final class PlayActing {
                         McpPermission.ACT, call -> onScreen(call, PlayActing::type)),
                 new McpTool("key_press", "Presses a key, by its name (escape, enter, tab, e, f3...): on the screen "
                         + "open, where a key that writes a character writes it too, or in the world, where the actions "
-                        + "bound to it act.", McpSchema.object()
-                        .words("key", "The key's name.", true).build(), McpPermission.ACT, PlayActing::key),
+                        + "bound to it act; with another held, as Ctrl+A is a with control.", McpSchema.object()
+                        .words("key", "The key's name.", true)
+                        .words(WITH, "A key held down with it, as control, shift or alt.", false)
+                        .build(), McpPermission.ACT, PlayActing::key),
                 new McpTool("key_hold", "Holds a key or a key mapping down for a number of ticks, as a finger on it "
                         + "does, then lets go: a key by its name (w, space, left.control...), or a mapping of the game "
                         + "or of a mod by the game's name for it (key.jump, key.sneak), with a key held with it, a "
@@ -643,31 +659,54 @@ public final class PlayActing {
         return McpResult.json(out);
     }
 
-    /* Breaks the block as holding the attack key on it does: the game mode's own digging, tick by tick. */
+    /*
+     * Breaks the block as holding the attack key on it does: the game mode's own digging, tick by tick, from the tick
+     * after the look, by when the server has it too. Of a block in parts the part looked at is broken: its shape, no
+     * longer what it was, tells that it went.
+     */
     private static CompletableFuture<McpResult> breakBlock(final McpCall call) {
-        final Optional<BlockPos> pos = Play.place(call, Play.PLACE);
-        if (pos.isEmpty()) {
-            return WorldTools.done(McpCall.wrong(Play.PLACE, McpWords.A_PLACE.text()));
+        final Optional<BlockPos> asked = Play.place(call, Play.PLACE);
+        final Optional<Vec3> point = asked.flatMap(at -> Play.pointOf(call, at, face(call)));
+        if (asked.isPresent() && point.isEmpty()) {
+            return WorldTools.done(McpCall.wrong(Play.AT, McpWords.A_NUMBER.with(0, Play.SIXTEENTHS)));
         }
+        final BlockPos[] found = {asked.orElse(null)};
+        final VoxelShape[] whole = {Shapes.empty()};
         return PlayTasks.run(call, BREAK_TICKS, (game, tick) -> {
             final LocalPlayer player = game.player;
             if (player == null || game.gameMode == null) {
                 return Optional.of(McpResult.failed(McpTexts.NO_WORLD.text()));
             }
-            if (player.level().getBlockState(pos.get()).isAir()) {
+            if (tick == 1 && asked.isEmpty() && game.hitResult instanceof BlockHitResult hit
+                    && hit.getType() == HitResult.Type.BLOCK) {
+                found[0] = hit.getBlockPos();
+            }
+            final BlockPos pos = found[0];
+            if (pos == null) {
+                return Optional.of(McpCall.wrong(Play.PLACE, McpWords.A_PLACE.text()));
+            }
+            final BlockState state = player.level().getBlockState(pos);
+            if (state.isAir()) {
                 return Optional.of(done("broken", true));
             }
-            Play.lookAt(player, Vec3.atCenterOf(pos.get()));
-            final Direction side = Direction.getNearest(player.getEyePosition().subtract(Vec3.atCenterOf(
-                    pos.get())));
+            point.ifPresent(at -> Play.lookAt(player, at));
+            final VoxelShape shape = state.getShape(player.level(), pos, CollisionContext.empty());
             if (tick == 1) {
-                final Optional<McpResult> refused = PlayAim.unbreakable(game, player, pos.get());
-                if (refused.isPresent()) {
-                    return refused;
-                }
-                game.gameMode.startDestroyBlock(pos.get(), side);
-            } else {
-                game.gameMode.continueDestroyBlock(pos.get(), side);
+                whole[0] = shape;
+                return PlayAim.unbreakable(game, player, pos);
+            }
+            if (state.hasBlockEntity() && Shapes.joinIsNotEmpty(whole[0], shape, BooleanOp.NOT_SAME)) {
+                final JsonObject out = new JsonObject();
+                out.addProperty("broken", true);
+                out.addProperty("left", BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+                return Optional.of(McpResult.json(out));
+            }
+            final Direction side = Direction.getNearest(player.getEyePosition().subtract(Vec3.atCenterOf(pos)));
+            if (tick == 2) {
+                game.gameMode.startDestroyBlock(pos, side);
+            } else if (!player.getAbilities().instabuild) {
+                // In creative one press breaks: pressed on, the key would go on to the next part.
+                game.gameMode.continueDestroyBlock(pos, side);
             }
             player.swing(InteractionHand.MAIN_HAND);
             return Optional.empty();
@@ -800,16 +839,16 @@ public final class PlayActing {
         final Optional<KeyMapping> mapping = named.flatMap(name -> List.of(Minecraft.getInstance().options.keyMappings)
                 .stream().filter(each -> each.getName().equals(name)).findFirst());
         if (named.isPresent() && mapping.isEmpty()) {
-            return WorldTools.done(McpCall.wrong(MAPPING, McpWords.SOME_WORDS.text()));
+            return WorldTools.done(McpCall.wrong(MAPPING, McpWords.A_MAPPING.text()));
         }
         final Optional<InputConstants.Key> key = mapping.isPresent() ? Optional.of(mapping.get().getKey())
                 : call.text("key").flatMap(PlayActing::keyNamed);
         if (key.isEmpty()) {
-            return WorldTools.done(McpCall.wrong("key", McpWords.SOME_WORDS.text()));
+            return WorldTools.done(McpCall.wrong("key", McpWords.A_KEY.text()));
         }
         final Optional<InputConstants.Key> with = call.text(WITH).flatMap(PlayActing::keyNamed);
         if (call.text(WITH).isPresent() && with.isEmpty()) {
-            return WorldTools.done(McpCall.wrong(WITH, McpWords.SOME_WORDS.text()));
+            return WorldTools.done(McpCall.wrong(WITH, McpWords.A_KEY.text()));
         }
         final int ticks = (int) (long) call.whole(TICKS).orElse(1L);
         final List<InputConstants.Key> keys = new ArrayList<>();
@@ -865,8 +904,10 @@ public final class PlayActing {
     /* The keyboard's key of the name {@code name}, as the game names keys: e, space, left.control. */
     private static Optional<InputConstants.Key> keyNamed(final String name) {
         try {
-            final InputConstants.Key key = InputConstants.getKey("key.keyboard." + name.strip().toLowerCase(
-                    Locale.ROOT));
+            final String asked = name.strip().toLowerCase(Locale.ROOT);
+            // A modifier with no side is the left one, as a hand on the keyboard takes it.
+            final InputConstants.Key key = InputConstants.getKey("key.keyboard." + (MODIFIERS.contains(asked)
+                    ? "left." + asked : asked));
             return key == InputConstants.UNKNOWN ? Optional.empty() : Optional.of(key);
         } catch (final IllegalArgumentException unknown) {
             return Optional.empty();
@@ -876,27 +917,57 @@ public final class PlayActing {
     private static CompletableFuture<McpResult> key(final McpCall call) {
         final Optional<InputConstants.Key> named = call.text("key").flatMap(PlayActing::keyNamed);
         if (named.isEmpty()) {
-            return WorldTools.done(McpCall.wrong("key", McpWords.SOME_WORDS.text()));
+            return WorldTools.done(McpCall.wrong("key", McpWords.A_KEY.text()));
+        }
+        final Optional<InputConstants.Key> with = call.text(WITH).flatMap(PlayActing::keyNamed);
+        if (call.text(WITH).isPresent() && with.isEmpty()) {
+            return WorldTools.done(McpCall.wrong(WITH, McpWords.A_KEY.text()));
         }
         final InputConstants.Key key = named.get();
         final Minecraft game = Minecraft.getInstance();
         return game.submit(() -> {
-            if (game.screen != null) {
-                ScreenGestures.key(game.screen, key.getValue());
-                // A key that writes something writes it too, as the keyboard sends its character after the press.
-                final char written = written(key.getValue());
-                if (game.screen != null && written != 0) {
-                    ScreenGestures.type(game.screen, written);
-                }
-                if (game.screen != null) {
-                    ScreenGestures.keyUp(game.screen, key.getValue());
-                }
-            } else if (!gamesOwn(game, key)) {
-                KeyMapping.click(key);
+            with.ifPresent(held -> AgentKeys.hold(held.getValue()));
+            try {
+                press(game, key, with.map(held -> modifierOf(held.getValue())).orElse(0));
+            } finally {
+                with.ifPresent(held -> AgentKeys.release(held.getValue()));
             }
-            TestRecorder.agentDid(new RecordedTest.Key(key.getValue()));
+            // A recorded test keeps keys pressed alone, as it plays them.
+            if (with.isEmpty()) {
+                TestRecorder.agentDid(new RecordedTest.Key(key.getValue()));
+            }
             return done("pressed", true);
         });
+    }
+
+    /* Presses {@code key} on the screen open, or in the world with none, {@code modifiers} held as GLFW counts them. */
+    private static void press(final Minecraft game, final InputConstants.Key key, final int modifiers) {
+        if (game.screen == null) {
+            if (!gamesOwn(game, key)) {
+                KeyMapping.click(key);
+            }
+            return;
+        }
+        ScreenGestures.key(game.screen, key.getValue(), modifiers);
+        // A key that writes something writes it too, as the keyboard sends its character after the press; one pressed
+        // with Control or Alt is a shortcut and writes nothing.
+        final char written = (modifiers & ~GLFW.GLFW_MOD_SHIFT) != 0 ? 0 : written(key.getValue());
+        if (game.screen != null && written != 0) {
+            ScreenGestures.type(game.screen, modifiers == 0 ? written : Character.toUpperCase(written));
+        }
+        if (game.screen != null) {
+            ScreenGestures.keyUp(game.screen, key.getValue());
+        }
+    }
+
+    /* The modifier a key held with another is, as GLFW counts them; 0 for a key that is none. */
+    private static int modifierOf(final int key) {
+        return switch (key) {
+            case GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL -> GLFW.GLFW_MOD_CONTROL;
+            case GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT -> GLFW.GLFW_MOD_SHIFT;
+            case GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT -> GLFW.GLFW_MOD_ALT;
+            default -> 0;
+        };
     }
 
     /*

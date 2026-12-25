@@ -25,13 +25,14 @@ A star in place of the item means every kind of item, up to 256 kinds in one sta
 
 Without FROM, INSERT pushes one item this computer holds into the network. With FROM and the name of a bus, it imports from that bus instead. Whatever the network cannot keep goes back to the bus.
 
-When no bus has the name you typed, INSERT is refused and nothing moves. This computer's own name also stands after FROM, and means the items it holds, as no FROM does.
+When no bus has the name you typed, INSERT is refused and nothing moves. This computer's own name also stands after FROM, and means the items it holds, as no FROM does. So does LOCAL. INSERT * FROM LOCAL puts back into the network everything this computer holds, and a WHERE keeps only the kinds it matches.
 
 Table: The replies of INSERT
 
 | Reply | What it means |
 | --- | --- |
 | `INSERT queued: <quantity> <item> -> network` | The items are on their way into the network. |
+| `INSERT queued: <n> items of <n> kinds from this computer -> network` | Everything this computer holds is on its way into the network. |
 | `nothing to push` | There is nothing for INSERT to push. |
 | `this computer holds no <item>` | This computer has none of the item. Put it into this computer first. |
 | `MOVE queued: import from <bus>` | The import has started. The reply says MOVE, although you typed INSERT: that is the network's own wording. |
@@ -164,7 +165,7 @@ Table: The replies of DROP
 > Remove the TO. DROP only destroys items.
 
 > [!PROBLEM] unknown item: \*
-> INSERT takes a star only with a FROM. Name the item, or write INSERT * FROM INVENTORY or FROM a bus.
+> INSERT takes a star only with a FROM. Name the item, or write INSERT * FROM LOCAL, FROM INVENTORY or FROM a bus.
 
 > [!PROBLEM] unexpected token: <word>
 > Put a name of two words in quotes, as in FROM 'Main Storage'.

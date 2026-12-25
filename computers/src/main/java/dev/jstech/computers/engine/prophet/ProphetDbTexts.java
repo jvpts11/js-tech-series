@@ -58,7 +58,7 @@ final class ProphetDbTexts {
     static final TextKey MODE_MOUNTED = TextKey.of("jsc.prophet.pdb.mounted", "MOUNTED");
     static final TextKey MODE_CLOSED = TextKey.of("jsc.prophet.pdb.closed", "closed");
     static final TextKey EVERYONE = TextKey.of("jsc.prophet.pdb.everyone", "all");
-    static final TextKey PDBS_LISTED = TextKey.of("jsc.prophet.pdb.listed", "%s pluggable databases, %s open.");
+    static final TextKey PDBS_LISTED = TextKey.of("jsc.prophet.pdb.listed", "Pluggable databases: %s, open: %s.");
 
     // Advanced Queuing.
     static final TextKey QUEUE_CREATED = TextKey.of("jsc.prophet.queue.created", "Queue %s created.");
@@ -77,7 +77,7 @@ final class ProphetDbTexts {
     static final TextKey QUEUE_EMPTY = TextKey.of("jsc.prophet.queue.empty",
             "ORA-25228: no message waits on %s");
     static final TextKey DEQUEUED = TextKey.of("jsc.prophet.queue.dequeued", "Message dequeued from %s: %s");
-    static final TextKey QUEUES_LISTED = TextKey.of("jsc.prophet.queue.listed", "%s queues.");
+    static final TextKey QUEUES_LISTED = TextKey.of("jsc.prophet.queue.listed", "Queues: %s.");
 
     // Materialized Views.
     static final TextKey VIEW_CREATED = TextKey.of("jsc.prophet.view.created",
@@ -102,7 +102,7 @@ final class ProphetDbTexts {
 
     // Partitioning.
     static final TextKey PARTITIONED = TextKey.of("jsc.prophet.partition.on",
-            "Table items partitioned by mod: %s partitions.");
+            "Table items partitioned by mod. Partitions: %s.");
     static final TextKey UNPARTITIONED = TextKey.of("jsc.prophet.partition.off", "Table items no longer partitioned.");
 
     // In-Memory.
@@ -113,7 +113,7 @@ final class ProphetDbTexts {
             "ORA-64353: the in-memory area holds at most %s items");
     static final TextKey INMEMORY_NOT = TextKey.of("jsc.prophet.inmemory.not", "%s was not held in memory.");
     static final TextKey INMEMORY_LISTED = TextKey.of("jsc.prophet.inmemory.listed",
-            "%s items held in memory, %s of memory.");
+            "Items held in memory: %s, taking %s of it.");
 
     // Autonomous.
     static final TextKey AUTONOMOUS_ON = TextKey.of("jsc.prophet.autonomous.on",
@@ -142,7 +142,7 @@ final class ProphetDbTexts {
             "RMAN-06054: %s holds items in its tables; move them out before restoring it");
     static final TextKey NO_FILE_HOST = TextKey.of("jsc.prophet.rman.no_host",
             "RMAN-06003: no server of this network keeps the engine's files");
-    static final TextKey BACKUPS_LISTED = TextKey.of("jsc.prophet.rman.listed", "%s backup sets.");
+    static final TextKey BACKUPS_LISTED = TextKey.of("jsc.prophet.rman.listed", "Backup sets: %s.");
 
     // GoldenGate.
     static final TextKey REPLICATING = TextKey.of("jsc.prophet.ggs.replicating",

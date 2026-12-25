@@ -181,8 +181,16 @@ class UnitFormatterTest {
     }
 
     @Test
-    void forCurrentLocale_returnsNonNullFormatter() {
-        UnitFormatter formatter = UnitFormatter.forCurrentLocale();
-        assertEquals(Locale.getDefault(), formatter.locale());
+    void forCurrentLocale_writesAsTheGamesLanguageNotTheComputers() {
+        final Locale computers = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("pt-BR"));
+        try {
+            assertEquals("65.54K", UnitFormatter.forCurrentLocale().compact(65_536L));
+            UnitFormatter.writeAs(() -> Locale.forLanguageTag("pt-BR"));
+            assertEquals("65,54K", UnitFormatter.forCurrentLocale().compact(65_536L));
+        } finally {
+            UnitFormatter.writeAs(() -> Locale.ENGLISH);
+            Locale.setDefault(computers);
+        }
     }
 }

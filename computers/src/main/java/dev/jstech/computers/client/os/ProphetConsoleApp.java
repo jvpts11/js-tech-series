@@ -57,7 +57,7 @@ public final class ProphetConsoleApp implements IDesktopApp {
     private Text status = Text.EMPTY;
     private boolean asking;
     private boolean askedOnce;
-    private int frame;
+    private final Every refresh = new Every(REFRESH_MS);
     private int listScroll;
     private int width = ProphetConsoleLayout.DEFAULT_W;
     private int height = ProphetConsoleLayout.DEFAULT_H;
@@ -67,7 +67,7 @@ public final class ProphetConsoleApp implements IDesktopApp {
     public static final int TAB_REACTIONS = 2;
     public static final int TAB_SETTINGS = 3;
 
-    private static final int REFRESH_FRAMES = 40;
+    private static final long REFRESH_MS = 1_000L;
     private static final float SMALL = 0.75f;
     private static final int TICKS_PER_SECOND = 20;
     private static final String PROMPT = "IQL>";
@@ -162,7 +162,7 @@ public final class ProphetConsoleApp implements IDesktopApp {
             askedOnce = true;
             refresh();
         }
-        if (++frame % REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
+        if (!OffscreenDesktop.drawingFace() && refresh.due()) {
             refresh();
         }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);

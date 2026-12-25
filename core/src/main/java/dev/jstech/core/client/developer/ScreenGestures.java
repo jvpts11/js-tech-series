@@ -15,6 +15,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The mouse's and the keyboard's gestures on a screen as the game hands them to it: a click, a drag (the button
@@ -131,9 +132,16 @@ public final class ScreenGestures {
 
     /** Presses the key {@code key} on the screen, as the keyboard does. */
     public static void key(final Screen screen, final int key) {
+        key(screen, key, 0);
+    }
+
+    /** Presses the key {@code key} on the screen with {@code modifiers} held, as GLFW counts them (Control, Shift). */
+    @ApiStatus.Experimental
+    public static void key(final Screen screen, final int key, final int modifiers) {
         make(() -> {
-            if (!ClientHooks.onScreenKeyPressedPre(screen, key, 0, 0) && !screen.keyPressed(key, 0, 0)) {
-                ClientHooks.onScreenKeyPressedPost(screen, key, 0, 0);
+            if (!ClientHooks.onScreenKeyPressedPre(screen, key, 0, modifiers)
+                    && !screen.keyPressed(key, 0, modifiers)) {
+                ClientHooks.onScreenKeyPressedPost(screen, key, 0, modifiers);
             }
         });
     }

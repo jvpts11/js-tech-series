@@ -120,7 +120,7 @@ public final class IqlEngine {
             "recipe", "event", "database", "team", "con_name", "mainframe", "network", "id", "tag");
 
     private static final TextKey TOO_DEEP = TextKey.of("jsc.service.iql.too_deep",
-            "IQL recursion too deep (a procedure or view referencing itself?)");
+            "IQL recursion too deep (a procedure, a view or a trigger running itself?)");
     private static final TextKey TOO_MANY = TextKey.of("jsc.service.iql.too_many",
             "IQL stopped after %s statements for one request (procedures running others too many times?)");
     private static final TextKey SYNTAX = TextKey.of("jsc.service.iql.syntax", "syntax: %s");
@@ -551,7 +551,8 @@ public final class IqlEngine {
 
             @Override
             public RowRunner.Done runBody(final String name, final List<String> statements) {
-                final Outcome ran = IqlEngine.runBody(mainframe, name, statements, one -> run(one, depth + 1));
+                final Outcome ran = IqlEngine.runBody(mainframe, name, statements, one -> run(one, depth + 1), "",
+                        DatabaseTexts.TRIGGER_STOPPED);
                 return ran.ok() ? RowRunner.Done.ok(ran.said()) : RowRunner.Done.refused(ran.said());
             }
         };
@@ -1000,8 +1001,9 @@ public final class IqlEngine {
                 : new IIqlCondition.Comparison("name", IIqlCondition.Op.EQ, named.displayName().getString());
         final String id = named.registryId().toString();
         long held = 0L;
-        for (final ICliComputer.StoredItem row : computer.queryObject("items", operation.where() == null ? itself
-                : new IIqlCondition.And(itself, operation.where()), "", Integer.MAX_VALUE)) {
+        for (final ICliComputer.StoredItem row : computer.queryObject(IqlTables.STOCK,
+                operation.where() == null ? itself : new IIqlCondition.And(itself, operation.where()), "",
+                Integer.MAX_VALUE)) {
             held += row.id().equals(id) ? row.quantity() : 0L;
         }
         final Text name = GameText.of(named.displayName());
@@ -1088,7 +1090,7 @@ public final class IqlEngine {
                 : operation.item().substring(operation.item().indexOf(':') + 1);
         final IIqlCondition only = item == null ? null
                 : new IIqlCondition.Comparison("item", IIqlCondition.Op.EQ, item);
-        final List<ICliComputer.StoredItem> rows = computer.queryObject("items", only, "", Integer.MAX_VALUE);
+        final List<ICliComputer.StoredItem> rows = computer.queryObject(IqlTables.STOCK, only, "", Integer.MAX_VALUE);
         final long total = rows.stream().mapToLong(ICliComputer.StoredItem::quantity).sum();
         final String name = rows.isEmpty() ? operation.item() : rows.get(0).name().english();
         return field -> switch (field.toLowerCase(Locale.ROOT)) {

@@ -81,7 +81,7 @@ final class NetworkServicesView {
     private String chosen = "";
     /** Whether the player put away the steps of the replacement under way; they stay away until it is over. */
     private boolean progressDismissed;
-    private int frame;
+    private final Every refresh = new Every(REFRESH_MS);
     private int lastX;
     private int lastY;
     private int lastW;
@@ -89,8 +89,8 @@ final class NetworkServicesView {
 
     /* The side of the role's boxes, the series' dense size. */
     private static final int ROLE_BOX = 7;
-    private static final int REFRESH_FRAMES = 100;
-    private static final int REPLACING_REFRESH_FRAMES = 20;
+    private static final long REFRESH_MS = 2_000L;
+    private static final long REPLACING_REFRESH_MS = 400L;
     private static final int CHOOSER_W = 260;
     private static final int PROGRESS_W = 270;
     private static final int OPTION_H = 12;
@@ -228,8 +228,8 @@ final class NetworkServicesView {
         if (!shown) {
             return;
         }
-        frame++;
-        if (frame % (replacementUnderWay() ? REPLACING_REFRESH_FRAMES : REFRESH_FRAMES) == 0) {
+        if (!OffscreenDesktop.drawingFace() && refresh.due(replacementUnderWay() ? REPLACING_REFRESH_MS
+                : REFRESH_MS)) {
             request();
         }
         if (data == null) {
@@ -308,10 +308,6 @@ final class NetworkServicesView {
         if (chooser.isOpen()) {
             chooser.renderIn(g, ctx, x, y, width, height);
         } else if (progress.isOpen()) {
-            if (replacementUnderWay() && elapsed() >= data.replacement().ticks()
-                    && frame % REPLACING_REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
-                request();
-            }
             progress.renderIn(g, ctx, x, y, width, height);
         }
     }

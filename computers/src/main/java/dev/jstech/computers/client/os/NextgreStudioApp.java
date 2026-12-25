@@ -72,7 +72,7 @@ public final class NextgreStudioApp implements IDesktopApp {
     private Text status = Text.EMPTY;
     private boolean asking;
     private boolean askedOnce;
-    private int frame;
+    private final Every refresh = new Every(REFRESH_MS);
     private int scrollX;
     private int scrollY;
     private int listScroll;
@@ -90,8 +90,8 @@ public final class NextgreStudioApp implements IDesktopApp {
     public static final int TAB_RULES = 2;
     public static final int TAB_HISTORY = 3;
 
-    private static final int REFRESH_FRAMES = 200;
-    private static final int RUNNING_REFRESH_FRAMES = 30;
+    private static final long REFRESH_MS = 3_000L;
+    private static final long RUNNING_REFRESH_MS = 500L;
     private static final double TICKS_PER_SECOND = 20.0;
     private static final float SMALL = 0.75f;
     private static final String NO_TIME = "-";
@@ -198,9 +198,8 @@ public final class NextgreStudioApp implements IDesktopApp {
             askedOnce = true;
             refresh();
         }
-        frame++;
         final boolean running = plan != null && plan.state() == NextgrePlanView.RUNNING;
-        if (frame % (running ? RUNNING_REFRESH_FRAMES : REFRESH_FRAMES) == 0) {
+        if (!OffscreenDesktop.drawingFace() && refresh.due(running ? RUNNING_REFRESH_MS : REFRESH_MS)) {
             refresh();
         }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);

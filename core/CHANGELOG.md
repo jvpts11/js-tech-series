@@ -157,6 +157,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   it.
 
 ### Fixed
+- Numbers: amounts such as 65.54KB were written the way the computer's own system writes them, with a comma on
+  one in Portuguese while the game was in English. They follow the game's language.
+- Development: the MCP's `player_break` breaks the one part looked at of a block in parts, a bus on a cable for
+  one, and leaves the rest; `key_press` takes a key held `with` it, as Ctrl+A.
 - Buttons: a button that opens a dialog stayed drawn pressed after it.
 - Development: the MCP server refuses a number outside what a tool says it takes, saying what it takes, and
   `blocks_survey` reads its chunks a few a tick. A square too wide stopped the world until all of it was made.

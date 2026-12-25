@@ -24,6 +24,7 @@ import dev.jstech.computers.operation.InTransit;
 import dev.jstech.computers.operation.IndexUpkeep;
 import dev.jstech.computers.operation.ManualLocking;
 import dev.jstech.computers.operation.MoveLabels;
+import dev.jstech.computers.operation.NetworkInsertOperation;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.terminal.TerminalHosts;
@@ -131,6 +132,9 @@ public final class OperationsService {
             "nothing in your inventory to put in; * leaves out the hotbar, the armour and the off hand");
     private static final TextKey INSERT_KINDS_QUEUED = TextKey.of("jsc.service.operations.insert_kinds_queued",
             "INSERT queued: %s items of %s kinds from your inventory -> network");
+    private static final TextKey INSERT_KINDS_HELD_QUEUED =
+            TextKey.of("jsc.service.operations.insert_kinds_held_queued",
+                    "INSERT queued: %s items of %s kinds from this computer -> network");
     private static final TextKey NOBODY_TO_HAND = TextKey.of("jsc.service.operations.nobody_to_hand",
             "nobody is at this machine to hand anything to");
     private static final TextKey HOLDS_NOTHING_TO_HAND = TextKey.of("jsc.service.operations.holds_nothing_to_hand",
@@ -297,30 +301,32 @@ public final class OperationsService {
         if (held <= 0L) {
             return ICliComputer.OpResult.fail(HOLDS_NONE.with(key.displayName().getString()));
         }
-        final long take = Math.min(demand(quantity), held);
-        final long taken = this.terminal.localStore().extract(key, take);
-        if (taken <= 0L) {
-            return ICliComputer.OpResult.fail(NOTHING_TO_PUSH);
-        }
-        final MainframeBlockEntity mainframe = this.mainframe();
-        final var op = mainframe == null ? null
-                : mainframe.networkOperations().push(key, taken, this.terminal.originLabel(origin));
-        if (op == null) {
-            this.terminal.localStore().insert(key, taken); // no dispatcher: put it straight back, never lose it
+        if (this.mainframe() == null) {
             return ICliComputer.OpResult.fail(NO_MAINFRAME);
         }
-        this.started(op.operationId());
-        op.setPriority(priority);
-        op.onSettle(() -> {
-            // A machine broken or filled up meanwhile takes back none of it, or less: the network keeps the rest.
-            final long leftover = op.leftover();
-            final long back = leftover <= 0L || this.hostGone().getAsBoolean() ? 0L
-                    : this.terminal.localStore().insert(key, leftover);
-            if (mainframe.networkUuid() != null) {
-                InTransit.giveBack(this.level, mainframe.networkUuid(), key, leftover - back);
-            }
-        });
-        return ICliComputer.OpResult.ok(INSERT_QUEUED.with(taken, key.displayName().getString()));
+        final long taken = this.pushed(key, Math.min(demand(quantity), held), priority, origin);
+        return taken <= 0L ? ICliComputer.OpResult.fail(NOTHING_TO_PUSH)
+                : ICliComputer.OpResult.ok(INSERT_QUEUED.with(taken, key.displayName().getString()));
+    }
+
+    /**
+     * Puts every item of the kinds {@code keys} this machine holds into the network, an Operation a kind, each as
+     * {@link #insert} puts one.
+     */
+    public ICliComputer.OpResult insertKinds(final List<StorageKey> keys, final OperationPriority priority,
+                                             final String origin) {
+        if (this.mainframe() == null) {
+            return ICliComputer.OpResult.fail(NO_MAINFRAME);
+        }
+        long items = 0L;
+        int kinds = 0;
+        for (final StorageKey key : keys) {
+            final long taken = this.pushed(key, this.terminal.localStore().count(key), priority, origin);
+            items += taken;
+            kinds += taken > 0L ? 1 : 0;
+        }
+        return kinds == 0 ? ICliComputer.OpResult.fail(NOTHING_TO_PUSH)
+                : ICliComputer.OpResult.ok(INSERT_KINDS_HELD_QUEUED.with(items, kinds));
     }
 
     /** Asks the network to make an item, at the default priority. */
@@ -1005,6 +1011,37 @@ public final class OperationsService {
         }
         final NetworkUuid net = this.terminal.networkUuid();
         return ItemNames.exactly(item, net == null ? Map.of() : NetworkStorage.of(this.level, net).query());
+    }
+
+    /*
+     * Takes {@code amount} of {@code key} out of the machine's own storage and puts it on its way into the network: how
+     * many went, 0 when none did. What nothing carries away is put back.
+     */
+    private long pushed(final StorageKey key, final long amount, final OperationPriority priority,
+                        final String origin) {
+        final MainframeBlockEntity mainframe = this.mainframe();
+        final long taken = mainframe == null ? 0L : this.terminal.localStore().extract(key, amount);
+        if (taken <= 0L) {
+            return 0L;
+        }
+        final NetworkInsertOperation op = mainframe.networkOperations().push(key, taken,
+                this.terminal.originLabel(origin));
+        if (op == null) {
+            this.terminal.localStore().insert(key, taken); // no dispatcher: put it straight back, never lose it
+            return 0L;
+        }
+        this.started(op.operationId());
+        op.setPriority(priority);
+        op.onSettle(() -> {
+            // A machine broken or filled up meanwhile takes back none of it, or less: the network keeps the rest.
+            final long leftover = op.leftover();
+            final long back = leftover <= 0L || this.hostGone().getAsBoolean() ? 0L
+                    : this.terminal.localStore().insert(key, leftover);
+            if (mainframe.networkUuid() != null) {
+                InTransit.giveBack(this.level, mainframe.networkUuid(), key, leftover - back);
+            }
+        });
+        return taken;
     }
 
     /* Notes the Operation an ask set going, by its short id for a program and its whole id for a statement. */

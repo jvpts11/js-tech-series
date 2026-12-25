@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.mirror;
 
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
@@ -60,7 +61,7 @@ public final class MirrorConsoleTexts {
             "%s has installed no package of %s, or is not on this network");
     public static final TextKey HAS_ALL = TextKey.of("jsc.mirror.console.has_all", "%s already holds all that %s has");
     public static final TextKey UPLOADING = TextKey.of("jsc.mirror.console.uploading",
-            "uploading %s packages into %s from %s");
+            "uploading %s into %s from %s");
     public static final TextKey SYNCING = TextKey.of("jsc.mirror.console.syncing",
             "syncing from %s what this mirror lacks");
     public static final TextKey NO_ANSWER = TextKey.of("jsc.mirror.console.no_answer",
@@ -78,7 +79,14 @@ public final class MirrorConsoleTexts {
     public static final TextKey ITS_DISC = TextKey.of("jsc.mirror.console.its_disc", "its installation disc");
     public static final TextKey SYSTEMS_DISC = TextKey.of("jsc.mirror.console.systems_disc",
             "the disc of a system of this repository");
+    private static final TextKey ONE_PACKAGE = TextKey.of("jsc.mirror.console.one_package", "1 package");
+    private static final TextKey PACKAGES = TextKey.of("jsc.mirror.console.packages", "%s packages");
 
     private MirrorConsoleTexts() {
+    }
+
+    /** That many packages, counted: "1 package", "97 packages". */
+    public static Text packages(final int count) {
+        return count == 1 ? ONE_PACKAGE.text() : PACKAGES.with(count);
     }
 }

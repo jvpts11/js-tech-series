@@ -30,6 +30,7 @@ import dev.jstech.computers.client.os.ProgramClient;
 import dev.jstech.computers.operation.payload.wan.BorderLinkStatePayload;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.client.GameLocale;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.gui.TextScreen;
@@ -1951,7 +1952,7 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
             if (e != null) {
                 final List<Component> lines = new ArrayList<>();
                 lines.add(e.name());
-                lines.add(GameText.component(where.with(String.format("%,d", e.total())))
+                lines.add(GameText.component(where.with(GameLocale.count(e.total())))
                         .withStyle(ChatFormatting.GRAY));
                 if (local) {
                     lines.add(GameText.component(TerminalTexts.TAKE_CLICK).withStyle(ChatFormatting.DARK_GRAY));

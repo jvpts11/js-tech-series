@@ -1196,6 +1196,19 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   it.
 
 ### Fixed
+- (Computers) Installers: a system installed over the network from the Mirror said it was being read from whatever drive
+  had an installer in it, and to leave it in. It says where it is read from, the right drive too when two hold one.
+- (Computers) IQL: `INSERT * FROM LOCAL` puts back into the network everything the computer holds, as `SELECT *` brought
+  it, or what a WHERE keeps of it. The star was refused as an unknown item.
+- (Computers, Industrial) Windows: how often an open program asked the server for news hung on the frames the screen
+  drew: the network's log, map, statistics and Operations, the Task Manager, the studios, the Craft Planner and the
+  Machine Monitor fell behind on a slow game, and asked several times a second on a fast one. They go by the clock.
+- (Computers) Studios: the ISMS, NextgreAdmin, Prophet's programs and This PC name the network by the name it was given,
+  where they wrote `jsc-net-` and a piece of its id.
+- (Core) Numbers: amounts such as 65.54KB were written the way the computer's own system writes them, with a comma on
+  one in Portuguese while the game was in English. They follow the game's language.
+- (Core) Development: the MCP's `player_break` breaks the one part looked at of a block in parts, a bus on a cable for
+  one, and leaves the rest; `key_press` takes a key held `with` it, as Ctrl+A.
 - (Computers) Package managers: with several packages named on one line, `apt install vim emacs`, only the first was
   installed, and nothing said so of the rest. Each is set up after the one before it, on every system, and a name that
   is no package is told before anything is fetched. Taking packages off works the same way.

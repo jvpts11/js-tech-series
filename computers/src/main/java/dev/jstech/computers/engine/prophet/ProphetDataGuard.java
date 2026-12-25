@@ -8,8 +8,6 @@
 package dev.jstech.computers.engine.prophet;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
-import dev.jstech.computers.eventlog.NetworkEvents;
-import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.iql.IqlSavedObject;
@@ -149,9 +147,9 @@ final class ProphetDataGuard {
         return null;
     }
 
+    /* A Mainframe by its hostname, as every other answer of the engine names the machines of the network. */
     private static String nameOf(final MainframeBlockEntity mainframe) {
-        return mainframe.nodeUuid() == null ? mainframe.customName()
-                : NetworkEvents.machineName(mainframe.customName(), HostScope.MAINFRAME, mainframe.nodeUuid());
+        return mainframe.hostname();
     }
 
     private static String versionOf(final MainframeBlockEntity mainframe) {

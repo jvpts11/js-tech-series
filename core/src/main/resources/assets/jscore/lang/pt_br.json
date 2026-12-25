@@ -1296,6 +1296,8 @@
   "jscore.mcp.wants.number": "um número inteiro de %s a %s",
   "jscore.mcp.wants.one_of": "um de %s",
   "jscore.mcp.wants.place": "um lugar {x, y, z}, ou nada para o bloco olhado",
+  "jscore.mcp.wants.key": "o nome de uma tecla, como e, escape, enter, page.up ou left.control",
+  "jscore.mcp.wants.mapping": "o nome que o jogo dá a um atalho, como key.jump",
   "jscore.mcp.wants.words": "algumas palavras",
   "jscore.mcp.why.bad_argument": "%s deveria ser %s",
   "jscore.mcp.why.command_empty": "Não há comando.",

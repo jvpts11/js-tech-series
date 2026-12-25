@@ -186,7 +186,7 @@ public final class DbTable {
     /** A row of an item table as it is read: the item of the kind {@code kind}, {@code qty} of it, its own columns. */
     public static List<IqlValue> itemRow(final String kind, final long qty, final List<IqlValue> own) {
         final List<IqlValue> row = new ArrayList<>(ITEM_COLUMNS.size() + own.size());
-        row.add(new IqlValue.Item(shownId(kind)));
+        row.add(IqlValue.item(shownId(kind)));
         row.add(IqlValue.of(qty));
         row.addAll(own);
         return row;
@@ -261,13 +261,17 @@ public final class DbTable {
         freshKeys();
         for (int k = 0; k < keys.size(); k++) {
             final int[] at = keyColumns.get(k);
+            final boolean primary = k == 0 && !primaryKey.isEmpty();
+            // No value is nobody's own: any number of rows may leave a UNIQUE column empty.
+            if (!primary && row.get(at[0]).isNull()) {
+                continue;
+            }
             final String key = keyOf(at, row);
             int holding = keys.get(k).getOrDefault(key, 0);
             if (skipping >= 0 && skipping < rows.size() && keyOf(at, rows.get(skipping)).equals(key)) {
                 holding--;
             }
             if (holding > 0) {
-                final boolean primary = k == 0 && !primaryKey.isEmpty();
                 return primary ? new Refusal(Refusal.Why.PRIMARY_KEY, String.join(", ", primaryKey))
                         : new Refusal(Refusal.Why.UNIQUE, columns.get(at[0]).name());
             }
@@ -296,7 +300,7 @@ public final class DbTable {
             return new Refusal(Refusal.Why.NULL, column.name());
         }
         // Every row is given the same value, so two rows are enough to share one that must be each row's own.
-        if (rows.size() > 1 && (column.unique() || primary)) {
+        if (rows.size() > 1 && (column.unique() && !fallback.isNull() || primary)) {
             return new Refusal(primary ? Refusal.Why.PRIMARY_KEY : Refusal.Why.UNIQUE, column.name());
         }
         addColumn(column, fallback);

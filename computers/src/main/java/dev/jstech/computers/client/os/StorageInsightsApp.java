@@ -78,7 +78,7 @@ import static dev.jstech.computers.client.os.StorageInsightsTexts.USED_TO_MAKE;
 @PaletteHolder
 public final class StorageInsightsApp implements IDesktopApp {
 
-    private static final int REFRESH_FRAMES = 60;
+    private static final long REFRESH_MS = 1_000L;
     /**
      * The window's own colours, {@code jsc:app/storage_insights}: what is critically low, a pinned entry, the wash
      * behind a low entry's row, and the swatches that stand for a fluid and for a chemical.
@@ -104,7 +104,6 @@ public final class StorageInsightsApp implements IDesktopApp {
     @Nullable
     private StorageInsightsPayload data;
     private int threshold = 64;
-    private int frame;
     private final Set<String> pinned = new LinkedHashSet<>();
     /* Whether the last ask was for every type held, which a search and a favourite need. */
     private boolean askedForAll;
@@ -313,9 +312,8 @@ public final class StorageInsightsApp implements IDesktopApp {
                               final float partialTick) {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
-        frame++;
         // A search just begun does not wait for the next turn: what it looks through has yet to come.
-        if (!detailMode && (frame % REFRESH_FRAMES == 0 || needsAll() && !askedForAll)
+        if (!detailMode && (Util.getMillis() - askedAt >= REFRESH_MS || needsAll() && !askedForAll)
                 && FaceReach.due(host, askedAt, Util.getMillis(), 0L)) {
             request();
         }

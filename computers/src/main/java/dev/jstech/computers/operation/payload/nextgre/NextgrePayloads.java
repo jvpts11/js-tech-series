@@ -74,7 +74,7 @@ public final class NextgrePayloads {
         final NetworkUuid net = host.networkUuid();
         final MainframeBlockEntity mainframe = net == null ? null : resolveMainframe(level, net);
         final INetworkEngine running = mainframe == null ? null : mainframe.runningEngine();
-        final Text network = net == null ? Text.EMPTY : Text.literal(networkLabel(net));
+        final Text network = net == null ? Text.EMPTY : Text.literal(networkLabel(level, net));
         if (!(running instanceof NextgreEngine nextgre)) {
             final ProgramSpec studio = Programs.get(Programs.NEXTGRE_STUDIO);
             final Text unmet = studio == null ? null : EngineRequirements.unmet(studio, mainframe);

@@ -9,11 +9,15 @@ package dev.jstech.computers.database;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.NetworkIndex;
+import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.os.fs.SafeSnbt;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -114,6 +118,36 @@ public final class TableHolds {
                 }
             }
         }
+    }
+
+    /**
+     * What {@code master} holds of {@code stock}, what lies on {@code server} or on every server when that is null: the
+     * same kinds without what the network's tables of items hold apart, and without a kind they hold all of.
+     */
+    public static Map<StorageKey, Long> ofMaster(final ServerLevel level, final NetworkUuid network,
+                                                 final Map<StorageKey, Long> stock, @Nullable final NodeUuid server) {
+        final List<Database> databases = DatabaseStore.of(level.getServer()).on(network.value());
+        final MainframeBlockEntity mainframe = databases.isEmpty() ? null
+                : NetworkLookup.resolveMainframe(level, network);
+        if (mainframe == null) {
+            return stock;
+        }
+        final Map<StorageKey, Long> free = new LinkedHashMap<>(stock);
+        for (final Database database : databases) {
+            for (final DbTable table : database.tables().values()) {
+                for (final String kind : table.held().keySet()) {
+                    final StorageKey key = keyFrom(kind, level.registryAccess());
+                    if (key == null || !free.containsKey(key)) {
+                        continue;
+                    }
+                    final UUID hold = holdOf(database, table, kind);
+                    final long held = server == null ? mainframe.networkIndex().heldBy(hold, key)
+                            : mainframe.networkIndex().heldOn(hold, key).getOrDefault(server, 0L);
+                    free.computeIfPresent(key, (same, qty) -> qty > held ? qty - held : null);
+                }
+            }
+        }
+        return free;
     }
 
     /**

@@ -7,6 +7,7 @@
  */
 package dev.jstech.core;
 
+import dev.jstech.core.client.GameLocale;
 import dev.jstech.core.client.audio.AlertSigns;
 import dev.jstech.core.client.audio.AudioClientSetup;
 import dev.jstech.core.client.audio.AudioDebugLines;
@@ -110,6 +111,7 @@ import dev.jstech.core.client.camera.CameraClient;
 import dev.jstech.core.client.vehicle.VehicleControls;
 import dev.jstech.core.client.vehicle.VehiclesClient;
 import dev.jstech.core.client.video.VideoClientSetup;
+import dev.jstech.core.format.UnitFormatter;
 import dev.jstech.core.gui.style.StyleSettings;
 import dev.jstech.core.integration.accessories.AccessoriesIntegration;
 import dev.jstech.core.integration.curios.CuriosIntegration;
@@ -126,6 +128,7 @@ import dev.jstech.core.jstechseries.atmosphere.client.AtmosphereClient;
 import dev.jstech.core.jstechseries.probe.client.NetworkProbeClient;
 import dev.jstech.core.jstechseries.probe.client.SignalProbeClient;
 import dev.jstech.core.jstechseries.tools.client.PhysicsToolClient;
+import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -145,6 +148,8 @@ public final class JsCoreClient {
 
     public JsCoreClient(final IEventBus modEventBus, final ModContainer container) {
         container.registerExtensionPoint(IConfigScreenFactory.class, CoreConfigScreen::new);
+        // Numbers are written as the game's language writes them; there is no game while the data is generated.
+        UnitFormatter.writeAs(() -> Minecraft.getInstance() == null ? Locale.ENGLISH : GameLocale.locale());
         // What each part of the Core answers on a player's game, on the mod's bus and the game's, declared here one
         // class at a time rather than found by a scan for annotations, so what runs is what this list says.
         AlertSigns.listen(modEventBus);

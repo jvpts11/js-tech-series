@@ -185,7 +185,7 @@ public final class IqlPayloads {
                         GameText.of(lock.getKey().displayName()), lock.getValue()));
             }
         }
-        return new IsmsSchemaPayload(window, Text.literal(networkLabel(net)), host.hostname(), engine(mainframe),
+        return new IsmsSchemaPayload(window, Text.literal(networkLabel(level, net)), host.hostname(), engine(mainframe),
                 tableRows, views, procedures, jobs, servers, index, locks, otherTables(level, net),
                 databases(level, net), homes(level, net, mainframe));
     }

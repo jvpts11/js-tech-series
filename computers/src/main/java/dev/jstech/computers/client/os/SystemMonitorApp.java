@@ -49,7 +49,7 @@ import java.util.function.Supplier;
 @PaletteHolder
 public final class SystemMonitorApp implements IDesktopApp {
 
-    private static final int REFRESH_FRAMES = 40;
+    private static final long REFRESH_MS = 1_000L;
     /** The window's own colours, {@code jsc:app/system_monitor}: a disk usage bar at each threshold. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/system_monitor",
             new Colours(0xFF2EA043, 0xFFE0A020, 0xFFD1495B));
@@ -67,7 +67,7 @@ public final class SystemMonitorApp implements IDesktopApp {
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private SettingsSnapshotPayload data;
-    private int frame;
+    private final Every refresh = new Every(REFRESH_MS);
     private int lastMouseX;
     private int lastMouseY;
 
@@ -250,8 +250,7 @@ public final class SystemMonitorApp implements IDesktopApp {
                               final float partialTick) {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
-        frame++;
-        if (frame % REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
+        if (!OffscreenDesktop.drawingFace() && refresh.due()) {
             PacketDistributor.sendToServer(new RequestSettingsPayload(host));
         }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);

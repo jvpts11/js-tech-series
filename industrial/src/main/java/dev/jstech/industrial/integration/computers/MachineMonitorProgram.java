@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
+import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
@@ -71,10 +72,11 @@ final class MachineMonitorProgram extends DesktopProgram {
     /** The alert chosen, by its controller and its number, kept as the list is asked for again. */
     private long chosenController = Long.MIN_VALUE;
     private long chosenId = Long.MIN_VALUE;
-    private int frame;
+    /* When it last asked the server; not yet, before it is first drawn. */
+    private long askedAt = Long.MIN_VALUE / 2;
 
-    /* How often it asks the server again while open, in frames: about every two seconds. */
-    private static final int REFRESH_FRAMES = 40;
+    /* How often it asks the server again while open, in milliseconds. */
+    private static final long REFRESH_MS = 1_000L;
     private static final int SEARCH_LETTERS = 32;
     private static final int GAP = MachineMonitorLayout.GAP;
     /* The kinds in the order the choice of alerts and the counts show them. */
@@ -128,7 +130,9 @@ final class MachineMonitorProgram extends DesktopProgram {
     @Override
     public void draw(final GuiGraphics g, final Font font, final ISkin skin, final int x, final int y, final int w,
                      final int h, final int mouseX, final int mouseY) {
-        if (this.frame++ % REFRESH_FRAMES == 0) {
+        // By the clock: a window is drawn on its monitor in the world too, and as often as the game manages.
+        if (Util.getMillis() - this.askedAt >= REFRESH_MS) {
+            this.askedAt = Util.getMillis();
             PacketDistributor.sendToServer(new MachineMonitorPayloads.Request(this.host));
         }
         final Answer answer = MachineMonitorPayloads.latest(this.host);

@@ -82,7 +82,7 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     private Text status = Text.EMPTY;
     private int asking;
     private boolean askedOnce;
-    private int frame;
+    private final Every refresh = new Every(REFRESH_MS);
     private int scroll;
     private int seq;
     private int width = ProphetDeveloperLayout.DEFAULT_W;
@@ -109,7 +109,7 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     private static final int VECTOR_MACHINE = 11;
     private static final String CREATE_VECTOR = "CREATE VECTOR INDEX %s ON %s (item)";
     private static final String USING_MODEL = "  USING MODEL '%s';";
-    private static final int REFRESH_FRAMES = 80;
+    private static final long REFRESH_MS = 1_500L;
     private static final float SMALL = 0.75f;
     private static final String EXPLAIN_PLAN = "EXPLAIN PLAN FOR ";
     private static final String PLUG_TEMPLATE = "CREATE PLUGGABLE DATABASE new_catalogue USING 'catalogue.pdb'";
@@ -117,6 +117,9 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     private static final int MODE_AT = 2;
     /* A plan's columns as the engine answers them: the last says where each step ran. */
     private static final int PLAN_COLUMNS = 4;
+    /* The room between a column's widest cell and the next column, and the rows a table's columns are measured by. */
+    private static final int COLUMN_GAP = 8;
+    private static final int MEASURED_ROWS = 64;
     private static final int PLAN_WHERE_AT = 3;
     private static final String PLAN_WHERE_NAME = NearData.RAN_ON;
 
@@ -246,7 +249,7 @@ public final class ProphetDeveloperApp implements IDesktopApp {
             askedOnce = true;
             refresh();
         }
-        if (++frame % REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
+        if (!OffscreenDesktop.drawingFace() && refresh.due()) {
             refresh();
         }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
@@ -659,15 +662,17 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     private void drawCatalogues(final GuiGraphics g, final Font font, final ProphetDeveloperPalette.Colours c,
                                 final int x, final int y, final int pw) {
         final int px = x + ProphetDeveloperLayout.pageX();
-        Draw.text(g, font, Texts.clip(font, GameText.resolve(ProphetDeveloperTexts.CATALOGUES_INTRO), pw), px,
-                y + ProphetDeveloperLayout.pageY(), c.text(), c.card());
+        paragraph(g, font, GameText.resolve(ProphetDeveloperTexts.CATALOGUES_INTRO), px,
+                y + ProphetDeveloperLayout.pageY(), pw, c.text(), c.card());
         final int ty = y + ProphetDeveloperLayout.cataloguesTableY();
         final int rows = catalogues.rows().size();
         final int th = ProphetDeveloperLayout.cataloguesTableH(rows);
-        final int[] xs = ProphetDeveloperLayout.columns(px + 2, pw - 4, ProphetDeveloperLayout.CATALOGUE_COLUMNS);
-        header(g, font, c, px, ty, pw, xs, List.of(ProphetDeveloperTexts.COL_CATALOGUE, ProphetDeveloperTexts.COL_TEAM,
+        final List<TextKey> names = List.of(ProphetDeveloperTexts.COL_CATALOGUE, ProphetDeveloperTexts.COL_TEAM,
                 ProphetDeveloperTexts.COL_OPEN, ProphetDeveloperTexts.COL_VIEWS, ProphetDeveloperTexts.COL_STATES,
-                ProphetDeveloperTexts.COL_PROCS));
+                ProphetDeveloperTexts.COL_PROCS);
+        final int[] xs = ProphetDeveloperLayout.fitted(px + 2, pw - 4, widest(font, names.stream()
+                .map(GameText::resolve).toList(), catalogues.rows()));
+        header(g, font, c, px, ty, pw, xs, names);
         Draw.outline(g, px, ty, pw, th, c.edge());
         int ry = ty + ProphetDeveloperLayout.COLUMNS_H + 1;
         if (rows == 0) {
@@ -772,7 +777,14 @@ public final class ProphetDeveloperApp implements IDesktopApp {
         Draw.text(g, font, GameText.resolve(ProphetDeveloperTexts.SYNC), px + bw + 6, ay - 10, c.statement(),
                 c.card());
         final int fy = y + ProphetDeveloperLayout.factsY();
-        final int valueX = px + 64;
+        final String primaryName = cell(primary, 1);
+        // The labels keep their room, the longest names the Mainframe; what they are of is clipped before them.
+        int labels = font.width(GameText.resolve(ProphetDeveloperTexts.IF_GOES.with(primaryName)));
+        for (final TextKey label : List.of(ProphetDeveloperTexts.TRANSPORT_LAG, ProphetDeveloperTexts.APPLY_LAG,
+                ProphetDeveloperTexts.PROTECTION, ProphetDeveloperTexts.LAST_SWITCHOVER)) {
+            labels = Math.max(labels, font.width(GameText.resolve(label)));
+        }
+        final int valueX = px + Math.min(labels + COLUMN_GAP, ProphetDeveloperLayout.pageW(w) / 2);
         fact(g, font, c, px, valueX, fy, ProphetDeveloperTexts.TRANSPORT_LAG.text(),
                 standby.isEmpty() ? "" : GameText.resolve(ProphetDeveloperTexts.SECONDS.with(0)), c.open());
         fact(g, font, c, px, valueX, fy + ProphetDeveloperLayout.ROW_H, ProphetDeveloperTexts.APPLY_LAG.text(),
@@ -781,7 +793,6 @@ public final class ProphetDeveloperApp implements IDesktopApp {
                 GameText.resolve(ProphetDeveloperTexts.MAX_AVAILABILITY), c.text());
         fact(g, font, c, px, valueX, fy + 3 * ProphetDeveloperLayout.ROW_H,
                 ProphetDeveloperTexts.LAST_SWITCHOVER.text(), cell(primary, 4), c.text());
-        final String primaryName = cell(primary, 1);
         fact(g, font, c, px, valueX, fy + 4 * ProphetDeveloperLayout.ROW_H,
                 ProphetDeveloperTexts.IF_GOES.with(primaryName), standby.isEmpty()
                         ? GameText.resolve(ProphetDeveloperTexts.NOBODY_TAKES_OVER)
@@ -817,8 +828,9 @@ public final class ProphetDeveloperApp implements IDesktopApp {
             }
             return;
         }
-        final int[] shares = plan ? ProphetDeveloperLayout.PLAN_COLUMNS : evenShares(answer.columns().size());
-        final int[] xs = ProphetDeveloperLayout.columns(x + 2, w - 4, shares);
+        final int[] xs = plan ? ProphetDeveloperLayout.columns(x + 2, w - 4, ProphetDeveloperLayout.PLAN_COLUMNS)
+                : ProphetDeveloperLayout.fitted(x + 2, w - 4, widest(font, answer.columns().stream()
+                        .map(name -> name.toUpperCase(Locale.ROOT)).toList(), answer.rows()));
         g.fill(x, y, x + w, y + ProphetDeveloperLayout.COLUMNS_H, c.header());
         for (int i = 0; i < xs.length && i < answer.columns().size(); i++) {
             final int room = (i + 1 < xs.length ? xs[i + 1] : x + w) - xs[i] - 3;
@@ -883,12 +895,16 @@ public final class ProphetDeveloperApp implements IDesktopApp {
                 && answer.columns().get(PLAN_WHERE_AT).equalsIgnoreCase(PLAN_WHERE_NAME);
     }
 
-    private static int[] evenShares(final int count) {
-        final int[] shares = new int[Math.max(1, count)];
-        for (int i = 0; i < shares.length; i++) {
-            shares[i] = 100 / shares.length;
+    /* The widest thing in each column of a table, its name or a cell, with the gap before the next. */
+    private static int[] widest(final Font font, final List<String> names, final List<List<Text>> rows) {
+        final int[] wants = new int[names.size()];
+        for (int i = 0; i < wants.length; i++) {
+            wants[i] = font.width(names.get(i)) + COLUMN_GAP;
+            for (int r = 0; r < Math.min(rows.size(), MEASURED_ROWS); r++) {
+                wants[i] = Math.max(wants[i], font.width(cell(rows.get(r), i)) + COLUMN_GAP);
+            }
         }
-        return shares;
+        return wants;
     }
 
     private static List<String> lines(final Answer answer) {

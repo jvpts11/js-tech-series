@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.engine.prophet;
 
+import dev.jstech.computers.database.SystemTables;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.core.text.Text;
@@ -64,7 +65,9 @@ final class ProphetQueues {
         if (messages.size() >= ProphetEstate.MOST_MESSAGES) {
             return ProphetContext.fail(ProphetDbTexts.QUEUE_FULL.with(name, messages.size()));
         }
-        messages.addLast(new ProphetEstate.Message(ctx.level().getGameTime(), ctx.actor(), enqueue.message()));
+        // Signed by name, as whoever takes it reads it, when the one who sent it may have left the server.
+        messages.addLast(new ProphetEstate.Message(ctx.level().getGameTime(),
+                SystemTables.whoIs(ctx.level(), ctx.actor()).english(), enqueue.message()));
         ctx.save();
         return ProphetContext.ok(ProphetDbTexts.ENQUEUED.with(name, messages.size()));
     }

@@ -2692,6 +2692,8 @@
   "jscore.mcp.unbreakable": "%s cannot be broken.",
   "jscore.mcp.walk_stopped": "The walk stopped at %s: %s.",
   "jscore.mcp.wants.id": "an id, such as minecraft:stone",
+  "jscore.mcp.wants.key": "the name of a key, as e, escape, enter, page.up or left.control",
+  "jscore.mcp.wants.mapping": "the game's name for a key mapping, as key.jump",
   "jscore.mcp.wants.number": "a whole number from %s to %s",
   "jscore.mcp.wants.one_of": "one of %s",
   "jscore.mcp.wants.place": "a place {x, y, z}, or left out for the block looked at",

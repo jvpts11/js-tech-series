@@ -61,7 +61,7 @@ public final class TaskManagerApp implements IDesktopApp {
             new Colours(0xFF2EA043, 0xFF001400, 0xFF1F8B1F, 0xFF39D639, 0xFF0F3D0F, 0xFFFFFFFF, 0xFFD1495B,
                     0xFFE0A020, 0xFF2EA043));
 
-    private static final int REFRESH_FRAMES = 40;
+    private static final long REFRESH_MS = 1_000L;
     private static final long SAMPLE_MS = 1000L;
     /** How many seconds of history the graphs keep. */
     private static final int HISTORY = 60;
@@ -102,7 +102,7 @@ public final class TaskManagerApp implements IDesktopApp {
     private SettingsSnapshotPayload data;
     /* Showing a manual's example machine, which is asked nothing. */
     private boolean example;
-    private int frame;
+    private final Every refresh = new Every(REFRESH_MS);
     private int page;
     private int selected = -1;
     private int scroll;
@@ -556,11 +556,10 @@ public final class TaskManagerApp implements IDesktopApp {
                               final float partialTick) {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
-        frame++;
         // On a face in the world it asks too, less often and from near enough.
         final boolean face = OffscreenDesktop.drawingFace();
         if (!example && (face ? FaceReach.due(host, faceAskedAt, System.currentTimeMillis(), 0L)
-                : frame % REFRESH_FRAMES == 0)) {
+                : refresh.due())) {
             faceAskedAt = System.currentTimeMillis();
             PacketDistributor.sendToServer(new RequestSettingsPayload(host));
             // The processes are worked out only while a page that lists them is in front.

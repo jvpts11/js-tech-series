@@ -84,6 +84,7 @@ import dev.jstech.computers.machine.HttpTraffic;
 import dev.jstech.computers.machine.PortTraffic;
 import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.machine.SigmaLanguage;
+import dev.jstech.computers.machine.StatementItemNames;
 import dev.jstech.computers.notebook.NotebookCords;
 import dev.jstech.computers.notebook.NotebookMachines;
 import dev.jstech.computers.operation.ComputingOperations;
@@ -109,7 +110,6 @@ import dev.jstech.computers.glasses.Glasses;
 import dev.jstech.computers.portable.app.AppShelf;
 import dev.jstech.computers.portable.PortableEvents;
 import dev.jstech.computers.program.iql.query.QueryEvaluator;
-import dev.jstech.computers.storage.ShownNames;
 import dev.jstech.computers.storage.StorageVolumes;
 import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.program.cli.man.CommandGuidePages;
@@ -303,7 +303,7 @@ public class JsComputers {
         NeuralWork.listen();
         RowRunner.listen();
         // A query reads an item by the name the game shows it by too: WHERE item = 'Oak Planks'.
-        QueryEvaluator.showItemsBy(ShownNames::of);
+        QueryEvaluator.nameItemsBy(new StatementItemNames());
         RemoteSessions.listen();
         TeamPeekerNags.listen();
         CraftingPayloads.listen();

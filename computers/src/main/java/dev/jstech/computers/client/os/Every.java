@@ -11,26 +11,41 @@ import net.minecraft.Util;
 
 /**
  * Something a window does again every so many milliseconds while it is drawn, such as asking the server for fresh rows:
- * timed by the clock, so a screen drawing many frames a second does not ask more often than one drawing few.
+ * timed by the clock, so a screen drawing many frames a second does not ask more often than one drawing few, and a
+ * window drawn on a screen and on its monitor's face in the world at once asks as often as one drawn once.
  */
 final class Every {
 
     private final long periodMs;
-    private long nextAt;
+    private long lastAt;
 
     /** Every {@code periodMs} milliseconds, the first time one period from now. */
     Every(final long periodMs) {
+        this(periodMs, Util.getMillis());
+    }
+
+    private Every(final long periodMs, final long lastAt) {
         this.periodMs = periodMs;
-        this.nextAt = Util.getMillis() + periodMs;
+        this.lastAt = lastAt;
+    }
+
+    /** Every {@code periodMs} milliseconds, the first time at once. */
+    static Every startingNow(final long periodMs) {
+        return new Every(periodMs, Util.getMillis() - periodMs);
     }
 
     /** Whether it is time again; when it is, the next time is one period on. */
     boolean due() {
+        return due(periodMs);
+    }
+
+    /** Whether it is {@code millis} since the last time, for something done sooner while more is going on. */
+    boolean due(final long millis) {
         final long now = Util.getMillis();
-        if (now < nextAt) {
+        if (now - lastAt < millis) {
             return false;
         }
-        nextAt = now + periodMs;
+        lastAt = now;
         return true;
     }
 }

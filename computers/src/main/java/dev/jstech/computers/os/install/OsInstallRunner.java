@@ -372,13 +372,24 @@ public final class OsInstallRunner {
             return;
         }
         final OsInstallJob job = machine.installing();
-        final int done = job == null ? flow.ticksTotal() : job.ticksTotal() - job.ticksLeft();
         ScreenSessions.eachWatcher(level, at, (player, monitor) -> {
-            PacketDistributor.sendToPlayer(player,
-                    OpenInstallerPayload.of(at, monitor, flow, done));
+            PacketDistributor.sendToPlayer(player, pageOf(at, monitor, flow, job));
             MonitorBlock.openSession(player, level, monitor, at, machine,
                     MonitorSessionMenu.Phase.INSTALLER);
         });
+    }
+
+    /**
+     * The installer's page as the machine at {@code at} holds it, with what its copy has done; {@code job} is null once
+     * the copy is over. While it runs, the copy says what it reads, which follows its drive when a structure moves it.
+     */
+    public static OpenInstallerPayload pageOf(final IHostAddress at, final IHostAddress monitor,
+                                              final InstallerFlow flow, @Nullable final OsInstallJob job) {
+        if (job != null) {
+            flow.readFrom(job.volume());
+        }
+        return OpenInstallerPayload.of(at, monitor, flow,
+                job == null ? flow.ticksTotal() : job.ticksTotal() - job.ticksLeft());
     }
 
     /**

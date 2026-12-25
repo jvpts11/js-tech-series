@@ -40,7 +40,7 @@ import java.util.UUID;
 @TextHolder
 final class ProphetVectors {
 
-    static final TextKey LISTED = TextKey.of("jsc.prophet.vector.listed", "%s vector indexes");
+    static final TextKey LISTED = TextKey.of("jsc.prophet.vector.listed", "Vector indexes: %s");
     static final TextKey READS = TextKey.of("jsc.prophet.vector.reads", "recipes and tags");
     static final TextKey NOT_LOADED = TextKey.of("jsc.prophet.vector.not_loaded",
             "not loaded: the queries that order by it wait");

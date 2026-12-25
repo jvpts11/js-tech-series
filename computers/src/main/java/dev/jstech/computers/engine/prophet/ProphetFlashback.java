@@ -97,7 +97,7 @@ final class ProphetFlashback {
         final List<List<IqlValue>> rows = new ArrayList<>();
         stock.forEach((item, qty) -> {
             if (qty > 0) {
-                rows.add(List.of(new IqlValue.Item(item), new IqlValue.Int(qty)));
+                rows.add(List.of(IqlValue.item(item), new IqlValue.Int(qty)));
             }
         });
         return new QueryTable(COLUMNS, List.of(IqlType.ITEM, IqlType.INT), rows);

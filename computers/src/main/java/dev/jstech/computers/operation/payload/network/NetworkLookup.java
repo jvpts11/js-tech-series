@@ -13,6 +13,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.rack.SeatedComputers;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -30,8 +31,9 @@ public final class NetworkLookup {
     private NetworkLookup() {
     }
 
-    public static String networkLabel(final NetworkUuid net) {
-        return "jsc-net-" + ShortId.of(net.asString());
+    /** The network as a window names it: by the name it was given, else by the short of its id. */
+    public static String networkLabel(final ServerLevel level, final NetworkUuid net) {
+        return NetworkNames.of(level.getServer(), net).orElseGet(() -> "jsc-net-" + ShortId.of(net.asString()));
     }
 
     public static MainframeBlockEntity resolveMainframe(final ServerLevel level, final NetworkUuid network) {

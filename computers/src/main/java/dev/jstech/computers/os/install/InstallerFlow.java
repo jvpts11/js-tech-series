@@ -12,6 +12,7 @@ import dev.jstech.computers.os.disk.DiskLayout;
 import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.disk.PartitionScheme;
+import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -136,6 +137,9 @@ public final class InstallerFlow {
     private Placement placement = Placement.NONE;
     /** What the installer knows of the machine: its file system, its swap, the table it writes. */
     private InstallPlan.Facts facts = InstallPlan.Facts.PLAIN;
+    /** The volume the system is read off, or the network; null while the machine has not said. */
+    @Nullable
+    private MediaVolume source;
 
     private InstallerFlow(final InstallerStyle style, final String systemId, final String systemName,
                           final int footprintMb, final int copyTicks, final double baseRate,
@@ -404,6 +408,25 @@ public final class InstallerFlow {
     /** Tells the installer what it knows of the machine: the file system it formats with, its swap and its table. */
     public void setFacts(final InstallPlan.Facts known) {
         this.facts = known == null ? InstallPlan.Facts.PLAIN : known;
+    }
+
+    /**
+     * The volume the system is read off, told from every other the machine has a system in; one with no reader is the
+     * network's, and null is one the machine has not said.
+     */
+    @Nullable
+    public MediaVolume source() {
+        return this.source;
+    }
+
+    /** Tells the installer what the system is read off. */
+    public void readFrom(@Nullable final MediaVolume volume) {
+        this.source = volume;
+    }
+
+    /** Whether the system comes over the network, so there is no medium to leave in or to take out. */
+    public boolean overNetwork() {
+        return this.source != null && this.source.readerPos() == OsInstallJob.NO_READER;
     }
 
     /**

@@ -23,7 +23,7 @@ public final class ProphetTexts {
     public static final TextKey NOT_KEPT = TextKey.of("jsc.prophet.said.not_kept", "%s is not kept");
     public static final TextKey WATCH_FORGOTTEN = TextKey.of("jsc.prophet.said.watch_forgotten", "watch %s let go");
     public static final TextKey NO_WATCH = TextKey.of("jsc.prophet.said.no_watch", "no watch is numbered %s");
-    public static final TextKey LISTED = TextKey.of("jsc.prophet.said.listed", "%s states and %s watches");
+    public static final TextKey LISTED = TextKey.of("jsc.prophet.said.listed", "States: %s, watches: %s");
     public static final TextKey UNKNOWN_ITEM = TextKey.of("jsc.prophet.said.unknown_item", "no item is called %s");
     public static final TextKey SEVERAL_ITEMS = TextKey.of("jsc.prophet.said.several_items",
             "%s is the name of several things: %s; write the id of the one you mean");

@@ -199,7 +199,7 @@ Table: Messages of saved statements, durations and files
 | `no procedure named <name>` | No procedure has that name. |
 | `no job named <name>` | No job has that name. |
 | `procedure <name> stopped at statement <n>: <error>` | Fix the statement that failed, then run EXEC again. |
-| `IQL recursion too deep (a procedure or view referencing itself?)` | A saved statement runs itself. Remove the loop. |
+| `IQL recursion too deep (a procedure, a view or a trigger running itself?)` | A saved statement runs itself. Remove the loop. |
 | `IQL stopped after 4096 statements for one request (procedures running others too many times?)` | Give the procedures fewer statements to run. |
 | `the IF did not hold, so the <VERB> was not run` | Not a failure: the IF was false. Check the value of the field it compares. |
 | `<file>: syntax error in '<statement>': <reason>` | A statement of the file cannot be read. Nothing runs until it is fixed. |
@@ -248,7 +248,7 @@ Table: Refusals of databases
 | `Database '<name>' could not write its files on <servers>: check that each server is running and has room.` | none | Do as it says, then type the statement again. |
 | `Database '<name>' cannot be opened: its file on <server> is away, and it is Recovery Pending until that is back.` | 945, 1812, 1157 | Turn that server on, or put it back. |
 | `Cannot drop the database 'master' because it is a system database.` | 3708, 1044, 1031 | master stays. So do its system tables. |
-| `<name> holds <n> items in <n> tables. ...` | 3730, 3730, 2449 | Move the items out as the message writes it, or add WITH ITEMS to destroy them. |
+| `<name> holds <n> items in <tables>. ...` | 3730, 3730, 2449 | Move the items out as the message writes it, or add WITH ITEMS to destroy them. |
 | `Invalid object name '<table>'.` | 208, 1146, 942 | Check the name, and the database you use. |
 | `There is already an object named '<name>' in the database.` | 2714, 1050, 955 | Use another name, or DROP the old one. |
 | `<table> is a system table: it changes only by the world.` | 4405, 1288, 1031 | Nothing writes it. Make a table of your own. |

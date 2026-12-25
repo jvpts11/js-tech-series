@@ -20,7 +20,7 @@ MOVE * FROM shop TO master.items;
 3. Para liberar, faça o contrário: MOVE com FROM a tabela e TO items. Ou use SELECT com FROM a tabela, que traz os itens para o seu computador.
 4. Um MOVE * FROM com o nome do banco TO master.items libera todos os itens de todas as tabelas dele.
 
-Colocar itens numa tabela, ou tirar, é instantâneo, porque eles nem saem dos discos: só muda quem está segurando. Para ler a tabela, use QUERY * FROM shop.ores, que mostra as colunas item e qty, e depois as colunas próprias dela.
+Colocar itens numa tabela, ou tirar, é instantâneo, porque eles nem saem dos discos: só muda quem está segurando. Para ler a tabela, use QUERY * FROM shop.ores, que mostra as colunas item e qty, e depois as colunas próprias dela. Enquanto a tabela segura um item, ele sai da tabela items: o QUERY items conta só o que sobrou para o resto da rede.
 
 As linhas dela só entram e saem com os verbos de itens: MOVE, SELECT, DELETE e DROP. Um INSERT INTO com valores é recusado, porque escrever uma linha ali seria inventar itens, e um DELETE FROM também é. Já as colunas próprias da tabela são suas, e quem escreve nelas é o UPDATE: UPDATE shop.ores SET price = 2.5 WHERE item = 'iron_ore'. Enquanto você não escrever nada, a coluna fica com o DEFAULT dela, ou com NULL se não tiver um. As colunas item e qty você não consegue mudar. E quando o último item daquele tipo sai da tabela, o que você escreveu para ele vai junto. Nenhum verbo de itens roda dentro de uma transação, porque um item que já foi levado não tem como voltar atrás.
 

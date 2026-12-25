@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntSupplier;
-import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 
 class QueryEvaluatorTest {
@@ -25,6 +24,7 @@ class QueryEvaluatorTest {
     private static final String IRON = "minecraft:iron_ingot";
     private static final String PLANKS = "minecraft:oak_planks";
     private static final String GOLD = "minecraft:gold_ingot";
+    private static final String OSMIUM = "mekanism:ingot_osmium";
     /* How far a query taken further, as by a supercomputer, may read. */
     private static final int FURTHER = 1_000_000;
 
@@ -121,14 +121,45 @@ class QueryEvaluatorTest {
 
     @Test
     void run_findsAnItemByItsIdItsShortIdOrItsShownName() {
-        QueryEvaluator.showItemsBy(id -> PLANKS.equals(id) ? "Oak Planks" : id);
+        QueryEvaluator.nameItemsBy(names(Map.of(PLANKS, "Oak Planks")));
         try {
             assertEquals(List.of(List.of(PLANKS)), shown("QUERY item FROM prices WHERE item = 'Oak Planks'"));
             assertEquals(List.of(List.of(DIAMOND)), shown("QUERY item FROM prices WHERE item = 'diamond'"));
             assertEquals(List.of(List.of(IRON)), shown("QUERY item FROM prices WHERE item = 'minecraft:iron_ingot'"));
             assertEquals(List.of(List.of(PLANKS)), shown("QUERY item FROM prices WHERE item LIKE '%oak plank%'"));
         } finally {
-            QueryEvaluator.showItemsBy(UnaryOperator.identity());
+            QueryEvaluator.nameItemsBy(IItemNames.NONE);
+        }
+    }
+
+    @Test
+    void run_findsAnotherModsItemByItsWholeIdAndItsShownName() {
+        final QueryTable items = new QueryTable(List.of("item", "qty"), List.of(IqlType.ITEM, IqlType.INT),
+                List.of(List.of(new IqlValue.Item("ingot_osmium"), IqlValue.of(3L))));
+        QueryEvaluator.nameItemsBy(names(Map.of(OSMIUM, "Osmium Ingot")));
+        try {
+            for (final String written : List.of("= '" + OSMIUM + "'", "= 'ingot_osmium'", "= 'Osmium Ingot'",
+                    "LIKE 'mekanism:%'", "LIKE '%osmium ing%'")) {
+                assertEquals(1, new QueryEvaluator((database, name) -> items, Map.of(), 100).run(QueryParser.parse(
+                        "QUERY qty FROM items WHERE item " + written, IqlDialect.MIDSOFT)).rows().size(), written);
+            }
+            assertEquals(new IqlValue.Item("ingot_osmium"), IqlValue.item(OSMIUM));
+            assertEquals(new IqlValue.Item("ingot_osmium"), IqlValue.item("Osmium Ingot"));
+            assertEquals(new IqlValue.Item("nothing goes by it"), IqlValue.item("nothing goes by it"));
+        } finally {
+            QueryEvaluator.nameItemsBy(IItemNames.NONE);
+        }
+    }
+
+    @Test
+    void item_keepsItsWholeIdWhereAnothersEndsTheSame() {
+        final String other = "other:diamond";
+        QueryEvaluator.nameItemsBy(names(Map.of(DIAMOND, "Diamond", other, "Other Diamond")));
+        try {
+            assertEquals(new IqlValue.Item("diamond"), IqlValue.item("Diamond"));
+            assertEquals(new IqlValue.Item(other), IqlValue.item("Other Diamond"));
+        } finally {
+            QueryEvaluator.nameItemsBy(IItemNames.NONE);
         }
     }
 
@@ -216,6 +247,28 @@ class QueryEvaluatorTest {
         new QueryEvaluator((database, name) -> numbers, Map.of(), 1000, further).run(QueryParser.parse(
                 "WITH copied AS (QUERY n FROM numbers) QUERY COUNT(*) FROM copied", IqlDialect.MIDSOFT));
         assertEquals(1, asked[0]);
+    }
+
+    /* The names of a game with those items alone, each by its id: the end of one Minecraft has is Minecraft's. */
+    private static IItemNames names(final Map<String, String> shown) {
+        return new IItemNames() {
+            @Override
+            public String shown(final String id) {
+                return shown.getOrDefault(id(id), id);
+            }
+
+            @Override
+            public String id(final String written) {
+                if (shown.containsKey(written)) {
+                    return written;
+                }
+                if (shown.containsKey("minecraft:" + written)) {
+                    return "minecraft:" + written;
+                }
+                return shown.entrySet().stream().filter(item -> item.getKey().endsWith(":" + written)
+                        || item.getValue().equals(written)).map(Map.Entry::getKey).findFirst().orElse(written);
+            }
+        };
     }
 
     private static QueryTable numbers(final int count) {

@@ -25,13 +25,14 @@ Um asterisco no lugar do item quer dizer todos os tipos de item, até 256 tipos 
 
 Sem FROM, o INSERT pega um item que este computador tem e coloca na rede. Com FROM e o nome de um barramento, ele importa o que está naquele barramento. O que não couber na rede volta para o barramento.
 
-Se nenhum barramento tiver o nome que você digitou, o INSERT é recusado e nada sai do lugar. Depois do FROM também pode ir o nome deste computador: aí ele pega o que está aqui, como se não tivesse FROM.
+Se nenhum barramento tiver o nome que você digitou, o INSERT é recusado e nada sai do lugar. Depois do FROM também pode ir o nome deste computador: aí ele pega o que está aqui, como se não tivesse FROM. LOCAL quer dizer a mesma coisa. INSERT * FROM LOCAL devolve para a rede tudo o que este computador tem, e com um WHERE vão só os tipos que baterem com ele.
 
 Table: As respostas do INSERT
 
 | Resposta | O que significa |
 | --- | --- |
 | `INSERT enfileirado: <quantidade> <item> -> rede` | Os itens estão indo para a rede. |
+| `INSERT enfileirado: <n> itens de <n> tipos deste computador -> rede` | Tudo o que este computador tem está indo para a rede. |
 | `nada para enviar` | O INSERT não tem o que colocar na rede. |
 | `este computador não contém <item>` | Este computador não tem esse item. Traga ele para cá primeiro. |
 | `MOVE enfileirado: importar de <barramento>` | A importação começou. A resposta fala em MOVE, embora você tenha digitado INSERT, porque é assim que a rede chama isso. |
@@ -164,7 +165,7 @@ Table: As respostas do DROP
 > Tire o TO. O DROP só destrói.
 
 > [!PROBLEM] item desconhecido: \*
-> O INSERT só aceita o asterisco junto com um FROM. Diga qual é o item, ou escreva INSERT * FROM INVENTORY, ou FROM e um barramento.
+> O INSERT só aceita o asterisco junto com um FROM. Diga qual é o item, ou escreva INSERT * FROM LOCAL, FROM INVENTORY, ou FROM e um barramento.
 
 > [!PROBLEM] token inesperado: <palavra>
 > Um nome de duas palavras precisa de aspas, como em FROM 'Main Storage'.

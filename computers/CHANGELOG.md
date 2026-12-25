@@ -1065,6 +1065,15 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Deleting a partition in fdisk leaves the others their numbers.
 
 ### Fixed
+- Installers: a system installed over the network from the Mirror said it was being read from whatever drive
+  had an installer in it, and to leave it in. It says where it is read from, the right drive too when two hold one.
+- IQL: `INSERT * FROM LOCAL` puts back into the network everything the computer holds, as `SELECT *` brought
+  it, or what a WHERE keeps of it. The star was refused as an unknown item.
+- Windows: how often an open program asked the server for news hung on the frames the screen
+  drew: the network's log, map, statistics and Operations, the Task Manager, the studios, the Craft Planner and the
+  Machine Monitor fell behind on a slow game, and asked several times a second on a fast one. They go by the clock.
+- Studios: the ISMS, NextgreAdmin, Prophet's programs and This PC name the network by the name it was given,
+  where they wrote `jsc-net-` and a piece of its id.
 - Package managers: with several packages named on one line, `apt install vim emacs`, only the first was
   installed, and nothing said so of the rest. Each is set up after the one before it, on every system, and a name that
   is no package is told before anything is fetched. Taking packages off works the same way.

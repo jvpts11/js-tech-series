@@ -824,6 +824,7 @@ public final class FirmwarePayloads {
             return noRoom;
         }
         flow.select(targetSlot);
+        flow.readFrom(new MediaVolume(readerPos, bay));
         computer.setInstaller(flow);
         computer.setInstalling(new OsInstallJob(def.id().toString(),
                 flow.targetSlot(), readerPos, bay, flow.ticksTotal(), flow.ticksTotal()));
@@ -872,6 +873,7 @@ public final class FirmwarePayloads {
             return;
         }
         flow.select(slot);
+        flow.readFrom(new MediaVolume(OsInstallJob.NO_READER, 0));
         machine.leaveStartupChoices();
         machine.setInstaller(flow);
         machine.setInstalling(new OsInstallJob(system.id().toString(), flow.targetSlot(), OsInstallJob.NO_READER, 0,

@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
@@ -46,6 +47,8 @@ public final class ItemNames {
     private static Map<String, StorageKey> byName = Map.of();
     /* Every item by the name it shows, in lower case: several where several share it. */
     private static Map<String, List<StorageKey>> byShown = Map.of();
+    /* Every item by the end of its id: several where two mods end one the same. */
+    private static Map<String, List<StorageKey>> byPath = Map.of();
     @Nullable
     private static Language namesRead;
 
@@ -134,6 +137,25 @@ public final class ItemNames {
         return List.copyOf(everyItemShowing(wanted));
     }
 
+    /**
+     * The one thing that name is whatever a network holds: by its id, Minecraft's when it is written without a
+     * namespace, else the only item whose id ends in it, else the only one the game shows by it. None when nothing goes
+     * by the name, or when several do.
+     */
+    public static Optional<StorageKey> alone(final String typed) {
+        final String wanted = typed == null ? "" : typed.trim().toLowerCase(Locale.ROOT);
+        if (wanted.isEmpty()) {
+            return Optional.empty();
+        }
+        final StorageKey exact = exact(wanted, Map.of());
+        if (exact != null) {
+            return Optional.of(exact);
+        }
+        final List<StorageKey> ending = everyItemEnding(wanted);
+        final List<StorageKey> found = ending.isEmpty() ? everyItemShowing(wanted) : ending;
+        return found.size() == 1 ? Optional.of(found.getFirst()) : Optional.empty();
+    }
+
     /* The item of that name or path among every item there is, air aside, from the names read once a language. */
     @Nullable
     private static synchronized StorageKey everyItemNamed(final String wanted) {
@@ -147,6 +169,12 @@ public final class ItemNames {
         return byShown.getOrDefault(wanted, List.of());
     }
 
+    /* Every item whose id ends in exactly that, from the names read once a language. */
+    private static synchronized List<StorageKey> everyItemEnding(final String wanted) {
+        readNames();
+        return byPath.getOrDefault(wanted, List.of());
+    }
+
     /* Reads every item's name and id once for the language the game reads its names in. */
     private static void readNames() {
         final Language language = Language.getInstance();
@@ -155,6 +183,7 @@ public final class ItemNames {
         }
         final Map<String, StorageKey> names = new HashMap<>();
         final Map<String, List<StorageKey>> shown = new HashMap<>();
+        final Map<String, List<StorageKey>> ending = new HashMap<>();
         for (final Item item : BuiltInRegistries.ITEM) {
             if (item == Items.AIR) {
                 continue;
@@ -164,9 +193,11 @@ public final class ItemNames {
             names.putIfAbsent(name, key);
             names.putIfAbsent(key.registryId().getPath(), key);
             shown.computeIfAbsent(name, ignored -> new ArrayList<>()).add(key);
+            ending.computeIfAbsent(key.registryId().getPath(), ignored -> new ArrayList<>()).add(key);
         }
         byName = names;
         byShown = shown;
+        byPath = ending;
         namesRead = language;
     }
 

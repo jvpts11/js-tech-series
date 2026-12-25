@@ -16,6 +16,7 @@ import dev.jstech.core.agent.AgentReadings;
 import dev.jstech.core.audio.AudioChannels;
 import dev.jstech.core.audio.AudioPrefs;
 import dev.jstech.core.audio.SoundMixerTexts;
+import dev.jstech.core.cable.CoreCables;
 import dev.jstech.core.client.audio.AudioMixer;
 import dev.jstech.core.client.audio.AudioPrefsStore;
 import dev.jstech.core.client.audio.mixer.SoundMixerScreen;
@@ -32,10 +33,13 @@ import dev.jstech.core.developer.mcp.McpPermission;
 import dev.jstech.core.developer.mcp.McpProtocol;
 import dev.jstech.core.developer.studio.RecordedTest;
 import dev.jstech.core.integration.jei.CoreJeiPlugin;
+import dev.jstech.core.jstechseries.energy.SharedEnergy;
 import dev.jstech.core.text.GameText;
 import dev.jstech.testkit.client.ClientTestFailure;
+import dev.jstech.testkit.gametest.ScenarioBuilder;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.TestKitMachine;
+import dev.jstech.tests.TestParts;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import java.net.URI;
@@ -301,6 +305,37 @@ public final class McpPlayClientTests {
         for (final Step step : steps) {
             run(ctx, sent, key, port, step);
         }
+    }
+
+    /**
+     * A block in parts broken a part at a time, as a player's hand breaks it: the plate on a cable's face, looked at by
+     * the face, goes and the cable stays; then the cable, looked at with no place named, goes too.
+     */
+    @ClientTest(timeoutTicks = 1600)
+    public static void player_breaksThePartLookedAtAndLeavesTheRest(final ClientTestContext ctx) {
+        final AtomicReference<CompletableFuture<HttpResponse<String>>> sent = new AtomicReference<>();
+        final AtomicReference<String> key = new AtomicReference<>();
+        final int[] port = new int[1];
+        final BlockPos cable = ctx.abs(MACHINE);
+        ctx.afterTest(() -> {
+            McpGame.turn(false);
+            ctx.server().execute(() -> ctx.serverPlayer().serverLevel().setBlockAndUpdate(cable,
+                    Blocks.AIR.defaultBlockState()));
+        });
+        pair(ctx, sent, key, port);
+        ctx.thenServer(0, level -> {
+            final ScenarioBuilder build = ScenarioBuilder.at(level, ctx.abs(BlockPos.ZERO));
+            build.setBlock(MACHINE, SharedEnergy.INSULATED_COPPER_CABLE);
+            build.mountPart(MACHINE, Direction.SOUTH, TestParts.PLATE.get());
+        }).thenWaitUntil(() -> ctx.mc().level != null && ctx.mc().level.getBlockState(cable).is(CoreCables.BLOCK.get()),
+                WAIT, "the cable to reach the player");
+        run(ctx, sent, key, port, new Step("player_break", "{\"place\":" + place(cable) + ",\"face\":\"south\"}",
+                result -> ctx.assertTrue(result.has("broken") && "jscore:cable".equals(text(result, "left")),
+                        "the plate is broken and the cable left: " + result)));
+        run(ctx, sent, key, port, new Step("player_look_at", "{\"place\":" + place(cable) + "}", result -> { }));
+        run(ctx, sent, key, port, new Step("player_break", "{}", result -> ctx.assertTrue(result.has("broken")
+                && !result.has("left"), "then the cable looked at, with nothing left of it: " + result)));
+        ctx.thenAssert(SETTLE, () -> ctx.mc().level.getBlockState(cable).isAir(), "and the place is empty");
     }
 
     /**

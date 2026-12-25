@@ -64,6 +64,10 @@ public final class McpWords {
     public static final TextKey A_PLACE = TextKey.of("jscore.mcp.wants.place",
             "a place {x, y, z}, or left out for the block looked at");
     public static final TextKey SOME_WORDS = TextKey.of("jscore.mcp.wants.words", "some words");
+    public static final TextKey A_KEY = TextKey.of("jscore.mcp.wants.key",
+            "the name of a key, as e, escape, enter, page.up or left.control");
+    public static final TextKey A_MAPPING = TextKey.of("jscore.mcp.wants.mapping",
+            "the game's name for a key mapping, as key.jump");
     public static final TextKey ONE_OF = TextKey.of("jscore.mcp.wants.one_of", "one of %s");
     /* Commands and files. */
     public static final TextKey COMMAND_NEVER = TextKey.of("jscore.mcp.why.command_never",

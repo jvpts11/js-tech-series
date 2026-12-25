@@ -133,15 +133,27 @@ public final class SystemTables {
         };
     }
 
+    /** Whom a statement is run for: a job by its name, a player by theirs while on the server, else by their id. */
+    public static Text whoIs(final ServerLevel level, final String actor) {
+        if (actor.startsWith("job:")) {
+            return JOB.with(actor.substring("job:".length()));
+        }
+        final ServerPlayer player = IqlEngine.playerOf(actor).map(level.getServer().getPlayerList()::getPlayer)
+                .orElse(null);
+        return Text.literal(player != null ? player.getGameProfile().getName() : actor);
+    }
+
     private static List<Map<String, Text>> tables(final ServerLevel level, final NetworkUuid network) {
         final List<Map<String, Text>> rows = new ArrayList<>();
+        final List<Database> databases = DatabaseStore.of(level.getServer()).on(network.value());
         for (final String table : IqlTables.TABLES) {
-            // This table and its columns' are counted by being read: counting them here would read them again.
-            final String count = table.equals("tables") || table.equals("columns") ? ""
-                    : Integer.toString(IqlTables.count(level, network, table));
-            rows.add(row(TABLES, RowRunner.MASTER, table, SYSTEM.text(), count, "0"));
+            // Counted by what it lists, not by being read, which would count it again.
+            final int count = table.equals("tables")
+                    ? IqlTables.TABLES.size() + databases.stream().mapToInt(each -> each.tables().size()).sum()
+                    : IqlTables.count(level, network, table);
+            rows.add(row(TABLES, RowRunner.MASTER, table, SYSTEM.text(), Integer.toString(count), "0"));
         }
-        for (final Database database : DatabaseStore.of(level.getServer()).on(network.value())) {
+        for (final Database database : databases) {
             for (final DbTable table : database.tables().values()) {
                 rows.add(row(TABLES, database.name(), table.name(), table.items() ? ITEMS.text() : ROWS.text(),
                         Integer.toString(table.rowCount()), Long.toString(table.rowBytes() + table.fileBytes())));
@@ -289,16 +301,6 @@ public final class SystemTables {
             rows.add(row);
         }
         return rows;
-    }
-
-    /* Who a session's holder is: a job by its name, a player by theirs when they are on the server, else their id. */
-    private static Text whoIs(final ServerLevel level, final String actor) {
-        if (actor.startsWith("job:")) {
-            return JOB.with(actor.substring("job:".length()));
-        }
-        final ServerPlayer player = IqlEngine.playerOf(actor).map(level.getServer().getPlayerList()::getPlayer)
-                .orElse(null);
-        return Text.literal(player != null ? player.getGameProfile().getName() : actor);
     }
 
     /* A row of {@code columns}, each cell given in order: a text as it is, anything else as its words. */

@@ -266,6 +266,14 @@ public sealed interface IqlValue extends Comparable<IqlValue>
         }
     }
 
+    /**
+     * The item {@code written} names by its id, the end of its id or the name the game shows, told as the network's own
+     * tables tell it; one nothing in the game goes by is kept as it is written.
+     */
+    static IqlValue item(final String written) {
+        return new Item(QueryFunctions.asTablesWrite(written));
+    }
+
     /** An item of the game, by its id. */
     record Item(String id) implements IqlValue {
         @Override

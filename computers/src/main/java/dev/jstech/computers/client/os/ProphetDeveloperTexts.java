@@ -84,7 +84,7 @@ final class ProphetDeveloperTexts {
     static final TextKey NO_ROWS = TextKey.of("jsc.prophet_dev.no_rows", "No rows.");
     static final TextKey ASKING = TextKey.of("jsc.prophet_dev.asking", "Asking the network...");
     static final TextKey STATUS = TextKey.of("jsc.prophet_dev.status",
-            "%s  Prophet Database %s  %s catalogues, %s open");
+            "%s  Prophet Database %s  Catalogues: %s, open: %s");
     static final TextKey STATUS_GUARD = TextKey.of("jsc.prophet_dev.status_guard", "Data Guard: %s  %s");
     static final TextKey STATUS_PLAN = TextKey.of("jsc.prophet_dev.status_plan", "%s  %s");
     // The AI Vector Search's indexes (computers/docs/design/ai.md).

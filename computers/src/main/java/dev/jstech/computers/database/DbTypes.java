@@ -45,7 +45,7 @@ public final class DbTypes {
             case TEXT -> IqlValue.text(value.shown());
             case BOOL -> read instanceof IqlValue.Bool || read.type() == IqlType.INT ? IqlValue.of(read.truth()) : null;
             case TIME -> read.type() == IqlType.INT ? new IqlValue.Time((long) read.number()) : null;
-            case ITEM -> value.type() == IqlType.TEXT ? new IqlValue.Item(value.shown()) : null;
+            case ITEM -> value.type() == IqlType.TEXT ? IqlValue.item(value.shown()) : null;
             case FILEPOINTER -> value instanceof IqlValue.File ? value : null;
             case VECTOR -> value instanceof IqlValue.Vector ? value : null;
         };

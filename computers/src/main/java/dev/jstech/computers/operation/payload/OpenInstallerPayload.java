@@ -16,12 +16,14 @@ import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerStyle;
 import dev.jstech.computers.os.install.Placement;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.core.id.StableNames;
 import dev.jstech.core.text.TextBounds;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,7 +45,8 @@ public record OpenInstallerPayload(IHostAddress hostPos, IHostAddress monitorPos
                                    int targetSlot, String computerName, String desktopId, int eraseSlot,
                                    int ticksDone, boolean portsSelected, boolean useMirror, boolean cronEnabled,
                                    boolean sshdEnabled, int options, Placement placement,
-                                   InstallPlan.Facts facts) implements CustomPacketPayload {
+                                   InstallPlan.Facts facts,
+                                   @Nullable MediaVolume source) implements CustomPacketPayload {
 
     /** The longest a drive's name or the system on it may be, which is wider than any the game ships. */
     public static final int MAX_LABEL = 64;
@@ -73,7 +76,7 @@ public record OpenInstallerPayload(IHostAddress hostPos, IHostAddress monitorPos
                 flow.footprintMb(), flow.copyTicks(), flow.disks(), flow.desktops(), flow.mirrorHost(),
                 flow.stageIndex(), flow.targetSlot(), flow.computerName(), flow.desktopId(), flow.eraseSlot(),
                 ticksDone, flow.portsSelected(), flow.useMirror(), flow.cronEnabled(), flow.sshdEnabled(),
-                flow.options(), flow.placement(), flow.facts());
+                flow.options(), flow.placement(), flow.facts(), flow.source());
     }
 
     /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
@@ -95,6 +98,7 @@ public record OpenInstallerPayload(IHostAddress hostPos, IHostAddress monitorPos
                 this.useMirror, this.cronEnabled, this.sshdEnabled, this.options);
         flow.restorePlacement(this.placement);
         flow.setFacts(this.facts);
+        flow.readFrom(this.source);
         return flow;
     }
 
@@ -155,6 +159,11 @@ public record OpenInstallerPayload(IHostAddress hostPos, IHostAddress monitorPos
         }
         buf.writeVarInt(p.facts().swapMb());
         buf.writeUtf(p.facts().scheme().serializedName(), MAX_NAME);
+        buf.writeBoolean(p.source() != null);
+        if (p.source() != null) {
+            buf.writeLong(p.source().readerPos());
+            buf.writeInt(p.source().bay());
+        }
     }
 
     private static void writeSpot(final RegistryFriendlyByteBuf buf, final DiskSpot spot) {
@@ -228,9 +237,10 @@ public record OpenInstallerPayload(IHostAddress hostPos, IHostAddress monitorPos
         }
         final InstallPlan.Facts facts = new InstallPlan.Facts(fileSystem, carriers, buf.readVarInt(),
                 PartitionScheme.byName(buf.readUtf(MAX_NAME)));
+        final MediaVolume source = buf.readBoolean() ? new MediaVolume(buf.readLong(), buf.readInt()) : null;
         return new OpenInstallerPayload(host, monitor, style == null ? InstallerStyle.PLAIN : style, systemId,
                 systemName, footprintMb, copyTicks, disks, desktops, mirrorHost, stageIndex, targetSlot,
                 computerName, desktopId, eraseSlot, ticksDone, portsSelected, useMirror, cronEnabled, sshdEnabled,
-                options, placement, facts);
+                options, placement, facts, source);
     }
 }

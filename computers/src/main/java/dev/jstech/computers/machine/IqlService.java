@@ -665,6 +665,11 @@ public final class IqlService {
                 return ICliComputer.OpResult.fail(NO_BUS.with(op.from()));
             }
         }
+        // Everything this machine holds, or what its WHERE keeps of it, as SELECT * brought it.
+        if (op.isAnyItem()) {
+            return this.operations.insertKinds(touched(op, this.terminal.localStore().view(), null, ""),
+                    op.priority(), MoveLabels.IQL);
+        }
         return this.operations.insert(op.item(), op.quantity(), op.priority(), MoveLabels.IQL);
     }
 

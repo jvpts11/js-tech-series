@@ -49,7 +49,7 @@ Um procedimento pode rodar outro procedimento ou uma view, até 32 níveis um de
 > [!PROBLEM] A resposta termina com "o procedimento aceita 0 valores, não mais".
 > Você digitou alguma coisa depois do nome, e o procedimento não tem parâmetros. Rode um procedimento por EXEC, e só dê valores para os que têm parâmetros ([](jsc:databases_procedures)).
 
-> [!PROBLEM] recursão do IQL funda demais (um procedimento ou uma view que cita a si mesma?)
+> [!PROBLEM] recursão do IQL funda demais (um procedimento, uma view ou um gatilho que roda a si mesmo?)
 > Um procedimento está rodando a si mesmo, direto ou por meio de outro. Desfaça essa volta.
 
 > [!PROBLEM] o IQL parou depois de 4096 instruções num só pedido (procedimentos rodando outros vezes demais?)

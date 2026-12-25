@@ -118,7 +118,7 @@ final class ProphetCopies {
         }
         final List<List<IqlValue>> rows = new ArrayList<>();
         final IqlValue age = new IqlValue.Int((now - copy.at()) / TICKS_PER_SECOND);
-        copy.rows().forEach((item, qty) -> rows.add(List.of(new IqlValue.Item(item), new IqlValue.Int(qty), age)));
+        copy.rows().forEach((item, qty) -> rows.add(List.of(IqlValue.item(item), new IqlValue.Int(qty), age)));
         return new QueryTable(COLUMNS, List.of(IqlType.ITEM, IqlType.INT, IqlType.INT), rows);
     }
 

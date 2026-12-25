@@ -77,6 +77,19 @@ class ProphetDeveloperLayoutTest {
     }
 
     @Test
+    void fitted_givesEachColumnWhatItWantsAndSharesWhatIsOver() {
+        assertArrayEquals(new int[] {5, 5 + 60 + 20, 5 + 60 + 20 + 40 + 20},
+                ProphetDeveloperLayout.fitted(5, 180, new int[] {60, 40, 20}));
+    }
+
+    @Test
+    void fitted_keepsTheNarrowWholeWhenTheWideDoNotFit() {
+        // 200 wide: 30 and 20 as they want, the two wide ones 75 each.
+        assertArrayEquals(new int[] {0, 75, 105, 125},
+                ProphetDeveloperLayout.fitted(0, 200, new int[] {300, 30, 20, 160}));
+    }
+
+    @Test
     void columnShares_addUpToTheWholeTable() {
         assertEquals(100, sum(ProphetDeveloperLayout.CATALOGUE_COLUMNS));
         assertEquals(100, sum(ProphetDeveloperLayout.PLAN_COLUMNS));

@@ -49,7 +49,7 @@ A procedure can run another procedure or a view, up to 32 levels deep. One reque
 > [!PROBLEM] The reply ends with "the procedure takes 0 values, not more".
 > You typed something after the procedure's name, and it has no parameters. Run one procedure with each EXEC, and give values only to a procedure that declares parameters ([](jsc:databases_procedures)).
 
-> [!PROBLEM] IQL recursion too deep (a procedure or view referencing itself?)
+> [!PROBLEM] IQL recursion too deep (a procedure, a view or a trigger running itself?)
 > A procedure runs itself, directly or through another. Remove the loop.
 
 > [!PROBLEM] IQL stopped after 4096 statements for one request (procedures running others too many times?)

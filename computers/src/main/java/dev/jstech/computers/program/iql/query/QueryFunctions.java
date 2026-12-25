@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
-import java.util.function.UnaryOperator;
 
 /**
  * What a QUERY's expressions work out (computers/docs/design/databases.md): arithmetic, joining texts, comparisons,
@@ -22,8 +21,8 @@ import java.util.function.UnaryOperator;
  */
 final class QueryFunctions {
 
-    /* The name the game shows an item by, from its id; the id itself until the game says. */
-    private static volatile UnaryOperator<String> shownName = UnaryOperator.identity();
+    /* The names items go by, as the game tells them. */
+    private static volatile IItemNames itemNames = IItemNames.NONE;
     private static final String MINECRAFT = "minecraft:";
     /* The files a FILE literal is read from while a statement runs: its computer's, by path. */
     private static final ThreadLocal<ToLongFunction<String>> FILES = new ThreadLocal<>();
@@ -85,18 +84,38 @@ final class QueryFunctions {
 
     /**
      * Has an item compared with a name written as text read by the name the game shows it by too
-     * ({@code item = 'Oak Planks'}), the game's names given by {@code names} from an item's id. Until it is set an
+     * ({@code item = 'Oak Planks'}), and kept in a column by its id, as {@code names} tells them. Until it is set an
      * item answers to its id and the end of it only.
      */
-    static void showItemsBy(final UnaryOperator<String> names) {
-        shownName = names;
+    static void nameItemsBy(final IItemNames names) {
+        itemNames = names;
     }
 
-    /* Whether {@code text} names the item {@code id}: its id, its id without Minecraft's namespace, or its name. */
+    /**
+     * The item {@code written} names as the network's tables write it, so a column of items and the items table tell
+     * one item alike: the end of its id ({@code oak_log}), or its whole id where another item's ends the same.
+     */
+    static String asTablesWrite(final String written) {
+        final String id = itemNames.id(written.strip());
+        final String end = id.substring(id.indexOf(':') + 1);
+        return itemNames.id(end).equals(id) ? end : id;
+    }
+
+    /* Whether {@code text} names the item {@code id}: by its id, by the end of it, or by the name the game shows. */
     private static boolean names(final String id, final String text) {
         final String written = text.strip();
-        return withoutMinecraft(written).equalsIgnoreCase(withoutMinecraft(id))
-                || written.equalsIgnoreCase(shownName.apply(id));
+        return sameItem(written, id) || written.equalsIgnoreCase(itemNames.shown(id));
+    }
+
+    /*
+     * Whether two ids are one item's. The network's own tables write the end of an id alone, so one written with no
+     * namespace is any item's whose id ends in it; two written whole are the same or they are not.
+     */
+    private static boolean sameItem(final String one, final String other) {
+        final int first = one.indexOf(':');
+        final int second = other.indexOf(':');
+        return first >= 0 && second >= 0 ? one.equalsIgnoreCase(other)
+                : one.substring(first + 1).equalsIgnoreCase(other.substring(second + 1));
     }
 
     /* An id without Minecraft's namespace, which the network's own tables leave out: {@code oak_log}. */
@@ -116,11 +135,10 @@ final class QueryFunctions {
             final String text = (left instanceof IqlValue.Text ? left : right).shown();
             return IqlValue.of(names(item.id(), text) == "=".equals(op));
         }
-        // Two items are the same with or without Minecraft's namespace, as the network's tables write them without.
+        // Two items are the same with or without their namespace, as the network's tables write them without.
         if (("=".equals(op) || "<>".equals(op)) && left instanceof IqlValue.Item one
                 && right instanceof IqlValue.Item other) {
-            return IqlValue.of(withoutMinecraft(one.id()).equalsIgnoreCase(withoutMinecraft(other.id()))
-                    == "=".equals(op));
+            return IqlValue.of(sameItem(one.id(), other.id()) == "=".equals(op));
         }
         final int c = left.compareTo(right);
         return IqlValue.of(switch (op) {
@@ -137,7 +155,9 @@ final class QueryFunctions {
     /** Whether {@code value} matches SQL's {@code pattern}: an item by its id or by the name the game shows it by. */
     static boolean likeValue(final IqlValue value, final String pattern) {
         if (value instanceof IqlValue.Item item) {
-            return like(item.id(), pattern) || like(shownName.apply(item.id()), pattern);
+            // Its whole id too, so 'mekanism:%' finds a mod's items in a table that writes the end of an id alone.
+            return like(item.id(), pattern) || like(itemNames.id(item.id()), pattern)
+                    || like(itemNames.shown(item.id()), pattern);
         }
         return like(value.shown(), pattern);
     }
@@ -244,9 +264,9 @@ final class QueryFunctions {
         return read;
     }
 
-    /* An item by its id, Minecraft's namespace added when the text leaves it out: {@code diamond_pickaxe}. */
+    /* An item by its whole id, Minecraft's when the text names no item of another: {@code diamond_pickaxe}. */
     private static String itemId(final IqlValue value) {
-        final String written = value.shown().strip().toLowerCase(Locale.ROOT);
+        final String written = itemNames.id(value.shown().strip().toLowerCase(Locale.ROOT));
         return written.indexOf(':') >= 0 ? written : MINECRAFT + written;
     }
 

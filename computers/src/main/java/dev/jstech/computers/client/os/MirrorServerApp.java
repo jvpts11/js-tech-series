@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.MirrorServerLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.mirror.MirrorChange;
+import dev.jstech.computers.mirror.MirrorConsoleTexts;
 import dev.jstech.computers.mirror.MirrorRepositories;
 import dev.jstech.computers.mirror.MirrorRepository;
 import dev.jstech.computers.mirror.SourcesLists;
@@ -136,7 +137,7 @@ public final class MirrorServerApp implements IDesktopApp {
     static final TextKey ADDRESS = TextKey.of("jsc.mirror_server.address", "Address");
     static final TextKey LAST_CHANGE = TextKey.of("jsc.mirror_server.last_change", "Last change");
     static final TextKey NO_CHANGE = TextKey.of("jsc.mirror_server.no_change", "none yet");
-    static final TextKey CHANGE = TextKey.of("jsc.mirror_server.change", "Day %s %s, %s packages %s from %s");
+    static final TextKey CHANGE = TextKey.of("jsc.mirror_server.change", "Day %s %s, %s %s from %s");
     static final TextKey FILLING = TextKey.of("jsc.mirror_server.filling", "%s: %s of %s, %s");
     static final TextKey STOPPED = TextKey.of("jsc.mirror_server.stopped",
             "%s: stopped at %s of %s, its disk took no more; make room and start again");
@@ -153,8 +154,7 @@ public final class MirrorServerApp implements IDesktopApp {
             "no medium here carries any of this repository");
     static final TextKey NO_COMPUTER = TextKey.of("jsc.mirror_server.no_computer",
             "no computer here installed any of it");
-    static final TextKey CARRIES = TextKey.of("jsc.mirror_server.carries", "%s, %s packages");
-    static final TextKey NEW = TextKey.of("jsc.mirror_server.new", "New to this mirror: %s packages (%s MB)");
+    static final TextKey NEW = TextKey.of("jsc.mirror_server.new", "New to this mirror: %s (%s MB)");
     static final TextKey AFTER = TextKey.of("jsc.mirror_server.after", "After: %s%% complete, %s still missing");
     static final TextKey UPLOAD_NOTE = TextKey.of("jsc.mirror_server.upload_note",
             "A mirror fills with every disc a player finds and every package a computer installs from one, until it is"
@@ -618,8 +618,8 @@ public final class MirrorServerApp implements IDesktopApp {
             Draw.text(g, font, GameText.resolve(drive ? NO_MEDIUM : NO_COMPUTER), x, y, skin.dim());
             return;
         }
-        Draw.text(g, font, GameText.resolve(NEW.with(chosen.fresh(), chosen.freshMb())), x, y,
-                PALETTE.get().complete());
+        Draw.text(g, font, GameText.resolve(NEW.with(MirrorConsoleTexts.packages(chosen.fresh()),
+                chosen.freshMb())), x, y, PALETTE.get().complete());
         y += POPUP_ROW - 4;
         final int after = o.held() + chosen.fresh();
         Draw.text(g, font, GameText.resolve(AFTER.with(percent(after, o.total()), Math.max(0, o.total() - after))),
@@ -979,8 +979,8 @@ public final class MirrorServerApp implements IDesktopApp {
         }
         final String time = String.format(Locale.ROOT, "%02d:%02d", change.minutes() / MINUTES_AN_HOUR,
                 change.minutes() % MINUTES_AN_HOUR);
-        return GameText.resolve(CHANGE.with(change.day(), time, change.count(), GameText.resolve(howWord(how)),
-                change.from()));
+        return GameText.resolve(CHANGE.with(change.day(), time, MirrorConsoleTexts.packages(change.count()),
+                howWord(how).text(), change.from()));
     }
 
     /* What a repository of {@code kind} holds, as its KIND column says it. */

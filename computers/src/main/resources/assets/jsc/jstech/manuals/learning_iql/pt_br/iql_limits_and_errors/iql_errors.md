@@ -199,7 +199,7 @@ Table: Mensagens de instruções salvas, durações e arquivos
 | `nenhum procedimento chamado <nome>` | Nenhum procedimento tem esse nome. |
 | `nenhum job chamado <nome>` | Nenhum job tem esse nome. |
 | `o procedimento <nome> parou no comando <n>: <erro>` | Corrija a instrução que falhou e rode o EXEC de novo. |
-| `recursão do IQL funda demais (um procedimento ou uma view que cita a si mesma?)` | Uma instrução salva está rodando a si mesma. Desfaça essa volta. |
+| `recursão do IQL funda demais (um procedimento, uma view ou um gatilho que roda a si mesmo?)` | Uma instrução salva está rodando a si mesma. Desfaça essa volta. |
 | `o IQL parou depois de 4096 instruções num só pedido (procedimentos rodando outros vezes demais?)` | Diminua a quantidade de instruções dos procedimentos. |
 | `o IF não se cumpriu, então o <VERBO> não foi executado` | Isso não é uma falha: a condição do IF era falsa. Confira o valor do campo que ela compara. |
 | `<arquivo>: erro de sintaxe em '<instrução>': <motivo>` | Uma instrução do arquivo está escrita errado. Nada roda até você corrigir. |
@@ -248,7 +248,7 @@ Table: Recusas de bancos de dados
 | `O banco de dados '<nome>' não conseguiu escrever os seus arquivos em <servidores>: veja se cada servidor está ligado e tem espaço.` | nenhum | Faça o que ela diz, e digite a instrução de novo. |
 | `O banco de dados '<nome>' não pode ser aberto: o seu arquivo em <servidor> está ausente, e fica Recovery Pending até ele voltar.` | 945, 1812, 1157 | Ligue esse servidor, ou coloque ele de volta. |
 | `Não é possível descartar o banco de dados 'master' porque é um banco de dados de sistema.` | 3708, 1044, 1031 | O master fica, e as tabelas do sistema dele também. |
-| `<nome> guarda <n> itens em <n> tabelas. ...` | 3730, 3730, 2449 | Tire os itens do jeito que a mensagem mostra, ou coloque WITH ITEMS para destruir tudo. |
+| `<nome> guarda <n> itens em <tabelas>. ...` | 3730, 3730, 2449 | Tire os itens do jeito que a mensagem mostra, ou coloque WITH ITEMS para destruir tudo. |
 | `Nome de objeto inválido '<tabela>'.` | 208, 1146, 942 | Confira o nome, e o banco que você está usando. |
 | `Já existe um objeto chamado '<nome>' no banco de dados.` | 2714, 1050, 955 | Use outro nome, ou apague o antigo com DROP. |
 | `<tabela> é uma tabela de sistema: só muda pelo mundo.` | 4405, 1288, 1031 | Ninguém escreve nela. Crie uma tabela sua. |

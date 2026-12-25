@@ -274,7 +274,7 @@ public final class ThisPcPayloads {
         }
         return new ThisPcPayload.WireMachine(computer.customName(), kind.text(),
                 MinSpecTooltip.eraLabel(computer.displayEra()),
-                osLabel, osYear, network == null ? "" : networkLabel(network), board, cpu, cpus, isa,
+                osLabel, osYear, network == null ? "" : networkLabel(level, network), board, cpu, cpus, isa,
                 (int) Math.min(Integer.MAX_VALUE, computer.ramBuffer()), computer.totalVramMb(), gpus, psu,
                 valid, peripherals(level, computer), about);
     }

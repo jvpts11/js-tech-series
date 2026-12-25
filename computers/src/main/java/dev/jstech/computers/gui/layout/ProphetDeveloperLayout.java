@@ -215,6 +215,39 @@ public final class ProphetDeveloperLayout {
         return out;
     }
 
+    /**
+     * Where each column of a table begins, across a table {@code width} wide starting at {@code x}, the widest thing in
+     * each being {@code wants}: where they all fit, each has what it wants and an even share of what is left over;
+     * where they do not, the narrow ones keep what they want and the wide ones share the rest evenly.
+     */
+    public static int[] fitted(final int x, final int width, final int[] wants) {
+        final int[] given = new int[wants.length];
+        int room = width;
+        int left = wants.length;
+        boolean settled = false;
+        while (left > 0 && !settled) {
+            settled = true;
+            final int each = room / left;
+            for (int i = 0; i < wants.length; i++) {
+                if (given[i] == 0 && wants[i] <= each) {
+                    given[i] = Math.max(1, wants[i]);
+                    room -= given[i];
+                    left--;
+                    settled = false;
+                }
+            }
+        }
+        // The wide ones share the room when some do not fit; everybody shares what is over when all do.
+        final int share = room / Math.max(1, left > 0 ? left : wants.length);
+        final int[] out = new int[wants.length];
+        int at = x;
+        for (int i = 0; i < wants.length; i++) {
+            out[i] = at;
+            at += given[i] == 0 ? share : left == 0 ? given[i] + share : given[i];
+        }
+        return out;
+    }
+
     /** How many rows of {@code rowH} fit a table {@code height} tall under its column names. */
     public static int rowsFitting(final int height, final int rowH) {
         return Math.max(1, (height - COLUMNS_H) / rowH);

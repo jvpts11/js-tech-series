@@ -126,7 +126,8 @@ public final class MirrorConsole {
         final boolean started = computer.isEmpty() ? MirrorAdmin.uploadMedium(level, served.get(), into.get())
                 : MirrorAdmin.uploadComputer(level, served.get(), into.get(), computer);
         return ICliComputer.OpResult.ok(started
-                ? MirrorConsoleTexts.UPLOADING.with(offer.fresh(), into.get().id(), offer.label())
+                ? MirrorConsoleTexts.UPLOADING.with(MirrorConsoleTexts.packages(offer.fresh()), into.get().id(),
+                offer.label())
                 : MirrorConsoleTexts.HAS_ALL.with(into.get().id(), offer.label()));
     }
 

@@ -17,6 +17,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   Portuguese as a player speaks it.
 
 ### Fixed
+- Windows: how often an open program asked the server for news hung on the frames the screen
+  drew: the network's log, map, statistics and Operations, the Task Manager, the studios, the Craft Planner and the
+  Machine Monitor fell behind on a slow game, and asked several times a second on a fast one. They go by the clock.
 - An Industrial Controller Computer broken by a player came back twice, once with its parts and once empty.
 
 ## [0.6.9a] - 2026-12-23

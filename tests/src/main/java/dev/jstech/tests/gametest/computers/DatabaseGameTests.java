@@ -139,6 +139,16 @@ public final class DatabaseGameTests {
                     ok(helper, mainframe, "MOVE 64 cobblestone FROM items TO shop.ores");
                     final DbTable ores = database(helper, mainframe, "shop").table("ores");
                     helper.assertValueEqual(ores.itemCount(), 64L, "the table holds the items it was given");
+                    final String both = shown(query(mainframe, "QUERY i.qty, o.qty FROM items i JOIN shop.ores o"
+                            + " ON o.item = i.item"));
+                    helper.assertTrue(both.contains(STOCK - 64 + ", 64"),
+                            "and the items table, master's, the rest; got " + both);
+                    helper.assertTrue(shown(query(mainframe, "COUNT cobblestone")).contains(Integer.toString(STOCK)),
+                            "a COUNT of the item is of all the network holds; got "
+                                    + shown(query(mainframe, "COUNT cobblestone")));
+                    final String each = shown(query(mainframe, "QUERY item FROM shop.ores"));
+                    helper.assertTrue(each.contains("cobblestone") && !each.contains("minecraft:"),
+                            "each table writes an item alike; got " + each);
                     refused(helper, mainframe, "INSERT INTO shop.ores VALUES ('diamond', 64, 1.0)",
                             "a row written in an item table would invent items");
                     refused(helper, mainframe, "DROP DATABASE shop", "a database holding items");
@@ -216,6 +226,47 @@ public final class DatabaseGameTests {
                     ok(helper, mainframe, "ROLLBACK");
                     helper.assertValueEqual(rows(helper, mainframe, "shop", "sales"), 1, "the rows came back");
                     refused(helper, mainframe, "COMMIT", "no transaction open");
+                })
+                .thenSucceed();
+    }
+
+    /** An item written by the name the game shows is the item: found by its id, and joined with the items table. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void anItemColumn_keepsTheItemNotTheNameTyped(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    ok(helper, mainframe, "CREATE DATABASE shop");
+                    ok(helper, mainframe, "USE shop");
+                    ok(helper, mainframe, "CREATE TABLE prices (item ITEM PRIMARY KEY, code INT UNIQUE)");
+                    ok(helper, mainframe, "INSERT INTO prices (item) VALUES ('Iron Ingot'), ('ram_ddr5_49152')");
+                    refused(helper, mainframe, "INSERT INTO prices (item) VALUES ('minecraft:iron_ingot')",
+                            "the same item by its id");
+                    final String each = shown(query(mainframe, "QUERY item FROM prices WHERE item = 'iron_ingot'"
+                            + " OR item = 'jsc:ram_ddr5_49152' ORDER BY item"));
+                    helper.assertTrue(each.contains("iron_ingot") && each.contains("ram_ddr5_49152"),
+                            "each is found by its id; got " + each);
+                    ok(helper, mainframe, "DROP DATABASE shop");
+                })
+                .thenSucceed();
+    }
+
+    /** Triggers firing triggers stop at a depth, and the one that failed alone says why, once. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void aTriggerFiringItself_isRefusedInOneSentence(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    ok(helper, mainframe, "CREATE DATABASE shop");
+                    ok(helper, mainframe, "USE shop");
+                    ok(helper, mainframe, "CREATE TABLE t (id INT PRIMARY KEY)");
+                    ok(helper, mainframe, "CREATE TRIGGER chain AFTER INSERT ON t AS"
+                            + " { INSERT INTO t QUERY MAX(id) + 1 FROM t }");
+                    final String said = query(mainframe, "INSERT INTO t VALUES (1)").message();
+                    helper.assertTrue(said.contains("the trigger chain stopped") && said.contains("too deep")
+                            && said.indexOf("chain") == said.lastIndexOf("chain"), "it says why once; got " + said);
+                    helper.assertValueEqual(rows(helper, mainframe, "shop", "t"), 0, "and no row is left of it");
+                    ok(helper, mainframe, "DROP DATABASE shop");
                 })
                 .thenSucceed();
     }

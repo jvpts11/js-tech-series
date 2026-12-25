@@ -28,7 +28,7 @@ public final class MachineReadingsView {
 
     private final IHostAddress host;
     private int period;
-    private int frame;
+    private final Every refresh = Every.startingNow(REFRESH_MS);
     /* When the view last asked from a monitor's face in the world. */
     private long faceAskedAt;
 
@@ -36,7 +36,7 @@ public final class MachineReadingsView {
     private static final int[] HOURS = {MachineReadings.HOUR, MachineReadings.DAY, MachineReadings.WEEK};
     private static final TextKey[] PERIOD_WORDS = {TaskManagerTexts.PERIOD_HOUR, TaskManagerTexts.PERIOD_DAY,
         TaskManagerTexts.PERIOD_WEEK};
-    private static final int REFRESH_FRAMES = 40;
+    private static final long REFRESH_MS = 1_000L;
     private static final double JOULES_PER_KWH = 3_600_000.0;
 
     /* The last answer for each machine; a window reads only the one of its own machine and period. */
@@ -55,7 +55,7 @@ public final class MachineReadingsView {
     void tick() {
         final boolean due = OffscreenDesktop.drawingFace()
                 ? FaceReach.due(host, faceAskedAt, System.currentTimeMillis(), 0L)
-                : frame++ % REFRESH_FRAMES == 0;
+                : refresh.due();
         if (due) {
             faceAskedAt = System.currentTimeMillis();
             request();

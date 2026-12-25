@@ -62,7 +62,7 @@ Um job também consegue rodar uma consulta, mas joga as linhas fora, então ele 
 > [!PROBLEM] A resposta é "o motor da rede não guarda views nem procedimentos".
 > A rede usa o NextgreIQL, ou um YourIQL antigo. Digite a própria consulta toda vez, guarde ela em um arquivo do estúdio, ou troque de motor ([](jsc:engine_services)).
 
-> [!PROBLEM] A resposta é "recursão do IQL funda demais (um procedimento ou uma view que cita a si mesma?)".
+> [!PROBLEM] A resposta é "recursão do IQL funda demais (um procedimento, uma view ou um gatilho que roda a si mesmo?)".
 > A view está chamando a si mesma. Tire o nome dela de dentro dela.
 
 > [!PROBLEM] A resposta é "um nome tem no máximo 64 caracteres".

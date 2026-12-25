@@ -11,6 +11,7 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.internet.NetworkDns;
 import dev.jstech.computers.machine.PackageService;
 import dev.jstech.computers.mirror.MirrorAdmin;
@@ -22,6 +23,7 @@ import dev.jstech.computers.mirror.MirrorMedia;
 import dev.jstech.computers.mirror.MirrorRepositories;
 import dev.jstech.computers.mirror.MirrorRepository;
 import dev.jstech.computers.mirror.MirrorServers;
+import dev.jstech.computers.operation.payload.OpenInstallerPayload;
 import dev.jstech.computers.operation.payload.firmware.NetworkBoot;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
@@ -55,6 +57,7 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -266,6 +269,16 @@ public final class MirrorServerGameTests {
                     final Text refused = NetworkBoot.boot(helper.getLevel(), net.source(), "jsc:fedora");
                     helper.assertTrue(refused == null, "and its installer comes up; got "
                             + (refused == null ? "" : refused.english()));
+                    final InstallerFlow flow = net.source().installer();
+                    helper.assertTrue(flow != null && flow.overNetwork(),
+                            "which knows its system comes over the network, whatever is in the machine's drives");
+                    final CompoundTag pages = new CompoundTag();
+                    Installers.savePlacement(pages, flow);
+                    flow.readFrom(null);
+                    Installers.restorePlacement(pages, flow);
+                    helper.assertTrue(flow.overNetwork(), "and still does when the world comes back");
+                    helper.assertTrue(OpenInstallerPayload.of(IHostAddress.NOWHERE, IHostAddress.NOWHERE, flow, 0)
+                            .flow().overNetwork(), "as the screen is told");
                 })
                 .thenSucceed();
     }

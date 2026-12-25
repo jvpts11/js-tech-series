@@ -62,9 +62,9 @@ final class NetworkWirelessView {
     private boolean asks;
     /** Whether the player changed the Wi-Fi since it was last applied; until then the server's values are not taken. */
     private boolean changed;
-    private int frame;
+    private final Every refresh = new Every(REFRESH_MS);
 
-    private static final int REFRESH_FRAMES = 100;
+    private static final long REFRESH_MS = 2_000L;
     /* The access points' table: the name's column starts after the square drawn before it. */
     private static final TableCells.Columns COLUMNS = new TableCells.Columns(NetworkWirelessLayout::columnX,
             width -> NetworkWirelessLayout.columns(), NetworkWirelessLayout.PAD, NetworkWirelessLayout.SQUARE + 4);
@@ -137,8 +137,7 @@ final class NetworkWirelessView {
         if (!shown) {
             return;
         }
-        frame++;
-        if (frame % REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
+        if (!OffscreenDesktop.drawingFace() && refresh.due()) {
             request();
         }
         if (data == null) {

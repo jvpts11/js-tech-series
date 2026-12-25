@@ -52,6 +52,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -319,10 +320,11 @@ final class CreateStations implements IStations {
     private static String cargo(final Map<String, Long> items, final Map<String, Long> fluids) {
         final List<String> parts = new ArrayList<>();
         items.entrySet().stream().sorted(Map.Entry.<String, Long>comparingByValue(Comparator.reverseOrder()))
-                .limit(NAMED).forEach(entry -> parts.add(String.format("%,d %s", entry.getValue(), entry.getKey())));
+                .limit(NAMED).forEach(entry -> parts.add(String.format(Locale.ROOT, "%,d %s",
+                        entry.getValue(), entry.getKey())));
         fluids.entrySet().stream().sorted(Map.Entry.<String, Long>comparingByValue(Comparator.reverseOrder()))
-                .limit(NAMED).forEach(entry -> parts.add(String.format("%,d mB %s", entry.getValue(),
-                        entry.getKey())));
+                .limit(NAMED).forEach(entry -> parts.add(String.format(Locale.ROOT, "%,d mB %s",
+                        entry.getValue(), entry.getKey())));
         return String.join(", ", parts);
     }
 

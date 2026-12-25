@@ -27,6 +27,7 @@ import dev.jstech.computers.os.disk.PartitionScheme;
 import dev.jstech.computers.os.disk.ZfsMirrors;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FilesystemContents;
+import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
@@ -321,10 +322,21 @@ public final class Installers {
         pages.putString("Fs", placement.fileSystem());
         pages.putLong("Shrink", placement.shrinkToMb());
         pages.putInt("MirrorSlot", placement.mirrorSlot());
+        final MediaVolume source = flow.source();
+        if (source != null) {
+            pages.putLong("SourceReader", source.readerPos());
+            pages.putInt("SourceBay", source.bay());
+        }
     }
 
-    /** Puts back where the player had put the system; a save from before there was any reads as none. */
+    /**
+     * Puts back where the player had put the system and what it is read off; a save from before there was any reads
+     * as none.
+     */
     public static void restorePlacement(final CompoundTag memo, final InstallerFlow flow) {
+        if (memo.contains("SourceReader")) {
+            flow.readFrom(new MediaVolume(memo.getLong("SourceReader"), memo.getInt("SourceBay")));
+        }
         if (!memo.contains("Place")) {
             return;
         }

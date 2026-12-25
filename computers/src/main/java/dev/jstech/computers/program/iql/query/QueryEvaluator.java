@@ -21,7 +21,6 @@ import java.util.Set;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
-import java.util.function.UnaryOperator;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -89,10 +88,10 @@ public final class QueryEvaluator {
 
     /**
      * Has a query compare an item with a name written as text by the name the game shows it by too
-     * ({@code WHERE item = 'Oak Planks'}), the game's names given by {@code names} from an item's id.
+     * ({@code WHERE item = 'Oak Planks'}), and a column of items keep each by its id, as {@code names} tells them.
      */
-    public static void showItemsBy(final UnaryOperator<String> names) {
-        QueryFunctions.showItemsBy(names);
+    public static void nameItemsBy(final IItemNames names) {
+        QueryFunctions.nameItemsBy(names);
     }
 
     /**

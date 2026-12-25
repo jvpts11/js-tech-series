@@ -38,7 +38,7 @@ public final class DatabaseTexts {
     public static final TextKey MASTER_ALTER = TextKey.of("jsc.database.master_alter",
             "master is the server's system database and cannot be altered.");
     public static final TextKey HOLDS_ITEMS = TextKey.of("jsc.database.holds_items",
-            "%s holds %s items in %s tables. Move them out first (MOVE * FROM %s TO master.items), or add WITH ITEMS "
+            "%s holds %s items in %s. Move them out first (MOVE * FROM %s TO master.items), or add WITH ITEMS "
                     + "to destroy them.");
     public static final TextKey TABLE_HOLDS_ITEMS = TextKey.of("jsc.database.table_holds_items",
             "%s holds %s items. Move them out first (MOVE * FROM %s TO master.items).");
@@ -135,8 +135,9 @@ public final class DatabaseTexts {
             "Only the Prophet Database searches by vector.");
     public static final TextKey VECTOR_ITEMS_ONLY = TextKey.of("jsc.database.vector_items_only",
             "A vector index reads a table's item column: ON table (item).");
-    public static final TextKey TRIGGER_FAILED = TextKey.of("jsc.database.trigger_failed",
-            "the trigger %s stopped: %s");
+    /** A trigger that stopped: its name, the statement of its body, and why. */
+    public static final TextKey TRIGGER_STOPPED = TextKey.of("jsc.database.trigger_stopped",
+            "the trigger %s stopped at statement %s: %s");
     public static final TextKey STATEMENT_UNDONE = TextKey.of("jsc.database.statement_undone",
             "The statement was undone, as %s");
     public static final TextKey TRIGGER_AFTER_ITEMS = TextKey.of("jsc.database.trigger_after_items",

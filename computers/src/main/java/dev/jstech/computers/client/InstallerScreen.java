@@ -141,6 +141,7 @@ import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerPage;
 import dev.jstech.computers.os.install.InstallerStyle;
 import dev.jstech.computers.os.install.Placement;
+import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.program.install.voice.FetchVoice;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -2120,8 +2121,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         this.say(g, of(COMPLETE.with(percent)), f.x(), ty, p.text());
         this.sayRight(g, this.secondsLeft(SECOND_LEFT, SECONDS_LEFT), f.x() + f.w(), ty, p.dim());
         ty += step;
-        this.say(g, of(this.overTheNetwork() ? READING_NETWORK.text() : READING_MEDIUM.with(this.mediumName())),
-                f.x(), ty, p.dim());
+        this.say(g, of(this.flow.overNetwork() ? READING_NETWORK.text()
+                : READING_MEDIUM.with(this.mediumName())), f.x(), ty, p.dim());
     }
 
     /**
@@ -2249,12 +2250,15 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
      * The drive the system is being read from, by the name the firmware gave it, or the plain words for it.
      *
      * <p>Asked of the machine rather than assumed, because which drive it is is exactly what those installers
-     * were telling the player: the one they must not open until this is over.
+     * were telling the player: the one they must not open until this is over. A machine with a system in two drives
+     * reads one of them.
      */
     private String mediumName() {
-        if (this.state != null) {
+        final MediaVolume source = this.flow.source();
+        if (this.state != null && source != null) {
             for (final FirmwareStatePayload.Entry entry : this.state.entries()) {
-                if (entry.kind() == FirmwareStatePayload.KIND_MEDIA && !entry.osId().isEmpty()) {
+                if (entry.kind() == FirmwareStatePayload.KIND_MEDIA && entry.ref() == source.readerPos()
+                        && entry.bay() == source.bay()) {
                     return of(THE_DRIVE.with(entry.device()));
                 }
             }
@@ -2293,28 +2297,12 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         this.say(g, of(INSTALLED.with(this.flow.systemName())), f.x(), ty, p.bright());
         ty += step * 2;
         // A system that came over the network left nothing in a drive to take out.
-        if (!this.overTheNetwork()) {
+        if (!this.flow.overNetwork()) {
             this.say(g, of(TAKE_OUT_FIRST), f.x(), ty, p.text());
             this.say(g, of(TAKE_OUT_SECOND), f.x(), ty + step, p.text());
             ty += step * 3;
         }
         this.say(g, of(RESTART_TO_START.with(this.flow.systemName())), f.x(), ty, p.accent());
-    }
-
-    /*
-     * Whether the system comes over the network, an HTTP Boot from the Mirror, rather than from a medium in a drive:
-     * the machine names no drive that holds a system. Until the machine has said what it holds, a medium is assumed.
-     */
-    private boolean overTheNetwork() {
-        if (this.state == null) {
-            return false;
-        }
-        for (final FirmwareStatePayload.Entry entry : this.state.entries()) {
-            if (entry.kind() == FirmwareStatePayload.KIND_MEDIA && !entry.osId().isEmpty()) {
-                return false;
-            }
-        }
-        return true;
     }
 
     /** The question before a partition is deleted or formatted, in the same dialog an erase asks in. */

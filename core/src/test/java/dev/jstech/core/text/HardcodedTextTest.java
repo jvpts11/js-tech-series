@@ -457,7 +457,7 @@ class HardcodedTextTest {
             data(CORE + "client/mcp/PlaySeeing.java", 24, MCP_TOOLS),
             data(CORE + "client/mcp/PlayScene.java", 6, MCP_TOOLS),
             data(CORE + "client/mcp/PlayPlaces.java", 9, MCP_TOOLS),
-            data(CORE + "client/mcp/PlayActing.java", 91, MCP_TOOLS),
+            data(CORE + "client/mcp/PlayActing.java", 94, MCP_TOOLS),
             data(CORE + "client/mcp/PlayWorld.java", 22, MCP_TOOLS),
             data(CORE + "client/mcp/PlayWaiting.java", 22, MCP_TOOLS),
             data(CORE + "client/mcp/PlaySurvey.java", 8, MCP_TOOLS),

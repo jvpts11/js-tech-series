@@ -119,7 +119,9 @@ public final class RowRunner {
                 FIRING.get().removeLast();
             }
             if (!ran.ok()) {
-                return Done.refused(DatabaseTexts.TRIGGER_FAILED.with(trigger.name(), ran.said()));
+                // Triggers firing triggers stop at the one that failed: it alone says why, not each of them in turn.
+                final Text first = triggerStoppedWithin(ran.said());
+                return first == null ? ran : Done.refused(first);
             }
         }
         return null;
@@ -687,18 +689,17 @@ public final class RowRunner {
         return Done.ok(affected(made.size()));
     }
 
-    /* Why {@code database} cannot go while it holds items: how many, in how many tables, and how to move them out. */
+    /* Why {@code database} cannot go while it holds items: how many, in which tables, and how to move them all out. */
     private Done holdsItems(final Database database) {
-        int tables = 0;
-        String first = "";
+        final List<String> tables = new ArrayList<>();
         for (final DbTable table : database.tables().values()) {
             if (table.itemCount() > 0) {
-                tables++;
-                first = first.isEmpty() ? database.name() + "." + table.name() : first;
+                tables.add(table.name());
             }
         }
         return Done.refused(DatabaseTexts.HOLDS_ITEMS.with(database.name(),
-                String.format(Locale.ROOT, "%,d", database.itemCount()), tables, first));
+                String.format(Locale.ROOT, "%,d", database.itemCount()), String.join(", ", tables),
+                database.name()));
     }
 
     /* {@code table}'s rows put back as they were, and what refused the statement that changed them. */
@@ -1179,6 +1180,25 @@ public final class RowRunner {
 
     private DatabaseStore store() {
         return DatabaseStore.of(level.getServer());
+    }
+
+    /* What a trigger that stopped says of itself somewhere in {@code said}, or null when none there did. */
+    @Nullable
+    private static Text triggerStoppedWithin(final Text said) {
+        if (!(said instanceof Text.Translated translated)) {
+            return null;
+        }
+        for (final Text part : translated.args()) {
+            if (part instanceof Text.Translated inner
+                    && inner.key().key().equals(DatabaseTexts.TRIGGER_STOPPED.key())) {
+                return part;
+            }
+            final Text deeper = triggerStoppedWithin(part);
+            if (deeper != null) {
+                return deeper;
+            }
+        }
+        return null;
     }
 
     private static Text affected(final int rows) {
