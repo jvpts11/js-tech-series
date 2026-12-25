@@ -214,9 +214,9 @@ public final class PayloadRoundTripGameTests {
         BuiltInRegistries.ITEM.stream().filter(item -> item != Items.AIR).limit(400)
                 .forEach(item -> all.add(new NetworkItemEntry(StorageKey.of(item), all.size() + 1L)));
         helper.assertTrue(all.size() > StorageInsightsPayload.MAX_TOP, "more types than the chart shows");
-        roundTrip(helper, StorageInsightsPayload.STREAM_CODEC, new StorageInsightsPayload(9_000L, all.size(), 1, all,
-                List.of(all.getFirst()), List.of(new NetworkItemEntry.StorageShare(Text.literal("srv-1"), 9_000L)),
-                List.of(DiskHealth.SOUND)));
+        roundTrip(helper, StorageInsightsPayload.STREAM_CODEC, new StorageInsightsPayload(IHostAddress.of(HOST), 9_000L,
+                all.size(), 1, all, List.of(all.getFirst()),
+                List.of(new NetworkItemEntry.StorageShare(Text.literal("srv-1"), 9_000L)), List.of(DiskHealth.SOUND)));
         roundTrip(helper, RequestStorageInsightsPayload.STREAM_CODEC, new RequestStorageInsightsPayload(
                 IHostAddress.of(HOST), IHostAddress.of(MONITOR), true));
         helper.succeed();
@@ -557,7 +557,7 @@ public final class PayloadRoundTripGameTests {
                     4, 12, OperationFailure.of("jsc.operation.failure.no_room", "Smelter Ω 𝚫")));
         }
         records.add(records.getFirst().withQuery("SELECT 8 iron_ore FROM shop.ores WHERE item = 'Iron Ore'"));
-        roundTrip(helper, OperationsLogPayload.STREAM_CODEC, new OperationsLogPayload(records));
+        roundTrip(helper, OperationsLogPayload.STREAM_CODEC, new OperationsLogPayload(IHostAddress.of(HOST), records));
         // As the Mainframe saves its log: each row keeps its kind, and one with none reads back with none.
         final OperationRecord saved = OperationRecord.fromNbt(records.getFirst().toNbt(
                 helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
@@ -572,7 +572,7 @@ public final class PayloadRoundTripGameTests {
 
     @GameTest(template = ARENA)
     public static void network_serversRoundTrip(final GameTestHelper helper) {
-        roundTrip(helper, NetworkServersPayload.STREAM_CODEC, new NetworkServersPayload(List.of(
+        roundTrip(helper, NetworkServersPayload.STREAM_CODEC, new NetworkServersPayload(IHostAddress.of(HOST), List.of(
                 new NetworkServersPayload.ServerEntry("n1", "Vault A", 8192L, "srv-1a2b3c.ores.com", "10.24.0.10"),
                 new NetworkServersPayload.ServerEntry("n2", "Vault B", 0L))));
         helper.succeed();
@@ -580,7 +580,7 @@ public final class PayloadRoundTripGameTests {
 
     @GameTest(template = ARENA)
     public static void remote_hostsRoundTrip(final GameTestHelper helper) {
-        roundTrip(helper, RemoteHostsPayload.STREAM_CODEC, new RemoteHostsPayload(List.of(
+        roundTrip(helper, RemoteHostsPayload.STREAM_CODEC, new RemoteHostsPayload(IHostAddress.of(HOST), List.of(
                 new RemoteHostsPayload.Entry(123L, "pc-3ee932", Text.literal("Personal Computer"), "Frames 11", true,
                         "Steve's desk PC", "pc-3ee932.ores.com", "10.24.1.17"),
                 new RemoteHostsPayload.Entry(456L, "srv-1a2b3c", Text.literal("Server"), "", false))));
@@ -636,7 +636,7 @@ public final class PayloadRoundTripGameTests {
         final ClusterManagerStatePayload.WireJob job = new ClusterManagerStatePayload.WireJob(true, 0, "Install Ubuntu",
                 0, 0, 3, 0, 5, 8, 120, false, List.of(new ClusterManagerStatePayload.WireLane("lane 1", 500)),
                 Text.literal("3 of 8"));
-        roundTrip(helper, ClusterManagerStatePayload.STREAM_CODEC, new ClusterManagerStatePayload(
+        roundTrip(helper, ClusterManagerStatePayload.STREAM_CODEC, new ClusterManagerStatePayload(IHostAddress.of(HOST),
                 new ClusterManagerStatePayload.Head(true, 32, 4, "Frames 11", "Cluster Manager", Text.literal("ready")),
                 List.of(new ClusterManagerStatePayload.WireCluster(0, 0, "Kraken", true, 8, 3L, 12L, 50,
                         Text.literal("8 nodes"), true)),

@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import com.mojang.logging.LogUtils;
 import dev.jstech.computers.audio.VinylUploads;
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.VinylActionPayload;
 import dev.jstech.computers.operation.payload.VinylStatePayload;
@@ -16,7 +17,6 @@ import dev.jstech.core.client.audio.media.MediaUploader;
 import dev.jstech.core.text.Text;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
@@ -40,9 +40,9 @@ import org.slf4j.Logger;
 public final class SoundfoundryVinyl {
 
     /* The state of each computer's drive, as the server last told it. */
-    private static final Map<IHostAddress, VinylStatePayload> STATES = new HashMap<>();
+    private static final Map<IHostAddress, VinylStatePayload> STATES = HostMemory.ofAll();
     /* When each computer's window last asked, so a window drawn every frame asks once a second. */
-    private static final Map<IHostAddress, Long> ASKED = new HashMap<>();
+    private static final Map<IHostAddress, Long> ASKED = HostMemory.ofAll();
     private static final long LOOK_EVERY = 1000L;
     private static final Logger LOGGER = LogUtils.getLogger();
     /* What the bringing of a disc's sound has got to, for the window to show; nothing while none is under way. */

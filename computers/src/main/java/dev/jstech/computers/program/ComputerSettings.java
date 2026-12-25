@@ -184,6 +184,8 @@ public final class ComputerSettings {
      * order the player starred it. Kept by the machine, so every window on it shows the same stars.
      */
     private final List<String> favourites = new ArrayList<>();
+    /** The files and folders starred in its file manager, kept by the machine as its favourites are. */
+    private final StarredFiles starredFiles = new StarredFiles();
     /**
      * Which recipe the player picked last for an item that more than one recipe makes, by data id: the index
      * into the recipes the network lists for it. The next craft of that item opens on the same recipe.
@@ -655,6 +657,11 @@ public final class ComputerSettings {
 
     public boolean isFavourite(final String id) {
         return favourites.contains(id == null ? "" : id.trim());
+    }
+
+    /** The files and folders starred in its file manager. */
+    public StarredFiles starredFiles() {
+        return starredFiles;
     }
 
     /** The folders this machine shares, in the order they were shared. */

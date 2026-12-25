@@ -1065,6 +1065,22 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Deleting a partition in fdisk leaves the others their numbers.
 
 ### Fixed
+- Racks and servers: on a player's screen the servers of one rack shared the console of whichever was up
+  first, its greeting, the lines typed at it, the windows left open. Each one keeps its own now.
+- Monitors: with the same program open at a screen and on a monitor in sight, or on two monitors, only one
+  of the windows went on being told how its machine stands, and the other stood still or showed the other machine's.
+- Monitors: Automation Manager, Backup Console, Cluster Manager, Craft Planner, Crafting Manager, Pattern
+  Studio, Storage Insights and other managers stood empty on a monitor in the world, and wrote a warning in the
+  server's log every few seconds. They show their machine to whoever sees the monitor.
+- Files: what is starred in GNOME Files was forgotten when the player left the world. The computer keeps it.
+- Windows: some fifty programs could be dragged so small that their parts stood on one another. A window is
+  no smaller than its program is drawn for.
+- Racks and servers: a rack's card said READY of a server its own assembly found an error in, with no memory
+  for instance. It says INCOMPLETE, and so does a Floor Server's screen.
+- Firmware: "No bootable device" lay over the top of the maker's logo; the logo goes while it is up.
+- KVM Switch: its bar named the machines F1 to F8 while the keys 1 to 8 put them on the screen.
+- Recipe viewers: JEI's list left out the disks that come with a system on them, all but the first
+  disk of an installer on several, and all but one of the microblocks the creative tab shows. It lists each now.
 - A Vintage Crafting Computer too slow for one item a tick never fed its machines: it now hands them one as
   often as it has done the work.
 - With a supercomputer, every craft on the same Crafting Computer had the whole of its speed, as if each had a

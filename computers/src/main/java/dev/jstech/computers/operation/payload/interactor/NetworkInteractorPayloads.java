@@ -112,7 +112,7 @@ public final class NetworkInteractorPayloads {
         if (host == null || host.networkUuid() == null) {
             return;
         }
-        PacketDistributor.sendToPlayer(player, collectComputers(level, host.networkUuid()));
+        PacketDistributor.sendToPlayer(player, collectComputers(level, payload.host(), host.networkUuid()));
     }
 
     /**

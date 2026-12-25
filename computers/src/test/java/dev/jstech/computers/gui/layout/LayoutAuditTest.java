@@ -79,7 +79,7 @@ class LayoutAuditTest {
             "BootSequenceLayout", "QuinceStartLayout", "FirmwareLayout", "SettingsLayout", "StudioPropertiesLayout",
             "NetworkServicesLayout", "NetworkWirelessLayout", "NetworkLinksLayout", "NetworkEventLogLayout",
             "NetworkAddressingLayout", "RenameComputerLayout", "FramesFirewallLayout", "FramesServicesLayout",
-            "MmcLayout", "DialUpLayout",
+            "MmcLayout", "DialUpLayout", "CachyHelloLayout",
             "WifiPopupLayout",
             "PrinterLayout", "DockLayout",
             "PrintedPaperLayout", "ScannerLayout", "ExtendedCdDriveLayout",
@@ -356,6 +356,7 @@ class LayoutAuditTest {
         // Settings > Programs in its narrowest window, every program with an update under it.
         c.add(AuditCase.onTheGlass("SettingsProgramsLayout", SettingsProgramsLayout.layout(143, 48, 96,
                 new boolean[] {true, true, true, true, true, true, true, true, true}, 42, 34, 132)));
+        c.add(AuditCase.onTheGlass("CachyHelloLayout", CachyHelloLayout.layout()));
         // The studio is a resizable window: its smallest, its default and a large size, then its dialogs.
         c.add(new AuditCase("IsmsLayout(min)", IsmsLayout.layout(IsmsLayout.MIN_W, IsmsLayout.MIN_H,
                 IsmsLayout.EXPLORER_W, IsmsLayout.defaultEditorH(IsmsLayout.MIN_H)), false));

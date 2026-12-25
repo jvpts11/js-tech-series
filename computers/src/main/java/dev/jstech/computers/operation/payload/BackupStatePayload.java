@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.backup.BackupJob;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextCodecs;
@@ -27,6 +28,7 @@ import net.minecraft.resources.ResourceLocation;
  * backup chosen in Restore, its system images and what the book of losses lost since it; the tapes of the library
  * shown; and a line saying how the last thing asked went.
  *
+ * @param host    the computer whose console asked
  * @param service whether a Backup Service runs, on which server, and how the last thing asked went
  * @param jobs    its jobs
  * @param form    what the Back up tab offers
@@ -34,8 +36,8 @@ import net.minecraft.resources.ResourceLocation;
  * @param detail  the backup chosen in Restore
  * @param tapes   the library shown in Tapes
  */
-public record BackupStatePayload(Service service, List<Job> jobs, Form form, List<Held> backups, Detail detail,
-                                 Tapes tapes) implements CustomPacketPayload {
+public record BackupStatePayload(IHostAddress host, Service service, List<Job> jobs, Form form, List<Held> backups,
+                                 Detail detail, Tapes tapes) implements CustomPacketPayload {
 
     /** The most jobs, backups and loss lines that travel. */
     public static final int MOST_ROWS = 64;
@@ -50,14 +52,22 @@ public record BackupStatePayload(Service service, List<Job> jobs, Form form, Lis
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "backup_state"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BackupStatePayload> STREAM_CODEC =
-            StreamCodec.composite(
-                    Service.STREAM_CODEC, BackupStatePayload::service,
-                    Job.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_ROWS)), BackupStatePayload::jobs,
-                    Form.STREAM_CODEC, BackupStatePayload::form,
-                    Held.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_ROWS)), BackupStatePayload::backups,
-                    Detail.STREAM_CODEC, BackupStatePayload::detail,
-                    Tapes.STREAM_CODEC, BackupStatePayload::tapes,
-                    BackupStatePayload::new);
+            StreamCodec.of(
+                    (buf, state) -> {
+                        IHostAddress.STREAM_CODEC.encode(buf, state.host);
+                        Service.STREAM_CODEC.encode(buf, state.service);
+                        Job.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_ROWS)).encode(buf, state.jobs);
+                        Form.STREAM_CODEC.encode(buf, state.form);
+                        Held.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_ROWS)).encode(buf, state.backups);
+                        Detail.STREAM_CODEC.encode(buf, state.detail);
+                        Tapes.STREAM_CODEC.encode(buf, state.tapes);
+                    },
+                    buf -> new BackupStatePayload(IHostAddress.STREAM_CODEC.decode(buf),
+                            Service.STREAM_CODEC.decode(buf),
+                            Job.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_ROWS)).decode(buf),
+                            Form.STREAM_CODEC.decode(buf),
+                            Held.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_ROWS)).decode(buf),
+                            Detail.STREAM_CODEC.decode(buf), Tapes.STREAM_CODEC.decode(buf)));
 
     public BackupStatePayload {
         jobs = List.copyOf(jobs);

@@ -25,6 +25,7 @@ import dev.jstech.computers.backup.TapeWork;
 import dev.jstech.computers.blockentity.RackUnitHost;
 import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.DriveTable;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.BackupStatePayload;
@@ -55,21 +56,22 @@ final class BackupConsoleState {
     }
 
     /**
-     * The console's state for {@code network}, served by {@code host} or by no service, showing the library
-     * {@code library} names and the backup {@code chosen}, with {@code note} saying how the last thing asked went.
+     * The state of the console at {@code console} for {@code network}, served by {@code host} or by no service, showing
+     * the library {@code library} names and the backup {@code chosen}, with {@code note} saying how the last thing
+     * asked went.
      */
-    static BackupStatePayload of(final ServerLevel level, @Nullable final NetworkUuid network,
-                                 @Nullable final ServerServices.Host host, final BackupJob.Target library,
-                                 final UUID chosen, final Text note) {
+    static BackupStatePayload of(final ServerLevel level, final IHostAddress console,
+                                 @Nullable final NetworkUuid network, @Nullable final ServerServices.Host host,
+                                 final BackupJob.Target library, final UUID chosen, final Text note) {
         if (network == null || host == null) {
-            return new BackupStatePayload(new BackupStatePayload.Service(false, "", false, note), List.of(),
+            return new BackupStatePayload(console, new BackupStatePayload.Service(false, "", false, note), List.of(),
                     BackupStatePayload.Form.EMPTY, List.of(), BackupStatePayload.Detail.NONE,
                     BackupStatePayload.Tapes.NONE);
         }
         final List<NetworkMachines.Machine> machines = NetworkMachines.of(level, network);
         final List<TapeLibrary> libraries = TapeLibrary.of(level, network);
         final List<BackupHolders.Held> held = BackupHolders.of(level, network);
-        return new BackupStatePayload(
+        return new BackupStatePayload(console,
                 new BackupStatePayload.Service(true, clip(host.hostname()), BackupSchedule.engineRuns(level, network),
                         note),
                 jobs(level, network, host, machines),

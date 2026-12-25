@@ -7,10 +7,13 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.HostMemory;
+import dev.jstech.computers.client.MachineAt;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.WorkspaceSet;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -33,6 +36,9 @@ final class WindowLayouts {
 
     private final DesktopState desktop;
     private final IHostAddress host;
+    /* The machine that stood at the address as this desktop was opened: a rack's may turn to another server. */
+    @Nullable
+    private final NodeUuid machine;
     /** Whether the machine's layout has been applied to this desktop. */
     private boolean restored;
     /** The layout the machine was last told about, so only a real change is pushed to it. */
@@ -57,22 +63,12 @@ final class WindowLayouts {
      * grow it without limit. A program let go is closed, so it waits on no answer and listens for nothing.
      */
     private static final Map<IHostAddress, Map<String, List<IDesktopApp>>> SAVED_APPS =
-            new LinkedHashMap<>(16, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(final Map.Entry<IHostAddress, Map<String,
-                        List<IDesktopApp>>> eldest) {
-                    if (size() <= MAX_SAVED_DESKTOPS) {
-                        return false;
-                    }
-                    eldest.getValue().values().forEach(apps -> apps.forEach(IDesktopApp::onClosed));
-                    return true;
-                }
-            };
+            HostMemory.ofLatest(MAX_SAVED_DESKTOPS, WindowLayouts::close);
     /*
      * The welcome a machine's face in the world is drawn with while this client has no program of its own for it: one
      * per machine, so a face shown again as its layout changes keeps the facts the machine already sent.
      */
-    private static final Map<IHostAddress, WelcomeApp> FACE_WELCOMES = new HashMap<>();
+    private static final Map<IHostAddress, WelcomeApp> FACE_WELCOMES = HostMemory.ofAll();
     /*
      * The programs a machine's face in the world is drawn with while this client has none of the machine's own, by
      * window key, one to each window of the program: made as the machine's desktop makes them when it is opened, each
@@ -80,23 +76,14 @@ final class WindowLayouts {
      * them. Access-ordered and bounded as the kept programs are; a program let go is closed, so it waits on no answer.
      */
     private static final Map<IHostAddress, Map<String, List<IDesktopApp>>> FACE_PROGRAMS =
-            new LinkedHashMap<>(16, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(final Map.Entry<IHostAddress, Map<String,
-                        List<IDesktopApp>>> eldest) {
-                    if (size() <= MAX_SAVED_DESKTOPS) {
-                        return false;
-                    }
-                    eldest.getValue().values().forEach(apps -> apps.forEach(IDesktopApp::onClosed));
-                    return true;
-                }
-            };
+            HostMemory.ofLatest(MAX_SAVED_DESKTOPS, WindowLayouts::close);
     /** Moves on each time the programs this client has for any machine change hands. */
     private static int generation;
 
     WindowLayouts(final DesktopState desktop, final IHostAddress host) {
         this.desktop = desktop;
         this.host = host;
+        this.machine = MachineAt.of(host);
     }
 
     /** Lets go of every machine's kept programs, as the player leaves a world. */
@@ -403,11 +390,14 @@ final class WindowLayouts {
                 apps.computeIfAbsent(w.appKey(), key -> new ArrayList<>()).add(w.app());
             }
         }
-        if (apps.isEmpty()) {
-            SAVED_APPS.remove(host);
-        } else {
-            SAVED_APPS.put(host, apps);
-        }
+        // Kept for the machine this desktop was opened on, whichever server its rack shows by now.
+        MachineAt.as(host, machine, () -> {
+            if (apps.isEmpty()) {
+                SAVED_APPS.remove(host);
+            } else {
+                SAVED_APPS.put(host, apps);
+            }
+        });
         generation++;
     }
 
@@ -442,5 +432,10 @@ final class WindowLayouts {
      */
     private static boolean kept(final DesktopWindow w) {
         return !w.dialog() && !(w.app() instanceof CopyProgressApp) && !(w.app() instanceof RemoteSessionApp);
+    }
+
+    /* Closes a machine's kept programs as they are let go, so none waits on an answer. */
+    private static void close(final Map<String, List<IDesktopApp>> programs) {
+        programs.values().forEach(apps -> apps.forEach(IDesktopApp::onClosed));
     }
 }

@@ -28,7 +28,6 @@ import dev.jstech.core.text.Text;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
@@ -74,9 +73,8 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
     /** The longest a cell is edited at: a file's cells come from anywhere, and one past it would lose its end. */
     private static final int MOST_CELL = 4_096;
 
-    /** The one window whose asking cells the machine's answers belong to. */
-    @Nullable
-    private static ExceedApp open;
+    /** The sheets that are up, each one's asking cells filled in with its own answers. */
+    private static final ProgramWindows<ExceedApp> WINDOWS = new ProgramWindows<>();
 
     private final IHostAddress host;
     private final IHostAddress monitorPos;
@@ -149,12 +147,11 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
         refreshButton = root.add(new Button(GameText.resolve(ExceedTexts.REFRESH), this::ask));
         root.add(formula);
         sheet.setFacts(facts);
-        open = this;
     }
 
-    /** Takes the machine's answer, when this window is the one on the glass that asked for it. */
+    /** Takes the machine's answer, for the sheet that asked for it. */
     public static void accept(final SheetFactsPayload payload) {
-        final ExceedApp showing = open;
+        final ExceedApp showing = WINDOWS.asker(payload.host());
         if (showing == null) {
             return;
         }
@@ -180,7 +177,7 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
     private void ask() {
         final List<String> items = namedItems();
         this.lastAskMs = System.currentTimeMillis();
-        PacketDistributor.sendToServer(new RequestSheetFactsPayload(host, monitorPos, items));
+        WINDOWS.ask(host, this, new RequestSheetFactsPayload(host, monitorPos, items));
     }
 
     private List<String> namedItems() {
@@ -353,9 +350,7 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
     @Override
     public void onClosed() {
         CodeFileReplies.forget(this);
-        if (open == this) {
-            open = null;
-        }
+        WINDOWS.closed(host, this);
     }
 
     @Override
@@ -365,7 +360,6 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
 
     @Override
     public void onRestored() {
-        open = this;
         ask();
     }
 
@@ -410,11 +404,6 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y,
                               final int width, final int height, final int mouseX, final int mouseY,
                               final float partialTick) {
-        /*
-         * The window being drawn claims the machine's answers, so that with two sheets open the one in
-         * front is the one whose asking cells are filled in rather than whichever was made last.
-         */
-        open = this;
         keepFresh();
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
         g.fill(x, y, x + width, y + height, skin.windowBg());
@@ -429,7 +418,7 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
 
     /** Asks the machine again now and then, so a sheet left open does not go stale behind the player. */
     private void keepFresh() {
-        if (System.currentTimeMillis() - lastAskMs >= ASK_EVERY_MS && sheet.liveCells() > 0) {
+        if (sheet.liveCells() > 0 && FaceReach.due(host, lastAskMs, System.currentTimeMillis(), ASK_EVERY_MS)) {
             ask();
         }
     }

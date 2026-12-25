@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.client.AutopilotAnswerers;
 import dev.jstech.computers.api.client.IAutopilotAnswerer;
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.client.TextWall;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.desktop.AskAutopilotPayload;
@@ -22,7 +23,6 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -88,7 +88,7 @@ public final class FramesAutopilot {
             "Autopilot did not answer. Ask again.");
 
     /* Each machine's Autopilot as this client has it: whether it runs there, the conversation, and the box typed in. */
-    private static final Map<IHostAddress, Pane> PANES = new HashMap<>();
+    private static final Map<IHostAddress, Pane> PANES = HostMemory.ofAll();
 
     private FramesAutopilot() {
     }

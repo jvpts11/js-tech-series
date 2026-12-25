@@ -14,6 +14,7 @@ import dev.jstech.computers.operation.payload.IqlResultPayload;
 import dev.jstech.computers.operation.payload.IsmsActionPayload;
 import dev.jstech.computers.operation.payload.IsmsPlanPayload;
 import dev.jstech.computers.operation.payload.IsmsSchemaPayload;
+import dev.jstech.computers.operation.payload.ActiveOperationsPayload;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.RequestIsmsSchemaPayload;
@@ -208,11 +209,12 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         }
     }
 
-    /** The network's Operations in flight, which every open Activity Monitor shows. */
-    public static void acceptActiveOps(final List<OperationRecord> operations, final int slotsUsed,
-                                       final int slotsTotal) {
+    /** The network's Operations in flight, which every Activity Monitor open on that computer shows. */
+    public static void acceptActiveOps(final ActiveOperationsPayload payload) {
         for (final IsmsApp app : OPEN) {
-            app.processes.show(operations, slotsUsed, slotsTotal);
+            if (app.host.equals(payload.host())) {
+                app.processes.show(payload.operations(), payload.scSlotsUsed(), payload.scSlotsTotal());
+            }
         }
     }
 

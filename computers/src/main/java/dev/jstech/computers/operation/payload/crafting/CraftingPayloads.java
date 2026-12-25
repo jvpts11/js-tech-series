@@ -486,8 +486,8 @@ public final class CraftingPayloads {
         }
         final StorageKey resultKey = payload.result();
         final Runnable refresh = () -> {
-            dispatchTerminalOpsLog(player, net, level);
-            dispatchActiveOperations(player, net, level);
+            dispatchTerminalOpsLog(player, payload.hostPos(), net, level);
+            dispatchActiveOperations(player, payload.hostPos(), net, level);
             dispatchCraftCatalog(player, net, level);
         };
         /*

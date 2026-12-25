@@ -76,14 +76,12 @@ public final class UpdateManagerApp implements IDesktopApp {
     /** The look its icons are drawn in, which is Cinnamon's. */
     private static final String ICONS = "cinnamon";
 
-    /** The open Update Manager that takes the Mirror's answers, or null when none is up. */
-    @Nullable
-    private static UpdateManagerApp active;
+    /** The Update Managers that are up, which take the Mirror's answers. */
+    private static final ProgramWindows<UpdateManagerApp> WINDOWS = new ProgramWindows<>();
 
     UpdateManagerApp(final IHostAddress host) {
         this.host = host;
-        active = this;
-        PacketDistributor.sendToServer(new UpdatePayloads.Ask(host));
+        WINDOWS.ask(host, this, new UpdatePayloads.Ask(host));
     }
 
     /**
@@ -91,19 +89,7 @@ public final class UpdateManagerApp implements IDesktopApp {
      * shown says, which the desktop asks for whenever it looks at the machine again, leaves the player's ticks alone.
      */
     public static void accept(final UpdatePayloads.Listing payload) {
-        if (active == null || !active.host.equals(payload.host())) {
-            return;
-        }
-        final UpdatePayloads.Listing shown = active.listing;
-        active.listing = payload;
-        if (shown != null && shown.reachable() == payload.reachable() && shown.rows().equals(payload.rows())) {
-            return;
-        }
-        active.ticked.clear();
-        for (final UpdatePayloads.Update update : payload.rows()) {
-            active.ticked.add(update.program());
-        }
-        active.picked = 0;
+        WINDOWS.each(payload.host(), window -> window.take(payload));
     }
 
     @Override
@@ -128,9 +114,7 @@ public final class UpdateManagerApp implements IDesktopApp {
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        WINDOWS.closed(host, this);
     }
 
     @Override
@@ -194,6 +178,19 @@ public final class UpdateManagerApp implements IDesktopApp {
     public boolean mouseScrolled(final double delta) {
         this.scroll = Math.max(0, this.scroll - (int) Math.signum(delta));
         return true;
+    }
+
+    private void take(final UpdatePayloads.Listing payload) {
+        final UpdatePayloads.Listing shown = this.listing;
+        this.listing = payload;
+        if (shown != null && shown.reachable() == payload.reachable() && shown.rows().equals(payload.rows())) {
+            return;
+        }
+        this.ticked.clear();
+        for (final UpdatePayloads.Update update : payload.rows()) {
+            this.ticked.add(update.program());
+        }
+        this.picked = 0;
     }
 
     /** What a button of the toolbar does: untick all, tick all, ask the Mirror again, install what is ticked. */

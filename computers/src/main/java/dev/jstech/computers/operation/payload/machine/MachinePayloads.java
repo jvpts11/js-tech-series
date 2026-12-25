@@ -255,7 +255,7 @@ public final class MachinePayloads {
                     entries.add(remoteEntry(level, network, hostname, machine, named.get(hostname)));
                 }
             });
-            PacketDistributor.sendToPlayer(player, new RemoteHostsPayload(entries));
+            PacketDistributor.sendToPlayer(player, new RemoteHostsPayload(payload.hostPos(), entries));
             return;
         }
         /*

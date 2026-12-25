@@ -34,7 +34,7 @@ public final class GatewayManagerPayloads {
     public static void register(final PayloadRegistrar registrar) {
         // The Gateway Manager: the host computer's program asks about its Gateways, acts on one, and gets a state back.
         ComputerAccess.accept(registrar, RequestGatewayManagerPayload.TYPE, RequestGatewayManagerPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestGatewayManagerPayload::hostPos),
+                ComputerAccess.machineOrFace(RequestGatewayManagerPayload::hostPos),
                 GatewayManagerPayloads::handleRequestGatewayManager);
         ComputerAccess.accept(registrar, GatewayManagerActionPayload.TYPE, GatewayManagerActionPayload.STREAM_CODEC,
                 ComputerAccess.machine(GatewayManagerActionPayload::hostPos), GatewayManagerPayloads::handleGatewayManagerAction);

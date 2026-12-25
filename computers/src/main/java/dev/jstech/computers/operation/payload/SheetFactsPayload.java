@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -20,9 +21,10 @@ import java.util.List;
  *
  * <p>The names come back beside the counts so the sheet can match them up without trusting the order, and
  * a thing the network has none of comes back as nothing rather than being left out, which is the
- * difference between a cell saying zero and a cell saying it does not know.
+ * difference between a cell saying zero and a cell saying it does not know. The sheet is on the computer at
+ * {@code host}.
  */
-public record SheetFactsPayload(List<String> items, List<Long> counts,
+public record SheetFactsPayload(IHostAddress host, List<String> items, List<Long> counts,
                                 long free, long servers) implements CustomPacketPayload {
 
     public SheetFactsPayload {
@@ -35,6 +37,7 @@ public record SheetFactsPayload(List<String> items, List<Long> counts,
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SheetFactsPayload> STREAM_CODEC =
             StreamCodec.composite(
+                    IHostAddress.STREAM_CODEC, SheetFactsPayload::host,
                     ByteBufCodecs.stringUtf8(128).apply(
                             ByteBufCodecs.list(RequestSheetFactsPayload.MAX_ITEMS)),
                     SheetFactsPayload::items,

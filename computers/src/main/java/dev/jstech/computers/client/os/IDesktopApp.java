@@ -22,6 +22,13 @@ import org.jetbrains.annotations.Nullable;
  */
 public interface IDesktopApp {
 
+    /** The room every desktop has for a window, whatever its panels. */
+    int ROOM_W = 480;
+    int ROOM_H = 230;
+    /** What a program that is one text or one picture makes do with, at the least. */
+    int SMALL_W = 120;
+    int SMALL_H = 70;
+
     /** The window title. */
     String title();
 
@@ -34,14 +41,17 @@ public interface IDesktopApp {
     /** The window's default height in pixels, title bar and frame included ({@link DesktopWindow#windowHeightFor}). */
     int defaultHeight();
 
-    /** The smallest width a resize may shrink this window to, so its content never collapses. */
+    /**
+     * The smallest width a resize may shrink this window to, so its content never collapses: the one it opens at, for
+     * a program that does not say it makes do with less, as far as every desktop has room for it.
+     */
     default int minWidth() {
-        return 120;
+        return Math.min(defaultWidth(), ROOM_W);
     }
 
-    /** The smallest height a resize may shrink this window to, so its content never collapses. */
+    /** The smallest height a resize may shrink this window to, as {@link #minWidth()} says of its width. */
     default int minHeight() {
-        return 70;
+        return Math.min(defaultHeight(), ROOM_H);
     }
 
     /**

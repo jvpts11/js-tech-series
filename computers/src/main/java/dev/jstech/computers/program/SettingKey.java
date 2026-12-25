@@ -157,6 +157,15 @@ public enum SettingKey {
         return !v.isEmpty();
     }),
 
+    /** A file or a folder starred, as {@link StarredFiles#encode} writes it. */
+    STAR("star", (s, v) -> s.starredFiles().star(v)),
+
+    /** The path of a file or a folder starred no more. */
+    UNSTAR("unstar", (s, v) -> {
+        s.starredFiles().unstar(v);
+        return !v.isEmpty();
+    }),
+
     /** {@code <data id>=<index>}: which recipe to open the craft of that item on; a negative index forgets it. */
     RECIPE("recipe", (s, v) -> {
         final int eq = v.lastIndexOf('=');

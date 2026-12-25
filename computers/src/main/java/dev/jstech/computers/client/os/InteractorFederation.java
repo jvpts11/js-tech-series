@@ -27,7 +27,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.Util;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -110,19 +109,18 @@ public final class InteractorFederation {
     /* How often the tab asks again: a federation's numbers change no faster than its lines do. */
     private static final long ASK_MS = 1_000L;
 
-    /* The tab the server's answers are handed to: the open Interactor's. */
-    @Nullable
-    private static InteractorFederation active;
+    /* The tabs of the Interactors that are up, for the server's answers. */
+    private static final ProgramWindows<InteractorFederation> WINDOWS = new ProgramWindows<>();
 
     InteractorFederation(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
     }
 
-    /** Hands the server's answer to the open Interactor's Federated tab. */
+    /** Hands the server's answer to the Federated tab that asked: the network in it is the one it shows. */
     public static void accept(final FederationStatePayload payload) {
-        final InteractorFederation tab = active;
-        if (tab == null || !tab.host.equals(payload.hostPos())) {
+        final InteractorFederation tab = WINDOWS.asker(payload.hostPos());
+        if (tab == null) {
             return;
         }
         tab.state = payload;
@@ -187,17 +185,12 @@ public final class InteractorFederation {
         };
     }
 
-    /** This tab takes the answers: its window is the open one. */
-    void markActive() {
-        active = this;
-    }
-
     /** Asks the server how the federation stands, at most once a second unless {@code now}. */
     void ask(final boolean now) {
         final long at = Util.getMillis();
         if (now || at - askedAt >= ASK_MS) {
             askedAt = at;
-            PacketDistributor.sendToServer(FederationRequestPayload.ask(host, monitorPos, shown));
+            WINDOWS.ask(host, this, FederationRequestPayload.ask(host, monitorPos, shown));
         }
     }
 
@@ -337,14 +330,14 @@ public final class InteractorFederation {
     /** Sends the stack on the cursor to the network shown. */
     void sendCursor() {
         if (peer() != null || all()) {
-            PacketDistributor.sendToServer(new FederationRequestPayload(host, monitorPos, shown,
+            WINDOWS.ask(host, this, new FederationRequestPayload(host, monitorPos, shown,
                     FederationRequestPayload.SEND, Optional.empty(), 0L));
         }
     }
 
     private void act(final byte action, final StorageKey key, final long amount) {
         if ((peer() != null || all()) && amount > 0L) {
-            PacketDistributor.sendToServer(new FederationRequestPayload(host, monitorPos, shown, action,
+            WINDOWS.ask(host, this, new FederationRequestPayload(host, monitorPos, shown, action,
                     Optional.of(key), amount));
         }
     }

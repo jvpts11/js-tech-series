@@ -38,7 +38,7 @@ import java.util.Map;
 
 import static dev.jstech.computers.operation.payload.crafting.CraftingPayloads.dispatchCraftCatalog;
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.resolveMainframe;
-import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.niHost;
+import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.shown;
 
 /**
  * The Craft Planner's payloads: the tree of what a craft needs, step by step.
@@ -54,14 +54,15 @@ public final class CraftPlannerPayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, RequestCraftPlannerPayload.TYPE, RequestCraftPlannerPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestCraftPlannerPayload::host), CraftPlannerPayloads::handleRequestCraftPlanner);
+                ComputerAccess.machineOrFace(RequestCraftPlannerPayload::host),
+                CraftPlannerPayloads::handleRequestCraftPlanner);
         registrar.playToClient(CraftPlannerPayload.TYPE, CraftPlannerPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(CraftPlannerPayloads::handleCraftPlanner));
     }
 
     private static void handleRequestCraftPlanner(final RequestCraftPlannerPayload payload, final ServerPlayer player,
                                                   final ServerLevel level) {
-        final var host = niHost(player, level, payload.host(), payload.monitorPos());
+        final var host = shown(level, payload.host());
         if (host == null) {
             return;
         }

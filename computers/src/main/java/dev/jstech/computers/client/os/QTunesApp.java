@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.client.audio.SoundfoundryStates;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
@@ -16,7 +17,6 @@ import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +39,7 @@ final class QTunesApp implements IDesktopApp {
     /** The row picked in the library. */
     private int picked = -1;
     private int scroll;
-    private long nextLookAt;
+    private long lookedAt;
     private long lastClickAt;
     /* Where the controls and the library were last drawn. */
     private int controlsX;
@@ -82,7 +82,7 @@ final class QTunesApp implements IDesktopApp {
     private static final int ALTIVEC_TIMES = 4;
     private static final int IMPORT_W = 40;
     /** The songs each machine has imported while this client runs, by title, which the library marks. */
-    private static final Map<IHostAddress, Set<String>> IMPORTED = new HashMap<>();
+    private static final Map<IHostAddress, Set<String>> IMPORTED = HostMemory.ofAll();
 
     QTunesApp(final IHostAddress host) {
         this.host = host;
@@ -302,8 +302,8 @@ final class QTunesApp implements IDesktopApp {
     /** Asks the machine how its player stands, once a second while the window is up. */
     private void look() {
         final long now = Util.getMillis();
-        if (now >= this.nextLookAt) {
-            this.nextLookAt = now + LOOK_EVERY;
+        if (FaceReach.due(this.host, this.lookedAt, now, LOOK_EVERY)) {
+            this.lookedAt = now;
             send(SoundfoundryActionPayload.LOOK, SoundfoundryStates.revisionOf(this.host));
         }
     }

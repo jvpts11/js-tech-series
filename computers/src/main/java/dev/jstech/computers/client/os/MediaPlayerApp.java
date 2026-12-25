@@ -246,13 +246,13 @@ public final class MediaPlayerApp implements IDesktopApp {
         lastW = width;
         lastH = height;
         final long now = Util.getMillis();
-        if (now - lastAsk >= ASK_MS) {
+        if (FaceReach.due(host, lastAsk, now, ASK_MS)) {
             lastAsk = now;
             PacketDistributor.sendToServer(SoundfoundryActionPayload.of(host, SoundfoundryActionPayload.LOOK,
                     SoundfoundryStates.revisionOf(host)));
         }
         // The library is asked again now and then, so songs and pictures brought while it is open show up.
-        if (now - lastLibrary >= ASK_LIBRARY_MS) {
+        if (!OffscreenDesktop.drawingFace() && now - lastLibrary >= ASK_LIBRARY_MS) {
             lastLibrary = now;
             askLibrary("");
         }

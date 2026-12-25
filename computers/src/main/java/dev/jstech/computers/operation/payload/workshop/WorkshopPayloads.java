@@ -69,11 +69,11 @@ public final class WorkshopPayloads {
             offers.add(WorkshopStatePayload.Offer.of(offer));
         }
         final Workshop.AnvilResult anvil = workshop.anvil(player);
-        return new WorkshopStatePayload(computer.workshopCards(), workshop.contents(), workshop.craftResultFor(player),
-                workshop.moreFromInventory(player), speed, workshop.ticksPerItem(level, speed),
-                workshop.progressTicks(), workshop.smeltsInto(level), offers, anvil.result(), anvil.anvilLevels(),
-                anvil.price(), workshop.anvilName(), player.experienceLevel, player.experienceProgress,
-                ComputersServerConfig.updateCost(), status);
+        return new WorkshopStatePayload(computer.hostAddress(), computer.workshopCards(), workshop.contents(),
+                workshop.craftResultFor(player), workshop.moreFromInventory(player), speed,
+                workshop.ticksPerItem(level, speed), workshop.progressTicks(), workshop.smeltsInto(level), offers,
+                anvil.result(), anvil.anvilLevels(), anvil.price(), workshop.anvilName(), player.experienceLevel,
+                player.experienceProgress, ComputersServerConfig.updateCost(), status);
     }
 
     private static void handleAction(final WorkshopActionPayload payload, final ServerPlayer player,

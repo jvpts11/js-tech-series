@@ -115,6 +115,7 @@ import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.rack.RackThermals;
 import dev.jstech.computers.rack.RaidMode;
 import dev.jstech.computers.rack.ServerConsoles;
+import dev.jstech.computers.rack.ServerSeats;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.Corruption;
 import dev.jstech.computers.storage.DataCompression;
@@ -2951,6 +2952,13 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     public boolean firmwareMissing() {
         final int slot = soleComputerSlot();
         return slot >= 0 && memory.firmwareBlank(slot, servers.getStackInSlot(slot));
+    }
+
+    /** How many memory modules the server it hosts seats: what its board has, as far as its case reaches. */
+    public int boardRamSlots() {
+        final RackChassis chassis = ServerItem.chassisOf(soleServerStack());
+        final ComputerBuild build = soleBuild();
+        return chassis == null || build == null ? 0 : ServerSeats.of(chassis, build.motherboard()).memory();
     }
 
     /** The machine of the server it hosts, as its chassis' entry names it: a server, for this mod's own. */

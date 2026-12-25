@@ -136,8 +136,10 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
         this.host = host;
         OPEN.add(this);
         PacketDistributor.sendToServer(HyperDeckPayload.asking(host, ""));
-        CodeFileReplies.expectContent(this, HyperDeckStack.FILE);
-        PacketDistributor.sendToServer(new RequestFileContentPayload(host, HyperDeckStack.FILE));
+        if (!OffscreenDesktop.drawingFace()) {
+            CodeFileReplies.expectContent(this, HyperDeckStack.FILE);
+            PacketDistributor.sendToServer(new RequestFileContentPayload(host, HyperDeckStack.FILE));
+        }
     }
 
     /** The network's stock came back, with what a craft came to: each open HyperDeck of that computer takes it. */

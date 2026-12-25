@@ -42,7 +42,7 @@ public final class PrintPayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, RequestPrintersPayload.TYPE, RequestPrintersPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestPrintersPayload::hostPos), PrintPayloads::handleRequestPrinters);
+                ComputerAccess.machineOrFace(RequestPrintersPayload::hostPos), PrintPayloads::handleRequestPrinters);
         registrar.playToClient(PrintersPayload.TYPE, PrintersPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(PrintPayloads::handlePrinters));
         ComputerAccess.accept(registrar, PrintPayload.TYPE, PrintPayload.STREAM_CODEC,

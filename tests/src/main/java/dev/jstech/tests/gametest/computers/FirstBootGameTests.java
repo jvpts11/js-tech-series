@@ -11,8 +11,10 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.gui.layout.CachyHelloLayout;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.boot.BootLines;
 import dev.jstech.computers.os.boot.BootSequence;
@@ -20,6 +22,7 @@ import dev.jstech.computers.os.boot.SystemWelcome;
 import dev.jstech.computers.os.boot.WelcomeFacts;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -56,6 +59,14 @@ public final class FirstBootGameTests {
 
     private static final ResourceLocation FRAMES_11 =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_11");
+
+    private static final ResourceLocation CACHYOS =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "cachyos");
+
+    private static final String CACHYOS_HELLO = "jsc:cachyos_hello";
+
+    /* Long enough for a machine to test itself and come up. */
+    private static final int PATIENT = 1_600;
 
     private FirstBootGameTests() {
     }
@@ -247,6 +258,26 @@ public final class FirstBootGameTests {
         helper.assertTrue(later.title().isEmpty(),
                 "a later start comes up behind the maker's mark and says nothing: " + later.title());
         helper.succeed();
+    }
+
+    /**
+     * A system with a welcome of its own puts that one up at its first start, in the room it is drawn for: CachyOS
+     * Hello came up in the Frames' Welcome's, too short for its last lines.
+     */
+    @GameTest(template = ARENA, timeoutTicks = PATIENT)
+    public static void boot_aSystemsOwnWelcome_opensInTheRoomItIsDrawnFor(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity computer = TestWorldBuilder.forGameTest(helper)
+                .placeRunningPersonalComputer(WHERE, CACHYOS);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(computer.openWindows().stream()
+                        .anyMatch(open -> open.key().equals(CACHYOS_HELLO)), "CachyOS Hello comes up"))
+                .thenExecute(() -> {
+                    final OpenWindow hello = computer.openWindows().stream()
+                            .filter(open -> open.key().equals(CACHYOS_HELLO)).findFirst().orElseThrow();
+                    helper.assertTrue(hello.w() == CachyHelloLayout.WIDTH && hello.h() == CachyHelloLayout.HEIGHT,
+                            "as big as it is drawn for; got " + hello);
+                })
+                .thenSucceed();
     }
 
     /** A Standard machine, which is what the newest edition needs. */

@@ -69,7 +69,7 @@ public final class SoundfoundryApp implements IDesktopApp {
     private int anchor = -1;
     private int lastRow = -1;
     private long lastClickAt;
-    private long nextLookAt;
+    private long lookedAt;
     private boolean focused = true;
     private int pressedControl = DesktopWindow.BUTTON_NONE;
     /** What an import from the player's own computer has got to, for the song display; null while none runs. */
@@ -205,7 +205,7 @@ public final class SoundfoundryApp implements IDesktopApp {
         this.lastY = y;
         this.mouseX = mx;
         this.mouseY = my;
-        if (Util.getMillis() >= nextLookAt) {
+        if (FaceReach.due(host, lookedAt, Util.getMillis(), LOOK_EVERY)) {
             look();
         }
         final SoundfoundryStates.Known known = SoundfoundryStates.of(host);
@@ -656,7 +656,7 @@ public final class SoundfoundryApp implements IDesktopApp {
     }
 
     private void look() {
-        nextLookAt = Util.getMillis() + LOOK_EVERY;
+        lookedAt = Util.getMillis();
         send(SoundfoundryActionPayload.LOOK, SoundfoundryStates.revisionOf(host));
     }
 

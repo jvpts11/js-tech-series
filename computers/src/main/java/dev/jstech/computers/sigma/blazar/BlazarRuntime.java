@@ -258,12 +258,13 @@ public final class BlazarRuntime {
                     Component page = null;
                     if (pages.ContainsKey(key)) {
                         page = pages.Get(key);
-                    } else {
+                    }
+                    if (page == null || page.Query != request.Query) {
                         page = Pages.Make(request.Path);
+                        page.Query = request.Query;
                         page.OnInitialized();
                         pages.Put(key, page);
                     }
-                    page.Query = request.Query;
                     if (request.Method == "POST" && page.Last != null) {
                         Form form = new Form(request.Body);
                         foreach (string name in form.Names()) {

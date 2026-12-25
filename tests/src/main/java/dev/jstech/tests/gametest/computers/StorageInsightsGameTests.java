@@ -55,7 +55,7 @@ public final class StorageInsightsGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(all(helper, mainframe).typeCount() >= 19, "stored"))
                 .thenExecute(() -> {
                     final StorageInsightsPayload chart = NetworkPayloads.storageInsights(helper.getLevel(),
-                            mainframe.networkUuid(), false);
+                            mainframe.hostAddress(), mainframe.networkUuid(), false);
                     helper.assertTrue(chart.topItems().size() == StorageInsightsPayload.MAX_TOP
                             && !holds(chart, Items.DIAMOND) && !chart.everything(),
                             "the chart is sent the biggest types only, and says it is not all of them");
@@ -69,7 +69,8 @@ public final class StorageInsightsGameTests {
     }
 
     private static StorageInsightsPayload all(final GameTestHelper helper, final MainframeBlockEntity mainframe) {
-        return NetworkPayloads.storageInsights(helper.getLevel(), mainframe.networkUuid(), true);
+        return NetworkPayloads.storageInsights(helper.getLevel(), mainframe.hostAddress(), mainframe.networkUuid(),
+                true);
     }
 
     private static boolean holds(final StorageInsightsPayload sent, final Item item) {

@@ -74,23 +74,19 @@ public final class QuinceStoreApp implements IDesktopApp {
     private static final int TEXT_X = 28;
     private static final int COLUMN_GAP = 6;
 
-    /** The open Store that takes the Mirror's answers, or null when none is up. */
-    @Nullable
-    private static QuinceStoreApp active;
+    /** The Stores that are up, which take the Mirror's answers. */
+    private static final ProgramWindows<QuinceStoreApp> WINDOWS = new ProgramWindows<>();
 
     QuinceStoreApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.host = host;
         final QuinceLook face = QuinceLook.of(desktopId, null);
         this.look = face == null ? QuinceLook.FLAT : face;
-        active = this;
-        PacketDistributor.sendToServer(new StorePayloads.Ask(host));
+        WINDOWS.ask(host, this, new StorePayloads.Ask(host));
     }
 
     /** Hands the open Store what the Mirror serves. */
     public static void accept(final StorePayloads.Listing payload) {
-        if (active != null && active.host.equals(payload.host())) {
-            active.listing = payload;
-        }
+        WINDOWS.each(payload.host(), window -> window.listing = payload);
     }
 
     @Override
@@ -110,9 +106,7 @@ public final class QuinceStoreApp implements IDesktopApp {
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        WINDOWS.closed(host, this);
     }
 
     @Override

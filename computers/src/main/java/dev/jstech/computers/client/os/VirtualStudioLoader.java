@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.os.edit.project.ProjectFile;
@@ -61,7 +62,7 @@ final class VirtualStudioLoader {
     static final String RECENT_FILE = "ProgramData/Virtual Studio/recent.txt";
 
     /** The solutions opened on each machine lately, as the machine's file last said, for the Start Window. */
-    private static final Map<IHostAddress, Deque<Recent>> RECENT = new LinkedHashMap<>();
+    private static final Map<IHostAddress, Deque<Recent>> RECENT = HostMemory.ofAll();
 
     VirtualStudioLoader(final IHostAddress host, final CodeWorkspace workspace, final CodeFileReplies.IReader reader,
                         final Runnable onOpened) {

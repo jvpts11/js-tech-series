@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.storage.DiskHealth;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -21,9 +22,9 @@ import java.util.List;
  * types, server count), the types held for the bar chart, the biggest first ({@link #topItems}: the biggest few, or
  * all of them for a window that searches), the smallest non-empty types as low-stock candidates the client filters
  * against a threshold ({@link #lowItems}), and how much each server holds ({@link #servers}). Sent in reply to
- * {@link RequestStorageInsightsPayload}.
+ * {@link RequestStorageInsightsPayload}, for the windows of the computer at {@code host}.
  */
-public record StorageInsightsPayload(long totalItems, int typeCount, int serverCount,
+public record StorageInsightsPayload(IHostAddress host, long totalItems, int typeCount, int serverCount,
                                      List<NetworkItemEntry> topItems, List<NetworkItemEntry> lowItems,
                                      List<NetworkItemEntry.StorageShare> servers, List<DiskHealth> serverHealth)
         implements CustomPacketPayload {
@@ -41,6 +42,7 @@ public record StorageInsightsPayload(long totalItems, int typeCount, int serverC
             StreamCodec.of(StorageInsightsPayload::encode, StorageInsightsPayload::decode);
 
     private static void encode(final RegistryFriendlyByteBuf buf, final StorageInsightsPayload p) {
+        IHostAddress.STREAM_CODEC.encode(buf, p.host);
         buf.writeVarLong(p.totalItems);
         buf.writeVarInt(p.typeCount);
         buf.writeVarInt(p.serverCount);
@@ -51,6 +53,7 @@ public record StorageInsightsPayload(long totalItems, int typeCount, int serverC
     }
 
     private static StorageInsightsPayload decode(final RegistryFriendlyByteBuf buf) {
+        final IHostAddress host = IHostAddress.STREAM_CODEC.decode(buf);
         final long totalItems = buf.readVarLong();
         final int typeCount = buf.readVarInt();
         final int serverCount = buf.readVarInt();
@@ -60,7 +63,7 @@ public record StorageInsightsPayload(long totalItems, int typeCount, int serverC
         final List<NetworkItemEntry.StorageShare> servers =
                 NetworkItemEntry.StorageShare.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_SERVERS)).decode(buf);
         final List<DiskHealth> health = DiskHealth.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_SERVERS)).decode(buf);
-        return new StorageInsightsPayload(totalItems, typeCount, serverCount, top, low, servers, health);
+        return new StorageInsightsPayload(host, totalItems, typeCount, serverCount, top, low, servers, health);
     }
 
     /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */

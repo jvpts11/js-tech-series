@@ -12,6 +12,7 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.IsmsApp;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
 import dev.jstech.computers.client.os.NetworkManagerApp;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.operation.payload.ActiveOperationsPayload;
 import dev.jstech.computers.operation.payload.CancelOperationPayload;
@@ -36,6 +37,7 @@ import java.util.List;
 
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.resolveMainframe;
 import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.niHost;
+import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.shown;
 
 /**
  * The payloads of the Operations views: the log, the active Operations, changing the priority of an Operation and
@@ -53,7 +55,8 @@ public final class OperationsPayloads {
         registrar.playToClient(ActiveOperationsPayload.TYPE, ActiveOperationsPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(OperationsPayloads::handleActiveOps));
         ComputerAccess.accept(registrar, RequestNiOperationsPayload.TYPE, RequestNiOperationsPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestNiOperationsPayload::host), OperationsPayloads::handleRequestNiOperations);
+                ComputerAccess.machineOrFace(RequestNiOperationsPayload::host),
+                OperationsPayloads::handleRequestNiOperations);
         ComputerAccess.accept(registrar, SetOperationPriorityPayload.TYPE, SetOperationPriorityPayload.STREAM_CODEC,
                 ComputerAccess.machine(SetOperationPriorityPayload::host), OperationsPayloads::handleSetOperationPriority);
         ComputerAccess.accept(registrar, CancelOperationPayload.TYPE, CancelOperationPayload.STREAM_CODEC,
@@ -76,8 +79,8 @@ public final class OperationsPayloads {
         }
         Acting.as(player, () -> new ServerCliComputer(host, level).request(new IqlLifecycle(
                 IqlLifecycle.Action.RETRY, payload.operationId().toString(), null)));
-        dispatchActiveOperations(player, host.networkUuid(), level);
-        dispatchTerminalOpsLog(player, host.networkUuid(), level);
+        dispatchActiveOperations(player, payload.host(), host.networkUuid(), level);
+        dispatchTerminalOpsLog(player, payload.host(), host.networkUuid(), level);
     }
 
     /* Pauses an Operation in flight, or lets it go on, from the Network Interactor; both views follow at once. */
@@ -89,7 +92,7 @@ public final class OperationsPayloads {
         }
         final MainframeBlockEntity mainframe = resolveMainframe(level, host.networkUuid());
         if (mainframe != null && mainframe.pauseOperation(payload.operationId(), payload.pause())) {
-            dispatchActiveOperations(player, host.networkUuid(), level);
+            dispatchActiveOperations(player, payload.host(), host.networkUuid(), level);
         }
     }
 
@@ -108,13 +111,13 @@ public final class OperationsPayloads {
             return;
         }
         mainframe.setOperationPriority(payload.operationId(), payload.priority());
-        dispatchActiveOperations(player, host.networkUuid(), level);
+        dispatchActiveOperations(player, payload.host(), host.networkUuid(), level);
         /*
          * The queue's slots are given out again in the Mainframe's tick, after the work put off to it, so the slot the
          * new priority wins shows in a view sent the tick after the next.
          */
         mainframe.runNextTick(() -> mainframe.runNextTick(
-                () -> dispatchActiveOperations(player, host.networkUuid(), level)));
+                () -> dispatchActiveOperations(player, payload.host(), host.networkUuid(), level)));
     }
 
     private static void handleCancelOperation(final CancelOperationPayload payload, final ServerPlayer player,
@@ -130,57 +133,55 @@ public final class OperationsPayloads {
         mainframe.cancelOperation(payload.operationId());
         // The cancelled Operation is logged on the Mainframe's next tick: refresh both views then.
         mainframe.runNextTick(() -> {
-            dispatchActiveOperations(player, host.networkUuid(), level);
-            dispatchTerminalOpsLog(player, host.networkUuid(), level);
+            dispatchActiveOperations(player, payload.host(), host.networkUuid(), level);
+            dispatchTerminalOpsLog(player, payload.host(), host.networkUuid(), level);
         });
     }
 
-    public static void dispatchTerminalOpsLog(final ServerPlayer player, final NetworkUuid net,
-                                              final ServerLevel level) {
+    /** Sends {@code player} what the network of the computer at {@code host}, whose screen they are at, did lately. */
+    public static void dispatchTerminalOpsLog(final ServerPlayer player, final IHostAddress host,
+                                              final NetworkUuid net, final ServerLevel level) {
         final MainframeBlockEntity mainframe = resolveMainframe(level, net);
-        PacketDistributor.sendToPlayer(player, new OperationsLogPayload(
+        PacketDistributor.sendToPlayer(player, new OperationsLogPayload(host,
                 mainframe != null ? mainframe.recentOperations() : List.of()));
     }
 
     private static void handleOpsLog(final OperationsLogPayload payload, final Player player) {
-        if (player.containerMenu instanceof ComputerTerminalMenu menu) {
+        if (player.containerMenu instanceof ComputerTerminalMenu menu && menu.hostAddress().equals(payload.host())) {
             menu.setOperationsLog(payload.operations());
         } else {
-            NetworkInteractorApp
-                    .acceptOps(payload.operations());
-            NetworkManagerApp
-                    .acceptOpsLog(payload.operations());
+            NetworkInteractorApp.acceptOps(payload);
+            NetworkManagerApp.acceptOpsLog(payload);
         }
     }
 
-    public static void dispatchActiveOperations(final ServerPlayer player, final NetworkUuid net,
-                                                final ServerLevel level) {
+    /** Sends {@code player} what the network of the computer at {@code host}, whose screen they are at, is doing. */
+    public static void dispatchActiveOperations(final ServerPlayer player, final IHostAddress host,
+                                                final NetworkUuid net, final ServerLevel level) {
         final MainframeBlockEntity mainframe = resolveMainframe(level, net);
         final int[] slots = mainframe != null ? mainframe.supercomputerCraftSlots() : new int[] {0, 0};
-        PacketDistributor.sendToPlayer(player, new ActiveOperationsPayload(
+        PacketDistributor.sendToPlayer(player, new ActiveOperationsPayload(host,
                 mainframe != null ? mainframe.activeOperationRecords() : List.of(), slots[0], slots[1]));
     }
 
     private static void handleActiveOps(final ActiveOperationsPayload payload, final Player player) {
-        if (player.containerMenu instanceof ComputerTerminalMenu menu) {
+        if (player.containerMenu instanceof ComputerTerminalMenu menu && menu.hostAddress().equals(payload.host())) {
             menu.setActiveOps(payload.operations());
         } else {
-            NetworkInteractorApp
-                    .acceptActiveOps(payload.operations(), payload.scSlotsUsed(), payload.scSlotsTotal());
-            NetworkManagerApp
-                    .acceptActiveOps(payload.operations(), payload.scSlotsUsed(), payload.scSlotsTotal());
-            IsmsApp.acceptActiveOps(payload.operations(), payload.scSlotsUsed(), payload.scSlotsTotal());
+            NetworkInteractorApp.acceptActiveOps(payload);
+            NetworkManagerApp.acceptActiveOps(payload);
+            IsmsApp.acceptActiveOps(payload);
         }
     }
 
     /** The NI's Operations tab asks for the network's recent + active Operations; replies with both logs. */
     private static void handleRequestNiOperations(final RequestNiOperationsPayload payload,
                                                   final ServerPlayer player, final ServerLevel level) {
-        final var host = niHost(player, level, payload.host(), payload.monitorPos());
+        final var host = shown(level, payload.host());
         if (host == null || host.networkUuid() == null) {
             return;
         }
-        dispatchTerminalOpsLog(player, host.networkUuid(), level);
-        dispatchActiveOperations(player, host.networkUuid(), level);
+        dispatchTerminalOpsLog(player, payload.host(), host.networkUuid(), level);
+        dispatchActiveOperations(player, payload.host(), host.networkUuid(), level);
     }
 }

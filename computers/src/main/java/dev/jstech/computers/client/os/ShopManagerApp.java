@@ -38,7 +38,6 @@ import java.util.function.Supplier;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import static dev.jstech.computers.client.os.TabbedWindowLook.FIELD_H;
@@ -113,7 +112,7 @@ public final class ShopManagerApp implements IDesktopApp {
     /* A day of the game begins at six in the morning. */
     private static final long DAWN_HOURS = 6L;
 
-    private static ShopManagerApp active;
+    private static final ProgramWindows<ShopManagerApp> WINDOWS = new ProgramWindows<>();
 
     /** Shop Manager on the computer at {@code host}. */
     public ShopManagerApp(final IHostAddress host) {
@@ -159,19 +158,19 @@ public final class ShopManagerApp implements IDesktopApp {
         popupDone = popup.add(new Button(() -> GameText.resolve(changing ? ShopManagerTexts.SAVE
                 : ShopManagerTexts.ADD), this::confirmPopup).setPrimary(true));
         popupCancel = popup.add(new Button(GameText.resolve(ShopManagerTexts.CANCEL), popup::close));
-        active = this;
         request(ShopManagerPayload.LOOK, List.of(), Optional.empty());
     }
 
-    /** Routes the shop's answer to the open Shop Manager of that computer. */
+    /** Routes the shop's answer to the Shop Manager of that computer that asked. */
     public static void accept(final ShopManagerPayload.State payload) {
-        if (active != null && payload.host().equals(active.host)) {
-            active.state = payload;
-            if (!active.nameField.isFocused()) {
-                active.nameField.set(payload.name());
+        final ShopManagerApp window = WINDOWS.asker(payload.host());
+        if (window != null) {
+            window.state = payload;
+            if (!window.nameField.isFocused()) {
+                window.nameField.set(payload.name());
             }
             if (payload.note() == ShopManagerPayload.NOTE_DONE) {
-                active.popup.close();
+                window.popup.close();
             }
             // Why the last change was not made, or nothing would seem to have happened.
             final TextKey why = switch (payload.note()) {
@@ -192,15 +191,12 @@ public final class ShopManagerApp implements IDesktopApp {
 
     @Override
     public void onRestored() {
-        active = this;
         request(ShopManagerPayload.LOOK, List.of(), Optional.empty());
     }
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        WINDOWS.closed(host, this);
     }
 
     @Override
@@ -244,7 +240,7 @@ public final class ShopManagerApp implements IDesktopApp {
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
-        if (Util.getMillis() - lastRequestMillis >= REFRESH_MILLIS && !popup.isOpen()) {
+        if (!popup.isOpen() && FaceReach.due(host, lastRequestMillis, Util.getMillis(), REFRESH_MILLIS)) {
             request(ShopManagerPayload.LOOK, List.of(), Optional.empty());
         }
         g.fill(x, y, x + width, y + height, skin.windowBg());
@@ -389,7 +385,7 @@ public final class ShopManagerApp implements IDesktopApp {
 
     private void request(final int action, final List<String> args, final Optional<StorageKey> item) {
         lastRequestMillis = Util.getMillis();
-        PacketDistributor.sendToServer(new ShopManagerPayload.Ask(host, action, args, item));
+        WINDOWS.ask(host, this, new ShopManagerPayload.Ask(host, action, args, item));
     }
 
     private void offerListSelect(final int index) {

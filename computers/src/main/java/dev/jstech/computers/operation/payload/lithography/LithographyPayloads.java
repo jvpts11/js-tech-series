@@ -40,7 +40,8 @@ public final class LithographyPayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, LithographyRequestPayload.TYPE, LithographyRequestPayload.STREAM_CODEC,
-                ComputerAccess.machine(LithographyRequestPayload::hostPos), LithographyPayloads::handle);
+                ComputerAccess.machineOrFaceWhen(LithographyRequestPayload::hostPos,
+                        asked -> asked.action() == LithographyRequestPayload.LOOK), LithographyPayloads::handle);
         registrar.playToClient(LithographyStatePayload.TYPE, LithographyStatePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> {
                     LithographyApp.accept(payload);

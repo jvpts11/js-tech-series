@@ -19,6 +19,7 @@ import dev.jstech.computers.operation.index.IndexHealth;
 import dev.jstech.computers.operation.payload.CraftCatalogPayload;
 import dev.jstech.computers.operation.payload.CraftPlanPayload;
 import dev.jstech.computers.operation.payload.LocalStorageSnapshotPayload;
+import dev.jstech.computers.operation.payload.MachineAtPayload;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.operation.payload.NetworkServersPayload;
 import dev.jstech.computers.operation.payload.OperationRecord;
@@ -165,6 +166,7 @@ public class ComputerTerminalMenu extends CoreMenu implements IMonitorMenu {
         this.spaceId = spaceId;
         this.systemName = systemName == null ? "" : systemName;
         this.machineId = machineId == null ? "" : machineId;
+        MachineAtPayload.tell(playerInventory.player, hostAddress);
         /*
          * Open on the tab the server worked out before the window opened (openingTab), which is the one the
          * client was sent too. A server building the menu works it out again, which changes nothing; a client
@@ -499,20 +501,20 @@ public class ComputerTerminalMenu extends CoreMenu implements IMonitorMenu {
          * only while something is in flight (its snapshot is already pushed on deposit/withdraw/settle).
          */
         if (activeTab == TAB_TASKS || activeTab == TAB_OPS) {
-            OperationsPayloads.dispatchActiveOperations(serverPlayer, host.networkUuid(), serverLevel);
+            OperationsPayloads.dispatchActiveOperations(serverPlayer, hostAddress, host.networkUuid(), serverLevel);
         }
         if (activeTab == TAB_OPS) {
             /*
              * Keep the log live too: a craft that just settled drops out of the active list and must appear in
              * the recent log the same tick, so the Operations view is fully real-time (in flight and just done).
              */
-            OperationsPayloads.dispatchTerminalOpsLog(serverPlayer, host.networkUuid(), serverLevel);
+            OperationsPayloads.dispatchTerminalOpsLog(serverPlayer, hostAddress, host.networkUuid(), serverLevel);
         }
         if (activeTab == TAB_CRAFT
                 && TerminalPayloads.networkHasActiveOps(serverLevel, host.networkUuid())) {
             // Keep the RUNNING bars moving and settle finished crafts into RECENT.
-            OperationsPayloads.dispatchActiveOperations(serverPlayer, host.networkUuid(), serverLevel);
-            OperationsPayloads.dispatchTerminalOpsLog(serverPlayer, host.networkUuid(), serverLevel);
+            OperationsPayloads.dispatchActiveOperations(serverPlayer, hostAddress, host.networkUuid(), serverLevel);
+            OperationsPayloads.dispatchTerminalOpsLog(serverPlayer, hostAddress, host.networkUuid(), serverLevel);
         }
         if (activeTab == TAB_NETWORK
                 && TerminalPayloads.networkHasActiveOps(serverLevel, host.networkUuid())) {
@@ -726,23 +728,25 @@ public class ComputerTerminalMenu extends CoreMenu implements IMonitorMenu {
             if (id == TAB_NETWORK) {
                 TerminalPayloads.dispatchTerminalQuery(serverPlayer, host.networkUuid(), serverLevel);
             } else if (id == TAB_OPS || id == TAB_TASKS) {
-                OperationsPayloads.dispatchTerminalOpsLog(serverPlayer, host.networkUuid(), serverLevel);
-                OperationsPayloads.dispatchActiveOperations(serverPlayer, host.networkUuid(), serverLevel);
+                OperationsPayloads.dispatchTerminalOpsLog(serverPlayer, hostAddress, host.networkUuid(), serverLevel);
+                OperationsPayloads.dispatchActiveOperations(serverPlayer, hostAddress, host.networkUuid(),
+                        serverLevel);
             } else if (id == TAB_MAINTENANCE) {
                 /*
                  * The DROP popup needs the network's data types (the TYPES grid) and the list of
                  * Servers it can wipe (the SERVER picker); the index stats arrive via the synced values.
                  */
                 TerminalPayloads.dispatchTerminalQuery(serverPlayer, host.networkUuid(), serverLevel);
-                NetworkPayloads.dispatchNetworkServers(serverPlayer, host.networkUuid(), serverLevel);
+                NetworkPayloads.dispatchNetworkServers(serverPlayer, hostAddress, host.networkUuid(), serverLevel);
             } else if (id == TAB_CRAFT) {
                 /*
                  * The Craft tab needs the catalog plus the live/logged Operations for its
                  * RUNNING and RECENT panels.
                  */
                 CraftingPayloads.dispatchCraftCatalog(serverPlayer, host.networkUuid(), serverLevel);
-                OperationsPayloads.dispatchTerminalOpsLog(serverPlayer, host.networkUuid(), serverLevel);
-                OperationsPayloads.dispatchActiveOperations(serverPlayer, host.networkUuid(), serverLevel);
+                OperationsPayloads.dispatchTerminalOpsLog(serverPlayer, hostAddress, host.networkUuid(), serverLevel);
+                OperationsPayloads.dispatchActiveOperations(serverPlayer, hostAddress, host.networkUuid(),
+                        serverLevel);
             } else if (id == TAB_PROCESSES) {
                 // Per-host: the processes shown are the ones running on THIS computer (the host).
                 ProgramPayloads.dispatchProcesses(serverPlayer, hostAddress, serverLevel);

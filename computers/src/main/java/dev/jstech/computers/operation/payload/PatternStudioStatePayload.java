@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.crafting.PatternWorkbench;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextCodecs;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -25,12 +26,12 @@ import java.util.List;
  * workbench holds them (with the network's stock behind each cell and what an "any" cell would resolve to
  * right now), the drives the computer can read recipe files from and what is on them, the linked encoder's
  * state, and whether each draft is loaded already: a bench recipe in a card's ROM, a machine or pipeline recipe in an
- * interface this computer drives.
+ * interface this computer drives. It answers the window of the computer at {@code host} that asked.
  *
  * <p>Every string is cut to its wire field by the builder: a string too long for its field disconnects the
  * player, so nothing here is allowed to grow with a name or a mod id.
  */
-public record PatternStudioStatePayload(
+public record PatternStudioStatePayload(IHostAddress host,
         List<BenchCell> bench, ItemStack preview, String benchName, String benchNote, String benchOpened,
         List<ProcCell> inputs, List<ProcCell> outputs, int timeout,
         String procName, String procNote, String procOpened,
@@ -149,6 +150,7 @@ public record PatternStudioStatePayload(
             StreamCodec.of(PatternStudioStatePayload::write, PatternStudioStatePayload::read);
 
     private static void write(final RegistryFriendlyByteBuf buf, final PatternStudioStatePayload p) {
+        IHostAddress.STREAM_CODEC.encode(buf, p.host());
         writeList(buf, p.bench(), BenchCell.STREAM_CODEC, 9);
         ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, p.preview());
         buf.writeUtf(p.benchName(), MAX_NAME);
@@ -177,6 +179,7 @@ public record PatternStudioStatePayload(
     }
 
     private static PatternStudioStatePayload read(final RegistryFriendlyByteBuf buf) {
+        final IHostAddress host = IHostAddress.STREAM_CODEC.decode(buf);
         final List<BenchCell> bench = readList(buf, BenchCell.STREAM_CODEC, 9);
         final ItemStack preview = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
         final String benchName = buf.readUtf(MAX_NAME);
@@ -202,7 +205,7 @@ public record PatternStudioStatePayload(
         final List<Place> places = readList(buf, Place.STREAM_CODEC, MAX_PLACES);
         final Text status = TextCodecs.STREAM_CODEC.decode(buf);
         final int tabHint = buf.readVarInt();
-        return new PatternStudioStatePayload(bench, preview, benchName, benchNote, benchOpened, inputs, outputs,
+        return new PatternStudioStatePayload(host, bench, preview, benchName, benchNote, benchOpened, inputs, outputs,
                 timeout, procName, procNote, procOpened, stages, pipeName, pipeNote, pipeOpened,
                 drives, encoder, cc, hasCard, romBench, romProc, romPipe, places, status, tabHint);
     }

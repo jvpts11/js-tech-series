@@ -8,10 +8,15 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.client.os.ExplorerMarks.FolderMark;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
+import dev.jstech.computers.operation.payload.SetSettingPayload;
+import dev.jstech.computers.operation.payload.files.StarredFilesPayload;
+import dev.jstech.computers.program.SettingKey;
+import dev.jstech.computers.program.StarredFiles;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
@@ -21,7 +26,6 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -117,11 +122,10 @@ final class ExplorerHome {
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/explorer_home",
             new Colours(0xFF26A0DA, 0xFFDA2626));
     /* The files opened last on each machine, newest first, and how often each folder was gone to. */
-    private static final Map<IHostAddress, List<String>> RECENT_FILES = new HashMap<>();
-    private static final Map<IHostAddress, Map<String, Integer>> VISITS = new HashMap<>();
-    /* The files and folders starred on each machine, in the order they were starred. */
-    private static final Map<IHostAddress, List<String>> STARRED = new HashMap<>();
-    private static final Map<IHostAddress, Set<String>> STARRED_FOLDERS = new HashMap<>();
+    private static final Map<IHostAddress, List<String>> RECENT_FILES = HostMemory.ofAll();
+    private static final Map<IHostAddress, Map<String, Integer>> VISITS = HostMemory.ofAll();
+    /* The files and folders starred on each machine, as it last said it keeps them. */
+    private static final Map<IHostAddress, StarredFiles> STARRED = HostMemory.ofAll();
     private static final int MOST_RECENT = 8;
     private static final int MOST_FREQUENT = 6;
     private static final int HEADING_H = 12;
@@ -177,7 +181,6 @@ final class ExplorerHome {
         RECENT_FILES.clear();
         VISITS.clear();
         STARRED.clear();
-        STARRED_FOLDERS.clear();
     }
 
     /** Remembers that a file was opened on the machine at {@code host}, for Quick access's recent files. */
@@ -190,36 +193,42 @@ final class ExplorerHome {
         }
     }
 
-    /**
-     * Stars or unstars a file or a folder on the machine at {@code host}, as GNOME Files' Star does; which it is is
-     * kept with it, since a name says nothing of it ("v1.2" can be a folder, "Makefile" a file).
-     */
+    /** Takes in what the machine at a payload's address keeps starred. */
+    static void accept(final StarredFilesPayload payload) {
+        starredOn(payload.host()).setEncoded(payload.starred());
+    }
+
+    /** Stars or unstars a file or a folder on the machine at {@code host}, which keeps it, as GNOME Files does. */
     static void star(final IHostAddress host, final String path, final boolean on, final boolean folder) {
-        final List<String> starred = STARRED.computeIfAbsent(host, any -> new ArrayList<>());
-        final Set<String> folders = STARRED_FOLDERS.computeIfAbsent(host, any -> new HashSet<>());
-        starred.remove(path);
-        folders.remove(path);
+        final String encoded = StarredFiles.encode(path, folder);
         if (on) {
-            starred.add(path);
-            if (folder) {
-                folders.add(path);
-            }
+            starredOn(host).star(encoded);
+        } else {
+            starredOn(host).unstar(path);
         }
+        PacketDistributor.sendToServer(on ? new SetSettingPayload(host, SettingKey.STAR.key(), encoded)
+                : new SetSettingPayload(host, SettingKey.UNSTAR.key(), path));
     }
 
     /** The starred folders on that machine, the rest of what it starred being files. */
     static Set<String> starredFolders(final IHostAddress host) {
-        return Set.copyOf(STARRED_FOLDERS.getOrDefault(host, Set.of()));
+        final Set<String> folders = new HashSet<>();
+        for (final String each : starredOn(host).encoded()) {
+            if (StarredFiles.folder(each)) {
+                folders.add(StarredFiles.path(each));
+            }
+        }
+        return folders;
     }
 
     /** Whether that file or folder is starred on that machine. */
     static boolean isStarred(final IHostAddress host, final String path) {
-        return STARRED.getOrDefault(host, List.of()).contains(path);
+        return starred(host).contains(path);
     }
 
     /** The files and folders starred on that machine, in the order they were starred. */
     static List<String> starred(final IHostAddress host) {
-        return List.copyOf(STARRED.getOrDefault(host, List.of()));
+        return starredOn(host).encoded().stream().map(StarredFiles::path).toList();
     }
 
     /**
@@ -756,6 +765,10 @@ final class ExplorerHome {
         g.fill(x + 1, y, x + 4, y + 3, colour);
         g.fill(x, y + 3, x + 5, y + 4, colour);
         g.fill(x + 2, y + 4, x + 3, y + 7, colour);
+    }
+
+    private static StarredFiles starredOn(final IHostAddress host) {
+        return STARRED.computeIfAbsent(host, any -> new StarredFiles());
     }
 
     /* A section's heading: its chevron, its words in the accent colour, a rule after them. Gives where it ends. */

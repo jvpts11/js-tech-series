@@ -61,6 +61,16 @@ final class PreviewApp implements IDesktopApp, CodeFileReplies.IReader {
     }
 
     @Override
+    public int minWidth() {
+        return SMALL_W;
+    }
+
+    @Override
+    public int minHeight() {
+        return SMALL_H;
+    }
+
+    @Override
     public void openFile(final String target) {
         if (target == null || target.isEmpty()) {
             return;

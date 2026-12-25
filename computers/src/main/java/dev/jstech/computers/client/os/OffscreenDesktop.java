@@ -38,7 +38,7 @@ public final class OffscreenDesktop implements DesktopSurface {
     private int width;
     private int height;
 
-    /** Set while any desktop is being drawn on a monitor's face, which happens on the render thread alone. */
+    /** Set while any desktop is drawn, or its windows made, for a monitor's face: on the render thread alone. */
     private static boolean drawingFace;
 
     public OffscreenDesktop(final IHostAddress host, final IHostAddress monitorPos, final ResourceLocation osId,
@@ -83,11 +83,11 @@ public final class OffscreenDesktop implements DesktopSurface {
     }
 
     /**
-     * Whether a desktop is being drawn on a monitor's face in the world right now, which a window showing what only its
-     * opener may see asks so it shows its placeholder there. A window that asks its machine for fresh state as it is
-     * drawn asks it too and asks nothing then: the face asks the machine nothing, and the server refuses a machine's
-     * questions from anybody but the player at its screen, so a Pattern Studio on a monitor in sight sent one a second
-     * for nothing.
+     * Whether a desktop is being drawn on a monitor's face in the world right now, or a window of it made, which a
+     * window showing what only its opener may see asks so it shows its placeholder there. A window that asks its
+     * machine for more than the glass shows, a file or something of the player's own, asks it too and asks nothing
+     * then, since the server refuses that from anybody but the player at the machine's screen; what the glass shows is
+     * asked as {@link FaceReach} lets it be.
      */
     public static boolean drawingFace() {
         return drawingFace;
@@ -98,7 +98,14 @@ public final class OffscreenDesktop implements DesktopSurface {
      * describes, mirrored as it changes. Nothing goes back to the machine.
      */
     public void showWindows(final List<OpenWindow> windows, final int workspace) {
-        state.mirrorWindows(windows, workspace);
+        // A window made for a face asks for its first look of the machine as it is made, and is told where it is.
+        final boolean before = drawingFace;
+        drawingFace = true;
+        try {
+            state.mirrorWindows(windows, workspace);
+        } finally {
+            drawingFace = before;
+        }
     }
 
     /**

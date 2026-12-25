@@ -196,7 +196,7 @@ public final class StakingPanelApp implements IDesktopApp {
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
-        if (Util.getMillis() - lastRequestMillis >= REFRESH_MILLIS) {
+        if (FaceReach.due(host, lastRequestMillis, Util.getMillis(), REFRESH_MILLIS)) {
             request(StakingPanelRequestPayload.LOOK, "", 0L);
         }
         g.fill(x, y, x + width, y + height, skin.windowBg());

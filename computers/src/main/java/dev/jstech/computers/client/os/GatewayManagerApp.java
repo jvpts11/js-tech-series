@@ -550,7 +550,7 @@ public final class GatewayManagerApp implements IDesktopApp {
         lastH = height;
         lastMouseX = mouseX;
         lastMouseY = mouseY;
-        if (Util.getMillis() - lastRequestMillis >= REFRESH_MILLIS) {
+        if (FaceReach.due(host, lastRequestMillis, Util.getMillis(), REFRESH_MILLIS)) {
             request();
         }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);

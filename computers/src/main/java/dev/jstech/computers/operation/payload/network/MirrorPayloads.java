@@ -46,8 +46,8 @@ public final class MirrorPayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, MirrorPayload.Ask.TYPE, MirrorPayload.Ask.STREAM_CODEC,
-                ComputerAccess.machine(MirrorPayload.Ask::hostPos), (p, player, level) -> view(p.hostPos(), player,
-                        level));
+                ComputerAccess.machineOrFace(MirrorPayload.Ask::hostPos),
+                (p, player, level) -> view(p.hostPos(), player, level));
         ComputerAccess.accept(registrar, MirrorPayload.Expand.TYPE, MirrorPayload.Expand.STREAM_CODEC,
                 ComputerAccess.machine(MirrorPayload.Expand::hostPos), MirrorPayloads::expand);
         ComputerAccess.accept(registrar, MirrorPayload.OffersAsk.TYPE, MirrorPayload.OffersAsk.STREAM_CODEC,

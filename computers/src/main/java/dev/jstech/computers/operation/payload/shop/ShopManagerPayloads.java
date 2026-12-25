@@ -58,7 +58,8 @@ public final class ShopManagerPayloads {
 
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, ShopManagerPayload.Ask.TYPE, ShopManagerPayload.Ask.STREAM_CODEC,
-                ComputerAccess.machine(ShopManagerPayload.Ask::host), ShopManagerPayloads::handle);
+                ComputerAccess.machineOrFaceWhen(ShopManagerPayload.Ask::host,
+                        asked -> asked.action() == ShopManagerPayload.LOOK), ShopManagerPayloads::handle);
         registrar.playToClient(ShopManagerPayload.State.TYPE, ShopManagerPayload.State.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> ShopManagerApp.accept(payload)));
     }

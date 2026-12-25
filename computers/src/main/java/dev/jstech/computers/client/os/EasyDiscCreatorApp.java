@@ -45,7 +45,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -155,8 +154,7 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
     private static final int NO_LIST = 0;
     private static final int FROM_LIST = 1;
     private static final int TO_LIST = 2;
-    @Nullable
-    private static EasyDiscCreatorApp active;
+    private static final ProgramWindows<EasyDiscCreatorApp> WINDOWS = new ProgramWindows<>();
 
     public EasyDiscCreatorApp(final IHostAddress host) {
         this.host = host;
@@ -175,14 +173,13 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
                 () -> send(DiscCopyActionPayload.STOP)));
         this.burn = root.add(new Button(GameText.resolve(EasyDiscCreatorTexts.BURN_IMAGE), this::burnImage));
         this.dialog = new FileDialog(host, this);
-        active = this;
         send(DiscCopyActionPayload.LOOK);
     }
 
-    /** The computer's word on its drives and its copy, for the open window. */
+    /** The computer's word on its drives and its copy, for the window that asked. */
     public static void accept(final DiscCopyStatePayload payload) {
-        final EasyDiscCreatorApp app = active;
-        if (app == null || !app.host.equals(payload.hostPos())) {
+        final EasyDiscCreatorApp app = WINDOWS.asker(payload.hostPos());
+        if (app == null) {
             return;
         }
         app.state = payload;
@@ -244,15 +241,8 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
     }
 
     @Override
-    public void onRestored() {
-        active = this;
-    }
-
-    @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        WINDOWS.closed(host, this);
         this.dialog.release();
     }
 
@@ -595,18 +585,18 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
         final long onto = target;
         this.dialog.openFile(EasyDiscCreatorTexts.BURN_IMAGE.text(), "",
                 List.of(FileDialog.Filter.of(EasyDiscCreatorTexts.IMAGES, SystemImage.EXTENSION)),
-                path -> PacketDistributor.sendToServer(new BurnImagePayload(host, onto, path)));
+                path -> WINDOWS.ask(host, this, new BurnImagePayload(host, onto, path)));
     }
 
     private void start() {
         final DiscCopyStatePayload.Place from = place(source);
         copiedSong = from != null && from.vinyl() && !from.song().isEmpty() ? song(from) : "";
-        PacketDistributor.sendToServer(new DiscCopyActionPayload(host, DiscCopyActionPayload.START, source, target,
+        WINDOWS.ask(host, this, new DiscCopyActionPayload(host, DiscCopyActionPayload.START, source, target,
                 copies));
     }
 
     private void send(final int action) {
-        PacketDistributor.sendToServer(new DiscCopyActionPayload(host, action, source, target, copies));
+        WINDOWS.ask(host, this, new DiscCopyActionPayload(host, action, source, target, copies));
     }
 
     private boolean copying() {

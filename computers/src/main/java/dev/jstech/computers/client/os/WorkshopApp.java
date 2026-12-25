@@ -41,7 +41,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import static dev.jstech.computers.client.os.WorkshopAppTexts.ANVIL;
@@ -117,7 +116,9 @@ import static dev.jstech.computers.client.os.WorkshopAppTexts.YOUR_EXPERIENCE;
 @PaletteHolder
 public final class WorkshopApp implements IInventoryBandApp {
 
+    /* The window a shift-click on the inventory goes to: the one the player is at. */
     private static WorkshopApp active;
+    private static final ProgramWindows<WorkshopApp> WINDOWS = new ProgramWindows<>();
 
     private final IHostAddress host;
     private final IHostAddress monitorPos;
@@ -211,29 +212,15 @@ public final class WorkshopApp implements IInventoryBandApp {
                 () -> send(WorkshopActionPayload.CLEAR_GRID, 0)).setLabelScale(Texts.SMALL));
         takeAnvil = root.add(new Button(GameText.resolve(TAKE_IT), () -> send(WorkshopActionPayload.ANVIL_TAKE, 0)))
                 .setPrimary(true).setLabelScale(Texts.SMALL);
-        anvilName = root.add(new TextField(Workshop.MAX_NAME).setOnCommit(name -> PacketDistributor.sendToServer(
+        anvilName = root.add(new TextField(Workshop.MAX_NAME).setOnCommit(name -> WINDOWS.ask(host, this,
                 new WorkshopActionPayload(host, monitorPos, WorkshopActionPayload.ANVIL_NAME, 0, 0, name))));
         active = this;
         send(WorkshopActionPayload.REFRESH, 0);
     }
 
-    /** Delivers the computer's answer to the live window. */
+    /** Delivers the computer's answer to every window of its Workshop. */
     public static void accept(final WorkshopStatePayload payload) {
-        if (active == null) {
-            return;
-        }
-        active.state = payload;
-        final String said = GameText.resolve(payload.status());
-        if (!said.isEmpty()) {
-            active.status = said;
-            active.statusFrames = STATUS_FRAMES;
-        }
-        if (!active.anvilName.isFocused()) {
-            active.anvilName.sync(payload.anvilName());
-        }
-        if (!active.tabChosen || !holds(payload.cards(), active.tab) && !active.leftIn(active.tab)) {
-            active.tab = firstCard(payload.cards(), active.tab);
-        }
+        WINDOWS.each(payload.host(), window -> window.take(payload));
     }
 
     /** The live Workshop window, for a test. */
@@ -287,6 +274,7 @@ public final class WorkshopApp implements IInventoryBandApp {
     public void onClosed() {
         // As a table gives back what was left on it, the grid, the enchanting item and the anvil's two go back.
         send(WorkshopActionPayload.CLOSED, 0);
+        WINDOWS.closed(host, this);
         if (active == this) {
             active = null;
         }
@@ -745,7 +733,7 @@ public final class WorkshopApp implements IInventoryBandApp {
                 .setRenderer((g, ctx, i, cx, cy, w, h, over) -> drawStack(g, ctx,
                         state == null ? ItemStack.EMPTY : state.slot(first + i), cx, cy, SLOT, first + i))
                 // A shift-click sends the stack to the inventory, as a container slot's does.
-                .setOnClick((i, button, shift) -> PacketDistributor.sendToServer(new WorkshopActionPayload(host,
+                .setOnClick((i, button, shift) -> WINDOWS.ask(host, this, new WorkshopActionPayload(host,
                         monitorPos, shift ? WorkshopActionPayload.SHIFT_TAKE : WorkshopActionPayload.CLICK, first + i,
                         button, "")));
     }
@@ -821,7 +809,22 @@ public final class WorkshopApp implements IInventoryBandApp {
     }
 
     private void send(final int action, final int index) {
-        PacketDistributor.sendToServer(WorkshopActionPayload.of(host, monitorPos, action, index));
+        WINDOWS.ask(host, this, WorkshopActionPayload.of(host, monitorPos, action, index));
+    }
+
+    private void take(final WorkshopStatePayload payload) {
+        state = payload;
+        final String said = GameText.resolve(payload.status());
+        if (!said.isEmpty()) {
+            status = said;
+            statusFrames = STATUS_FRAMES;
+        }
+        if (!anvilName.isFocused()) {
+            anvilName.sync(payload.anvilName());
+        }
+        if (!tabChosen || !holds(payload.cards(), tab) && !leftIn(tab)) {
+            tab = firstCard(payload.cards(), tab);
+        }
     }
 
     private static int firstCard(final int cards, final int fallback) {

@@ -91,6 +91,15 @@ public final class TerminalHosts {
     }
 
     /**
+     * The computer at {@code hostPos}, for a question that only reads what a window of it shows and whose gate already
+     * found the player at its screen or in sight of its face ({@link ComputerAccess#machineOrFace}); null for none.
+     */
+    @Nullable
+    public static IComputerTerminalHost shown(final ServerLevel level, final IHostAddress hostPos) {
+        return Hosts.at(level, hostPos) instanceof IComputerTerminalHost host ? host : null;
+    }
+
+    /**
      * Resolves the host computer for a desktop Network Interactor action, validating the player is within
      * reach of the monitor (the desktop is a client-only Screen with no server menu to authenticate against).
      * A notebook's own glass in the hand has no block to stand near: only the player holding that notebook

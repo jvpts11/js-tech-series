@@ -54,7 +54,7 @@ public final class RemoteControlApp implements IDesktopApp {
     private int lastMouseX;
     private int lastMouseY;
 
-    private static RemoteControlApp active;
+    private static final ProgramWindows<RemoteControlApp> WINDOWS = new ProgramWindows<>();
 
     private final Panel root = new Panel();
     private final Label header;
@@ -75,23 +75,22 @@ public final class RemoteControlApp implements IDesktopApp {
         emptyLabel = root.add(new Label(GameText.resolve(RemoteControlTexts.NONE_REACHABLE), Label.Tone.DIM));
         connect = root.add(new Button(() -> GameText.resolve(canConnect() ? RemoteControlTexts.TAKE_OVER
                 : RemoteControlTexts.SELECT), this::takeOver));
-        active = this;
         request();
     }
 
-    /** Receives the reachable-host list the server sent for the open window. */
+    /** Receives the reachable-host list the server sent for the windows of that computer. */
     public static void accept(final RemoteHostsPayload payload) {
-        if (active != null) {
+        WINDOWS.each(payload.from(), window -> {
             // The machine picked stays picked wherever it stands in the new list; gone from it, none is.
-            final RemoteHostsPayload.Entry picked = active.selected >= 0 && active.selected < active.hosts.size()
-                    ? active.hosts.get(active.selected) : null;
-            active.hosts = payload.hosts();
-            active.selected = picked == null ? -1 : active.hostPositions().indexOf(picked.pos());
-        }
+            final RemoteHostsPayload.Entry picked = window.selected >= 0 && window.selected < window.hosts.size()
+                    ? window.hosts.get(window.selected) : null;
+            window.hosts = payload.hosts();
+            window.selected = picked == null ? -1 : window.hostPositions().indexOf(picked.pos());
+        });
     }
 
     private void request() {
-        PacketDistributor.sendToServer(new RemoteControlPayload(host, monitorPos, 0L, RemoteControlPayload.ACTION_LIST));
+        WINDOWS.ask(host, this, new RemoteControlPayload(host, monitorPos, 0L, RemoteControlPayload.ACTION_LIST));
     }
 
     private boolean canConnect() {

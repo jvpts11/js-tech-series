@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload.wan;
 
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.resolveMainframe;
 import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.niHost;
+import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.shown;
 
 import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
@@ -67,7 +68,8 @@ public final class FederationPayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, FederationRequestPayload.TYPE, FederationRequestPayload.STREAM_CODEC,
-                ComputerAccess.machine(FederationRequestPayload::hostPos), FederationPayloads::handleRequest);
+                ComputerAccess.machineOrFaceWhen(FederationRequestPayload::hostPos,
+                        asked -> asked.action() == FederationRequestPayload.ASK), FederationPayloads::handleRequest);
         registrar.playToClient(FederationStatePayload.TYPE, FederationStatePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(FederationPayloads::handleState));
     }
@@ -109,7 +111,8 @@ public final class FederationPayloads {
     /* Acts when asked to, then answers with the tab's state, the network acted on shown. */
     private static void handleRequest(final FederationRequestPayload payload, final ServerPlayer player,
                                       final ServerLevel level) {
-        final IComputerTerminalHost host = niHost(player, level, payload.hostPos(), payload.monitorPos());
+        final IComputerTerminalHost host = payload.action() == FederationRequestPayload.ASK
+                ? shown(level, payload.hostPos()) : niHost(player, level, payload.hostPos(), payload.monitorPos());
         if (host == null) {
             return;
         }

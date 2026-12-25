@@ -42,6 +42,8 @@ Table: What a .blz component says
 | `<input @bind="name">` | A field whose text goes into a field of the component. |
 | `@code { ... }` | The component's fields and methods, in Sigma#. |
 | `<Counter Start="5" />` | Puts another component in, with its public fields as parameters. |
+| `Param("item")` | What the address says after its ? for that name: `diamond`, for `/item?item=diamond`. Empty when it says nothing. |
+| `public override void OnInitialized() { ... }` | In `@code`, what the page does once for each browser, before it is shown: read a list, count a visit. |
 
 A page works with no script in the browser: a button or a field sends the page back to the server, which runs the method and sends the new page. Each browser that opens the site keeps a session on the server, with its own fields, while it stays; the session is let go a minute after the browser leaves.
 

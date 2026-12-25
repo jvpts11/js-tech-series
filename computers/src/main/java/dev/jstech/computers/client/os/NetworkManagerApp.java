@@ -18,12 +18,14 @@ import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.engine.EngineSwap;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.block.DataLinkNames;
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.database.IndexWeight;
 import dev.jstech.computers.gui.layout.NetworkEventLogLayout;
 import dev.jstech.computers.gui.layout.NetworkLinksLayout;
 import dev.jstech.computers.gui.layout.NetworkServicesLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.NetworkStatistics;
+import dev.jstech.computers.operation.payload.ActiveOperationsPayload;
 import dev.jstech.computers.operation.payload.CancelOperationPayload;
 import dev.jstech.computers.operation.payload.NetworkEventsPayload;
 import dev.jstech.computers.operation.payload.NetworkManagerPayload;
@@ -31,6 +33,7 @@ import dev.jstech.computers.operation.payload.NetworkNodeInfo;
 import dev.jstech.computers.operation.payload.NetworkServicesPayload;
 import dev.jstech.computers.operation.payload.NodeLink;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.OperationsLogPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkEventsPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkManagerPayload;
 import dev.jstech.computers.operation.payload.RequestNiOperationsPayload;
@@ -257,7 +260,7 @@ public final class NetworkManagerApp implements IDesktopApp {
     private boolean indexView;
     private String indexPicked = "";
 
-    private static NetworkManagerApp active;
+    private static final ProgramWindows<NetworkManagerApp> WINDOWS = new ProgramWindows<>();
     /*
      * The Mainframes' last answers, by Mainframe: a window drawn on a monitor's face in the world shows its own's,
      * kept between two, rather than an empty window until somebody opens the screen.
@@ -495,26 +498,23 @@ public final class NetworkManagerApp implements IDesktopApp {
         detailPrioUp = detailPopup.add(new Button(">", () -> stepDetailPriority(1)));
         detailCancel = detailPopup.add(new Button(GameText.resolve(NetworkManagerTexts.CANCEL), this::cancelDetail));
 
-        active = this;
-        PacketDistributor.sendToServer(new RequestNetworkManagerPayload(host));
+        WINDOWS.ask(host, this, new RequestNetworkManagerPayload(host));
         requestOps();
     }
 
-    /** Routes a network snapshot reply to the open Network Manager window, and keeps it for the faces showing one. */
+    /** Hands a network snapshot to the windows of its Mainframe, and keeps it for the faces showing one. */
     public static void accept(final NetworkManagerPayload payload) {
         SNAPSHOTS.put(payload.hostPos(), payload);
-        if (active != null && active.host.equals(payload.hostPos())) {
-            active.data = payload;
-        }
+        WINDOWS.each(payload.hostPos(), window -> window.data = payload);
     }
 
-    /** Routes what the Services tab shows to the open window on that Mainframe, and keeps it for the faces. */
+    /** Hands what the Services tab shows to the windows of that Mainframe, and keeps it for the faces. */
     public static void acceptServices(final NetworkServicesPayload payload) {
         SERVICES.put(payload.hostPos(), payload);
-        if (active != null && active.host.equals(payload.hostPos())) {
-            active.services.accept(payload);
-            active.servicesTaken = payload;
-        }
+        WINDOWS.each(payload.hostPos(), window -> {
+            window.services.accept(payload);
+            window.servicesTaken = payload;
+        });
     }
 
     /** Forgets every Mainframe's answers, as a world is left. */
@@ -523,25 +523,22 @@ public final class NetworkManagerApp implements IDesktopApp {
         SERVICES.clear();
     }
 
-    /** Routes what the Wireless tab shows to the open window. */
+    /** Hands what the Wireless tab shows to the windows of its Mainframe. */
     public static void acceptWireless(final NetworkWirelessPayload payload) {
-        if (active != null) {
-            active.wireless.accept(payload);
-        }
+        WINDOWS.each(payload.hostPos(), window -> window.wireless.accept(payload));
     }
 
-    /** Opens the open window's Rename network dialog again on a name the server refused. */
+    /** Opens the Rename network dialog again on a name the server refused, in the window that asked for it. */
     public static void acceptRenameRefused(final RenameRefusedPayload payload) {
-        if (active != null && active.host.equals(payload.hostPos())) {
-            active.reopenRename(payload.name(), payload.reason());
+        final NetworkManagerApp window = WINDOWS.asker(payload.hostPos());
+        if (window != null) {
+            window.reopenRename(payload.name(), payload.reason());
         }
     }
 
-    /** Routes what the Addressing tab shows to the open window. */
+    /** Hands what the Addressing tab shows to the windows of its Mainframe. */
     public static void acceptAddressing(final NetworkAddressingPayload payload) {
-        if (active != null) {
-            active.addressing.accept(payload);
-        }
+        WINDOWS.each(payload.hostPos(), window -> window.addressing.accept(payload));
     }
 
     /** Whether the Addressing tab has heard from the Mainframe; for tests. */
@@ -805,13 +802,13 @@ public final class NetworkManagerApp implements IDesktopApp {
         return services.confirmPoint();
     }
 
-    /** Routes the live in-flight Operations (and craft-slot capacity) to the open window. */
-    public static void acceptActiveOps(final List<OperationRecord> ops, final int slotsUsed, final int slotsTotal) {
-        if (active != null) {
-            active.activeOps = ops;
-            active.processes.show(ops, slotsUsed, slotsTotal);
-            active.refreshLiveDetail();
-        }
+    /** Hands the live in-flight Operations (and craft-slot capacity) to the windows of that Mainframe. */
+    public static void acceptActiveOps(final ActiveOperationsPayload payload) {
+        WINDOWS.each(payload.host(), window -> {
+            window.activeOps = payload.operations();
+            window.processes.show(payload.operations(), payload.scSlotsUsed(), payload.scSlotsTotal());
+            window.refreshLiveDetail();
+        });
     }
 
     /** Keeps an open detail of a live Operation current with the latest snapshot (progress, status, level). */
@@ -827,10 +824,14 @@ public final class NetworkManagerApp implements IDesktopApp {
         }
     }
 
-    /** Routes what the network's event log shows to the open window. */
+    /**
+     * Hands what the network's event log shows to the window that asked: an answer may say only that nothing changed
+     * since what that window has, which says nothing to another.
+     */
     public static void acceptEvents(final NetworkEventsPayload payload) {
-        if (active != null) {
-            active.events.accept(payload);
+        final NetworkManagerApp window = WINDOWS.asker(payload.hostPos());
+        if (window != null) {
+            window.events.accept(payload);
         }
     }
 
@@ -875,12 +876,12 @@ public final class NetworkManagerApp implements IDesktopApp {
         return events.exportedPath();
     }
 
-    /** Routes the recent Operations log to the open window; it arrives newest-first, as the Mainframe keeps it. */
-    public static void acceptOpsLog(final List<OperationRecord> ops) {
-        if (active != null) {
-            active.logNewestFirst = List.copyOf(ops);
-            active.refreshAskers();
-        }
+    /** Hands the recent Operations log to its windows; it arrives newest-first, as the Mainframe keeps it. */
+    public static void acceptOpsLog(final OperationsLogPayload payload) {
+        WINDOWS.each(payload.host(), window -> {
+            window.logNewestFirst = payload.operations();
+            window.refreshAskers();
+        });
     }
 
     /*
@@ -941,18 +942,13 @@ public final class NetworkManagerApp implements IDesktopApp {
 
     /* A map of the last answers by Mainframe, letting go of the one least lately read past {@link #KEPT}. */
     private static <V> Map<IHostAddress, V> kept() {
-        return new LinkedHashMap<>(16, 0.75F, true) {
-            @Override
-            protected boolean removeEldestEntry(final Map.Entry<IHostAddress, V> eldest) {
-                return size() > KEPT;
-            }
-        };
+        return HostMemory.ofLatest(KEPT, gone -> {
+        });
     }
 
     @Override
     public void onRestored() {
-        active = this;
-        PacketDistributor.sendToServer(new RequestNetworkManagerPayload(host));
+        WINDOWS.ask(host, this, new RequestNetworkManagerPayload(host));
         requestOps();
     }
 
@@ -984,7 +980,6 @@ public final class NetworkManagerApp implements IDesktopApp {
     @Override
     public void applySkin(final OsSkin osSkin) {
         this.skin = osSkin;
-        active = this;
     }
 
     // state readers
@@ -1159,7 +1154,7 @@ public final class NetworkManagerApp implements IDesktopApp {
 
     /* Names the network as typed; an empty name takes its name away. */
     private void applyRename() {
-        PacketDistributor.sendToServer(new RenameNetworkPayload(host, NetworkNames.clean(renameField.edit())));
+        WINDOWS.ask(host, this, new RenameNetworkPayload(host, NetworkNames.clean(renameField.edit())));
         renamePopup.close();
     }
 

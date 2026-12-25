@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.client.ClientHosts;
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.gui.help.HelpTarget;
 import dev.jstech.computers.gui.help.HelpTree;
 import dev.jstech.computers.host.IHostAddress;
@@ -15,7 +16,6 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.cli.man.CommandGuidePages;
 import dev.jstech.core.guide.ManualReader;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -46,7 +46,7 @@ final class HelpSession {
     private int windows;
 
     /** Every machine's session, while it has a window. */
-    private static final Map<IHostAddress, HelpSession> SESSIONS = new HashMap<>();
+    private static final Map<IHostAddress, HelpSession> SESSIONS = HostMemory.ofAll();
 
     private HelpSession(final IHostAddress host) {
         this.host = host;

@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.client.audio;
 
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryStatePayload;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.Util;
@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class SoundfoundryStates {
 
-    private static final Map<IHostAddress, Known> KNOWN = new HashMap<>();
+    private static final Map<IHostAddress, Known> KNOWN = HostMemory.ofAll();
 
     private SoundfoundryStates() {
     }

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.core.text.Text;
@@ -26,10 +27,11 @@ import java.util.List;
  * Server to client: the Automation Manager's view. It reports whether a job-running engine (the Automation
  * Engine or the IQL Engine) is active on the network's Mainframe, a short label for it, and every saved job
  * with a friendly type, its trigger, and whether it is paused. Sent in reply to
- * {@link RequestAutomationPayload}. The label, the type and the trigger are read in the player's language.
+ * {@link RequestAutomationPayload}, for the window of the computer at {@code host} that asked. The label, the type and
+ * the trigger are read in the player's language.
  */
 @TextHolder
-public record AutomationPayload(boolean engineOnline, Text engineLabel, List<JobRow> jobs,
+public record AutomationPayload(IHostAddress host, boolean engineOnline, Text engineLabel, List<JobRow> jobs,
                                List<String> iqlFiles) implements CustomPacketPayload {
 
     public static final int MAX_JOBS = 64;
@@ -66,6 +68,7 @@ public record AutomationPayload(boolean engineOnline, Text engineLabel, List<Job
 
     public static final StreamCodec<RegistryFriendlyByteBuf, AutomationPayload> STREAM_CODEC =
             StreamCodec.composite(
+                    IHostAddress.STREAM_CODEC, AutomationPayload::host,
                     ByteBufCodecs.BOOL, AutomationPayload::engineOnline,
                     TextCodecs.STREAM_CODEC, AutomationPayload::engineLabel,
                     JobRow.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_JOBS)), AutomationPayload::jobs,

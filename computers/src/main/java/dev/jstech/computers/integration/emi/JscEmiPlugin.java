@@ -19,17 +19,14 @@ import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.stack.EmiStackInteraction;
 import dev.emi.emi.api.widget.Bounds;
 import dev.jstech.computers.JsComputers;
-import dev.jstech.computers.chain.ChipClasses;
-import dev.jstech.computers.chain.ChipItem;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.PatternStudioApp;
 import dev.jstech.computers.integration.IntegrationBlocks;
+import dev.jstech.computers.integration.ItemVariants;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.media.InstallerStacks;
-import dev.jstech.computers.os.media.MediaFormat;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.ComputingMenus;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.villager.SoftwareSources;
@@ -41,7 +38,6 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -61,7 +57,7 @@ public final class JscEmiPlugin implements EmiPlugin {
 
     @Override
     public void register(final EmiRegistry registry) {
-        listApart(registry);
+        tellApart(registry);
         // The blocks for another mod are shown only with that mod, as in the creative tab.
         final Set<Item> hidden = new HashSet<>();
         IntegrationBlocks.hidden().forEach(block -> hidden.add(block.asItem()));
@@ -75,17 +71,11 @@ public final class JscEmiPlugin implements EmiPlugin {
         registry.addStackProvider(DesktopScreen.class, (screen, x, y) -> under(screen, x, y));
     }
 
-    /* Each chip by its class, each installer by what is on it: one item each otherwise. */
-    private static void listApart(final EmiRegistry registry) {
-        for (final Item chip : BuiltInRegistries.ITEM) {
-            if (chip instanceof ChipItem) {
-                registry.setDefaultComparison(chip,
-                        Comparison.compareData(stack -> ChipClasses.of(stack.getItemStack())));
-            }
-        }
-        for (final MediaFormat format : MediaFormat.values()) {
-            registry.setDefaultComparison(InstallerStacks.blank(format),
-                    Comparison.compareData(stack -> stack.get(ComputingComponents.MEDIA_PAYLOAD.get())));
+    /* EMI lists every version a tab shows by itself, and compares them only to find what each is made by and for. */
+    private static void tellApart(final EmiRegistry registry) {
+        for (final ItemVariants.Variants each : ItemVariants.all()) {
+            registry.setDefaultComparison(each.item(),
+                    Comparison.compareData(stack -> each.lookedUp().apply(stack.getItemStack())));
         }
     }
 

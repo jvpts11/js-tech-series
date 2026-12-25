@@ -62,7 +62,7 @@ public final class ClusterManagerPayloads {
     public static void register(final PayloadRegistrar registrar) {
         // The Cluster Manager: the Cluster Management Computer's program asks, acts, and gets a state back.
         ComputerAccess.accept(registrar, RequestClusterManagerPayload.TYPE, RequestClusterManagerPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestClusterManagerPayload::hostPos),
+                ComputerAccess.machineOrFace(RequestClusterManagerPayload::hostPos),
                 ClusterManagerPayloads::handleRequestClusterManager);
         ComputerAccess.accept(registrar, ClusterManagerActionPayload.TYPE, ClusterManagerActionPayload.STREAM_CODEC,
                 ComputerAccess.machine(ClusterManagerActionPayload::hostPos), ClusterManagerPayloads::handleClusterManagerAction);

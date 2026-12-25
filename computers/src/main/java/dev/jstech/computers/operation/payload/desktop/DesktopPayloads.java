@@ -14,6 +14,7 @@ import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.SunRayBlockEntity;
 import dev.jstech.computers.blockentity.WindowKills;
+import dev.jstech.computers.client.MachineAt;
 import dev.jstech.computers.client.SunRayWaitingScreen;
 import dev.jstech.computers.client.monitor.MonitorPainter;
 import dev.jstech.computers.client.os.ActiveDesktop;
@@ -51,6 +52,7 @@ import dev.jstech.computers.operation.payload.EndProcessPayload;
 import dev.jstech.computers.operation.payload.FaceListingPayload;
 import dev.jstech.computers.operation.payload.RequestDesktopFilesPayload;
 import dev.jstech.computers.operation.payload.RequestFaceListingPayload;
+import dev.jstech.computers.operation.payload.MachineAtPayload;
 import dev.jstech.computers.operation.payload.MachineReadingsPayload;
 import dev.jstech.computers.operation.payload.RequestMachineReadingsPayload;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
@@ -110,7 +112,6 @@ import dev.jstech.computers.program.cli.ICliVirtual;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
-import dev.jstech.core.live.LiveRate;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -167,6 +168,9 @@ public final class DesktopPayloads {
 
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
+        // Which machine stands at an address, said before a screen of it opens: a rack's may be another server now.
+        registrar.playToClient(MachineAtPayload.TYPE, MachineAtPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> MachineAt.accept(payload)));
         registrar.playBidirectional(DesktopWindowsPayload.TYPE, DesktopWindowsPayload.STREAM_CODEC,
                 new DirectionalPayloadHandler<>(
                         ClientPayloadHandlers.onMainThread(DesktopPayloads::handleDesktopWindowsOnClient),
@@ -179,7 +183,7 @@ public final class DesktopPayloads {
                 ClientPayloadHandlers.onMainThread(DesktopPayloads::handleDesktopFiles));
         // A face in the world asks for what its desktop holds; anybody near enough to see the face may.
         ComputerAccess.accept(registrar, RequestFaceListingPayload.TYPE, RequestFaceListingPayload.STREAM_CODEC,
-                ComputerAccess.inSightOf(RequestFaceListingPayload::monitor, LiveRate.SEEN),
+                ComputerAccess.inSightOf(RequestFaceListingPayload::monitor, ComputerAccess.GLASS_REACH),
                 DesktopPayloads::handleRequestFaceListing);
         registrar.playToClient(FaceListingPayload.TYPE, FaceListingPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(DesktopPayloads::handleFaceListing));
@@ -374,6 +378,7 @@ public final class DesktopPayloads {
             return;
         }
         final IComputerTerminalHost terminal = shown instanceof IComputerTerminalHost host ? host : null;
+        MachineAtPayload.tell(player, owner);
         PacketDistributor.sendToPlayer(player,
                 new FaceListingPayload(payload.monitor(), DesktopListings.of(shown, terminal)));
         RemoteLocks.tell(player, owner);

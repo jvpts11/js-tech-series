@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.TextWall;
+import dev.jstech.computers.gui.layout.CachyHelloLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestWelcomePayload;
 import dev.jstech.computers.operation.payload.WelcomePayload;
@@ -70,8 +71,6 @@ public final class CachyHelloApp implements IDesktopApp {
     private static final List<DoorSpec> DOORS = List.of(new DoorSpec(UPDATE, "command_prompt"),
             new DoorSpec(INSTALL, "command_prompt"), new DoorSpec(KERNELS, "system_monitor"),
             new DoorSpec(CLEANER, "disks"), new DoorSpec(GAMING, "command_prompt"), new DoorSpec(WIKI, "help_viewer"));
-    private static final int PAD = 10;
-    private static final int DOOR_H = 15;
     private static final List<CachyHelloApp> OPEN = new ArrayList<>();
 
     public CachyHelloApp(final IHostAddress host) {
@@ -109,12 +108,22 @@ public final class CachyHelloApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return 250;
+        return CachyHelloLayout.WIDTH;
     }
 
     @Override
     public int defaultHeight() {
-        return 170;
+        return CachyHelloLayout.HEIGHT;
+    }
+
+    @Override
+    public int minWidth() {
+        return defaultWidth();
+    }
+
+    @Override
+    public int minHeight() {
+        return defaultHeight();
     }
 
     @Override
@@ -123,28 +132,34 @@ public final class CachyHelloApp implements IDesktopApp {
         this.doors.clear();
         final Colours c = PALETTE.get();
         g.fill(x, y, x + width, y + height, c.ground());
-        Draw.blended(() -> g.blit(MARK, x + PAD, y + PAD, 24, 24, 0.0F, 0.0F, MARK_TEX, MARK_TEX, MARK_TEX,
-                MARK_TEX));
-        Draw.textScaled(g, font, GameText.resolve(WELCOME.text()), x + PAD + 32, y + PAD + 2, c.accent(), 1.0F);
-        TextWall.draw(g, font, GameText.resolve(RUNS.text()), x + PAD + 32, y + PAD + 15, c.dim());
-        final int doorW = (width - 3 * PAD) / 2;
+        Draw.blended(() -> g.blit(MARK, x + CachyHelloLayout.PAD, y + CachyHelloLayout.PAD, CachyHelloLayout.MARK,
+                CachyHelloLayout.MARK, 0.0F, 0.0F, MARK_TEX, MARK_TEX, MARK_TEX, MARK_TEX));
+        Draw.textScaled(g, font, GameText.resolve(WELCOME.text()), x + CachyHelloLayout.WORDS_X,
+                y + CachyHelloLayout.WELCOME_Y, c.accent(), 1.0F);
+        TextWall.draw(g, font, GameText.resolve(RUNS.text()), x + CachyHelloLayout.WORDS_X,
+                y + CachyHelloLayout.RUNS_Y, c.dim());
+        final int doorW = CachyHelloLayout.doorW(width);
+        final int doorH = CachyHelloLayout.DOOR_H;
         for (int i = 0; i < DOORS.size(); i++) {
             final DoorSpec spec = DOORS.get(i);
-            final int dx = x + PAD + (i % 2) * (doorW + PAD);
-            final int dy = y + PAD + 36 + (i / 2) * (DOOR_H + 5);
-            final boolean lit = mouseX >= dx && mouseX < dx + doorW && mouseY >= dy && mouseY < dy + DOOR_H;
-            g.fill(dx, dy, dx + doorW, dy + DOOR_H, lit ? c.edge() : c.door());
-            Draw.outline(g, dx, dy, doorW, DOOR_H, c.edge());
+            final int dx = x + CachyHelloLayout.doorX(i, width);
+            final int dy = y + CachyHelloLayout.doorY(i);
+            final boolean lit = mouseX >= dx && mouseX < dx + doorW && mouseY >= dy && mouseY < dy + doorH;
+            g.fill(dx, dy, dx + doorW, dy + doorH, lit ? c.edge() : c.door());
+            Draw.outline(g, dx, dy, doorW, doorH, c.edge());
             TextWall.draw(g, font, GameText.resolve(spec.label().text()), dx + 6, dy + 5, c.ink());
-            this.doors.add(new Door(spec.program(), new int[]{dx, dy, doorW, DOOR_H}));
+            this.doors.add(new Door(spec.program(), new int[]{dx, dy, doorW, doorH}));
         }
-        final int by = y + height - 28;
-        g.fill(x + PAD, by, x + PAD + 7, by + 7, this.showAtStart ? c.accent() : c.door());
-        Draw.outline(g, x + PAD, by, 7, 7, c.edge());
-        TextWall.draw(g, font, GameText.resolve(AT_START.text()), x + PAD + 11, by, c.ink());
-        this.startBox = new int[]{x + PAD, by - 1, 90, 9};
-        TextWall.draw(g, font, TextWall.clip(font, GameText.resolve(PACKAGES.text()), width - 2 * PAD), x + PAD,
-                y + height - 14, c.dim());
+        final int left = x + CachyHelloLayout.PAD;
+        final int foot = y + CachyHelloLayout.sunk(height);
+        final int box = CachyHelloLayout.START_BOX;
+        final int by = foot + CachyHelloLayout.START_Y;
+        g.fill(left, by, left + box, by + box, this.showAtStart ? c.accent() : c.door());
+        Draw.outline(g, left, by, box, box, c.edge());
+        TextWall.draw(g, font, GameText.resolve(AT_START.text()), x + CachyHelloLayout.START_WORDS_X, by, c.ink());
+        this.startBox = new int[]{left, by - 1, 90, box + 2};
+        TextWall.paragraph(g, font, GameText.resolve(PACKAGES.text()), left, foot + CachyHelloLayout.NOTE_Y,
+                width - 2 * CachyHelloLayout.PAD, c.dim());
     }
 
     @Override

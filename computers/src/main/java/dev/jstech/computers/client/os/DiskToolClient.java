@@ -136,6 +136,10 @@ final class DiskToolClient implements CodeFileReplies.IReader {
 
     private void ask(final String path) {
         this.askedAt = Util.getMillis();
+        // A file is read by who is at the screen, not by who sees the window on a monitor in the world.
+        if (OffscreenDesktop.drawingFace()) {
+            return;
+        }
         CodeFileReplies.expectContent(this, path);
         PacketDistributor.sendToServer(new RequestFileContentPayload(this.host, path));
     }

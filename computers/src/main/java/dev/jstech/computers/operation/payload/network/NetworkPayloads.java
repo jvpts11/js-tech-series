@@ -59,6 +59,7 @@ import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wireless.AccessPoints;
 import dev.jstech.computers.wireless.WirelessLink;
 import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.format.Unit;
 import dev.jstech.core.format.UnitFormatter;
@@ -100,7 +101,7 @@ import static dev.jstech.computers.operation.payload.machine.MachineLabels.osLab
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.pcLabel;
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.resolveMainframe;
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.serverLabel;
-import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.niHost;
+import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.shown;
 
 /**
  * The network's payloads: the Network Manager, the lists of servers and computers, Storage Insights, and renaming
@@ -127,7 +128,7 @@ public final class NetworkPayloads {
                 ClientPayloadHandlers.onMainThread((payload, player) ->
                         NetworkManagerApp.acceptRenameRefused(payload)));
         ComputerAccess.accept(registrar, RequestStorageInsightsPayload.TYPE, RequestStorageInsightsPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestStorageInsightsPayload::host),
+                ComputerAccess.machineOrFace(RequestStorageInsightsPayload::host),
                 NetworkPayloads::handleRequestStorageInsights);
         registrar.playToClient(StorageInsightsPayload.TYPE, StorageInsightsPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(NetworkPayloads::handleStorageInsights));
@@ -186,16 +187,17 @@ public final class NetworkPayloads {
     }
 
     private static void handleNetworkServers(final NetworkServersPayload payload, final Player player) {
-        if (player.containerMenu instanceof ComputerTerminalMenu menu) {
+        if (player.containerMenu instanceof ComputerTerminalMenu menu && menu.hostAddress().equals(payload.host())) {
             menu.setNetworkServers(payload.servers());
         } else {
             // The Network Interactor desktop app (no container menu of its own) consumes the same list.
-            NetworkInteractorApp.acceptServers(
-                    payload.servers());
+            NetworkInteractorApp.acceptServers(payload);
         }
     }
 
-    public static NetworkServersPayload collectComputers(final ServerLevel level, final NetworkUuid net) {
+    /** The computers of {@code net} a request can go to, for the screen of the one at {@code host}. */
+    public static NetworkServersPayload collectComputers(final ServerLevel level, final IHostAddress host,
+                                                         final NetworkUuid net) {
         final NetworkSystem system = NetworkSystem.get(level);
         final List<NetworkServersPayload.ServerEntry> rows = new ArrayList<>();
         final MainframeBlockEntity mf = resolveMainframe(level, net);
@@ -214,13 +216,14 @@ public final class NetworkPayloads {
                         pc.nodeUuid().asString(), pcLabel(pcBe, pc.nodeUuid()), pcBe.localStore().free()));
             }
         }
-        return new NetworkServersPayload(named(level, net, rows));
+        return new NetworkServersPayload(host, named(level, net, rows));
     }
 
-    private static NetworkServersPayload collectServers(final ServerLevel level, final NetworkUuid net) {
+    private static NetworkServersPayload collectServers(final ServerLevel level, final IHostAddress host,
+                                                        final NetworkUuid net) {
         final List<NetworkServersPayload.ServerEntry> rows = new ArrayList<>();
         addServerRows(level, net, rows);
-        return new NetworkServersPayload(named(level, net, rows));
+        return new NetworkServersPayload(host, named(level, net, rows));
     }
 
     /*
@@ -268,9 +271,9 @@ public final class NetworkPayloads {
                 .orElse(null);
     }
 
-    public static void dispatchNetworkServers(final ServerPlayer player, final NetworkUuid net,
-                                              final ServerLevel level) {
-        PacketDistributor.sendToPlayer(player, collectServers(level, net));
+    public static void dispatchNetworkServers(final ServerPlayer player, final IHostAddress host,
+                                              final NetworkUuid net, final ServerLevel level) {
+        PacketDistributor.sendToPlayer(player, collectServers(level, host, net));
     }
 
     private static void handleRequestNetworkManager(final RequestNetworkManagerPayload payload,
@@ -690,11 +693,11 @@ public final class NetworkPayloads {
 
     private static void handleRequestStorageInsights(final RequestStorageInsightsPayload payload,
                                                      final ServerPlayer player, final ServerLevel level) {
-        final var host = niHost(player, level, payload.host(), payload.monitorPos());
+        final var host = shown(level, payload.host());
         // A computer on no network is answered too, with nothing held: its window would go on reading for ever.
         PacketDistributor.sendToPlayer(player, host == null || host.networkUuid() == null
-                ? new StorageInsightsPayload(0L, 0, 0, List.of(), List.of(), List.of(), List.of())
-                : storageInsights(level, host.networkUuid(), payload.everything()));
+                ? new StorageInsightsPayload(payload.host(), 0L, 0, 0, List.of(), List.of(), List.of(), List.of())
+                : storageInsights(level, payload.host(), host.networkUuid(), payload.everything()));
     }
 
     private static void handleStorageInsights(final StorageInsightsPayload payload, final Player player) {
@@ -703,10 +706,11 @@ public final class NetworkPayloads {
 
     /**
      * Builds the Storage Insights dashboard: totals, the biggest and smallest types, and per-server usage; every type
-     * held rather than the biggest few when {@code everything}, as a search has to find what lies past them.
+     * held rather than the biggest few when {@code everything}, as a search has to find what lies past them. For the
+     * windows of the computer at {@code host}.
      */
-    public static StorageInsightsPayload storageInsights(final ServerLevel level, final NetworkUuid net,
-                                                         final boolean everything) {
+    public static StorageInsightsPayload storageInsights(final ServerLevel level, final IHostAddress host,
+                                                         final NetworkUuid net, final boolean everything) {
         final Map<StorageKey, Long> totals =
                 NetworkStorage.of(level, net).query();
         long totalItems = 0;
@@ -741,7 +745,7 @@ public final class NetworkPayloads {
             servers.add(new NetworkItemEntry.StorageShare(Text.literal(serverLabel(level, server.nodeUuid())), used));
             health.add(healthOf(level, system, server.nodeUuid()));
         }
-        return new StorageInsightsPayload(totalItems, totals.size(), serverCount, top, low, servers, health);
+        return new StorageInsightsPayload(host, totalItems, totals.size(), serverCount, top, low, servers, health);
     }
 
     /*

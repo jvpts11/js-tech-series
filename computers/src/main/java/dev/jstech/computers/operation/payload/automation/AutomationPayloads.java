@@ -45,6 +45,7 @@ import java.util.List;
 
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.resolveMainframe;
 import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.niHost;
+import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.shown;
 
 /**
  * The Automation Manager's payloads: the jobs on the Mainframe, creating one and acting on one.
@@ -60,7 +61,8 @@ public final class AutomationPayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, RequestAutomationPayload.TYPE, RequestAutomationPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestAutomationPayload::host), AutomationPayloads::handleRequestAutomation);
+                ComputerAccess.machineOrFace(RequestAutomationPayload::host),
+                AutomationPayloads::handleRequestAutomation);
         registrar.playToClient(AutomationPayload.TYPE, AutomationPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(AutomationPayloads::handleAutomation));
         ComputerAccess.accept(registrar, CreateAutomationJobPayload.TYPE, CreateAutomationJobPayload.STREAM_CODEC,
@@ -71,10 +73,10 @@ public final class AutomationPayloads {
 
     private static void handleRequestAutomation(final RequestAutomationPayload payload, final ServerPlayer player,
                                                 final ServerLevel level) {
-        final var host = niHost(player, level, payload.host(), payload.monitorPos());
+        final var host = shown(level, payload.host());
         if (host != null && host.networkUuid() != null) {
             PacketDistributor.sendToPlayer(player,
-                    buildAutomation(resolveMainframe(level, host.networkUuid())));
+                    buildAutomation(payload.host(), resolveMainframe(level, host.networkUuid())));
         }
     }
 
@@ -82,9 +84,10 @@ public final class AutomationPayloads {
         AutomationManagerApp.accept(payload);
     }
 
-    private static AutomationPayload buildAutomation(final MainframeBlockEntity mf) {
+    private static AutomationPayload buildAutomation(final IHostAddress host, final MainframeBlockEntity mf) {
         if (mf == null) {
-            return new AutomationPayload(false, AutomationPayload.NO_MAINFRAME.text(), List.of(), List.of());
+            return new AutomationPayload(host, false, AutomationPayload.NO_MAINFRAME.text(), List.of(),
+                    List.of());
         }
         // Jobs are the Automation Engine's alone, whichever Network Operations Engine the network runs.
         final boolean online = mf.isAutomationEngineActive();
@@ -113,7 +116,7 @@ public final class AutomationPayloads {
                 }
             }
         }
-        return new AutomationPayload(online, label, rows, files);
+        return new AutomationPayload(host, online, label, rows, files);
     }
 
     private static Text inferJobType(final String body,
@@ -163,7 +166,7 @@ public final class AutomationPayloads {
                 mf.restartJob(def.name());
             }
             mf.markIqlCatalogChanged();
-            PacketDistributor.sendToPlayer(player, buildAutomation(mf));
+            PacketDistributor.sendToPlayer(player, buildAutomation(payload.host(), mf));
         }
     }
 
@@ -300,6 +303,6 @@ public final class AutomationPayloads {
             }
             default -> { }
         }
-        PacketDistributor.sendToPlayer(player, buildAutomation(mf));
+        PacketDistributor.sendToPlayer(player, buildAutomation(payload.host(), mf));
     }
 }

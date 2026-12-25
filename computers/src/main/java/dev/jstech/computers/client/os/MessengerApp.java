@@ -204,11 +204,14 @@ public final class MessengerApp implements IDesktopApp {
         /*
          * The window being drawn claims the network's answers. A program may be open more than once, and
          * claiming only in the constructor left the first window of two deaf for the rest of its life;
-         * claiming here hands the answers to whichever is in front, which is the one being looked at.
+         * claiming here hands the answers to whichever is in front, which is the one being looked at. One drawn on a
+         * monitor's face in the world claims and asks nothing: the talk is the player's own, at their screen.
          */
-        open = this;
-        if (System.currentTimeMillis() - lastAskMs >= POLL_MS) {
-            look();
+        if (!OffscreenDesktop.drawingFace()) {
+            open = this;
+            if (System.currentTimeMillis() - lastAskMs >= POLL_MS) {
+                look();
+            }
         }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
         g.fill(x, y, x + width, y + height, skin.windowBg());

@@ -209,7 +209,7 @@ public class FloorServerScreen extends AbstractComputerScreen<FloorServerMenu> {
     /* Its state as its lamp shows it: unbuilt, switched off, on the network, or up alone. */
     private CardLine stateLine() {
         final ComputerBuild build = ServerItem.build(menu.server());
-        if (build == null) {
+        if (build == null || !build.isPowered()) {
             return new CardLine(ServerRackTexts.CARD_STATE, GameText.resolve(ServerRackTexts.INCOMPLETE),
                     JsTechTheme.red());
         }

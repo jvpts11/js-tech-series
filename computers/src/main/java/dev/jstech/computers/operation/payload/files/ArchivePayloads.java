@@ -25,6 +25,7 @@ import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.host.Hosts;
+import dev.jstech.core.network.payload.IPayloadGate;
 import dev.jstech.core.text.Text;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,6 +48,10 @@ import java.util.Set;
  */
 public final class ArchivePayloads {
 
+    /* Who may read any picture on the machine, not only the one hung on its desktop. */
+    private static final IPayloadGate<RequestWallpaperImagePayload> AT_THE_MACHINE =
+            ComputerAccess.machineOrSession(RequestWallpaperImagePayload::hostPos);
+
     private ArchivePayloads() {
     }
 
@@ -58,10 +63,11 @@ public final class ArchivePayloads {
         ComputerAccess.accept(registrar, ExtractArchivePayload.TYPE, ExtractArchivePayload.STREAM_CODEC,
                 ComputerAccess.machine(ExtractArchivePayload::hostPos), ArchivePayloads::handleExtract,
                 (player, refused) -> FileEditPayloads.notSaved(player));
-        // At its monitor while it starts too: a player's desktop comes up over its own wallpaper.
+        // At its monitor while it starts too: a player's desktop comes up over its own wallpaper. And in sight of its
+        // desktop on a monitor in the world, which hangs the same picture.
         ComputerAccess.accept(registrar, RequestWallpaperImagePayload.TYPE,
-                RequestWallpaperImagePayload.STREAM_CODEC,
-                ComputerAccess.machineOrSession(RequestWallpaperImagePayload::hostPos),
+                RequestWallpaperImagePayload.STREAM_CODEC, ComputerAccess.anyOf(AT_THE_MACHINE,
+                        ComputerAccess.inSightOfFace(RequestWallpaperImagePayload::hostPos)),
                 ArchivePayloads::handleWallpaper);
         registrar.playToClient(WallpaperImagePayload.TYPE, WallpaperImagePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(ArchivePayloads::handleWallpaperImage));
@@ -76,7 +82,8 @@ public final class ArchivePayloads {
     private static void handleWallpaper(final RequestWallpaperImagePayload payload, final ServerPlayer player,
                                         final ServerLevel level) {
         String content = "";
-        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer
+                && (hangs(computer, payload.path()) || AT_THE_MACHINE.admits(player, payload))) {
             final ItemStack disk = computer.systemDisk();
             final String read = disk.isEmpty() ? null
                     : DiskFilesystem.read(disk, payload.path()).orElse(null);
@@ -86,6 +93,12 @@ public final class ArchivePayloads {
             }
         }
         PacketDistributor.sendToPlayer(player, new WallpaperImagePayload(payload.hostPos(), payload.path(), content));
+    }
+
+    /* Whether the picture at {@code path} is the one on that computer's desktop, which whoever sees its glass sees. */
+    private static boolean hangs(final IOsHost computer, final String path) {
+        return computer.console() != null
+                && computer.console().desktop().wallpaper().equals(PixImage.AS_WALLPAPER + path);
     }
 
     private static void handleWallpaperImage(final WallpaperImagePayload payload, final Player player) {

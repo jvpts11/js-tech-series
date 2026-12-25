@@ -58,6 +58,7 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.uuid.NodeUuid;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -119,12 +120,8 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
      * are kept here by machine, so opening the prompt again picks up where it was. The machines last opened are
      * kept, as many as {@link #MOST_KEPT}, so a game that visits many machines does not keep every one's lines.
      */
-    private static final Map<IHostAddress, Kept> KEPT = new LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(final Map.Entry<IHostAddress, Kept> eldest) {
-            return size() > MOST_KEPT;
-        }
-    };
+    private static final Map<IHostAddress, Kept> KEPT = HostMemory.ofLatest(MOST_KEPT, gone -> {
+    });
 
     /**
      * What one machine's terminal has printed, and which run of that machine printed it.
@@ -138,6 +135,10 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
 
     /** What is on the glass: the lines the machine sent, cut into rows of the columns the glass has. */
     private final TermBuffer scrollback;
+
+    /* The machine this terminal was opened on: its rack may show another server by the time it closes. */
+    @Nullable
+    private final NodeUuid machine;
 
     /** Draws the glass a cell at a time, which is what makes a terminal's columns line up. */
     private final TermPainter painter = new TermPainter();
@@ -193,6 +194,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         this.imageHeight = 178;
         this.titleLabelX = -10000;
         this.inventoryLabelY = -10000;
+        this.machine = MachineAt.of(menu.hostAddress());
         final Kept had = KEPT.get(menu.hostAddress());
         final Kept kept = had != null && had.session() == menu.session()
                 ? had : new Kept(menu.session(),
@@ -732,7 +734,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
          */
         if (this.editor != null) {
             if (!this.editor.keyPressed(key, mods) && key == 256) {
-                ParkedEditors.park(menu.hostAddress(), menu.session(), this.editor);
+                park();
                 onClose();
             }
             return true;
@@ -991,6 +993,12 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         return Math.max(1, glassRows() - (typing().rows().size() - 1) - choices().size());
     }
 
+    /* Keeps the editor open here for the next look at the machine it is open on. */
+    private void park() {
+        MachineAt.as(menu.hostAddress(), this.machine,
+                () -> ParkedEditors.park(menu.hostAddress(), menu.session(), this.editor));
+    }
+
     /* How many rows of scrollback fit above a line being typed that is one row long, with nothing under it. */
     private int glassRows() {
         return (int) ((CommandPromptLayout.glassBottom(imageHeight) - scrollbackTop()) / (rowPitch() * textScale));
@@ -1008,7 +1016,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
          * who could stop it.
          */
         if (this.editor != null) {
-            ParkedEditors.park(menu.hostAddress(), menu.session(), this.editor);
+            park();
             this.editor = null;
         }
         SigmaTextWindows.showing(null);

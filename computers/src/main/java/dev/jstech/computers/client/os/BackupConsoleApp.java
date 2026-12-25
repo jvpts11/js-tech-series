@@ -52,7 +52,6 @@ import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -204,7 +203,7 @@ public final class BackupConsoleApp implements IDesktopApp {
     private static final long WIDEST_CLOCK = 999L * 24_000L + 20_000L;
     private static final String DIGITS = "00000";
 
-    private static BackupConsoleApp active;
+    private static final ProgramWindows<BackupConsoleApp> WINDOWS = new ProgramWindows<>();
 
     public BackupConsoleApp(final IHostAddress host, final IHostAddress monitor) {
         this.host = host;
@@ -326,40 +325,37 @@ public final class BackupConsoleApp implements IDesktopApp {
                 .setPrimary(true));
         eraseCancel = erasePopup.add(new Button(GameText.resolve(BackupConsoleTexts.CANCEL), erasePopup::close));
 
-        active = this;
         request();
     }
 
-    /** Routes a state from the service to the open console. */
+    /** Routes a state from the service to the console that asked: the backup and the library in it are its own. */
     public static void accept(final BackupStatePayload payload) {
-        if (active == null) {
+        final BackupConsoleApp window = WINDOWS.asker(payload.host());
+        if (window == null) {
             return;
         }
-        active.state = payload;
+        window.state = payload;
         if (!payload.service().note().isEmpty()) {
-            active.noteUntil = Util.getMillis() + NOTE_MILLIS;
+            window.noteUntil = Util.getMillis() + NOTE_MILLIS;
         }
         if (payload.tapes().library().library()) {
-            active.shownLibrary = payload.tapes().library();
+            window.shownLibrary = payload.tapes().library();
         }
         // A backup that went is no longer chosen, and neither are the images it held.
-        if (payload.backups().stream().noneMatch(held -> held.id().equals(active.chosen))) {
-            active.chosen = BackupActionPayload.NONE;
-            active.images.clear();
+        if (payload.backups().stream().noneMatch(held -> held.id().equals(window.chosen))) {
+            window.chosen = BackupActionPayload.NONE;
+            window.images.clear();
         }
     }
 
     @Override
     public void onRestored() {
-        active = this;
         request();
     }
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        WINDOWS.closed(host, this);
     }
 
     @Override
@@ -414,7 +410,7 @@ public final class BackupConsoleApp implements IDesktopApp {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
         final long every = winding() ? WINDING_MILLIS : REFRESH_MILLIS;
-        if (Util.getMillis() - lastRequestMillis >= every) {
+        if (FaceReach.due(host, lastRequestMillis, Util.getMillis(), every)) {
             request();
         }
         g.fill(x, y, x + width, y + height, skin.windowBg());
@@ -924,13 +920,13 @@ public final class BackupConsoleApp implements IDesktopApp {
 
     private void request() {
         lastRequestMillis = Util.getMillis();
-        PacketDistributor.sendToServer(BackupActionPayload.of(host, monitor, BackupActionPayload.LOOK, "",
+        WINDOWS.ask(host, this, BackupActionPayload.of(host, monitor, BackupActionPayload.LOOK, "",
                 shownLibrary, chosen));
     }
 
     private void act(final int action, final String job) {
         if (!job.isEmpty()) {
-            PacketDistributor.sendToServer(BackupActionPayload.of(host, monitor, action, job, shownLibrary, chosen));
+            WINDOWS.ask(host, this, BackupActionPayload.of(host, monitor, action, job, shownLibrary, chosen));
             lastRequestMillis = Util.getMillis();
         }
     }
@@ -940,7 +936,7 @@ public final class BackupConsoleApp implements IDesktopApp {
         if (tape == null) {
             return;
         }
-        PacketDistributor.sendToServer(new BackupActionPayload(host, monitor, action, "", "", 0, shownLibrary,
+        WINDOWS.ask(host, this, new BackupActionPayload(host, monitor, action, "", "", 0, shownLibrary,
                 BackupJob.Schedule.BY_HAND, chosen, List.of(), tape.slot(), text));
         lastRequestMillis = Util.getMillis();
     }
@@ -990,7 +986,7 @@ public final class BackupConsoleApp implements IDesktopApp {
                 : day == 0 ? new BackupJob.Schedule(BackupJob.Schedule.Kind.DAILY, hour, 0)
                 : new BackupJob.Schedule(BackupJob.Schedule.Kind.WEEKLY, hour, day - 1);
         final String name = nameField.edit().strip();
-        PacketDistributor.sendToServer(new BackupActionPayload(host, monitor, BackupActionPayload.SAVE,
+        WINDOWS.ask(host, this, new BackupActionPayload(host, monitor, BackupActionPayload.SAVE,
                 name.length() > BackupJob.MOST_NAME ? name.substring(0, BackupJob.MOST_NAME) : name, editing, parts,
                 target, when, chosen, List.of(), -1, ""));
         lastRequestMillis = Util.getMillis();
@@ -1054,7 +1050,7 @@ public final class BackupConsoleApp implements IDesktopApp {
         if (held == null) {
             return;
         }
-        PacketDistributor.sendToServer(new BackupActionPayload(host, monitor, BackupActionPayload.RESTORE, "", "",
+        WINDOWS.ask(host, this, new BackupActionPayload(host, monitor, BackupActionPayload.RESTORE, "", "",
                 held.parts(), shownLibrary, BackupJob.Schedule.BY_HAND, chosen, List.copyOf(images), -1, ""));
         lastRequestMillis = Util.getMillis();
     }

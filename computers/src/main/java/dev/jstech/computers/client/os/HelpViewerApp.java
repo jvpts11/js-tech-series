@@ -242,6 +242,11 @@ public final class HelpViewerApp implements IDesktopApp {
     }
 
     @Override
+    public int minHeight() {
+        return SMALL_H;
+    }
+
+    @Override
     public void applySkin(final OsSkin osSkin) {
         this.skin = osSkin;
     }

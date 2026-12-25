@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
@@ -16,7 +17,6 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -58,7 +58,7 @@ public final class QuinceSystemProfilerApp implements IDesktopApp {
     /** The open profilers, which take the machine's answers. */
     private static final List<QuinceSystemProfilerApp> OPEN = new ArrayList<>();
     /** Whether each machine's processor has AltiVec, as its last answer said; qTunes reads it as it imports. */
-    private static final Map<IHostAddress, Boolean> ALTIVEC_OF = new HashMap<>();
+    private static final Map<IHostAddress, Boolean> ALTIVEC_OF = HostMemory.ofAll();
 
     QuinceSystemProfilerApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.host = host;

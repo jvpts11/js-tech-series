@@ -110,6 +110,9 @@ final class SettingsStorage {
         if (!settings.favourites().isEmpty()) {
             s.put("Favourites", strings(settings.favourites()));
         }
+        if (!settings.starredFiles().encoded().isEmpty()) {
+            s.put("StarredFiles", strings(settings.starredFiles().encoded()));
+        }
         if (!settings.shares().isEmpty()) {
             final ListTag shares = new ListTag();
             for (final ComputerSettings.Share share : settings.shares()) {
@@ -224,6 +227,7 @@ final class SettingsStorage {
             settings.startTiles().restoreDefaults();
         }
         settings.setFavourites(strings(s.getList("Favourites", Tag.TAG_STRING)));
+        settings.starredFiles().setEncoded(strings(s.getList("StarredFiles", Tag.TAG_STRING)));
         final List<ComputerSettings.Share> shares = new ArrayList<>();
         final ListTag sharesTag = s.getList("Shares", Tag.TAG_COMPOUND);
         for (int i = 0; i < sharesTag.size(); i++) {

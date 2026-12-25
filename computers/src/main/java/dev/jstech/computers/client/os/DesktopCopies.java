@@ -7,10 +7,10 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CopyProgressPayload;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +26,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class DesktopCopies {
 
     /** The copies of each machine's current run, in the order they run, the ended ones kept until the run ends. */
-    private static final Map<IHostAddress, Map<Long, Entry>> RUNS = new HashMap<>();
+    private static final Map<IHostAddress, Map<Long, Entry>> RUNS = HostMemory.ofAll();
 
     private DesktopCopies() {
     }

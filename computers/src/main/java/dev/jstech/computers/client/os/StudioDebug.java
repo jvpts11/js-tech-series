@@ -7,12 +7,12 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.program.DebugRequestPayload;
 import dev.jstech.computers.operation.payload.program.DebugStatePayload;
 import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -54,7 +54,7 @@ public final class StudioDebug {
      * The debugger each machine's answers go to: the one that started the program being debugged there. A machine
      * debugs one program at a time, and studios on two machines each debug their own.
      */
-    private static final Map<IHostAddress, StudioDebug> LISTENING = new HashMap<>();
+    private static final Map<IHostAddress, StudioDebug> LISTENING = HostMemory.ofAll();
 
     public StudioDebug(final IHostAddress host) {
         this.host = host;

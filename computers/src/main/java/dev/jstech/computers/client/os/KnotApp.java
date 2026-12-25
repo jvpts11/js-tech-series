@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.KnotActionPayload;
 import dev.jstech.computers.operation.payload.KnotStatePayload;
@@ -31,7 +32,6 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -120,7 +120,7 @@ public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
             new Colours(0xFFDCF5DE, 0xFF16621F, 0xFFFBDDDB, 0xFF8A1F18, 0xFFB4231F, 0xFF2E7D32, 0xFFB8860B,
                     0xFFB4231F, 0xFFFFFFFF));
     /** The working copies opened on each machine, as its file last said. */
-    private static final Map<IHostAddress, List<String>> FOLDERS = new LinkedHashMap<>();
+    private static final Map<IHostAddress, List<String>> FOLDERS = HostMemory.ofAll();
 
     public KnotApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
@@ -232,6 +232,9 @@ public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
     /* The working copies */
 
     private void readFolders() {
+        if (OffscreenDesktop.drawingFace()) {
+            return;
+        }
         CodeFileReplies.expectContent(this, FOLDERS_FILE);
         PacketDistributor.sendToServer(new RequestFileContentPayload(this.host, FOLDERS_FILE));
     }

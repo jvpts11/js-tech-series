@@ -428,7 +428,7 @@ public final class IqlPayloads {
         switch (payload.action()) {
             case IsmsActionPayload.ACTIVITY -> {
                 if (net != null) {
-                    OperationsPayloads.dispatchActiveOperations(player, net, level);
+                    OperationsPayloads.dispatchActiveOperations(player, payload.hostPos(), net, level);
                 }
                 return;
             }

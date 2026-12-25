@@ -99,7 +99,7 @@ public final class NetworkAddressingPayloads {
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, NetworkAddressingPayload.Request.TYPE,
                 NetworkAddressingPayload.Request.STREAM_CODEC,
-                ComputerAccess.machine(NetworkAddressingPayload.Request::hostPos),
+                ComputerAccess.machineOrFace(NetworkAddressingPayload.Request::hostPos),
                 (payload, player, level) -> tell(player, level, payload.hostPos(), Text.EMPTY));
         ComputerAccess.accept(registrar, NetworkAddressingPayload.Act.TYPE, NetworkAddressingPayload.Act.STREAM_CODEC,
                 ComputerAccess.machine(NetworkAddressingPayload.Act::hostPos), NetworkAddressingPayloads::handleAct);

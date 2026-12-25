@@ -14,6 +14,7 @@ import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.monitor.IScreen;
 import dev.jstech.computers.notebook.NotebookCarry;
+import dev.jstech.computers.operation.payload.MachineAtPayload;
 import dev.jstech.computers.os.ConsoleIdentity;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ShellKind;
@@ -92,6 +93,7 @@ public class CommandPromptMenu extends CoreMenu implements IMonitorMenu {
         this.session = session;
         this.scalePercent = scalePercent;
         this.shownInventory = new ShownInventory(playerInventory.player);
+        MachineAtPayload.tell(playerInventory.player, host);
         IWatchedConsole.opened(playerInventory.player, host);
     }
 

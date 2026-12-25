@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.AutomationPayload;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload;
 import dev.jstech.computers.operation.payload.ProcessListPayload;
@@ -33,6 +34,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.ByteArrayTag;
@@ -180,7 +182,8 @@ public final class TextLimitsGameTests {
         for (int i = 0; i < AutomationPayload.MAX_JOBS + 10; i++) {
             jobs.add(new AutomationPayload.JobRow("job-" + i + "-" + "n".repeat(100), Text.EMPTY, Text.EMPTY, false));
         }
-        final AutomationPayload payload = new AutomationPayload(true, Text.EMPTY, jobs, List.of("a".repeat(500)));
+        final AutomationPayload payload = new AutomationPayload(IHostAddress.of(new BlockPos(1, 2, 3)), true,
+                Text.EMPTY, jobs, List.of("a".repeat(500)));
         final AutomationPayload read = roundTrip(helper, AutomationPayload.STREAM_CODEC, payload);
         helper.assertTrue(read.jobs().size() == AutomationPayload.MAX_JOBS, "the list stops at its cap");
         helper.assertTrue(read.jobs().get(0).name().length() == IqlDefinition.MAX_NAME, "a long name is cut");

@@ -9,14 +9,18 @@ package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.IEraChassisBlock;
+import dev.jstech.computers.integration.ItemVariants;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.multipart.MicroblockItem;
 import dev.jstech.tests.JsTests;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -80,6 +84,29 @@ public final class CreativeTabGameTests {
             }
         }
         helper.assertTrue(twice.isEmpty(), "a thing shows in one place only; twice: " + twice);
+        helper.succeed();
+    }
+
+    /**
+     * The things the tabs show in several versions of one item are told apart to a recipe viewer, each from the others:
+     * a viewer keeps only the first of those it cannot tell from it. The Core tells the microblocks' by itself.
+     */
+    @GameTest(template = ARENA)
+    public static void tabs_showNoTwoVersionsAViewerCannotTellApart(final GameTestHelper helper) {
+        final Map<Item, Set<String>> listed = new HashMap<>();
+        final List<String> untold = new ArrayList<>();
+        for (final List<ItemStack> tab : contents(helper.getLevel()).values()) {
+            for (final ItemStack stack : tab) {
+                final Item item = stack.getItem();
+                final ItemVariants.Variants variants = ItemVariants.of(item);
+                final String told = variants == null ? null : variants.listed().apply(stack);
+                if (!(item instanceof MicroblockItem)
+                        && !listed.computeIfAbsent(item, key -> new HashSet<>()).add(String.valueOf(told))) {
+                    untold.add(stack.getHoverName().getString() + " (" + item + " as " + told + ")");
+                }
+            }
+        }
+        helper.assertTrue(untold.isEmpty(), "a viewer cannot tell these from others of their item: " + untold);
         helper.succeed();
     }
 

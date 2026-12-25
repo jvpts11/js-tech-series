@@ -34,6 +34,7 @@ import dev.jstech.computers.block.IPostScreenOpener;
 import dev.jstech.computers.block.ISystemBootScreenOpener;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
 import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.client.BootSequenceScreen;
@@ -405,6 +406,7 @@ public final class FirmwarePayloads {
         // The monitors linked, each on a video output, against the outputs the machine's cards give it.
         final int monitors = computer.portsInUse(PortKind.VIDEO);
         final int ramSlots = computer instanceof AbstractComputerBlockEntity machine ? machine.boardRamSlots()
+                : computer instanceof AbstractServerHostBlockEntity rack ? rack.boardRamSlots()
                 : build == null ? 0 : build.motherboard().ramSlots();
         // What the player called it is theirs; what kind of machine it is, the game names.
         final Text name = computer.customName().isEmpty()

@@ -109,6 +109,8 @@ public final class FilePayloads {
                 (player, asked) -> unanswered(player, FileUnansweredPayload.LISTING, asked.dir()));
         registrar.playToClient(DiskFilesPayload.TYPE, DiskFilesPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(FilePayloads::handleDiskFiles));
+        registrar.playToClient(StarredFilesPayload.TYPE, StarredFilesPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> FilesApps.acceptStarred(payload)));
         ComputerAccess.accept(registrar, RequestFileContentPayload.TYPE, RequestFileContentPayload.STREAM_CODEC,
                 ComputerAccess.machine(RequestFileContentPayload::hostPos), FilePayloads::handleRequestFileContent,
                 (player, asked) -> unanswered(player, FileUnansweredPayload.CONTENT, asked.path()));
@@ -193,6 +195,10 @@ public final class FilePayloads {
         // A crowded folder, or a machine of more drives than the packet names, is clipped by the payload itself.
         PacketDistributor.sendToPlayer(player, new DiskFilesPayload(payload.hostPos(), payload.dir(), wire, volumes,
                 diskMb, freeMb, networkName(level, Hosts.at(level, payload.hostPos()))));
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer && computer.console() != null) {
+            PacketDistributor.sendToPlayer(player, new StarredFilesPayload(payload.hostPos(),
+                    computer.console().settings().starredFiles().encoded()));
+        }
     }
 
     /* The machine's network by the name it was given, or its short id while it has none; empty off any network. */

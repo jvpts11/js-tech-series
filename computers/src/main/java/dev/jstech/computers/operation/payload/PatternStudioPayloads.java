@@ -125,7 +125,8 @@ public final class PatternStudioPayloads {
     public static void register(final RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar("1");
         ComputerAccess.accept(registrar, RequestPatternStudioPayload.TYPE, RequestPatternStudioPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestPatternStudioPayload::host), PatternStudioPayloads::handleRequest);
+                ComputerAccess.machineOrFace(RequestPatternStudioPayload::host),
+                PatternStudioPayloads::handleRequest);
         ComputerAccess.accept(registrar, PatternStudioEditPayload.TYPE, PatternStudioEditPayload.STREAM_CODEC,
                 ComputerAccess.machine(PatternStudioEditPayload::host), PatternStudioPayloads::handleEdit);
         registrar.playToClient(PatternStudioStatePayload.TYPE, PatternStudioStatePayload.STREAM_CODEC,
@@ -152,8 +153,7 @@ public final class PatternStudioPayloads {
 
     private static void handleRequest(final RequestPatternStudioPayload payload, final ServerPlayer player,
                                       final ServerLevel level) {
-        final IOsHost host = studioHost(player, level, payload.host(), payload.monitorPos());
-        if (host == null) {
+        if (!(TerminalHosts.shown(level, payload.host()) instanceof IOsHost host) || host.studio() == null) {
             return;
         }
         host.studio().refreshPreview(level);
@@ -698,7 +698,7 @@ public final class PatternStudioPayloads {
             }
         }
 
-        return new PatternStudioStatePayload(bench, studio.preview(),
+        return new PatternStudioStatePayload(host.hostAddress(), bench, studio.preview(),
                 TextBounds.clip(studio.benchName(), PatternStudioStatePayload.MAX_NAME),
                 TextBounds.clip(studio.benchNote(), PatternStudioStatePayload.MAX_NOTE),
                 TextBounds.clip(studio.openedFile(PatternWorkbench.Kind.BENCH), PatternStudioStatePayload.MAX_NAME),

@@ -26,7 +26,7 @@ Table: The channel bar
 | --- | --- |
 | KVM SWITCH | The title of the bar. |
 | Count | How many machines the rack holds, for example "2 machines". |
-| F1 to F8 | The label of each channel, one row for each computer. |
+| 1 to 8 | The number of each channel, one row for each computer, and the key that picks it. |
 | Name | The name of the machine. A machine with no name shows its place in the rack, such as "bay 3U". |
 | Status | ONLINE when the machine runs, and OFF when it does not. |
 

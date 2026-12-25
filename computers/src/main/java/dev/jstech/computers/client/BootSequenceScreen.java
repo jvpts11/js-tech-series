@@ -710,17 +710,17 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
          * placeholder. No screen inside the fiction names the mod, and the machine in front of the player is
          * the one it names.
          */
-        final int cx = x + W / 2;
-        SplashLogos.draw(g, SplashLogos.JSC, cx, y + H / 2 + BootSequenceLayout.LOGO_CENTER_DY);
-        wallCentered(g, machineTitle(), cx, y + H / 2 + BootSequenceLayout.TITLE_CENTER_DY, post().subtitle());
         if (completed && bootingFrom().isEmpty()) {
             /*
-             * With nothing to boot the self-test is over and the bar has nothing left to say, so it goes: drawn
-             * under the dialog it would peek out below a short one and hide under a tall one.
+             * With nothing to boot the self-test is over and the mark, the name and the bar have nothing left to say,
+             * so they go: under the dialog they would peek out round a short one and hide under a tall one.
              */
             renderUefiNoBoot(g, x, y, text, dim);
             return;
         }
+        final int cx = x + W / 2;
+        SplashLogos.draw(g, SplashLogos.JSC, cx, y + H / 2 + BootSequenceLayout.LOGO_CENTER_DY);
+        wallCentered(g, machineTitle(), cx, y + H / 2 + BootSequenceLayout.TITLE_CENTER_DY, post().subtitle());
         final int barW = BootSequenceLayout.BAR_W;
         final int bx = x + BootSequenceLayout.barX();
         final int by = y + BootSequenceLayout.barY();

@@ -28,7 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.niHost;
+import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.shown;
 
 /**
  * The payloads behind a sheet's asking cells.
@@ -45,15 +45,14 @@ public final class SheetPayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, RequestSheetFactsPayload.TYPE, RequestSheetFactsPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestSheetFactsPayload::hostPos), SheetPayloads::handleRequest);
+                ComputerAccess.machineOrFace(RequestSheetFactsPayload::hostPos), SheetPayloads::handleRequest);
         registrar.playToClient(SheetFactsPayload.TYPE, SheetFactsPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(SheetPayloads::handleFacts));
     }
 
     private static void handleRequest(final RequestSheetFactsPayload payload, final ServerPlayer player,
                                       final ServerLevel level) {
-        final IComputerTerminalHost host =
-                niHost(player, level, payload.hostPos(), payload.monitorPos());
+        final IComputerTerminalHost host = shown(level, payload.hostPos());
         final NetworkUuid net = host == null ? null : host.networkUuid();
         final List<String> names = payload.items();
         final List<Long> counts = new ArrayList<>(names.size());
@@ -65,7 +64,8 @@ public final class SheetPayloads {
             for (int i = 0; i < names.size(); i++) {
                 counts.add(-1L);
             }
-            PacketDistributor.sendToPlayer(player, new SheetFactsPayload(names, counts, -1L, -1L));
+            PacketDistributor.sendToPlayer(player, new SheetFactsPayload(payload.hostPos(), names, counts, -1L,
+                    -1L));
             return;
         }
         /*
@@ -91,7 +91,7 @@ public final class SheetPayloads {
             free += server.storageItems();
         }
         PacketDistributor.sendToPlayer(player,
-                new SheetFactsPayload(names, counts, Math.max(0L, free - used), servers));
+                new SheetFactsPayload(payload.hostPos(), names, counts, Math.max(0L, free - used), servers));
     }
 
     /**

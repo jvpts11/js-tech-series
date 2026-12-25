@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
@@ -38,7 +39,6 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -87,7 +87,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
     private enum Side { EXPLORER, SEARCH, RUN, EXTENSIONS }
 
     /** Folders and files opened on each machine lately, kept for the Welcome page while the game runs. */
-    private static final Map<IHostAddress, Deque<String>> RECENT = new LinkedHashMap<>();
+    private static final Map<IHostAddress, Deque<String>> RECENT = HostMemory.ofAll();
     private static final int RECENT_MAX = 5;
     /* What follows a folder among the recent entries, telling it from a file. */
     private static final String FOLDER_MARK = "/";

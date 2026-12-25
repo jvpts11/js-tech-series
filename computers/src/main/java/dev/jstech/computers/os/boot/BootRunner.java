@@ -560,7 +560,7 @@ public final class BootRunner {
                 return false;
             }
         }
-        final WelcomeLayout room = system == null ? WelcomeLayout.SMALL : WelcomeLayout.of(system.familyRank());
+        final WelcomeLayout room = system == null ? WelcomeLayout.SMALL : WelcomeFacts.roomOf(system);
         windows.add(new OpenWindow(key, 40, 30, room.width(), room.height(), false, false));
         machine.setOpenWindows(windows);
         return false;

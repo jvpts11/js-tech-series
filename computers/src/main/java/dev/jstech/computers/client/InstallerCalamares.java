@@ -169,6 +169,9 @@ final class InstallerCalamares implements IOwnInstallerPage {
     private static final TextKey SUM_BOOTLOADER = TextKey.of("jsc.installer.calamares.sum_bootloader",
             "Bootloader");
     private static final TextKey SUM_DESKTOP = TextKey.of("jsc.installer.calamares.sum_desktop", "Desktop");
+    /* No desktop was picked from a Mirror: the system goes on with the one of its own medium, if it carries one. */
+    private static final TextKey SUM_OWN_DESKTOP = TextKey.of("jsc.installer.calamares.sum_own_desktop",
+            "What it comes with");
     private static final TextKey SUM_PACKAGES = TextKey.of("jsc.installer.calamares.sum_packages", "Packages");
     private static final TextKey SUM_USER = TextKey.of("jsc.installer.calamares.sum_user", "User");
     private static final TextKey SUM_COMPUTER = TextKey.of("jsc.installer.calamares.sum_computer", "Computer");
@@ -441,7 +444,8 @@ final class InstallerCalamares implements IOwnInstallerPage {
                     ? GameText.resolve(SUM_BESIDE.with(besideDisk.holds(), besideDisk.label()))
                     : GameText.resolve(SUM_ERASE.with(label)));
             ty = this.row(g, font, c, x, ty, SUM_BOOTLOADER, "systemd-boot");
-            ty = this.row(g, font, c, x, ty, SUM_DESKTOP, this.desktopName());
+            ty = this.row(g, font, c, x, ty, SUM_DESKTOP, this.desktopName().isEmpty()
+                    ? GameText.resolve(SUM_OWN_DESKTOP) : this.desktopName());
             ty = this.row(g, font, c, x, ty, SUM_PACKAGES, this.machine.get().level());
             ty = this.row(g, font, c, x, ty, SUM_USER, player);
             this.row(g, font, c, x, ty, SUM_COMPUTER, this.flow.computerName());
@@ -690,8 +694,14 @@ final class InstallerCalamares implements IOwnInstallerPage {
         return GameText.resolve(this.flow.style().heading(this.flow.page(), this.flow.systemName()));
     }
 
+    /* A size as a disk is sold: a terabyte and up in terabytes, a whole number of them written whole. */
     private static String gigabytes(final long mb) {
-        return String.format(Locale.ROOT, "%.1f GB", mb / (double) MB_PER_GB);
+        final double gb = mb / (double) MB_PER_GB;
+        if (gb < MB_PER_GB) {
+            return String.format(Locale.ROOT, "%.1f GB", gb);
+        }
+        final double tb = gb / MB_PER_GB;
+        return tb == Math.rint(tb) ? (long) tb + " TB" : String.format(Locale.ROOT, "%.1f TB", tb);
     }
 
     /**

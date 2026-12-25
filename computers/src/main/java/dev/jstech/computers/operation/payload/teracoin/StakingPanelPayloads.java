@@ -42,7 +42,8 @@ public final class StakingPanelPayloads {
 
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, StakingPanelRequestPayload.TYPE, StakingPanelRequestPayload.STREAM_CODEC,
-                ComputerAccess.machine(StakingPanelRequestPayload::hostPos), StakingPanelPayloads::handle);
+                ComputerAccess.machineOrFaceWhen(StakingPanelRequestPayload::hostPos,
+                        asked -> asked.action() == StakingPanelRequestPayload.LOOK), StakingPanelPayloads::handle);
         registrar.playToClient(StakingPanelStatePayload.TYPE, StakingPanelStatePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> StakingPanelApp.accept(payload)));
     }

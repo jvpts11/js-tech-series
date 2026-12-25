@@ -149,7 +149,7 @@ public final class WorkstationInfoApp implements IDesktopApp {
                               final int h, final int mouseX, final int mouseY, final float partialTick) {
         this.left = x;
         this.top = y;
-        if (System.currentTimeMillis() - this.askedAt >= ASK_EVERY_MS) {
+        if (FaceReach.due(this.host, this.askedAt, System.currentTimeMillis(), ASK_EVERY_MS)) {
             ask();
         }
         final DesktopState desktop = DesktopScreen.current();

@@ -155,6 +155,8 @@ public final class ComputingClientSetup {
         ContinuityHandoff.clear();
         NetworkCraftables.clear();
         NotebookMachines.clearClient();
+        // Last of all, whatever is kept by machine and no line above let go of, and which machine stood where.
+        MachineAt.leftTheWorld();
     }
 
     /** A printed picture in an item frame shows on it, as a map does. */

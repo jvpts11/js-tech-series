@@ -315,7 +315,7 @@ public final class TerminalPayloads {
              * The advanced-mode destination picker needs every computer that can hold items (the
              * Mainframe's local storage and every Server), not just those holding the clicked item.
              */
-            PacketDistributor.sendToPlayer(player, collectComputers(level, host.networkUuid()));
+            PacketDistributor.sendToPlayer(player, collectComputers(level, menu.hostAddress(), host.networkUuid()));
         }
     }
 

@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
-import java.util.LinkedHashMap;
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -23,16 +23,7 @@ public final class KeptConsoles {
     /** How many machines' consoles are kept at once. */
     private static final int MOST = 16;
 
-    private static final Map<IHostAddress, ShellView> KEPT = new LinkedHashMap<>(MOST, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(final Map.Entry<IHostAddress, ShellView> eldest) {
-            if (size() <= MOST) {
-                return false;
-            }
-            eldest.getValue().release();
-            return true;
-        }
-    };
+    private static final Map<IHostAddress, ShellView> KEPT = HostMemory.ofLatest(MOST, ShellView::release);
 
     private KeptConsoles() {
     }

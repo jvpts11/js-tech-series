@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
-import java.util.HashMap;
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import java.util.Map;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -27,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class ParkedEditors {
 
-    private static final Map<IHostAddress, Kept> KEPT = new HashMap<>();
+    private static final Map<IHostAddress, Kept> KEPT = HostMemory.ofAll();
 
     private ParkedEditors() {
     }

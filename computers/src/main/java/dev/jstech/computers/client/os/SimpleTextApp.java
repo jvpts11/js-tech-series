@@ -48,6 +48,16 @@ public final class SimpleTextApp implements IDesktopApp {
     }
 
     @Override
+    public int minWidth() {
+        return SMALL_W;
+    }
+
+    @Override
+    public int minHeight() {
+        return SMALL_H;
+    }
+
+    @Override
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y,
                               final int width, final int height, final int mouseX, final int mouseY,
                               final float partialTick) {

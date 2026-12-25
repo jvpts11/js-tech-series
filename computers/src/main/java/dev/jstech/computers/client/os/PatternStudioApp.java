@@ -37,11 +37,11 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -183,7 +183,9 @@ public final class PatternStudioApp implements IInventoryBandApp {
     public static final int RAIL_FILES = 0;
     public static final int RAIL_ENCODER = 1;
 
+    /* The window a recipe viewer's transfer goes to: the one the player is at. */
     private static PatternStudioApp active;
+    private static final ProgramWindows<PatternStudioApp> WINDOWS = new ProgramWindows<>();
 
     private final IHostAddress host;
     private final IHostAddress monitorPos;
@@ -196,6 +198,7 @@ public final class PatternStudioApp implements IInventoryBandApp {
     private String status = "";
     private int statusFrames;
     private int refreshFrames;
+    private long askedAt;
     private int tab;
     private int rail;
     /*
@@ -387,11 +390,12 @@ public final class PatternStudioApp implements IInventoryBandApp {
     }
 
     private void request() {
-        PacketDistributor.sendToServer(new RequestPatternStudioPayload(host, monitorPos));
+        askedAt = Util.getMillis();
+        WINDOWS.ask(host, this, new RequestPatternStudioPayload(host, monitorPos));
     }
 
     private void send(final PatternStudioEditPayload payload) {
-        PacketDistributor.sendToServer(payload);
+        WINDOWS.ask(host, this, payload);
     }
 
     private PatternStudioEditPayload of(final int action) {
@@ -409,31 +413,32 @@ public final class PatternStudioApp implements IInventoryBandApp {
         active = this;
     }
 
-    /** Delivers a state refresh from the server to the live window. */
+    /** Delivers a state refresh from the server to every window of the computer whose drafts it is. */
     public static void accept(final PatternStudioStatePayload payload) {
-        if (active == null) {
-            return;
-        }
-        active.state = payload;
-        active.fileRows = active.buildFileRows();
+        WINDOWS.each(payload.host(), window -> window.take(payload));
+    }
+
+    private void take(final PatternStudioStatePayload payload) {
+        state = payload;
+        fileRows = buildFileRows();
         // The interface chosen takes the name it goes by now; one gone keeps its last, and Load says it is gone.
         for (final PatternStudioStatePayload.Place place : payload.places()) {
-            if (place.id().equals(active.into)) {
-                active.intoName = GameText.resolve(place.name());
+            if (place.id().equals(into)) {
+                intoName = GameText.resolve(place.name());
             }
         }
-        final String status = GameText.resolve(payload.status());
-        if (!status.isEmpty()) {
-            active.status = status;
-            active.statusFrames = 200;
+        final String said = GameText.resolve(payload.status());
+        if (!said.isEmpty()) {
+            status = said;
+            statusFrames = 200;
         }
         if (payload.tabHint() >= 0) {
-            active.showTab(payload.tabHint());
+            showTab(payload.tabHint());
         }
-        active.benchNames.sync(payload.benchName(), payload.benchNote());
-        active.procNames.sync(payload.procName(), payload.procNote());
-        active.timeout.sync(Integer.toString(payload.timeout()));
-        active.pipeNames.sync(payload.pipeName(), payload.pipeNote());
+        benchNames.sync(payload.benchName(), payload.benchNote());
+        procNames.sync(payload.procName(), payload.procNote());
+        timeout.sync(Integer.toString(payload.timeout()));
+        pipeNames.sync(payload.pipeName(), payload.pipeNote());
     }
 
     /** The live Studio window, for the recipe viewer's transfer and ghost drop. */
@@ -574,7 +579,7 @@ public final class PatternStudioApp implements IInventoryBandApp {
         lastMouseY = mouseY;
         lastFont = font;
         ghostCells.clear();
-        if (++refreshFrames >= REFRESH_EVERY_FRAMES && !OffscreenDesktop.drawingFace()) {
+        if (++refreshFrames >= REFRESH_EVERY_FRAMES && FaceReach.due(host, askedAt, Util.getMillis(), 0L)) {
             refreshFrames = 0;
             request();
         }

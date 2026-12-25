@@ -126,7 +126,7 @@ Table: Coprocessadores Integra Phi
 
 A dica de um Phi diz em que slots ele serve, como em "Slots de supercomputador 1-2" no Integra Phi 5100. Os nós são contados por todos os racks do trecho, de cima para baixo em cada um, e os seis primeiros são os slots, numerados de 1 a 6. A interface conta os racks na ordem em que encontra eles pelo cabo, o mais perto primeiro.
 
-O slot 1 dá 8 crafts de uma vez, o slot 2 dá 16, e cada um depois dele dá o dobro do anterior, até os 256 do slot 6. Os seis juntos dão 504, e nos slots 5 e 6 só o Integra Phi 9000 serve. Um supercomputador não passa de seis slots, então, se você quiser mais crafts, monte um segundo, com a própria Interface HBW dele. E enquanto um trabalho está usando um nó, o slot desse nó não dá crafts.
+O slot 1 dá 8 crafts de uma vez, o slot 2 dá 16, e cada um depois dele dá o dobro do anterior, até os 256 do slot 6. Os seis juntos dão 504 crafts de uma vez, e nos slots 5 e 6 só o Integra Phi 9000 serve. Um supercomputador não passa de seis slots, então, se você quiser mais crafts, monte um segundo, com a própria Interface HBW dele. E enquanto um trabalho está usando um nó, o slot desse nó não dá crafts.
 
 O MAPA DO CLUSTER, no Gerenciador de Cluster, mostra cada slot e o estado dele ([](jsc:cluster_manager)).
 

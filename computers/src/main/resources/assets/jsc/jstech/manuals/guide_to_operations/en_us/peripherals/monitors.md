@@ -61,6 +61,8 @@ A lit monitor also takes video memory, one share for each block of its screen, s
 
 The computer gives its video memory first to its graphics windows, then to the monitors in the order you linked them. A monitor that does not fit stays dark.
 
+A monitor goes on showing its computer after you step away from it. The windows you left open work there too: a manager asks its network again every five seconds for whoever can see the glass, so a wall of monitors makes a control room. What is yours alone stays as you left it until you sit down again: a wallet, the Messenger, the password of a Wi-Fi network.
+
 Every monitor has a power button on its bezel. Click the button to switch that monitor on or off. It switches the monitor alone: the computer behind it keeps running, and you switch the computer at its case. On a big screen, the button in the corner switches the whole screen. Every monitor starts switched on.
 
 To sit at a monitor, right-click its glass anywhere but on the power button. The computer's screen opens over the game, and what you click and type goes to the computer. On a big screen, a click on any of its monitors opens the same screen.

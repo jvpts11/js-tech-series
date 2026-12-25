@@ -19,8 +19,12 @@ package dev.jstech.computers.client.os;
  */
 public interface IInventoryBandApp extends IDesktopApp {
 
-    /** Claims this window as the live instance its server replies are routed to; called when it comes to the front. */
-    void markActive();
+    /**
+     * Claims this window as the one the player is at, for a program that a recipe viewer or a click on the inventory
+     * has to find; called while it is in front.
+     */
+    default void markActive() {
+    }
 
     /**
      * The content-local x of inventory column {@code col}'s cell, where the item is drawn, for a content area that

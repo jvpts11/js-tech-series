@@ -7,7 +7,13 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 ## [Unreleased]
 
 ### API
-- Versions: J's Core's API is at version 125. The entries below say what versions 116 to 125 brought.
+- Versions: J's Core's API is at version 126. The entries below say what versions 116 to 126 brought.
+- Styles (version 126): `Style.tabLabel(active, menu)`, the colour of a tab's words, light on a menu's dark glass
+  and dark on a window. Experimental.
+- Texts: two `TextKey` of the same key are the same sentence, whether or not both have its English at hand, so a
+  sentence the server sent a player's game is equal to the one the game's own code declares.
+- Test kit: `ApiSurface.experimentalProblems` asks no `@ApiStatus.Experimental` of an `equals`, a `hashCode` or a
+  `toString` a promised type comes to declare: every object had them already.
 - Screens (version 125): `TextScreen`, the grid of characters a text program draws on, and `Tube`, what a
   monitor's glass shows of the colours, are promised. Experimental.
 - Materials (version 124): `Forms.SPONGE`, a metal won without melting it, porous as it was left, and
@@ -151,6 +157,13 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   it.
 
 ### Fixed
+- Resource packs: a pack with glowing textures filled the log with thousands of lines each time the game loaded.
+- Settings: the words of the chosen tab could hardly be read on the settings screen opened from the menu.
+- Recipe viewers: JEI's list left out the disks that come with a system on them, all but the first
+  disk of an installer on several, and all but one of the microblocks the creative tab shows. It lists each now.
+- Machine screens: a machine that works on liquids alone showed an empty window with an arrow in it. It shows its
+  tanks, in at the left and out at the right, and a machine's name runs up to its screen before it is cut, at a whole
+  word.
 - The Gradle plugin's check of a mod's API, and with it `build`, failed in a project that keeps its configuration
   (`org.gradle.configuration-cache`).
 - The Gradle plugin loads a mod's tests in the runs that test alone. The client, the server and the data run loaded

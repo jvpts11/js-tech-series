@@ -26,7 +26,7 @@ Table: A barra de canais
 | --- | --- |
 | KVM SWITCH | O título da barra. |
 | Contagem | Quantas máquinas tem no rack, por exemplo "2 máquinas". |
-| F1 a F8 | O número de cada canal, uma linha por computador. |
+| 1 a 8 | O número de cada canal, uma linha por computador, e a tecla que o escolhe. |
 | Nome | O nome da máquina. Se ela não tiver um, aparece o lugar dela no rack, como "baia 3U". |
 | Status | ONLINE se a máquina estiver funcionando, OFF se não estiver. |
 

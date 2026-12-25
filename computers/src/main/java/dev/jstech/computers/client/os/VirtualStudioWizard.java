@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import static dev.jstech.computers.client.os.VirtualStudioLoader.join;
 
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.os.edit.project.ProjectFile;
@@ -34,7 +35,6 @@ import dev.jstech.core.text.TextLists;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -96,7 +96,7 @@ final class VirtualStudioWizard {
             new ProjectTemplate.Offer(ProjectTemplate.CONSOLE_APP, LanguageLevel.SIGMA_SHARP);
 
     /** The templates used lately on each machine, newest first, for the wizard's left pane. */
-    private static final Map<IHostAddress, Deque<ProjectTemplate.Offer>> RECENT_TEMPLATES = new LinkedHashMap<>();
+    private static final Map<IHostAddress, Deque<ProjectTemplate.Offer>> RECENT_TEMPLATES = HostMemory.ofAll();
 
     VirtualStudioWizard(final IHostAddress host, final CodeWorkspace workspace, final VirtualStudioLoader loader,
                         final FileDialog dialog, final Supplier<OsSkin> skin) {

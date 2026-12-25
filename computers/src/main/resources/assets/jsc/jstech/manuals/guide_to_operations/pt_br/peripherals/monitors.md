@@ -61,6 +61,8 @@ Um monitor aceso também gasta memória de vídeo, uma parte para cada bloco da 
 
 O computador reserva a memória de vídeo primeiro para as janelas de programas gráficos, e o que sobra vai para os monitores, na ordem em que você ligou cada um. O monitor que não couber fica apagado.
 
+O monitor continua mostrando o computador depois que você sai da frente dele. As janelas que você deixou abertas também continuam funcionando ali: um gerenciador pergunta de novo à rede a cada cinco segundos, para quem estiver vendo a tela, então uma parede de monitores vira uma sala de controle. Já o que é só seu fica como você deixou até você sentar de novo: a carteira, o Messenger, a senha de uma rede Wi-Fi.
+
 Todo monitor tem um botão de energia na moldura. Ele liga e desliga só o monitor: o computador continua funcionando por trás, e para mexer no computador você usa o botão do gabinete. Numa tela grande, o botão do canto liga e desliga a tela inteira. Todo monitor já vem ligado.
 
 Para sentar na frente do monitor, clique com o botão direito no vidro, em qualquer lugar que não seja o botão de energia. A tela do computador abre por cima do jogo, e tudo o que você clicar e digitar vai para ele. Numa tela grande, tanto faz em qual dos monitores você clica.

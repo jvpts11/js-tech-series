@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -17,9 +18,11 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 
 /**
- * Server to client: every Server on the network with its display name and free space, for the destination picker in the request popup's advanced mode (where a MOVE can target a specific Server).
+ * Server to client: every Server on the network with its display name and free space, for the destination picker in the
+ * request popup's advanced mode (where a MOVE can target a specific Server), on the screen of the computer at
+ * {@code host}.
  */
-public record NetworkServersPayload(List<ServerEntry> servers) implements CustomPacketPayload {
+public record NetworkServersPayload(IHostAddress host, List<ServerEntry> servers) implements CustomPacketPayload {
 
     public static final int MAX = 64;
     /** The longest full name or address an entry carries. */
@@ -60,8 +63,10 @@ public record NetworkServersPayload(List<ServerEntry> servers) implements Custom
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "network_servers"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NetworkServersPayload> STREAM_CODEC =
-            ServerEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX))
-                    .map(NetworkServersPayload::new, NetworkServersPayload::servers);
+            StreamCodec.composite(
+                    IHostAddress.STREAM_CODEC, NetworkServersPayload::host,
+                    ServerEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX)), NetworkServersPayload::servers,
+                    NetworkServersPayload::new);
 
     /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
     public NetworkServersPayload {

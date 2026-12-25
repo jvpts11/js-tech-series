@@ -7,11 +7,13 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.crafting.RecipeChoice;
 import dev.jstech.computers.crafting.RecipeDifferences;
 import dev.jstech.computers.gui.layout.NetworkInteractorLayout;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.ActiveOperationsPayload;
 import dev.jstech.computers.operation.payload.CancelOperationPayload;
 import dev.jstech.computers.operation.payload.CraftCatalogPayload;
 import dev.jstech.computers.operation.payload.CraftPlanPayload;
@@ -27,6 +29,7 @@ import dev.jstech.computers.operation.payload.desktop.MachineAddressPayload;
 import dev.jstech.computers.operation.payload.NiSelectPayload;
 import dev.jstech.computers.operation.payload.NiShiftInsertPayload;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.OperationsLogPayload;
 import dev.jstech.computers.operation.payload.PauseOperationPayload;
 import dev.jstech.computers.operation.payload.RetryOperationPayload;
 import dev.jstech.computers.program.OperationPalette;
@@ -86,7 +89,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -327,19 +329,14 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private static int lastExtraCols;
     private static int lastInvRows = INV_ROWS;
 
-    private static NetworkInteractorApp active;
+    private static final ProgramWindows<NetworkInteractorApp> WINDOWS = new ProgramWindows<>();
     /*
      * The machines' last snapshots, by machine: a window drawn on a monitor's face in the world shows its machine's,
-     * kept between two answers, rather than an empty grid until somebody opens the screen.
+     * kept between two answers, rather than an empty grid until somebody opens the screen; more machines' than a player
+     * ever has in sight.
      */
-    private static final Map<IHostAddress, NetworkInteractorPayload> SNAPSHOTS = new LinkedHashMap<>(16, 0.75F, true) {
-        @Override
-        protected boolean removeEldestEntry(final Map.Entry<IHostAddress, NetworkInteractorPayload> eldest) {
-            return size() > KEPT_SNAPSHOTS;
-        }
-    };
-    /* How many machines' snapshots are kept: more than a player ever has in sight. */
-    private static final int KEPT_SNAPSHOTS = 64;
+    private static final Map<IHostAddress, NetworkInteractorPayload> SNAPSHOTS = HostMemory.ofLatest(64, gone -> {
+    });
     /* How often the view is asked for again, and how often on a network of so many kinds that each answer is long. */
     private static final long REFRESH_MILLIS = 500L;
     private static final long LARGE_REFRESH_MILLIS = 2_000L;
@@ -581,19 +578,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         updatePopup = new UpdatePopup(host, monitorPos);
         updatePopup.setDim(InteractorPalette.get().popupDim());
 
-        active = this;
-        federation.markActive();
         request();
-    }
-
-    /**
-     * Marks this window as the active Network Interactor, the one that receives network snapshots and
-     * console output. The desktop screen calls this whenever this window becomes the focused one, so the
-     * static routing follows focus instead of pointing at the most recently constructed instance.
-     */
-    public void markActive() {
-        active = this;
-        federation.markActive();
     }
 
     @Override
@@ -603,7 +588,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     private void request() {
         askedAt = Util.getMillis();
-        PacketDistributor.sendToServer(new RequestNetworkInteractorPayload(host, monitorPos));
+        WINDOWS.ask(host, this, new RequestNetworkInteractorPayload(host, monitorPos));
         if (tab == TAB_OPS || cardShown) {
             requestOps();
         }
@@ -758,15 +743,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     // what the server sends
 
-    /**
-     * Keeps a storage snapshot for every window showing its machine, and hands it to the open Network Interactor
-     * window when that window is on the same machine.
-     */
+    /** Keeps a storage snapshot for a window yet to open on its machine, and hands it to those that are up there. */
     public static void accept(final NetworkInteractorPayload payload) {
         SNAPSHOTS.put(payload.host(), payload);
-        if (active != null && active.host.equals(payload.host())) {
-            active.take(payload);
-        }
+        WINDOWS.each(payload.host(), window -> window.take(payload));
     }
 
     /** Forgets every machine's snapshot, as a world is left. */
@@ -802,60 +782,58 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         serverCount = payload.serverCount();
     }
 
-    /** Delivers a craft plan (need/have rows, and the recipes to choose from) to the open NI's craft popup. */
+    /** Delivers a craft plan (need/have rows, and the recipes to choose from) to the craft popup that is for it. */
     public static void acceptCraftPlan(final CraftPlanPayload plan) {
-        if (active != null && active.host.equals(plan.host()) && active.craftEntry != null
-                && active.craftEntry.result().equals(plan.result())) {
-            active.craftPlan = plan;
-            active.craftRecipe = plan.recipe();
+        WINDOWS.each(plan.host(), window -> {
+            if (window.craftEntry == null || !window.craftEntry.result().equals(plan.result())) {
+                return;
+            }
+            window.craftPlan = plan;
+            window.craftRecipe = plan.recipe();
             // A choice of recipe grows the popup by the cards and the differences strip; it is placed again on render.
             if (plan.hasChoice()) {
-                active.craftPopup.setPreferredSize(CRAFT_W_CHOICE, CRAFT_H_CHOICE);
+                window.craftPopup.setPreferredSize(CRAFT_W_CHOICE, CRAFT_H_CHOICE);
             } else {
-                active.craftPopup.setPreferredSize(CRAFT_W, CRAFT_H);
+                window.craftPopup.setPreferredSize(CRAFT_W, CRAFT_H);
             }
-        }
+        });
     }
 
-    /** Delivers what makes an item and what uses it, for the open NI's details panel. */
+    /** Delivers what makes an item and what uses it, for the details panel. */
     public static void acceptItemRecipes(final ItemRecipesPayload payload) {
-        if (active != null && active.host.equals(payload.host())) {
-            active.recipes.put(new RecipesOf(payload.network(), payload.key()), payload);
+        WINDOWS.each(payload.host(), window -> {
+            window.recipes.put(new RecipesOf(payload.network(), payload.key()), payload);
             // Where the item lies is what the advanced request picks from: by table and server once it is known.
-            active.requestPopup.rebuildSources();
-        }
+            window.requestPopup.rebuildSources();
+        });
     }
 
-    /** Delivers the network's computer list (for the advanced popup) to the open NI. */
-    public static void acceptServers(final List<NetworkServersPayload.ServerEntry> list) {
-        if (active != null) {
-            active.servers.clear();
-            active.servers.addAll(list);
-            active.requestPopup.rebuildSources();
-        }
+    /** Delivers the network's computer list, for the advanced popup. */
+    public static void acceptServers(final NetworkServersPayload payload) {
+        WINDOWS.each(payload.host(), window -> {
+            window.servers.clear();
+            window.servers.addAll(payload.servers());
+            window.requestPopup.rebuildSources();
+        });
     }
 
     /** This computer's own full name and address, for the destination picker's first line. */
     public static void acceptAddress(final MachineAddressPayload payload) {
-        if (active != null && active.host.equals(payload.hostPos())) {
-            active.ownFqdn = payload.fqdn();
-            active.ownAddress = payload.ipv4();
-        }
+        WINDOWS.each(payload.hostPos(), window -> {
+            window.ownFqdn = payload.fqdn();
+            window.ownAddress = payload.ipv4();
+        });
     }
 
-    /** Delivers the network's recent Operations log to the open NI's Operations tab. */
-    public static void acceptOps(final List<OperationRecord> records) {
-        if (active != null) {
-            active.ops.setRecent(records);
-        }
+    /** Delivers the network's recent Operations log to the Operations tab. */
+    public static void acceptOps(final OperationsLogPayload payload) {
+        WINDOWS.each(payload.host(), window -> window.ops.setRecent(payload.operations()));
     }
 
-    /** Delivers the network's live Operations and supercomputer slot capacity to the NI's Operations tab. */
-    public static void acceptActiveOps(final List<OperationRecord> records, final int slotsUsed,
-                                       final int slotsTotal) {
-        if (active != null) {
-            active.ops.setActive(records, slotsUsed, slotsTotal);
-        }
+    /** Delivers the network's live Operations and supercomputer slot capacity to the Operations tab. */
+    public static void acceptActiveOps(final ActiveOperationsPayload payload) {
+        WINDOWS.each(payload.host(), window -> window.ops.setActive(payload.operations(), payload.scSlotsUsed(),
+                payload.scSlotsTotal()));
     }
 
     // the window

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.os.boot;
 
+import dev.jstech.computers.gui.layout.WelcomeLayout;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
@@ -47,8 +48,9 @@ public final class WelcomeFacts {
 
     /** What the machine calls the welcome's window when it puts one up, and what closes it again. */
     public static final String WINDOW_KEY = WindowKeys.WELCOME;
-    /* The systems that greet with a program of their own instead of the Frames' Welcome, by its window. */
-    private static final Map<String, String> OWN_WELCOMES = Map.of("jsc:cachyos", "jsc:cachyos_hello");
+    /* The systems that greet with a program of their own instead of the Frames' Welcome, by their ids. */
+    private static final Map<String, OwnWelcome> OWN_WELCOMES = Map.of("jsc:cachyos",
+            new OwnWelcome("jsc:cachyos_hello", WelcomeLayout.CACHYOS));
 
     private static final TextKey TIP_NO_MIRROR = TextKey.of("jsc.boot.welcome_facts.tip_no_mirror",
             "pckmgr at the Command Prompt installs programs, once this network has a Mirror.");
@@ -80,7 +82,14 @@ public final class WelcomeFacts {
 
     /** The window a system greets with: its own welcome program's, or the Frames' Welcome. */
     public static String windowKeyOf(final OsDef system) {
-        return OWN_WELCOMES.getOrDefault(system.id().toString(), WINDOW_KEY);
+        final OwnWelcome own = OWN_WELCOMES.get(system.id().toString());
+        return own == null ? WINDOW_KEY : own.window();
+    }
+
+    /** The room that window opens with: what its own welcome program asks for, or what its Frames' edition does. */
+    public static WelcomeLayout roomOf(final OsDef system) {
+        final OwnWelcome own = OWN_WELCOMES.get(system.id().toString());
+        return own == null ? WelcomeLayout.of(system.familyRank()) : own.room();
     }
 
     /** The other systems installed on this machine, on the disks they sit on, without the one that booted. */
@@ -149,5 +158,9 @@ public final class WelcomeFacts {
      * @param slot   the disk it is on
      */
     public record Other(String system, int slot) {
+    }
+
+    /** A system's own welcome: the program's window, and the room it opens with. */
+    private record OwnWelcome(String window, WelcomeLayout room) {
     }
 }

@@ -48,7 +48,7 @@ public final class StorePayloads {
     }
 
     public static void register(final PayloadRegistrar registrar) {
-        ComputerAccess.accept(registrar, Ask.TYPE, Ask.STREAM_CODEC, ComputerAccess.machine(Ask::host),
+        ComputerAccess.accept(registrar, Ask.TYPE, Ask.STREAM_CODEC, ComputerAccess.machineOrFace(Ask::host),
                 StorePayloads::handleAsk);
         ComputerAccess.accept(registrar, Get.TYPE, Get.STREAM_CODEC, ComputerAccess.machine(Get::host),
                 StorePayloads::handleGet);

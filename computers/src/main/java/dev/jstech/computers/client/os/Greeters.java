@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.desktop.GreeterPayload;
-import java.util.HashMap;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class Greeters {
 
-    private static final Map<IHostAddress, GreeterPayload> PENDING = new HashMap<>();
+    private static final Map<IHostAddress, GreeterPayload> PENDING = HostMemory.ofAll();
 
     private Greeters() {
     }

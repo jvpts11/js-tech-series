@@ -21,8 +21,8 @@ public final class MonitorScreenTexts {
     // The KVM switch.
     static final TextKey KVM_TITLE = TextKey.of("jsc.kvm.title", "KVM SWITCH");
     static final TextKey KVM_MACHINES = TextKey.of("jsc.kvm.machines", "%s machines");
-    /* The function key that picks a channel. */
-    static final TextKey KVM_KEY = TextKey.of("jsc.kvm.key", "F%s");
+    /* The number key that picks a channel: the game keeps the function keys for itself, F2 above all. */
+    static final TextKey KVM_KEY = TextKey.of("jsc.kvm.key", "%s");
     static final TextKey KVM_ONLINE = TextKey.of("jsc.kvm.online", "ONLINE");
     static final TextKey KVM_OFF = TextKey.of("jsc.kvm.off", "OFF");
 

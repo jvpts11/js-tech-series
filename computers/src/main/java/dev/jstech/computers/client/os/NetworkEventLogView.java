@@ -142,6 +142,10 @@ final class NetworkEventLogView {
         if (!payload.hostPos().equals(host)) {
             return;
         }
+        // Nothing changed since a revision that is not the one held here: said to another window of this Mainframe.
+        if (payload.unchanged() && payload.revision() != revision) {
+            return;
+        }
         answered = true;
         revision = payload.revision();
         if (payload.unchanged()) {

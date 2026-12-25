@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload.workshop;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.workshop.UpdateCost;
 import dev.jstech.computers.workshop.Workshop;
 import dev.jstech.computers.workshop.WorkshopPrice;
@@ -31,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
  * three enchanting offers, what the anvil card makes and what it asks, the player's level, what the server's settings
  * make the cards cost, and the line the last action left.
  *
+ * @param host           the computer the Workshop is of
  * @param cards          the cards in the computer, as a mask of their bits
  * @param slots          every Workshop slot, in the Workshop's order
  * @param craftResult    what the grid makes now
@@ -49,9 +51,9 @@ import net.minecraft.world.item.ItemStack;
  * @param cost           what the server's settings make the cards' work cost
  * @param status         what the last action did, or nothing
  */
-public record WorkshopStatePayload(int cards, List<ItemStack> slots, ItemStack craftResult, int craftMore,
-                                   int furnaceSpeed, int ticksPerItem, int progressTicks, ItemStack smeltsInto,
-                                   List<Offer> offers, ItemStack anvilResult, int anvilLevels,
+public record WorkshopStatePayload(IHostAddress host, int cards, List<ItemStack> slots, ItemStack craftResult,
+                                   int craftMore, int furnaceSpeed, int ticksPerItem, int progressTicks,
+                                   ItemStack smeltsInto, List<Offer> offers, ItemStack anvilResult, int anvilLevels,
                                    WorkshopPrice anvilPrice, String anvilName, int level, float progress,
                                    UpdateCost cost, Text status)
         implements CustomPacketPayload {
@@ -113,6 +115,7 @@ public record WorkshopStatePayload(int cards, List<ItemStack> slots, ItemStack c
     }
 
     private void write(final RegistryFriendlyByteBuf buf) {
+        IHostAddress.STREAM_CODEC.encode(buf, host);
         buf.writeVarInt(cards);
         buf.writeVarInt(slots.size());
         for (final ItemStack stack : slots) {
@@ -139,6 +142,7 @@ public record WorkshopStatePayload(int cards, List<ItemStack> slots, ItemStack c
     }
 
     private static WorkshopStatePayload read(final RegistryFriendlyByteBuf buf) {
+        final IHostAddress host = IHostAddress.STREAM_CODEC.decode(buf);
         final int cards = buf.readVarInt();
         final int count = Math.min(buf.readVarInt(), Workshop.SLOTS);
         final List<ItemStack> slots = new ArrayList<>(count);
@@ -164,7 +168,7 @@ public record WorkshopStatePayload(int cards, List<ItemStack> slots, ItemStack c
         final float progress = buf.readFloat();
         final UpdateCost cost = buf.readEnum(UpdateCost.class);
         final Text status = TextCodecs.STREAM_CODEC.decode(buf);
-        return new WorkshopStatePayload(cards, slots, craftResult, craftMore, furnaceSpeed, ticksPerItem,
+        return new WorkshopStatePayload(host, cards, slots, craftResult, craftMore, furnaceSpeed, ticksPerItem,
                 progressTicks, smeltsInto, offers, anvilResult, anvilLevels, anvilPrice, anvilName, level, progress,
                 cost, status);
     }

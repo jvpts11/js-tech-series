@@ -379,7 +379,7 @@ public final class MirrorServerApp implements IDesktopApp {
         this.left = x;
         this.top = y;
         this.tall = height;
-        if (System.currentTimeMillis() - askedAt > ASK_EVERY_MS) {
+        if (FaceReach.due(host, askedAt, System.currentTimeMillis(), ASK_EVERY_MS)) {
             ask();
         }
         final Colours c = PALETTE.get();

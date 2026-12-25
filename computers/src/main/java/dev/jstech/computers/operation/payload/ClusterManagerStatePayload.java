@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
@@ -23,10 +24,11 @@ import java.util.List;
  * Server to client: everything the Cluster Manager shows. The machine's own state (card, reach,
  * lanes, discs), every cluster the network reaches, the selected cluster in detail (its nodes and,
  * for a supercomputer, its craft queue), the install job in flight, and, for a datacenter, the
- * section's inventory and the computers a move-out can go to.
+ * section's inventory and the computers a move-out can go to. It answers the window of the computer at {@code host}
+ * that asked.
  */
-public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, Detail detail, WireJob job,
-                                         List<NetworkItemEntry> items, List<WireDest> dests)
+public record ClusterManagerStatePayload(IHostAddress host, Head head, List<WireCluster> clusters, Detail detail,
+                                         WireJob job, List<NetworkItemEntry> items, List<WireDest> dests)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ClusterManagerStatePayload> TYPE =
@@ -385,14 +387,22 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
     }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ClusterManagerStatePayload> STREAM_CODEC =
-            StreamCodec.composite(
-                    Head.STREAM_CODEC, ClusterManagerStatePayload::head,
-                    WireCluster.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_CLUSTERS)), ClusterManagerStatePayload::clusters,
-                    Detail.STREAM_CODEC, ClusterManagerStatePayload::detail,
-                    WireJob.STREAM_CODEC, ClusterManagerStatePayload::job,
-                    NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ITEMS)), ClusterManagerStatePayload::items,
-                    WireDest.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_DESTS)), ClusterManagerStatePayload::dests,
-                    ClusterManagerStatePayload::new);
+            StreamCodec.of(
+                    (buf, state) -> {
+                        IHostAddress.STREAM_CODEC.encode(buf, state.host);
+                        Head.STREAM_CODEC.encode(buf, state.head);
+                        WireCluster.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_CLUSTERS)).encode(buf, state.clusters);
+                        Detail.STREAM_CODEC.encode(buf, state.detail);
+                        WireJob.STREAM_CODEC.encode(buf, state.job);
+                        NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ITEMS)).encode(buf, state.items);
+                        WireDest.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_DESTS)).encode(buf, state.dests);
+                    },
+                    buf -> new ClusterManagerStatePayload(IHostAddress.STREAM_CODEC.decode(buf),
+                            Head.STREAM_CODEC.decode(buf),
+                            WireCluster.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_CLUSTERS)).decode(buf),
+                            Detail.STREAM_CODEC.decode(buf), WireJob.STREAM_CODEC.decode(buf),
+                            NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ITEMS)).decode(buf),
+                            WireDest.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_DESTS)).decode(buf)));
 
     /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
     public ClusterManagerStatePayload {

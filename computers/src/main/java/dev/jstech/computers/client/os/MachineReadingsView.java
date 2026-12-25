@@ -7,13 +7,13 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.hardware.MachineReadings;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.MachineReadingsPayload;
 import dev.jstech.computers.operation.payload.RequestMachineReadingsPayload;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -40,7 +40,7 @@ public final class MachineReadingsView {
     private static final double JOULES_PER_KWH = 3_600_000.0;
 
     /* The last answer for each machine; a window reads only the one of its own machine and period. */
-    private static final Map<IHostAddress, MachineReadingsPayload> LATEST = new HashMap<>();
+    private static final Map<IHostAddress, MachineReadingsPayload> LATEST = HostMemory.ofAll();
 
     MachineReadingsView(final IHostAddress host) {
         this.host = host;

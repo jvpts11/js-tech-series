@@ -45,7 +45,7 @@ public final class WorkstationInfoPayloads {
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, RequestWorkstationInfoPayload.TYPE,
                 RequestWorkstationInfoPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestWorkstationInfoPayload::hostPos), WorkstationInfoPayloads::handle);
+                ComputerAccess.machineOrFace(RequestWorkstationInfoPayload::hostPos), WorkstationInfoPayloads::handle);
         registrar.playToClient(WorkstationInfoPayload.TYPE, WorkstationInfoPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> WorkstationInfoApp.accept(payload)));
     }

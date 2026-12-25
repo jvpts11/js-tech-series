@@ -55,7 +55,8 @@ public final class DiscCopyPayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, DiscCopyActionPayload.TYPE, DiscCopyActionPayload.STREAM_CODEC,
-                ComputerAccess.machine(DiscCopyActionPayload::hostPos), DiscCopyPayloads::handle);
+                ComputerAccess.machineOrFaceWhen(DiscCopyActionPayload::hostPos,
+                        asked -> asked.action() == DiscCopyActionPayload.LOOK), DiscCopyPayloads::handle);
         registrar.playToClient(DiscCopyStatePayload.TYPE, DiscCopyStatePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((state, player) -> EasyDiscCreatorApp.accept(state)));
         ComputerAccess.accept(registrar, BurnImagePayload.TYPE, BurnImagePayload.STREAM_CODEC,

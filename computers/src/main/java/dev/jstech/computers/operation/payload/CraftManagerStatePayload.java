@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
@@ -30,6 +31,7 @@ import java.util.List;
  * <p>Only the answer to a {@link RequestCraftManagerPayload} lists a folder: the answer to an action lists none
  * ({@link #listed()} is false), and a view keeps the folder it shows, which it asks for again after the action.
  *
+ * @param host           the computer whose manager asked
  * @param view           the view the listing answers, as the request counted it; {@link #NO_LISTING} when it lists
  *                       nothing
  * @param sources        every disk the computer reads: its own, then the medium in each linked drive
@@ -48,8 +50,8 @@ import java.util.List;
  * @param waiting        how many interfaces on its crafting cable wait, driven by none, for another card
  * @param cableCut       whether its crafting cable runs past the blocks a computer follows, the rest out of reach
  */
-public record CraftManagerStatePayload(int view, List<WireSource> sources, String mediaVolumeKey, Text mediaLabel,
-                                       String folder, List<String> folders, List<String> mediaFiles,
+public record CraftManagerStatePayload(IHostAddress host, int view, List<WireSource> sources, String mediaVolumeKey,
+                                       Text mediaLabel, String folder, List<String> folders, List<String> mediaFiles,
                                        List<WirePlace> places, boolean hasCard, Text status, boolean statusWarns,
                                        List<WireInterface> interfaces, int budget, int waiting, boolean cableCut)
         implements CustomPacketPayload {
@@ -102,7 +104,7 @@ public record CraftManagerStatePayload(int view, List<WireSource> sources, Strin
 
     /** This state with the folder {@code shown} lists, for a view that keeps what it shows over an action. */
     public CraftManagerStatePayload withListingOf(final CraftManagerStatePayload shown) {
-        return new CraftManagerStatePayload(shown.view, shown.sources, shown.mediaVolumeKey, shown.mediaLabel,
+        return new CraftManagerStatePayload(host, shown.view, shown.sources, shown.mediaVolumeKey, shown.mediaLabel,
                 shown.folder, shown.folders, shown.mediaFiles, places, hasCard, status, statusWarns, interfaces,
                 budget, waiting, cableCut);
     }
@@ -172,6 +174,7 @@ public record CraftManagerStatePayload(int view, List<WireSource> sources, Strin
     }
 
     private static void write(final RegistryFriendlyByteBuf buf, final CraftManagerStatePayload p) {
+        IHostAddress.STREAM_CODEC.encode(buf, p.host);
         buf.writeVarInt(p.view);
         final List<WireSource> sources = p.sources.subList(0, Math.min(MAX_SOURCES, p.sources.size()));
         buf.writeVarInt(sources.size());
@@ -225,6 +228,7 @@ public record CraftManagerStatePayload(int view, List<WireSource> sources, Strin
     }
 
     private static CraftManagerStatePayload read(final RegistryFriendlyByteBuf buf) {
+        final IHostAddress host = IHostAddress.STREAM_CODEC.decode(buf);
         final int view = buf.readVarInt();
         final int sourceCount = Math.min(MAX_SOURCES, buf.readVarInt());
         final List<WireSource> sources = new ArrayList<>();
@@ -266,7 +270,7 @@ public record CraftManagerStatePayload(int view, List<WireSource> sources, Strin
         final int budget = buf.readVarInt();
         final int waiting = buf.readVarInt();
         final boolean cableCut = buf.readBoolean();
-        return new CraftManagerStatePayload(view, sources, key, label, folder, folders, files, places, hasCard,
+        return new CraftManagerStatePayload(host, view, sources, key, label, folder, folders, files, places, hasCard,
                 status, warns, interfaces, budget, waiting, cableCut);
     }
 

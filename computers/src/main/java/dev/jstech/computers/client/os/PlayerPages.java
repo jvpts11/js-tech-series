@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.gui.layout.FirmwareLayout;
 import dev.jstech.computers.gui.layout.PlayerPagesLayout;
 import dev.jstech.computers.host.IHostAddress;
@@ -27,7 +28,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -56,7 +56,7 @@ public final class PlayerPages {
             "Press a key to restart the computer.");
 
     /* The picture each machine's system is coming up with, as the server last said it. */
-    private static final Map<IHostAddress, PlayerBoot> BOOTING = new HashMap<>();
+    private static final Map<IHostAddress, PlayerBoot> BOOTING = HostMemory.ofAll();
 
     private PlayerPages() {
     }

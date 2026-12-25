@@ -10,6 +10,7 @@ package dev.jstech.computers.menu;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.notebook.NotebookCarry;
+import dev.jstech.computers.operation.payload.MachineAtPayload;
 import dev.jstech.computers.registry.ComputingMenus;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.core.id.IStableId;
@@ -64,6 +65,7 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
         this.era = era;
         this.phase = phase;
         this.shownInventory = new ShownInventory(playerInventory.player);
+        MachineAtPayload.tell(playerInventory.player, host);
     }
 
     public static MonitorSessionMenu fromNetwork(final int containerId, final Inventory playerInventory,

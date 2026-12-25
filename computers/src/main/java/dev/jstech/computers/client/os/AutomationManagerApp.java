@@ -82,7 +82,7 @@ public final class AutomationManagerApp implements IDesktopApp {
     private List<String> scriptsBuiltFor = List.of();
     private String script = "";
 
-    private static AutomationManagerApp active;
+    private static final ProgramWindows<AutomationManagerApp> WINDOWS = new ProgramWindows<>();
 
     /** A form field that takes one token: item ids and names carry no spaces. */
     private static class TokenField extends TextField {
@@ -187,24 +187,21 @@ public final class AutomationManagerApp implements IDesktopApp {
         root.add(scripts);
         create = root.add(new Button(GameText.resolve(AutomationTexts.CREATE), this::create).setPrimary(true));
 
-        active = this;
         request();
     }
 
+    /** Hands the engine's jobs to every window of the computer they are about. */
     public static void accept(final AutomationPayload payload) {
-        if (active != null) {
-            active.data = payload;
-        }
+        WINDOWS.each(payload.host(), window -> window.data = payload);
     }
 
     private void request() {
         lastRequestMillis = Util.getMillis();
-        PacketDistributor.sendToServer(new RequestAutomationPayload(host, monitorPos));
+        WINDOWS.ask(host, this, new RequestAutomationPayload(host, monitorPos));
     }
 
     @Override
     public void onRestored() {
-        active = this;
         request();
     }
 
@@ -236,7 +233,6 @@ public final class AutomationManagerApp implements IDesktopApp {
     @Override
     public void applySkin(final OsSkin osSkin) {
         this.skin = osSkin;
-        active = this;
     }
 
     private String engineText() {
@@ -261,7 +257,7 @@ public final class AutomationManagerApp implements IDesktopApp {
                               final float partialTick) {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
-        if (Util.getMillis() - lastRequestMillis >= REFRESH_MILLIS) {
+        if (FaceReach.due(host, lastRequestMillis, Util.getMillis(), REFRESH_MILLIS)) {
             request();
         }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);

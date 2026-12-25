@@ -42,6 +42,8 @@ Table: O que vai em um componente .blz
 | `<input @bind="name">` | Um campo de texto que vai para um campo do componente. |
 | `@code { ... }` | Os campos e os métodos do componente, em Sigma#. |
 | `<Counter Start="5" />` | Coloca outro componente ali, com os campos públicos dele como parâmetros. |
+| `Param("item")` | O que o endereço diz depois do ? para aquele nome: `diamond`, em `/item?item=diamond`. Vem vazio quando ele não diz nada. |
+| `public override void OnInitialized() { ... }` | Dentro do `@code`, o que a página faz uma vez para cada navegador, antes de aparecer: ler uma lista, contar uma visita. |
 
 Não tem script nenhum rodando no navegador. Quando você aperta um botão ou preenche um campo, a página volta para o servidor, que roda o método e manda a página nova. Cada navegador que abre o site ganha uma sessão no servidor, com os seus próprios campos, enquanto estiver nele. Um minuto depois de sair, a sessão é liberada.
 

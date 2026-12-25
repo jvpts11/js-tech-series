@@ -20,6 +20,7 @@ import dev.jstech.computers.backup.TapeContents;
 import dev.jstech.computers.backup.TapeLibrary;
 import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.client.os.BackupConsoleApp;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.operation.payload.BackupActionPayload;
 import dev.jstech.computers.operation.payload.BackupStatePayload;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
@@ -45,10 +46,11 @@ public final class BackupPayloads {
     private BackupPayloads() {
     }
 
-    /** Registers the payloads this class handles. */
+    /** Registers the payloads this class handles. A console on a monitor's face may look, and only look. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, BackupActionPayload.TYPE, BackupActionPayload.STREAM_CODEC,
-                ComputerAccess.machine(BackupActionPayload::hostPos), BackupPayloads::handle);
+                ComputerAccess.machineOrFaceWhen(BackupActionPayload::hostPos,
+                        payload -> payload.action() == BackupActionPayload.LOOK), BackupPayloads::handle);
         registrar.playToClient(BackupStatePayload.TYPE, BackupStatePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((state, player) -> BackupConsoleApp.accept(state)));
     }
@@ -58,7 +60,10 @@ public final class BackupPayloads {
      * the console's state sent back with how it went.
      */
     public static void handle(final BackupActionPayload payload, final ServerPlayer player, final ServerLevel level) {
-        final IComputerTerminalHost terminal = niHost(player, level, payload.hostPos(), payload.monitorPos());
+        // Looking is for whoever sees the console's glass, however far; the rest is for the player at its screen.
+        final IComputerTerminalHost terminal = payload.action() != BackupActionPayload.LOOK
+                ? niHost(player, level, payload.hostPos(), payload.monitorPos())
+                : Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost shown ? shown : null;
         final NetworkUuid network = terminal == null ? null : terminal.networkUuid();
         final ServerServices.Host host = BackupService.serviceOf(level, network);
         Text note = Text.EMPTY;
@@ -75,7 +80,8 @@ public final class BackupPayloads {
             };
         }
         PacketDistributor.sendToPlayer(player,
-                BackupConsoleState.of(level, network, host, payload.target(), payload.backup(), note));
+                BackupConsoleState.of(level, payload.hostPos(), network, host, payload.target(), payload.backup(),
+                        note));
     }
 
     /*

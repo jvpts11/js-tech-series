@@ -66,6 +66,8 @@ import dev.jstech.tests.clienttest.computers.EraInstallClientTests;
 import dev.jstech.tests.clienttest.computers.EraInstalledProgramsClientTests;
 import dev.jstech.tests.clienttest.computers.EraNetworkClientTests;
 import dev.jstech.tests.clienttest.computers.EraNetworkedProgramsClientTests;
+import dev.jstech.tests.clienttest.computers.MonitorFaceProgramsClientTests;
+import dev.jstech.tests.clienttest.computers.RackConsolesClientTests;
 import dev.jstech.tests.clienttest.computers.EraOperationsClientTests;
 import dev.jstech.tests.clienttest.computers.EraOtherShellsClientTests;
 import dev.jstech.tests.clienttest.computers.EraPeripheralsClientTests;
@@ -490,6 +492,8 @@ public final class ClientTestSuite {
             EraSystemProgramsClientTests.class,
             EraInstalledProgramsClientTests.class,
             EraNetworkedProgramsClientTests.class,
+            MonitorFaceProgramsClientTests.class,
+            RackConsolesClientTests.class,
             EraStorageFlowClientTests.class,
             EraServiceInstallClientTests.class,
             EraOperationsClientTests.class,

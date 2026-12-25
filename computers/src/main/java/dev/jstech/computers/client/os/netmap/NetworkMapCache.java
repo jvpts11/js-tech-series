@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.client.os.netmap;
 
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.NetworkMapPayload;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
 
@@ -21,12 +21,8 @@ public final class NetworkMapCache {
 
     /* How many Network Managers' Maps are kept at once. */
     private static final int KEPT = 32;
-    private static final Map<IHostAddress, NetworkMapPayload> MAPS = new LinkedHashMap<>(16, 0.75F, true) {
-        @Override
-        protected boolean removeEldestEntry(final Map.Entry<IHostAddress, NetworkMapPayload> eldest) {
-            return size() > KEPT;
-        }
-    };
+    private static final Map<IHostAddress, NetworkMapPayload> MAPS = HostMemory.ofLatest(KEPT, gone -> {
+    });
 
     private NetworkMapCache() {
     }

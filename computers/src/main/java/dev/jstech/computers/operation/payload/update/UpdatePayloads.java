@@ -141,8 +141,8 @@ public final class UpdatePayloads {
         final Submitted outcome = submit(player, level, computer, key, payload);
         final Text refused = outcome.refused();
         if (refused == null && computer != null && computer.networkUuid() != null) {
-            OperationsPayloads.dispatchTerminalOpsLog(player, computer.networkUuid(), level);
-            OperationsPayloads.dispatchActiveOperations(player, computer.networkUuid(), level);
+            OperationsPayloads.dispatchTerminalOpsLog(player, payload.hostPos(), computer.networkUuid(), level);
+            OperationsPayloads.dispatchActiveOperations(player, payload.hostPos(), computer.networkUuid(), level);
         }
         PacketDistributor.sendToPlayer(player, preview(player, level, computer, key, payload.name(),
                 refused == null ? QUEUED.with(outcome.quantity(), key.displayName().getString())

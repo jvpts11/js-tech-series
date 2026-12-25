@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.MachineAt;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestWallpaperImagePayload;
 import dev.jstech.computers.os.fs.PixImage;
@@ -140,9 +141,9 @@ public final class PixWallpaper {
         return true;
     }
 
-    /* A machine's picture's key: the machine, then the path. */
+    /* A machine's picture's key: where the machine is, which of a rack's servers it is, then the path. */
     private static String keyOf(final IHostAddress host, final String path) {
-        return host.asText() + KEY_JOIN + path;
+        return host.asText() + KEY_JOIN + MachineAt.of(host) + KEY_JOIN + path;
     }
 
     /** The colour the wall around the picture is painted, taken from the picture's own corner. */

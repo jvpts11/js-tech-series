@@ -1073,7 +1073,8 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
     /* A computer's state as its lamp and the card show it: unbuilt, switched off, on the network, or up alone. */
     private UnitState stateOf(final int top) {
         final ComputerBuild build = ServerItem.build(menu.serverInBay(top));
-        if (build == null) {
+        // One its own assembly finds an error in, for want of memory say, is no whole computer yet either.
+        if (build == null || !build.isPowered()) {
             return new UnitState(ServerRackTexts.INCOMPLETE, JsTechTheme.red(), JsTechTheme.red());
         }
         if (!menu.bayPowerOn(top)) {

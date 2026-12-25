@@ -32,6 +32,7 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
+import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.FastColor;
@@ -107,6 +108,7 @@ public final class StorageInsightsApp implements IDesktopApp {
     private final Set<String> pinned = new LinkedHashSet<>();
     /* Whether the last ask was for every type held, which a search and a favourite need. */
     private boolean askedForAll;
+    private long askedAt;
     /* The chart's rows as last worked out, and what they were worked out from: read several times a frame. */
     private List<NetworkItemEntry> rows = List.of();
     @Nullable
@@ -224,11 +226,12 @@ public final class StorageInsightsApp implements IDesktopApp {
         request();
     }
 
-    /** Routes the network's answer to every open window: the windows a player has open read one network. */
+    /** Routes the network's answer to every window of the computer that asked. */
     public static void accept(final StorageInsightsPayload payload) {
         for (final StorageInsightsApp open : List.copyOf(OPEN)) {
             // The biggest few, asked for by another window, are no answer to one that is searching through them all.
-            if (payload.everything() || !open.needsAll() || open.data == null || !open.data.everything()) {
+            if (open.host.equals(payload.host()) && (payload.everything() || !open.needsAll() || open.data == null
+                    || !open.data.everything())) {
                 open.data = payload;
             }
         }
@@ -251,6 +254,7 @@ public final class StorageInsightsApp implements IDesktopApp {
 
     private void request() {
         askedForAll = needsAll();
+        askedAt = Util.getMillis();
         PacketDistributor.sendToServer(new RequestStorageInsightsPayload(host, monitorPos, askedForAll));
     }
 
@@ -312,7 +316,7 @@ public final class StorageInsightsApp implements IDesktopApp {
         frame++;
         // A search just begun does not wait for the next turn: what it looks through has yet to come.
         if (!detailMode && (frame % REFRESH_FRAMES == 0 || needsAll() && !askedForAll)
-                && !OffscreenDesktop.drawingFace()) {
+                && FaceReach.due(host, askedAt, Util.getMillis(), 0L)) {
             request();
         }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);

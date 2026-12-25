@@ -65,6 +65,17 @@ public final class BlazarGameTests {
                 void Add() { count = count + step; }
             }
             """;
+    private static final String ITEM = """
+            @page "/item"
+            <h1>Item: @shown, seen @seen</h1>
+            <button @onclick="See">See</button>
+            @code {
+                string shown = "";
+                int seen = 0;
+                public override void OnInitialized() { shown = Param("item"); }
+                void See() { seen++; }
+            }
+            """;
 
     private BlazarGameTests() {
     }
@@ -82,7 +93,8 @@ public final class BlazarGameTests {
         final int[] site = new int[2];
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    final IProgrammingLanguage.CompileResult built = start(helper, server, site);
+                    final IProgrammingLanguage.CompileResult built =
+                            start(helper, server, "Counter.blz", COUNTER, site);
                     site[1] = built.binary().length();
                     address[0] = "http://" + server.hostname() + "/counter";
                 })
@@ -132,6 +144,48 @@ public final class BlazarGameTests {
                                     && weighed.usedMb() > weighed.baseMb(),
                             "the site weighs its base and its two sessions; got " + weighed);
                 })
+                .thenSucceed();
+    }
+
+    /**
+     * A page reads what its address says after the ? before it is first shown, and a browser that goes on to another
+     * address of the same page is shown that one, not the one it left.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 500)
+    public static void page_readsItsAddressAsItBeginsAndBeginsAgainAtAnother(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final MainframeBlockEntity mainframe = world.placeRunningMainframe(new BlockPos(1, 2, 2));
+        TestCables.lay(helper, new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
+        helper.setBlock(new BlockPos(3, 2, 2), ComputingModule.PERSONAL_ROUTER.get());
+        TestCables.lay(helper, new BlockPos(4, 2, 2), ComputingModule.ETHERNET_CABLE);
+        final PersonalComputerBlockEntity server = world.placeRunningPersonalComputer(new BlockPos(5, 2, 2), UBUNTU);
+        final List<BrowsePayload> pages = new ArrayList<>();
+        final String[] address = new String[1];
+        final List<String> session = new ArrayList<>();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    start(helper, server, "Item.blz", ITEM, new int[1]);
+                    address[0] = "http://" + server.hostname() + "/item?item=";
+                })
+                .thenExecuteAfter(SETTLE, () -> visit(helper, mainframe, 1, "GET", address[0] + "iron%20ore", "",
+                        List.of(), pages))
+                .thenWaitUntil(() -> helper.assertTrue(pages.size() == 1, "the page comes"))
+                .thenExecute(() -> {
+                    helper.assertTrue(pages.getFirst().body().contains("Item: iron ore, seen 0"),
+                            "it reads its address as it begins; got " + pages.getFirst().body());
+                    session.add("Cookie: " + cookieOf(pages.getFirst()));
+                    session.add("Content-Type: application/x-www-form-urlencoded");
+                    visit(helper, mainframe, 2, "POST", address[0] + "iron%20ore", "_e0=See", session, pages);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(pages.size() == 2, "the click's page comes"))
+                .thenExecute(() -> {
+                    helper.assertTrue(byWindow(pages, 2).body().contains("Item: iron ore, seen 1"),
+                            "a click at the same address goes on from it; got " + byWindow(pages, 2).body());
+                    visit(helper, mainframe, 3, "GET", address[0] + "coal", "", session, pages);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(pages.size() == 3, "the other address's page comes"))
+                .thenExecute(() -> helper.assertTrue(byWindow(pages, 3).body().contains("Item: coal, seen 0"),
+                        "it begins again at the other; got " + byWindow(pages, 3).body()))
                 .thenSucceed();
     }
 
@@ -260,9 +314,9 @@ public final class BlazarGameTests {
 
     private static IProgrammingLanguage.CompileResult start(final GameTestHelper helper,
                                                             final AbstractComputerBlockEntity computer,
-                                                            final int[] site) {
+                                                            final String file, final String source, final int[] site) {
         final IProgrammingLanguage.CompileResult built = BlazarLanguage.INSTANCE.compile(List.of(
-                new IProgrammingLanguage.SourceText("Counter.blz", COUNTER)));
+                new IProgrammingLanguage.SourceText(file, source)));
         helper.assertTrue(built.ok(), "the site builds: " + built.complaints());
         final MachinePrograms.Started started = computer.programs().start("site.asm", built.binary(), 1, computer);
         helper.assertTrue(started.ok(), "the site starts: " + started.message());
@@ -282,12 +336,12 @@ public final class BlazarGameTests {
         BrowsePayloads.visit(computer.services().http(), helper.getLevel().getServer(), fetch, pages::add);
     }
 
-    /* The session the page's answer gives, as the browser sends it back. */
     /* The server as its network lists it, which is what a site is put on. */
     private static NetworkHosts.Host hostOf(final GameTestHelper helper, final AbstractComputerBlockEntity server) {
         return HostIndex.nodeOf(helper.getLevel(), server.networkUuid(), server.nodeUuid()).orElseThrow();
     }
 
+    /* The session the page's answer gives, as the browser sends it back. */
     private static String cookieOf(final BrowsePayload page) {
         for (final String header : page.headers()) {
             if (header.toLowerCase(Locale.ROOT).startsWith("set-cookie:")) {

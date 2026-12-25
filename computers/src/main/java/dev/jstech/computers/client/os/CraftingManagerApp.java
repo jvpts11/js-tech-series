@@ -36,9 +36,9 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -141,6 +141,7 @@ public final class CraftingManagerApp implements IDesktopApp {
      * show up on its own.
      */
     private int refreshFrames;
+    private long askedAt;
     private final Panel root = new Panel();
     private final TabStrip tabs;
     private final Label warnLabel;
@@ -203,7 +204,7 @@ public final class CraftingManagerApp implements IDesktopApp {
     /* The "into" button's edges, left clear of its label. */
     private static final int INTO_EDGES = 6;
 
-    private static CraftingManagerApp active;
+    private static final ProgramWindows<CraftingManagerApp> WINDOWS = new ProgramWindows<>();
 
     public CraftingManagerApp(final IHostAddress host) {
         this.host = host;
@@ -246,57 +247,49 @@ public final class CraftingManagerApp implements IDesktopApp {
         waitingLabel = root.add(new Label(() -> GameText.resolve(WAITING.with(waiting)), Label.Tone.DIM));
         hintLabel = root.add(new Label(GameText.resolve(HINT), Label.Tone.DIM));
 
-        active = this;
         request();
     }
 
-    /** Delivers a state refresh from the server to the open window. */
+    /** Delivers a state refresh from the server to the window that asked: the folder in it is the one it has open. */
     public static void accept(final CraftManagerStatePayload payload) {
-        if (active == null) {
+        final CraftingManagerApp window = WINDOWS.asker(payload.host());
+        if (window == null) {
             return;
         }
-        active.source.accept(payload);
-        active.places = payload.places();
-        active.interfaces = payload.interfaces();
-        active.budget = payload.budget();
-        active.waiting = payload.waiting();
-        active.hasCard = payload.hasCard();
-        active.cableCut = payload.cableCut();
+        window.source.accept(payload);
+        window.places = payload.places();
+        window.interfaces = payload.interfaces();
+        window.budget = payload.budget();
+        window.waiting = payload.waiting();
+        window.hasCard = payload.hasCard();
+        window.cableCut = payload.cableCut();
         final String status = GameText.resolve(payload.status());
         if (!status.isEmpty()) {
-            active.status = status;
-            active.statusWarns = payload.statusWarns();
+            window.status = status;
+            window.statusWarns = payload.statusWarns();
         }
-        active.loaded = true;
+        window.loaded = true;
         final Set<Integer> refs = new LinkedHashSet<>();
         payload.entries().forEach(entry -> refs.add(entry.ref()));
-        active.selectedRefs.retainAll(refs);
-        if (active.into >= active.places.size()) {
-            active.into = -1;
+        window.selectedRefs.retainAll(refs);
+        if (window.into >= window.places.size()) {
+            window.into = -1;
         }
     }
 
     @Override
     public void onRestored() {
-        active = this;
         request();
     }
 
     @Override
     public void onClosed() {
         // A closed window must not stay reachable or keep absorbing late replies.
-        if (active == this) {
-            active = null;
-        }
+        WINDOWS.closed(host, this);
     }
 
     @Override
     public void applySkin(final OsSkin osSkin) {
-        /*
-         * Runs each frame for the window being drawn: with two Crafting Computers open in turn, the replies must
-         * reach the window on screen, not the instance created last.
-         */
-        active = this;
         this.skin = osSkin;
         source.setSkin(osSkin);
     }
@@ -334,7 +327,7 @@ public final class CraftingManagerApp implements IDesktopApp {
         lastMouseY = mouseY;
         lastW = width;
         lastFont = font;
-        if (++refreshFrames >= REFRESH_EVERY_FRAMES && !OffscreenDesktop.drawingFace()) {
+        if (++refreshFrames >= REFRESH_EVERY_FRAMES && FaceReach.due(host, askedAt, Util.getMillis(), 0L)) {
             refreshFrames = 0;
             request();
         }
@@ -569,7 +562,8 @@ public final class CraftingManagerApp implements IDesktopApp {
     }
 
     private void request() {
-        PacketDistributor.sendToServer(new RequestCraftManagerPayload(host, source.askedSource(),
+        askedAt = Util.getMillis();
+        WINDOWS.ask(host, this, new RequestCraftManagerPayload(host, source.askedSource(),
                 source.askedFolder(), source.view()));
     }
 
@@ -826,7 +820,7 @@ public final class CraftingManagerApp implements IDesktopApp {
         if (pickingMove) {
             // One that leaves its place moves those after it up, so the last goes first and the rest stay put.
             for (final int ref : highestFirst(selectedRefs)) {
-                PacketDistributor.sendToServer(new MoveCraftPayload(host, ref, place));
+                WINDOWS.ask(host, this, new MoveCraftPayload(host, ref, place));
             }
             selectedRefs.clear();
         } else {
@@ -911,7 +905,7 @@ public final class CraftingManagerApp implements IDesktopApp {
     }
 
     private void send(final WireInterface row, final int setting, final int value) {
-        PacketDistributor.sendToServer(new SetCraftInterfacePayload(host, row.place(), setting, value));
+        WINDOWS.ask(host, this, new SetCraftInterfacePayload(host, row.place(), setting, value));
     }
 
     private void renderCardRow(final GuiGraphics g, final UiContext ctx, final WirePlace card, final int index,
@@ -929,7 +923,7 @@ public final class CraftingManagerApp implements IDesktopApp {
     private void loadSelected() {
         final List<String> files = source.picked();
         if (!files.isEmpty()) {
-            PacketDistributor.sendToServer(new LoadFromMediaPayload(host, source.key(), source.folder(), files, false,
+            WINDOWS.ask(host, this, new LoadFromMediaPayload(host, source.key(), source.folder(), files, false,
                     into));
             source.clearPicked();
             request();
@@ -937,14 +931,14 @@ public final class CraftingManagerApp implements IDesktopApp {
     }
 
     private void loadAll() {
-        PacketDistributor.sendToServer(new LoadFromMediaPayload(host, source.key(), source.folder(), List.of(), true,
+        WINDOWS.ask(host, this, new LoadFromMediaPayload(host, source.key(), source.folder(), List.of(), true,
                 into));
         request();
     }
 
     private void downloadSelected() {
         for (final List<Integer> batch : batches(List.copyOf(selectedRefs), DownloadToMediaPayload.MAX_INDICES)) {
-            PacketDistributor.sendToServer(new DownloadToMediaPayload(host, source.key(), source.folder(), batch));
+            WINDOWS.ask(host, this, new DownloadToMediaPayload(host, source.key(), source.folder(), batch));
         }
         request();
     }
@@ -952,7 +946,7 @@ public final class CraftingManagerApp implements IDesktopApp {
     /* The highest first, a batch at a time: removing them in that order never moves one still to go. */
     private void removeSelected() {
         for (final List<Integer> batch : batches(highestFirst(selectedRefs), RemoveRomCraftPayload.MAX_INDICES)) {
-            PacketDistributor.sendToServer(new RemoveRomCraftPayload(host, batch));
+            WINDOWS.ask(host, this, new RemoveRomCraftPayload(host, batch));
         }
         selectedRefs.clear();
         // A bench recipe taken away takes its copy under crafts/ on the computer's disk with it.

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
@@ -19,10 +20,10 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 
 /**
- * Server to client: the machines Remote Control can take over from this computer, every other
+ * Server to client: the machines Remote Control can take over from the computer at {@code from}, every other
  * computer on the network, with what it runs and whether it is up.
  */
-public record RemoteHostsPayload(List<Entry> hosts) implements CustomPacketPayload {
+public record RemoteHostsPayload(IHostAddress from, List<Entry> hosts) implements CustomPacketPayload {
 
     /**
      * One remotely reachable machine: where it is, what kind of machine it is, read in the player's language, and
@@ -66,6 +67,7 @@ public record RemoteHostsPayload(List<Entry> hosts) implements CustomPacketPaylo
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RemoteHostsPayload> STREAM_CODEC =
             StreamCodec.composite(
+                    IHostAddress.STREAM_CODEC, RemoteHostsPayload::from,
                     ENTRY_CODEC.apply(ByteBufCodecs.list(MAX_HOSTS)), RemoteHostsPayload::hosts,
                     RemoteHostsPayload::new);
 

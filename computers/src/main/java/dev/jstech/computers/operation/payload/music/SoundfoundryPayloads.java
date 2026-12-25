@@ -60,7 +60,8 @@ public final class SoundfoundryPayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, SoundfoundryActionPayload.TYPE, SoundfoundryActionPayload.STREAM_CODEC,
-                ComputerAccess.machine(SoundfoundryActionPayload::hostPos), SoundfoundryPayloads::handleAction);
+                ComputerAccess.machineOrFaceWhen(SoundfoundryActionPayload::hostPos,
+                        asked -> asked.action() == SoundfoundryActionPayload.LOOK), SoundfoundryPayloads::handleAction);
         registrar.playToClient(SoundfoundryStatePayload.TYPE, SoundfoundryStatePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((state, player) -> SoundfoundryStates.accept(state)));
     }

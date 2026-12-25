@@ -40,7 +40,8 @@ public final class NetworkEventPayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, RequestNetworkEventsPayload.TYPE, RequestNetworkEventsPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestNetworkEventsPayload::hostPos), NetworkEventPayloads::handleRequest);
+                ComputerAccess.machineOrFace(RequestNetworkEventsPayload::hostPos),
+                NetworkEventPayloads::handleRequest);
         registrar.playToClient(NetworkEventsPayload.TYPE, NetworkEventsPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(NetworkEventPayloads::handleEvents));
     }

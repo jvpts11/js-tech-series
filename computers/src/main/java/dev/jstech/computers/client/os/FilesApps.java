@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.ThisPcPayload;
+import dev.jstech.computers.operation.payload.files.StarredFilesPayload;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -63,6 +64,11 @@ public final class FilesApps {
             app.acceptSplit(payload);
             app.acceptOpened(payload);
         }
+    }
+
+    /** Takes in what a machine keeps starred, for every explorer open on it. */
+    public static void acceptStarred(final StarredFilesPayload payload) {
+        ExplorerHome.accept(payload);
     }
 
     /** Hands the machine's name and parts to every explorer open on it, for Frames 7's details pane. */

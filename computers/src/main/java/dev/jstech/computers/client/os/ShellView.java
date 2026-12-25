@@ -236,8 +236,11 @@ public final class ShellView extends Panel implements ShellViews.IListener {
                 line -> this.console.put(line.text(), line.caret()), this::windowsFor);
         focus(this.console);
         ShellViews.register(this);
-        // Sync the real prompt (and any pending build notices) before the player types anything.
-        PacketDistributor.sendToServer(new DesktopShellRunPayload(host, "", this.session));
+        // Sync the real prompt (and any pending build notices) before the player types anything, which nobody does at a
+        // terminal seen on a monitor in the world.
+        if (!OffscreenDesktop.drawingFace()) {
+            PacketDistributor.sendToServer(new DesktopShellRunPayload(host, "", this.session));
+        }
     }
 
     /** How wide a view has to be to hold that many columns. */
@@ -501,8 +504,10 @@ public final class ShellView extends Panel implements ShellViews.IListener {
 
     /** Says that this view is a Megashell window: its session stands in Megashell from the start, and it greets. */
     public ShellView asMegashell() {
-        PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host, DesktopShellPayloads.MEGASHELL_WINDOW,
-                this.session));
+        if (!OffscreenDesktop.drawingFace()) {
+            PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host, DesktopShellPayloads.MEGASHELL_WINDOW,
+                    this.session));
+        }
         return this;
     }
 

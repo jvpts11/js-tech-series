@@ -49,6 +49,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class MachinePayloadGameTests {
 
     private static final String ARENA = "empty";
+    private static final IHostAddress HOST = IHostAddress.of(new BlockPos(12, -40, 900));
 
     private MachinePayloadGameTests() {
     }
@@ -78,7 +79,7 @@ public final class MachinePayloadGameTests {
                         Text.literal("Local Disk"), true),
                 new CraftManagerStatePayload.WireSource("media:7", Text.literal("Frames 11 Setup"), false),
                 new CraftManagerStatePayload.WireSource("media:42", Text.literal("Floppy"), true));
-        final CraftManagerStatePayload payload = new CraftManagerStatePayload(3, sources, "media:42",
+        final CraftManagerStatePayload payload = new CraftManagerStatePayload(HOST, 3, sources, "media:42",
                 Text.literal("Floppy"), "Recipes/Furnace", List.of("Old", "New"), List.of("alpha.craft", "beta.craft"),
                 places, true, Text.literal("Loaded 2"), true, interfaces, 5, 1, true);
         assertRoundTrip(helper, CraftManagerStatePayload.STREAM_CODEC, payload);
@@ -115,9 +116,9 @@ public final class MachinePayloadGameTests {
 
     @GameTest(template = ARENA)
     public static void craftManagerState_emptyListsRoundTrip(final GameTestHelper helper) {
-        final CraftManagerStatePayload payload = new CraftManagerStatePayload(CraftManagerStatePayload.NO_LISTING,
-                List.of(), "", Text.EMPTY, "", List.of(), List.of(), List.of(), false, Text.EMPTY, false, List.of(), 0,
-                0, false);
+        final CraftManagerStatePayload payload = new CraftManagerStatePayload(HOST,
+                CraftManagerStatePayload.NO_LISTING, List.of(), "", Text.EMPTY, "", List.of(), List.of(), List.of(),
+                false, Text.EMPTY, false, List.of(), 0, 0, false);
         assertRoundTrip(helper, CraftManagerStatePayload.STREAM_CODEC, payload);
         helper.succeed();
     }
@@ -140,7 +141,7 @@ public final class MachinePayloadGameTests {
             interfaces.add(new CraftManagerStatePayload.WireInterface(i, Text.literal("i" + i), i % 9, 9,
                     i % 2 == 0, (byte) (i % 5), Text.literal("d" + i), i % 4));
         }
-        final CraftManagerStatePayload payload = new CraftManagerStatePayload(0, List.of(), "media:1",
+        final CraftManagerStatePayload payload = new CraftManagerStatePayload(HOST, 0, List.of(), "media:1",
                 Text.literal("Disc"), "", List.of(), List.of(), places, true, Text.EMPTY, false, interfaces, 36, 3,
                 false);
         assertRoundTrip(helper, CraftManagerStatePayload.STREAM_CODEC, payload);
@@ -227,7 +228,7 @@ public final class MachinePayloadGameTests {
                     i == 0 ? new ItemStack(Items.BIRCH_PLANKS) : ItemStack.EMPTY, 12L * i));
         }
         final PatternWorkbench.DataCell cell = new PatternWorkbench.DataCell(StorageKey.of(Items.RAW_IRON), 2, true);
-        final PatternStudioStatePayload state = new PatternStudioStatePayload(bench,
+        final PatternStudioStatePayload state = new PatternStudioStatePayload(HOST, bench,
                 new ItemStack(Items.CHEST), "Chest of any planks", "note", "chest.craft",
                 List.of(new PatternStudioStatePayload.ProcCell(3, cell, 100, 40L)),
                 List.of(new PatternStudioStatePayload.ProcCell(0, cell, 50, 0L)),

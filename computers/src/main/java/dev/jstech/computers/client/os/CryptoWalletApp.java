@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.souk.SoukPayload;
 import dev.jstech.computers.operation.payload.teracoin.WalletPayloads;
@@ -44,7 +45,6 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.time.GameCalendar;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -132,7 +132,7 @@ public final class CryptoWalletApp implements IDesktopApp {
     private final Button etaButton;
 
     /* The payments a website asked of a computer whose wallet was not open yet, by the computer. */
-    private static final Map<IHostAddress, SoukPayload.PayOpen> PAYING = new HashMap<>();
+    private static final Map<IHostAddress, SoukPayload.PayOpen> PAYING = HostMemory.ofAll();
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/crypto_wallet",
             new Colours(0xFFB07A14, 0xFFFFF3D4, 0xFFE8C77A, 0xFF5A3D08, 0xFF1C2028, 0xFFFFFFFF, 0xFF5A4FC4));
     private static final StableIds<LedgerEntry.Kind> KINDS = StableIds.of(LedgerEntry.Kind.class);
@@ -189,7 +189,7 @@ public final class CryptoWalletApp implements IDesktopApp {
     private static final int PLACES = 8;
 
     /* The wallet that last asked each computer for something, which its answer is for. */
-    private static final Map<IHostAddress, CryptoWalletApp> ASKING = new HashMap<>();
+    private static final Map<IHostAddress, CryptoWalletApp> ASKING = HostMemory.ofAll();
 
     /** The wallet of the computer at {@code host}; its monitor shows it as any window. */
     public CryptoWalletApp(final IHostAddress host) {
@@ -356,7 +356,8 @@ public final class CryptoWalletApp implements IDesktopApp {
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
-        if (Util.getMillis() - lastRequestMillis >= REFRESH_MILLIS) {
+        // A wallet is its opener's: on a monitor's face in the world it asks nothing, and shows what it last had.
+        if (!OffscreenDesktop.drawingFace() && Util.getMillis() - lastRequestMillis >= REFRESH_MILLIS) {
             request();
         }
         g.fill(x, y, x + width, y + height, skin.windowBg());

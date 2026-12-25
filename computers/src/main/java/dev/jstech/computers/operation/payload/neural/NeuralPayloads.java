@@ -67,7 +67,8 @@ public final class NeuralPayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, NeuralRequestPayload.TYPE, NeuralRequestPayload.STREAM_CODEC,
-                ComputerAccess.machine(NeuralRequestPayload::host), NeuralPayloads::handle);
+                ComputerAccess.machineOrFaceWhen(NeuralRequestPayload::host,
+                        asked -> asked.action() == NeuralRequestPayload.LOOK), NeuralPayloads::handle);
         registrar.playToClient(NeuralStatePayload.TYPE, NeuralStatePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> {
                     NeuralManagerApp.accept(payload);

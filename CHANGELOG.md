@@ -10,7 +10,13 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 ## [Unreleased]
 
 ### API
-- (Core) Versions: J's Core's API is at version 125. The entries below say what versions 116 to 125 brought.
+- (Core) Versions: J's Core's API is at version 126. The entries below say what versions 116 to 126 brought.
+- (Core) Styles (version 126): `Style.tabLabel(active, menu)`, the colour of a tab's words, light on a menu's dark glass
+  and dark on a window. Experimental.
+- (Core) Texts: two `TextKey` of the same key are the same sentence, whether or not both have its English at hand, so a
+  sentence the server sent a player's game is equal to the one the game's own code declares.
+- (Core) Test kit: `ApiSurface.experimentalProblems` asks no `@ApiStatus.Experimental` of an `equals`, a `hashCode` or a
+  `toString` a promised type comes to declare: every object had them already.
 - (Core) Screens (version 125): `TextScreen`, the grid of characters a text program draws on, and `Tube`, what a
   monitor's glass shows of the colours, are promised. Experimental.
 - (Core) Materials (version 124): `Forms.SPONGE`, a metal won without melting it, porous as it was left, and
@@ -1190,6 +1196,27 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   it.
 
 ### Fixed
+- (Computers) Racks and servers: on a player's screen the servers of one rack shared the console of whichever was up
+  first, its greeting, the lines typed at it, the windows left open. Each one keeps its own now.
+- (Computers) Monitors: with the same program open at a screen and on a monitor in sight, or on two monitors, only one
+  of the windows went on being told how its machine stands, and the other stood still or showed the other machine's.
+- (Computers) Monitors: Automation Manager, Backup Console, Cluster Manager, Craft Planner, Crafting Manager, Pattern
+  Studio, Storage Insights and other managers stood empty on a monitor in the world, and wrote a warning in the
+  server's log every few seconds. They show their machine to whoever sees the monitor.
+- (Computers) Files: what is starred in GNOME Files was forgotten when the player left the world. The computer keeps it.
+- (Computers) Windows: some fifty programs could be dragged so small that their parts stood on one another. A window is
+  no smaller than its program is drawn for.
+- (Computers) Racks and servers: a rack's card said READY of a server its own assembly found an error in, with no memory
+  for instance. It says INCOMPLETE, and so does a Floor Server's screen.
+- (Computers) Firmware: "No bootable device" lay over the top of the maker's logo; the logo goes while it is up.
+- (Computers) KVM Switch: its bar named the machines F1 to F8 while the keys 1 to 8 put them on the screen.
+- (Core) Resource packs: a pack with glowing textures filled the log with thousands of lines each time the game loaded.
+- (Core) Settings: the words of the chosen tab could hardly be read on the settings screen opened from the menu.
+- (Core, Computers) Recipe viewers: JEI's list left out the disks that come with a system on them, all but the first
+  disk of an installer on several, and all but one of the microblocks the creative tab shows. It lists each now.
+- (Core) Machine screens: a machine that works on liquids alone showed an empty window with an arrow in it. It shows its
+  tanks, in at the left and out at the right, and a machine's name runs up to its screen before it is cut, at a whole
+  word.
 - (Computers) A Vintage Crafting Computer too slow for one item a tick never fed its machines: it now hands them one as
   often as it has done the work.
 - (Computers) With a supercomputer, every craft on the same Crafting Computer had the whole of its speed, as if each had a

@@ -21,7 +21,6 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -52,7 +51,7 @@ public final class RescueScreen extends AbstractComputerScreen<MonitorSessionMen
     private long stageFrom = System.currentTimeMillis();
 
     /* What each machine's session showed last, as the server told it. */
-    private static final Map<IHostAddress, RescuePayloads.State> SHOWN = new HashMap<>();
+    private static final Map<IHostAddress, RescuePayloads.State> SHOWN = HostMemory.ofAll();
     private static final long COUNT_MS = 10_000L;
     private static final long STARTING_MS = 1_500L;
     private static final long MEMTEST_PASS_MS = 8_000L;

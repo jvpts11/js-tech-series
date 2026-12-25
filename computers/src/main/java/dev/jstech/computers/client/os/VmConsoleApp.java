@@ -121,6 +121,16 @@ public final class VmConsoleApp implements IDesktopApp {
     }
 
     @Override
+    public int minWidth() {
+        return SMALL_W;
+    }
+
+    @Override
+    public int minHeight() {
+        return SMALL_H;
+    }
+
+    @Override
     public void applySkin(final OsSkin osSkin) {
         this.skin = osSkin;
     }

@@ -25,7 +25,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -56,7 +55,7 @@ public final class PlayerTextScreen extends AbstractComputerScreen<MonitorSessio
             new Glass(0xFF000000, 0xFFAAAAAA, 0xFFAAAAAA));
 
     /* What each machine's system shows, as it was last sent. */
-    private static final Map<IHostAddress, PlayerScreenPayloads.Screen> SHOWN = new HashMap<>();
+    private static final Map<IHostAddress, PlayerScreenPayloads.Screen> SHOWN = HostMemory.ofAll();
 
     public PlayerTextScreen(final MonitorSessionMenu session, final Inventory inventory, final Component title) {
         super(session, inventory, title);

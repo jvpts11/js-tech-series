@@ -126,7 +126,7 @@ Table: Integra Phi co-processors
 
 A Phi's tooltip gives its slots as "Supercomputer slots 1-2" for the Integra Phi 5100. The nodes are counted across the racks on the run, from the top down in each, and the first six are the rated slots, numbered 1 to 6. The interface takes the racks in the order it finds them along the cable, the nearest first.
 
-Slot 1 gives 8 crafts at a time, slot 2 gives 16 crafts, and each one after it twice as many, up to 256 in slot 6. Together the six slots give 504, and slots 5 and 6 take only the Integra Phi 9000. A supercomputer has no more than six, so for more crafts you build a second one, with its own HBW Interface. While a job holds a node, the node's slot gives no crafts.
+Slot 1 gives 8 crafts at a time, slot 2 gives 16 crafts, and each one after it twice as many, up to 256 in slot 6. Together the six slots give 504 crafts at a time, and slots 5 and 6 take only the Integra Phi 9000. A supercomputer has no more than six, so for more crafts you build a second one, with its own HBW Interface. While a job holds a node, the node's slot gives no crafts.
 
 The CLUSTER MAP of the Cluster Manager shows each slot and its state ([](jsc:cluster_manager)).
 

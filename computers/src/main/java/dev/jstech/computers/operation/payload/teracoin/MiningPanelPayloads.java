@@ -43,7 +43,8 @@ public final class MiningPanelPayloads {
 
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, MiningPanelRequestPayload.TYPE, MiningPanelRequestPayload.STREAM_CODEC,
-                ComputerAccess.machine(MiningPanelRequestPayload::hostPos), MiningPanelPayloads::handle);
+                ComputerAccess.machineOrFaceWhen(MiningPanelRequestPayload::hostPos,
+                        asked -> asked.action() == MiningPanelRequestPayload.LOOK), MiningPanelPayloads::handle);
         registrar.playToClient(MiningPanelStatePayload.TYPE, MiningPanelStatePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> MiningPanelApp.accept(payload)));
     }

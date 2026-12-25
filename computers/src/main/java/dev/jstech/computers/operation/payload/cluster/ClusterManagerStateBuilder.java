@@ -164,7 +164,8 @@ public final class ClusterManagerStateBuilder {
                 || selKind == ClusterManagerStatePayload.KIND_AI) && selIndex >= 0 && selIndex < sections.size()) {
             detail = sectionDetail(cmc, level, sections.get(selIndex), selIndex, items, dests);
         }
-        return new ClusterManagerStatePayload(head, clusters, detail, wireJob(cmc, hubs, sections), items, dests);
+        return new ClusterManagerStatePayload(cmc.hostAddress(), head, clusters, detail, wireJob(cmc, hubs, sections),
+                items, dests);
     }
 
     /** The storage of each of these servers whose block, a rack or a Floor Server, is loaded. */

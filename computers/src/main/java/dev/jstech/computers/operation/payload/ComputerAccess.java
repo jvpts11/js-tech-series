@@ -69,8 +69,8 @@ public final class ComputerAccess {
      * window on a face asks its machine nothing from further off.
      */
     public static final double FACE_REACH = LiveRate.SEEN + PeripheralLine.range(HardwareEra.ADVANCED);
-    /* How far from a screen it is taken as seen: as far as it is drawn from, and the camera's own step behind them. */
-    private static final double GLASS_REACH = LiveRate.SEEN + 8.0;
+    /** How far from a screen it is taken as seen: as far as it is drawn from, and the camera's own step behind them. */
+    public static final double GLASS_REACH = LiveRate.SEEN + 8.0;
 
     private ComputerAccess() {
     }

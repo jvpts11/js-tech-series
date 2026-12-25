@@ -47,6 +47,16 @@ final class MirroredWindowApp implements IDesktopApp {
     }
 
     @Override
+    public int minWidth() {
+        return SMALL_W;
+    }
+
+    @Override
+    public int minHeight() {
+        return SMALL_H;
+    }
+
+    @Override
     public void applySkin(final OsSkin applied) {
         this.skin = applied;
     }

@@ -70,7 +70,7 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
     private int pressedControl = DesktopWindow.BUTTON_NONE;
     private int dragging = DRAG_NONE;
     private double dragValue;
-    private long nextLookAt;
+    private long lookedAt;
     private long nextBrowseAt;
     private long lastClickAt;
     private int lastRow = -1;
@@ -257,7 +257,7 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
         this.mouseX = mx;
         this.mouseY = my;
         final long now = Util.getMillis();
-        if (now >= nextLookAt) {
+        if (FaceReach.due(host, lookedAt, now, LOOK_EVERY)) {
             look();
         }
         if (now >= nextBrowseAt) {
@@ -1296,12 +1296,16 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
     }
 
     private void look() {
-        nextLookAt = Util.getMillis() + LOOK_EVERY;
+        lookedAt = Util.getMillis();
         send(SoundfoundryActionPayload.LOOK, SoundfoundryStates.revisionOf(host));
     }
 
     private void browse() {
         nextBrowseAt = Util.getMillis() + BROWSE_EVERY;
+        // The page open is the player's own, at the screen: a face goes on showing the one they left.
+        if (OffscreenDesktop.drawingFace()) {
+            return;
+        }
         // The Vinyl page asks the drive for itself; the server is asked for the page shown before it, for the sidebar.
         PacketDistributor.sendToServer(new SoundfoundryBrowsePayload(host, page == VINYL_PAGE
                 ? SoundfoundryPagePayload.HOME : page, page == VINYL_PAGE ? "" : arg));

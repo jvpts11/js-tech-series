@@ -48,7 +48,6 @@ import dev.jstech.core.text.TextKey;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -97,7 +96,7 @@ public final class ClusterManagerApp implements IDesktopApp {
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/cluster_manager",
             new Colours(0xFF2A9D4A, 0xFFB5781A, 0xFFC0392B, 0xFFFCE3A1, 0xFF6B4E00));
 
-    private static ClusterManagerApp active;
+    private static final ProgramWindows<ClusterManagerApp> WINDOWS = new ProgramWindows<>();
 
     private final IHostAddress host;
     private OsSkin skin = OsSkin.fallback();
@@ -308,22 +307,22 @@ public final class ClusterManagerApp implements IDesktopApp {
                 .setPrimary(true));
         renameCancel = renamePopup.add(new Button(GameText.resolve(ClusterManagerTexts.CANCEL), renamePopup::close));
 
-        active = this;
         lastAnswerMillis = Util.getMillis();
         request();
     }
 
-    /** Routes a state from the server to the open window. */
+    /** Routes a state from the server to the window that asked: the cluster in it is the one it has chosen. */
     public static void accept(final ClusterManagerStatePayload payload) {
-        if (active != null) {
-            active.state = payload;
-            active.lastAnswerMillis = Util.getMillis();
-            active.unanswered = Math.max(0, active.unanswered - 1);
+        final ClusterManagerApp window = WINDOWS.asker(payload.host());
+        if (window != null) {
+            window.state = payload;
+            window.lastAnswerMillis = Util.getMillis();
+            window.unanswered = Math.max(0, window.unanswered - 1);
             // A click made while this answer was on its way is not undone by it: the click's own answer follows.
-            if (payload.detail().kind() >= 0 && active.unanswered == 0) {
-                active.tab = payload.detail().kind();
-                active.selIndex = payload.detail().index();
-                active.tabs.setSelected(active.tab);
+            if (payload.detail().kind() >= 0 && window.unanswered == 0) {
+                window.tab = payload.detail().kind();
+                window.selIndex = payload.detail().index();
+                window.tabs.setSelected(window.tab);
             }
         }
     }
@@ -335,12 +334,11 @@ public final class ClusterManagerApp implements IDesktopApp {
             unanswered = 0;
         }
         unanswered++;
-        PacketDistributor.sendToServer(new RequestClusterManagerPayload(host, tab, selIndex));
+        WINDOWS.ask(host, this, new RequestClusterManagerPayload(host, tab, selIndex));
     }
 
     @Override
     public void onRestored() {
-        active = this;
         // An ask left unanswered while the window was away is not waited for.
         unanswered = 0;
         lastAnswerMillis = Util.getMillis();
@@ -348,11 +346,12 @@ public final class ClusterManagerApp implements IDesktopApp {
     }
 
     private void act(final int action) {
-        PacketDistributor.sendToServer(ClusterManagerActionPayload.bulk(host, action, tab, selIndex));
+        WINDOWS.ask(host, this, ClusterManagerActionPayload.bulk(host, action, tab, selIndex));
     }
 
     private void actNode(final int action, final WireNode node) {
-        PacketDistributor.sendToServer(new ClusterManagerActionPayload(host, action, tab, selIndex, node.rackPos(), node.row()));
+        WINDOWS.ask(host, this,
+                new ClusterManagerActionPayload(host, action, tab, selIndex, node.rackPos(), node.row()));
     }
 
     @Override
@@ -364,6 +363,7 @@ public final class ClusterManagerApp implements IDesktopApp {
     @Override
     public void onClosed() {
         sections.onClosed();
+        WINDOWS.closed(host, this);
     }
 
     @Override
@@ -609,7 +609,7 @@ public final class ClusterManagerApp implements IDesktopApp {
         if (moveItem != null && state != null && !state.dests().isEmpty()) {
             final WireDest dest = state.dests().get(Math.min(moveDest, state.dests().size() - 1));
             final long qty = moveQty < 0 ? moveItem.total() : Math.min(moveQty, moveItem.total());
-            PacketDistributor.sendToServer(new ClusterMoveOutPayload(host, selIndex, moveItem.key(), qty, dest.pos()));
+            WINDOWS.ask(host, this, new ClusterMoveOutPayload(host, selIndex, moveItem.key(), qty, dest.pos()));
         }
         movePopup.close();
     }
@@ -627,7 +627,7 @@ public final class ClusterManagerApp implements IDesktopApp {
 
     private void applyRename() {
         if (state != null) {
-            PacketDistributor.sendToServer(new ClusterRenamePayload(host, tab, selIndex, renameField.edit().strip()));
+            WINDOWS.ask(host, this, new ClusterRenamePayload(host, tab, selIndex, renameField.edit().strip()));
         }
         renamePopup.close();
     }
@@ -652,7 +652,7 @@ public final class ClusterManagerApp implements IDesktopApp {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
         // The clusters are asked for even while a group of servers shows: the Inventory lists them among its groups.
-        if (!OffscreenDesktop.drawingFace() && Util.getMillis() - lastRequestMillis >= REFRESH_MILLIS) {
+        if (FaceReach.due(host, lastRequestMillis, Util.getMillis(), REFRESH_MILLIS)) {
             request();
         }
         sections.renderStrip(g, font, windowX, windowY, windowW);

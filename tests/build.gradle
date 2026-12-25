@@ -158,6 +158,10 @@ neoForge {
             gameDirectory = rootProject.file('run')
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // -PplayWorld=<a world's folder in run/saves> opens that world at once, past the title screen.
+            if (providers.gradleProperty('playWorld').present) {
+                programArguments.addAll '--quickPlaySingleplayer', providers.gradleProperty('playWorld').get()
+            }
         }
 
         // Client tests, run by the Core's test kit: real client windows that create a test world, drive the

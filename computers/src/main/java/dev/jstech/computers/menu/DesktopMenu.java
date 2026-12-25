@@ -13,6 +13,7 @@ import dev.jstech.computers.glasses.GlassesDesktop;
 import dev.jstech.computers.gui.layout.NetworkInteractorLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
+import dev.jstech.computers.operation.payload.MachineAtPayload;
 import dev.jstech.computers.remote.RemoteSessions;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
@@ -115,6 +116,7 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
         this.ramReservedMb = ramReservedMb;
         this.era = era;
         this.shownInventory = new ShownInventory(playerInventory.player, INVENTORY_SLOTS);
+        MachineAtPayload.tell(playerInventory.player, host);
         /*
          * The player's 36 inventory slots in vanilla order: 27 main (indices 9-35) then 9 hotbar (0-8). The
          * x/y are placeholders, and the client recreates them with real positions when a window shows them

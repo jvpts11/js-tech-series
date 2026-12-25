@@ -43,7 +43,6 @@ import java.util.function.Supplier;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import static dev.jstech.computers.client.os.TabbedWindowLook.FIELD_H;
@@ -122,7 +121,7 @@ public final class MiningPanelApp implements IDesktopApp {
     private static final long REFRESH_MILLIS = 2000L;
     private static final double SECONDS_PER_HOUR = 3_600.0;
 
-    private static MiningPanelApp active;
+    private static final ProgramWindows<MiningPanelApp> WINDOWS = new ProgramWindows<>();
 
     /** The panel of the computer at {@code host}. */
     public MiningPanelApp(final IHostAddress host) {
@@ -155,44 +154,41 @@ public final class MiningPanelApp implements IDesktopApp {
         accept = root.add(new Button(GameText.resolve(MiningPanelTexts.ACCEPT), () -> answer(true))
                 .setPrimary(true));
         refuse = root.add(new Button(GameText.resolve(MiningPanelTexts.REFUSE), () -> answer(false)));
-        active = this;
         request(MiningPanelRequestPayload.LOOK, "", 0L);
     }
 
-    /** Routes the network's answer to the open panel of that computer. */
+    /** Routes the network's answer to the panel that asked: the pool in it is the one it has chosen. */
     public static void accept(final MiningPanelStatePayload payload) {
-        if (active != null && payload.hostPos().equals(active.host)) {
-            final int named = active.state == null ? 0 : active.state.pools().size();
-            active.state = payload;
-            active.chosenPool = payload.chosen();
+        final MiningPanelApp window = WINDOWS.asker(payload.hostPos());
+        if (window != null) {
+            final int named = window.state == null ? 0 : window.state.pools().size();
+            window.state = payload;
+            window.chosenPool = payload.chosen();
             // The list has a line for each pool there is, and is made again, which closes it, only when that changes.
             if (payload.pools().size() != named) {
-                active.poolChoice.setOptions(active.poolNames());
+                window.poolChoice.setOptions(window.poolNames());
             }
-            if (!active.nameField.isFocused()) {
-                active.nameField.set(payload.pool().name());
+            if (!window.nameField.isFocused()) {
+                window.nameField.set(payload.pool().name());
             }
-            if (!active.ownerField.isFocused()) {
-                active.ownerField.set(payload.pool().owner());
+            if (!window.ownerField.isFocused()) {
+                window.ownerField.set(payload.pool().owner());
             }
-            if (!payload.pool().yours() && active.tab == SETTINGS) {
-                active.tab = POOL;
+            if (!payload.pool().yours() && window.tab == SETTINGS) {
+                window.tab = POOL;
             }
-            active.askingList.setSelected(active.askingIndex());
+            window.askingList.setSelected(window.askingIndex());
         }
     }
 
     @Override
     public void onRestored() {
-        active = this;
         request(MiningPanelRequestPayload.LOOK, "", 0L);
     }
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        WINDOWS.closed(host, this);
     }
 
     @Override
@@ -235,7 +231,7 @@ public final class MiningPanelApp implements IDesktopApp {
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
-        if (Util.getMillis() - lastRequestMillis >= REFRESH_MILLIS) {
+        if (FaceReach.due(host, lastRequestMillis, Util.getMillis(), REFRESH_MILLIS)) {
             request(MiningPanelRequestPayload.LOOK, "", 0L);
         }
         g.fill(x, y, x + width, y + height, skin.windowBg());
@@ -328,7 +324,7 @@ public final class MiningPanelApp implements IDesktopApp {
 
     private void request(final int action, final String text, final long value) {
         lastRequestMillis = Util.getMillis();
-        PacketDistributor.sendToServer(new MiningPanelRequestPayload(host, action, chosenPool, text, value));
+        WINDOWS.ask(host, this, new MiningPanelRequestPayload(host, action, chosenPool, text, value));
     }
 
     private void feeMoved(final double fraction) {

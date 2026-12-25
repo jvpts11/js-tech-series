@@ -42,7 +42,6 @@ import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -106,7 +105,7 @@ public final class LithographyApp implements IDesktopApp {
     private static final Palette<Fit> FIT = Palettes.declare(JsComputers.MODID, "app/lithography_models",
             new Fit(0xFF1E7A1E, 0xFFA01E1E));
 
-    private static @Nullable LithographyApp active;
+    private static final ProgramWindows<LithographyApp> WINDOWS = new ProgramWindows<>();
 
     /** The program on the computer at {@code host}. */
     public LithographyApp(final IHostAddress host) {
@@ -124,37 +123,34 @@ public final class LithographyApp implements IDesktopApp {
         this.write = root.add(new Button(() -> modelsShown() ? GameText.resolve(LithographyTexts.WRITE_MASK_SET)
                 : GameText.resolve(LithoWords.button(state == null ? LithographyLook.NONE : state.look())),
                 this::writeMask));
-        active = this;
         request(LithographyRequestPayload.LOOK, null);
     }
 
-    /** Routes the computer's answer to the open window of that computer. */
+    /** Routes the computer's answer to the window that asked: the machine in it is the one it shows. */
     public static void accept(final LithographyStatePayload payload) {
-        if (active != null && payload.hostPos().equals(active.host)) {
-            active.state = payload;
-            active.station = payload.look().shown();
+        final LithographyApp window = WINDOWS.asker(payload.hostPos());
+        if (window != null) {
+            window.state = payload;
+            window.station = payload.look().shown();
         }
     }
 
-    /** Routes the Models tab's list to the open window of that computer. */
+    /** Hands the Models tab's list to the windows of that computer. */
     public static void acceptModels(final LithographyModelsPayload payload) {
-        if (active != null && payload.hostPos().equals(active.host)) {
-            active.models = payload.models();
-            active.casts = payload.casts();
-        }
+        WINDOWS.each(payload.hostPos(), window -> {
+            window.models = payload.models();
+            window.casts = payload.casts();
+        });
     }
 
     @Override
     public void onRestored() {
-        active = this;
         request(LithographyRequestPayload.LOOK, null);
     }
 
     @Override
     public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
+        WINDOWS.closed(host, this);
     }
 
     @Override
@@ -195,7 +191,7 @@ public final class LithographyApp implements IDesktopApp {
     @Override
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
-        if (Util.getMillis() - lastRequestMillis >= REFRESH_MILLIS) {
+        if (FaceReach.due(host, lastRequestMillis, Util.getMillis(), REFRESH_MILLIS)) {
             request(LithographyRequestPayload.LOOK, null);
         }
         g.fill(x, y, x + width, y + height, skin.windowBg());
@@ -320,7 +316,7 @@ public final class LithographyApp implements IDesktopApp {
 
     private void request(final int action, @Nullable final ResourceLocation mask) {
         lastRequestMillis = Util.getMillis();
-        PacketDistributor.sendToServer(new LithographyRequestPayload(host, action, station,
+        WINDOWS.ask(host, this, new LithographyRequestPayload(host, action, station,
                 mask == null ? ResourceLocation.withDefaultNamespace("air") : mask));
     }
 
