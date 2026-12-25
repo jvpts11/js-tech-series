@@ -16,6 +16,7 @@ import dev.jstech.core.client.recipeview.ProcessingRecipeViews;
 import dev.jstech.core.client.recipeview.RecipeViewers;
 import dev.jstech.core.client.recipeview.ViewKinds;
 import dev.jstech.core.machine.ProcessingKind;
+import dev.jstech.core.multipart.CoreSpaces;
 import dev.jstech.core.multipart.MicroblockRecipes;
 import dev.jstech.core.matter.MatterStack;
 import dev.jstech.core.multipart.MicroblockShowcase;
@@ -30,6 +31,8 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
+import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.extensions.vanilla.crafting.IExtendableCraftingRecipeCategory;
@@ -39,6 +42,7 @@ import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+import mezz.jei.api.registration.ISubtypeRegistration;
 import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
@@ -70,6 +74,26 @@ public final class CoreJeiPlugin implements IModPlugin {
     @Override
     public ResourceLocation getPluginUid() {
         return ResourceLocation.fromNamespaceAndPath(JsCore.MODID, "jei_plugin");
+    }
+
+    /*
+     * A microblock is one item for every shape, thickness and material: the list shows each one the creative tab does,
+     * and a rule looked up is the same for them all.
+     */
+    @Override
+    public void registerItemSubtypes(final ISubtypeRegistration registration) {
+        registration.registerSubtypeInterpreter(CoreSpaces.MICROBLOCK.get(), new ISubtypeInterpreter<>() {
+            @Override
+            public @Nullable Object getSubtypeData(final ItemStack stack, final UidContext context) {
+                return context == UidContext.Recipe ? null : MicroblockRecipes.pieceOf(stack);
+            }
+
+            @Override
+            public String getLegacyStringSubtypeInfo(final ItemStack stack, final UidContext context) {
+                final Object piece = getSubtypeData(stack, context);
+                return piece == null ? "" : piece.toString();
+            }
+        });
     }
 
     /* The Core's gases among JEI's ingredients, each drawn as the Gas Cylinder painted for it. */

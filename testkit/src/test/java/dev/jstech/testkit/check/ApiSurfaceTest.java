@@ -145,6 +145,42 @@ class ApiSurfaceTest {
     }
 
     @Test
+    void experimentalProblems_askNothingOfWhatEveryObjectHas() throws IOException {
+        write("com/demo/kit/Named.java", """
+                package com.demo.kit;
+
+                public final class Named {
+                    @Override
+                    public boolean equals(final Object other) {
+                        return other instanceof Named;
+                    }
+
+                    @Override
+                    public int hashCode() {
+                        return 1;
+                    }
+
+                    public int size() {
+                        return 0;
+                    }
+                }
+                """);
+        final ApiSurface surface = surface(Set.of(LEAK));
+        surface.photoProblems();
+        final String proposal = Files.readString(folder.resolve("proposals").resolve("demo.txt"));
+        Files.createDirectories(folder.resolve("photos"));
+        Files.writeString(folder.resolve("photos").resolve("demo.txt"), proposal);
+
+        final List<String> unmarked = surface.experimentalProblems().stream()
+                .filter(line -> line.startsWith("com.demo.kit.Named  ")).toList();
+
+        assertTrue(proposal.contains("com.demo.kit.Named  boolean equals(Object)"), proposal);
+        assertTrue(unmarked.stream().anyMatch(line -> line.contains("int size()")), () -> unmarked.toString());
+        assertTrue(unmarked.stream().noneMatch(line -> line.contains("equals") || line.contains("hashCode")),
+                () -> unmarked.toString());
+    }
+
+    @Test
     void experimentalProblems_takeTheMarkFromThePackage() throws IOException {
         final ApiSurface surface = surface(Set.of(LEAK));
         surface.photoProblems();

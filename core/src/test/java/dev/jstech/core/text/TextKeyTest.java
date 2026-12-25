@@ -8,6 +8,7 @@
 package dev.jstech.core.text;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
@@ -39,5 +40,14 @@ class TextKeyTest {
         final TextKey outer = TextKey.of("jscore.test.outer", "%s and %s");
         final TextKey inner = TextKey.of("jscore.test.inner", "inner");
         assertEquals(new Text.Translated(outer, List.of(inner.text(), Text.literal("7"))), outer.with(inner, 7));
+    }
+
+    @Test
+    void equals_isTheKeyAloneSoASentenceThatCrossedTheWireIsStillItself() {
+        final TextKey declared = TextKey.of("jscore.test.drive", "Dock Station");
+        final TextKey sent = TextKey.of("jscore.test.drive", "jscore.test.drive");
+        assertEquals(declared.text(), sent.text());
+        assertEquals(declared.hashCode(), sent.hashCode());
+        assertNotEquals(declared, TextKey.of("jscore.test.port", "Dock Station"));
     }
 }

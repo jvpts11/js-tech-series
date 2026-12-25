@@ -87,7 +87,7 @@ public final class MachineChrome {
     public static void plates(final GuiGraphics g, final Font font, final int x, final int y, final String name,
                               final int most, final String rating) {
         final MachineArt.Colours c = MachineArt.PALETTE.get();
-        MachineArt.plate(g, font, x + PLATE_X, y + NAME_PLATE_Y, MachineArt.fit(font, name, most - PLATE_MARGIN),
+        MachineArt.plate(g, font, x + PLATE_X, y + NAME_PLATE_Y, MachineArt.fitWords(font, name, most - PLATE_MARGIN),
                 c.aluminium(), c.plateInk());
         MachineArt.plate(g, font, x + PLATE_X, y + CLASS_PLATE_Y, MachineArt.fit(font, rating, PLATE_TEXT_ROOM),
                 c.classPlate(), c.classInk());

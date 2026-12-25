@@ -20,12 +20,14 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -42,8 +44,17 @@ public final class ClientPayloads {
 
     /** When each player last had a refusal written down; the server thread is the only one that touches it. */
     private static final Map<UUID, Long> LAST_LOGGED = new HashMap<>();
+    /* Told of every refusal, for a test that nothing it draws asks the server what the server will not answer. */
+    @Nullable
+    private static Consumer<CustomPacketPayload.Type<?>> refusals;
 
     private ClientPayloads() {
+    }
+
+    /** Hands {@code watcher} the kind of every payload refused from now on, on the server's thread; null for none. */
+    @ApiStatus.Internal
+    public static void watchRefusals(@Nullable final Consumer<CustomPacketPayload.Type<?>> watcher) {
+        refusals = watcher;
     }
 
     /** Registers a payload a client sends, handled only for a sender its gate admits. */
@@ -139,6 +150,9 @@ public final class ClientPayloads {
     private static void refused(@Nullable final Player player, final CustomPacketPayload.Type<?> type) {
         if (player == null) {
             return;
+        }
+        if (refusals != null) {
+            refusals.accept(type);
         }
         final long now = System.currentTimeMillis();
         final Long last = LAST_LOGGED.get(player.getUUID());

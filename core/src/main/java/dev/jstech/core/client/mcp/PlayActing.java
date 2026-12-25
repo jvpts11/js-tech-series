@@ -33,6 +33,7 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -890,12 +891,33 @@ public final class PlayActing {
                 if (game.screen != null) {
                     ScreenGestures.keyUp(game.screen, key.getValue());
                 }
-            } else {
+            } else if (!gamesOwn(game, key)) {
                 KeyMapping.click(key);
             }
             TestRecorder.agentDid(new RecordedTest.Key(key.getValue()));
             return done("pressed", true);
         });
+    }
+
+    /*
+     * The keys the game answers itself in the world, bound to nothing: Escape its menu, F1 its HUD hidden and back, F3
+     * its debug screen; and the picture key, which no click of its mapping takes. Whether this was one of them.
+     */
+    private static boolean gamesOwn(final Minecraft game, final InputConstants.Key key) {
+        if (game.options.keyScreenshot.isActiveAndMatches(key)) {
+            Screenshot.grab(game.gameDirectory, game.getMainRenderTarget(),
+                    said -> game.execute(() -> game.gui.getChat().addMessage(said)));
+            return true;
+        }
+        switch (key.getValue()) {
+            case GLFW.GLFW_KEY_ESCAPE -> game.pauseGame(false);
+            case GLFW.GLFW_KEY_F1 -> game.options.hideGui = !game.options.hideGui;
+            case GLFW.GLFW_KEY_F3 -> game.getDebugOverlay().toggleOverlay();
+            default -> {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** What acts on the screen open. */

@@ -7,6 +7,8 @@
  */
 package dev.jstech.testkit.check;
 
+import java.util.Set;
+
 /**
  * One thing a mod promises: a type, or a member of one, in the words the API's photo writes it with.
  *
@@ -21,6 +23,9 @@ public record ApiPromise(String owner, String what, boolean experimental) {
     /** How a member or a type marked as going starts, after the word for a type if it is one. */
     public static final String DEPRECATED = "deprecated ";
 
+    private static final Set<String> EVERY_OBJECTS =
+            Set.of("boolean equals(Object)", "int hashCode()", "String toString()");
+
     /** The promise as the photo keys it: its owner, two spaces, and what it says. */
     public String key() {
         return owner + "  " + what;
@@ -29,5 +34,10 @@ public record ApiPromise(String owner, String what, boolean experimental) {
     /** Whether it is a type rather than a member of one. */
     public boolean isType() {
         return what.startsWith(TYPE);
+    }
+
+    /** Whether it is a member every object has, which a type only says anew: how it is equal, and how it reads. */
+    public boolean everyObjectHasIt() {
+        return EVERY_OBJECTS.contains(what);
     }
 }

@@ -62,4 +62,18 @@ public record TextKey(String key, String english) {
         }
         return new Text.Translated(this, texts);
     }
+
+    /**
+     * The same key is the same sentence, however much of its English is at hand: a sentence the server sent a player's
+     * game comes with its key alone, and is still the one the game's own code declares.
+     */
+    @Override
+    public boolean equals(final Object other) {
+        return other instanceof TextKey sentence && this.key.equals(sentence.key);
+    }
+
+    @Override
+    public int hashCode() {
+        return this.key.hashCode();
+    }
 }

@@ -418,6 +418,16 @@ public final class MachineArt {
         return font.plainSubstrByWidth(text, (int) Math.floor(width / SMALL));
     }
 
+    /** The same, cut after its last word that fits, or inside the first when not even that one does. */
+    static String fitWords(final Font font, final String text, final int width) {
+        final String cut = fit(font, text, width);
+        if (cut.length() == text.length() || text.charAt(cut.length()) == ' ') {
+            return cut;
+        }
+        final int word = cut.lastIndexOf(' ');
+        return word > 0 ? cut.substring(0, word) : cut;
+    }
+
     /** A bakelite rocker on a chrome escutcheon, up for on. */
     public static void rocker(final GuiGraphics g, final int x, final int y, final boolean on) {
         drop(g, x, y, x + 14, y + 22);

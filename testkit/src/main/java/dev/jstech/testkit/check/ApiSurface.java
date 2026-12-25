@@ -249,8 +249,9 @@ public final class ApiSurface {
             }
             for (final ApiPromise promise : mod.getValue()) {
                 final Integer version = photo.versions().get(promise.key());
-                if (version == null) {
+                if (version == null || promise.everyObjectHasIt()) {
                     // Not in the photo yet: the photo's check says so, and what it is new at is not known until then.
+                    // And a type that comes to say how it is equal, or how it reads, gives a mod nothing new to call.
                     continue;
                 }
                 final boolean expected = newerThanStable(promise, photo, types);

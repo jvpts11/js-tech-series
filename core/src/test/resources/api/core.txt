@@ -5508,6 +5508,7 @@ stable 113
 10 dev.jstech.core.gui.style.Style  boolean textShadow()
 10 dev.jstech.core.gui.style.Style  int colour(String)
 10 dev.jstech.core.gui.style.Style  int colour(StyleRole)
+126 dev.jstech.core.gui.style.Style  int tabLabel(boolean, boolean)
 10 dev.jstech.core.gui.style.StyleFile  type record(Optional<String> name, Optional<ResourceLocation> parent, Optional<String> palette, Map<String, String> colours, Map<String, StyleSprite> pieces, StyleMetrics.Partial metrics, StyleFinish.Partial finish, Optional<ResourceLocation> font, Optional<ResourceLocation> clickSound, Optional<Boolean> textShadow)
 10 dev.jstech.core.gui.style.StyleFile  static final Codec<StyleFile> CODEC
 10 dev.jstech.core.gui.style.StyleFile  static final String FOLDER
@@ -13540,6 +13541,8 @@ stable 113
 10 dev.jstech.core.text.TextKey  type record(String key, String english)
 10 dev.jstech.core.text.TextKey  Text text()
 10 dev.jstech.core.text.TextKey  Text with(Object...)
+126 dev.jstech.core.text.TextKey  boolean equals(Object)
+126 dev.jstech.core.text.TextKey  int hashCode()
 10 dev.jstech.core.text.TextKey  static TextKey of(String, String)
 10 dev.jstech.core.text.TextLists  type final class
 10 dev.jstech.core.text.TextLists  static Text join(String, List<? extends Text>)

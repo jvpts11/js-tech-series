@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -87,6 +88,19 @@ public final class Style {
     /** How the style draws {@code piece}. */
     public StyleSprite piece(final StylePiece piece) {
         return pieces.getOrDefault(piece, StyleSprite.NONE);
+    }
+
+    /**
+     * The colour of a tab's words, the chosen one's or another's, in a window or on a menu over the whole game. A tab
+     * that is a picture of the game's is glass, so on a menu its words are read against the menu behind it and take
+     * its text's colour; a style that fills its tabs has a colour of its own for them.
+     */
+    @ApiStatus.Experimental
+    public int tabLabel(final boolean active, final boolean menu) {
+        if (menu && !(piece(active ? StylePiece.TAB_ACTIVE : StylePiece.TAB) instanceof StyleSprite.Flat)) {
+            return colour(active ? StyleRole.MENU_TEXT : StyleRole.MENU_DIM);
+        }
+        return colour(active ? StyleRole.TAB_LABEL_ON : StyleRole.DIM);
     }
 
     public StyleMetrics metrics() {

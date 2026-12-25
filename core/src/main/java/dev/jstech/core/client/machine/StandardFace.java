@@ -20,6 +20,7 @@ import static dev.jstech.core.machine.MachineScreenLayout.METER_HEIGHT;
 import static dev.jstech.core.machine.MachineScreenLayout.METER_WIDTH;
 import static dev.jstech.core.machine.MachineScreenLayout.METER_X;
 import static dev.jstech.core.machine.MachineScreenLayout.METER_Y;
+import static dev.jstech.core.machine.MachineScreenLayout.PLATE_X;
 import static dev.jstech.core.machine.MachineScreenLayout.PROCESS_BOTTOM;
 import static dev.jstech.core.machine.MachineScreenLayout.PROCESS_RIGHT;
 import static dev.jstech.core.machine.MachineScreenLayout.PROCESS_X;
@@ -100,6 +101,8 @@ public final class StandardFace implements IMachineFace {
     /* What a panel writes under a glass with nothing in it. */
     private static final String EMPTY_TANK = "-";
     private static final int METER_LABEL_ROOM = 36;
+    /* How wide its name's plate may be: up to the LCD's bezel, a gap between them. */
+    private static final int NAME_MOST = LCD_X - PLATE_X - 6;
     private static final int SECONDS_A_MINUTE = 60;
     static final int MINUTES = MachineHistory.READINGS * MachineHistory.READING_SECONDS / SECONDS_A_MINUTE;
     private static final int TICKS_A_SECOND = 20;
@@ -115,6 +118,8 @@ public final class StandardFace implements IMachineFace {
     public void draw(final MachineView v) {
         final GuiGraphics g = v.g();
         final MachineBlockEntity machine = v.machine();
+        MachineChrome.plates(v, MachineWords.upper(GameText.of(machine.getBlockState().getBlock().getName())),
+                NAME_MOST);
         this.peak = meter(v, this.peak, METER_X, METER_Y, METER_WIDTH, METER_HEIGHT, METER_X + METER_WIDTH / 2,
                 METER_Y + METER_HEIGHT + 8);
         lcd(v, this.statistics, LCD_X, LCD_Y, LCD_WIDTH, LCD_HEIGHT);
@@ -124,9 +129,10 @@ public final class StandardFace implements IMachineFace {
                 v.y(SWITCH_Y + 4), false);
         MachineArt.engrave(g, v.font(), GameText.resolve(MachineScreenTexts.OFF), v.x(SWITCH_X + SWITCH_WIDTH + 4),
                 v.y(SWITCH_Y + SWITCH_HEIGHT - 4), false);
-        final String held = glass(v, GLASS_X, GLASS_Y, GLASS_HEIGHT, 0);
+        // A machine whose tanks are in its window shows its stored energy here.
+        final String held = glass(v, GLASS_X, GLASS_Y, GLASS_HEIGHT, TankWindow.of(machine) ? Integer.MAX_VALUE : 0);
         if (!held.isEmpty()) {
-            MachineArt.engrave(g, v.font(), MachineArt.fit(v.font(), held.toUpperCase(Locale.ROOT), LABEL_ROOM),
+            MachineArt.engrave(g, v.font(), MachineArt.fitWords(v.font(), held.toUpperCase(Locale.ROOT), LABEL_ROOM),
                     v.x(GLASS_X + GLASS_WIDTH / 2), v.y(GLASS_Y + GLASS_HEIGHT + 11), true);
         }
     }
@@ -163,6 +169,12 @@ public final class StandardFace implements IMachineFace {
             MachineArt.lcd(v.g(), v.font(), v.x(x), v.y(y), width, height, lcdLines(v, width - LCD_MARGINS),
                     machine.status() == MachineStatus.WORKING, true);
         }
+    }
+
+    /* Its plates are its own, the name on them as wide as its LCD leaves room. */
+    @Override
+    public boolean drawsPlates() {
+        return true;
     }
 
     @Override
@@ -218,7 +230,11 @@ public final class StandardFace implements IMachineFace {
             return List.of(GameText.component(MachineScreenTexts.TIP_SWITCH.with(
                     (machine.control().on() ? MachineScreenTexts.ON : MachineScreenTexts.OFF).text())));
         }
+        final boolean tanks = TankWindow.of(machine);
         if (MachineScreenLayout.on(x, y, GLASS_X - 3, GLASS_Y - 4, GLASS_WIDTH + 6, GLASS_HEIGHT + 8)) {
+            return tanks ? List.of(stored(machine)) : glassTooltip(machine);
+        }
+        if (tanks && TankWindow.onGlasses(x, y)) {
             return glassTooltip(machine);
         }
         if (RecipeViewers.any() && onProgress(v, x, y)) {
@@ -285,6 +301,9 @@ public final class StandardFace implements IMachineFace {
     private static boolean onProgress(final MachineView v, final double x, final double y) {
         if (!(v.machine() instanceof ProcessingMachineBlockEntity processing)) {
             return false;
+        }
+        if (TankWindow.of(processing)) {
+            return TankWindow.onArrow(x, y);
         }
         final ProcessingMachineBlockEntity.Layout layout = processing.layout();
         return MachineScreenLayout.onProgress(x, y, layout.lanes(), layout.inputs(), layout.outputs());
@@ -367,6 +386,10 @@ public final class StandardFace implements IMachineFace {
             return;
         }
         final ProcessingMachineBlockEntity.Layout layout = processing.layout();
+        if (TankWindow.of(processing)) {
+            TankWindow.draw(v, layout, share(processing.getProgress(), processing.getMaxProgress()));
+            return;
+        }
         final int lit = MachineArt.PALETTE.get().lampRun();
         if (MachineScreenLayout.fits(layout.lanes(), layout.inputs(), layout.outputs())) {
             for (int lane = 0; lane < layout.lanes(); lane++) {
@@ -535,12 +558,7 @@ public final class StandardFace implements IMachineFace {
                 }
             }
         }
-        if (lines.isEmpty()) {
-            final Energy energy = machine.power().energy();
-            lines.add(GameText.component(MachineScreenTexts.TIP_STORED.with(energy.amount(machine.power().stored()),
-                    energy.amount(machine.capacityShown()))));
-        }
-        return lines;
+        return lines.isEmpty() ? List.of(stored(machine)) : lines;
     }
 
     /*
@@ -561,6 +579,12 @@ public final class StandardFace implements IMachineFace {
             }
         }
         return glassTooltip(machine);
+    }
+
+    private static Component stored(final MachineBlockEntity machine) {
+        final Energy energy = machine.power().energy();
+        return GameText.component(MachineScreenTexts.TIP_STORED.with(energy.amount(machine.power().stored()),
+                energy.amount(machine.capacityShown())));
     }
 
     private static Component tankLine(final FluidTank tank) {

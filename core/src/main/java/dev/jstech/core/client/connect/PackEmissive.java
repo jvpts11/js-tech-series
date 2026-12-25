@@ -115,11 +115,16 @@ public final class PackEmissive {
         if (StepAside.CONNECTED_TEXTURES.steps()) {
             return;
         }
-        final String suffix = suffix(Minecraft.getInstance().getResourceManager());
+        final ResourceManager packs = Minecraft.getInstance().getResourceManager();
+        final String suffix = suffix(packs);
         if (suffix.isEmpty()) {
             return;
         }
-        final Function<Material, TextureAtlasSprite> textures = event.getTextureGetter();
+        final Function<Material, TextureAtlasSprite> stitched = event.getTextureGetter();
+        // Asked only for what a pack has: the game writes a whole stack trace for each texture it is asked for and
+        // lacks, and hardly any has a glowing one, so a pack with this file filled the log at every load.
+        final Function<ResourceLocation, Optional<TextureAtlasSprite>> textures = name -> inAPack(packs, name)
+                ? Optional.of(stitched.apply(new Material(InventoryMenu.BLOCK_ATLAS, name))) : Optional.empty();
         final Map<ResourceLocation, TextureAtlasSprite> found = new HashMap<>();
         final Map<ResourceLocation, Boolean> looked = new HashMap<>();
         for (final String tile : PackRules.current().tileFiles()) {
@@ -155,7 +160,7 @@ public final class PackEmissive {
 
     /* Whether a face of {@code model} has a texture with a glowing one, each texture looked up once. */
     private static boolean glows(final BakedModel model, final BlockState state, final String suffix,
-                                 final Function<Material, TextureAtlasSprite> textures,
+                                 final Function<ResourceLocation, Optional<TextureAtlasSprite>> textures,
                                  final Map<ResourceLocation, TextureAtlasSprite> found,
                                  final Map<ResourceLocation, Boolean> looked) {
         final RandomSource random = RandomSource.create(SEED);
@@ -170,21 +175,24 @@ public final class PackEmissive {
 
     /* Looks for the glowing texture of {@code texture} in the blocks' atlas; whether it has one. */
     private static boolean look(final ResourceLocation texture, final String suffix,
-                                final Function<Material, TextureAtlasSprite> textures,
+                                final Function<ResourceLocation, Optional<TextureAtlasSprite>> textures,
                                 final Map<ResourceLocation, TextureAtlasSprite> found,
                                 final Map<ResourceLocation, Boolean> looked) {
         final Boolean known = looked.get(texture);
         if (known != null) {
             return known;
         }
-        final TextureAtlasSprite sprite = textures.apply(new Material(InventoryMenu.BLOCK_ATLAS,
-                withSuffix(texture, suffix)));
-        final boolean has = !sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation());
-        if (has) {
-            found.put(texture, sprite);
-        }
-        looked.put(texture, has);
-        return has;
+        final Optional<TextureAtlasSprite> sprite = textures.apply(withSuffix(texture, suffix))
+                .filter(drawn -> !drawn.contents().name().equals(MissingTextureAtlasSprite.getLocation()));
+        sprite.ifPresent(drawn -> found.put(texture, drawn));
+        looked.put(texture, sprite.isPresent());
+        return sprite.isPresent();
+    }
+
+    /* Whether a pack has the picture drawn by the name {@code sprite}: a texture's own file, or a connected tile's. */
+    private static boolean inAPack(final ResourceManager packs, final ResourceLocation sprite) {
+        return packs.getResource(sprite.withPath(path -> "textures/" + path + ".png")).isPresent()
+                || packs.getResource(sprite.withPath(path -> path + ".png")).isPresent();
     }
 
     private static List<Direction> sides() {

@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.client.gui.component;
 
+import dev.jstech.core.client.live.LiveGraphics;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -53,9 +54,12 @@ public final class DrawnComponents {
         return last;
     }
 
-    /* A component drawn now, kept with the box it covers on the screen. */
+    /*
+     * A component drawn now, kept with the box it covers on the screen. One drawn into a picture of the world's, as a
+     * program's on a monitor's face, stands nowhere on it: its buttons were read as the game's menu's.
+     */
     static void drawn(final GuiGraphics g, final UiComponent component) {
-        if (!kept) {
+        if (!kept || g instanceof LiveGraphics) {
             return;
         }
         final Matrix4f moved = g.pose().last().pose();

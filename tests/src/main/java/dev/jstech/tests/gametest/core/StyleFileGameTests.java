@@ -49,6 +49,8 @@ public final class StyleFileGameTests {
     /** The contrast a text needs on its ground; a quieter text, three to one. */
     private static final double TEXT_CONTRAST = 4.5;
     private static final double QUIET_CONTRAST = 3.0;
+    /** The world behind a menu, darkened, at its lightest. */
+    private static final int MENU_GLASS = 0xFF303030;
     /** The class whose loading declares the eras' palettes. */
     private static final String ERA_THEMES = "dev.jstech.core.jstechseries.theme.client.EraThemes";
 
@@ -113,6 +115,15 @@ public final class StyleFileGameTests {
                         style.colour(flat.fill().get()));
                 if (ratio < TEXT_CONTRAST) {
                     faint.add(id + " notification text " + String.format("%.2f", ratio));
+                }
+            }
+            // A tab on a menu is read on its own fill, or through the game's glass on the darkened world behind it.
+            for (final boolean active : new boolean[] {true, false}) {
+                final int ground = style.piece(active ? StylePiece.TAB_ACTIVE : StylePiece.TAB) instanceof
+                        StyleSprite.Flat flat && flat.fill().isPresent() ? style.colour(flat.fill().get()) : MENU_GLASS;
+                final double ratio = ColorContrast.ratio(style.tabLabel(active, true), ground);
+                if (ratio < QUIET_CONTRAST) {
+                    faint.add(id + (active ? " chosen" : " other") + " tab on a menu " + String.format("%.2f", ratio));
                 }
             }
         });

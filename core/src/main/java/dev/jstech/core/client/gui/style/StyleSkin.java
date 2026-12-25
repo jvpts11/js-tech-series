@@ -172,8 +172,7 @@ public final class StyleSkin implements ISkin {
             sheen(g, x, y, w, h);
         }
         final int tw = textWidth(font, label);
-        drawText(g, font, label, x + (w - tw) / 2, y + (h - 8) / 2,
-                style.colour(active ? StyleRole.TAB_LABEL_ON : StyleRole.DIM));
+        drawText(g, font, label, x + (w - tw) / 2, y + (h - 8) / 2, style.tabLabel(active, menu));
     }
 
     @Override
