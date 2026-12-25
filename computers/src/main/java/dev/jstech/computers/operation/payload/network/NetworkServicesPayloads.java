@@ -68,9 +68,6 @@ public final class NetworkServicesPayloads {
         final ResourceLocation active = mainframe.activeEngine();
         final List<NetworkServicesPayload.EngineRow> installed = new ArrayList<>();
         for (final Map.Entry<ResourceLocation, String> entry : mainframe.installedEngines().entrySet()) {
-            if (installed.size() >= NetworkServicesPayload.MAX_ENGINES) {
-                break;
-            }
             final ResourceLocation program = entry.getKey();
             installed.add(new NetworkServicesPayload.EngineRow(program.toString(), clip(nameOf(program)),
                     clip(vendorOf(program, entry.getValue())), clip(entry.getValue()),
@@ -80,9 +77,6 @@ public final class NetworkServicesPayloads {
         final MainframeBlockEntity orchestrator = mainframe.orchestrator();
         final List<NetworkServicesPayload.SubframeRow> subframes = new ArrayList<>();
         for (final SubframeNode subframe : mainframe.networkSubframes()) {
-            if (subframes.size() >= NetworkServicesPayload.MAX_SUBFRAMES) {
-                break;
-            }
             final byte work;
             if (orchestrator == null || subframe.orchestratingMainframeUuid().isEmpty()) {
                 work = NetworkServicesPayload.SUBFRAME_IDLE;

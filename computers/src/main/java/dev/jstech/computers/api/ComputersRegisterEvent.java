@@ -12,6 +12,9 @@ import dev.jstech.computers.api.language.LanguageRegistry;
 import dev.jstech.computers.api.ai.IDatasetType;
 import dev.jstech.computers.api.ai.IModelType;
 import dev.jstech.computers.api.ai.LanguageModelDef;
+import dev.jstech.computers.api.chain.ChipDef;
+import dev.jstech.computers.api.chain.FilmFamily;
+import dev.jstech.computers.api.chain.MouldFamily;
 import dev.jstech.computers.api.machine.FileKindDef;
 import dev.jstech.computers.api.machine.IProgramWork;
 import dev.jstech.computers.api.machine.OwnComputers;
@@ -69,6 +72,7 @@ import dev.jstech.computers.storage.BroughtResources;
 import dev.jstech.core.audio.SoundCue;
 import dev.jstech.core.jstechseries.network.StateTable;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.text.Text;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
@@ -300,6 +304,38 @@ public final class ComputersRegisterEvent extends Event implements IModBusEvent 
     /** Makes {@code item} a case fan of that sheet, which seats in a fan seat of the cases of its era and later. */
     public void caseFan(final ItemLike item, final CaseFanSpec spec) {
         JsComputersApi.registerCaseFan(item, spec);
+    }
+
+    /**
+     * Has the Injection Moulders cut {@code tool} on a Mould Blank: the lithography program lists it as {@code name}
+     * with the others of its {@code family}, and a Vintage one is on the moulder's own Pantograph tab. As many as you
+     * bring are listed. {@code part} is what is shaped in it, by a moulding recipe your mod brings as data, or null for
+     * a board jig, which shapes nothing.
+     */
+    @ApiStatus.Experimental
+    public void mould(final ItemLike tool, final @Nullable ItemLike part, final MouldFamily family, final Era era,
+                      final Text name) {
+        JsComputersApi.registerMould(tool, part, family, era, name);
+    }
+
+    /**
+     * Makes a chip of yours on the chain, as this mod's processors and graphics chips are: the Lithography Station of
+     * its era writes its mask, and each of its wafers says which machine it goes to next. The steps' recipes are data
+     * your mod brings.
+     */
+    @ApiStatus.Experimental
+    public void chip(final ChipDef chip) {
+        JsComputersApi.registerChip(chip);
+    }
+
+    /**
+     * Has the printers print {@code film} on a Blank Film, from the lithography program: the Layout of a Vintage chip,
+     * which its Lithography Station writes a mask from, or a board's phototool. {@code name} is what the program calls
+     * it.
+     */
+    @ApiStatus.Experimental
+    public void film(final ItemLike film, final FilmFamily family, final Text name) {
+        JsComputersApi.registerFilm(film, family, name);
     }
 
     /** Makes {@code item} a quantum processor module of that sheet, set in a quantum computer's chandelier. */

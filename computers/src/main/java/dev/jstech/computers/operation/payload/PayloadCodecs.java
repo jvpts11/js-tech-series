@@ -42,7 +42,9 @@ public final class PayloadCodecs {
 
     /**
      * The first {@code most} of {@code all}, copied. A list longer than its codec's cap is not cut on the way but
-     * throws as it is written, which drops the player from the game, so a payload holds its lists to their caps.
+     * throws as it is written, which drops the player from the game, so a payload holds its lists to their caps. A cap
+     * is for what a player's game sends, and for a page that shows so many rows; what the server says of the content
+     * the mods brought (programs, commands, moulds) has none, since any mod may bring more of it.
      */
     public static <T> List<T> first(final List<T> all, final int most) {
         return List.copyOf(all.size() > most ? all.subList(0, most) : all);
@@ -54,5 +56,10 @@ public final class PayloadCodecs {
      */
     public static List<String> fitting(final List<String> ids, final int letters, final int most) {
         return ids.stream().filter(id -> id.length() <= letters).limit(most).toList();
+    }
+
+    /** Every one of {@code ids} no longer than {@code letters}, copied, however many there are. */
+    public static List<String> fitting(final List<String> ids, final int letters) {
+        return ids.stream().filter(id -> id.length() <= letters).toList();
     }
 }

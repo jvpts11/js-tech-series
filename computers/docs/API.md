@@ -131,6 +131,24 @@ event.expansionCard(MyItems.Q_CARD.get(), new PlainCardSpec(MY_KIND, QUANTUM, Pc
   entry: `new ComputerDef(era, forms, machine, parts, new CaseCooling(250, 1, 1, 2))` takes 250 W away on its own and
   has one fan seat at the rear, one on the top and two at the front; one declared without it is cooled from outside,
   as a server is by its rack, and has no temperature of its own (`computers/docs/design/temperature.md`).
+- **Making your parts on the chain** (added 2026-12-25, J's Computers' API at version 35, experimental): the moulds, the
+  films and the chips are open too, and a mod brings as many as it likes. `event.mould(tool, part, family, era, name)`
+  has the Injection Moulders cut `tool` on a Mould Blank and list it in the lithography program (`part` is what is
+  shaped in it, or null for a board jig). `event.film(film, family, name)` has the printers print a Layout or a
+  phototool. `event.chip(new ChipDef(id, family, era, name, mask, chip, wafers))` makes a chip: the Lithography Station of
+  its era writes its mask, and its wafers, one item a step, say which machine each goes to. The recipes are your
+  mod's data, of the kinds of the chain's machines (`jsc:injection_moulder`, `jsc:standard_lithography`,
+  `jsc:plasma_etcher`, `jsc:ion_implanter`, `jsc:deposition_chamber`, `jsc:packaging_line`), written as this mod's are:
+
+```java
+event.mould(MyItems.FAN_MOULD.get(), MyItems.FAN_FRAME.get(), MouldFamily.FANS, QUANTUM,
+        Text.literal("Quantum fan frame"));
+event.chip(new ChipDef(id("q1"), MaskFamily.PROCESSORS, HardwareEra.EXA, Text.literal("Q1 processor"),
+        MyItems.Q1_MASK.get(), MyItems.Q1_CHIP.get(), Map.of(
+        WaferStep.EXPOSED, MyItems.Q1_EXPOSED.get(), WaferStep.ETCHED, MyItems.Q1_ETCHED.get(),
+        WaferStep.DOPED, MyItems.Q1_DOPED.get(), WaferStep.FINISHED, MyItems.Q1_FINISHED.get())));
+```
+
 - What fits with what is the same for every part, in one place (`PartFitting`): a board goes in a case that takes its
   form factor, of the case's own era; a processor seats on a board of its socket and era; memory on a board of its era
   that takes its generation; a card in a slot of its bus's family; a disk in a machine of its era or a later one; a

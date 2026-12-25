@@ -38,9 +38,6 @@ public record NetworkServicesPayload(IHostAddress hostPos, Engine engine, List<E
 
     /** The longest name, version or vendor the tab is sent; anything longer is cut on the server. */
     public static final int MAX_NAME = 64;
-    public static final int MAX_ENGINES = 16;
-    public static final int MAX_SUBFRAMES = 32;
-    public static final int MAX_SERVICES = 8;
     public static final int MAX_CAPABILITIES = 16;
 
     /** The chosen engine plans the network's work. */
@@ -80,10 +77,10 @@ public record NetworkServicesPayload(IHostAddress hostPos, Engine engine, List<E
             StreamCodec.composite(
                     IHostAddress.STREAM_CODEC, NetworkServicesPayload::hostPos,
                     Engine.STREAM_CODEC, NetworkServicesPayload::engine,
-                    EngineRow.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENGINES)), NetworkServicesPayload::installed,
-                    SubframeRow.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_SUBFRAMES)),
-                    NetworkServicesPayload::subframes,
-                    ServiceRow.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_SERVICES)), NetworkServicesPayload::services,
+                    // Every engine and service the mods bring, and every Subframe the network has: none has a most.
+                    EngineRow.STREAM_CODEC.apply(ByteBufCodecs.list()), NetworkServicesPayload::installed,
+                    SubframeRow.STREAM_CODEC.apply(ByteBufCodecs.list()), NetworkServicesPayload::subframes,
+                    ServiceRow.STREAM_CODEC.apply(ByteBufCodecs.list()), NetworkServicesPayload::services,
                     Replacement.STREAM_CODEC, NetworkServicesPayload::replacement,
                     NetworkServicesPayload::new);
 

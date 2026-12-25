@@ -10,6 +10,11 @@ package dev.jstech.tests;
 import dev.jstech.computers.ai.Architecture;
 import dev.jstech.computers.api.ComputersRegisterEvent;
 import dev.jstech.computers.api.ai.LanguageModelDef;
+import dev.jstech.computers.api.chain.ChipDef;
+import dev.jstech.computers.api.chain.FilmFamily;
+import dev.jstech.computers.api.chain.MaskFamily;
+import dev.jstech.computers.api.chain.MouldFamily;
+import dev.jstech.computers.api.chain.WaferStep;
 import dev.jstech.computers.api.event.ComputerEvent;
 import dev.jstech.computers.api.machine.ComputerBehaviour;
 import dev.jstech.computers.api.machine.FileKindDef;
@@ -71,6 +76,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
@@ -135,6 +142,16 @@ public final class TestAddon {
                     "lab_module", new OwnMainframeModule(MainframeStyle.STANDARD,
                             ResourceLocation.fromNamespaceAndPath("jsc", "standard_storage_module"), LabModule::new))
             .named("Test Lab Module").tab(TestItems.ITEMS).register();
+
+    /* What the add-on makes on the chain, each a thing of the game no recipe of the chain takes, so it needs no art. */
+    public static final Item MOULD = Items.DISC_FRAGMENT_5;
+    public static final Item MOULDED = Items.PRIZE_POTTERY_SHERD;
+    public static final Item FILM = Items.EXPLORER_POTTERY_SHERD;
+    public static final Item CHIP_MASK = Items.ANGLER_POTTERY_SHERD;
+    public static final Item CHIP = Items.ARCHER_POTTERY_SHERD;
+    public static final Map<WaferStep, ItemLike> WAFERS = Map.of(
+            WaferStep.EXPOSED, Items.ARMS_UP_POTTERY_SHERD, WaferStep.ETCHED, Items.BLADE_POTTERY_SHERD,
+            WaferStep.DOPED, Items.BREWER_POTTERY_SHERD, WaferStep.FINISHED, Items.BURN_POTTERY_SHERD);
 
     /* What the add-on saw happen at each place, for the tests to read: what its work did, and the events it heard. */
     private static final Map<String, List<String>> SEEN = new ConcurrentHashMap<>();
@@ -220,6 +237,10 @@ public final class TestAddon {
         event.phoneApp(new PhoneAppDef(PHONE_APP, "Lab Pocket", "Test Lab", "1.0.0", "Says what the lab counts.", false,
                 HardwareEra.STANDARD, 0x2E7D6B, Collections.nCopies(12, "XX........XX"), 900));
         event.mirrorRepository(SYSTEM, REPOSITORY, "Lab packages");
+        event.mould(MOULD, MOULDED, MouldFamily.FANS, HardwareEra.STANDARD, Text.literal("Lab fan frame"));
+        event.film(FILM, FilmFamily.PHOTOTOOLS, Text.literal("Lab board phototool"));
+        event.chip(new ChipDef(id("lab_chip"), MaskFamily.PROCESSORS, HardwareEra.STANDARD,
+                Text.literal("Lab processor"), CHIP_MASK, CHIP, WAFERS));
     }
 
     private static ResourceLocation id(final String path) {

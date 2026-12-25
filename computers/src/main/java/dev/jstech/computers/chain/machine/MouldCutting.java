@@ -16,6 +16,7 @@ import dev.jstech.computers.chain.ChainParts;
 import dev.jstech.computers.chain.MouldedParts;
 import dev.jstech.computers.hardware.FormFactor;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.Eras;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.machine.ProcessingInput;
 import dev.jstech.core.machine.ProcessingMachineBlockEntity.Processing;
@@ -29,15 +30,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -91,11 +94,36 @@ public final class MouldCutting {
     /* How long the process stays held after the moulder last asked, in ticks: a second. */
     private static final long HELD_TICKS = 20;
     private static final int TICKS_A_SECOND = 20;
+    /* The moulds other mods brought, in the order they came: added to only while the game loads. */
+    private static final List<Added> ADDED = new CopyOnWriteArrayList<>();
 
     private MouldCutting() {
     }
 
-    /** Every mould a moulder cuts, in the order of the program's lists: a family a list, the oldest part first. */
+    /**
+     * Has the moulders cut {@code tool} too, while the game loads: what the register event does for the mould of
+     * another mod's part.
+     *
+     * @param tool   the mould, the die or the jig
+     * @param part   what is shaped in it, or null for a jig, which shapes nothing
+     * @param family the program's list it stands on
+     * @param era    the era of the part, whose Vintage ones the moulder cuts by itself
+     * @param name   what the program calls it
+     * @throws IllegalStateException once the game has loaded
+     */
+    public static void add(final ItemLike tool, @Nullable final ItemLike part, final Kind family, final Era era,
+                           final Text name) {
+        if (Eras.settled()) {
+            throw new IllegalStateException("the mould " + name + " is added after the game has loaded");
+        }
+        ADDED.add(new Added(Objects.requireNonNull(tool, "tool"), part, Objects.requireNonNull(family, "family"),
+                Objects.requireNonNull(era, "era"), Objects.requireNonNull(name, "name")));
+    }
+
+    /**
+     * Every mould a moulder cuts, in the order of the program's lists: a family a list, the oldest part first, and
+     * the other mods' after this one's. The same on the server and on a player's game, being what the mods registered.
+     */
     public static List<Offer> offers() {
         final List<BoardParts.Component> components = new ArrayList<>(BoardParts.all());
         components.sort(Comparator.<BoardParts.Component, Kind>comparing(Kind::of)
@@ -112,6 +140,9 @@ public final class MouldCutting {
         }
         for (final BoardJigs.Jig jig : BoardJigs.all()) {
             out.add(new Offer(Kind.JIGS, jig.era(), jig.item().get(), name(jig)));
+        }
+        for (final Added added : ADDED) {
+            out.add(new Offer(added.family(), added.era(), added.tool().asItem(), added.name()));
         }
         return List.copyOf(out);
     }
@@ -315,6 +346,10 @@ public final class MouldCutting {
         }
     }
 
+    /* A mould of another mod's, by its item once the items are registered. */
+    private record Added(ItemLike tool, @Nullable ItemLike part, Kind family, Era era, Text name) {
+    }
+
     /* A mould being cut: the slot its blank stands in, the mould, and the work. */
     record Cutting(int slot, Item mould, Processing work) {
     }
@@ -323,8 +358,7 @@ public final class MouldCutting {
     private static final class Tools {
 
         static final Map<Item, Item> BY_PART = byPart();
-        static final Set<Item> ALL = Stream.concat(BY_PART.values().stream(),
-                BoardJigs.all().stream().map(jig -> jig.item().get())).collect(Collectors.toUnmodifiableSet());
+        static final Set<Item> ALL = offers().stream().map(Offer::mould).collect(Collectors.toUnmodifiableSet());
 
         private static Map<Item, Item> byPart() {
             final Map<Item, Item> out = new HashMap<>();
@@ -333,6 +367,11 @@ public final class MouldCutting {
             }
             for (final MouldedParts.Part part : MouldedParts.all()) {
                 out.put(part.item().get(), part.tool().get());
+            }
+            for (final Added added : ADDED) {
+                if (added.part() != null) {
+                    out.put(added.part().asItem(), added.tool().asItem());
+                }
             }
             return Map.copyOf(out);
         }

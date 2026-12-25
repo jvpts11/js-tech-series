@@ -28,8 +28,6 @@ public record ConsoleInitPayload(IHostAddress hostPos, List<String> history,
                                  List<WireCommand> commands, int drives) implements CustomPacketPayload {
 
     public static final int MAX_HISTORY = 128;
-    /* Far over what one shell has: its commands grow with the programs a mod adds, and those past it go unhinted. */
-    public static final int MAX_COMMANDS = 256;
 
     public static final CustomPacketPayload.Type<ConsoleInitPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "console_init"));
@@ -39,7 +37,8 @@ public record ConsoleInitPayload(IHostAddress hostPos, List<String> history,
                     IHostAddress.STREAM_CODEC, ConsoleInitPayload::hostPos,
                     ByteBufCodecs.stringUtf8(256).apply(ByteBufCodecs.list(MAX_HISTORY)),
                     ConsoleInitPayload::history,
-                    WireCommand.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_COMMANDS)),
+                    // Every one there is: a shell's commands grow with the programs the mods bring.
+                    WireCommand.STREAM_CODEC.apply(ByteBufCodecs.list()),
                     ConsoleInitPayload::commands,
                     ByteBufCodecs.VAR_INT, ConsoleInitPayload::drives,
                     ConsoleInitPayload::new);

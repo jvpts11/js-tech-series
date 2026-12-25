@@ -25,6 +25,7 @@ import dev.jstech.core.material.Forms;
 import dev.jstech.core.material.MaterialUses;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.TestAddon;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -110,8 +111,9 @@ public final class FilmPrintingGameTests {
 
     @GameTest(template = ARENA)
     public static void films_arePrintedAndThePhototoolsLentToTheEtcher(final GameTestHelper helper) {
-        helper.assertTrue(FilmPrinting.offers().size() == FILMS, "every Layout and phototool is printed: "
-                + FilmPrinting.offers().size());
+        // The mod's own, without the one another mod's stands for here.
+        final long own = FilmPrinting.offers().stream().filter(offer -> offer.film() != TestAddon.FILM).count();
+        helper.assertTrue(own == FILMS, "every Layout and phototool is printed: " + own);
         final List<Item> layouts = new ArrayList<>(List.of(ChainChips.MEMORY_LAYOUT.get(),
                 ChainChips.CONTROLLER_LAYOUT.get()));
         ChainChips.PROCESSOR_LAYOUTS.forEach(layout -> layouts.add(layout.item().get()));

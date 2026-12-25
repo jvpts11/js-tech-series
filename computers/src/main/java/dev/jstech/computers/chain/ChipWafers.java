@@ -12,6 +12,7 @@ import dev.jstech.core.content.IItemLook;
 import dev.jstech.core.content.ItemEntry;
 import dev.jstech.core.jstechseries.SeriesCompounds;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.Eras;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.material.Material;
 import java.util.ArrayList;
@@ -25,7 +26,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,6 +60,8 @@ public final class ChipWafers {
     /* The steps of a qubit's wafer: its junctions are evaporated over the exposed pattern, with nothing etched. */
     private static final Set<Step> EVAPORATED = EnumSet.of(Step.EXPOSED, Step.FINISHED);
     private static final List<Wafers> ALL = declared();
+    /* The wafers of the chips other mods brought: added to only while the game loads. */
+    private static final List<Wafers> BROUGHT = new CopyOnWriteArrayList<>();
     private static final Map<Item, Stage> BY_ITEM = new HashMap<>();
 
     private ChipWafers() {
@@ -67,14 +72,26 @@ public final class ChipWafers {
         // Loading the class declares them.
     }
 
-    /** Every chip's wafers and every wafer of light's, silicon first. */
+    /**
+     * Has the machines and the tooltips know the wafers of another mod's chip, while the game loads.
+     *
+     * @throws IllegalStateException once the game has loaded
+     */
+    public static void add(final Wafers wafers) {
+        if (Eras.settled()) {
+            throw new IllegalStateException("the wafers of " + wafers.path() + " are added after the game has loaded");
+        }
+        BROUGHT.add(wafers);
+    }
+
+    /** Every one of this mod's own chips' wafers and every wafer of light's, silicon first. */
     public static List<Wafers> all() {
         return ALL;
     }
 
     /** The wafers a chip (a memory, controller, processor, graphics, hashing or mobile chip) is made of, if any. */
     public static Optional<Wafers> ofChip(final Item chip) {
-        return ALL.stream().filter(wafers -> wafers.made().get() == chip).findFirst();
+        return everyone().filter(wafers -> wafers.made().get() == chip).findFirst();
     }
 
     /** Where {@code item} stands on its pass, when it is one of these wafers. */
@@ -82,9 +99,8 @@ public final class ChipWafers {
         if (BY_ITEM.isEmpty()) {
             synchronized (BY_ITEM) {
                 if (BY_ITEM.isEmpty()) {
-                    for (final Wafers wafers : ALL) {
-                        wafers.steps().forEach((step, wafer) -> BY_ITEM.put(wafer.get(), new Stage(wafers, step)));
-                    }
+                    everyone().forEach(wafers -> wafers.steps().forEach((step, wafer) ->
+                            BY_ITEM.put(wafer.get(), new Stage(wafers, step))));
                 }
             }
         }
@@ -93,7 +109,12 @@ public final class ChipWafers {
 
     /** Whether {@code item} is a mask a Lithography Station exposes a wafer through: a chip's or a light's. */
     public static boolean isMask(final Item item) {
-        return ALL.stream().anyMatch(wafers -> wafers.mask().get() == item);
+        return everyone().anyMatch(wafers -> wafers.mask().get() == item);
+    }
+
+    /* This mod's wafers, then the other mods'. */
+    private static Stream<Wafers> everyone() {
+        return Stream.concat(ALL.stream(), BROUGHT.stream());
     }
 
     private static List<Wafers> declared() {
@@ -123,7 +144,7 @@ public final class ChipWafers {
                     die.chip(), steps));
         }
         for (final Light light : LIGHTS) {
-            final Map<Step, ItemEntry<Item>> steps = new EnumMap<>(Step.class);
+            final Map<Step, Supplier<Item>> steps = new EnumMap<>(Step.class);
             for (final Step step : Step.values()) {
                 final String model = step == Step.FINISHED ? "wafer/finished_" + light.finishedLook()
                         : "wafer/" + step.path() + "_" + light.era().path();
@@ -150,7 +171,7 @@ public final class ChipWafers {
      */
     private static Wafers silicon(final String path, final String kind, final String detail, final Era era,
                                   final ItemEntry<Item> mask, final ItemEntry<Item> chip, final Set<Step> pass) {
-        final Map<Step, ItemEntry<Item>> steps = new EnumMap<>(Step.class);
+        final Map<Step, Supplier<Item>> steps = new EnumMap<>(Step.class);
         for (final Step step : pass) {
             steps.put(step, ChainParts.part(step.path() + "_wafer_" + path, era)
                     .look(IItemLook.parent(JsComputers.MODID + ":item/wafer/" + step.path() + "_" + era.path()))
@@ -194,15 +215,15 @@ public final class ChipWafers {
      * @param material for a wafer of light, the material whose wafer it starts from; none for silicon's
      * @param steps    the wafer after each step
      */
-    public record Wafers(String path, Era era, ItemEntry<Item> mask, Supplier<Item> made, int cut,
-                         @Nullable Material material, Map<Step, ItemEntry<Item>> steps) {
+    public record Wafers(String path, Era era, Supplier<Item> mask, Supplier<Item> made, int cut,
+                         @Nullable Material material, Map<Step, Supplier<Item>> steps) {
 
         public Wafers {
             steps = Collections.unmodifiableMap(new EnumMap<>(steps));
         }
 
         /** The wafer at {@code step}, one it takes. */
-        public ItemEntry<Item> at(final Step step) {
+        public Supplier<Item> at(final Step step) {
             return Objects.requireNonNull(steps.get(step), () -> path + " takes no step " + step.path());
         }
 

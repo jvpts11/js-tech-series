@@ -14,6 +14,7 @@ import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.id.StableNames;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.Eras;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.machine.ProcessingInput;
 import dev.jstech.core.machine.ProcessingMachineBlockEntity.Processing;
@@ -25,8 +26,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -73,8 +76,24 @@ public final class MaskWriting {
     private static final List<Era> LASER_ERAS = List.of(HardwareEra.LEGACY, HardwareEra.TRANSITION,
             HardwareEra.STANDARD);
     private static final int TICKS_A_SECOND = 20;
+    /* The masks of the chips other mods brought: added to only while the game loads. */
+    private static final List<Added> ADDED = new CopyOnWriteArrayList<>();
 
     private MaskWriting() {
+    }
+
+    /**
+     * Has the stations that serve {@code era} write {@code mask} too, on the program's list {@code kind} under
+     * {@code name}, while the game loads.
+     *
+     * @throws IllegalStateException once the game has loaded
+     */
+    public static void add(final Kind kind, final Era era, final ItemLike mask, final Text name) {
+        if (Eras.settled()) {
+            throw new IllegalStateException("the mask " + name + " is added after the game has loaded");
+        }
+        ADDED.add(new Added(Objects.requireNonNull(kind, "kind"), Objects.requireNonNull(era, "era"),
+                Objects.requireNonNull(mask, "mask"), Objects.requireNonNull(name, "name")));
     }
 
     /**
@@ -239,8 +258,8 @@ public final class MaskWriting {
     }
 
     /*
-     * The masks of {@code era}'s chips, named without their era: its dies' and its memory and controller chips', and
-     * the light's masks of the eras whose light takes them.
+     * The masks of {@code era}'s chips, named without their era: its dies' and its memory and controller chips',
+     * the light's masks of the eras whose light takes them, and those of the other mods' chips of the era.
      */
     private static List<Offer> ofEra(final Era era) {
         final List<Offer> out = new ArrayList<>();
@@ -257,6 +276,11 @@ public final class MaskWriting {
         }
         if (era == HardwareEra.STANDARD) {
             out.add(new Offer(Kind.LIGHT, era, ChainChips.LED_MASK.get(), LED_MASK.text()));
+        }
+        for (final Added added : ADDED) {
+            if (added.era() == era) {
+                out.add(new Offer(added.kind(), era, added.mask().asItem(), added.name()));
+            }
         }
         return out;
     }
@@ -278,6 +302,10 @@ public final class MaskWriting {
             case QUBIT -> QUBIT_MASK.text();
             case MOBILE -> Text.literal(die.english());
         };
+    }
+
+    /* A mask of another mod's, by its item once the items are registered. */
+    private record Added(Kind kind, Era era, ItemLike mask, Text name) {
     }
 
     /** The lists of the lithography program, a kind of chip each, in the order it shows them. */

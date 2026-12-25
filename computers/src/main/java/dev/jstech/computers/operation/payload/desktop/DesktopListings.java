@@ -167,7 +167,7 @@ public final class DesktopListings {
         for (final String id : console.installed()) {
             final String version = console.installedVersion(id);
             final ResourceLocation program = ResourceLocation.tryParse(id);
-            if (!version.isBlank() && program != null && versions.size() < DesktopFilesPayload.MAX_PROGRAMS) {
+            if (!version.isBlank() && program != null) {
                 versions.put(program.getPath(), version);
             }
         }

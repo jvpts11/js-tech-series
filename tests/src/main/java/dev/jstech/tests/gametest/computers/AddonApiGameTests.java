@@ -20,6 +20,7 @@ import dev.jstech.computers.api.ai.ITokenLease;
 import dev.jstech.computers.api.ai.LanguageModelDef;
 import dev.jstech.computers.api.ai.LanguageModels;
 import dev.jstech.computers.api.ai.LoadedLanguageModel;
+import dev.jstech.computers.api.chain.WaferStep;
 import dev.jstech.computers.api.machine.CommandAnswer;
 import dev.jstech.computers.api.machine.ComputerFolder;
 import dev.jstech.computers.api.machine.Computers;
@@ -41,6 +42,9 @@ import dev.jstech.computers.blockentity.PrinterBlockEntity;
 import dev.jstech.computers.blockentity.ScannerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
+import dev.jstech.computers.chain.ChipWafers;
+import dev.jstech.computers.chain.machine.MaskWriting;
+import dev.jstech.computers.chain.machine.MouldCutting;
 import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.eventlog.EventLevel;
@@ -49,6 +53,7 @@ import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.item.RackUnitItem;
+import dev.jstech.computers.lithography.FilmPrinting;
 import dev.jstech.computers.mainframe.AbstractMainframeModuleBlockEntity;
 import dev.jstech.computers.mainframe.MainframeModuleStructure;
 import dev.jstech.computers.mainframe.MainframeSide;
@@ -65,10 +70,12 @@ import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.jstechseries.operation.OperationStatus;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.TestAddon;
 import dev.jstech.tests.testkit.computers.AiFixtures;
+import dev.jstech.tests.testkit.computers.ChainMachineSite;
 import dev.jstech.tests.testkit.computers.CraftingFixtures;
 import dev.jstech.tests.testkit.computers.NetworkFixtures;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
@@ -699,6 +706,29 @@ public final class AddonApiGameTests {
                                     + steps(mainframe, patterns, stock));
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * What the add-on makes on the chain is offered with this mod's own: its mould at the moulder, its film at the
+     * printer, and its chip, whose mask the stations of its era write and whose wafers say where they stand.
+     */
+    @GameTest(template = ARENA)
+    public static void chain_knowsAnAddonsMouldFilmAndChip(final GameTestHelper helper) {
+        helper.assertTrue(MouldCutting.offerOf(TestAddon.MOULD).map(MouldCutting.Offer::kind)
+                        .equals(Optional.of(MouldCutting.Kind.FANS)) && MouldCutting.isTool(TestAddon.MOULD)
+                        && MouldCutting.toolOf(TestAddon.MOULDED).equals(Optional.of(TestAddon.MOULD)),
+                "the moulder cuts its mould, and shapes its part in it");
+        helper.assertTrue(FilmPrinting.offerOf(TestAddon.FILM).isPresent(), "the printer prints its film");
+        helper.assertTrue(MaskWriting.offers(ChainMachineSite.machine("lithography_arf"),
+                        HardwareEra.STANDARD).stream().anyMatch(offer -> offer.mask() == TestAddon.CHIP_MASK),
+                "the station of its era writes its chip's mask");
+        Map.of(WaferStep.EXPOSED, ChipWafers.Step.EXPOSED, WaferStep.ETCHED, ChipWafers.Step.ETCHED, WaferStep.DOPED,
+                ChipWafers.Step.DOPED, WaferStep.FINISHED, ChipWafers.Step.FINISHED).forEach((said, step) ->
+                helper.assertTrue(ChipWafers.stageOf(TestAddon.WAFERS.get(said).asItem()).map(ChipWafers.Stage::step)
+                        .equals(Optional.of(step)), "its wafer is known as " + step.path()));
+        helper.assertTrue(ChipWafers.ofChip(TestAddon.CHIP).isPresent() && ChipWafers.isMask(TestAddon.CHIP_MASK),
+                "and so are its chip and its mask");
+        helper.succeed();
     }
 
     /** What the add-on declared as the game loaded is there, and what it may not declare was refused. */

@@ -46,6 +46,7 @@ stable 23
 34 dev.jstech.computers.api.ComputersRegisterEvent  void architecture(Architecture)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void cardKind(ExpansionCardKind)
 11 dev.jstech.computers.api.ComputersRegisterEvent  void caseFan(ItemLike, CaseFanSpec)
+35 dev.jstech.computers.api.ComputersRegisterEvent  void chip(ChipDef)
 5 dev.jstech.computers.api.ComputersRegisterEvent  void componentKind(ComponentKind)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void computer(Block, ComputerDef)
 11 dev.jstech.computers.api.ComputersRegisterEvent  void cooler(ItemLike, CoolerSpec)
@@ -59,6 +60,7 @@ stable 23
 4 dev.jstech.computers.api.ComputersRegisterEvent  void explainNode(IExplainNode)
 34 dev.jstech.computers.api.ComputersRegisterEvent  void fileKind(FileKindDef)
 1 dev.jstech.computers.api.ComputersRegisterEvent  void fileOpener(String)
+35 dev.jstech.computers.api.ComputersRegisterEvent  void film(ItemLike, FilmFamily, Text)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void formFactor(FormFactor)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void graphicsCard(ItemLike, GpuSpec)
 6 dev.jstech.computers.api.ComputersRegisterEvent  void graphicsProgram(ResourceLocation)
@@ -71,6 +73,7 @@ stable 23
 34 dev.jstech.computers.api.ComputersRegisterEvent  void mirrorRepository(ResourceLocation, String, String)
 32 dev.jstech.computers.api.ComputersRegisterEvent  void modelType(IModelType)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void motherboard(ItemLike, MotherboardSpec)
+35 dev.jstech.computers.api.ComputersRegisterEvent  void mould(ItemLike, ItemLike, MouldFamily, Era, Text)
 1 dev.jstech.computers.api.ComputersRegisterEvent  void operatingSpace(OperatingSpaceDef)
 1 dev.jstech.computers.api.ComputersRegisterEvent  void operatingSystem(OsDef)
 34 dev.jstech.computers.api.ComputersRegisterEvent  void ownComputer(Block)
@@ -103,6 +106,7 @@ stable 23
 1 dev.jstech.computers.api.JsComputersApi  static final int VERSION
 8 dev.jstech.computers.api.JsComputersApi  static void registerCardKind(ExpansionCardKind)
 11 dev.jstech.computers.api.JsComputersApi  static void registerCaseFan(ItemLike, CaseFanSpec)
+35 dev.jstech.computers.api.JsComputersApi  static void registerChip(ChipDef)
 5 dev.jstech.computers.api.JsComputersApi  static void registerComponentKind(ComponentKind)
 8 dev.jstech.computers.api.JsComputersApi  static void registerComputer(Block, ComputerDef)
 11 dev.jstech.computers.api.JsComputersApi  static void registerCooler(ItemLike, CoolerSpec)
@@ -114,6 +118,7 @@ stable 23
 8 dev.jstech.computers.api.JsComputersApi  static void registerExpansionCard(ItemLike, IExpansionCardSpec, Era)
 4 dev.jstech.computers.api.JsComputersApi  static void registerExplainNode(IExplainNode)
 1 dev.jstech.computers.api.JsComputersApi  static void registerFileOpener(String)
+35 dev.jstech.computers.api.JsComputersApi  static void registerFilm(ItemLike, FilmFamily, Text)
 8 dev.jstech.computers.api.JsComputersApi  static void registerFormFactor(FormFactor)
 8 dev.jstech.computers.api.JsComputersApi  static void registerGraphicsCard(ItemLike, GpuSpec)
 6 dev.jstech.computers.api.JsComputersApi  static void registerGraphicsProgram(ResourceLocation)
@@ -124,6 +129,7 @@ stable 23
 8 dev.jstech.computers.api.JsComputersApi  static void registerMemoryGeneration(RamGeneration)
 32 dev.jstech.computers.api.JsComputersApi  static void registerModelType(IModelType)
 8 dev.jstech.computers.api.JsComputersApi  static void registerMotherboard(ItemLike, MotherboardSpec)
+35 dev.jstech.computers.api.JsComputersApi  static void registerMould(ItemLike, ItemLike, MouldFamily, Era, Text)
 1 dev.jstech.computers.api.JsComputersApi  static void registerOperatingSystem(OsDef)
 4 dev.jstech.computers.api.JsComputersApi  static void registerPlannerOperator(IPlannerOperator)
 4 dev.jstech.computers.api.JsComputersApi  static void registerPlannerRule(IPlannerRule)
@@ -165,6 +171,30 @@ stable 23
 34 dev.jstech.computers.api.ai.LanguageModels.Answer  type record(boolean ok, Text said)
 34 dev.jstech.computers.api.ai.LoadedLanguageModel  type record(LanguageModelDef model, IComputer computer, long window, long tokens, long free)
 34 dev.jstech.computers.api.ai.LoadedLanguageModel  int roomFor()
+35 dev.jstech.computers.api.chain.ChipDef  type record(ResourceLocation id, MaskFamily family, Era era, Text name, ItemLike mask, ItemLike chip, Map<WaferStep, ItemLike> wafers)
+35 dev.jstech.computers.api.chain.FilmFamily  type enum
+35 dev.jstech.computers.api.chain.FilmFamily  LAYOUTS
+35 dev.jstech.computers.api.chain.FilmFamily  PHOTOTOOLS
+35 dev.jstech.computers.api.chain.MaskFamily  type enum
+35 dev.jstech.computers.api.chain.MaskFamily  GRAPHICS
+35 dev.jstech.computers.api.chain.MaskFamily  HASHING
+35 dev.jstech.computers.api.chain.MaskFamily  LIGHT
+35 dev.jstech.computers.api.chain.MaskFamily  MEMORY
+35 dev.jstech.computers.api.chain.MaskFamily  PORTABLES
+35 dev.jstech.computers.api.chain.MaskFamily  PROCESSORS
+35 dev.jstech.computers.api.chain.MouldFamily  type enum
+35 dev.jstech.computers.api.chain.MouldFamily  BEZELS
+35 dev.jstech.computers.api.chain.MouldFamily  CABLES
+35 dev.jstech.computers.api.chain.MouldFamily  CONNECTORS
+35 dev.jstech.computers.api.chain.MouldFamily  FANS
+35 dev.jstech.computers.api.chain.MouldFamily  JIGS
+35 dev.jstech.computers.api.chain.MouldFamily  SLOTS
+35 dev.jstech.computers.api.chain.MouldFamily  SOCKETS
+35 dev.jstech.computers.api.chain.WaferStep  type enum
+35 dev.jstech.computers.api.chain.WaferStep  DOPED
+35 dev.jstech.computers.api.chain.WaferStep  ETCHED
+35 dev.jstech.computers.api.chain.WaferStep  EXPOSED
+35 dev.jstech.computers.api.chain.WaferStep  FINISHED
 34 dev.jstech.computers.api.client.AutopilotAnswerers  type final class
 34 dev.jstech.computers.api.client.AutopilotAnswerers  static Optional<IAutopilotAnswerer> readyOn(IHostAddress)
 34 dev.jstech.computers.api.client.AutopilotAnswerers  static void register(IAutopilotAnswerer)

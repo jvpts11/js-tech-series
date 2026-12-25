@@ -7,6 +7,7 @@
  */
 package dev.jstech.tests.gametest.computers;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ConsoleInitPayload;
 import dev.jstech.computers.os.KernelDef;
 import dev.jstech.computers.os.OsDef;
@@ -38,14 +39,17 @@ import dev.jstech.core.text.TextFormat;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.TestGuide;
 import dev.jstech.tests.testkit.TestManuals;
+import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -61,6 +65,8 @@ public final class CommandPagesGameTests {
     private static final String ARENA = "empty";
     /** How many wrong pages a failure names. */
     private static final int NAMED = 12;
+    /** More commands than any set of mods brings. */
+    private static final int MANY = 3000;
 
     private CommandPagesGameTests() {
     }
@@ -127,27 +133,20 @@ public final class CommandPagesGameTests {
         helper.succeed();
     }
 
-    /* The terminal's completion carries a bounded list, which must hold every command a system has. */
+    /*
+     * The terminal's completion carries every command its machine has, however many the mods bring: a list with a most
+     * would leave the last ones out, or throw the player out of the world.
+     */
     @GameTest(template = ARENA)
-    public static void completion_holdsEveryCommandOfEachSystem(final GameTestHelper helper) {
-        final List<String> over = new ArrayList<>();
-        for (final OsDef os : OsRegistry.oses()) {
-            final KernelDef kernel = OsRegistry.getKernel(os.kernelId());
-            if (kernel == null) {
-                continue;
-            }
-            int count = 0;
-            for (final ICliCommand command : CliCommands.commandsFor(kernel.shellFamily())) {
-                if (CommandGuidePages.runsOn(command.scope(), os)) {
-                    count++;
-                }
-            }
-            if (count > ConsoleInitPayload.MAX_COMMANDS) {
-                over.add(os.displayName() + " has " + count);
-            }
-        }
-        helper.assertTrue(over.isEmpty(), "more commands than completion carries ("
-                + ConsoleInitPayload.MAX_COMMANDS + "): " + String.join("; ", over));
+    public static void completion_carriesAnyNumberOfCommands(final GameTestHelper helper) {
+        final List<ConsoleInitPayload.WireCommand> commands = IntStream.range(0, MANY)
+                .mapToObj(i -> new ConsoleInitPayload.WireCommand("brought" + i, Text.literal("brought" + i))).toList();
+        final RegistryFriendlyByteBuf wire = new RegistryFriendlyByteBuf(Unpooled.buffer(),
+                helper.getLevel().registryAccess());
+        ConsoleInitPayload.STREAM_CODEC.encode(wire, new ConsoleInitPayload(IHostAddress.NOWHERE, List.of(), commands,
+                1));
+        helper.assertTrue(ConsoleInitPayload.STREAM_CODEC.decode(wire).commands().equals(commands),
+                "all " + MANY + " of them arrive");
         helper.succeed();
     }
 

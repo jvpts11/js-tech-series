@@ -50,17 +50,24 @@ public record LithographyLook(int stations, int shown, Text station, Text status
                               boolean blank, boolean masked, List<Pick> picks, Text writing, int writingPermille,
                               int writingSeconds, MachineKind machine) {
 
-    /* The most of each list a look carries: far over what a station has. */
+    /* The most liquids and gases a station takes, and the longest name of a list. The picks have no most: see below. */
     private static final int MOST_SUPPLIES = 8;
-    private static final int MOST_PICKS = 256;
     private static final int MOST_KIND = 32;
 
     /** A computer no station works for. */
     public static final LithographyLook NONE = new LithographyLook(0, 0, Text.EMPTY, Text.EMPTY, Text.EMPTY, false,
             0, 0, 0, List.of(), Text.EMPTY, false, false, List.of(), Text.EMPTY, 0, 0, MachineKind.STATION);
 
+    /*
+     * The machine goes first, for what comes of it: a moulder's moulds and a printer's films, which grow with what
+     * the mods bring, are read off the player's own game and never sent (LithographyDesk.known).
+     */
     public static final StreamCodec<RegistryFriendlyByteBuf, LithographyLook> STREAM_CODEC = StreamCodec.of(
             (buf, look) -> {
+                buf.writeByte(look.machine().id());
+                if (look.machine() == MachineKind.STATION) {
+                    Pick.LIST_CODEC.encode(buf, look.picks());
+                }
                 buf.writeVarInt(look.stations()).writeVarInt(look.shown());
                 TextCodecs.STREAM_CODEC.encode(buf, look.station());
                 TextCodecs.STREAM_CODEC.encode(buf, look.status());
@@ -70,18 +77,19 @@ public record LithographyLook(int stations, int shown, Text station, Text status
                 Supply.LIST_CODEC.encode(buf, look.supplies());
                 TextCodecs.STREAM_CODEC.encode(buf, look.slot());
                 buf.writeBoolean(look.blank()).writeBoolean(look.masked());
-                Pick.LIST_CODEC.encode(buf, look.picks());
                 TextCodecs.STREAM_CODEC.encode(buf, look.writing());
                 buf.writeVarInt(look.writingPermille()).writeVarInt(look.writingSeconds());
-                buf.writeByte(look.machine().id());
             },
-            buf -> new LithographyLook(buf.readVarInt(), buf.readVarInt(), TextCodecs.STREAM_CODEC.decode(buf),
-                    TextCodecs.STREAM_CODEC.decode(buf), TextCodecs.STREAM_CODEC.decode(buf), buf.readBoolean(),
-                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), Supply.LIST_CODEC.decode(buf),
-                    TextCodecs.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readBoolean(),
-                    Pick.LIST_CODEC.decode(buf),
-                    TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt(),
-                    MachineKind.IDS.byId(buf.readByte(), MachineKind.STATION)));
+            buf -> {
+                final MachineKind machine = MachineKind.IDS.byId(buf.readByte(), MachineKind.STATION);
+                final List<Pick> picks = machine == MachineKind.STATION ? Pick.LIST_CODEC.decode(buf)
+                        : LithographyDesk.known(machine);
+                return new LithographyLook(buf.readVarInt(), buf.readVarInt(), TextCodecs.STREAM_CODEC.decode(buf),
+                        TextCodecs.STREAM_CODEC.decode(buf), TextCodecs.STREAM_CODEC.decode(buf), buf.readBoolean(),
+                        buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), Supply.LIST_CODEC.decode(buf),
+                        TextCodecs.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readBoolean(), picks,
+                        TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt(), machine);
+            });
 
     public LithographyLook {
         supplies = List.copyOf(supplies);
@@ -149,7 +157,6 @@ public record LithographyLook(int stations, int shown, Text station, Text status
         static final StreamCodec<RegistryFriendlyByteBuf, Pick> CODEC = StreamCodec.composite(
                 ByteBufCodecs.stringUtf8(MOST_KIND), Pick::kind, ResourceLocation.STREAM_CODEC, Pick::mask,
                 TextCodecs.STREAM_CODEC, Pick::name, Pick::new);
-        static final StreamCodec<RegistryFriendlyByteBuf, List<Pick>> LIST_CODEC =
-                CODEC.apply(ByteBufCodecs.list(MOST_PICKS));
+        static final StreamCodec<RegistryFriendlyByteBuf, List<Pick>> LIST_CODEC = CODEC.apply(ByteBufCodecs.list());
     }
 }

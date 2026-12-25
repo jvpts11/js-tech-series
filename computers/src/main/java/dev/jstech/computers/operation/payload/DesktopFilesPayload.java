@@ -91,12 +91,6 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
     }
 
     public static final int MAX_FILES = 256;
-    /*
-     * Room for every program there is, with room to grow. It was sixteen, and a list is refused whole when it is
-     * longer than its cap, so the seventeenth installed program took the machine's desktop away from it; then 128,
-     * which the catalogue outgrew once the ready-made websites came.
-     */
-    public static final int MAX_PROGRAMS = 256;
     public static final int MAX_ICON_CELLS = DesktopLayout.MOST_ICON_CELLS;
     public static final int MAX_PINNED = ComputerSettings.MAX_PINNED;
     public static final int MAX_TILES = StartTiles.MAX;
@@ -109,8 +103,12 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
     private static final int MOST_TILE_LETTERS = PayloadCodecs.MOST_PROGRAM_ID + 2;
     /* The longest name of one of the system's roles, and of a program whose file is gone. */
     private static final int MOST_MISSING_LETTERS = 64;
+    /*
+     * As many as the machine has, with no most: the server says it of the programs the mods brought, and a mod may
+     * bring any number. The caps there were, sixteen, then 128, then 256, were each outgrown.
+     */
     private static final StreamCodec<ByteBuf, List<String>> PROGRAM_IDS =
-            ByteBufCodecs.stringUtf8(PayloadCodecs.MOST_PROGRAM_ID).apply(ByteBufCodecs.list(MAX_PROGRAMS));
+            ByteBufCodecs.stringUtf8(PayloadCodecs.MOST_PROGRAM_ID).apply(ByteBufCodecs.list());
     private static final StreamCodec<ByteBuf, List<String>> PINNED_IDS =
             ByteBufCodecs.stringUtf8(PayloadCodecs.MOST_PROGRAM_ID).apply(ByteBufCodecs.list(MAX_PINNED));
     private static final StreamCodec<ByteBuf, List<String>> TILES =
@@ -208,17 +206,13 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
             buf.writeUtf(TextBounds.clip(one.getValue(), 64), 64);
         }
         buf.writeBoolean(payload.trashFull);
-        buf.writeVarInt(Math.min(payload.versions.size(), MAX_PROGRAMS));
-        int versioned = 0;
+        buf.writeVarInt(payload.versions.size());
         for (final Map.Entry<String, String> one : payload.versions.entrySet()) {
-            if (versioned++ == MAX_PROGRAMS) {
-                break;
-            }
             buf.writeUtf(TextBounds.clip(one.getKey(), PayloadCodecs.MOST_PROGRAM_ID), PayloadCodecs.MOST_PROGRAM_ID);
             buf.writeUtf(TextBounds.clip(one.getValue(), 16), 16);
         }
         buf.writeFloat(payload.loadMbPerSecond);
-        WirePartition.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PROGRAMS)).encode(buf, payload.partitions);
+        WirePartition.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, payload.partitions);
         MISSING.encode(buf, payload.missingRoles);
         MISSING.encode(buf, payload.missingPrograms);
     }
@@ -247,14 +241,14 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
             defaultApps.put(buf.readUtf(32), buf.readUtf(64));
         }
         final boolean trashFull = buf.readBoolean();
-        final int versionCount = Math.min(buf.readVarInt(), MAX_PROGRAMS);
+        final int versionCount = buf.readVarInt();
         final Map<String, String> versions = new LinkedHashMap<>();
         for (int i = 0; i < versionCount; i++) {
             versions.put(buf.readUtf(PayloadCodecs.MOST_PROGRAM_ID), buf.readUtf(16));
         }
         final float loadMbPerSecond = buf.readFloat();
         final List<WirePartition> partitions =
-                WirePartition.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PROGRAMS)).decode(buf);
+                WirePartition.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf);
         final List<String> missingRoles = MISSING.decode(buf);
         final List<String> missingPrograms = MISSING.decode(buf);
         return new DesktopFilesPayload(files, wallpaper, cdeStyle, computerName, programs, sourceBuilt, cells, prefs,
@@ -270,16 +264,16 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
      */
     public DesktopFilesPayload {
         files = List.copyOf(files);
-        programs = PayloadCodecs.fitting(programs, PayloadCodecs.MOST_PROGRAM_ID, MAX_PROGRAMS);
-        sourceBuilt = PayloadCodecs.fitting(sourceBuilt, PayloadCodecs.MOST_PROGRAM_ID, MAX_PROGRAMS);
+        programs = PayloadCodecs.fitting(programs, PayloadCodecs.MOST_PROGRAM_ID);
+        sourceBuilt = PayloadCodecs.fitting(sourceBuilt, PayloadCodecs.MOST_PROGRAM_ID);
         iconCells = PayloadCodecs.first(iconCells, MAX_ICON_CELLS);
         community = List.copyOf(community);
         pinned = PayloadCodecs.fitting(pinned, PayloadCodecs.MOST_PROGRAM_ID, MAX_PINNED);
         startTiles = PayloadCodecs.fitting(startTiles, MOST_TILE_LETTERS, MAX_TILES);
         defaultApps = Map.copyOf(defaultApps);
         versions = Map.copyOf(versions);
-        partitions = PayloadCodecs.first(partitions.stream()
-                .filter(one -> one.program().length() <= PayloadCodecs.MOST_PROGRAM_ID).toList(), MAX_PROGRAMS);
+        partitions = partitions.stream().filter(one -> one.program().length() <= PayloadCodecs.MOST_PROGRAM_ID)
+                .toList();
         missingRoles = PayloadCodecs.fitting(missingRoles, MOST_MISSING_LETTERS, MAX_MISSING);
         missingPrograms = PayloadCodecs.fitting(missingPrograms, MOST_MISSING_LETTERS, MAX_MISSING);
     }

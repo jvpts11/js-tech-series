@@ -11,10 +11,14 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.language.LanguageRegistry;
 import dev.jstech.computers.api.ai.IDatasetType;
 import dev.jstech.computers.api.ai.IModelType;
+import dev.jstech.computers.api.chain.ChipDef;
+import dev.jstech.computers.api.chain.FilmFamily;
+import dev.jstech.computers.api.chain.MouldFamily;
 import dev.jstech.computers.api.planner.IExplainNode;
 import dev.jstech.computers.api.planner.IPlannerOperator;
 import dev.jstech.computers.api.planner.IPlannerRule;
 import dev.jstech.computers.api.planner.IPlannerStatistic;
+import dev.jstech.computers.chain.BroughtChain;
 import dev.jstech.computers.engine.EngineDef;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.engine.nextgre.NextgreExtensions;
@@ -54,6 +58,7 @@ import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.registry.ComputerRegistry;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.text.Text;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
@@ -80,7 +85,7 @@ public final class JsComputersApi {
      * answers rather than this mod's: see the Core's.
      */
     // Worked out as the class loads, so an add-on that reads it reads what is installed, not what it was built with.
-    public static final int VERSION = Integer.valueOf(34);
+    public static final int VERSION = Integer.valueOf(35);
 
     /* The languages the computers of a world can be programmed in. */
     private static final LanguageRegistry LANGUAGES = new LanguageRegistry();
@@ -308,6 +313,28 @@ public final class JsComputersApi {
     /** Makes {@code item} a case fan of that sheet. */
     public static void registerCaseFan(final ItemLike item, final CaseFanSpec spec) {
         HardwareRegistry.caseFan(item, spec);
+    }
+
+    /**
+     * Has the Injection Moulders cut {@code tool}, a mould, a die or a jig, listed in {@code family} as {@code name};
+     * {@code part} is what is shaped in it, or null for a jig.
+     */
+    @ApiStatus.Experimental
+    public static void registerMould(final ItemLike tool, final @Nullable ItemLike part,
+                                     final MouldFamily family, final Era era, final Text name) {
+        BroughtChain.mould(tool, part, family, era, name);
+    }
+
+    /** Has the chain's machines know a chip of another mod's: its mask, and its wafers on their pass. */
+    @ApiStatus.Experimental
+    public static void registerChip(final ChipDef chip) {
+        BroughtChain.chip(chip);
+    }
+
+    /** Has the printers print {@code film} from the lithography program's list {@code family}, called {@code name}. */
+    @ApiStatus.Experimental
+    public static void registerFilm(final ItemLike film, final FilmFamily family, final Text name) {
+        BroughtChain.film(film, family, name);
     }
 
     /** Makes {@code item} a quantum processor module of that sheet. */

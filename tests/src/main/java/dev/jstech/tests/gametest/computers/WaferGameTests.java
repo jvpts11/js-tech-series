@@ -19,7 +19,6 @@ import dev.jstech.computers.chain.ChainParts;
 import dev.jstech.computers.chain.ChipWafers;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
-import dev.jstech.core.content.ItemEntry;
 import dev.jstech.core.jstechseries.Element;
 import dev.jstech.core.jstechseries.Elements;
 import dev.jstech.core.jstechseries.SeriesChemicals;
@@ -38,6 +37,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -276,7 +276,7 @@ public final class WaferGameTests {
         for (final ChipWafers.Wafers wafers : ChipWafers.all()) {
             Item before = null;
             // The steps it takes, in their order: a qubit's wafer goes from its exposure straight to the deposition.
-            for (final ItemEntry<Item> at : wafers.steps().values()) {
+            for (final Supplier<Item> at : wafers.steps().values()) {
                 final Item wafer = at.get();
                 final List<ProcessingRecipe> making = recipes.stream()
                         .filter(recipe -> recipe.outputs().stream().anyMatch(out -> out.is(wafer))).toList();

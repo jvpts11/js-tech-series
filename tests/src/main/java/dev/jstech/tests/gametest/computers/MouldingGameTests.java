@@ -36,10 +36,12 @@ import dev.jstech.core.material.Forms;
 import dev.jstech.core.material.MaterialUses;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.TestAddon;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -48,6 +50,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -97,6 +100,26 @@ public final class MouldingGameTests {
         });
         helper.succeedWhen(() -> helper.assertTrue(moulder(helper, terminal).getInventory().getStackInSlot(0)
                 .is(lga.mould().get()), "the mould stands where its blank was"));
+    }
+
+    /*
+     * The program's window reaches the player with every mould the moulder cuts, however many the hardware asks for: a
+     * list over the most its message holds is not cut short, it throws the player out of the world.
+     */
+    @GameTest(template = ARENA, timeoutTicks = STEP)
+    public static void moulds_allReachThePlayersWindow(final GameTestHelper helper) {
+        linkedMoulder(helper);
+        helper.runAfterDelay(SETTLE, () -> {
+            final LithographyLook look = LithographyDesk.look(helper.getLevel(), computer(helper), 0);
+            helper.assertTrue(look.moulder() && look.picks().size() == MouldCutting.offers().size(),
+                    "the program lists every mould: " + look.picks().size() + " of " + MouldCutting.offers().size());
+            final RegistryFriendlyByteBuf wire = new RegistryFriendlyByteBuf(Unpooled.buffer(),
+                    helper.getLevel().registryAccess());
+            LithographyLook.STREAM_CODEC.encode(wire, look);
+            helper.assertTrue(LithographyLook.STREAM_CODEC.decode(wire).picks().equals(look.picks()),
+                    "they all arrive");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = ARENA, timeoutTicks = STEP)
@@ -302,9 +325,10 @@ public final class MouldingGameTests {
 
     @GameTest(template = ARENA)
     public static void moulds_areListedByFamily(final GameTestHelper helper) {
-        helper.assertTrue(MouldCutting.offers().size() == BoardParts.all().size() + MouldedParts.all().size()
-                + BoardJigs.all().size(), "every component's and every moulded part's mould, and every jig, is cut: "
-                + MouldCutting.offers().size());
+        // The mod's own, without the one another mod's stands for here.
+        final long own = MouldCutting.offers().stream().filter(offer -> offer.mould() != TestAddon.MOULD).count();
+        helper.assertTrue(own == BoardParts.all().size() + MouldedParts.all().size() + BoardJigs.all().size(),
+                "every component's and every moulded part's mould, and every jig, is cut: " + own);
         for (final MouldCutting.Kind kind : MouldCutting.Kind.values()) {
             helper.assertTrue(MouldCutting.offers().stream().anyMatch(offer -> offer.kind() == kind),
                     "the " + kind + " list has moulds");

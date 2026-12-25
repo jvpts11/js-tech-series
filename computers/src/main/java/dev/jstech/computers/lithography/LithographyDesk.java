@@ -146,6 +146,23 @@ public final class LithographyDesk {
                 ? Optional.of(station) : Optional.empty();
     }
 
+    /**
+     * What a machine of {@code kind} makes whatever its computer and its world: every mould a moulder cuts, every film
+     * a printer prints. The mods registered them on the server and on the player's game alike, so either side reads
+     * them here and none is ever sent; nothing for a station, whose masks go by its light and its computer's era.
+     */
+    static List<LithographyLook.Pick> known(final LithographyLook.MachineKind kind) {
+        return switch (kind) {
+            case STATION -> List.of();
+            case MOULDER -> MouldCutting.offers().stream().map(offer -> new LithographyLook.Pick(
+                    offer.kind().serializedName(), BuiltInRegistries.ITEM.getKey(offer.mould()), offer.name()))
+                    .toList();
+            case PRINTER -> FilmPrinting.offers().stream().map(offer -> new LithographyLook.Pick(
+                    offer.kind().serializedName(), BuiltInRegistries.ITEM.getKey(offer.film()), offer.name()))
+                    .toList();
+        };
+    }
+
     /* The machines {@code computer} works for: the stations and moulders linked to it, then its printers. */
     private static List<BlockEntity> worksFor(final ServerLevel level, final AbstractComputerBlockEntity computer) {
         final List<BlockEntity> out = new ArrayList<>(LithoStations.of(level, computer));
@@ -158,11 +175,7 @@ public final class LithographyDesk {
      * and the one it is printing, how far through its page.
      */
     private static LithographyLook printer(final int machines, final int shown, final PrinterBlockEntity printer) {
-        final List<LithographyLook.Pick> picks = new ArrayList<>();
-        for (final FilmPrinting.Offer offer : FilmPrinting.offers()) {
-            picks.add(new LithographyLook.Pick(offer.kind().serializedName(),
-                    BuiltInRegistries.ITEM.getKey(offer.film()), offer.name()));
-        }
+        final List<LithographyLook.Pick> picks = known(LithographyLook.MachineKind.PRINTER);
         final ItemStack tray = printer.paper().getStackInSlot(0);
         final Optional<PrinterBlockEntity.PrintJob> film = printer.jobs().stream().findFirst()
                 .filter(PrinterBlockEntity.PrintJob::printsFilm);
@@ -185,12 +198,7 @@ public final class LithographyDesk {
      */
     private static LithographyLook moulder(final ServerLevel level, final AbstractComputerBlockEntity computer,
                                            final int machines, final int shown, final MoulderBlockEntity moulder) {
-        final List<MouldCutting.Offer> offers = MouldCutting.offers();
-        final List<LithographyLook.Pick> picks = new ArrayList<>();
-        for (final MouldCutting.Offer offer : offers) {
-            picks.add(new LithographyLook.Pick(offer.kind().serializedName(),
-                    BuiltInRegistries.ITEM.getKey(offer.mould()), offer.name()));
-        }
+        final List<LithographyLook.Pick> picks = known(LithographyLook.MachineKind.MOULDER);
         final ItemStack tool = firstOf(moulder.inputs(), LithographyDesk::mouldTool);
         final ItemStack plastic = firstOf(moulder.inputs(), held -> !held.isEmpty() && !mouldTool(held));
         final boolean blank = tool.is(ChainChips.MOULD_BLANK.get());

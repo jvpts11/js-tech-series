@@ -307,9 +307,6 @@ public final class ConsolePayloads {
                 : null;
         for (final var command : CliCommands.commandsFor(
                 ServerCliComputer.shellFamilyOf(host), live)) {
-            if (commands.size() >= ConsoleInitPayload.MAX_COMMANDS) {
-                break;
-            }
             if (cli != null && !command.available(cli)) {
                 continue;
             }

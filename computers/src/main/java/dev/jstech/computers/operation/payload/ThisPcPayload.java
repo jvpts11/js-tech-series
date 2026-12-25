@@ -66,8 +66,6 @@ public record ThisPcPayload(IHostAddress host, WireMachine machine, List<WireDis
     public static final int MAX = 64;
     /** The most drives it lists, as many as a listing of files names volumes. */
     public static final int MAX_MEDIA = DiskFilesPayload.MAX_VOLUMES;
-    /** The most installed programs it names, as many as the desktop does: a Linux alone takes well over a hundred. */
-    public static final int MAX_PROGRAMS = DesktopFilesPayload.MAX_PROGRAMS;
     /** The most requirements a medium's row carries, which is more than any installer has. */
     public static final int MAX_NEEDS = 12;
 
@@ -79,7 +77,7 @@ public record ThisPcPayload(IHostAddress host, WireMachine machine, List<WireDis
             WireMachine.STREAM_CODEC, ThisPcPayload::machine,
             WireDisk.STREAM_CODEC.apply(ByteBufCodecs.list(MAX)), ThisPcPayload::disks,
             WireMedia.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_MEDIA)), ThisPcPayload::media,
-            ByteBufCodecs.stringUtf8(PayloadCodecs.MOST_PROGRAM_ID).apply(ByteBufCodecs.list(MAX_PROGRAMS)),
+            ByteBufCodecs.stringUtf8(PayloadCodecs.MOST_PROGRAM_ID).apply(ByteBufCodecs.list()),
             ThisPcPayload::installedPrograms,
             ThisPcPayload::new);
 
@@ -90,7 +88,7 @@ public record ThisPcPayload(IHostAddress host, WireMachine machine, List<WireDis
     public ThisPcPayload {
         disks = PayloadCodecs.first(disks, MAX);
         media = PayloadCodecs.first(media, MAX_MEDIA);
-        installedPrograms = PayloadCodecs.fitting(installedPrograms, PayloadCodecs.MOST_PROGRAM_ID, MAX_PROGRAMS);
+        installedPrograms = PayloadCodecs.fitting(installedPrograms, PayloadCodecs.MOST_PROGRAM_ID);
     }
 
     @Override
