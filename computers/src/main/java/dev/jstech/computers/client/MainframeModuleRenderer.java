@@ -134,6 +134,7 @@ public final class MainframeModuleRenderer<T extends BlockEntity> implements IKi
             DeviceLamps.show(pose, side.cover(), !side.in(module.dockedSides()));
         }
         final boolean running = running(thing, module);
+        ModulePanels.pose(thing, pose, running);
         if (thing instanceof PartsModuleBlockEntity parts) {
             moveParts(parts, pose, running);
         } else if (thing instanceof IoModuleBlockEntity io) {
@@ -174,6 +175,9 @@ public final class MainframeModuleRenderer<T extends BlockEntity> implements IKi
                             "slot" + slot + "_t");
                 }
             }
+        }
+        if (thing instanceof IMainframeModule module) {
+            ModulePanels.words(thing, module, model, poses, buffers, running(thing, module));
         }
         if (thing instanceof ConsoleModuleBlockEntity console && console.lit()) {
             poses.pushPose();

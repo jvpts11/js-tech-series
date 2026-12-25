@@ -16,6 +16,7 @@ import dev.jstech.computers.mainframe.MainframeStyle;
 import dev.jstech.computers.power.UpsRating;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.power.UpsTexts;
+import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.energy.EnergyFaults;
 import dev.jstech.core.energy.IEnergyPort;
 import dev.jstech.core.energy.WrongClass;
@@ -43,6 +44,12 @@ public final class PowerModuleBlockEntity extends AbstractMainframeModuleBlockEn
     private final UpsService ups;
     /* The Mainframe it feeds this tick, kept so its tick makes no list of its own. */
     private final List<AbstractComputerBlockEntity> loads = new ArrayList<>(1);
+    /* How much of what it can carry its Mainframe draws, in thousandths, for its front to show. */
+    private final IntField loadShown = fields().integer("LoadShown", 0).toClient();
+
+    /* How often its front is told a load that changed: a load that wavers is not worth a packet a tick. */
+    private static final int LOAD_TICKS = 20;
+    private static final int WHOLE = 1_000;
 
     public PowerModuleBlockEntity(final BlockPos pos, final BlockState state) {
         super(MainframeModules.POWER_BE.get(), pos, state);
@@ -89,6 +96,11 @@ public final class PowerModuleBlockEntity extends AbstractMainframeModuleBlockEn
         return this.ups.reading(this.level != null && this.level.isClientSide());
     }
 
+    /** How much of what it can carry its Mainframe draws, in thousandths, on either side; all of it at the most. */
+    public int loadPermille() {
+        return this.loadShown.get();
+    }
+
     /** What its battery holds, in joules. */
     public long charge() {
         return this.ups.charge();
@@ -117,6 +129,14 @@ public final class PowerModuleBlockEntity extends AbstractMainframeModuleBlockEn
         final MainframeBlockEntity mainframe = mainframe();
         if (mainframe != null) {
             this.loads.add(mainframe);
+        }
+        if (level.getGameTime() % LOAD_TICKS == 0L) {
+            final double watts = mainframe != null && mainframe.isRunning() ? mainframe.lineWatts() : 0.0;
+            final int carried = (int) Math.min(WHOLE, Math.round(watts * WHOLE / this.ups.rating().carryWatts()));
+            if (carried != this.loadShown.get()) {
+                this.loadShown.set(carried);
+                fields().syncToClients();
+            }
         }
         if (this.ups.tick(level, this.worldPosition, GameText.of(getBlockState().getBlock().getName()), this.loads)) {
             fields().syncToClients();

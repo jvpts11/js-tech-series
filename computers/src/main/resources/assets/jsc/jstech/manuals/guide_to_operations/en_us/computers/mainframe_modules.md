@@ -39,6 +39,8 @@ A module that docks on nothing, or on another style's Mainframe, keeps its cover
 
 Everything is done on the module in the world. Only the Cooling Module has a window of its own.
 
+The front of a module tells you how it stands. Its green lamp is lit while the Mainframe runs. The Power Module shows where the power comes from, how much of what it can carry the Mainframe draws, and how full its battery is: on two needles in the Vintage, on rows of lights in the Legacy, on a display after that. The Cooling Module shows the heat it is carrying, and its amber lamp is lit while it rests with the Mainframe running. The Tape Library Module shows how many tapes are in and whether its drive is busy. The screen of the Console Module is dark while the Mainframe is off, or while no console cable joins it.
+
 Table: Putting parts in a module
 
 | You want to | Do this |

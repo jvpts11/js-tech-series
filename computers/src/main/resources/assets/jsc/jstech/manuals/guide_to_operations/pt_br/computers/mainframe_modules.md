@@ -39,6 +39,8 @@ Um módulo que não encaixou em nada, ou que está num Mainframe de outro estilo
 
 Tudo é feito direto no módulo, no mundo. Só o Módulo de Refrigeração tem uma janela.
 
+Pela frente do módulo você já vê como ele está. A luz verde fica acesa enquanto o Mainframe está ligado. O Módulo de Energia mostra de onde vem a energia, quanto o Mainframe está puxando do que ele aguenta e quanto tem na bateria: na Vintage são dois ponteiros, na Legacy são fileiras de luzes, e depois disso é um visor. O Módulo de Refrigeração mostra quanto calor está levando embora, e a luz âmbar acende quando ele está parado com o Mainframe ligado. O Módulo de Biblioteca de Fitas mostra quantas fitas estão dentro e se o leitor está ocupado. Já a tela do Módulo de Console fica apagada enquanto o Mainframe estiver desligado, ou enquanto não houver um cabo de console ligando os dois.
+
 Table: Como mexer nas peças de um módulo
 
 | Para | Faça isto |

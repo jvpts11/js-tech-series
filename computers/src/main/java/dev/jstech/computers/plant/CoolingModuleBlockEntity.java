@@ -71,8 +71,8 @@ public class CoolingModuleBlockEntity extends ProcessingMachineBlockEntity imple
     private final IntField docked = fields().integer("DockedSides", 0).save().toClient();
     /* The side of its Mainframe its row runs along, by its ordinal; -1 docked nowhere. */
     private final IntField rowSide = fields().integer("RowSide", -1).save().toClient();
-    /* The watts it carried away in its last second, which its Mainframe's budget counts. */
-    private int carried;
+    /* The watts it carried away in its last second, which its Mainframe's budget counts and its front shows. */
+    private final IntField carried = fields().integer("Carried", 0).toClient();
     /* The watts the work it was last asked for would carry, which it does only while it is really at it. */
     private int moving;
 
@@ -99,9 +99,9 @@ public class CoolingModuleBlockEntity extends ProcessingMachineBlockEntity imple
                 PUMP_WATTS * STORE_SECONDS, 2L * PUMP_WATTS / TICKS), PUMP_WATTS / TICKS);
     }
 
-    /** The watts it carried away from its Mainframe in its last second. */
+    /** The watts it carried away from its Mainframe in its last second, on either side. */
     public int carriedWatts() {
-        return carried;
+        return carried.get();
     }
 
     /**
@@ -256,8 +256,9 @@ public class CoolingModuleBlockEntity extends ProcessingMachineBlockEntity imple
     protected void settled(final ServerLevel level, final MachineStatus status) {
         super.settled(level, status);
         final int watts = status == MachineStatus.WORKING ? moving : 0;
-        if (carried != watts) {
-            carried = watts;
+        if (carried.get() != watts) {
+            carried.set(watts);
+            fields().syncToClients();
             final MainframeBlockEntity mainframe = mainframe();
             if (mainframe != null) {
                 mainframe.moduleCoolingChanged();

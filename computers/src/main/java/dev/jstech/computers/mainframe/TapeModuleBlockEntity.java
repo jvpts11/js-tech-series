@@ -105,6 +105,15 @@ public class TapeModuleBlockEntity extends AbstractMainframeModuleBlockEntity im
         return working.isSet();
     }
 
+    /** How many tapes are in it, on either side. */
+    public int held() {
+        int held = 0;
+        for (int slot = 0; slot < tapes.getSlots(); slot++) {
+            held += tapes.getStackInSlot(slot).isEmpty() ? 0 : 1;
+        }
+        return held;
+    }
+
     @Override
     @Nullable
     public Level tapeLevel() {
