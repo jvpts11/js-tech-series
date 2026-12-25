@@ -7,7 +7,7 @@ shows: [jsc:supercomputer_rack, jsc:supercomputer_node]
 
 Um supercomputador é um monte de computadores trabalhando como se fossem um só. Os computadores dele são os Nós de Supercomputador, que ficam dentro de Racks de Supercomputador. Um cabo de malha liga todos os racks a uma única Interface HBW, e é só por ela que a máquina inteira se liga à sua rede ([](jsc:hbw_interface)).
 
-Ele serve para duas coisas. A primeira é o autocrafting: com um Integra Phi nos nós dele, a rede consegue dividir um craft grande entre vários Computadores de Crafting ao mesmo tempo, com até 504 crafts de uma vez ([](jsc:autocrafting)). A segunda são os trabalhos pesados: previsão do tempo, imagens de prospecção, consultas gigantes e o LINPACK ([](jsc:slurry)).
+Ele serve para duas coisas. A primeira é o autocrafting: com um Integra Phi nos nós dele, ele põe todos os Computadores de Crafting da rede no mesmo craft, e ainda pode passar partes de um craft grande para as redes federadas com a sua ([](jsc:autocrafting)). A segunda são os trabalhos pesados: previsão do tempo, imagens de prospecção, consultas gigantes e o LINPACK ([](jsc:slurry)).
 
 Os racks, os nós e as interfaces existem nas eras Standard, Advanced e Exa. Já os cabos de malha são o Cabo InfiniBand (Transition), o Cabo de Alta Computação (Standard), o Cabo OSFP (Advanced) e o Cabo Photonic Link (Exa).
 
@@ -106,7 +106,9 @@ O nó sai da rede quando a malha dele é cortada, quando a baia dele é desligad
 
 ## Os crafts dos nós
 
-Sem supercomputador, cada Computador de Crafting pega um craft inteiro por vez. Com um, o craft pede slots para o supercomputador e se espalha por quantos Computadores de Crafting os slots livres deixarem. Quem dá esses slots são os Phis dos nós. Um nó só soma os slots dele quando o Phi serve para o lugar dele, ele está montado e a baia dele está ligada.
+Sem supercomputador, cada Computador de Crafting pega um craft inteiro por vez, e só serve um que tenha a receita. Com um, o craft pede slots para o supercomputador, e todos os Computadores de Crafting ligados trabalham nele, um por slot. Basta a receita estar em um deles. Cada um pega uma etapa diferente, então as partes de uma coisa grande são feitas ao mesmo tempo, e quem fica sem trabalho ajuda os outros, inclusive a comandar as máquinas. Os detalhes do craft, na janela Rede, dizem qual computador está em qual etapa.
+
+Ele também divide um craft grande com outras redes. Se a sua está federada com redes que craftam para as encomendas dela ([](jsc:wan_gateways)), o supercomputador manda para elas as partes que mais pesam, ou um pedaço de uma, até onde elas conseguem fazer com o próprio estoque. O que elas fazem volta pela linha enquanto a sua faz o resto. Cada parte enviada ocupa um slot, além dos slots dos seus próprios Computadores de Crafting, então um supercomputador com poucos slots faz tudo em casa. Um craft pequeno também fica em casa, porque mandar demoraria mais. E se uma rede parar no meio, a sua faz o que faltou. Quem dá esses slots são os Phis dos nós. Um nó só soma os slots dele quando o Phi serve para o lugar dele, ele está montado e a baia dele está ligada.
 
 > [!DEFINE] Coprocessador
 > Uma placa que dá processamento extra a um nó, como as da série Integra Phi.
@@ -124,7 +126,7 @@ Table: Coprocessadores Integra Phi
 
 A dica de um Phi diz em que slots ele serve, como em "Slots de supercomputador 1-2" no Integra Phi 5100. Os nós são contados por todos os racks do trecho, de cima para baixo em cada um, e os seis primeiros são os slots, numerados de 1 a 6. A interface conta os racks na ordem em que encontra eles pelo cabo, o mais perto primeiro.
 
-O slot 1 dá 8 crafts de uma vez, o slot 2 dá 16, e cada um depois dele dá o dobro do anterior, até os 256 do slot 6. Os seis juntos dão 504 crafts em paralelo, e nos slots 5 e 6 só o Integra Phi 9000 serve. Um supercomputador não passa de seis slots, então, se você quiser mais crafts, monte um segundo, com a própria Interface HBW dele. E enquanto um trabalho está usando um nó, o slot desse nó não dá crafts.
+O slot 1 dá 8 crafts de uma vez, o slot 2 dá 16, e cada um depois dele dá o dobro do anterior, até os 256 do slot 6. Os seis juntos dão 504, e nos slots 5 e 6 só o Integra Phi 9000 serve. Um supercomputador não passa de seis slots, então, se você quiser mais crafts, monte um segundo, com a própria Interface HBW dele. E enquanto um trabalho está usando um nó, o slot desse nó não dá crafts.
 
 O MAPA DO CLUSTER, no Gerenciador de Cluster, mostra cada slot e o estado dele ([](jsc:cluster_manager)).
 

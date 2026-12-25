@@ -20,7 +20,8 @@ kept on the parts: it always comes from the formula, and a computer keeps the re
 | The Mainframe's queues | 1 + the Mainframe's graphics cards (+ the ones Subframes lend); they don't share capacity | [Operations](operations.md) |
 | A server's transmission bonus | threads × 0.05 items per tick | [Hardware](hardware.md) |
 | A rack's thermal budget | 1,000 W + 1,500 W × Cooling Units; over it, every machine runs at max(0.25, budget / load) | [Temperature](temperature.md) |
-| A Crafting Computer's crafting speed | processor capacity × the sum of its cards' factors | [Autocrafting](autocrafting.md) |
+| A Crafting Computer's crafting speed | processor capacity × the sum of its cards' factors, in work a tick | [Autocrafting](autocrafting.md) |
+| The work of a recipe's run | the items it handles × the weight of the era of what it makes: 1, 12, 250, 1,000, 5,000, 25,000, times the server's setting | [Autocrafting](autocrafting.md) |
 | The crafts of a coprocessor slot | 8 × 2^(N-1); 504 with all six slots | [Autocrafting](autocrafting.md) |
 | A machine's instruction credits per tick | max(32, Σ (cores × MHz) / 8) | [Σ and Σ#](sigma.md) |
 | An item's size | on a disk, by the disk's era: 1 MB (Vintage), 16 MB (Legacy), 256 MB (Transition on); in memory, 4 MB | [Storage devices](storage-devices.md) |

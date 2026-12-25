@@ -266,6 +266,7 @@ public final class ConfigFileGameTests {
         final List<String> computers = new ArrayList<>(List.of("balance.hdd_latency_ticks",
                 "balance.ssd_latency_ticks", "balance.nvme_latency_ticks", "balance.disk_speed_scale",
                 "balance.subframe_efficiency_factor",
+                "balance.crafting_work_scale",
                 "balance.program_machine_micros", "balance.program_server_micros", "power.draw_energy",
                 "printing.enchanted_books", "update.cost",
                 "hardware.psu_failures", "hardware.psu_life_multiplier", "temperature.ambient_base",

@@ -16,6 +16,7 @@ import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.quantum.QuantumAsk;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.BranchPlanner;
 import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.jstechseries.operation.OperationDispatch;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
@@ -81,6 +82,9 @@ public final class PendingCraftOperation implements IPersistentOperation {
     /* What it plans from, with what federated networks offer, when its own network leaves it short; or none. */
     @Nullable
     private FederatedSupply.Fallback fallback;
+    /* What this network's supercomputer shares it out on, or none. */
+    @Nullable
+    private BranchPlanner sharing;
     /* Where the craft it becomes hands what it makes, when it is made for a federated network's order; or none. */
     @Nullable
     private IDataSink resultTo;
@@ -100,6 +104,14 @@ public final class PendingCraftOperation implements IPersistentOperation {
      */
     public void fallBackOn(@Nullable final FederatedSupply.Fallback fallback) {
         this.fallback = fallback;
+    }
+
+    /**
+     * Lets this network's supercomputer share it out among the networks {@code sharing} captured. Given before it
+     * starts; none, and this network makes all of it.
+     */
+    public void shareOutBy(@Nullable final BranchPlanner sharing) {
+        this.sharing = sharing;
     }
 
     /**
@@ -153,12 +165,32 @@ public final class PendingCraftOperation implements IPersistentOperation {
                 routed = new CraftPlanning.Routed(null, CraftRouting.NONE);
             }
             final CraftPlanning.Routed made = routed;
-            context.onMainThread(() -> deliver(made));
+            final BranchPlanner.Shared shared = shared(made);
+            context.onMainThread(() -> deliver(made, shared));
             return IOperationResult.success();
         }, priority);
     }
 
-    private void deliver(final CraftPlanning.Routed routed) {
+    /*
+     * How the order is shared out among federated networks by this one's supercomputer, when it can make all of it
+     * itself and that has it done sooner; null when it makes it alone. Off the main thread.
+     */
+    @Nullable
+    private BranchPlanner.Shared shared(final CraftPlanning.Routed routed) {
+        final CraftPlanning.Planned planned = routed.planned();
+        if (sharing == null || planned == null || planned.target() < demand || !routed.imports().isEmpty()) {
+            return null;
+        }
+        try {
+            return sharing.split(key, demand, planned.plan());
+        } catch (final RuntimeException planningFailed) {
+            // Not shared out, the order is still made: here, as planned.
+            JsComputers.LOGGER.warn("Sharing out a craft of {} failed", key.displayName().getString(), planningFailed);
+            return null;
+        }
+    }
+
+    private void deliver(final CraftPlanning.Routed routed, @Nullable final BranchPlanner.Shared split) {
         if (isDone()) {
             // Cancelled, abandoned or left with its Mainframe while the plan was being made: the plan is dropped.
             return;
@@ -178,8 +210,13 @@ public final class PendingCraftOperation implements IPersistentOperation {
             settle();
             return;
         }
-        final NetworkCraftOperation craft =
-                mainframe.submitPlannedCraft(key, demand, planned.plan(), label, null, routing);
+        /*
+         * One made for another order, a federated network's or this one's own, is never shared out again: two networks
+         * that craft for each other would hand the same work back and forth.
+         */
+        final BranchPlanner.Shared shared = resultTo == null ? split : null;
+        final NetworkCraftOperation craft = mainframe.submitPlannedCraft(key, demand,
+                shared == null ? planned.plan() : shared.planned().plan(), label, null, routing);
         if (craft == null) {
             failed = true;
             cause = OperationFailure.of(MAINFRAME_STOPPED, key.displayName().getString());
@@ -190,6 +227,8 @@ public final class PendingCraftOperation implements IPersistentOperation {
         if (!routed.imports().isEmpty()) {
             // It waits for its ingredients while what it lacks comes in from the federated networks.
             craft.supplyFrom(mainframe, routed.imports());
+        } else if (shared != null) {
+            craft.shareOut(mainframe, shared.branches());
         }
         if (resultTo != null) {
             craft.deliverResultTo(resultTo);

@@ -31,7 +31,22 @@ If one card is not enough, put in another. The cards of a computer add up, both 
 
 ## Speed and threads
 
-A card also decides how fast the computer crafts. Its throughput is a share of the capacity of the processor (CPU), so a faster processor makes the same card faster, and the shares of several cards add up. The assembly screen shows the result on the line "Crafts", in items a tick.
+A card also decides how fast the computer crafts. Its throughput is a share of the capacity of the processor (CPU), so a faster processor makes the same card faster, and the shares of several cards add up.
+
+What that speed is worth depends on what you make. A part of a newer era is more work: {{table}} says how much one item of its recipe weighs. A computer with a card in every slot makes the parts of its own era at about the same pace whatever the era, and the parts of older eras almost at once. A thing with no era of its own weighs as the newest part in its recipe, and planks and sticks weigh the least. The assembly screen says how many items a second your computer handles of its own era's parts: rest the mouse on its line "CRAFT".
+
+Table: What one item of a recipe weighs
+
+| The part made is of the | An item weighs |
+| --- | --- |
+| Vintage | 1 |
+| Legacy | 12 |
+| Transition | 250 |
+| Standard | 1,000 |
+| Advanced | 5,000 |
+| Exa | 25,000 |
+
+Driving a machine is work too, of the same weight. So a computer with many machines, or with many crafts, shares its speed evenly among all of them: when they wait on it, give it more cards, or build more Crafting Computers.
 
 The threads of a card are how many stages of one craft the computer works at the same time, and they add up too.
 

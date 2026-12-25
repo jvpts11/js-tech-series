@@ -67,7 +67,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core, Computers) Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
-- (Computers) Versions: J's Computers' API is at version 34. The entries below say what versions 24 to 34 brought.
+- (Computers) Versions: J's Computers' API is at version 35. The entries below say what versions 24 to 35 brought.
+- (Computers) The chain (version 35): `ComputersRegisterEvent.mould`, `film` and `chip`, with the package
+  `dev.jstech.computers.api.chain` and its `ChipDef`, bring a mod's own moulds, films and chips to the Injection
+  Moulders, the printers and the Lithography Stations, as many as it likes. Experimental.
 - (Computers) Computers in the world (version 34): `Computers.at` opens a computer that stands somewhere as an
   `IComputer`: its system, its programs (which it can install and remove), its memory, its cards, its files, the players
   at it, and `IPrompt`, a window of its prompt a program types in. `ComputerEvent` says when one goes on or off, its
@@ -973,6 +976,22 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   help and turn up in abandoned libraries, university labs and software offices.
 
 ### Changed
+- (Computers) Autocrafting is work, and a recipe is as much of it as the era of what it makes: an item of a Vintage
+  recipe weighs 1, of a Legacy one 12, then 250, 1,000, 5,000 and 25,000 for the Exa's. A Crafting Computer with a card
+  in every slot makes its own era's parts at about the pace a Vintage one makes the Vintage's, and older parts almost at
+  once. An era is the item's tag (`jsc:era/...`), so a pack says what its own items weigh. A server sets how much work it
+  is with `balance.crafting_work_scale`; at 0 it is as it was.
+- (Computers) Driving a machine is work of the Crafting Computer's as its bench is, and a computer shares its speed
+  evenly among every craft and every machine it works for. The Craft Planner and the engines count on it in their
+  estimates.
+- (Computers) A supercomputer puts every Crafting Computer of the network at the same craft, the recipe in one of them
+  enough, each on a step of its own, so the branches of a big thing are made at the same time; they drive its machines
+  together too. The craft's rows name the computers at each step.
+- (Computers) A supercomputer shares a big craft out among the federated networks that craft for its orders: each makes a
+  part from its own storage, as much as has them all done at about the same time, and the part comes over the line as it
+  is made. A branch takes a slot of the supercomputer's, a small craft stays at home, and what a network fails to make is
+  made at home.
+- (Computers) The assembly screen of a Crafting Computer says how many items a second it handles of its own era's parts.
 - (Core) Manuals: a page that covers a family of items no mod registered is told as a fault of its file, with the
   file's others; the page still reads.
 - (Core) Energy: a large grid costs the server far less each tick, as every machine on it is fed over a way of many
@@ -1167,8 +1186,14 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) Deleting a partition in fdisk leaves the others their numbers.
 - (Core) A listing in a manual that hardly misses the room left in half a page starts there, in place of leaving it
   empty.
+- (Core) Manuals: searching a manual lists first the pages whose title holds what was typed, then those that speak of
+  it.
 
 ### Fixed
+- (Computers) A Vintage Crafting Computer too slow for one item a tick never fed its machines: it now hands them one as
+  often as it has done the work.
+- (Computers) With a supercomputer, every craft on the same Crafting Computer had the whole of its speed, as if each had a
+  computer of its own.
 - (Computers) An IQL request for 0 of an item took one of it, or all of it: `SEND 0` sent one and `DELETE 0` deleted the
   lot. It is refused now, and only `LOCK 0` keeps its meaning, all there is.
 - (Computers) `iql "QUERY items"`, the whole statement in quotes, was a syntax error at the prompt.
@@ -2114,6 +2139,14 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) The Get started window of Frames 10, 11 and 12 opens with room for what it says in any language: names
   and sentences were cut in Portuguese.
 - (Computers) The Recycle Bin and the Trash are named in the player's language on the desktop and on their windows.
+- (Computers) Lithography: opening the program on a computer linked to an Injection Moulder threw the player out of
+  the world, there being more moulds than its message could carry. The moulds and the films are no longer sent at all,
+  since each player's game knows them.
+- (Computers) Programs: a desktop, This PC, Settings, a prompt's hints and the Network Manager's Services tab listed
+  only so many programs, commands or engines, and any past that were left out with no word. They list every one,
+  however many mods bring them.
+- (Computers) Programs: the Setup window cut short why it refused a program, and a long line in Portuguese. The reason
+  is folded over as many lines as it takes, and the window grows to hold it.
 
 ## [0.6.9a] - 2026-12-23
 

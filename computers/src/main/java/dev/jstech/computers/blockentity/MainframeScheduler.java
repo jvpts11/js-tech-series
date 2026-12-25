@@ -43,7 +43,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
@@ -434,22 +433,11 @@ final class MainframeScheduler {
     }
 
     /*
-     * A machine step feeds at its Crafting Computer's crafting-card throughput (card x CPU), NOT the
-     * Mainframe's capacity; the card is what governs how fast any craft runs, bench or machine. That
-     * throughput is SHARED among the steps one computer is driving at once, so a computer feeding three
-     * machines splits its card's throughput three ways (the machine's own speed is still the ceiling).
+     * Gives every Operation its tick, at the speed of the queue it runs on. A job on a machine goes at what its
+     * Crafting Computer does for it, which it asks that computer itself: the card governs how fast any craft runs, on
+     * a bench or a machine, and the computer shares its speed among all it works for.
      */
     private void feed(final long effectiveCapacity, final int slots) {
-        final Map<BlockPos, Integer> stepsPerComputer = new HashMap<>();
-        for (final INetworkOperation operation : inFlight) {
-            if (operation instanceof NetworkProcessingOperation proc
-                    && !proc.isDone() && !proc.isWaiting()) {
-                final BlockPos cc = proc.executorComputer();
-                if (cc != null) {
-                    stepsPerComputer.merge(cc, 1, Integer::sum);
-                }
-            }
-        }
         /*
          * Iterate a snapshot: a multi-stage operation submits its sub-stage into the list mid-tick, which
          * would otherwise be a concurrent modification. The new stage simply ticks next tick.
@@ -517,11 +505,10 @@ final class MainframeScheduler {
                  * queue: it always gets its feed and never counts against the queue budget.
                  */
                 countTick(operation, RAN);
-                operation.tick(machineFeedBudget(operation, effectiveCapacity, stepsPerComputer));
+                operation.tick(effectiveCapacity);
             } else if (granted.contains(operation)) {
                 countTick(operation, RAN);
-                final long queue = Math.min(effectiveCapacity, queueOf.getOrDefault(operation, effectiveCapacity));
-                operation.tick(machineFeedBudget(operation, queue, stepsPerComputer));
+                operation.tick(Math.min(effectiveCapacity, queueOf.getOrDefault(operation, effectiveCapacity)));
             } else {
                 /*
                  * Ready Operations beyond the queue count stay PENDING this tick: no progress, no latency
@@ -602,24 +589,6 @@ final class MainframeScheduler {
             return;
         }
         crafting.tick(level, network, mainframe.craftingComputerPositions(), jobs);
-    }
-
-    /**
-     * The per-tick throughput to run {@code operation} at. A machine step feeds at its Crafting Computer's
-     * crafting-card throughput (card x CPU), shared among the steps that computer drives at once; the card,
-     * not the machine, sets the crafting speed. Everything else runs at the Mainframe's own capacity.
-     */
-    private long machineFeedBudget(final INetworkOperation operation, final long effectiveCapacity,
-                                   final Map<BlockPos, Integer> stepsPerComputer) {
-        if (operation instanceof NetworkProcessingOperation proc) {
-            final BlockPos cc = proc.executorComputer();
-            if (cc == null) {
-                return 0L; // no Crafting Computer drives this machine, so it cannot be fed
-            }
-            final long throughput = mainframe.craftingThroughputAt(cc);
-            return throughput / Math.max(1, stepsPerComputer.getOrDefault(cc, 1));
-        }
-        return effectiveCapacity;
     }
 
     /**

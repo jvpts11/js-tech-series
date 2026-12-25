@@ -9,6 +9,7 @@ package dev.jstech.computers.config;
 
 import dev.jstech.computers.abandoned.AbandonedSettings;
 import dev.jstech.computers.api.language.ExecutionBalance;
+import dev.jstech.computers.crafting.CraftingWork;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.neural.AiSettings;
 import dev.jstech.computers.operation.ItemWork;
@@ -64,6 +65,7 @@ public final class ComputersServerConfig {
     private static final String UPDATE_COST_PATH = "update.cost";
     private static final double MIN_PSU_LIFE = 0.1;
     private static final double MAX_PSU_LIFE = 10.0;
+    private static final double MOST_CRAFTING_WORK = 100.0;
 
     /** The seek latency of a hard disk drive, in ticks. */
     public static final ConfigKey<Integer> HDD_LATENCY_TICKS = ConfigKey.whole(BALANCE + ".hdd_latency_ticks",
@@ -92,6 +94,14 @@ public final class ComputersServerConfig {
             .range(0.0, 1.0)
             .comment("The share of its own capacity a Subframe lends the Mainframe it works for.")
             .named("Subframe share");
+    /** What the work a recipe is to a Crafting Computer is multiplied by. */
+    public static final ConfigKey<Double> CRAFTING_WORK_SCALE = ConfigKey.number(BALANCE + ".crafting_work_scale",
+                    CraftingWork.DEFAULT_SCALE).range(0.0, MOST_CRAFTING_WORK)
+            .comment("How much work the parts of each era are to the Crafting Computers that make them, at a bench or "
+                            + "on the machines they drive: 1 has a computer make its own era's parts at about the pace "
+                            + "of the Vintage's, 0.5 twice as fast, 2 half as fast.",
+                    "At 0 every part weighs as the Vintage's, and a computer of a later era makes anything at once.")
+            .named("Crafting work").unit("x");
     /** Real time one machine may spend running its programs in a tick, in microseconds. */
     public static final ConfigKey<Integer> PROGRAM_MACHINE_MICROS = ConfigKey.whole(
                     BALANCE + ".program_machine_micros", ExecutionBalance.DEFAULT_MACHINE_MICROS)
@@ -320,13 +330,14 @@ public final class ComputersServerConfig {
                     + "travels over each kind of cable into a computer.")
             .sectionComment("programs", "What the programs players write may put in their windows.")
             .sectionComment(BALANCE, "How long the disks take to answer the network and how fast they move items, "
-                    + "the share a Subframe lends its Mainframe, and how long the machines' programs may run each "
-                    + "tick.")
+                    + "the share a Subframe lends its Mainframe, how much work crafting is, and how long the "
+                    + "machines' programs may run each tick.")
             .key(HDD_LATENCY_TICKS, OperationBalance::setHddLatencyTicks)
             .key(SSD_LATENCY_TICKS, OperationBalance::setSsdLatencyTicks)
             .key(NVME_LATENCY_TICKS, OperationBalance::setNvmeLatencyTicks)
             .key(DISK_SPEED_SCALE, ItemWork::setDiskScale)
             .key(SUBFRAME_EFFICIENCY_FACTOR, OperationBalance::setSubframeEfficiencyFactor)
+            .key(CRAFTING_WORK_SCALE, CraftingWork::setScale)
             .key(PROGRAM_MACHINE_MICROS, ExecutionBalance::setMachineMicros)
             .key(PROGRAM_SERVER_MICROS, ExecutionBalance::setServerMicros)
             .key(DRAW_ENERGY)

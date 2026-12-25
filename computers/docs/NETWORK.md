@@ -352,6 +352,7 @@ waiting one climbs in priority, how long a saved one nobody resumed is kept. J's
 | --- | --- | --- |
 | `balance.hdd_latency_ticks`, `ssd_latency_ticks`, `nvme_latency_ticks` | 10, 3, 1 | How long each kind of disk waits before a transfer starts. |
 | `balance.subframe_efficiency_factor` | 0.6 | The share of its capacity a Subframe lends its Mainframe. |
+| `balance.crafting_work_scale` | 1.0 | How much work the parts of each era are to the Crafting Computers that make them; 0 for none. |
 | `balance.program_machine_micros` | 1000 | Real time, in microseconds, one machine may spend running its programs in a tick. |
 | `balance.program_server_micros` | 8000 | The same for every machine of the server together. |
 | `boot.show_boot_menu` | on | Stop at the boot manager when a computer starts. |

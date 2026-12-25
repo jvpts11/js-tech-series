@@ -31,7 +31,22 @@ Se uma placa for pouco, coloque outra. As placas de um mesmo computador se somam
 
 ## Velocidade e threads
 
-A placa também decide a velocidade do craft. A vazão dela é uma fração da capacidade do processador (CPU), então um processador mais rápido deixa a mesma placa mais rápida, e as vazões de várias placas se somam. A tela de montagem já mostra a conta pronta na linha "Crafta", em itens por tick.
+A placa também decide a velocidade do craft. A vazão dela é uma fração da capacidade do processador (CPU), então um processador mais rápido deixa a mesma placa mais rápida, e as vazões de várias placas se somam.
+
+O quanto essa velocidade rende depende do que você está craftando. Peça de era mais nova dá mais trabalho, e a {{table}} mostra quanto pesa cada item da receita dela. Um computador com placa em todos os slots faz as peças da própria era mais ou menos no mesmo ritmo, seja qual for a era, e as das eras anteriores quase na hora. Uma coisa que não tem era pesa como a peça mais nova que entra na receita dela, e tábuas e gravetos são os que menos pesam. Para ver quantos itens por segundo o seu computador dá conta nas peças da era dele, deixe o mouse em cima da linha "CRAFT" na tela de montagem.
+
+Table: Quanto pesa cada item de uma receita
+
+| A peça feita é da | Cada item pesa |
+| --- | --- |
+| Vintage | 1 |
+| Legacy | 12 |
+| Transition | 250 |
+| Standard | 1.000 |
+| Advanced | 5.000 |
+| Exa | 25.000 |
+
+Comandar uma máquina também é trabalho, e com o mesmo peso. Por isso um computador com muitas máquinas, ou com muitos crafts, divide a velocidade dele por igual entre todos. Se eles começarem a esperar por ele, coloque mais placas, ou monte mais Computadores de Crafting.
 
 As threads dizem quantos estágios de um mesmo craft o computador toca ao mesmo tempo, e também se somam de placa em placa.
 

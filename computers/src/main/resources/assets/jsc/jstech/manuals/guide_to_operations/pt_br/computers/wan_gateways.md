@@ -134,6 +134,8 @@ Três direitos funcionam sozinhos, sem ninguém pedir: Abastecer as encomendas d
 
 Quando falta alguma coisa para uma encomenda, a rede completa com o estoque das redes federadas que deixam, na ordem das portas: a primeira porta é consultada primeiro. O que nenhuma delas tem é craftado na primeira que crafta para as encomendas dela e sabe fazer aquilo, e depois é trazido para cá. A encomenda começa na hora e vai esperando o que chega, e se uma rede cair ela falha e diz o motivo. Vale o mesmo para um CRAFT digitado no prompt ou escrito em IQL ([](jsc:iql_craft)) de algo que nada na sua rede faz.
 
+Com um supercomputador, a sua rede nem espera faltar alguma coisa. Ela passa uma parte dos crafts grandes para as redes que craftam para as encomendas dela, e todas trabalham neles ao mesmo tempo ([](jsc:supercomputers)).
+
 Quando a sua rede fica sem espaço nenhum para itens, o excedente vai para a primeira rede federada que aceita guardar e que tem lugar. O que também não couber lá volta, e não é passado para uma terceira.
 
 Isso tudo atravessa a linha como as Operações FETCH, do que é trazido, e STORE, do que é guardado lá ([](jsc:operations_catalogue)). Cada uma aparece na aba Operations das duas redes, uma linha para cada busca e para cada craft feito do outro lado.

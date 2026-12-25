@@ -25,6 +25,7 @@ import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.quantum.QuantumAsk;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.BranchPlanner;
 import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.util.Loaded;
@@ -265,8 +266,10 @@ final class MainframeCrafts {
         final FederatedSupply.Offer offer = FederatedSupply.offer(mainframe);
         if (!offer.isEmpty()) {
             final Map<StorageKey, Long> stock = mainframe.networkIndex().snapshot();
-            pending.fallBackOn(new FederatedSupply.Fallback(resolvedPatterns(stock),
-                    CraftPlanning.machinesFor(key, null, null, processingPatterns()), stock, offer));
+            final List<CraftingPattern> patterns = resolvedPatterns(stock);
+            final List<ProcessingPattern> machines = processingPatterns();
+            pending.fallBackOn(new FederatedSupply.Fallback(patterns, machines, stock, offer));
+            pending.shareOutBy(BranchPlanner.of(mainframe, patterns, machines, stock));
         }
         mainframe.takeOn(pending);
         final Runnable plan = () -> {
@@ -427,6 +430,7 @@ final class MainframeCrafts {
                 CraftPlanning.benchesFor(key, bench, machine, patterns()), stock);
         final PendingCraftOperation pending = new PendingCraftOperation(mainframe, key, demand, partial, label);
         pending.fallBackOn(fallback(patterns, machines, stock));
+        pending.shareOutBy(BranchPlanner.of(mainframe, patterns, machines, stock));
         mainframe.takeOn(pending);
         final QuantumAsk ask = QuantumAsk.of(mainframe, key, label, patterns, machines);
         if (ask == null) {
@@ -443,6 +447,7 @@ final class MainframeCrafts {
                 final List<CraftingPattern> settled = BenchRecipes.resolveAll(mainframe.getLevel(),
                         CraftPlanning.benchesFor(key, bench, machine, patterns()), now);
                 pending.fallBackOn(fallback(settled, machines, now));
+                pending.shareOutBy(BranchPlanner.of(mainframe, settled, machines, now));
                 ask.readOver(settled, machines);
                 pending.start(mainframe.dispatch(), settled, machines, now, ask);
             }
@@ -467,7 +472,8 @@ final class MainframeCrafts {
      * input the whole demand takes and one machine runs the recipe, else the whole tree as one craft, the machine
      * making the result where the player {@code picked} it. Where more than one machine runs the recipe, the craft
      * shares the runs among them, as it shares any machine step: two Deposition Chambers of one recipe each take half
-     * the wafers, where a bare run went to one and left the other idle. A tree that does not close is never cut down
+     * the wafers, where a bare run went to one and left the other idle. So it does where a supercomputer is ready,
+     * which puts every Crafting Computer of the network at a craft. A tree that does not close is never cut down
      * to a run of its last step that starves for what nothing makes: it fails saying what raw thing it is short of, or
      * with {@code partial} makes what it can.
      */
@@ -475,7 +481,7 @@ final class MainframeCrafts {
     private INetworkOperation runProcessing(final ProcessingPattern machine, final StorageKey key, final long demand,
                                             final boolean partial, final String label, final boolean picked) {
         if (inputsInStock(machine, demand)) {
-            if (!sharedAmongMachines(machine, demand)) {
+            if (!sharedAmongMachines(machine, demand) && craftSlots()[1] == 0) {
                 // It counts what was asked for, which may be what the machine gives beside its result, or by chance.
                 return machineRun(machine, demand, label, null, key);
             }

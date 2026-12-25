@@ -51,7 +51,7 @@ Table: As etapas de um craft
 | O pedido | O Mainframe só começa um craft se estiver ligado e com um sistema operacional. |
 | O plano | A rede calcula o plano, e o craft espera até ele ficar pronto. |
 | O computador | O plano vai para um Computador de Crafting que esteja ligado e tenha uma Placa de Crafting. |
-| Um de cada vez | Cada Computador de Crafting faz um craft por vez, a não ser que a rede tenha um Supercomputador. |
+| Um de cada vez | Cada Computador de Crafting faz um craft por vez, a não ser que a rede tenha um Supercomputador: aí todos os Computadores de Crafting trabalham juntos no mesmo craft, cada um numa etapa. |
 | As receitas de crafting table | O próprio Computador de Crafting faz, com as receitas das placas dele. |
 | As máquinas | As etapas de máquina rodam nas Interfaces de Crafting que o computador comanda. |
 | A saída | O que a máquina faz volta para a rede pelo Barramento de Recepção de Crafting vinculado à interface dela. |

@@ -35,7 +35,7 @@ Table: Crafting Cards by era
 | Standard | 6 | 6 |
 | Advanced | 8 | 8 |
 
-Several cards in one computer add up, so two Standard cards drive 12 interfaces and keep 12 patterns.
+Several cards in one computer add up, so two Standard cards drive 12 interfaces and keep 12 patterns. They add up in speed too, and speed matters: the parts of a new era are a lot of work for the computer that makes them, or that drives the machines that do ([](jsc:crafting_cards)). One Crafting Computer is enough to start. A network that makes many things of its own era wants several.
 
 Quince makes its own, in the cases of the Russet Pros and the Russet Studio. Each takes only its own Quince Logic Board, and has no drive bays ([](jsc:quince_computers)).
 

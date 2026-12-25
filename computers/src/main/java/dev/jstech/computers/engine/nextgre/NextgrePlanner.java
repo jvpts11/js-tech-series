@@ -16,6 +16,7 @@ import dev.jstech.computers.api.planner.PlanStep;
 import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftRouting;
 import dev.jstech.computers.crafting.CraftingPattern;
+import dev.jstech.computers.crafting.CraftingWork;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.quantum.PlanSearch;
 import dev.jstech.computers.quantum.QuantumAsk;
@@ -333,9 +334,11 @@ public final class NextgrePlanner {
     private static long reckonedTime(final CraftPlanner.Step step, final Inputs in) {
         final StorageKey made = step.resultKey();
         final String id = made == null ? "" : made.id();
+        // Driving a machine is work of the computers' too, which goes on while the machine works.
+        final long computing = NextgreCosts.bench(step.runs(), CraftingWork.ofRun(step), in.benchSpeed());
         final long guess = step.isMachine()
-                ? NextgreCosts.machine(step.runs(), NextgreCosts.DEFAULT_MACHINE_TICKS, 1)
-                : NextgreCosts.bench(step.runs(), step.unitsPerRun(), in.benchSpeed());
+                ? Math.max(computing, NextgreCosts.machine(step.runs(), NextgreCosts.DEFAULT_MACHINE_TICKS, 1))
+                : computing;
         final Long measured = in.on(MEASURED_TIMES) ? in.perRun().get(NextgreState.timingKey(id, step.isMachine()))
                 : null;
         return measured != null && measured > 0L ? measured * step.runs() : guess;

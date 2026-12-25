@@ -10,7 +10,7 @@ package dev.jstech.computers.crafting;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.part.CraftingInterfacePart;
 import dev.jstech.computers.block.part.CraftingRouterPart;
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.IPersistentOperation;
@@ -41,6 +41,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -125,6 +126,14 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     private int restTicks;
     private int settleTicks;
     private int feedCooldown;
+    /* The work its Crafting Computers have done for it and it has not used yet, in the units of CraftingWork. */
+    private double work;
+    /* What one item of its recipe weighs as work, worked out when first asked for; none yet at 0. */
+    private long weight;
+    /* The lots its machine is to be fed in all, as reckoned at the last feed. */
+    private long lotsWanted;
+    /* The computers that work for it beside the one that drives its machine: its craft's, on a supercomputer. */
+    private Supplier<List<CraftingComputerBlockEntity>> helpers = List::of;
     /* Paused with the order it is a step of: it feeds its machine nothing new, and never times out. */
     private boolean paused;
     private byte status = OperationRecord.STATUS_FAILED;
@@ -167,6 +176,8 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     private static final int STARVED_TICKS = 2 * FEED_INTERVAL;
     /** The most lots that go in on one feed, as far as the machine takes them. */
     private static final int MOST_LOTS = 64;
+    /** How many lots' work it saves up at most ahead of feeding them, so it leaves the rest to other jobs. */
+    private static final int LOTS_AHEAD = 4;
     /** The longest a job that lent its machine a tool waits, done, for the machine to stop and give the tool back. */
     private static final int SETTLE_TICKS = 40;
 
@@ -216,12 +227,12 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     public void tick(final long throughputBudget) {
         // What goes out to the machine are its ingredients and what comes back its products, with their share.
         SyntheticFlow.crafting(synthetic, () -> {
-            tickProcessing(throughputBudget);
+            tickProcessing();
             return null;
         });
     }
 
-    private void tickProcessing(final long throughputBudget) {
+    private void tickProcessing() {
         if (done) {
             return;
         }
@@ -261,27 +272,30 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         waiting = false;
         final long now = level.getGameTime();
         boolean progressed = false;
+        final boolean worked = earnWork(now);
         /*
          * Feed when the cooldown elapses, as many lots as the machine takes and the request needs: lots still inside
          * the machine are expected to yield their share, so nothing beyond what the request needs leaves the network.
          * A lot whose chance-based output fell short is simply fed again, once the machine is through with those it
          * holds. A lot is only ever committed whole: what the
          * machine could not take at once stays owed and is topped up as it consumes. What leaves the network for the
-         * machine in one tick is bounded by its Crafting Computer's crafting throughput.
+         * machine is bounded by the work its Crafting Computer has done for it.
          */
         if (--feedCooldown <= 0) {
             feedCooldown = FEED_INTERVAL;
             final IDataPort[] ports = inputPorts(part, now);
             if (ports != null) {
-                long budgetLeft = Math.max(0L, throughputBudget) * StorageKey.MB_EQ_PER_ITEM;
+                final long earned = (long) (work * StorageKey.MB_EQ_PER_ITEM / weight());
+                long budgetLeft = earned;
                 // Worked out once a feed: counted again after each lot, a chance would always be worth one more.
                 final long mostLots = lotsToFeed(ports);
+                lotsWanted = mostLots;
                 for (int lot = 0; lot < MOST_LOTS && budgetLeft > 0L; lot++) {
                     if (fullyDelivered()) {
                         if (lotsFed >= mostLots) {
-                            if (deliverOwed(ports, budgetLeft) > 0) {
-                                progressed = true;
-                            }
+                            final long owed = deliverOwed(ports, budgetLeft);
+                            budgetLeft -= owed;
+                            progressed |= owed > 0L;
                             break;
                         }
                         lotsFed++;
@@ -296,23 +310,20 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
                         break; // the machine could not take the whole lot yet; finish it before the next one
                     }
                 }
+                work = Math.max(0.0, work - (earned - budgetLeft) * (double) weight() / StorageKey.MB_EQ_PER_ITEM);
             }
-        }
-        // The Crafting Computer feeding the machine works at it, as one at a bench does: it shows, heats, draws by it.
-        if (progressed && executor != null
-                && Loaded.blockEntity(level, executor) instanceof AbstractComputerBlockEntity computer) {
-            computer.reportLoad(1.0);
         }
         /*
          * The machine is shared by every job on the interface: while any of them is fed or credited the machine is
          * moving, and a job queued behind another's inputs is not timed out for waiting its turn. A machine that says
          * it is working is moving too, however long one step of its recipe takes. Nor is a step of a craft that has
-         * not fed its machine everything yet while an earlier step is still making the rest.
+         * not fed its machine everything yet while an earlier step is still making the rest, or one still saving up
+         * the work of its Crafting Computer for the next item it hands the machine.
          */
         if (progressed) {
             fedAt = now;
         }
-        if (progressed || part.workedAt() >= now - 1 || machineWorking()
+        if (progressed || worked && work < weight() || part.workedAt() >= now - 1 || machineWorking()
                 || !fullyDelivered() && stillComing.getAsBoolean()) {
             idleTicks = 0;
         } else if (++idleTicks > pattern.timeoutTicks()) {
@@ -532,6 +543,19 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
      */
     public void awaits(final BooleanSupplier coming) {
         this.stillComing = Objects.requireNonNull(coming, "coming");
+    }
+
+    /**
+     * Has the computers {@code helpers} gives, read every tick, work for it beside the one that drives its machine:
+     * those a supercomputer put at the craft it is a step of.
+     */
+    void helpedBy(final Supplier<List<CraftingComputerBlockEntity>> helpers) {
+        this.helpers = Objects.requireNonNull(helpers, "helpers");
+    }
+
+    /** Whether it has items still to hand its machine that no computer has done the work of yet. */
+    boolean wantsWork() {
+        return !done && !paused && !waiting && work < workAhead();
     }
 
     /**
@@ -974,6 +998,57 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
             movedWeight += sent * unitWeight;
         }
         return movedWeight;
+    }
+
+    /*
+     * Has the Crafting Computer that drives its machine, and the others at its craft on a supercomputer, work for it
+     * this tick while it has items still to hand its machine: whether any did. The work it does not use is kept, as
+     * much as it can hand over between two feeds.
+     */
+    private boolean earnWork(final long now) {
+        final double ahead = workAhead();
+        if (work >= ahead) {
+            return false;
+        }
+        double earned = 0.0;
+        boolean driven = false;
+        for (final CraftingComputerBlockEntity helper : helpers.get()) {
+            driven |= helper.getBlockPos().equals(executor);
+            earned += workOf(helper, now);
+        }
+        if (!driven && executor != null
+                && Loaded.blockEntity(level, executor) instanceof CraftingComputerBlockEntity driver) {
+            earned += workOf(driver, now);
+        }
+        work = Math.min(work + earned, Math.max(ahead, earned * FEED_INTERVAL));
+        return earned > 0.0;
+    }
+
+    /* What {@code computer} does for it this tick: working for a machine heats it and draws, as a bench's work does. */
+    private double workOf(final CraftingComputerBlockEntity computer, final long now) {
+        final double earned = computer.workFor(operationId, now);
+        if (earned > 0.0) {
+            computer.reportLoad(1.0);
+        }
+        return earned;
+    }
+
+    /* The work of the next lots it is to hand its machine, a few at most; none once it has handed them all. */
+    private double workAhead() {
+        long lots = Math.max(lotsNeeded(), lotsWanted) - lotsFed + (fullyDelivered() ? 0L : 1L);
+        if (lots <= 0L && idleTicks >= STARVED_TICKS) {
+            // Everything is handed over and the machine stands still: it may want its tool, or more of a gas or fluid.
+            lots = 1L;
+        }
+        return Math.max(0L, Math.min(lots, LOTS_AHEAD)) * (double) CraftingWork.itemsPerRun(pattern) * weight();
+    }
+
+    /* What one item of its recipe weighs as work. */
+    private long weight() {
+        if (weight == 0L) {
+            weight = CraftingWork.weightOf(pattern);
+        }
+        return weight;
     }
 
     /**

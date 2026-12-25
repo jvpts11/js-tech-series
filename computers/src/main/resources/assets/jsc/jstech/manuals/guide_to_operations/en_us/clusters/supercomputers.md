@@ -7,7 +7,7 @@ shows: [jsc:supercomputer_rack, jsc:supercomputer_node]
 
 A supercomputer is many computers that work as one. Its computers are Supercomputer Nodes, which sit in Supercomputer Racks. A fabric cable ties every rack to one HBW Interface, the one point where the whole machine meets your network ([](jsc:hbw_interface)).
 
-It does two things for you. With an Integra Phi in its nodes, it lets your network's autocrafting share one big craft among many Crafting Computers at once, up to 504 crafts at a time ([](jsc:autocrafting)). And it works through the heavy jobs: weather forecasts, survey images, big queries and LINPACK ([](jsc:slurry)).
+It does two things for you. With an Integra Phi in its nodes, it puts every Crafting Computer of your network to work on the same craft, and can give parts of a big one to the networks yours is federated with ([](jsc:autocrafting)). And it works through the heavy jobs: weather forecasts, survey images, big queries and LINPACK ([](jsc:slurry)).
 
 The racks, the nodes and the interfaces come in the Standard, the Advanced and the Exa. The fabric cables are the InfiniBand Cable (Transition), the High Compute Cable (Standard), the OSFP Cable (Advanced) and the Photonic Link Cable (Exa).
 
@@ -106,7 +106,9 @@ A node leaves the network when its fabric is cut, when its bay is switched off, 
 
 ## The crafts of its nodes
 
-Without a supercomputer, each Crafting Computer takes one whole craft at a time. With one, a craft asks it for slots, and spreads over as many Crafting Computers as the free slots allow. The slots come from the Phis in the nodes. A node adds its slots only when its Phi fits its place, it is assembled, and its bay is on.
+Without a supercomputer, each Crafting Computer takes one whole craft at a time, and only one that holds the recipe. With one, a craft asks it for slots, and every Crafting Computer that is on works at it, one for each slot. The recipe needs to be in only one of them. Each takes a different step of the craft, so the parts of a big thing are made at the same time, and one that runs out of work helps the others, driving machines included. The craft's details in the Network window say which computer is on which step.
+
+It also shares a big craft with other networks. When yours is federated with networks that craft for its orders ([](jsc:wan_gateways)), the supercomputer sends them the parts that weigh the most, or a share of one, as much as they can make from their own storage. What they make comes back over the line while yours makes the rest. Each part sent takes a slot, beside the ones of your own Crafting Computers, so a supercomputer with few slots keeps everything at home. A small craft stays home too, as sending it would take longer. And if a network stops halfway, yours makes what was missing. The slots come from the Phis in the nodes. A node adds its slots only when its Phi fits its place, it is assembled, and its bay is on.
 
 > [!DEFINE] Co-processor
 > A card that adds extra processing to a node, such as the Integra Phi series.
@@ -124,7 +126,7 @@ Table: Integra Phi co-processors
 
 A Phi's tooltip gives its slots as "Supercomputer slots 1-2" for the Integra Phi 5100. The nodes are counted across the racks on the run, from the top down in each, and the first six are the rated slots, numbered 1 to 6. The interface takes the racks in the order it finds them along the cable, the nearest first.
 
-Slot 1 gives 8 crafts at a time, slot 2 gives 16 crafts, and each one after it twice as many, up to 256 in slot 6. Together the six slots give 504 parallel crafts, and slots 5 and 6 take only the Integra Phi 9000. A supercomputer has no more than six, so for more crafts you build a second one, with its own HBW Interface. While a job holds a node, the node's slot gives no crafts.
+Slot 1 gives 8 crafts at a time, slot 2 gives 16 crafts, and each one after it twice as many, up to 256 in slot 6. Together the six slots give 504, and slots 5 and 6 take only the Integra Phi 9000. A supercomputer has no more than six, so for more crafts you build a second one, with its own HBW Interface. While a job holds a node, the node's slot gives no crafts.
 
 The CLUSTER MAP of the Cluster Manager shows each slot and its state ([](jsc:cluster_manager)).
 

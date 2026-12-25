@@ -147,6 +147,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   page last read in another, and two copies of one book shared their place.
 - A listing in a manual that hardly misses the room left in half a page starts there, in place of leaving it
   empty.
+- Manuals: searching a manual lists first the pages whose title holds what was typed, then those that speak of
+  it.
 
 ### Fixed
 - The Gradle plugin's check of a mod's API, and with it `build`, failed in a project that keeps its configuration

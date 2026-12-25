@@ -17,6 +17,7 @@ Table: Antes de o craft começar
 | `nada na rede sabe fazer <item>` | Nenhum padrão da rede faz o item. | Escreva um padrão para ele, de crafting table, de máquina ou de múltiplos estágios ([](jsc:patterns)). |
 | `faltam N de <item>, que nada na rede faz` | O craft depende de uma matéria-prima que a rede não tem, e nenhum padrão faz ela. | Coloque essa quantidade no armazenamento, ou dê à rede um padrão que faça. |
 | `o Mainframe desligou antes de conseguir fazer <item>` | O Mainframe parou enquanto calculava o plano. | Ligue ele e peça de novo. |
+| O craft anda, mas devagar, e as máquinas dele ficam paradas de vez em quando. | O Computador de Crafting tem mais trabalho do que a velocidade dele dá conta: peças de uma era nova pesam bastante. | Coloque mais Placas de Crafting ou um processador mais rápido, monte mais Computadores de Crafting, ou um Supercomputador, que põe todos eles no mesmo craft ([](jsc:crafting_cards)). |
 | A receita não aparece no plano. | Quem guarda a receita é um Computador de Crafting que está desligado. | Ligue esse Computador de Crafting. |
 
 ## Enquanto o craft roda

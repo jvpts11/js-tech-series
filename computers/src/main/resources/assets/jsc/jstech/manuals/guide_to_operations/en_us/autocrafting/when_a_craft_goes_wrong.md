@@ -17,6 +17,7 @@ Table: Before a craft starts
 | `nothing on the network knows how to make <item>` | No pattern on the network makes the item. | Add a bench, machine or multi-stage pattern for it ([](jsc:patterns)). |
 | `short of N <item>, which nothing on the network makes` | The craft comes down to a raw thing the network lacks, and no pattern makes it. | Put that much of it into storage, or give the network a pattern for it. |
 | `the Mainframe went off before it could make the <item>` | The Mainframe stopped while it worked out the plan. | Switch it on, and ask again. |
+| The craft goes on, but slowly, with its machines standing idle now and then. | Its Crafting Computer has more to do than its speed allows: the parts of a new era are a lot of work. | Give it more Crafting Cards or a faster processor, build more Crafting Computers, or a Supercomputer that puts them all on the same craft ([](jsc:crafting_cards)). |
 | The recipe does not appear in the plan. | The recipe is kept by a Crafting Computer that is not running. | Switch that Crafting Computer on. |
 
 ## While a craft runs

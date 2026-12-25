@@ -13,7 +13,9 @@ import dev.jstech.computers.block.part.CraftingInterfacePart;
 import dev.jstech.computers.crafting.CraftingCards;
 import dev.jstech.computers.crafting.CraftingFloor;
 import dev.jstech.computers.crafting.CraftingPattern;
+import dev.jstech.computers.crafting.CraftingWork;
 import dev.jstech.computers.crafting.NetworkRecipe;
+import dev.jstech.computers.crafting.WorkShare;
 import dev.jstech.computers.hardware.CaseParts;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.ComputerDef;
@@ -37,6 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -62,6 +65,8 @@ public class CraftingComputerBlockEntity extends AbstractSmallComputerBlockEntit
     /* The steps of the plan this computer last worked on, and when; the load fades a second after the work stops. */
     private int craftSteps;
     private long craftLoadAt = Long.MIN_VALUE;
+    /* How its crafting speed is shared among the crafts and the machine jobs it works for at once. */
+    private final WorkShare workShare = new WorkShare();
 
     /* Values the assembly menu shows: worked out on the server, received by the client while the menu is open. */
     private final DerivedInt assemblyRunning = fields().derived("AssemblyRunning", this::isRunning).toMenu();
@@ -76,7 +81,7 @@ public class CraftingComputerBlockEntity extends AbstractSmallComputerBlockEntit
     private final DerivedInt assemblyCraftFactorX100 = fields().derived("AssemblyCraftFactorX100",
             () -> (int) Math.round(craftingCardFactor() * 100.0)).toMenu();
     private final DerivedInt assemblyCraftThroughput = fields().derived("AssemblyCraftThroughput",
-            () -> (int) Math.min(Integer.MAX_VALUE, craftingThroughput())).toMenu();
+            () -> (int) Math.min(Integer.MAX_VALUE, partsPerSecondX10())).toMenu();
     private final DerivedInt assemblyRomUsed = fields().derived("AssemblyRomUsed", this::romUsed).toMenu();
     private final DerivedInt assemblyRomSize = fields().derived("AssemblyRomSize", this::romSize).toMenu();
     private final DerivedInt assemblyCraftThreads = fields().derived("AssemblyCraftThreads",
@@ -155,16 +160,29 @@ public class CraftingComputerBlockEntity extends AbstractSmallComputerBlockEntit
         return factor;
     }
 
-    public long craftingThroughput() {
-        return (long) craftingRate();
+    /**
+     * How many items of its own era's parts it handles a second, in tenths: what its crafting speed comes to on what
+     * it is there to make, which its window shows.
+     */
+    public long partsPerSecondX10() {
+        return Math.round(craftingRate() * SharedConstants.TICKS_PER_SECOND * 10.0
+                / CraftingWork.weightOf(displayEra()));
     }
 
     /**
-     * The bench work this computer does a tick, fractions and all: an old machine with an old card does less than one
-     * run a tick, and makes one over several.
+     * The work this computer does a tick, at its bench and driving its machines ({@link CraftingWork}), fractions and
+     * all: an old machine with an old card does less than one item's a tick, and makes one over several.
      */
     public double craftingRate() {
         return capacity() * craftingCardFactor();
+    }
+
+    /**
+     * The work this computer does at {@code gameTime} for {@code operation}, a craft at its bench or a job on a machine:
+     * its crafting speed shared evenly among all that ask it for work. None while it cannot craft.
+     */
+    public double workFor(final UUID operation, final long gameTime) {
+        return canCraft() ? craftingRate() * workShare.of(operation, gameTime) : 0.0;
     }
 
     /**

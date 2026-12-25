@@ -51,7 +51,7 @@ Table: The steps of a craft
 | The request | The Mainframe starts a craft only while it is running and has an operating system. |
 | The plan | The network works out the plan, and the craft waits until the plan is ready. |
 | The computer | The plan goes to a Crafting Computer that is switched on and holds a Crafting Card. |
-| One at a time | A Crafting Computer runs one craft at a time, unless the network has a Supercomputer. |
+| One at a time | A Crafting Computer runs one craft at a time at its bench, unless the network has a Supercomputer: then all the Crafting Computers work on the craft together, each on a step of its own. |
 | The steps | Bench steps run on the Crafting Computer, from the recipes in its cards. |
 | The machines | Machine steps run on the Crafting Interfaces that the computer drives. |
 | The output | What a machine makes goes back to the network through the Crafting Receiving Bus tied to its interface. |

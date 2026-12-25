@@ -188,7 +188,7 @@ final class AssemblyTexts {
     static final TextKey IN_ITS_FRONT = TextKey.of("jsc.assembly.in_its_front", "in its front");
     /* The Crafting Card's two stats as one readout: how many stages it runs at once, and how much faster. */
     static final TextKey CRAFT_THREADS = TextKey.of("jsc.assembly.craft_threads", "%sT x%s");
-    static final TextKey CRAFT_THROUGHPUT = TextKey.of("jsc.assembly.craft_throughput", "Crafts %s it/t");
+    static final TextKey CRAFT_SPEED = TextKey.of("jsc.assembly.craft_speed", "%s items a second of its era's parts");
     static final TextKey RAM_BUFFER_LINE = TextKey.of("jsc.assembly.ram_buffer_line", "RAM buffer: %s it");
     static final TextKey CLUSTERS_SHORT = TextKey.of("jsc.assembly.clusters_short", "CLUSTERS");
     static final TextKey IN_REACH = TextKey.of("jsc.assembly.in_reach", "%s in reach");

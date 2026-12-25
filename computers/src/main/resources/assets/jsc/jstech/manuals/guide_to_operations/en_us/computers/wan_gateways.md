@@ -134,6 +134,8 @@ Three rights work on their own, with no one asking: Fill its orders, Craft for i
 
 An order that its own network is short for fills the lack from the stock of the federated networks that let it fill its orders there, in the order of their ports: the first port is asked first. What none of them holds is made on the first federated network that crafts for its orders and makes it, and is then brought over. The order starts at once and waits for what comes in, and it fails with the reason when a network drops out. The same holds for a CRAFT you type at a prompt or write in IQL ([](jsc:iql_craft)) of something nothing on your network makes.
 
+With a supercomputer, your network does not wait to be short. It gives a part of a big craft to the networks that craft for its orders, so all of them work on it at the same time ([](jsc:supercomputers)).
+
 When your network has no room left for items, in any of its storage, the overflow goes to the first federated network that lets it keep its overflow there, and has room for it. What that network has no room for either comes back, and is not handed on to a third.
 
 These cross the line as the Operations FETCH, for what is brought in, and STORE, for what is kept over there ([](jsc:operations_catalogue)). Each shows in the Operations tab of both networks, one line for each fetch and for each far craft.

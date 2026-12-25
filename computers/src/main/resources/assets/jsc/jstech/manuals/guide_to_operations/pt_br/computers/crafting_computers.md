@@ -35,7 +35,7 @@ Table: Placas de Crafting por era
 | Standard | 6 | 6 |
 | Advanced | 8 | 8 |
 
-Várias placas no mesmo computador somam, então duas placas da era Standard comandam 12 interfaces e guardam 12 padrões.
+Várias placas no mesmo computador somam, então duas placas da era Standard comandam 12 interfaces e guardam 12 padrões. A velocidade delas também soma, e ela faz diferença: as peças de uma era nova dão bastante trabalho para o computador que crafta elas, ou que comanda as máquinas que fazem elas ([](jsc:crafting_cards)). Para começar, um Computador de Crafting basta. Já uma rede que faz muita coisa da própria era pede vários.
 
 A Quince faz os seus próprios computadores de crafting, nos gabinetes dos Russet Pro e do Russet Studio. Cada um aceita só a sua própria Placa Lógica Quince, e não tem baias de unidades ([](jsc:quince_computers)).
 

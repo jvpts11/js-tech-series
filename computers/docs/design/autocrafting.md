@@ -20,15 +20,32 @@ how a craft is planned.
 
 **Without a supercomputer** (the start: a Crafting Computer on its own), the Mainframe owns the CRAFT Operation and its
 plan (the network engine, [Operations](operations.md)), and a Crafting Computer drives the craft. A Crafting Computer
-claims one **whole** craft at a time, for itself. Inside that craft, the machine stages run in parallel up to its cards'
-threads (1, 2, 4, 6 or 8 per card, added up). Automation works from the start of the game; the limit (one craft at a
-time per computer) is the natural reason to build the first supercomputer.
+claims one **whole** craft at a time, for itself, and it has to hold the recipe of what is asked for. Inside that craft,
+the machine stages run in parallel up to its cards' threads (1, 2, 4, 6 or 8 per card, added up). Automation works from
+the start of the game; one computer's speed for a whole craft is the natural reason to build the first supercomputer.
 
-**With a supercomputer**, a CRAFT asks for slots from the linked supercomputer with the **most** free slots and spreads
-the work over the capable Crafting Computers (the fastest first), as many as the free slots allow. Every supercomputer
-has its own queue of slots, **independent** of the others: several supercomputers never block each other's queues. That
-is the reason to grow sideways. A network can have any number of supercomputers. The supercomputer and its racks are in
-[Servers and racks](servers-and-racks.md); the Cluster Manager runs it.
+**With a supercomputer**, a CRAFT asks for slots from the linked supercomputer with the **most** free slots, one for each
+Crafting Computer of the network that is on, and all of them work at it, the recipe in one of them enough. Each is on a
+step of its own, so the branches of the tree are made at the same time; one whose step is done, or waits for what another
+makes, helps with the others'. They drive the craft's machines together too, whichever line a machine is on. The craft's
+rows name the computers at each step. Every supercomputer has its own queue of slots, **independent** of the others:
+several supercomputers never block each other's queues. That is the reason to grow sideways. A network can have any number
+of supercomputers. The supercomputer and its racks are in [Servers and racks](servers-and-racks.md); the Cluster Manager
+runs it.
+
+**Across federated networks**, a supercomputer shares a big craft out among the networks that craft for its orders (their
+port's "craft for its orders" right, [The network](network.md)):
+
+- the branches of the tree that weigh the most go, or a part of one, or of the very thing asked for, as much to each
+  network as has them all done at about the same time, counting how fast each network crafts and what its line carries;
+- a network is asked for no more than it can make of what it holds; each makes its part from its own storage, with its own
+  recipes, and the part comes over the line as it is made, straight to the craft;
+- each branch holds a slot of the supercomputer's, beside those of its own Crafting Computers: with no slot to spare, all
+  is made at home. At most 16 branches go for one craft;
+- a branch that would save less than five seconds stays: a small craft is never sent;
+- what a network fails to make, switched off, cut off or short by then, is made at home, so sharing a craft never loses it;
+- a craft made for another order is never shared out again, so two networks that craft for each other don't hand the same
+  work back and forth.
 
 | Step | Computer | What it does | Key part |
 | --- | --- | --- | --- |
@@ -39,6 +56,37 @@ is the reason to grow sideways. A network can have any number of supercomputers.
 memory, or built in) and sorts them by **crafting speed** (the processors' capacity × the sum of the cards' factors),
 from the fastest to the slowest. Without a supercomputer, the first free one takes the craft. Machine recipes live in
 the Crafting Interfaces, not only in the computer.
+
+## The work of a recipe
+
+A Crafting Computer's crafting speed is work done a tick, and a recipe is work by what it makes:
+
+- a run of a recipe is the items it handles (a bench recipe's full cells; what a machine is fed, a bucket of a fluid
+  counting as one item) times the weight of the era of what it makes:
+
+| Era of what is made | Weight of an item |
+| --- | ---: |
+| Vintage | 1 |
+| Legacy | 12 |
+| Transition | 250 |
+| Standard | 1,000 |
+| Advanced | 5,000 |
+| Exa | 25,000 |
+
+- the weights follow how much faster each era's computers are, so an ordinary computer of an era with a card in every slot
+  handles about one item a tick of its own era's parts, whatever the era, and the parts of the eras before it at once;
+- the era is the item's tag (`jsc:era/vintage` to `jsc:era/exa`, the earliest when it has several), so a pack or another
+  mod says what its own items weigh by tagging them; a thing with no tag takes the newest era among its ingredients, and
+  weighs as the Vintage's when none of them has one;
+- **driving a machine is work** as crafting at the bench is: what a machine is fed waits on the computer that drives it;
+- a computer shares its speed **evenly** among all it works for at once, crafts at its bench and machine stages alike. One
+  that wants no work for now, its machine busy, leaves its part to the others;
+- work saved up is kept, so a computer slower than one item a tick hands its machine an item every so many ticks;
+- a server sets how much work crafting is (`balance.crafting_work_scale`, 1 by default); at 0 everything weighs as the
+  Vintage's.
+
+That is why a network that makes a lot of its own era's parts wants several Crafting Computers, each with its cards, and a
+supercomputer to put them all at one order.
 
 ## Crafting coprocessors (Integra Phi)
 
@@ -58,7 +106,7 @@ slot 4:  64
 slot 5: 128
 slot 6: 256
 -----------
-all six: 504 crafts at once per supercomputer
+all six: 504 slots per supercomputer
 ```
 
 Each coprocessor sets up to which slot it serves (Integra, PCIe 3.0, Standard):

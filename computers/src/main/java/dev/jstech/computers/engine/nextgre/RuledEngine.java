@@ -8,12 +8,12 @@
 package dev.jstech.computers.engine.nextgre;
 
 import dev.jstech.computers.api.planner.IPlannerRule;
-import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftRouting;
 import dev.jstech.computers.crafting.CraftingPattern;
+import dev.jstech.computers.crafting.OrderSpeed;
 import dev.jstech.computers.crafting.PendingCraftOperation;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.engine.CraftRequest;
@@ -25,13 +25,11 @@ import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.iql.IIqlView;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.core.util.Loaded;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
@@ -145,15 +143,8 @@ public final class RuledEngine implements INetworkEngine {
             for (final StorageKey ingredient : used) {
                 sources.put(ingredient, NextgreEngine.sourcesOf(level, core, ingredient));
             }
-            long benchSpeed = 0L;
-            int lanes = 0;
-            for (final BlockPos pos : core.craftingComputerPositions()) {
-                if (Loaded.blockEntity(level, pos) instanceof CraftingComputerBlockEntity bench && bench.canCraft()) {
-                    benchSpeed += bench.craftingThroughput();
-                    lanes += bench.craftingThreads();
-                }
-            }
-            return new World(patterns, machines, stock, sources, benchSpeed, lanes);
+            final OrderSpeed speed = OrderSpeed.of(level, core);
+            return new World(patterns, machines, stock, sources, speed.wholeWork(), speed.threads());
         }
     }
 }

@@ -40,7 +40,8 @@ public class CraftingComputerMenu extends AbstractAssemblyComputerMenu {
         return blockEntity.assemblyCraftFactorX100();
     }
 
-    public long craftThroughput() {
+    /** How many items of its own era's parts it handles a second, in tenths. */
+    public long partsPerSecondX10() {
         return blockEntity.assemblyCraftThroughput();
     }
 

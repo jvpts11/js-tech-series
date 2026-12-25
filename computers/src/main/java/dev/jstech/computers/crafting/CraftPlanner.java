@@ -149,11 +149,6 @@ public final class CraftPlanner {
             return key == null ? Text.literal("?") : GameText.of(key.displayName());
         }
 
-        /** Work units one run costs a computer: the ingredients it handles. */
-        public long unitsPerRun() {
-            return machine != null ? Math.max(1, machine.inputs().size()) : Math.max(1, pattern.filledCells());
-        }
-
         public long produced() {
             return madeBy(runs);
         }

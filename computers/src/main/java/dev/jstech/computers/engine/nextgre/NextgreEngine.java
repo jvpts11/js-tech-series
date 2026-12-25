@@ -12,13 +12,13 @@ import dev.jstech.computers.api.planner.IPlannerOperator;
 import dev.jstech.computers.api.planner.IPlannerRule;
 import dev.jstech.computers.api.planner.IPlannerStatistic;
 import dev.jstech.computers.neural.PlanCoach;
-import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftRouting;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.NetworkCraftOperation;
+import dev.jstech.computers.crafting.OrderSpeed;
 import dev.jstech.computers.crafting.PatternsByName;
 import dev.jstech.computers.crafting.PendingCraftOperation;
 import dev.jstech.computers.crafting.ProcessingPattern;
@@ -49,7 +49,6 @@ import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.ServerNode;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
-import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -62,7 +61,6 @@ import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
@@ -642,7 +640,8 @@ public final class NextgreEngine implements INetworkEngine {
                 nodes.add(node.measured((finished >= 0 ? finished : now) - submitted, finished >= 0));
             } else if (node.kind() == NextgrePlanView.PULL) {
                 nodes.add(node.measured((started >= 0 ? started : now) - submitted, started >= 0));
-            } else if (node.step() >= 0 && started >= 0) {
+            } else if (node.step() >= 0 && started >= 0 && !craft.sharedOut()) {
+                // Shared out among federated networks, its steps are those of the part made here, not this plan's.
                 final long to = craft.stepFinishedAt(node.step());
                 final long from = craft.stepStartedAt(node.step());
                 nodes.add(to >= 0 ? node.measured(to - started, true)
@@ -698,14 +697,7 @@ public final class NextgreEngine implements INetworkEngine {
         for (final StorageKey ingredient : used) {
             sources.put(ingredient, sourcesOf(level, core, ingredient, names, speeds));
         }
-        long benchSpeed = 0L;
-        int lanes = 0;
-        for (final BlockPos pos : core.craftingComputerPositions()) {
-            if (Loaded.blockEntity(level, pos) instanceof CraftingComputerBlockEntity cc && cc.canCraft()) {
-                benchSpeed += cc.craftingThroughput();
-                lanes += cc.craftingThreads();
-            }
-        }
+        final OrderSpeed speed = OrderSpeed.of(level, core);
         final Set<NodeUuid> prefer = new HashSet<>();
         final Set<NodeUuid> avoid = new HashSet<>();
         int maxParallel = 0;
@@ -743,7 +735,7 @@ public final class NextgreEngine implements INetworkEngine {
         }
         statistics.addAll(NextgreExtensions.statistics());
         return new Gathered(new NextgrePlanner.Inputs(key, quantity, partial, patterns, machines, stock, sources,
-                Math.max(1L, benchSpeed), Math.max(1, lanes), state.perRun(), state.off(), statement,
+                speed.wholeWork(), Math.max(1, speed.threads()), state.perRun(), state.off(), statement,
                 new CraftRouting(prefer, avoid, maxParallel), NextgreExtensions.rules(), operators,
                 statistics), Text.EMPTY);
     }

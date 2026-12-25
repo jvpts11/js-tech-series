@@ -1353,12 +1353,6 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity imp
         return level == null ? 0L : level.getGameTime();
     }
 
-    /** How fast the Crafting Computer at that position drives a machine, or nothing where there is none. */
-    long craftingThroughputAt(final BlockPos pos) {
-        return level != null && level.getBlockEntity(pos) instanceof CraftingComputerBlockEntity computer
-                ? computer.craftingThroughput() : 0L;
-    }
-
     /**
      * Takes an Operation on: the scheduler holds it, ticks it and writes it down when it settles. A craft comes in
      * here, and is counted among what a statement started as every other Operation is.

@@ -7,14 +7,15 @@
  */
 package dev.jstech.computers.operation.payload.crafting;
 
-import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.crafting.BenchRecipes;
 import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftingPattern;
+import dev.jstech.computers.crafting.CraftingWork;
 import dev.jstech.computers.crafting.MultiStagePattern;
 import dev.jstech.computers.crafting.NetworkRecipe;
+import dev.jstech.computers.crafting.OrderSpeed;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.crafting.RecipeChoice;
 import dev.jstech.computers.engine.ICraftPlanning;
@@ -23,14 +24,12 @@ import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
-import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.Sizes;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
@@ -198,27 +197,19 @@ public final class CraftPlanMath {
 
     static int estimateTicks(final ServerLevel level, final MainframeBlockEntity mainframe,
                              final CraftPlanner.Plan plan) {
-        long units = 0;
         long machineTicks = 0;
-        for (final var step : plan.steps()) {
-            units = Sizes.plus(units, Sizes.times(step.runs(), step.unitsPerRun()));
+        for (final CraftPlanner.Step step : plan.steps()) {
             if (step.isMachine()) {
                 machineTicks += step.machine().timeoutTicks();
             }
         }
-        long rate = 0;
-        for (final BlockPos pos : mainframe.craftingComputerPositions()) {
-            if (Loaded.blockEntity(level, pos)
-                    instanceof CraftingComputerBlockEntity cc
-                    && cc.canCraft()) {
-                rate = Math.max(rate, cc.craftingThroughput());
-            }
-        }
-        if (rate <= 0) {
+        final double speed = OrderSpeed.of(level, mainframe).work();
+        if (speed <= 0.0) {
             return 0;
         }
+        final long computing = (long) Math.ceil(CraftingWork.of(plan) / speed);
         // A plan too large to finish in a number of ticks the count holds reads as the longest it can say.
-        return (int) Math.min(Integer.MAX_VALUE, Math.max(1L, Sizes.plus(Sizes.ceilDiv(units, rate), machineTicks)));
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(1L, Sizes.plus(computing, machineTicks)));
     }
 
     /** A machine recipe's plan for the request popup: direct rows (need vs have), feasibility, max, estimate, stages. */

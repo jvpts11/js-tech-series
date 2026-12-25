@@ -38,6 +38,7 @@ nvme_latency_ticks = 1
 operation_waiting_timeout_ticks = 1200   # how long an Operation waits
 operation_priority_aging_ticks = 600     # waiting per priority level
 subframe_efficiency_factor = 0.6         # the share of capacity a Subframe lends
+crafting_work_scale = 1.0                # how much work crafting is, times the eras' weights; 0 none
 orphaned_operations_expiry_hours = 24    # 0 never
 program_machine_micros = 1000            # a machine's clock per tick
 program_server_micros = 8000             # the server's clock per tick

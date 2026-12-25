@@ -50,8 +50,8 @@ public final class CraftingComputerNetworkGameTests {
                     helper.assertTrue(computer.isRunning(), "Crafting Computer should be running after power-on");
                     helper.assertTrue(computer.craftingCardFactor() > 0.0,
                             "an installed Crafting Card gives a non-zero factor");
-                    helper.assertTrue(computer.craftingThroughput() > 0,
-                            "a running Crafting Computer reports crafting throughput");
+                    helper.assertTrue(computer.craftingRate() > 0.0 && computer.partsPerSecondX10() > 0L,
+                            "a running Crafting Computer has a crafting speed");
                     helper.assertTrue(computer.canCraft(), "a powered Crafting Computer with a card can craft");
                 })
                 .thenSucceed();
