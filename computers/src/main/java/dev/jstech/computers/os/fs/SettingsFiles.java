@@ -19,6 +19,7 @@ import dev.jstech.computers.os.boot.BootLines;
 import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.install.Installers;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -34,6 +35,8 @@ public final class SettingsFiles {
     /** The one account a player's computer has beside root's. */
     private static final String USER = "player";
     private static final String MASK = "255.255.0.0";
+    /* A row of the table of file systems, its columns as wide as their headings. */
+    private static final String FSTAB_ROW = "%-13s %-14s %-7s %-10s %-7s %s\n";
     private static final Set<String> KERNEL_LOGS = Set.of("var/log/kern.log", "var/log/boot.log", "var/log/syslog",
             "var/log/messages", "var/log/dmesg.today", "var/adm/messages", "var/adm/syslog/syslog.log");
     private static final Set<String> HOSTNAME_FILES = Set.of("etc/hostname", "etc/hostname.hme0");
@@ -116,7 +119,8 @@ public final class SettingsFiles {
         final boolean solarix = os.platform() == Platform.SOLARIX;
         final StringBuilder out = new StringBuilder(solarix
                 ? "#device\t\tdevice\t\tmount\tFS\tfsck\tmount\tmount\n#to mount\tto fsck\t\tpoint\ttype\tpass\tat boot"
-                + "\toptions\n" : "# <device>\t<mount point>\t<type>\t<options>\t<dump>\t<pass>\n");
+                + "\toptions\n" : String.format(Locale.ROOT, FSTAB_ROW, "# <device>", "<mount point>", "<type>",
+                "<options>", "<dump>", "<pass>"));
         for (final DiskReport.Disk disk : DiskTools.report(host, null).disks()) {
             for (final DiskReport.Part part : disk.parts()) {
                 final FileSystemType kind = part.fileSystem();
@@ -129,8 +133,8 @@ public final class SettingsFiles {
                 final String type = kind.serializedName();
                 out.append(solarix
                         ? device + "\t-\t\t" + point + "\t" + type + "\t1\tno\t-\n"
-                        : device + "\t" + point + "\t" + type + "\t" + (part.swap() ? "sw" : "defaults") + "\t0\t"
-                        + (point.equals("/") ? 1 : 0) + "\n");
+                        : String.format(Locale.ROOT, FSTAB_ROW, device, point, type, part.swap() ? "sw" : "defaults",
+                        "0", point.equals("/") ? "1" : "0"));
             }
         }
         return out.toString();

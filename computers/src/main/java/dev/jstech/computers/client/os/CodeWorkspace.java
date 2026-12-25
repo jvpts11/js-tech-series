@@ -1076,6 +1076,10 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
      * every call from one part into another as naming nothing.
      */
     public void surveyFolder(final String dir) {
+        // On a monitor's face the files are only looked at: their programs are read at the screen.
+        if (OffscreenDesktop.drawingFace()) {
+            return;
+        }
         this.surveyed.add(dir);
         CodeFileReplies.expectFolder(this, dir);
         final Doc doc = current();

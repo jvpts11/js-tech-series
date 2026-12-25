@@ -1223,6 +1223,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   server's log.
 - (Computers) Paint: a stroke drawn while the game ran slowly could lose where it began. It paints where the click was.
 - (Core) Buttons: a button that opens a dialog stayed drawn pressed after it.
+- (Core) Development: the MCP server refuses a number outside what a tool says it takes, saying what it takes, and
+  `blocks_survey` reads its chunks a few a tick. A square too wide stopped the world until all of it was made.
+- (Core) Performance: a machine's port marks and a cylinder in the hand read their colours again on every frame. They are
+  read once.
 - (Computers) Racks and servers: on a player's screen the servers of one rack shared the console of whichever was up
   first, its greeting, the lines typed at it, the windows left open. Each one keeps its own now.
 - (Computers) Monitors: with the same program open at a screen and on a monitor in sight, or on two monitors, only one

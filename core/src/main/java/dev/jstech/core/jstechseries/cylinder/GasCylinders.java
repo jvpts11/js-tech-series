@@ -24,10 +24,12 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.PaletteRoles;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.registry.CoreItems;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Gas Cylinder the series' mods share: a slim steel cylinder that carries a gas by hand, as a bucket carries a
@@ -56,6 +58,10 @@ public final class GasCylinders {
     private static final int OPAQUE = 0xFF << 24;
     private static final int HEX = 16;
 
+    /* The table as it was last read, by the names of its gases. */
+    @Nullable
+    private static volatile ByRole byRole;
+
     static {
         // A mod used alone carries its gases by hand in it, so the Core itself uses it.
         SharedUses.declare(JsCore.MODID, CYLINDER::get);
@@ -74,7 +80,14 @@ public final class GasCylinders {
      * the table does not name.
      */
     public static OptionalInt shoulder(final Material gas) {
-        final Integer colour = PaletteRoles.read(SHOULDERS.get()).get(role(gas.id().getPath()));
+        final Shoulders palette = SHOULDERS.get();
+        ByRole known = byRole;
+        if (known == null || known.of() != palette) {
+            // Read off the record once for each table, and not for every port and cylinder drawn.
+            known = new ByRole(palette, Map.copyOf(PaletteRoles.read(palette)));
+            byRole = known;
+        }
+        final Integer colour = known.colours().get(role(gas.id().getPath()));
         return colour == null ? OptionalInt.empty() : OptionalInt.of(colour);
     }
 
@@ -125,5 +138,9 @@ public final class GasCylinders {
      */
     public record Shoulders(int chlorine, int fluorine, int argon, int hydrogen, int oxygen, int nitrogen, int krypton,
                             int neon, int xenon, int helium, int carbonDioxide, int empty) {
+    }
+
+    /* A table's colours by the names of its gases. */
+    private record ByRole(Shoulders of, Map<String, Integer> colours) {
     }
 }

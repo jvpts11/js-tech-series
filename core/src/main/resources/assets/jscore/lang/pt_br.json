@@ -1311,6 +1311,7 @@
   "jscore.mcp.why.mod_off": "As ferramentas de %s estão desligadas; o jogador as liga no estúdio.",
   "jscore.mcp.why.needs_act": "%s age no jogo, e este cliente foi deixado entrar só para ler.",
   "jscore.mcp.why.no_tool": "Não existe a ferramenta %s.",
+  "jscore.mcp.why.out_of_bounds": "%s vai de %s a %s, e foi dado como %s.",
   "jscore.mcp.why.nobody_to_ask": "Nenhum jogador que possa deixar um cliente entrar está no jogo.",
   "jscore.mcp.why.off": "O modo desenvolvedor deste jogo está desligado, e as ferramentas dele também.",
   "jscore.mcp.why.owner_away": "O jogador que deixou este cliente entrar não está no servidor.",

@@ -30,6 +30,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
@@ -54,6 +55,8 @@ final class PlaySurvey {
     private static final int MOST_KINDS = 500;
     private static final int SOME_KINDS = 50;
     private static final int SECTION = 16;
+    /* How long of a tick a survey reads chunks for, in nanoseconds. */
+    private static final long STEP_NANOS = 15_000_000L;
 
     private PlaySurvey() {
     }
@@ -84,34 +87,18 @@ final class PlaySurvey {
         final Optional<String> mod = call.text(MOD).map(words -> words.toLowerCase(Locale.ROOT));
         final Optional<String> words = call.text(WORDS).map(text -> text.toLowerCase(Locale.ROOT));
         final int most = (int) (long) call.whole(MOST).orElse((long) SOME_KINDS);
-        return server.submit(() -> {
+        final CompletableFuture<McpResult> answer = new CompletableFuture<>();
+        server.execute(() -> {
             final ServerPlayer player = server.getPlayerList().getPlayer(id);
             if (player == null) {
-                return McpResult.failed(McpTexts.SURVEY_OWN_WORLD_ONLY.text());
+                answer.complete(McpResult.failed(McpTexts.SURVEY_OWN_WORLD_ONLY.text()));
+                return;
             }
-            final ServerLevel level = player.serverLevel();
-            final int middleX = SectionPos.blockToSectionCoord(player.getBlockX());
-            final int middleZ = SectionPos.blockToSectionCoord(player.getBlockZ());
-            // Whether each kind of block is one asked about, worked out once a kind, as the same few fill the land.
-            final Map<Block, Boolean> asked = new IdentityHashMap<>();
-            final Map<Block, Found> found = new IdentityHashMap<>();
-            for (int x = middleX - radius; x <= middleX + radius; x++) {
-                for (int z = middleZ - radius; z <= middleZ + radius; z++) {
-                    count(level.getChunk(x, z), state -> asked.computeIfAbsent(state.getBlock(),
-                            block -> asked(block, mod, words)), found);
-                }
-            }
-            final List<Found> kinds = new ArrayList<>(found.values());
-            kinds.sort(Comparator.comparingLong(Found::count).reversed());
-            final JsonArray blocks = new JsonArray();
-            kinds.stream().limit(most).forEach(kind -> blocks.add(kind.told()));
-            final JsonObject out = new JsonObject();
-            out.addProperty("dimension", level.dimension().location().toString());
-            out.addProperty("chunks", (2 * radius + 1) * (2 * radius + 1));
-            out.addProperty("kinds", kinds.size());
-            out.add("blocks", blocks);
-            return McpResult.json(out);
+            new Walk(player.serverLevel(), SectionPos.blockToSectionCoord(player.getBlockX()),
+                    SectionPos.blockToSectionCoord(player.getBlockZ()), radius, block -> asked(block, mod, words),
+                    most, answer).step();
         });
+        return answer;
     }
 
     /* Whether {@code block} is one the agent asked about: not air, of {@code mod}, its id holding {@code words}. */
@@ -147,6 +134,72 @@ final class PlaySurvey {
                     }
                 }
             }
+        }
+    }
+
+    /*
+     * One survey going over its square, a few chunks a tick, so the world goes on while the wide ones are made. One
+     * called off, its answer no longer waited for, stops where it is.
+     */
+    private static final class Walk {
+
+        private final ServerLevel level;
+        private final int fromX;
+        private final int fromZ;
+        private final int side;
+        private final Predicate<Block> wanted;
+        private final int most;
+        private final CompletableFuture<McpResult> answer;
+        /* Whether each kind of block is one asked about, worked out once a kind, as the same few fill the land. */
+        private final Map<Block, Boolean> asked = new IdentityHashMap<>();
+        private final Map<Block, Found> found = new IdentityHashMap<>();
+        private int next;
+
+        private Walk(final ServerLevel level, final int middleX, final int middleZ, final int radius,
+                     final Predicate<Block> wanted, final int most, final CompletableFuture<McpResult> answer) {
+            this.level = level;
+            this.fromX = middleX - radius;
+            this.fromZ = middleZ - radius;
+            this.side = 2 * radius + 1;
+            this.wanted = wanted;
+            this.most = most;
+            this.answer = answer;
+        }
+
+        /* Reads chunks for its share of the tick, one at the least, then waits for the next tick or answers. */
+        private void step() {
+            final long until = System.nanoTime() + STEP_NANOS;
+            try {
+                do {
+                    count(level.getChunk(fromX + next / side, fromZ + next % side), state -> asked.computeIfAbsent(
+                            state.getBlock(), wanted::test), found);
+                    next++;
+                } while (next < side * side && System.nanoTime() < until);
+            } catch (final RuntimeException unread) {
+                answer.completeExceptionally(unread);
+            }
+            if (answer.isDone()) {
+                return;
+            }
+            if (next < side * side) {
+                final MinecraftServer server = level.getServer();
+                server.tell(new TickTask(server.getTickCount() + 1, this::step));
+                return;
+            }
+            answer.complete(McpResult.json(told()));
+        }
+
+        private JsonObject told() {
+            final List<Found> kinds = new ArrayList<>(found.values());
+            kinds.sort(Comparator.comparingLong(Found::count).reversed());
+            final JsonArray blocks = new JsonArray();
+            kinds.stream().limit(most).forEach(kind -> blocks.add(kind.told()));
+            final JsonObject out = new JsonObject();
+            out.addProperty("dimension", level.dimension().location().toString());
+            out.addProperty("chunks", side * side);
+            out.addProperty("kinds", kinds.size());
+            out.add("blocks", blocks);
+            return out;
         }
     }
 

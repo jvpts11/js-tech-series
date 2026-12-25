@@ -75,11 +75,15 @@ public final class MonitorFaceProgramsClientTests {
                         }
                     })
                     .then(EraJourney.SETTLE, () -> slice(programs, from).forEach(DesktopScreen::requestOpen))
-                    .then(EraJourney.SETTLE * 4, () -> ctx.screen(DesktopScreen.class).leave())
+                    // Watched from before the face takes the windows over, since each asks for what it shows as it is
+                    // made there.
+                    .then(EraJourney.SETTLE * 4, () -> {
+                        ClientPayloads.watchRefusals(type -> refused.merge(type.id().toString(),
+                                String.join(" ", slice(programs, from)), (was, now) -> was));
+                        ctx.screen(DesktopScreen.class).leave();
+                    })
                     .thenAwaitNoScreen(EraJourney.SCREEN_WAIT)
                     .thenTeleport(EraJourney.SETTLE, IN_THE_ROOM, Direction.WEST)
-                    .then(EraJourney.SETTLE, () -> ClientPayloads.watchRefusals(type -> refused.merge(
-                            type.id().toString(), String.join(" ", slice(programs, from)), (was, now) -> was)))
                     .thenScreenshot(WATCHED, "face-programs-" + round)
                     .then(0, () -> ClientPayloads.watchRefusals(null))
                     .thenTeleport(EraJourney.SETTLE, EraNetwork.AT_THE_DESK, Direction.WEST)

@@ -158,6 +158,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ### Fixed
 - Buttons: a button that opens a dialog stayed drawn pressed after it.
+- Development: the MCP server refuses a number outside what a tool says it takes, saying what it takes, and
+  `blocks_survey` reads its chunks a few a tick. A square too wide stopped the world until all of it was made.
+- Performance: a machine's port marks and a cylinder in the hand read their colours again on every frame. They are
+  read once.
 - Resource packs: a pack with glowing textures filled the log with thousands of lines each time the game loaded.
 - Settings: the words of the chosen tab could hardly be read on the settings screen opened from the menu.
 - Recipe viewers: JEI's list left out the disks that come with a system on them, all but the first

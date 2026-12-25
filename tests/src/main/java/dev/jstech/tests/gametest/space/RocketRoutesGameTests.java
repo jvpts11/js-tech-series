@@ -470,6 +470,7 @@ public final class RocketRoutesGameTests {
         final FlightComputerBlockEntity computer = build(helper, TO_MARS, BIG_FOOT, BIG_OWNER);
         final BlockPos seat = seatOf(helper, TO_MARS, BIG_FOOT);
         final ServerPlayer crew = GameTestPlayers.connected(helper, "mars_crew");
+        sayingWhereTheyAre(helper, crew);
         crew.moveTo(seat.getX() + 0.5, seat.getY() + 1, seat.getZ() + 0.5);
         helper.assertTrue(MovingStructures.sit(crew, seat), "the crew sits in the capsule's seat on the pad");
         final MovingStructure released = RocketLaunch.release(level, computer.getBlockPos(), crew.getUUID())
@@ -589,6 +590,7 @@ public final class RocketRoutesGameTests {
         final ServerLevel space = SystemSpaces.spaceOf(level.getServer(), StarSystems.SOLAR_SYSTEM);
         final BlockPos[] places = buildAt(start, stack, groundOf(start, SITE, SITE));
         final ServerPlayer crew = GameTestPlayers.connected(helper, crewName);
+        sayingWhereTheyAre(helper, crew);
         crew.teleportTo(start, places[1].getX() + 0.5, places[1].getY() + 1, places[1].getZ() + 0.5, 0, 0);
         helper.assertTrue(MovingStructures.sit(crew, places[1]), "the crew sits in the capsule's seat");
         final MovingStructure released = RocketLaunch.release(start, places[0], crew.getUUID()).orElseThrow();
@@ -707,6 +709,15 @@ public final class RocketRoutesGameTests {
                 + CouchSleep.longEnough(crew) + ", aboard " + CruiseFlight.aboard(space, rocket).contains(crew)
                 + ", riding " + crew.getVehicle() + " in " + crew.level().dimension().location() + " at "
                 + crew.position();
+    }
+
+    /*
+     * Has {@code crew}'s game tell the server where they are each tick, as a player's does, so the space round them
+     * stays loaded as the rocket carries them. A test's player says nothing: a server slow to load the chunks ahead
+     * left their seat behind, standing still while the rocket cruised on.
+     */
+    private static void sayingWhereTheyAre(final GameTestHelper helper, final ServerPlayer crew) {
+        helper.onEachTick(() -> crew.serverLevel().getChunkSource().move(crew));
     }
 
     /*

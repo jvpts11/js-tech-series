@@ -43,6 +43,8 @@ public final class McpWords {
     /* Why a call was refused. */
     public static final TextKey NEEDS_ACT = TextKey.of("jscore.mcp.why.needs_act",
             "%s acts in the game, and this client was let in to read only.");
+    public static final TextKey OUT_OF_BOUNDS = TextKey.of("jscore.mcp.why.out_of_bounds",
+            "%s goes from %s to %s, and was given as %s.");
     public static final TextKey NO_TOOL = TextKey.of("jscore.mcp.why.no_tool", "There is no tool %s.");
     public static final TextKey MOD_OFF = TextKey.of("jscore.mcp.why.mod_off",
             "The tools of %s are off; the player turns them on in the studio.");

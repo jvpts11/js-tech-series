@@ -242,6 +242,12 @@ public final class McpProtocol {
             this.log.add(client.name(), name, what, McpWords.REFUSED, why, now);
             return reply(200, JsonRpc.result(call.id(), McpResult.failed(why).toJson()));
         }
+        // A number outside what the tool says it takes is told so, and never handed to the tool.
+        final Optional<Text> outside = McpSchema.outside(tool.inputSchema(), args);
+        if (outside.isPresent()) {
+            this.log.add(client.name(), name, what, McpWords.REFUSED, outside.get(), now);
+            return reply(200, JsonRpc.result(call.id(), McpResult.failed(outside.get()).toJson()));
+        }
         final McpCall running = new McpCall(client, tool, args);
         final boolean acts = tool.needs() == McpPermission.ACT;
         final JsonObject before = this.glimpse();

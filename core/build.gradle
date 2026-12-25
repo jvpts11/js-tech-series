@@ -125,6 +125,20 @@ dependencies {
             + "${sable_companion_version}") { transitive = false }
 }
 
+/*
+ * Some of these unit tests read the files of every mod of the series: the words written into its code, its languages,
+ * its colours and the assets it registers. A change to any of them runs the tests again.
+ */
+tasks.named('test', Test).configure {
+    ['core', 'computers', 'industrial', 'space', 'tests'].each { mod ->
+        inputs.files(fileTree("${rootDir}/${mod}/src/main"), fileTree("${rootDir}/${mod}/src/generated") {
+            include '**/lang/*.json'
+        }).withPropertyName("sourcesOf_${mod}").withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+    inputs.files(rootProject.file('ASSET_REGISTRY.md')).withPropertyName('assetRegistry')
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 // The notices of the third-party work this mod carries, beside its own licence, and the licences they come under.
 tasks.named('jar', Jar).configure {
     from(rootProject.file('THIRD_PARTY_NOTICES.md')) {

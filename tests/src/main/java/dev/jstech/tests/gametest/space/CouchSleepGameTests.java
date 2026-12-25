@@ -120,6 +120,8 @@ public final class CouchSleepGameTests {
         final ServerLevel level = helper.getLevel();
         final BlockPos[] places = build(helper);
         final ServerPlayer crew = GameTestPlayers.connected(helper, "cruise_sleeper");
+        // Their game tells the server where they are each tick, so the space round them loads as they are carried.
+        helper.onEachTick(() -> crew.serverLevel().getChunkSource().move(crew));
         crew.moveTo(places[1].getX() + 0.5, places[1].getY() + 1, places[1].getZ() + 0.5);
         helper.assertTrue(MovingStructures.sit(crew, places[1]), "the player sits in the capsule's seat on the pad");
         final MovingStructure released = RocketLaunch.release(level, places[0], crew.getUUID()).orElseThrow();

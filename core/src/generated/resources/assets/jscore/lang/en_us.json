@@ -2712,6 +2712,7 @@
   "jscore.mcp.why.no_tool": "There is no tool %s.",
   "jscore.mcp.why.nobody_to_ask": "No player who may let a client in is at the game.",
   "jscore.mcp.why.off": "The developer mode of this game is off, so its tools are too.",
+  "jscore.mcp.why.out_of_bounds": "%s goes from %s to %s, and was given as %s.",
   "jscore.mcp.why.owner_away": "The player who let this client in is not on the server.",
   "jscore.mcp.why.pair_busy": "Another client is being asked about; ask again in a moment.",
   "jscore.mcp.why.pair_refused": "The player refused to let this client in.",

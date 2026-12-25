@@ -34,7 +34,7 @@ public final class DevicePayloads {
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, RequestDeviceMapPayload.TYPE, RequestDeviceMapPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestDeviceMapPayload::hostPos), DevicePayloads::handleRequest);
+                ComputerAccess.machineOrFace(RequestDeviceMapPayload::hostPos), DevicePayloads::handleRequest);
         ComputerAccess.accept(registrar, SetDeviceDisabledPayload.TYPE, SetDeviceDisabledPayload.STREAM_CODEC,
                 ComputerAccess.machine(SetDeviceDisabledPayload::hostPos), DevicePayloads::handleSetDisabled);
         registrar.playToClient(DeviceMapPayload.TYPE, DeviceMapPayload.STREAM_CODEC,

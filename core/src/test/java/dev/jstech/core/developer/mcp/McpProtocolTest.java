@@ -37,8 +37,12 @@ class McpProtocolTest {
     /* The tools the tests call, declared once for the whole run, as a mod declares its tools once. */
     private static final String ECHO = "test_echo";
     private static final String WRITE = "test_write";
+    private static final String REACH = "test_reach";
 
     static {
+        McpTools.declare(McpSide.SERVER, "jscore", new McpTool(REACH, "Looks round.", McpSchema.object()
+                .whole("radius", "How far.", 0, 8, false).point("at", "Where on the block.", 16, false).build(),
+                McpPermission.READ, call -> CompletableFuture.completedFuture(McpResult.text("looked"))));
         McpTools.declare(McpSide.SERVER, "jscore", new McpTool(ECHO, "Says what it is given.",
                 McpSchema.object().words("words", "What to say.", true).build(), McpPermission.READ,
                 call -> CompletableFuture.completedFuture(McpResult.text(call.text("words").orElse("")))));
@@ -127,6 +131,27 @@ class McpProtocolTest {
         assertEquals("hello", result.getAsJsonArray("content").get(0).getAsJsonObject().get("text").getAsString());
         assertFalse(result.has("isError"));
         assertEquals(1, this.protocol.clients().all().getFirst().calls());
+    }
+
+    @Test
+    void toolsCall_refusesANumberOutsideWhatTheToolTakes() {
+        final String key = this.paired(McpPermission.READ);
+        final JsonObject far = new JsonObject();
+        far.addProperty("radius", 64);
+        final JsonObject refused = json(this.post(key, tool(REACH, far))).getAsJsonObject("result");
+        assertTrue(refused.get("isError").getAsBoolean());
+        assertEquals("radius goes from 0 to 8, and was given as 64.", refused.getAsJsonArray("content").get(0)
+                .getAsJsonObject().get("text").getAsString());
+        assertEquals(McpWords.REFUSED, this.protocol.log().entries().getFirst().answer());
+        final JsonObject at = new JsonObject();
+        at.addProperty("y", 17);
+        final JsonObject off = new JsonObject();
+        off.add("at", at);
+        assertTrue(json(this.post(key, tool(REACH, off))).getAsJsonObject("result").has("isError"),
+                "a point outside its block too");
+        final JsonObject near = new JsonObject();
+        near.addProperty("radius", 8);
+        assertFalse(json(this.post(key, tool(REACH, near))).getAsJsonObject("result").has("isError"));
     }
 
     @Test

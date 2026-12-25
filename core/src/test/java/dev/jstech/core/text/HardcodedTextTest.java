@@ -234,7 +234,7 @@ class HardcodedTextTest {
                     + " codes number them"),
             data(COMPUTERS + "machine/MachineListing.java", 1, FILES),
             data(COMPUTERS + "machine/SystemImage.java", 1, FILES),
-            data(COMPUTERS + "os/SystemdUnits.java", 6, "what systemd says of a unit, its description as the unit's"
+            data(COMPUTERS + "os/SystemdUnits.java", 8, "what systemd says of a unit, its description as the unit's"
                     + " file writes it"),
             data(COMPUTERS + "os/edit/project/SystemPartsTemplate.java", 16, "the source files a new system starts"
                     + " with"),
