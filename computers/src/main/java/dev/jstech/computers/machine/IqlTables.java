@@ -9,6 +9,7 @@ package dev.jstech.computers.machine;
 
 import dev.jstech.computers.block.IEraChassisBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
@@ -20,6 +21,7 @@ import dev.jstech.computers.database.SystemTables;
 import dev.jstech.computers.database.TableHolds;
 import dev.jstech.computers.eventlog.NetworkWorldEvents;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.neural.NeuralMachines;
 import dev.jstech.computers.operation.HandLocks;
 import dev.jstech.computers.operation.NetworkStorage;
@@ -70,6 +72,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -312,6 +315,18 @@ public final class IqlTables {
             return SHARED_NAME.with(object, TextLists.join(", ", ids));
         }
         return NO_SUCH_TABLE.with(object);
+    }
+
+    /** What {@code host} is, as the tables of the network's machines say it: a guest by the machine it runs in. */
+    public static Text kindOf(final ServerLevel level, final NetworkHosts.Host host) {
+        if (host.guest() != null) {
+            return Text.literal(host.description());
+        }
+        if (host.block() instanceof AbstractServerHostBlockEntity) {
+            return (NetworkSystem.get(level).clusterNode(host.node()).isPresent() ? SUPERCOMPUTER_NODE : SERVER)
+                    .text();
+        }
+        return kindOf(host.block()).text();
     }
 
     /**
@@ -651,7 +666,7 @@ public final class IqlTables {
         final List<Map<String, Text>> rows = new ArrayList<>();
         system.mainframePositionOf(network).ifPresent(pos -> {
             if (Loaded.blockEntity(level, BlockPos.of(pos)) instanceof MainframeBlockEntity mainframe) {
-                rows.add(computer(mainframe, MAINFRAME));
+                rows.add(computer(mainframe));
             }
         });
         for (final SeatedComputers.Seat seat : SeatedComputers.on(system, network)) {
@@ -668,24 +683,30 @@ public final class IqlTables {
             rows.add(row);
         }
         for (final NetworkSystem.PersonalComputerNode pc : system.personalComputersOf(network)) {
-            // A WAN Gateway Computer is on its network as a Personal Computer is, and named as what it is.
             if (Loaded.blockEntity(level, BlockPos.of(pc.pos())) instanceof AbstractComputerBlockEntity computer) {
-                rows.add(computer(computer, computer instanceof WanGatewayBlockEntity ? WAN_GATEWAY
-                        : computer instanceof MiningComputerBlockEntity ? MINING_COMPUTER : PERSONAL_COMPUTER));
+                rows.add(computer(computer));
             }
         }
         for (final NetworkSystem.CraftingComputerNode cc : system.craftingComputersOf(network)) {
             if (Loaded.blockEntity(level, BlockPos.of(cc.pos())) instanceof AbstractComputerBlockEntity computer) {
-                rows.add(computer(computer, CRAFTING_COMPUTER));
+                rows.add(computer(computer));
             }
         }
         return rows;
     }
 
-    private static Map<String, Text> computer(final AbstractComputerBlockEntity computer, final TextKey kind) {
+    /* What a computer that is a block of its own is: one on its network as a Personal Computer is named as it is. */
+    private static TextKey kindOf(final BlockEntity computer) {
+        return computer instanceof MainframeBlockEntity ? MAINFRAME
+                : computer instanceof CraftingComputerBlockEntity ? CRAFTING_COMPUTER
+                : computer instanceof WanGatewayBlockEntity ? WAN_GATEWAY
+                : computer instanceof MiningComputerBlockEntity ? MINING_COMPUTER : PERSONAL_COMPUTER;
+    }
+
+    private static Map<String, Text> computer(final AbstractComputerBlockEntity computer) {
         final Map<String, Text> row = new LinkedHashMap<>();
         row.put("name", Text.literal(computer instanceof IComputerTerminalHost host ? host.hostname() : ""));
-        row.put("kind", kind.text());
+        row.put("kind", kindOf(computer).text());
         final Block block = computer.getBlockState().getBlock();
         row.put("era", block instanceof IEraChassisBlock chassis ? chassis.chassisEra().text() : Text.EMPTY);
         row.put("state", (computer.isRunning() ? RUNNING : OFF).text());

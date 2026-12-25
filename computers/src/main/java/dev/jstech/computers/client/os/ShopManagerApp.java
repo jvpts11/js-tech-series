@@ -140,7 +140,7 @@ public final class ShopManagerApp implements IDesktopApp {
                 : ShopManagerTexts.ADD_LISTING), this::openAdd).setPrimary(true));
         change = root.add(new Button(GameText.resolve(ShopManagerTexts.CHANGE_PRICE), this::openChange));
         remove = root.add(new Button(GameText.resolve(ShopManagerTexts.REMOVE), this::removeChosen));
-        renameField = root.add(new TextField(ShopBook.NAME_MOST).setOnCommit(text -> renameChosen()));
+        renameField = root.add(new TextField(ShopBook.NAME_MOST).setOnEnter(text -> renameChosen()));
         rename = root.add(new Button(GameText.resolve(ShopManagerTexts.RENAME), this::renameChosen).setPrimary(true));
         nameField = root.add(new TextField(ShopBook.NAME_MOST)
                 .setOnCommit(text -> request(ShopManagerPayload.SET_NAME, List.of(text), Optional.empty())));

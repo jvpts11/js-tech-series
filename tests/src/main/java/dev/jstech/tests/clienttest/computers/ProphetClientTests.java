@@ -52,6 +52,20 @@ public final class ProphetClientTests {
     @ClientTest(timeoutTicks = 3200)
     public static void console_declaresAStateAndShowsItHeld(final ClientTestContext ctx) {
         openConsole(ctx)
+                // Checked, or left typed for another tab, a statement is not applied: only Apply and Enter do that.
+                .then(2, () -> {
+                    ctx.clickDesktop(console(ctx).promptCenter());
+                    ctx.type("KEEP oak_planks >= 16");
+                    ctx.clickDesktop(console(ctx).buttonCenter(true));
+                })
+                .thenWaitUntil(() -> !console(ctx).asking() && console(ctx).statusText().contains("reads well"),
+                        SCREEN_WAIT, "the statement to be checked")
+                .then(2, () -> ctx.clickDesktop(console(ctx).promptCenter()))
+                .then(2, () -> ctx.type(" "))
+                .then(2, () -> ctx.clickDesktop(console(ctx).tabCenter(ProphetConsoleApp.TAB_REACTIONS)))
+                .then(2, () -> ctx.clickDesktop(console(ctx).tabCenter(ProphetConsoleApp.TAB_STATES)))
+                .then(20, () -> expect(ctx, console(ctx).stateLines().isEmpty(),
+                        "checking declares nothing; got " + console(ctx).stateLines()))
                 .then(2, () -> {
                     console(ctx).typeStatement("KEEP oak_planks >= 16");
                     ctx.clickDesktop(console(ctx).buttonCenter(false));

@@ -251,7 +251,7 @@ final class ConfigRows {
                         host.rebuild();
                     }
                 };
-                field.setOnCommit(typed -> take.run());
+                field.setOnEnter(typed -> take.run());
                 current.place(field, x, fieldWidth);
                 current.place(new Button(add, take).setFocusable(true), x + fieldWidth + ConfigScreenLayout.GAP,
                         addWidth);

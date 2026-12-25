@@ -27,7 +27,9 @@ import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -413,6 +415,21 @@ public final class DatabaseGameTests {
                 .thenSucceed();
     }
 
+    /** The hosts table says what each machine is in the words the computers table has for it, not its given name. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void hosts_sayWhatEachMachineIs(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final Set<String> hosts = column(helper, mainframe, "QUERY kind FROM hosts");
+                    final Set<String> computers = column(helper, mainframe, "QUERY kind FROM computers");
+                    helper.assertTrue(hosts.equals(computers) && hosts.contains("Mainframe")
+                            && hosts.contains("Server"), "a Mainframe and a server; hosts say " + hosts
+                            + ", computers " + computers);
+                })
+                .thenSucceed();
+    }
+
     /** An Operation keeps the statement that set it going, as typed, in the Mainframe's log. */
     @GameTest(template = ARENA, timeoutTicks = 300)
     public static void operations_keepTheStatementThatMadeThem(final GameTestHelper helper) {
@@ -471,6 +488,14 @@ public final class DatabaseGameTests {
         }
         return mainframe.networkOperations().query(IqlEngine.viewOf(new ServerCliComputer(mainframe, level)),
                 statement, ROWS);
+    }
+
+    /* The first column a query reads, each value once. */
+    private static Set<String> column(final GameTestHelper helper, final MainframeBlockEntity mainframe,
+                                      final String statement) {
+        final IqlEngine.Outcome outcome = query(mainframe, statement);
+        helper.assertTrue(outcome.ok() && outcome.table() != null, statement + " reads; said " + outcome.message());
+        return outcome.table().rows().stream().map(row -> row.getFirst().english()).collect(Collectors.toSet());
     }
 
     /* What a query read, its message and its rows' cells, for a failure to show. */

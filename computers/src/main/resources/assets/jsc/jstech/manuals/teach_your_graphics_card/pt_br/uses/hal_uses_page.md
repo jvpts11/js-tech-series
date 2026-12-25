@@ -16,7 +16,7 @@ Um modelo treinado nos planos cronometrados de um banco de dados vira o Plan Coa
 
 ## Ele acha parecidos
 
-O Prophet Database busca por vetor. Crie o índice com CREATE VECTOR INDEX items_vec ON items (item) USING MODEL 'items-embed', e depois QUERY item, qty FROM items ORDER BY VECTOR_DISTANCE(item, 'diamond_pickaxe') FETCH FIRST 6 acha os itens mais parecidos com aquele, pelas receitas e tags, e ainda diz no que eles se parecem. Sem um modelo carregado, a consulta fica esperando ([](jsc:vector_search)).
+O Prophet Database busca por vetor. Crie o índice com CREATE VECTOR INDEX items_vec ON items (item) USING MODEL 'items-embed', e depois QUERY item, qty FROM items ORDER BY VECTOR_DISTANCE(item, 'diamond_pickaxe') FETCH FIRST 6 ROWS ONLY acha os itens mais parecidos com aquele, pelas receitas e tags, e ainda diz no que eles se parecem. Sem um modelo carregado, a consulta é recusada ([](jsc:vector_search)).
 
 ## Ele vira pedra
 

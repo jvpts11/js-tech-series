@@ -108,7 +108,7 @@ final class ProphetDeveloperTexts {
     static final TextKey STATUS_VECTOR = TextKey.of("jsc.prophet_dev.status_vector", "%s: built %s, %s items");
     static final TextKey STATUS_SEARCH = TextKey.of("jsc.prophet_dev.status_search", "%s: %s items, model %s on %s");
     static final TextKey STATUS_SEARCH_WAITS = TextKey.of("jsc.prophet_dev.status_search_waits",
-            "%s: %s items, model %s not loaded: the query waits");
+            "%s: %s items, model %s not loaded: load it to query");
 
     private ProphetDeveloperTexts() {
     }

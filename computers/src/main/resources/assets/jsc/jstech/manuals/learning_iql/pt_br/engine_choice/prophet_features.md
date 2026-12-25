@@ -28,7 +28,7 @@ Table: Os recursos do Prophet Database por versão
 
 Nenhuma era tem as versões 8, 8i, 18c ou 21c. O que chegou na 8 ou na 8i começa num Mainframe Legacy, com a 9i, e o que chegou na 18c ou na 21c começa num Advanced, com a 23ai.
 
-Digite estas instruções na planilha do Prophet IQL Developer, num computador da rede com área de trabalho ([](jsc:prophet_developer)). Num prompt comum, o iql recusa quase todas. SHOW FEATURES funciona nos dois, e lista os recursos e quais deles a sua versão tem.
+Digite estas instruções na planilha do Prophet IQL Developer, num computador da rede com área de trabalho ([](jsc:prophet_developer)). Elas também rodam num prompt comum, depois de iql e entre aspas. SHOW FEATURES lista os recursos e diz quais deles a sua versão tem.
 
 ## PL/IQL
 
@@ -42,7 +42,7 @@ BEGIN restock('torch'); END;
 
 Um procedimento em PL/IQL traz os parâmetros entre parênteses, cada um com um nome, IN e um tipo. As instruções dele ficam entre BEGIN e END. CREATE OR REPLACE apaga antes o procedimento que já tiver esse nome. Um bloco de instruções entre BEGIN e END roda todas em ordem e para na primeira que falhar, dizendo em que linha foi.
 
-Digite o PL/IQL no prompt do Prophet Reactive Console, um pedaço por vez e cada um numa linha só: primeiro o procedimento, depois o bloco que roda ele. A planilha não consegue, porque para ela todo ponto e vírgula termina uma instrução. O CREATE PROCEDURE comum também funciona neste motor ([](jsc:databases_procedures)).
+Digite a listagem na planilha e aperte Executar: os dois pedaços rodam, primeiro o procedimento e depois o bloco. Num prompt, ou no Prophet Reactive Console, escreva cada pedaço na sua própria linha. O CREATE PROCEDURE comum também funciona neste motor ([](jsc:databases_procedures)).
 
 ## Partitioning, In-Memory e Autonomous
 

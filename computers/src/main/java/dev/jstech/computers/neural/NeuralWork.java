@@ -31,7 +31,9 @@ import dev.jstech.computers.synthetic.SyntheticFlow;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.format.Unit;
 import dev.jstech.core.format.UnitFormatter;
+import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
@@ -109,8 +111,8 @@ public final class NeuralWork {
         final SampleOperation operation = mainframe.submitNeural((lvl, net) ->
                 SampleOperation.items(lvl, net, key, demand, allowed, from, via, path, label));
         return operation == null ? Outcome.refused(NeuralTexts.NO_MACHINE.text())
-                : Outcome.started(NeuralTexts.SAMPLE_QUEUED.with(demand, SyntheticFlow.nameOf(key), path,
-                        shortId(operation)), operation);
+                : Outcome.started(NeuralTexts.SAMPLE_QUEUED.with(demand, shownName(key), path, shortId(operation)),
+                        operation);
     }
 
     /** SAMPLE STOCK OF {@code key}: its stock, day by day, from the Operations log, into the dataset there. */
@@ -120,8 +122,8 @@ public final class NeuralWork {
         final SampleOperation operation = mainframe.submitNeural((lvl, net) -> SampleOperation.stock(lvl, net, key,
                 () -> NetworkStorage.of(lvl, net).count(key), () -> changes(mainframe, key), via, path, label));
         return operation == null ? Outcome.refused(NeuralTexts.NO_MACHINE.text())
-                : Outcome.started(NeuralTexts.SAMPLE_QUEUED.with(SampleOperation.STOCK_DAYS,
-                        SyntheticFlow.nameOf(key), path, shortId(operation)), operation);
+                : Outcome.started(NeuralTexts.SAMPLE_QUEUED.with(SampleOperation.STOCK_DAYS, shownName(key), path,
+                        shortId(operation)), operation);
     }
 
     /** SAMPLE PLANS OF {@code database}: the plans its engine timed, which a model learns to cost. */
@@ -247,8 +249,8 @@ public final class NeuralWork {
         final InferOperation operation = mainframe.submitNeural((lvl, net) -> new InferOperation(lvl, net, key,
                 demand, tokens, intoNode, into, modelName, label));
         return operation == null ? Outcome.refused(NeuralTexts.NO_MACHINE.text())
-                : Outcome.started(NeuralTexts.INFER_QUEUED.with(demand, item, into.isEmpty() ? "network" : into,
-                        shortId(operation)), operation);
+                : Outcome.started(NeuralTexts.INFER_QUEUED.with(demand, shownName(key), into.isEmpty()
+                        ? NeuralTexts.THE_NETWORK.text() : Text.literal(into), shortId(operation)), operation);
     }
 
     /** LOAD the model called {@code modelName} on the machine called {@code on}, with the window that suits it. */
@@ -646,8 +648,14 @@ public final class NeuralWork {
         return mainframe.getLevel() instanceof ServerLevel level ? level : null;
     }
 
+    /* The item as its players read it, in their own language, rather than by its id. */
+    private static Text shownName(final StorageKey key) {
+        return GameText.of(key.displayName());
+    }
+
+    /* The Operation's id as its rows show it, which is what PAUSE and CANCEL take. */
     private static String shortId(final INetworkOperation operation) {
-        return operation.operationId().toString().substring(0, 4);
+        return ShortId.of(operation.operationId().toString());
     }
 
     /**

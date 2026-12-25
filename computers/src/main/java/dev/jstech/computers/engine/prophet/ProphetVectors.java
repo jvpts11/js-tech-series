@@ -43,7 +43,7 @@ final class ProphetVectors {
     static final TextKey LISTED = TextKey.of("jsc.prophet.vector.listed", "Vector indexes: %s");
     static final TextKey READS = TextKey.of("jsc.prophet.vector.reads", "recipes and tags");
     static final TextKey NOT_LOADED = TextKey.of("jsc.prophet.vector.not_loaded",
-            "not loaded: the queries that order by it wait");
+            "not loaded: no query reads it");
     static final TextKey LOADED_ON = TextKey.of("jsc.prophet.vector.loaded_on", "%s, %s of video memory");
     static final TextKey MODEL = TextKey.of("jsc.prophet.vector.model", "%s (%s, %s)");
     static final TextKey ITEMS = TextKey.of("jsc.prophet.vector.items", "%s, a new one added as it is stored");

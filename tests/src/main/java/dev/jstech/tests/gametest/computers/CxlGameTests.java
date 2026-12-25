@@ -8,9 +8,14 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.ExaGraphics;
 import dev.jstech.computers.ExaModules;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.devices.DeviceMaps;
 import dev.jstech.computers.rack.RackLayout;
+import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.ServerStacks;
 import java.util.List;
@@ -27,7 +32,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * A rack's CXL pools (computers/docs/design/servers-and-racks.md): over the CXL Switch, the Memory Pool lends its
  * modules to the rack's servers, the reserve the player pinned first; without the switch it lends nothing; and memory
- * lent goes back when its pool goes down.
+ * lent goes back when its pool goes down. A card the Accelerator Pool lends is the server's to its system too.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -41,6 +46,7 @@ public final class CxlGameTests {
     private static final int SERVER_ROW = 0;
     private static final int SWITCH_ROW = 2;
     private static final int POOL_ROW = 3;
+    private static final int CARDS_ROW = 5;
 
     private CxlGameTests() {
     }
@@ -70,6 +76,28 @@ public final class CxlGameTests {
         });
     }
 
+    /* A card lent over CXL is the server's own to its system: listed among its parts and on its board's bus. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void acceleratorPool_cardLentIsListedByTheServersSystem(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = pooledRack(helper, true);
+        rack.getServers().setStackInSlot(CARDS_ROW, new ItemStack(ComputingModule.ACCELERATOR_POOL.get()));
+        final ItemStack card = new ItemStack(ExaGraphics.GPU_VERTEX_RTX_6070.get());
+        rack.getFrontSlots().insertItem(rack.frontSlotsOf(RackLayout.SlotRole.CARD).getFirst(), card.copy(), false);
+        final IOsHost server = rack.unitHost(SERVER_ROW);
+        helper.assertTrue(cardsListed(helper, server, card) == 0, "nothing pinned, no card is lent yet");
+        rack.pinCxlReserve(SERVER_ROW, 0L, 1);
+        helper.startSequence()
+                .thenExecuteAfter(2 * SECOND + 2, () -> {
+                    helper.assertTrue(server.hardwareStacks().stream().filter(part -> part.is(card.getItem())).count()
+                            == 1L, "the card lent is among the server's parts");
+                    helper.assertTrue(cardsListed(helper, server, card) == 1, "and on its device list, once");
+                })
+                .thenExecute(() -> rack.pinCxlReserve(SERVER_ROW, 0L, 0))
+                .thenExecuteAfter(2 * SECOND + 2, () -> helper.assertTrue(cardsListed(helper, server, card) == 0,
+                        "given back, it is listed no more"))
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA)
     public static void memoryPool_traysTakeOnlyTheNewestMemory(final GameTestHelper helper) {
         final ServerRackBlockEntity rack = pooledRack(helper, true);
@@ -78,6 +106,13 @@ public final class CxlGameTests {
         helper.assertTrue(!rack.getFrontSlots().insertItem(trays.getFirst(),
                 new ItemStack(ComputingModule.RAM_DDR3_8192.get()), true).isEmpty(), "a tray takes no DDR3 module");
         helper.succeed();
+    }
+
+    /* How many times the device list of {@code server} names {@code card}. */
+    private static long cardsListed(final GameTestHelper helper, final IOsHost server, final ItemStack card) {
+        final Text name = GameText.of(card.getHoverName());
+        return DeviceMaps.of(helper.getLevel(), server).video().stream().filter(video -> video.name().equals(name))
+                .count();
     }
 
     /* An Exa Server Rack with a server, the CXL Switch if {@code withSwitch}, and a Memory Pool of 48 GB modules. */

@@ -3079,7 +3079,10 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return soleBuild();
     }
 
-    /** The parts of the cabinet's one computer, as its server item carries them. */
+    /**
+     * The parts of the cabinet's one computer, as its server item carries them, and after them the cards the rack
+     * lends it over CXL, which its build counts too.
+     */
     @Override
     public List<ItemStack> hardwareStacks() {
         final int slot = soleComputerSlot();
@@ -3088,6 +3091,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         }
         final List<ItemStack> out = new ArrayList<>();
         ServerItem.hardware(servers.getStackInSlot(slot)).nonEmptyItems().forEach(out::add);
+        out.addAll(cxl.pooledCards(slot));
         return out;
     }
 

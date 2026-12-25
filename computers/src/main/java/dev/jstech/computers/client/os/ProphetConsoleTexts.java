@@ -41,7 +41,7 @@ public final class ProphetConsoleTexts {
     public static final TextKey APPLY = TextKey.of("jsc.prophet_console.apply", "Apply");
 
     // The Subscriptions tab.
-    public static final TextKey FIRED_TIMES = TextKey.of("jsc.prophet_console.fired_times", "fired %s times");
+    public static final TextKey FIRED_TIMES = TextKey.of("jsc.prophet_console.fired_times", "times fired: %s");
     public static final TextKey NO_WATCHES = TextKey.of("jsc.prophet_console.no_watches",
             "No watches yet. Set one below: WATCH item < n DO CRAFT item TO m");
     public static final TextKey FORGET = TextKey.of("jsc.prophet_console.forget", "Forget");
@@ -61,7 +61,7 @@ public final class ProphetConsoleTexts {
     public static final TextKey PAUSED = TextKey.of("jsc.prophet_console.paused", "Paused");
 
     // The status bar.
-    public static final TextKey STATES_COUNT = TextKey.of("jsc.prophet_console.states_count", "%s states");
+    public static final TextKey STATES_COUNT = TextKey.of("jsc.prophet_console.states_count", "States: %s");
     public static final TextKey REACTING_STATUS = TextKey.of("jsc.prophet_console.reacting_status",
             "reacting to changes");
     public static final TextKey PAUSED_STATUS = TextKey.of("jsc.prophet_console.paused_status", "reactions paused");

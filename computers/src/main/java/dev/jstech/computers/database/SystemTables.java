@@ -228,8 +228,8 @@ public final class SystemTables {
         for (final NetworkHosts.Host host : HostIndex.hostsOf(level, network)) {
             final List<DnsResolver.Host> addresses = named.getOrDefault(host.hostname(), List.of());
             final DnsResolver.Host first = addresses.isEmpty() ? new DnsResolver.Host("", "") : addresses.getFirst();
-            rows.add(row(HOSTS, host.hostname(), host.description(), first.ipv4(), first.ipv6(),
-                    (host.running() ? RUNNING : OFF).text()));
+            rows.add(row(HOSTS, host.hostname(), IqlTables.kindOf(level, host), first.ipv4(),
+                    first.ipv6(), (host.running() ? RUNNING : OFF).text()));
         }
         return rows;
     }

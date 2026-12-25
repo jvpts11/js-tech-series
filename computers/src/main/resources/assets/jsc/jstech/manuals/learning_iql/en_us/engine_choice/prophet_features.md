@@ -28,7 +28,7 @@ Table: The features of the Prophet Database by version
 
 No era has a version 8, 8i, 18c or 21c of its own. What came in version 8 or 8i starts on a Legacy Mainframe with 9i, and what came in 18c or 21c starts on an Advanced one with 23ai.
 
-Type these statements in the worksheet of Prophet IQL Developer, on a desktop computer of the network ([](jsc:prophet_developer)). At an ordinary prompt, iql refuses most of them. SHOW FEATURES works in both, and lists the features with the ones your version has.
+Type these statements in the worksheet of Prophet IQL Developer, on a desktop computer of the network ([](jsc:prophet_developer)). They run at an ordinary prompt too, after iql and between quotes. SHOW FEATURES lists the features with the ones your version has.
 
 ## PL/IQL
 
@@ -42,7 +42,7 @@ BEGIN restock('torch'); END;
 
 A PL/IQL procedure takes its parameters in brackets, each a name, IN and a type. Its statements go between BEGIN and END. CREATE OR REPLACE drops the one of that name first. A block of statements between BEGIN and END runs them in order and stops at the first that fails, naming its line.
 
-Type PL/IQL in the prompt of the Prophet Reactive Console, one piece at a time and each on a single line: first the procedure, then the block that runs it. The worksheet cannot run it, because it takes every semicolon as the end of a statement. The ordinary CREATE PROCEDURE works on this engine too ([](jsc:databases_procedures)).
+Type the listing in the worksheet and press Run, and both pieces run, the procedure and then the block. At a prompt, or in the Prophet Reactive Console, write each piece on a line of its own. The ordinary CREATE PROCEDURE works on this engine too ([](jsc:databases_procedures)).
 
 ## Partitioning, In-Memory and Autonomous
 

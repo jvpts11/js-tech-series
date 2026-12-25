@@ -16,7 +16,6 @@ import dev.jstech.computers.neural.NeuralFiles;
 import dev.jstech.computers.neural.NeuralState;
 import dev.jstech.computers.neural.NeuralTexts;
 import dev.jstech.computers.neural.SampleOperation;
-import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.program.IqlEngine;
@@ -65,12 +64,14 @@ public final class NeuralGameTests {
     @GameTest(template = ARENA, timeoutTicks = 300)
     public static void aiStatements_areRefusedOrWaitForWhatTheNetworkLacks(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = storageNetwork(helper);
+        final String[] answered = new String[1];
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     refused(helper, mainframe, "TRAIN MODEL 'nothing' ON '" + DATASET + "'", "there is no such model");
                     refused(helper, mainframe, "LOAD MODEL 'nothing' ON srv-none", "there is no such model");
                     final IqlEngine.Outcome infer = query(mainframe, "INFER 4 diamond");
                     helper.assertTrue(infer.ok(), "an INFER is queued; said " + infer.message());
+                    answered[0] = infer.message();
                 })
                 .thenExecuteAfter(WATCH, () -> {
                     helper.assertTrue(mainframe.liveOperations().stream().anyMatch(operation
@@ -78,8 +79,11 @@ public final class NeuralGameTests {
                             "it waits for a model that knows diamonds");
                     helper.assertTrue(NetworkStorage.of(helper.getLevel(), mainframe.networkUuid())
                             .count(Items.DIAMOND) == 0L, "and makes nothing meanwhile");
-                    mainframe.liveOperations().stream().filter(InferOperation.class::isInstance)
-                            .forEach(INetworkOperation::cancel);
+                    // The id in the answer is one the statements about an Operation take.
+                    final String said = answered[0];
+                    final String id = said.substring(said.lastIndexOf('(') + 1, said.lastIndexOf(')'));
+                    final IqlEngine.Outcome gone = query(mainframe, "CANCEL OPERATION '" + id + "'");
+                    helper.assertTrue(gone.ok(), "cancelled by the id it answered; said " + gone.message());
                 })
                 .thenSucceed();
     }

@@ -149,8 +149,8 @@ class MsdViewTest {
         }
 
         @Override public SystemInfo systemInfo() {
-            return new SystemInfo("mc_dos", "MC-DOS", "JSC mc_dos", "lab", "dos", "", "Integra 486DX2", 16, 0L, 0L,
-                    0, 0L);
+            return new SystemInfo("mc_dos", "MC-DOS", "JSC mc_dos", "lab", "dos", "", "con", "Integra 486DX2", 16,
+                    0L, 0L, 0, 0L);
         }
 
         @Override public List<MountInfo> mounts() {

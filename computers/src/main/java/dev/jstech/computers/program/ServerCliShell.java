@@ -427,6 +427,7 @@ abstract class ServerCliShell implements ICliComputer {
                 ? DiskPartitions.capacityItems(systemDisk) * EraStorage.mbPerItem(spec.era()) : 0L;
         final long freeMb = Math.min(totalMb, computer.systemDiskFreeMb());
         final ComputerConsoleState console = host.console();
+        final ProgramSpec prompt = OsRegistry.getProgram(Programs.COMMAND_PROMPT);
         return new SystemInfo(
                 os.id().getPath(),
                 os.displayName(),
@@ -439,6 +440,8 @@ abstract class ServerCliShell implements ICliComputer {
                 os.shell().serializedName(),
                 chrome != null ? chrome.displayName()
                         : NO_DESKTOP.with(KernelNames.terminal(os.platform())).english(),
+                chrome != null && prompt != null ? chrome.nameOf(prompt).english()
+                        : KernelNames.terminal(os.platform()),
                 computer.maxCpuMhz() + " MHz",
                 MachineMemory.totalMb(computer),
                 Math.max(0L, totalMb - freeMb),

@@ -77,7 +77,7 @@ public final class PcElsewhereApp extends RemoteViewerApp {
 
     public PcElsewhereApp(final IHostAddress host) {
         super(host);
-        root.add(added.setOnCommit(this::connectTo));
+        root.add(added.setOnEnter(this::connectTo));
         this.add = root.add(new Button(() -> GameText.resolve(ADD), () -> connectTo(added.edit())));
         PacketDistributor.sendToServer(new RemotePayload.TargetsAsk(host));
     }

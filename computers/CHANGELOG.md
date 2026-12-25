@@ -1065,6 +1065,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Deleting a partition in fdisk leaves the others their numbers.
 
 ### Fixed
+- Save As and Open windows: a name typed and then Cancel, or a click on a folder, saved or opened it anyway,
+  as did the names Exposure and VS Code ask for. Only Enter and the window's own button do it now, and Enter does it with
+  the name left as it was offered too. A line typed for a program being debugged waits for Enter as well, and an address
+  typed in Files is left behind by a click elsewhere, not gone to.
 - Installers: a system installed over the network from the Mirror said it was being read from whatever drive
   had an installer in it, and to leave it in. It says where it is read from, the right drive too when two hold one.
 - IQL: `INSERT * FROM LOCAL` puts back into the network everything the computer holds, as `SELECT *` brought

@@ -110,6 +110,17 @@ public final class ExposureClientTests {
                 .thenAssert(0, () -> ctx.screen(DesktopScreen.class).dialogWindowFor(LAUNCHER) != null
                                 && ctx.screen(DesktopScreen.class).openWindowLabels().stream().filter(LAUNCHER::equals).count() == 1,
                         "the Open File window is a dialog of the editor, not a window the machine counts")
+                // A name typed and then Cancel opens nothing: only Enter and Open do.
+                .then(SETTLE, () -> ctx.clickDesktop(exposure(ctx).dialog().namePoint()))
+                .then(1, () -> ctx.type("hello.sgs"))
+                .then(1, () -> ctx.clickDesktop(exposure(ctx).dialog().cancelPoint()))
+                .thenWaitUntil(() -> !exposure(ctx).dialog().isOpen(), SCREEN_WAIT, "Cancel to put the window away")
+                .thenAssert(SETTLE, () -> exposure(ctx).openFile().endsWith("broken.sgs"),
+                        "Cancel leaves the file that was open")
+                .then(SETTLE, () -> exposure(ctx).showOpenFileDialog())
+                .thenWaitUntil(() -> exposure(ctx).dialog().isOpen()
+                                && exposure(ctx).dialog().rowNames().contains("hello.sgs"), SCREEN_WAIT,
+                        "the Open File window again")
                 .thenScreenshot(2, "open-file-dialog")
                 .then(SETTLE, () -> ctx.clickDesktop(exposure(ctx).dialog().rowPoint("hello.sgs")))
                 .then(SETTLE, () -> ctx.clickDesktop(exposure(ctx).dialog().primaryPoint()))

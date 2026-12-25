@@ -118,11 +118,12 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliW
 
     /**
      * Everything {@code screenfetch} shows about this machine: the distribution and its id (picks the
-     * ASCII logo), kernel line, host and shell, the desktop environment (or the TTY), the hardware, disk
-     * usage, installed package count and the world's uptime in ticks.
+     * ASCII logo), kernel line, host and shell, the desktop environment (or the TTY), the terminal its
+     * prompt is typed at, by the name it goes by there, the hardware, disk usage, installed package count
+     * and the world's uptime in ticks.
      */
     record SystemInfo(String distroId, String os, String kernel, String hostname, String shell,
-                      String desktop, String cpu, int ramMb, long diskUsedMb, long diskTotalMb,
+                      String desktop, String terminal, String cpu, int ramMb, long diskUsedMb, long diskTotalMb,
                       int packages, long uptimeTicks) {
     }
 

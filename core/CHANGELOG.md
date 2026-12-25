@@ -7,7 +7,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 ## [Unreleased]
 
 ### API
-- Versions: J's Core's API is at version 126. The entries below say what versions 116 to 126 brought.
+- Versions: J's Core's API is at version 127. The entries below say what versions 116 to 127 brought.
+- Text fields (version 127): `TextField.setOnEnter`, called with the text when Enter is pressed in the field,
+  changed or not, and never because the keyboard went elsewhere: for a text that starts something, a dialog's name or an
+  address. `setOnCommit` is still called on leaving the field, and is for a value to keep. Experimental.
 - Styles (version 126): `Style.tabLabel(active, menu)`, the colour of a tab's words, light on a menu's dark glass
   and dark on a window. Experimental.
 - Texts: two `TextKey` of the same key are the same sentence, whether or not both have its English at hand, so a
@@ -157,6 +160,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   it.
 
 ### Fixed
+- Settings screen: an entry typed for a list was added by a click on any other button of the screen, Undo among
+  them. Enter or Add adds it.
 - Numbers: amounts such as 65.54KB were written the way the computer's own system writes them, with a comma on
   one in Portuguese while the game was in English. They follow the game's language.
 - Development: the MCP's `player_break` breaks the one part looked at of a block in parts, a bus on a cable for

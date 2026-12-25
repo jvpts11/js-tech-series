@@ -73,7 +73,7 @@ public final class KrdcApp extends RemoteViewerApp {
 
     public KrdcApp(final IHostAddress host) {
         super(host);
-        root.add(address.setOnCommit(this::connectTo));
+        root.add(address.setOnEnter(this::connectTo));
         this.connect = root.add(new Button(() -> GameText.resolve(CONNECT), () -> connectTo(address.edit())));
     }
 

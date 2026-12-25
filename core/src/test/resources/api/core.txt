@@ -1918,6 +1918,7 @@ stable 113
 10 dev.jstech.core.client.gui.component.TextField  TextField setOnBlur(Runnable)
 10 dev.jstech.core.client.gui.component.TextField  TextField setOnCommit(Consumer<String>)
 10 dev.jstech.core.client.gui.component.TextField  TextField setOnEdit(Runnable)
+127 dev.jstech.core.client.gui.component.TextField  TextField setOnEnter(Consumer<String>)
 10 dev.jstech.core.client.gui.component.TextField  TextField setOnEscape(Runnable)
 10 dev.jstech.core.client.gui.component.TextField  TextField setPlaceholder(String)
 10 dev.jstech.core.client.gui.component.TextField  TextField setRevertOnEscape(boolean)

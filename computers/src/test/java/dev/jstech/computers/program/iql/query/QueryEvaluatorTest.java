@@ -98,6 +98,8 @@ class QueryEvaluatorTest {
         assertEquals(2, run("QUERY item FROM items ORDER BY qty DESC LIMIT 2", IqlDialect.NEXTGRE).rows().size());
         assertEquals(2, run("QUERY item FROM items ORDER BY qty DESC FETCH FIRST 2 ROWS ONLY", IqlDialect.PROPHET)
                 .rows().size());
+        assertEquals(2, run("QUERY item FROM items ORDER BY qty DESC FETCH FIRST 2", IqlDialect.PROPHET).rows()
+                .size());
     }
 
     @Test

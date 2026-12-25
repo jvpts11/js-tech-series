@@ -102,7 +102,7 @@ final class VirtualStudioDebug {
         this.breakpoints = root.add(new ListView<>(debug::allBreakpoints, ROW_H, this::drawBreakpoint))
                 .setOnClick((index, button, mx, my) -> this.showBreakpoint(index));
         this.output = root.add(new ListView<>(debug::output, ROW_H, this::drawOutput));
-        this.input.setPlaceholder(GameText.resolve(DebugTexts.WAITING)).setOnCommit(line -> {
+        this.input.setPlaceholder(GameText.resolve(DebugTexts.WAITING)).setOnEnter(line -> {
             this.debug.input(line);
             this.input.set("");
         });

@@ -67,8 +67,8 @@ final class RenameComputerDialog {
         this.afterApply = afterApply;
         this.popup = new Popup(() -> GameText.resolve(ThisPcTexts.RENAME_TITLE), RenameComputerLayout.W,
                 RenameComputerLayout.H).setLayouter(this::layout);
-        this.nameField = popup.add(new TextField(NAME_MAX));
-        this.hostField = popup.add(new TextField(Hostnames.MOST).setOnCommit(typed -> apply()));
+        this.nameField = popup.add(new TextField(NAME_MAX).setOnEnter(typed -> apply()));
+        this.hostField = popup.add(new TextField(Hostnames.MOST).setOnEnter(typed -> apply()));
         this.ok = popup.add(new Button(() -> GameText.resolve(frames ? ThisPcTexts.RENAME_OK
                 : ThisPcTexts.RENAME_UNIX_OK), this::apply).setPrimary(true));
         this.cancel = popup.add(new Button(GameText.resolve(ThisPcTexts.RENAME_CANCEL), popup::close));

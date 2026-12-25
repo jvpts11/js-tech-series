@@ -9,6 +9,7 @@ package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.os.devices.DeviceMap;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.FetchCommand;
 import dev.jstech.computers.program.cli.FetchView;
@@ -50,6 +51,15 @@ public final class FetchGameTests {
                     helper.assertTrue(!view.logo().isEmpty(), "the view carries the system's logo");
                     helper.assertTrue(view.user().endsWith("@" + info.hostname()), "who is signed in, at the machine");
                     helper.assertTrue(view.fields().size() >= 9, "and the readout; got " + view.fields());
+                    final DeviceMap parts = shell.devices();
+                    helper.assertTrue(view.fields().stream().anyMatch(field -> field.labelKey().endsWith(".cpu")
+                                    && field.value().contains(parts.processors().getFirst().english())),
+                            "the processor by its name; got " + view.fields());
+                    helper.assertTrue(view.fields().stream().anyMatch(field -> field.labelKey().endsWith(".host")
+                                    && field.value().equals(parts.board().english())),
+                            "the machine by its board; got " + view.fields());
+                    helper.assertTrue(view.fields().stream().noneMatch(field -> field.value().equals("fetch")),
+                            "the terminal is the system's own; got " + view.fields());
                 })
                 .thenSucceed();
     }

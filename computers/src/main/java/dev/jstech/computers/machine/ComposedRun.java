@@ -98,7 +98,7 @@ final class ComposedRun implements IMachineWork {
     private OperationFailure cause = OperationFailure.NONE;
 
     private static final TextKey STARTED = TextKey.of("jsc.composed.started",
-            "composed Operation %s started: %s steps");
+            "composed Operation %s started, steps: %s");
     private static final TextKey STEP_FAILED = TextKey.of("jsc.composed.step_failed",
             "step %s of %s, %s, did not go through: its own row says why");
     private static final TextKey HELD = TextKey.of("jsc.composed.held",

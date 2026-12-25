@@ -179,10 +179,10 @@ public final class QueryParser {
             next();
             word("FIRST");
             limit = number();
-            if (!accept("ROWS")) {
-                word("ROW");
+            // Oracle closes it with ROWS ONLY; here the number says enough, and the words may be left out.
+            if (accept("ROWS") || accept("ROW")) {
+                word("ONLY");
             }
-            word("ONLY");
         }
         return new IqlSelect(List.of(), distinct, columns, from, where, groupBy, having, orderBy, limit);
     }

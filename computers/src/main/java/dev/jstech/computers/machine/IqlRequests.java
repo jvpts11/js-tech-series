@@ -123,7 +123,7 @@ final class IqlRequests {
             case IqlExport export -> export(mainframe, export);
             case IqlMigrate migrate -> MigrateRun.start(mainframe, this.iql, migrate,
                     this.terminal.originLabel(MoveLabels.IQL));
-            case IqlScrub scrub -> ScrubRun.start(mainframe, scrub);
+            case IqlScrub scrub -> ScrubRun.start(mainframe, scrub, this.terminal.originLabel(MoveLabels.IQL));
             case IqlComposed composed -> ComposedRun.start(mainframe, this.iql, composed);
         };
     }

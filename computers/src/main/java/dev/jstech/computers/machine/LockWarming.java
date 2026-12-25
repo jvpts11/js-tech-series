@@ -52,6 +52,7 @@ public final class LockWarming implements IMachineWork {
     private final HandLocks.HandLock lock;
     private final Machine machine;
     private final List<Bay> bays;
+    private final String by;
     private OperationPriority priority = OperationPriority.DEFAULT;
     /* The items the machine's memory has room for, read as warming begins; -1 before. */
     private long room = -1L;
@@ -75,11 +76,12 @@ public final class LockWarming implements IMachineWork {
     private static final int TICKS_PER_SECOND = 20;
 
     private LockWarming(final MainframeBlockEntity mainframe, final HandLocks.HandLock lock, final Machine machine,
-                        final List<Bay> bays) {
+                        final List<Bay> bays, final String by) {
         this.mainframe = mainframe;
         this.lock = lock;
         this.machine = machine;
         this.bays = bays;
+        this.by = by;
     }
 
     /** The machine of this network called {@code name}, or the Mainframe for {@link HandLocks#MAINFRAME}. */
@@ -99,9 +101,11 @@ public final class LockWarming implements IMachineWork {
     /**
      * Starts warming the copy of {@code taken}'s hold, kept IN MEMORY, from the servers it holds on.
      *
+     * @param by who asked for the LOCK, as the log shows it
      * @return what the LOCK answers
      */
-    static ICliComputer.OpResult start(final MainframeBlockEntity mainframe, final HandLocks.Taken taken) {
+    static ICliComputer.OpResult start(final MainframeBlockEntity mainframe, final HandLocks.Taken taken,
+                                       final String by) {
         final HandLocks.HandLock held = taken.lock();
         if (held == null || !(mainframe.getLevel() instanceof ServerLevel level)) {
             return ICliComputer.OpResult.fail(OperationsService.NO_MAINFRAME);
@@ -110,7 +114,7 @@ public final class LockWarming implements IMachineWork {
         if (machine.isEmpty()) {
             return ICliComputer.OpResult.fail(NO_MACHINE.with(held.memoryOn()));
         }
-        warm(mainframe, level, held, taken.perServer(), machine.get());
+        warm(mainframe, level, held, taken.perServer(), machine.get(), by);
         return ICliComputer.OpResult.ok(WARMING.with(held.amount(), held.key().displayName().getString(),
                 machine.get().name()));
     }
@@ -122,8 +126,9 @@ public final class LockWarming implements IMachineWork {
         }
         for (final HandLocks.HandLock held : mainframe.networkIndex().handLocks().all()) {
             if (held.inMemory()) {
+                // Nobody asked this time: the machine warms them by itself as it comes up.
                 machine(mainframe, level, held.memoryOn()).ifPresent(machine -> warm(mainframe, level, held,
-                        mainframe.networkIndex().heldOn(held.id(), held.key()), machine));
+                        mainframe.networkIndex().heldOn(held.id(), held.key()), machine, ""));
             }
         }
     }
@@ -136,6 +141,11 @@ public final class LockWarming implements IMachineWork {
     @Override
     public String typeId() {
         return OperationTypeId.LOCK.registryId();
+    }
+
+    @Override
+    public String askedBy() {
+        return by;
     }
 
     @Override
@@ -239,12 +249,12 @@ public final class LockWarming implements IMachineWork {
 
     private static void warm(final MainframeBlockEntity mainframe, final ServerLevel level,
                              final HandLocks.HandLock held, final Map<NodeUuid, Long> perServer,
-                             final Machine machine) {
+                             final Machine machine, final String by) {
         mainframe.networkIndex().handLocks().copies().begin(held, machine.node(), machine.name());
         final List<Bay> bays = new ArrayList<>();
         perServer.forEach((server, amount) -> bays.add(new Bay(NetworkLookup.serverLabel(level, server), amount,
                 readTicks(level, server, amount))));
-        mainframe.submitNeural((serverLevel, network) -> new LockWarming(mainframe, held, machine, bays));
+        mainframe.submitNeural((serverLevel, network) -> new LockWarming(mainframe, held, machine, bays, by));
     }
 
     /* How long the server takes to read {@code amount} items off its disks, at its slowest disk's speed. */

@@ -63,7 +63,8 @@ final class CryptoWalletPay {
         this.ask = ask;
         popup = new Popup(() -> GameText.resolve(CryptoWalletPayTexts.TITLE), POPUP_W, POPUP_H)
                 .setLayouter(this::layout);
-        pin = popup.add(new TextField(16)).setMasked(() -> true).setOnCommit(text -> confirm());
+        // On Enter alone: a PIN typed and then turned down, or the window closed on it, pays nothing.
+        pin = popup.add(new TextField(16)).setMasked(() -> true).setOnEnter(text -> confirm());
         pay = popup.add(new Button(this::payLabel, this::confirm).setPrimary(true));
         reject = popup.add(new Button(this::rejectLabel, this::refuse));
     }

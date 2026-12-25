@@ -72,7 +72,7 @@ final class VsCodeDebug {
                 root.add(new Button("↑", debug::stepOut)), root.add(new Button("↺", debug::restart)),
                 root.add(new Button("■", debug::stop)));
         this.console = root.add(new ListView<>(debug::output, ROW_H, this::drawConsole));
-        this.input.setPlaceholder(GameText.resolve(DebugTexts.WAITING)).setOnCommit(line -> {
+        this.input.setPlaceholder(GameText.resolve(DebugTexts.WAITING)).setOnEnter(line -> {
             this.debug.input(line);
             this.input.set("");
         });

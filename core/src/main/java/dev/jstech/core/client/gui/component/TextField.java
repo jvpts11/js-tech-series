@@ -13,6 +13,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -23,8 +24,9 @@ import java.util.function.Supplier;
 /**
  * A single-line text field. It shows the committed value until it is clicked; then it shows what is being
  * typed with a caret, and the value is committed when the keyboard leaves it (a click elsewhere, Enter or
- * Tab), which is when {@link #setOnCommit the commit callback} fires. Escape drops the edits. While the field
- * has the keyboard it takes every key, so nothing behind it reacts to typing.
+ * Tab), which is when {@link #setOnCommit the commit callback} fires; {@link #setOnEnter another} fires on Enter
+ * alone. Escape drops the edits. While the field has the keyboard it takes every key, so nothing behind it reacts to
+ * typing.
  */
 public class TextField extends UiComponent {
 
@@ -33,6 +35,8 @@ public class TextField extends UiComponent {
     private Supplier<String> suffix = () -> "";
     @Nullable
     private Consumer<String> onCommit;
+    @Nullable
+    private Consumer<String> onEnter;
     @Nullable
     private Runnable onEdit;
     @Nullable
@@ -83,9 +87,24 @@ public class TextField extends UiComponent {
         return this;
     }
 
-    /** Fires with the new value when the keyboard leaves the field and the text changed. */
+    /**
+     * Fires with the new value when the keyboard leaves the field and the text changed: a click elsewhere too, on any
+     * button of the window, so what it does is keep the value. A text that starts something takes
+     * {@link #setOnEnter} instead.
+     */
     public TextField setOnCommit(final Consumer<String> action) {
         onCommit = action;
+        return this;
+    }
+
+    /**
+     * Fires with the text when Enter is pressed in the field, changed or not, and never because the keyboard went
+     * elsewhere: for a text that starts something, a dialog's name or an address to connect to, which a click on
+     * Cancel must not start.
+     */
+    @ApiStatus.Experimental
+    public TextField setOnEnter(final Consumer<String> action) {
+        onEnter = action;
         return this;
     }
 
@@ -349,7 +368,13 @@ public class TextField extends UiComponent {
             case GLFW.GLFW_KEY_RIGHT -> state.right(shift);
             case GLFW.GLFW_KEY_HOME -> state.home(shift);
             case GLFW.GLFW_KEY_END -> state.end(shift);
-            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_TAB -> blur();
+            case GLFW.GLFW_KEY_TAB -> blur();
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
+                blur();
+                if (onEnter != null) {
+                    onEnter.accept(state.value());
+                }
+            }
             case GLFW.GLFW_KEY_ESCAPE -> {
                 if (revertOnEscape) {
                     state.revert();

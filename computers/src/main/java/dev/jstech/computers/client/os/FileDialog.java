@@ -202,7 +202,7 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         this.forward = this.root.add(new Button(">", this::goForward));
         this.up = this.root.add(new Button("^", this::goUp));
         this.address = this.root.add(new Breadcrumbs(this::crumbs, this::go).setOnEmptyClick(this::startAddressEdit));
-        this.addressEdit = this.root.add(new TextField(200).setOnCommit(this::goTyped).setRevertOnEscape(true)
+        this.addressEdit = this.root.add(new TextField(200).setOnEnter(this::goTyped).setRevertOnEscape(true)
                 .setOnBlur(this::stopAddressEdit));
         this.addressEdit.setVisible(false);
         this.places = this.root.add(new ListView<>(this::places, ROW_H, this::drawPlace).setOnClick(this::onPlace));
@@ -215,7 +215,7 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         this.renameField.setVisible(false);
         this.nameLabel = this.root.add(new Label(() -> GameText.resolve(this.mode == Mode.OPEN_FOLDER
                 ? FileDialogTexts.FOLDER_LABEL : FileDialogTexts.FILE_NAME_LABEL), Label.Tone.DIM));
-        this.name = this.root.add(new TextField(120).setOnCommit(value -> confirm()));
+        this.name = this.root.add(new TextField(120).setOnEnter(value -> confirm()));
         this.kindLabel = this.root.add(new Label(() -> GameText.resolve(this.mode == Mode.SAVE
                 ? FileDialogTexts.SAVE_AS_LABEL : FileDialogTexts.TYPE_LABEL), Label.Tone.DIM));
         // The kinds as a list to pick from, as a real file window has them, not a button stepping through them.
@@ -1241,6 +1241,16 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
             }
         }
         return null;
+    }
+
+    /** The desktop-local centre of the window's Cancel. */
+    public int[] cancelPoint() {
+        return this.cancel.center();
+    }
+
+    /** The desktop-local centre of the name's field, for a click to write in it. */
+    public int[] namePoint() {
+        return this.name.center();
     }
 
     /** The desktop-local centre of the window's main button. */

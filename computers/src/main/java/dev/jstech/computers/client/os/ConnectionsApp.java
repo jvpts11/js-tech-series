@@ -56,7 +56,7 @@ public final class ConnectionsApp extends RemoteViewerApp {
 
     public ConnectionsApp(final IHostAddress host) {
         super(host);
-        root.add(address.setOnCommit(this::connectTo).setPlaceholder(GameText.resolve(HINT)));
+        root.add(address.setOnEnter(this::connectTo).setPlaceholder(GameText.resolve(HINT)));
         this.connect = root.add(new Button(() -> GameText.resolve(CONNECT), () -> connectTo(address.edit()))
                 .setPrimary(true));
         PacketDistributor.sendToServer(new RemotePayload.TargetsAsk(host));

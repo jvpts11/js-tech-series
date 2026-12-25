@@ -56,6 +56,7 @@ final class ScrubRun implements IMachineWork {
     private final MainframeBlockEntity mainframe;
     private final ServerLevel level;
     private final List<Bay> bays;
+    private final String by;
     private OperationPriority priority;
     private boolean paused;
     private boolean cancelled;
@@ -75,15 +76,20 @@ final class ScrubRun implements IMachineWork {
     private static final long ITEM_MB = 4L;
 
     private ScrubRun(final MainframeBlockEntity mainframe, final ServerLevel level, final List<Bay> bays,
-                     final OperationPriority priority) {
+                     final OperationPriority priority, final String by) {
         this.mainframe = mainframe;
         this.level = level;
         this.bays = bays;
         this.priority = priority;
+        this.by = by;
     }
 
-    /** Starts a SCRUB of every server of the network of {@code mainframe}. */
-    static ICliComputer.OpResult start(final MainframeBlockEntity mainframe, final IqlScrub asked) {
+    /**
+     * Starts a SCRUB of every server of the network of {@code mainframe}.
+     *
+     * @param by who asked, as the log shows it
+     */
+    static ICliComputer.OpResult start(final MainframeBlockEntity mainframe, final IqlScrub asked, final String by) {
         final NetworkUuid network = mainframe.networkUuid();
         if (!(mainframe.getLevel() instanceof ServerLevel level) || network == null) {
             return ICliComputer.OpResult.fail(OperationsService.NO_MAINFRAME);
@@ -100,7 +106,8 @@ final class ScrubRun implements IMachineWork {
         if (bays.isEmpty()) {
             return ICliComputer.OpResult.fail(NO_SERVERS);
         }
-        mainframe.submitNeural((serverLevel, net) -> new ScrubRun(mainframe, serverLevel, bays, asked.priority()));
+        mainframe.submitNeural((serverLevel, net) -> new ScrubRun(mainframe, serverLevel, bays, asked.priority(),
+                by));
         return ICliComputer.OpResult.ok(SCRUBBING.with(bays.size()));
     }
 
@@ -112,6 +119,11 @@ final class ScrubRun implements IMachineWork {
     @Override
     public String typeId() {
         return OperationTypeId.SCRUB.registryId();
+    }
+
+    @Override
+    public String askedBy() {
+        return by;
     }
 
     @Override

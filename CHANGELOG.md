@@ -10,7 +10,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 ## [Unreleased]
 
 ### API
-- (Core) Versions: J's Core's API is at version 126. The entries below say what versions 116 to 126 brought.
+- (Core) Versions: J's Core's API is at version 127. The entries below say what versions 116 to 127 brought.
+- (Core) Text fields (version 127): `TextField.setOnEnter`, called with the text when Enter is pressed in the field,
+  changed or not, and never because the keyboard went elsewhere: for a text that starts something, a dialog's name or an
+  address. `setOnCommit` is still called on leaving the field, and is for a value to keep. Experimental.
 - (Core) Styles (version 126): `Style.tabLabel(active, menu)`, the colour of a tab's words, light on a menu's dark glass
   and dark on a window. Experimental.
 - (Core) Texts: two `TextKey` of the same key are the same sentence, whether or not both have its English at hand, so a
@@ -1196,6 +1199,12 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   it.
 
 ### Fixed
+- (Computers) Save As and Open windows: a name typed and then Cancel, or a click on a folder, saved or opened it anyway,
+  as did the names Exposure and VS Code ask for. Only Enter and the window's own button do it now, and Enter does it with
+  the name left as it was offered too. A line typed for a program being debugged waits for Enter as well, and an address
+  typed in Files is left behind by a click elsewhere, not gone to.
+- (Core) Settings screen: an entry typed for a list was added by a click on any other button of the screen, Undo among
+  them. Enter or Add adds it.
 - (Computers) Installers: a system installed over the network from the Mirror said it was being read from whatever drive
   had an installer in it, and to leave it in. It says where it is read from, the right drive too when two hold one.
 - (Computers) IQL: `INSERT * FROM LOCAL` puts back into the network everything the computer holds, as `SELECT *` brought

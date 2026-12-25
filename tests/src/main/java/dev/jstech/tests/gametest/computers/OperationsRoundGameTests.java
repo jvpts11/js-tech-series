@@ -305,6 +305,30 @@ public final class OperationsRoundGameTests {
                 .thenSucceed();
     }
 
+    /* The log names who asked for a SCRUB and for a copy warmed in memory, as it does for every other Operation. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void scrubAndWarming_areLoggedWithWhoAskedForThem(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork network = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        network.seed(Items.IRON_INGOT, 16);
+        final MainframeBlockEntity mainframe = network.mainframe();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(iql(helper, mainframe, "LOCK 16 iron_ingot IN MEMORY AS 'hot'").ok(), "held");
+                    helper.assertTrue(iql(helper, mainframe, "SCRUB").ok(), "the scrub starts");
+                    helper.assertFalse(mainframe.liveOperations().isEmpty(), "both are under way");
+                    for (final INetworkOperation operation : mainframe.liveOperations()) {
+                        helper.assertFalse(operation.askedBy().isEmpty(), operation.typeId() + " names who asked");
+                    }
+                    final IqlEngine.Outcome none = iql(helper, mainframe, "UNLOCK 'cold'");
+                    helper.assertTrue(!none.ok() && none.message().contains("cold is not locked"),
+                            "a lock there is not is told as one; said " + none.message());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.recentOperations().stream().anyMatch(record
+                        -> record.type() == OperationRecord.TYPE_SCRUB && !record.by().isEmpty()
+                        && record.status() == OperationRecord.STATUS_COMPLETED), "the scrub reads every disk through"))
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void locksTable_listsEachLockWithItsNameOwnerAndTime(final GameTestHelper helper) {
         final TestWorldBuilder.CraftingNetwork network = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();

@@ -88,7 +88,7 @@ public final class ProphetConsoleApp implements IDesktopApp {
                 GameText.resolve(ProphetConsoleTexts.SETTINGS_TAB))).setUnderline(true).fitToLabels(10)
                 .setOnSelect(index -> listScroll = 0));
         root.add(statement);
-        statement.setOnCommit(text -> apply());
+        statement.setOnEnter(text -> apply());
         checkButton = root.add(new Button(GameText.resolve(ProphetConsoleTexts.CHECK), this::check));
         applyButton = root.add(new Button(GameText.resolve(ProphetConsoleTexts.APPLY), this::apply)
                 .setPrimary(true));
@@ -283,6 +283,11 @@ public final class ProphetConsoleApp implements IDesktopApp {
     /** The middle of the Apply button, or of Check when {@code checking}. */
     public int[] buttonCenter(final boolean checking) {
         return (checking ? checkButton : applyButton).center();
+    }
+
+    /** Where the prompt's field is, for a click to write in it. */
+    public int[] promptCenter() {
+        return statement.center();
     }
 
     /** Picks the state of the item {@code item}, as a click on its row does. */
@@ -594,10 +599,15 @@ public final class ProphetConsoleApp implements IDesktopApp {
                     y + 4, skin.dim(), skin.fieldBg());
             return;
         }
-        final int agoW = 52;
         // Scrolled no further than the last page, so the list never runs out from under the wheel.
         final int fit = Math.max(1, (h - 3) / 10);
         listScroll = Math.max(0, Math.min(listScroll, data.reactions().size() - fit));
+        // Each says when on the left, in a column as wide as the longest of them in the player's language.
+        int agoW = 0;
+        for (int i = listScroll; i < Math.min(data.reactions().size(), listScroll + fit); i++) {
+            agoW = Math.max(agoW, font.width(GameText.resolve(ago(data.now() - data.reactions().get(i).at()))));
+        }
+        agoW += 12;
         int ry = y + 3;
         for (int i = listScroll; i < data.reactions().size() && ry + 10 <= y + h; i++) {
             final ProphetEngine.ReactionRow row = data.reactions().get(i);
@@ -677,10 +687,12 @@ public final class ProphetConsoleApp implements IDesktopApp {
                     : ProphetConsoleTexts.PAUSED_STATUS));
         }
         final String left = String.join(SEPARATOR, parts.stream().filter(s -> !s.isEmpty()).toList());
-        Draw.text(g, font, Texts.clip(font, left, w / 2 + 40), x + 4, y + 2, c.statusText(), c.status());
         final String said = statusText();
+        // What the bar tells of the network has all of it while the last answer leaves it free.
+        final int room = said.isEmpty() ? w - 8 : Math.max(w / 2 + 40, w - font.width(said) - 16);
+        Draw.text(g, font, Texts.clip(font, left, room), x + 4, y + 2, c.statusText(), c.status());
         if (!said.isEmpty()) {
-            final String clipped = Texts.clip(font, said, w / 2 - 50);
+            final String clipped = Texts.clip(font, said, w - room - 12);
             Draw.text(g, font, clipped, x + w - 4 - font.width(clipped), y + 2, c.statusText(), c.status());
         }
     }

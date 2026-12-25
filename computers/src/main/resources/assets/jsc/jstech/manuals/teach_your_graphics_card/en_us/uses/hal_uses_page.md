@@ -16,7 +16,7 @@ A model trained on a database's timed plans becomes NextgreIQL's Plan Coach: loa
 
 ## It finds what is alike
 
-The Prophet Database searches by vector: CREATE VECTOR INDEX items_vec ON items (item) USING MODEL 'items-embed', then QUERY item, qty FROM items ORDER BY VECTOR_DISTANCE(item, 'diamond_pickaxe') FETCH FIRST 6 finds the items most like one by their recipes and tags, with what made them alike. With no model loaded, the query waits ([](jsc:vector_search)).
+The Prophet Database searches by vector: CREATE VECTOR INDEX items_vec ON items (item) USING MODEL 'items-embed', then QUERY item, qty FROM items ORDER BY VECTOR_DISTANCE(item, 'diamond_pickaxe') FETCH FIRST 6 ROWS ONLY finds the items most like one by their recipes and tags, with what made them alike. With no model loaded, the query is refused ([](jsc:vector_search)).
 
 ## It turns to stone
 

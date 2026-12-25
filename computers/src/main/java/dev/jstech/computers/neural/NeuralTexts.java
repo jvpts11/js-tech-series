@@ -81,6 +81,8 @@ public final class NeuralTexts {
             "TRAIN %s on %s: %s tokens, about %s (%s)");
     public static final TextKey INFER_QUEUED = TextKey.of("jsc.neural.infer_queued",
             "INFER %s %s queued on %s (%s)");
+    /** Where an INFER that names no server puts what it makes, in its answer. */
+    public static final TextKey THE_NETWORK = TextKey.of("jsc.neural.the_network", "the network");
     public static final TextKey LOAD_QUEUED = TextKey.of("jsc.neural.load_queued",
             "LOAD %s on %s: %s in video memory, %s in memory (%s)");
     public static final TextKey LOAD_QUEUED_WINDOW = TextKey.of("jsc.neural.load_queued_window",

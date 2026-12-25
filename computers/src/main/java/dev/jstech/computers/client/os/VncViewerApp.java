@@ -68,7 +68,7 @@ public final class VncViewerApp extends RemoteViewerApp {
 
     public VncViewerApp(final IHostAddress host) {
         super(host);
-        root.add(server.setOnCommit(this::connectTo));
+        root.add(server.setOnEnter(this::connectTo));
         this.ok = root.add(new Button(() -> GameText.resolve(OK), () -> connectTo(server.edit())));
     }
 

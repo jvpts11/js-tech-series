@@ -191,7 +191,7 @@ public final class ExposureApp implements IDesktopApp {
             this.ask.close();
             this.askAction.accept(this.askField.edit().trim());
         }).setPrimary(true));
-        this.askField.setOnCommit(value -> this.askOk.mouseClicked(this.askOk.center()[0], this.askOk.center()[1], 0));
+        this.askField.setOnEnter(value -> this.askOk.mouseClicked(this.askOk.center()[0], this.askOk.center()[1], 0));
         this.askClose.add(new Button(GameText.resolve(StudioTexts.SAVE), () -> {
             this.askClose.close();
             final int index = this.closing;

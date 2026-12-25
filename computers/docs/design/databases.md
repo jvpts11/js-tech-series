@@ -202,11 +202,12 @@ The Prophet Database searches items by vector, "items like this one" by their re
 table's item column, naming the embedding model; only Prophet takes it. While that model is loaded on a machine of the
 network, `VECTOR_DISTANCE(a, b)` says how far apart two items (or two `VECTOR` values) are, and a query ordered by it
 shows each row's distance and what made it alike (its ingredients, its tags, its recipe's shape, one made from the
-other): `QUERY item, qty FROM items ORDER BY VECTOR_DISTANCE(item, 'diamond_pickaxe') FETCH FIRST 6`.
-`VECTOR_EMBEDDING(item)` gives the vector itself, a value of the `VECTOR` type (384 numbers). With no model loaded the
-query waits. Prophet IQL Developer lists the vector indexes in its tree, each with its page (table, column, model and
-where it is loaded, items, size, Rebuild with `ALTER INDEX ... REBUILD` and Drop with `DROP INDEX`). The vectors are
-read from the game's recipes and tags; the model only has to be there.
+other): `QUERY item, qty FROM items ORDER BY VECTOR_DISTANCE(item, 'diamond_pickaxe') FETCH FIRST 6`
+(Oracle's `ROWS ONLY` after it may be written or left out). `VECTOR_EMBEDDING(item)` gives the vector itself, a value
+of the `VECTOR` type (384 numbers). With no model loaded no item has a vector, and the query is refused, saying so.
+Prophet IQL Developer lists the vector indexes in its tree, each with its page (table, column, model and where it is
+loaded, items, size, Rebuild with `ALTER INDEX ... REBUILD` and Drop with `DROP INDEX`). The vectors are read from the
+game's recipes and tags; the model only has to be there.
 
 ## To build
 

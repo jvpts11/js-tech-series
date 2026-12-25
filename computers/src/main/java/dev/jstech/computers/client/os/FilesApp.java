@@ -547,7 +547,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
          * The same field as text: a click past the last crumb turns the trail into a path that can be
          * typed over, copied and pasted, the way an address bar behaves everywhere.
          */
-        addressEdit = root.add(new TextField(200).setOnCommit(this::goTyped).setRevertOnEscape(true)
+        addressEdit = root.add(new TextField(200).setOnEnter(this::goTyped).setRevertOnEscape(true)
                 .setOnBlur(this::stopAddressEdit));
         addressEdit.setVisible(false);
         search = root.add(new SearchField(SEARCH_MAX));
@@ -646,7 +646,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         }
         splitButton = root.add(new Button(GameText.resolve(FilesTexts.SPLIT), this::toggleSplit));
         connectField = root.add(new TextField(SERVER_MAX).setPlaceholder(GameText.resolve(
-                ExplorerHome.SERVER_HINT)).setOnCommit(this::connectTo));
+                ExplorerHome.SERVER_HINT)).setOnEnter(this::connectTo));
         connectButton = root.add(new Button(GameText.resolve(ExplorerHome.CONNECT),
                 () -> connectTo(connectField.edit())));
         connectField.setVisible(false);

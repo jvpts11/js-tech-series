@@ -228,7 +228,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
             this.ask.close();
             this.askAction.accept(this.askField.edit().trim());
         }).setPrimary(true));
-        this.askField.setOnCommit(value -> this.askOk.mouseClicked(this.askOk.center()[0], this.askOk.center()[1], 0));
+        this.askField.setOnEnter(value -> this.askOk.mouseClicked(this.askOk.center()[0], this.askOk.center()[1], 0));
         this.settings.add(new Label(GameText.resolve(StudioTexts.TAB_SIZE), Label.Tone.DIM));
         this.settings.add(this.tabStepper.setRange(2, 8).setAmount(4).setOnChange(v -> setTabSize((int) v)));
         this.settings.add(new Button(GameText.resolve(StudioTexts.CLOSE), this.settings::close).setPrimary(true));

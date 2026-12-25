@@ -671,7 +671,7 @@ public final class OperationsService {
                     : ManualLocking.NOTHING_TO_LOCK.with(shown));
         }
         // Kept in memory, it warms its copy from the disks at their speed, a timed Operation of its own.
-        return taken.lock().inMemory() ? LockWarming.start(mainframe, taken)
+        return taken.lock().inMemory() ? LockWarming.start(mainframe, taken, by)
                 : ICliComputer.OpResult.ok(LOCK_HELD.with(taken.held(), shown));
     }
 
@@ -712,7 +712,8 @@ public final class OperationsService {
         }
         final StorageKey key = StorageKey.byName(what);
         if (key == null) {
-            return ICliComputer.OpResult.fail(UNKNOWN_ITEM.with(what));
+            // Neither a lock's name nor an item's: it may have been meant as either.
+            return ICliComputer.OpResult.fail(ManualLocking.NOT_LOCKED.with(what));
         }
         long released = 0L;
         for (final HandLocks.Released one : ManualLocking.unlockItem(mainframe, key, by)) {

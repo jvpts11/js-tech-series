@@ -69,7 +69,7 @@ button on Frames 11 is flat, with no change to the program.
 | `Label` | Text with a tone (text, dim, accent) or a colour, an alignment, a scale; clipped to its width. |
 | `Button` | Fires on press; primary or plain; can be disabled. `setFocusable(true)` lets the keyboard reach it, and Enter or Space press it; `press()` presses it as a click does. |
 | `Checkbox` | A box with a label, read and toggled through callbacks; `setFocusable(true)` as a button's. |
-| `TextField` | One line of text: shows the committed value, edits on focus, commits on blur, Escape reverts; a placeholder, a suffix that is not edited. |
+| `TextField` | One line of text: shows the committed value, edits on focus, commits on blur (`setOnCommit`, for a value to keep), Escape reverts; `setOnEnter` for a text that starts something, which a click on Cancel must not start; a placeholder, a suffix that is not edited. |
 | `SearchField` | A field whose text filters something as it is typed. |
 | `TextArea` | Multi-line text with a caret: Enter and Backspace split and join lines, the arrows and a click move the caret. |
 | `CommandLine` | A terminal line: a prompt, Enter submits, the arrows recall history, an idle line shows the last output; `setCellFont` writes it in a font of cells, as the terminal above it. |

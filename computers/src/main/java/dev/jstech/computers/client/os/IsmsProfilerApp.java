@@ -110,7 +110,6 @@ public final class IsmsProfilerApp implements IDesktopApp, CodeFileReplies.IRead
         this.files = new FileDialog(host, this);
         this.traceNumber = 1;
         findPanel.add(finding);
-        finding.setOnCommit(text -> findNext());
         menuBar.add(GameText.resolve(IsmsTexts.FILE), this::fileMenu)
                 .add(GameText.resolve(IsmsTexts.EDIT), this::editMenu)
                 .add(GameText.resolve(IsmsTexts.VIEW), this::viewMenu)

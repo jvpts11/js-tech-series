@@ -176,9 +176,9 @@ the Storage Insights in [Interface](interface.md); Soundfoundry in [Sound](sound
 - **fetch** (after the terminal fetch tools of the 2020s that spin their logo): comes with every system of the
   Transition era and after, at any of its prompts. It takes the terminal and turns the system's logo in three
   dimensions, a relief of its characters with faces lit and sides darker, shaded with a ramp of characters, beside
-  who is signed in and a readout (system and architecture, host, kernel, uptime, packages, shell, desktop, terminal,
-  processor, memory, disk), until any key gives the terminal back. Running it on all of them earns The Gigalarper
-  ([Advancements](advancements.md)).
+  who is signed in and a readout (system and architecture, the machine by its board, kernel, uptime, packages, shell,
+  desktop, terminal, the processors and graphics cards by name, memory and disk in use), until any key gives the
+  terminal back. Running it on all of them earns The Gigalarper ([Advancements](advancements.md)).
 - Games: Minesweeper, Solitaire and Snake.
 
 ## Software houses
