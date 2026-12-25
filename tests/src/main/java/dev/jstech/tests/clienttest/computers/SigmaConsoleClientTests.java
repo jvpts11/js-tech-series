@@ -75,7 +75,7 @@ public final class SigmaConsoleClientTests {
             int main(void) {
                 int n;
                 printf("How many ingots? ");
-                scanf("%d", out n);
+                scanf("%d", &n);
                 printf("Iron Ingot %5d\\n", n);
                 return 0;
             }

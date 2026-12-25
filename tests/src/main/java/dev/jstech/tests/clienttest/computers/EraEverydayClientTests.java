@@ -72,6 +72,11 @@ public final class EraEverydayClientTests {
         everyday(ctx, EraKit.ADVANCED);
     }
 
+    @ClientTest(timeoutTicks = 6000)
+    public static void exa_everydayProgramsDoTheirWork(final ClientTestContext ctx) {
+        everyday(ctx, EraKit.EXA);
+    }
+
     private static void everyday(final ClientTestContext ctx, final EraKit kit) {
         // The games are on the machine as the install journey leaves them; this one plays them.
         EraJourney.atTheDesk(ctx, kit)

@@ -78,7 +78,8 @@ public final class RocketDesignClientTests {
     private static final int TANKS_TAB = 1;
     private static final int ENGINES_TAB = 2;
     private static final int MIRROR_TOOL = 4;
-    private static final Vec3 BESIDE = new Vec3(0, 2, 3);
+    /* The middle of a booster's one layer of tank, white over its engine of two blocks, beside the rocket. */
+    private static final Vec3 BESIDE = new Vec3(0, 2.5, 3);
 
     private RocketDesignClientTests() {
     }

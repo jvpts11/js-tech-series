@@ -64,9 +64,12 @@ public final class HelpTerminalClientTests {
                         && shows(prompt(ctx).editorScreen(), "<1 The Series>"), SCREEN_WAIT,
                         "Alt+C to show the contents, the manual's chapters first")
                 .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_END))
-                // The commands' first rows may pass above the screen as the other manuals grow: a later one is read.
+                .thenWaitUntil(() -> shows(prompt(ctx).editorScreen(), "Other manuals:"), SCREEN_WAIT,
+                        "End to bring up the foot of the contents, the other manuals")
+                // The commands stand over the other manuals, which fill the screen as they grow: a page up shows them.
+                .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_PAGE_UP))
                 .thenWaitUntil(() -> shows(prompt(ctx).editorScreen(), "<tasklist>"), SCREEN_WAIT,
-                        "End to bring the machine's commands up, under the manuals")
+                        "Page Up to bring the machine's commands up, over the other manuals")
                 .thenScreenshot(2, "help-dos-commands")
                 .thenScreenshot(2, "help-dos-contents")
                 .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))

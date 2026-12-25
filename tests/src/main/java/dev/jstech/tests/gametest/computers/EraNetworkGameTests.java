@@ -61,6 +61,11 @@ public final class EraNetworkGameTests {
         runs(helper, EraKit.ADVANCED);
     }
 
+    @GameTest(template = BENCH, timeoutTicks = WITHIN + 20)
+    public static void exa_networkRunsOnTheErasOwnMachines(final GameTestHelper helper) {
+        runs(helper, EraKit.EXA);
+    }
+
     /* Lays the era's network and waits for the Mainframe, the rack's storage and the computer to be one network. */
     private static void runs(final GameTestHelper helper, final EraKit kit) {
         final EraNetwork network = EraNetwork.lay(TestWorldBuilder.forGameTest(helper), kit);

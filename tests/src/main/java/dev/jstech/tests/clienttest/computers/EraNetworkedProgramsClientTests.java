@@ -108,6 +108,11 @@ public final class EraNetworkedProgramsClientTests {
         networked(ctx, EraKit.ADVANCED);
     }
 
+    @ClientTest(timeoutTicks = 9000)
+    public static void exa_networkedProgramsDoTheirWork(final ClientTestContext ctx) {
+        networked(ctx, EraKit.EXA);
+    }
+
     private static void networked(final ClientTestContext ctx, final EraKit kit) {
         final boolean served = kit.era().isAtLeast(EraKit.STANDARD.era());
         EraJourney.lay(ctx, kit);

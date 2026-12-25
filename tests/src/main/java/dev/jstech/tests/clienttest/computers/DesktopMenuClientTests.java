@@ -46,8 +46,11 @@ public final class DesktopMenuClientTests {
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_11");
     private static final ResourceLocation FRAMES_XP =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_xp");
-    /** A point on the wallpaper, well clear of the icon column on the left and of the taskbar. */
-    private static final int[] WALLPAPER = {300, 60};
+    /**
+     * A point on the wallpaper, clear of the icon columns on the left, of the taskbar and of the Get started window,
+     * which opens over the middle of a desktop never sat at.
+     */
+    private static final int[] WALLPAPER = {420, 60};
 
     /* By the program's own key, which every edition shares whatever it calls the file manager. */
     private static FilesApp files(final ClientTestContext ctx) {

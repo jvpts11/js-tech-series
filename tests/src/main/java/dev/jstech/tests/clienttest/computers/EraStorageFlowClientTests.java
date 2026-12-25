@@ -94,6 +94,11 @@ public final class EraStorageFlowClientTests {
         flow(ctx, EraKit.ADVANCED);
     }
 
+    @ClientTest(timeoutTicks = 4000)
+    public static void exa_itemsFlowInAndOutOfTheNetwork(final ClientTestContext ctx) {
+        flow(ctx, EraKit.EXA);
+    }
+
     private static void flow(final ClientTestContext ctx, final EraKit kit) {
         EraJourney.lay(ctx, kit)
                 .thenBuild(0, world -> {

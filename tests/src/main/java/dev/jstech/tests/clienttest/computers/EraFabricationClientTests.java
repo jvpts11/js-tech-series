@@ -126,7 +126,7 @@ public final class EraFabricationClientTests {
                         "the craft asked for at the prompt to make planks",
                         level -> "planks=" + stored(ctx, level, Items.OAK_PLANKS) + " logs="
                                 + stored(ctx, level, Items.OAK_LOG) + "; the crafter can craft "
-                                + crafter(ctx, level).canCraft() + " at " + crafter(ctx, level).craftingThroughput()
+                                + crafter(ctx, level).canCraft() + " at " + crafter(ctx, level).craftingRate()
                                 + " (capacity " + crafter(ctx, level).capacity() + ", busy "
                                 + crafter(ctx, level).craftBusy() + "); the prompt said " + said(crafter(ctx, level)))
                 .thenScreenshot(SETTLE, "vintage-craft-at-the-prompt")
@@ -162,6 +162,11 @@ public final class EraFabricationClientTests {
     }
 
     @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_patternsAreMadeLoadedAndCrafted(final ClientTestContext ctx) {
+        patterns(ctx, EraKit.EXA);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
     public static void legacy_workshopCardsDoTheirWork(final ClientTestContext ctx) {
         workshop(ctx, EraKit.LEGACY);
     }
@@ -179,6 +184,11 @@ public final class EraFabricationClientTests {
     @ClientTest(timeoutTicks = TIMEOUT)
     public static void advanced_workshopCardsDoTheirWork(final ClientTestContext ctx) {
         workshop(ctx, EraKit.ADVANCED);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_workshopCardsDoTheirWork(final ClientTestContext ctx) {
+        workshop(ctx, EraKit.EXA);
     }
 
     private static void patterns(final ClientTestContext ctx, final EraKit kit) {
@@ -525,6 +535,7 @@ public final class EraFabricationClientTests {
             case TRANSITION -> ComputingModule.TRANSITION_PATTERN_ENCODER.get();
             case STANDARD -> ComputingModule.PATTERN_ENCODER.get();
             case ADVANCED -> ComputingModule.ADVANCED_PATTERN_ENCODER.get();
+            case EXA -> ComputingModule.EXA_PATTERN_ENCODER.get();
         };
     }
 
@@ -534,7 +545,7 @@ public final class EraFabricationClientTests {
             case VINTAGE -> ComputingModule.FLOPPY_DISK.get();
             case LEGACY -> ComputingModule.CD_RW.get();
             case TRANSITION, STANDARD -> ComputingModule.DVD_RW.get();
-            case ADVANCED -> ComputingModule.BD_RE.get();
+            case ADVANCED, EXA -> ComputingModule.BD_RE.get();
         };
     }
 
@@ -543,7 +554,7 @@ public final class EraFabricationClientTests {
             case VINTAGE -> ComputingModule.FLOPPY_DRIVE.get();
             case LEGACY -> ComputingModule.CD_DRIVE.get();
             case TRANSITION, STANDARD -> ComputingModule.DVD_DRIVE.get();
-            case ADVANCED -> ComputingModule.BLU_RAY_DRIVE.get();
+            case ADVANCED, EXA -> ComputingModule.BLU_RAY_DRIVE.get();
         };
     }
 
@@ -554,6 +565,7 @@ public final class EraFabricationClientTests {
             case TRANSITION -> ComputingModule.TRANSITION_CRAFTING_INTERFACE_ITEM.get();
             case STANDARD -> ComputingModule.CRAFTING_INTERFACE_ITEM.get();
             case ADVANCED -> ComputingModule.ADVANCED_CRAFTING_INTERFACE_ITEM.get();
+            case EXA -> ComputingModule.EXA_CRAFTING_INTERFACE_ITEM.get();
         };
     }
 

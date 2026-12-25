@@ -26,7 +26,7 @@ A tabela diz o máximo que cada chassi leva, mas quem dá a palavra final é a p
 > [!DEFINE] Chassi
 > A caixa de um servidor, que diz a altura dele, o que cabe dentro e em que tipo de rack ele entra.
 
-Um servidor entra num rack da era dele ou de uma mais nova. Então um Servidor Vintage entra num Rack de Servidores da Standard, mas um servidor da Standard nunca entra num rack Vintage. Alguns só entram num rack do tipo deles: os Nós de Supercomputador, num Rack de Supercomputador da era deles ou de uma mais nova ([](jsc:supercomputers)), e os AI Servers, num Rack de IA ([](jsc:ai_racks)). E o servidor de um Servidor de Piso nunca sai dele ([](jsc:floor_servers)).
+Um servidor entra num rack da era dele ou de uma mais nova. Então um Servidor Vintage entra num Rack de Servidores da Standard, mas um servidor da Standard nunca entra num rack Vintage. Alguns só entram num rack do tipo deles: os Nós de Supercomputador, num Rack de Supercomputador da era deles ou de uma mais nova ([](jsc:supercomputers)), e os Servidores de IA, num Rack de IA ([](jsc:ai_racks)). E o servidor de um Servidor de Piso nunca sai dele ([](jsc:floor_servers)).
 
 Nos slots de expansão de um servidor vão uma placa de vídeo e as placas de armazenamento: a controladora RAID, que junta os discos num volume só, e o cache de leitura, que faz eles responderem mais rápido ([](jsc:raid_arrays)). Placa de rede ele não precisa, porque quem traz a rede é o rack. E a placa de vídeo só é obrigatória quando a placa-mãe não mostra imagem sozinha: uma EEB mostra, uma EATX não.
 

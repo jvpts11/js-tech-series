@@ -166,6 +166,11 @@ public final class EraProgrammingClientTests {
         sharp(ctx, EraKit.ADVANCED);
     }
 
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_programsAreWrittenInEachEditorAndRun(final ClientTestContext ctx) {
+        sharp(ctx, EraKit.EXA);
+    }
+
     /* The Σ# journey of a desktop era. */
     private static void sharp(final ClientTestContext ctx, final EraKit kit) {
         bench(ctx, kit, true);

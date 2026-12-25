@@ -117,6 +117,11 @@ public final class EraPeripheralsClientTests {
     }
 
     @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_peripheralsDoTheirWork(final ClientTestContext ctx) {
+        peripherals(ctx, EraKit.EXA);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
     public static void transition_monitorsJoinIntoOneScreen(final ClientTestContext ctx) {
         bigScreen(ctx, EraKit.TRANSITION);
     }
@@ -131,6 +136,12 @@ public final class EraPeripheralsClientTests {
     public static void advanced_monitorsJoinAndAStickIsDocked(final ClientTestContext ctx) {
         bigScreen(ctx, EraKit.ADVANCED);
         docked(ctx, EraKit.ADVANCED);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_monitorsJoinAndAStickIsDocked(final ClientTestContext ctx) {
+        bigScreen(ctx, EraKit.EXA);
+        docked(ctx, EraKit.EXA);
     }
 
     /* Printing a page and a picture, then the speaker named and a song heard. */
@@ -292,6 +303,7 @@ public final class EraPeripheralsClientTests {
             case TRANSITION -> ComputingModule.TRANSITION_SPEAKER.get();
             case STANDARD -> ComputingModule.SPEAKER.get();
             case ADVANCED -> ComputingModule.ADVANCED_SPEAKER.get();
+            case EXA -> ComputingModule.EXA_SPEAKER.get();
         };
     }
 

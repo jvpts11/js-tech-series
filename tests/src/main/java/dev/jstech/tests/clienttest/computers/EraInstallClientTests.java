@@ -13,6 +13,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.FilesApp;
+import dev.jstech.computers.client.os.SetupApp;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -22,7 +23,9 @@ import dev.jstech.computers.os.install.SetupTiming;
 import dev.jstech.computers.os.media.InstallMedia;
 import dev.jstech.computers.os.media.InstallerStacks;
 import dev.jstech.computers.os.media.MediaFormat;
+import dev.jstech.computers.os.work.Workloads;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.EraKit;
@@ -88,6 +91,45 @@ public final class EraInstallClientTests {
         installs(ctx, EraKit.ADVANCED);
     }
 
+    @ClientTest(timeoutTicks = 40_000)
+    public static void exa_everyProgramOfTheEraInstallsFromItsDisc(final ClientTestContext ctx) {
+        installs(ctx, EraKit.EXA);
+    }
+
+    /*
+     * A setup the machine refuses says why, whole: AutodeckCAD wants two cores, which the Legacy's computer has not,
+     * and its Setup window folds the reason over the lines it takes and grows until they all stand over its button.
+     */
+    @ClientTest(timeoutTicks = 6000)
+    public static void legacy_aSetupRefusedSaysWhyInFull(final ClientTestContext ctx) {
+        final ProgramSpec autodeck = OsRegistry.getProgram(Programs.AUTODECK);
+        EraJourney.lay(ctx, EraKit.LEGACY).thenBuild(0, world -> world.setBlock(FLOPPY_DRIVE,
+                        facing(ComputingModule.FLOPPY_DRIVE.get(), Direction.SOUTH)))
+                .thenWaitUntilServer(level -> linked(ctx, level, FLOPPY_DRIVE), WAIT,
+                        "the floppy drive to link to the computer behind it",
+                        level -> "linked to " + DiscSteps.reader(ctx, level, FLOPPY_DRIVE).ownerPos());
+        sitDownWith(ctx, EraKit.LEGACY, autodeck);
+        fromThisPc(ctx, EraKit.LEGACY, autodeck);
+        ctx.thenWaitUntil(() -> setup(ctx) != null && setup(ctx).reasonShown().size() > 1, WAIT,
+                        "the Setup window to say why it cannot install AutodeckCAD")
+                .thenScreenshot(EraJourney.SETTLE, "setup-refused")
+                .then(0, () -> {
+                    final String said = String.join(" ", setup(ctx).reasonShown());
+                    ctx.assertTrue(said.contains("AutodeckCAD needs 2 processor cores")
+                            && said.endsWith("This computer has 1."), "the reason is all there: " + said);
+                    final DesktopWindow window = ctx.screen(DesktopScreen.class).windowFor(SetupApp.KEY);
+                    ctx.assertTrue(window.height() >= setup(ctx).minHeight()
+                                    && setup(ctx).minHeight() > setup(ctx).defaultHeight(),
+                            "the window grew to hold it: " + window.height() + " of " + setup(ctx).minHeight());
+                });
+    }
+
+    /* The Setup window's program, or null while no setup is open. */
+    private static SetupApp setup(final ClientTestContext ctx) {
+        final DesktopWindow window = ctx.screen(DesktopScreen.class).windowFor(SetupApp.KEY);
+        return window != null && window.app() instanceof SetupApp app ? app : null;
+    }
+
     private static void installs(final ClientTestContext ctx, final EraKit kit) {
         final List<ProgramSpec> programs = installable(kit);
         ctx.assertTrue(!programs.isEmpty(), "the " + kit + " computer has programs to install");
@@ -106,14 +148,35 @@ public final class EraInstallClientTests {
                     "the optical drive to link to the computer behind it",
                     level -> "linked to " + DiscSteps.reader(ctx, level, OPTICAL_DRIVE).ownerPos());
         }
+        boolean docked = false;
         for (final ProgramSpec program : programs) {
+            if (!docked && mediumOf(program) == MediaFormat.USB) {
+                // Oldest first, so the last floppy is behind by the first stick: the dock takes the drive's place.
+                dock(ctx);
+                docked = true;
+            }
             install(ctx, kit, program);
         }
+    }
+
+    /* The Dock Station that reads the sticks of the Standard on, put down where the floppy drive stood. */
+    private static void dock(final ClientTestContext ctx) {
+        leaveTheDesk(ctx).thenBuild(EraJourney.SETTLE, world -> world.setBlock(FLOPPY_DRIVE,
+                        facing(ComputingModule.DOCK_STATION.get(), Direction.SOUTH)))
+                .thenWaitUntilServer(level -> linked(ctx, level, FLOPPY_DRIVE), WAIT,
+                        "the Dock Station to link to the computer behind it",
+                        level -> "linked to " + DiscSteps.reader(ctx, level, FLOPPY_DRIVE).ownerPos());
+    }
+
+    private static MediaFormat mediumOf(final ProgramSpec program) {
+        return InstallMedia.forProgram(program.era(), program.kind());
     }
 
     /*
      * Every program a player installs on the era's computer: written by the era, allowed on its hardware, made for
      * its system's platform and edition, and living on a Personal Computer rather than on a server or the Mainframe.
+     * The Vintage's and the Legacy's have one core, which the professional programs refuse: they ask for a
+     * Workstation Computer's two processors.
      */
     private static List<ProgramSpec> installable(final EraKit kit) {
         final OsDef system = OsRegistry.getOs(kit.desktopOs());
@@ -127,24 +190,30 @@ public final class EraInstallClientTests {
                 .filter(program -> rank == 0 || rank >= program.minOsRank())
                 .filter(program -> program.hostScope() == HostScope.ANY
                         || program.hostScope() == HostScope.PERSONAL_COMPUTER)
+                .filter(program -> kit.era().isAtLeast(HardwareEra.TRANSITION)
+                        || Workloads.minCores(program.id().toString()) <= 1)
                 .sorted(Comparator.comparing((ProgramSpec program) -> program.era().level())
                         .thenComparing(ProgramSpec::commandName))
                 .toList();
     }
 
-    /* The disc swapped in its drive, the player back at the desk, and the program installed as that system does. */
-    private static void install(final ClientTestContext ctx, final EraKit kit, final ProgramSpec program) {
-        final MediaFormat format = InstallMedia.forProgram(program.era(), program.kind());
-        final boolean floppy = format == MediaFormat.FLOPPY;
-        final BlockPos drive = floppy ? FLOPPY_DRIVE : OPTICAL_DRIVE;
+    /* The program's medium swapped into the drive that reads it, and the player back at the desk. */
+    private static void sitDownWith(final ClientTestContext ctx, final EraKit kit, final ProgramSpec program) {
+        final boolean optical = mediumOf(program) != MediaFormat.FLOPPY && mediumOf(program) != MediaFormat.USB;
         leaveTheDesk(ctx)
-                .thenTeleport(EraJourney.SETTLE, floppy ? AT_THE_FLOPPY : AT_THE_OPTICAL,
-                        floppy ? Direction.NORTH : Direction.SOUTH);
-        DiscSteps.swap(ctx, drive, InstallerStacks.forProgram(program));
+                .thenTeleport(EraJourney.SETTLE, optical ? AT_THE_OPTICAL : AT_THE_FLOPPY,
+                        optical ? Direction.SOUTH : Direction.NORTH);
+        DiscSteps.swap(ctx, optical ? OPTICAL_DRIVE : FLOPPY_DRIVE, InstallerStacks.forProgram(program));
         // The first sitting waits out the machine's start; every later one finds the system already up.
         ctx.thenTeleport(EraJourney.SETTLE, EraNetwork.AT_THE_DESK, Direction.WEST)
                 .thenRightClick(EraJourney.SETTLE, EraNetwork.MONITOR)
                 .thenAwaitScreen(EraJourney.systemScreen(kit), EraJourney.BOOT_WAIT);
+    }
+
+    /* The disc swapped in its drive, the player back at the desk, and the program installed as that system does. */
+    private static void install(final ClientTestContext ctx, final EraKit kit, final ProgramSpec program) {
+        final MediaFormat format = mediumOf(program);
+        sitDownWith(ctx, kit, program);
         if (kit == EraKit.VINTAGE) {
             ctx.then(EraJourney.SETTLE, () -> {
                 ctx.type("install " + program.id().getPath());
@@ -229,7 +298,7 @@ public final class EraInstallClientTests {
             case VINTAGE -> null;
             case LEGACY -> ComputingModule.CD_DRIVE.get();
             case TRANSITION, STANDARD -> ComputingModule.DVD_DRIVE.get();
-            case ADVANCED -> ComputingModule.BLU_RAY_DRIVE.get();
+            case ADVANCED, EXA -> ComputingModule.BLU_RAY_DRIVE.get();
         };
     }
 

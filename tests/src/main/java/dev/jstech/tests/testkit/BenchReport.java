@@ -124,7 +124,9 @@ public final class BenchReport {
         final double machine = machineFactor(old);
         final List<String> slower = new ArrayList<>();
         for (final Map.Entry<String, Object> entry : values.entrySet()) {
-            if (!entry.getKey().endsWith("_ms") || !(entry.getValue() instanceof Number now)) {
+            // The control says how fast the machine is, and is no cost of the mod's to have got slower.
+            if (entry.getKey().equals(CONTROL_METRIC) || !entry.getKey().endsWith("_ms")
+                    || !(entry.getValue() instanceof Number now)) {
                 continue;
             }
             final JsonElement before = old.get(entry.getKey());

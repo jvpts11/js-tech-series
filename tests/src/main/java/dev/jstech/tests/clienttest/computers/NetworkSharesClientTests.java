@@ -74,8 +74,9 @@ public final class NetworkSharesClientTests {
                      */
                     world.setBlock(SHARER_CABLE, ComputingModule.ETHERNET_CABLE);
                     final PersonalComputerBlockEntity sharer = world.placeRunningPersonalComputer(SHARER);
-                    sharer.console().setComputerName("main");
                     final ServerCliComputer main = new ServerCliComputer(sharer, world.level());
+                    // The Network folder lists a machine by its name on the network.
+                    main.setConfig("hostname", "main");
                     main.writeFile("C:\\note.txt", "hi");
                     main.setConfig("share", "C:\\ write");
                 })

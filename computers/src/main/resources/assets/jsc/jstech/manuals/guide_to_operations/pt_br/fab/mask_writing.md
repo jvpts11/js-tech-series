@@ -28,6 +28,8 @@ Da Legacy em diante, quem grava a máscara é o computador ligado na estação, 
 
 Ele é um programa da era Vintage, então vem em disquete. Procure nas construções abandonadas dessa era, principalmente nos escritórios da Midsoft, ou compre de um Programador ([](jsc:abandoned_buildings), [](jsc:computer_villagers)). Ele roda em qualquer sistema e ocupa 2 MB de disco.
 
+Ele pede dois núcleos de processador. Um processador da Vintage ou da Legacy só tem um, então nessas eras o computador da estação precisa ser um Computador Workstation com dois processadores ([](jsc:workstation_computers)).
+
 1. Instale o Midsoft Lithography no computador ligado na estação ([](jsc:programs)).
 2. Coloque uma Máscara Virgem no slot de máscara da estação.
 3. Abra o programa: digite litho no prompt, ou abra Litografia na área de trabalho.

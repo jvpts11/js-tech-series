@@ -205,6 +205,11 @@ public final class EraSystemSetupClientTests {
         single(ctx, EraKit.ADVANCED, "frames_11", "STATION");
     }
 
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_frames12InstallsFromItsStick(final ClientTestContext ctx) {
+        single(ctx, EraKit.EXA, "frames_12", "FRONTIER");
+    }
+
     /**
      * Frames XP on the first of two disks and Ubuntu on the second: the boot manager lists both, and each boots when it
      * is picked from the list.
@@ -443,7 +448,7 @@ public final class EraSystemSetupClientTests {
             case VINTAGE -> null;
             case LEGACY -> ComputingModule.CD_DRIVE.get();
             case TRANSITION, STANDARD -> ComputingModule.DVD_DRIVE.get();
-            case ADVANCED -> ComputingModule.BLU_RAY_DRIVE.get();
+            case ADVANCED, EXA -> ComputingModule.BLU_RAY_DRIVE.get();
         };
     }
 

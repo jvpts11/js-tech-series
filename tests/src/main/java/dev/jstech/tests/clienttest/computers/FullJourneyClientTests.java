@@ -8,6 +8,7 @@
 package dev.jstech.tests.clienttest.computers;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.CoolingItems;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
@@ -22,9 +23,9 @@ import dev.jstech.computers.client.ServerRackScreen;
 import dev.jstech.computers.client.os.CraftingManagerApp;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
+import dev.jstech.computers.client.os.FilesApp;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
 import dev.jstech.computers.client.os.PatternStudioApp;
-import dev.jstech.computers.client.os.ThisPcApp;
 import dev.jstech.computers.crafting.CraftingFloor;
 import dev.jstech.computers.crafting.PatternWorkbench;
 import dev.jstech.computers.gui.layout.AssemblyGeometry.SeatKind;
@@ -35,8 +36,10 @@ import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.integration.jei.payload.SetProcessingPatternPayload;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.os.FilesystemKind;
+import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.fs.InstallerLayout;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
@@ -197,7 +200,8 @@ public final class FullJourneyClientTests {
         ctx.thenGive(0, new ItemStack(ComputingModule.MOTHERBOARD_MTX_S_2011.get()),
                         new ItemStack(ComputingModule.CPU_SERVO_2620.get()),
                         new ItemStack(ComputingModule.RAM_DDR3_8192.get()), new ItemStack(ComputingModule.PSU_650G.get()),
-                        new ItemStack(ComputingModule.disk(StorageTier.HDD, DiskSize.GB_500)), new ItemStack(ComputingModule.GPU_HD_7970.get()))
+                        new ItemStack(ComputingModule.disk(StorageTier.HDD, DiskSize.GB_500)), new ItemStack(ComputingModule.GPU_HD_7970.get()),
+                        new ItemStack(CoolingItems.STANDARD_STOCK_COOLER.get()))
                 .thenTeleport(SETTLE, new BlockPos(1, 2, 5), Direction.NORTH)
                 .then(SETTLE, () -> ctx.selectHotbar(8))
                 .thenRightClick(1, MAINFRAME_PART_SOUTH)
@@ -208,6 +212,9 @@ public final class FullJourneyClientTests {
                 .then(2, () -> seatFromHotbar(ctx, MainframeScreen.class, 3, SeatKind.PSU))
                 .then(2, () -> seatFromHotbar(ctx, MainframeScreen.class, 4, SeatKind.DISK))
                 .then(2, () -> seatFromHotbar(ctx, MainframeScreen.class, 5, SeatKind.CARD))
+                // Under no cooler its processor overheats, and it stops in the middle of the journey.
+                .then(2, () -> showCooling(ctx, MainframeScreen.class))
+                .then(2, () -> seatFromHotbar(ctx, MainframeScreen.class, 6, SeatKind.COOLER))
                 .thenScreenshot(SETTLE, "02-mainframe-assembled")
                 .then(0, () -> ctx.clickGui(MainframeScreen.powerButtonX(), MainframeScreen.powerButtonY()))
                 .thenWaitUntilServer(level -> mainframe(ctx, level).isRunning(), SCREEN_WAIT,
@@ -296,7 +303,8 @@ public final class FullJourneyClientTests {
                         new ItemStack(HardwareItems.CPU_INTEGRA_CENTRO_C7_4790K.get()),
                         new ItemStack(ComputingModule.RAM_DDR3_8192.get()), new ItemStack(ComputingModule.PSU_650G.get()),
                         new ItemStack(ComputingModule.disk(StorageTier.HDD, DiskSize.GB_500)), new ItemStack(ComputingModule.CRAFTING_CARD_T2.get()),
-                        new ItemStack(ComputingModule.GPU_HD_7970.get()))
+                        new ItemStack(ComputingModule.GPU_HD_7970.get()),
+                        new ItemStack(CoolingItems.STANDARD_STOCK_COOLER.get()))
                 .thenTeleport(SETTLE, new BlockPos(7, 2, 0), Direction.SOUTH)
                 .then(SETTLE, () -> ctx.selectHotbar(8))
                 .thenRightClick(1, CRAFTING_COMPUTER)
@@ -308,6 +316,8 @@ public final class FullJourneyClientTests {
                 .then(2, () -> seatFromHotbar(ctx, CraftingComputerScreen.class, 4, SeatKind.DISK))
                 .then(2, () -> seatFromHotbar(ctx, CraftingComputerScreen.class, 5, SeatKind.CARD))
                 .then(2, () -> seatFromHotbar(ctx, CraftingComputerScreen.class, 6, SeatKind.CARD, 1))
+                .then(2, () -> showCooling(ctx, CraftingComputerScreen.class))
+                .then(2, () -> seatFromHotbar(ctx, CraftingComputerScreen.class, 7, SeatKind.COOLER))
                 .thenScreenshot(SETTLE, "05-crafting-computer-assembled")
                 .then(0, () -> pressPower(ctx, CraftingComputerScreen.class))
                 .thenWaitUntilServer(level -> cc(ctx, level).isRunning(), SCREEN_WAIT,
@@ -399,20 +409,12 @@ public final class FullJourneyClientTests {
                 .then(SETTLE, () -> ctx.selectHotbar(8))
                 .thenRightClick(1, CC_MONITOR)
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
-                .thenScreenshot(SETTLE, "07-frames-desktop")
-                .then(0, () -> launch(ctx, MY_COMPUTER))
-                .thenWaitUntil(() -> app(ctx, MY_COMPUTER, ThisPcApp.class) != null
-                                && firstInstallable(app(ctx, MY_COMPUTER, ThisPcApp.class)) >= 0,
-                        SCREEN_WAIT, "This PC to list the installer disc with an Install button")
-                .thenScreenshot(2, "07-this-pc")
-                // A frame must have drawn the Install button before its centre can be read.
-                .then(SETTLE, () -> {
-                    final ThisPcApp app = app(ctx, MY_COMPUTER, ThisPcApp.class);
-                    ctx.clickDesktop(appPoint(ctx, MY_COMPUTER, app.installButtonCenter(firstInstallable(app))));
-                })
+                .thenScreenshot(SETTLE, "07-frames-desktop");
+        setupFromTheDisc(ctx, Programs.CRAFTING_MANAGER, "07-this-pc")
                 .thenWaitUntilServer(level -> cc(ctx, level).console().isInstalled(Programs.CRAFTING_MANAGER.toString()),
                         setupWait(Programs.CRAFTING_MANAGER), "This PC to install the Crafting Manager from the disc",
-                        level -> "installed=" + cc(ctx, level).console().installed())
+                        level -> "installed=" + cc(ctx, level).console().installed());
+        closeMyComputer(ctx)
                 .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
                 .thenAwaitNoScreen(SCREEN_WAIT);
 
@@ -434,23 +436,12 @@ public final class FullJourneyClientTests {
                 .thenTeleport(SETTLE, new BlockPos(10, 2, 2), Direction.WEST)
                 .then(SETTLE, () -> ctx.selectHotbar(8))
                 .thenRightClick(1, CC_MONITOR)
-                .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
-                .then(2, () -> {
-                    if (app(ctx, MY_COMPUTER, ThisPcApp.class) == null) {
-                        launch(ctx, MY_COMPUTER);
-                    }
-                })
-                .thenWaitUntil(() -> app(ctx, MY_COMPUTER, ThisPcApp.class) != null
-                                && firstInstallable(app(ctx, MY_COMPUTER, ThisPcApp.class)) >= 0,
-                        SCREEN_WAIT, "This PC to list the Studio installer disc with an Install button")
-                // A frame must have drawn the Install button before its centre can be read.
-                .then(SETTLE, () -> {
-                    final ThisPcApp app = app(ctx, MY_COMPUTER, ThisPcApp.class);
-                    ctx.clickDesktop(appPoint(ctx, MY_COMPUTER, app.installButtonCenter(firstInstallable(app))));
-                })
+                .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT);
+        setupFromTheDisc(ctx, Programs.PATTERN_STUDIO, "07-this-pc-studio")
                 .thenWaitUntilServer(level -> cc(ctx, level).console().isInstalled(Programs.PATTERN_STUDIO.toString()),
                         setupWait(Programs.PATTERN_STUDIO), "This PC to install the Pattern Studio from the disc",
-                        level -> "installed=" + cc(ctx, level).console().installed())
+                        level -> "installed=" + cc(ctx, level).console().installed());
+        closeMyComputer(ctx)
                 .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
                 .thenAwaitNoScreen(SCREEN_WAIT);
 
@@ -729,6 +720,13 @@ public final class FullJourneyClientTests {
         slotFromHotbar(ctx, slot, geo.inventoryY() + 58 + 8, seat.x() + 8, seat.y() + 8);
     }
 
+    /** Turns the open assembly screen to the machine's cooling, where its processors' coolers go. */
+    private static void showCooling(final ClientTestContext ctx,
+                                    final Class<? extends AbstractMachineAssemblyScreen<?>> screen) {
+        final AssemblyGeometry.Box tab = ctx.screen(screen).geometry().tab(AssemblyGeometry.Face.COOLING);
+        ctx.clickGui(tab.x() + tab.w() / 2, tab.y() + tab.h() / 2);
+    }
+
     /** Presses the power button of the open assembly screen, as the player does. */
     private static void pressPower(final ClientTestContext ctx,
                                    final Class<? extends AbstractMachineAssemblyScreen<?>> screen) {
@@ -771,13 +769,36 @@ public final class FullJourneyClientTests {
         return DesktopSteps.contentPoint(window, local);
     }
 
-    private static int firstInstallable(final ThisPcApp app) {
-        for (int i = 0; i < 32; i++) {
-            if (app.isInstallable(i)) {
-                return i;
-            }
-        }
-        return -1;
+    /*
+     * My Computer opened, the drive with the program's disc opened from it, and the setup on it run, each as a double
+     * click does.
+     */
+    private static ClientTestContext setupFromTheDisc(final ClientTestContext ctx, final ResourceLocation program,
+                                                      final String picture) {
+        final String disc = OsRegistry.getProgram(program).displayName();
+        return ctx.then(SETTLE, () -> launch(ctx, MY_COMPUTER))
+                .thenWaitUntil(() -> myComputer(ctx) != null
+                                && myComputer(ctx).volumeNames().stream().anyMatch(name -> name.contains(disc)),
+                        SCREEN_WAIT, "My Computer to show the drive with the " + disc + "'s disc",
+                        () -> myComputer(ctx) == null ? "no window" : "drives " + myComputer(ctx).volumeNames())
+                .thenScreenshot(2, picture)
+                .then(SETTLE, () -> ctx.assertTrue(myComputer(ctx).openDrive(disc), "the disc's drive opens"))
+                .thenWaitUntil(() -> myComputer(ctx).names().stream().anyMatch(InstallerLayout::isSetup), SCREEN_WAIT,
+                        "the drive to list the " + disc + "'s setup", () -> "listed " + myComputer(ctx).names())
+                .then(SETTLE, () -> ctx.assertTrue(myComputer(ctx).open(myComputer(ctx).names().stream()
+                        .filter(InstallerLayout::isSetup).findFirst().orElseThrow()), "the disc's setup runs"));
+    }
+
+    /* My Computer closed from its close box, so the next disc is offered by a window opened fresh. */
+    private static ClientTestContext closeMyComputer(final ClientTestContext ctx) {
+        return ctx.then(SETTLE, () -> ctx.clickDesktop(ctx.screen(DesktopScreen.class).windowFor(MY_COMPUTER)
+                        .buttonCentre(DesktopWindow.BUTTON_CLOSE)))
+                .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).windowFor(MY_COMPUTER) == null, SCREEN_WAIT,
+                        "My Computer to close from its close box");
+    }
+
+    private static FilesApp myComputer(final ClientTestContext ctx) {
+        return app(ctx, MY_COMPUTER, FilesApp.class);
     }
 
     private static PatternStudioApp studio(final ClientTestContext ctx) {

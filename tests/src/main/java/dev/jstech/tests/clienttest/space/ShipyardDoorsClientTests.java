@@ -58,9 +58,12 @@ public final class ShipyardDoorsClientTests {
     private static final Vec3 OVER_THE_BACK = new Vec3(-0.5, 28, 11.5);
     /* The floor's hazard band along the bay's open front, on its top. */
     private static final Vec3 BAND = new Vec3(-3, 0.02, -11.75);
-    /* Low by the front station's east jaw, as the storyboard's close-up; near the jaw's top standing up. */
+    /*
+     * Low by the front station's east jaw, as the storyboard's close-up; near the jaw's top standing up, where the
+     * hull's dark belly is behind it once it lies flat and not the yellow tower at the yard's far side.
+     */
     private static final Vec3 LOW = new Vec3(5.5, 0.9, -9.5);
-    private static final Vec3 JAW = new Vec3(2.25, 1.4, -6.5);
+    private static final Vec3 JAW = new Vec3(2.25, 1.56, -6.5);
     private static final int X0 = -13;
     private static final int X1 = 13;
     private static final int Z0 = 4;

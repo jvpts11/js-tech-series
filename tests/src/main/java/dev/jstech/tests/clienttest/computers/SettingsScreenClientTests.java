@@ -45,7 +45,7 @@ public final class SettingsScreenClientTests {
     private static final List<String> WORLD_SECTIONS = List.of("Disks and programs", "Power", "Printing",
             "Changing items", "Hardware", "Temperature", "Items lost", "Starting up", "Installing by hand",
             "The prompt", "Soundfoundry", "Programs", "Wireless", "Survival", "Abandoned buildings", "Villagers",
-            "Teracoin");
+            "Teracoin", "Ethera", "Artificial intelligence");
     /** What a group's heading keeps beside its name: the caret before it and the gap before its count. */
     private static final int FOLD_CARET = 20;
 

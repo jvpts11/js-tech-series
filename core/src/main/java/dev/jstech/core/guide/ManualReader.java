@@ -147,7 +147,8 @@ public final class ManualReader {
 
     /**
      * The entries that answer to what was typed: every word of it found in the entry's title or in its text, without
-     * regard to capitals. Nothing typed answers nothing.
+     * regard to capitals. Those whose title holds every word come first, being about what was typed and not only
+     * speaking of it; each of the two in print order. Nothing typed answers nothing.
      */
     public List<String> search(final String typed) {
         final List<String> words = new ArrayList<>();
@@ -160,12 +161,15 @@ public final class ManualReader {
         if (words.isEmpty()) {
             return found;
         }
+        final List<String> inTheText = new ArrayList<>();
         for (final String entry : this.entries) {
             final String haystack = this.searchable.getOrDefault(entry, "");
             if (words.stream().allMatch(haystack::contains)) {
-                found.add(entry);
+                final String title = this.nodes.get(entry).title().toLowerCase(Locale.ROOT);
+                (words.stream().allMatch(title::contains) ? found : inTheText).add(entry);
             }
         }
+        found.addAll(inTheText);
         return found;
     }
 

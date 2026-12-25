@@ -123,6 +123,11 @@ public final class EraNetworkClientTests {
     }
 
     @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_linesCarryTheNetworkFar(final ClientTestContext ctx) {
+        lines(ctx, EraKit.EXA);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
     public static void vintage_redstoneInterfaceIsSwitchedByStatement(final ClientTestContext ctx) {
         redstone(ctx, EraKit.VINTAGE);
     }
@@ -145,6 +150,11 @@ public final class EraNetworkClientTests {
     @ClientTest(timeoutTicks = TIMEOUT)
     public static void advanced_redstoneInterfaceIsSwitchedByStatement(final ClientTestContext ctx) {
         redstone(ctx, EraKit.ADVANCED);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_redstoneInterfaceIsSwitchedByStatement(final ClientTestContext ctx) {
+        redstone(ctx, EraKit.EXA);
     }
 
     @ClientTest(timeoutTicks = TIMEOUT)
@@ -173,6 +183,11 @@ public final class EraNetworkClientTests {
     }
 
     @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_eachEngineAnswersTheNetwork(final ClientTestContext ctx) {
+        engines(ctx, EraKit.EXA);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
     public static void legacy_jobsRunOnTheAutomationEngine(final ClientTestContext ctx) {
         automation(ctx, EraKit.LEGACY);
     }
@@ -193,6 +208,11 @@ public final class EraNetworkClientTests {
     }
 
     @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_jobsRunOnTheAutomationEngine(final ClientTestContext ctx) {
+        automation(ctx, EraKit.EXA);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
     public static void legacy_serverServicesDoTheirWork(final ClientTestContext ctx) {
         services(ctx, EraKit.LEGACY);
     }
@@ -210,6 +230,11 @@ public final class EraNetworkClientTests {
     @ClientTest(timeoutTicks = TIMEOUT)
     public static void advanced_serverServicesDoTheirWork(final ClientTestContext ctx) {
         services(ctx, EraKit.ADVANCED);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_serverServicesDoTheirWork(final ClientTestContext ctx) {
+        services(ctx, EraKit.EXA);
     }
 
     /*

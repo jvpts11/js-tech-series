@@ -67,7 +67,8 @@ public final class FreeBsdClientTests {
                 .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_ENTER))
                 .thenAwaitScreen(CommandPromptScreen.class, BOOT_WAIT)
                 .thenWaitUntil(() -> said(ctx, "Welcome to FreeBSD, player."), SCREEN_WAIT, "the console to greet")
-                .thenAssert(1, () -> said(ctx, "FreeBSD/vel64 (freebsd) (ttyv0)"),
+                // Between the two the machine's own name, which its network gives it.
+                .thenAssert(1, () -> said(ctx, "FreeBSD/vel64 (mainframe-") && said(ctx, ") (ttyv0)"),
                         "the console names itself over Velocion's architecture")
                 .then(SETTLE, () -> ctx.type("uname -a"))
                 .then(1, () -> ctx.key(GLFW.GLFW_KEY_ENTER))

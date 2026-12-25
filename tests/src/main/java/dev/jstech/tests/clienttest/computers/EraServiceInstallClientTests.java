@@ -22,8 +22,10 @@ import dev.jstech.computers.os.install.SetupTiming;
 import dev.jstech.computers.os.media.InstallMedia;
 import dev.jstech.computers.os.media.InstallerStacks;
 import dev.jstech.computers.os.media.MediaFormat;
+import dev.jstech.computers.os.work.Workloads;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.EraKit;
@@ -105,6 +107,11 @@ public final class EraServiceInstallClientTests {
         services(ctx, EraKit.ADVANCED);
     }
 
+    @ClientTest(timeoutTicks = 15_000)
+    public static void exa_everyServiceOfTheEraInstallsFromItsMedium(final ClientTestContext ctx) {
+        services(ctx, EraKit.EXA);
+    }
+
     private static void services(final ClientTestContext ctx, final EraKit kit) {
         final boolean served = kit != EraKit.VINTAGE;
         final List<ProgramSpec> forTheMainframe = installable(kit, EraKit.NETWORK_OS,
@@ -136,7 +143,8 @@ public final class EraServiceInstallClientTests {
 
     /*
      * Every program a player installs on a machine running {@code system}: written by the era, allowed on its
-     * hardware, made for the system's platform, and living on that kind of machine.
+     * hardware, made for the system's platform, and living on that kind of machine. The Vintage's and the Legacy's
+     * machines have one core here, which the professional programs refuse.
      */
     private static List<ProgramSpec> installable(final EraKit kit, final ResourceLocation system,
                                                  final Set<HostScope> scopes) {
@@ -147,6 +155,8 @@ public final class EraServiceInstallClientTests {
                 .filter(program -> kit.era().isAtLeast(program.era()) && kit.era().isAtLeast(program.minEra()))
                 .filter(program -> program.platforms().contains(os.platform()))
                 .filter(program -> scopes.contains(program.hostScope()))
+                .filter(program -> kit.era().isAtLeast(HardwareEra.TRANSITION)
+                        || Workloads.minCores(program.id().toString()) <= 1)
                 .sorted(Comparator.comparing((ProgramSpec program) -> program.era().level())
                         .thenComparing(ProgramSpec::commandName))
                 .toList();
@@ -236,7 +246,7 @@ public final class EraServiceInstallClientTests {
         return switch (kit) {
             case VINTAGE, LEGACY -> ComputingModule.CD_DRIVE.get();
             case TRANSITION, STANDARD -> ComputingModule.DVD_DRIVE.get();
-            case ADVANCED -> ComputingModule.BLU_RAY_DRIVE.get();
+            case ADVANCED, EXA -> ComputingModule.BLU_RAY_DRIVE.get();
         };
     }
 

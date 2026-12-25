@@ -105,6 +105,11 @@ public final class PortsMatrixGameTests {
         everyPort(helper, EraKit.ADVANCED);
     }
 
+    @GameTest(template = BENCH, timeoutTicks = TIMEOUT)
+    public static void exa_everyPortIsBuiltOrRefusedOnBothMachines(final GameTestHelper helper) {
+        everyPort(helper, EraKit.EXA);
+    }
+
     /**
      * make alone builds and installs nothing; install installs and leaves the build; a second install is refused;
      * reinstall installs again; deinstall takes the program off; clean takes the build. A package installed first

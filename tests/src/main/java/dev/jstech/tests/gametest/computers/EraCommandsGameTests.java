@@ -80,6 +80,11 @@ public final class EraCommandsGameTests {
         answers(helper, EraKit.ADVANCED);
     }
 
+    @GameTest(template = BENCH, timeoutTicks = TIMEOUT)
+    public static void exa_everyCommandOfEverySystemAnswersWithoutAnError(final GameTestHelper helper) {
+        answers(helper, EraKit.EXA);
+    }
+
     /**
      * The systems a Personal Computer of {@code kit}'s era runs: every system of the era built for its x86 processor,
      * but the network's own. Quince's systems for Quince's own processors are run on Quince's machines

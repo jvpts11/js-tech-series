@@ -34,16 +34,20 @@ public final class ShipInteriorsClientTests {
     private static final BlockPos STAND = new BlockPos(0, 2, 0);
     /* The hull's floor over the stand's, in blocks. */
     private static final double HULL = 2;
-    /* Where the player's eyes are and what they look at, inside each ship, from the stand's north-west corner. */
+    /*
+     * Where the player's eyes are and what they look at, inside each ship, from the stand's north-west corner. The
+     * two ships' panels are compared on the wall across the ship ahead, beside its doorway, clear of the lockers and
+     * the lamps, so the same light falls on both.
+     */
     private static final Vec3 AIRLOCK_EYES = new Vec3(0, HULL + 1.65, 6.5);
-    private static final Vec3 AIRLOCK_WALL = new Vec3(1.84, HULL + 1.75, 6.5);
+    private static final Vec3 AIRLOCK_WALL = new Vec3(-1.53, HULL + 1.2, 5.65);
     private static final Vec3 OUTER_DOOR = new Vec3(-1.9, HULL + 1.65, 7.15);
     /* Where the Orbiter's pilot sits, on the raised flight deck, and what is ahead through the windscreen. */
     private static final Vec3 PILOT_EYES = new Vec3(0, HULL + 2.1, 4.2);
     private static final Vec3 AHEAD = new Vec3(0, HULL + 2.0, -2);
-    /* In the Hauler's reactor room, beside its fusion drum, the bare wall clear of the hold's fittings. */
-    private static final Vec3 HOLD_EYES = new Vec3(1.0, HULL + 1.65, 9);
-    private static final Vec3 HOLD_WALL = new Vec3(1.84, HULL + 1.05, 9);
+    /* In the aisle of the Hauler's reactor room, beside its fusion drum, and the bare wall over its doorway. */
+    private static final Vec3 AISLE_EYES = new Vec3(-1.0, HULL + 1.65, 10.8);
+    private static final Vec3 REACTOR_WALL = new Vec3(-0.45, HULL + 2.45, 8.05);
     private static final Vec3 DOCKING_EYES = new Vec3(0, HULL + 1.65, 6.5);
     private static final Vec3 DOCKING_WALL = new Vec3(1.84, HULL + 2.3, 6.5);
     /*
@@ -51,7 +55,6 @@ public final class ShipInteriorsClientTests {
      * Courier's docking module's domes beside its hatch.
      */
     private static final Vec3 HAULER_LAMP = new Vec3(0, HULL + 2.75, 9.5);
-    private static final Vec3 AISLE_EYES = new Vec3(-1.0, HULL + 1.65, 10.8);
     private static final Vec3 DOCKING_DOME = new Vec3(1.5, HULL + 2.8, 7.5);
     /* The red wall outside the airlock's door, west of the ship. */
     private static final int WALL_X = -6;
@@ -117,13 +120,12 @@ public final class ShipInteriorsClientTests {
                 .thenScreenshot(SETTLE, "ship-interior-cockpit");
         show(ctx, ship("HAULER", List.of("cab_cockpit", "airlock", "reactor_fins", "ramp"),
                 List.of("magnetic_nozzle", "nacelle_intake", "stub_wings", "quads", "legs")));
-        stand(ctx, HOLD_EYES);
-        ctx.then(2, () -> ctx.lookAt(corner(ctx).add(HOLD_WALL)))
+        stand(ctx, AISLE_EYES);
+        ctx.then(2, () -> ctx.lookAt(corner(ctx).add(REACTOR_WALL)))
                 .thenWaitUntil(steady(ctx), ARRIVE, "the light aboard to settle")
                 .then(0, () -> seen[2] = mean(ctx))
-                .thenScreenshot(0, "ship-interior-ironside");
-        stand(ctx, AISLE_EYES);
-        ctx.then(2, () -> ctx.lookAt(corner(ctx).add(HAULER_LAMP)))
+                .thenScreenshot(0, "ship-interior-ironside")
+                .then(2, () -> ctx.lookAt(corner(ctx).add(HAULER_LAMP)))
                 .thenScreenshot(SETTLE, "ship-interior-ironside-lamp");
         show(ctx, ship("COURIER", List.of("greenhouse_cockpit", "docking", "side_door", "reactor_fins"),
                 List.of("cluster", "side_intakes", "swept_wings", "single_fin", "quads", "wheels")));

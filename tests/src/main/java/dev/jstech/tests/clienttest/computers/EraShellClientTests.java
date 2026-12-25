@@ -73,6 +73,11 @@ public final class EraShellClientTests {
         shell(ctx, EraKit.ADVANCED);
     }
 
+    @ClientTest(timeoutTicks = 6000)
+    public static void exa_everyCommandAnswersAtThePrompt(final ClientTestContext ctx) {
+        shell(ctx, EraKit.EXA);
+    }
+
     private static void shell(final ClientTestContext ctx, final EraKit kit) {
         final List<String> lines = new ArrayList<>();
         final List<String> errors = new ArrayList<>();

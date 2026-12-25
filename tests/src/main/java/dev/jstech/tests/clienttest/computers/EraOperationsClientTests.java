@@ -96,6 +96,11 @@ public final class EraOperationsClientTests {
         operations(ctx, EraKit.ADVANCED);
     }
 
+    @ClientTest(timeoutTicks = 4000)
+    public static void exa_operationsWorkTheNetwork(final ClientTestContext ctx) {
+        operations(ctx, EraKit.EXA);
+    }
+
     private static void operations(final ClientTestContext ctx, final EraKit kit) {
         /*
          * The Furnace Card fits a slot of the PCI family, which the Vintage board lacks: from the Legacy on, the

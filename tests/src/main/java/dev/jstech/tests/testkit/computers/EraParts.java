@@ -19,6 +19,7 @@ import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.registry.ComputingContent;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.Eras;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -70,25 +71,34 @@ public final class EraParts {
                 item -> ram(item).bufferItems(), "memory for " + name(board));
     }
 
-    /** The first card whose sheet is of {@code kind}, of {@code board}'s era, whose bus fits its slots. */
+    /**
+     * The first card whose sheet is of {@code kind}, of {@code board}'s era or else the latest before it, whose bus
+     * fits its slots: an era with no card of a kind takes the one before's, as the Exa's Crafting Computer does.
+     */
     public static Item cardFor(final ItemLike board, final Class<? extends IExpansionCardSpec> kind) {
         return cardFor(board, kind, item -> true);
     }
 
     /**
-     * The first card of {@code kind} of {@code board}'s era that one of its slots takes and that passes {@code also},
-     * one its first slot takes before any other: a graphics card goes in a board's video slot.
+     * The first card of {@code kind} of {@code board}'s era, or else of the latest before it, that one of its slots
+     * takes and that passes {@code also}, one its first slot takes before any other: a graphics card goes in a board's
+     * video slot.
      */
     public static Item cardFor(final ItemLike board, final Class<? extends IExpansionCardSpec> kind,
                                final Predicate<Item> also) {
         final MotherboardSpec spec = board(board);
-        final List<Item> fitting = items().filter(item -> kind.isInstance(card(item)) && also.test(item)
-                && inEra(item, spec.era()) && spec.takes(card(item))).toList();
         final ExpansionSlotGroup first = spec.slotAt(0);
-        final Optional<Item> card = fitting.stream().filter(item -> first != null && first.takes(card(item)))
-                .findFirst().or(() -> fitting.stream().findFirst());
-        return card.orElseThrow(() -> new IllegalStateException("no " + kind.getSimpleName() + " fits "
-                + name(board)));
+        for (int era = Eras.position(spec.era()); era >= 0; era--) {
+            final Era of = Eras.at(era);
+            final List<Item> fitting = items().filter(item -> kind.isInstance(card(item)) && also.test(item)
+                    && inEra(item, of) && spec.takes(card(item))).toList();
+            final Optional<Item> card = fitting.stream().filter(item -> first != null && first.takes(card(item)))
+                    .findFirst().or(() -> fitting.stream().findFirst());
+            if (card.isPresent()) {
+                return card.get();
+            }
+        }
+        throw new IllegalStateException("no " + kind.getSimpleName() + " fits " + name(board));
     }
 
     /** Whether one of {@code board}'s slots from {@code from} on takes {@code card}. */

@@ -241,6 +241,18 @@ class ManualReaderTest {
     }
 
     @Test
+    void search_putsTheEntriesAboutTheWordsBeforeThoseThatOnlyHoldThem() {
+        final GuideContents contents = new GuideContents(List.of(new GuideContents.Chapter(
+                new GuideChapter("alpha", 0, "alpha.title", "", ""), List.of(new GuideContents.Section(
+                        new GuideSection("alpha:section", 0, "section.title", ""), List.of(
+                                entry("alpha:tour", new GuideBlock.Paragraph("a word on cards")),
+                                entry("alpha:cards", new GuideBlock.Paragraph("what they do"))))))));
+        final ManualReader reader = new ManualReader(MANUAL, contents, new FixedText());
+
+        assertEquals(List.of("alpha:cards", "alpha:tour"), reader.search("cards"));
+    }
+
+    @Test
     void index_listsTitlesAndExplainedWordsAlphabetically() {
         final List<ManualReader.IndexLine> index = reader().index();
 

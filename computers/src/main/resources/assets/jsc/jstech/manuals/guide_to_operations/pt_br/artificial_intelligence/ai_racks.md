@@ -7,15 +7,15 @@ icon: jsc:ai_rack
 
 Aqui, a inteligência artificial serve para fazer itens: um modelo aprende um item a partir de amostras dele, e depois faz esse item gastando só energia, direto no armazenamento da sua rede. Qualquer computador consegue fazer isso um pouco ([](jsc:ai_frameworks)), mas é um Rack de IA cheio de placas que faz em grande quantidade. Se você nunca criou um modelo, comece pelo Neural Manager ([](jsc:neural_manager)).
 
-O Rack de IA é um gabinete das eras Standard, Advanced e Exa que aceita AI Servers e as unidades feitas para eles, além do Painel de Ventilação, de um PDU e, na era Exa, das unidades de CXL. A água entra por cima, como no Rack de Supercomputador, e mesmo sem ela o rack já dá conta de 5.000 W de calor.
+O Rack de IA é um gabinete das eras Standard, Advanced e Exa que aceita Servidores de IA e as unidades feitas para eles, além do Painel de Ventilação, de um PDU e, na era Exa, das unidades de CXL. A água entra por cima, como no Rack de Supercomputador, e mesmo sem ela o rack já dá conta de 5.000 W de calor.
 
-Um Servidor de IA ocupa duas baias. A baseboard dele leva oito placas, os seis slots de expansão de um servidor normal e mais dois, e junta a força de todas: nela, nenhum slot corta a potência de uma placa. Servem placas de vídeo, placas de computação e as placas de processador neural feitas para AI Servers, que são a TPX da Doodle, a Trainium da Amazone e a Maia da Midsoft. Na tela do rack, cada placa encaixada acende uma gaveta. Na frente, ele tem quatro baias de disco, ou oito no da era Advanced, e uma entrada de mídia, que aceita um pen drive, um disco óptico ou um disco com um dataset ou um modelo dentro.
+Um Servidor de IA ocupa duas baias. A baseboard dele leva oito placas, os seis slots de expansão de um servidor normal e mais dois, e junta a força de todas: nela, nenhum slot corta a potência de uma placa. Servem placas de vídeo, placas de computação e as placas de processador neural feitas para Servidores de IA, que são a TPX da Doodle, a Trainium da Amazone e a Maia da Midsoft. Na tela do rack, cada placa encaixada acende uma gaveta. Na frente, ele tem quatro baias de disco, ou oito no da era Advanced, e uma entrada de mídia, que aceita um pen drive, um disco óptico ou um disco com um dataset ou um modelo dentro.
 
 > [!DEFINE] GPU Interconnect Switch
-> Junta as GPUs de todos os AI Servers do rack numa só, com a memória de vídeo somada, para os modelos que não cabem num servidor.
+> Junta as GPUs de todos os Servidores de IA do rack numa só, com a memória de vídeo somada, para os modelos que não cabem num servidor.
 
 > [!DEFINE] Power Shelf de IA
-> Alimenta o Rack de IA por um barramento, com fontes redundantes. Os AI Servers passam a usar a energia dela em vez das próprias fontes, não importa quantas placas tenham, e as fontes deles param de se desgastar. Quem se desgasta é ela, como uma fonte redundante: são quatro unidades carregando tudo o que os servidores puxam, e a dica do item mostra o estado de cada uma.
+> Alimenta o Rack de IA por um barramento, com fontes redundantes. Os Servidores de IA passam a usar a energia dela em vez das próprias fontes, não importa quantas placas tenham, e as fontes deles param de se desgastar. Quem se desgasta é ela, como uma fonte redundante: são quatro unidades carregando tudo o que os servidores puxam, e a dica do item mostra o estado de cada uma.
 
 > [!DEFINE] High Compute Switch
 > Liga o Rack de IA na linha High compute, para vários racks treinarem como se fossem um.
@@ -35,14 +35,14 @@ Quem monta o rack, o Servidor de IA e as unidades é a bancada de cada uma dessa
 
 Deu certo quando a página Servidores do Neural Manager mostra a máquina com as placas dela.
 
-Enquanto treina ou gera, um Servidor de IA usa as placas no máximo, então o rack esquenta bastante. É a água que leva esse calor embora: sem ela, os seus AI Servers vão ficando lentos conforme o rack esquenta.
+Enquanto treina ou gera, um Servidor de IA usa as placas no máximo, então o rack esquenta bastante. É a água que leva esse calor embora: sem ela, os seus Servidores de IA vão ficando lentos conforme o rack esquenta.
 
 ## Se algo der errado
 
 > [!PROBLEM] Um Servidor de IA cheio de placas não liga.
 > A fonte dele não dá conta de tantas placas. Coloque uma Power Shelf de IA no rack, e ela alimenta o servidor.
 
-> [!PROBLEM] Todos os AI Servers do rack caíram de uma vez, e o log de eventos diz que a prateleira de energia falhou.
+> [!PROBLEM] Todos os Servidores de IA do rack caíram de uma vez, e o log de eventos diz que a prateleira de energia falhou.
 > As quatro unidades dela se gastaram. Troque a prateleira e ligue os servidores de novo. Uma prateleira que perdeu uma unidade continua funcionando, então troque ela antes que a última se vá.
 
 > [!PROBLEM] Uma placa não encaixa na baseboard.

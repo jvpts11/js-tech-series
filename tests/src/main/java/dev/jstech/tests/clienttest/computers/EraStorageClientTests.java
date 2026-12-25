@@ -12,6 +12,7 @@ import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.client.FirmwareScreen;
 import dev.jstech.computers.client.ServerAssemblyScreen;
 import dev.jstech.computers.client.ServerRackScreen;
+import dev.jstech.computers.client.firmware.SetupPage;
 import dev.jstech.computers.gui.layout.AssemblyGeometry;
 import dev.jstech.computers.gui.layout.ServerRackLayout;
 import dev.jstech.computers.operation.NetworkStorage;
@@ -60,8 +61,8 @@ public final class EraStorageClientTests {
     private static final int HOT_CACHE = 6;
     private static final int HOT_SERVER = 7;
     private static final int HOT_EMPTY = 8;
-    /** How long a rebuild of three of the smallest disks may take, with room to spare. */
-    private static final int REBUILD_WAIT = 1_200;
+    /** How long a rebuild of three of the smallest disks may take, the Exa's the largest, with room to spare. */
+    private static final int REBUILD_WAIT = 2_400;
     private static final int TIMEOUT = 9_000;
 
     private EraStorageClientTests() {
@@ -90,6 +91,11 @@ public final class EraStorageClientTests {
     @ClientTest(timeoutTicks = TIMEOUT)
     public static void advanced_raidAndCacheThroughTheFirmwareAndTheBays(final ClientTestContext ctx) {
         storage(ctx, EraKit.ADVANCED);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_raidAndCacheThroughTheFirmwareAndTheBays(final ClientTestContext ctx) {
+        storage(ctx, EraKit.EXA);
     }
 
     private static void storage(final ClientTestContext ctx, final EraKit kit) {
@@ -131,14 +137,12 @@ public final class EraStorageClientTests {
                 .thenScreenshot(SETTLE, era + "-storage-mounted")
                 .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
                 .thenAwaitNoScreen(SCREEN_WAIT)
-                // The firmware on the rack's monitor, its storage page three tabs along.
+                // The firmware on the rack's monitor, turned to its storage page, which each era keeps elsewhere.
                 .thenTeleport(SETTLE, AT_THE_RACK_MONITOR, Direction.NORTH)
                 .thenRightClick(SETTLE, RACK_MONITOR)
                 // With no system on its disks the server stops at "No bootable device", where DEL opens the Setup.
                 .thenWaitUntil(new PressDelete(ctx), EraJourney.BOOT_WAIT, "DEL to open the server's Setup")
-                .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_TAB))
-                .then(1, () -> ctx.key(GLFW.GLFW_KEY_TAB))
-                .then(1, () -> ctx.key(GLFW.GLFW_KEY_TAB))
+                .then(SETTLE, () -> ctx.screen(FirmwareScreen.class).open(SetupPage.STORAGE))
                 .thenScreenshot(SETTLE, era + "-firmware-storage");
         mode(ctx, GLFW.GLFW_KEY_DOWN, 3, RaidMode.RAID5);
         ctx.thenWaitUntilServer(level -> rack(ctx, level).getServerStorage(STORAGE_ROW).capacity() == perDisk * 2
@@ -155,6 +159,12 @@ public final class EraStorageClientTests {
         // The mirror, for the pull: a member out of its bay, another in, and the rebuild onto it.
         mode(ctx, GLFW.GLFW_KEY_DOWN, 1, RaidMode.RAID1);
         ctx.then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
+                // An older setup goes back from a page to its menu first, and leaves from there.
+                .then(SETTLE, () -> {
+                    if (ctx.mc().screen instanceof FirmwareScreen) {
+                        ctx.key(GLFW.GLFW_KEY_ESCAPE);
+                    }
+                })
                 .thenAwaitNoScreen(SCREEN_WAIT)
                 .thenTeleport(SETTLE, AT_THE_RACK, Direction.NORTH)
                 .thenRightClick(SETTLE, EraNetwork.RACK)
@@ -224,9 +234,12 @@ public final class EraStorageClientTests {
                         "the firmware to set " + mode, level -> "mode=" + rack(ctx, level).raidModeOf(STORAGE_ROW));
     }
 
-    /** How much of its drives' reads the era's cache takes away: 10% on the Vintage's, five more in each era after. */
+    /**
+     * How much of its drives' reads the era's cache takes away: 10% on the Vintage's, five more in each era after, up
+     * to the Advanced's, which is the Exa's too.
+     */
     private static int cut(final EraKit kit) {
-        return 10 + 5 * kit.era().level();
+        return 10 + 5 * Math.min(kit.era().level(), EraKit.ADVANCED.era().level());
     }
 
     private static long networkCapacity(final ClientTestContext ctx, final ServerLevel level) {

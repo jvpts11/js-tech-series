@@ -46,6 +46,11 @@ public final class EraSystemsClientTests {
         comesUp(ctx, EraKit.ADVANCED);
     }
 
+    @ClientTest(timeoutTicks = 3600)
+    public static void exa_computerComesUpInItsSystem(final ClientTestContext ctx) {
+        comesUp(ctx, EraKit.EXA);
+    }
+
     private static void comesUp(final ClientTestContext ctx, final EraKit kit) {
         EraJourney.atTheDesk(ctx, kit)
                 .thenScreenshot(EraJourney.SETTLE, kit.name().toLowerCase() + "-system")

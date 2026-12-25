@@ -76,6 +76,11 @@ public final class EraInstalledProgramsClientTests {
         installed(ctx, EraKit.ADVANCED);
     }
 
+    @ClientTest(timeoutTicks = 6000)
+    public static void exa_installedProgramsDoTheirWork(final ClientTestContext ctx) {
+        installed(ctx, EraKit.EXA);
+    }
+
     private static void installed(final ClientTestContext ctx, final EraKit kit) {
         final boolean exceed = kit.era().isAtLeast(EraKit.STANDARD.era());
         final List<String> programs = new ArrayList<>(List.of("paint", "ark", "exposure", "sgsc", "sigma",

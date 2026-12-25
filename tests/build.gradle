@@ -195,6 +195,11 @@ neoForge {
                 // flat one, for the tests about how the land itself looks from far above.
                 systemProperty 'jstestkit.clienttests.world', (providers.gradleProperty('ctWorld').getOrElse('flat'))
                 systemProperty 'jstestkit.clienttests.seed', (providers.gradleProperty('ctSeed').getOrElse('0'))
+                // -PctHeap=<size> gives each window at most that much heap: left to itself each may take a quarter of
+                // the machine's memory, and several side by side leave nothing for anything else.
+                if (providers.gradleProperty('ctHeap').present) {
+                    jvmArguments.add('-Xmx' + providers.gradleProperty('ctHeap').get())
+                }
                 // -Pjfr records the window with Java Flight Recorder, for profiling what the client draws.
                 if (providers.gradleProperty('jfr').present) {
                     jvmArguments.addAll(

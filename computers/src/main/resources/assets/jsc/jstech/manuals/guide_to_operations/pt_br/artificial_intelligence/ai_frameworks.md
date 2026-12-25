@@ -7,7 +7,7 @@ icon: jsc:ai_server
 
 Uma máquina só trabalha com IA se tiver o programa certo instalado: um framework de IA ou um serviço de inferência. É a primeira coisa a instalar antes de criar um modelo ([](jsc:neural_manager)). Com um framework, a sua máquina consegue tirar amostras, treinar e gerar. Só que as placas de vídeo ficam paradas, com o processador fazendo tudo, até você instalar um toolkit de GPU ou um framework da era Standard em diante. Já um serviço de inferência carrega e serve modelos, como um framework, mas não treina nenhum.
 
-Instale como qualquer programa ([](jsc:programs)), na máquina que vai fazer o trabalho: os seus AI Servers, ou qualquer computador. Cada um vem na mídia da sua era, que você acha nas construções abandonadas dessa era, compra de um Programador, ou instala pelo nome, de um Mirror. Escolha o mais novo que a era da sua máquina aceitar.
+Instale como qualquer programa ([](jsc:programs)), na máquina que vai fazer o trabalho: os seus Servidores de IA, ou qualquer computador. Cada um vem na mídia da sua era, que você acha nas construções abandonadas dessa era, compra de um Programador, ou instala pelo nome, de um Mirror. Escolha o mais novo que a era da sua máquina aceitar.
 
 > [!DEFINE] NeuroSim
 > O framework da era Vintage, da Stuttgard Lab: treina redes pequenas no processador.

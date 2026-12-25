@@ -110,6 +110,11 @@ public final class EraEndClientTests {
         end(ctx, EraKit.ADVANCED);
     }
 
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_everythingComesBackAndTheComputerIsRebuilt(final ClientTestContext ctx) {
+        end(ctx, EraKit.EXA);
+    }
+
     private static void end(final ClientTestContext ctx, final EraKit kit) {
         final boolean desktop = kit != EraKit.VINTAGE;
         final AtomicReference<NetworkUuid> network = new AtomicReference<>();

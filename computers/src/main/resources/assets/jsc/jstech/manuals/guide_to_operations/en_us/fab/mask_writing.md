@@ -28,6 +28,8 @@ From the Legacy on, you write the mask from the computer linked to the station, 
 
 It is a program of the Vintage, so it comes on a floppy disk. Look for it in the abandoned buildings of that era, the Midsoft offices above all, or buy it from a Programmer ([](jsc:abandoned_buildings), [](jsc:computer_villagers)). It runs on every system and takes 2 MB of disk.
 
+It asks for two processor cores. A processor of the Vintage or of the Legacy has one, so in those eras the station's computer has to be a Workstation Computer with two processors ([](jsc:workstation_computers)).
+
 1. Install Midsoft Lithography on the computer linked to the station ([](jsc:programs)).
 2. Put a Mask Blank in the station's mask slot.
 3. Open the program: type litho at the prompt, or open Lithography on the desktop.

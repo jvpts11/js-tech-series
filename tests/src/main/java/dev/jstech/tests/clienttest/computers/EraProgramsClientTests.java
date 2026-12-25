@@ -47,6 +47,11 @@ public final class EraProgramsClientTests {
         programs(ctx, EraKit.ADVANCED);
     }
 
+    @ClientTest(timeoutTicks = 6000)
+    public static void exa_everyProgramOnStartOpensAndCloses(final ClientTestContext ctx) {
+        programs(ctx, EraKit.EXA);
+    }
+
     private static void programs(final ClientTestContext ctx, final EraKit kit) {
         final List<String> labels = new ArrayList<>();
         EraJourney.atTheDesk(ctx, kit)

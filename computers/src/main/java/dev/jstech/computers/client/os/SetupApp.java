@@ -22,8 +22,11 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
+import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -57,6 +60,14 @@ public final class SetupApp implements IDesktopApp {
     /* Where the publisher's line and the body start on a window with neither a strip nor a header band. */
     private static final int PUBLISHER_Y = 18;
     private static final int BODY_TOP = 30;
+    /* Where the headline starts beside the icon, the room kept at the edges, and the height of a line of a refusal. */
+    private static final int HEADLINE_X = 26;
+    private static final int EDGE = 6;
+    private static final int LINE_H = 10;
+    /* The window's least size, and the widest a line may make it before the line is cut short instead. */
+    private static final int LEAST_W = 160;
+    private static final int LEAST_H = 84;
+    private static final int MOST_LINE_W = 240;
     /** How long a finished setup keeps its window up before going on its own, in milliseconds. */
     private static final long LINGER_MS = 2500;
 
@@ -67,6 +78,10 @@ public final class SetupApp implements IDesktopApp {
     @Nullable
     private SetupProgressPayload state;
     private long overSince;
+    /* What the words asked of the window as they were last drawn, and a refusal's reason as it was folded then. */
+    private int leastW = LEAST_W;
+    private int leastH = LEAST_H;
+    private List<String> reason = List.of();
 
     private final Panel root = new Panel();
     private final Label headline;
@@ -103,6 +118,17 @@ public final class SetupApp implements IDesktopApp {
         this.close.setVisible(payload.over());
         this.bar.setVisible(!payload.over() || payload.state() == SetupProgressPayload.STATE_DONE);
         this.percent.setVisible(this.bar.visible());
+        // A refusal's reason is a sentence or two, folded over as many lines as it takes instead of the one line.
+        this.line.setVisible(!refused());
+    }
+
+    /** A refused setup's reason as the window shows it, line by line; empty while there is none, or none drawn yet. */
+    public List<String> reasonShown() {
+        return this.reason;
+    }
+
+    private boolean refused() {
+        return this.state != null && this.state.state() == SetupProgressPayload.STATE_REFUSED;
     }
 
     /* What the labels say */
@@ -190,14 +216,15 @@ public final class SetupApp implements IDesktopApp {
         return 96;
     }
 
+    /* The window is never smaller than its words: it grows as a longer line, or a refusal's reason, comes. */
     @Override
     public int minWidth() {
-        return 160;
+        return this.leastW;
     }
 
     @Override
     public int minHeight() {
-        return 84;
+        return this.leastH;
     }
 
     @Override
@@ -248,22 +275,29 @@ public final class SetupApp implements IDesktopApp {
                 rowY = y + BODY_TOP;
             }
         }
-        final int right = x + width - 6;
+        final int right = x + width - EDGE;
         final int textW = right - textX;
+        final boolean strip = this.skin.form() == OsSkin.Form.BEVEL || this.skin.form() == OsSkin.Form.GNOME1;
+        this.leastW = Math.max(LEAST_W, DesktopWindow.windowWidthFor(
+                roomFor(font, strip ? textX - x : HEADLINE_X, textX - x)));
         if (this.skin.glossForm()) {
             // The header carries the headline and the publisher; the body starts below it.
-            this.headline.setBounds(x + 26, y + 4, width - 32, 10);
-            Draw.text(g, font, font.plainSubstrByWidth(subtitle(), width - 32), x + 26, y + 14,
+            this.headline.setBounds(x + HEADLINE_X, y + 4, width - HEADLINE_X - EDGE, 10);
+            Draw.text(g, font, font.plainSubstrByWidth(subtitle(), width - HEADLINE_X - EDGE), x + HEADLINE_X, y + 14,
                     PALETTE.get().publisher());
-        } else if (this.skin.form() == OsSkin.Form.BEVEL || this.skin.form() == OsSkin.Form.GNOME1) {
+        } else if (strip) {
             this.headline.setBounds(textX, rowY, textW, 10);
             rowY += 12;
         } else {
             // The publisher's line a whole line under the headline, which it overlapped by a row of pixels.
-            this.headline.setBounds(x + 26, y + 6, width - 32, 10);
-            Draw.text(g, font, font.plainSubstrByWidth(subtitle(), width - 32), x + 26, y + PUBLISHER_Y,
+            this.headline.setBounds(x + HEADLINE_X, y + 6, width - HEADLINE_X - EDGE, 10);
+            Draw.text(g, font, font.plainSubstrByWidth(subtitle(), width - HEADLINE_X - EDGE), x + HEADLINE_X,
+                    y + PUBLISHER_Y,
                     this.skin.isDark() ? PALETTE.get().publisherOnDark() : PALETTE.get().publisher());
         }
+        reason(g, font, textX, rowY, textW);
+        this.leastH = this.reason.isEmpty() ? LEAST_H : Math.max(LEAST_H, DesktopWindow.windowHeightFor(
+                rowY - y + this.reason.size() * LINE_H + EDGE + BUTTON_H + EDGE));
         this.line.setBounds(textX, rowY, textW, 10);
         rowY += 11;
         this.detail.setBounds(textX, rowY, textW, 10);
@@ -281,6 +315,24 @@ public final class SetupApp implements IDesktopApp {
     @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
         this.root.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /* How wide the content must be for the headline and the line under it, a refusal's aside, which folds. */
+    private int roomFor(final Font font, final int headlineX, final int lineX) {
+        final int headlineW = headlineX + Math.min(MOST_LINE_W, font.width(headlineText()));
+        final int lineW = refused() ? 0 : lineX + Math.min(MOST_LINE_W, font.width(lineText()));
+        return Math.max(headlineW, lineW) + EDGE;
+    }
+
+    /* A refusal's reason, folded to the room there is; nothing while the setup was not refused. */
+    private void reason(final GuiGraphics g, final Font font, final int x, final int y, final int room) {
+        this.reason = !refused() ? List.of() : font.getSplitter().splitLines(lineText(), Math.max(1, room), Style.EMPTY)
+                .stream().map(FormattedText::getString).map(String::strip).toList();
+        int rowY = y;
+        for (final String words : this.reason) {
+            this.skin.drawText(g, font, words, x, rowY, this.skin.text());
+            rowY += LINE_H;
+        }
     }
 
     /**

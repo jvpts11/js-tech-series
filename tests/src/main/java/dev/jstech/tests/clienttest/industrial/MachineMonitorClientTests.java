@@ -113,8 +113,9 @@ public final class MachineMonitorClientTests {
                 .thenWaitUntil(() -> has(ctx, AlertKind.OVERHEATING) && has(ctx, AlertKind.GAS_LEAK), WAIT,
                         "the Machine Monitor to show the overheating and the gas leak", () -> String.valueOf(
                                 MachineMonitorPayloads.latest(IHostAddress.of(ctx.abs(EraNetwork.COMPUTER)))))
-                .thenWaitUntil(() -> window(ctx).width() == (classic ? MachineMonitorLayout.CLASSIC_W
-                                : MachineMonitorLayout.MODERN_W), WAIT,
+                // The layout is the program's own; the window's frame goes round it.
+                .thenWaitUntil(() -> window(ctx).width() == DesktopWindow.windowWidthFor(classic
+                                ? MachineMonitorLayout.CLASSIC_W : MachineMonitorLayout.MODERN_W), WAIT,
                         "the window to open in its " + (classic ? "classic" : "modern") + " look",
                         () -> "it is " + window(ctx).width() + " wide")
                 .then(SETTLE, () -> ctx.clickDesktop(rowPoint(ctx, classic, indexOf(ctx, AlertKind.OVERHEATING))))

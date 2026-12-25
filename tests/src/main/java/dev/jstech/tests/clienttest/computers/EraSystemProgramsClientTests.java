@@ -65,6 +65,11 @@ public final class EraSystemProgramsClientTests {
         system(ctx, EraKit.ADVANCED);
     }
 
+    @ClientTest(timeoutTicks = 6000)
+    public static void exa_systemProgramsDoTheirWork(final ClientTestContext ctx) {
+        system(ctx, EraKit.EXA);
+    }
+
     private static void system(final ClientTestContext ctx, final EraKit kit) {
         EraJourney.atTheDesk(ctx, kit)
                 .then(EraJourney.SETTLE, () -> {

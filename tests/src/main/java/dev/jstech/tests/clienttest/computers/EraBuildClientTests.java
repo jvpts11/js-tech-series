@@ -150,6 +150,11 @@ public final class EraBuildClientTests {
     }
 
     @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_everyBlockGoesDownFromTheHand(final ClientTestContext ctx) {
+        everyBlock(ctx, EraKit.EXA);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
     public static void shared_everyBlockGoesDownFromTheHand(final ClientTestContext ctx) {
         everyBlock(ctx, null);
     }
@@ -180,6 +185,11 @@ public final class EraBuildClientTests {
     }
 
     @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_machinesAreBuiltThroughTheirScreens(final ClientTestContext ctx) {
+        machines(ctx, EraKit.EXA);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
     public static void vintage_rackIsFilledThroughItsScreen(final ClientTestContext ctx) {
         rack(ctx, EraKit.VINTAGE);
     }
@@ -202,6 +212,11 @@ public final class EraBuildClientTests {
     @ClientTest(timeoutTicks = TIMEOUT)
     public static void advanced_rackIsFilledThroughItsScreen(final ClientTestContext ctx) {
         rack(ctx, EraKit.ADVANCED);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void exa_rackIsFilledThroughItsScreen(final ClientTestContext ctx) {
+        rack(ctx, EraKit.EXA);
     }
 
     /*
@@ -704,7 +719,7 @@ public final class EraBuildClientTests {
         return switch (kit) {
             case VINTAGE, LEGACY -> BayDriveSpec.Kind.CD;
             case TRANSITION, STANDARD -> BayDriveSpec.Kind.DVD;
-            case ADVANCED -> BayDriveSpec.Kind.BLU_RAY;
+            case ADVANCED, EXA -> BayDriveSpec.Kind.BLU_RAY;
         };
     }
 

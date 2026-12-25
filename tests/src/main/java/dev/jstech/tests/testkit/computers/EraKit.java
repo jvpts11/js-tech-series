@@ -8,6 +8,7 @@
 package dev.jstech.tests.testkit.computers;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.ExaBoards;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.core.cable.CableEntry;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -57,7 +58,13 @@ public enum EraKit {
             ComputingModule.ADVANCED_OPTICAL_ROUTER, ComputingModule.ADVANCED_ROUTER, ComputingModule.CAT6A_CABLE,
             ComputingModule.OM5_CABLE, ComputingModule.ADVANCED_PERSONAL_COMPUTER,
             HardwareItems.MOTHERBOARD_ATX_ADVANCED_1700, ComputingModule.COLOR_MONITOR,
-            ComputingModule.ADVANCED_FIBRE_OPTIC_INTERFACE, ResourceLocation.fromNamespaceAndPath("jsc", "frames_11"));
+            ComputingModule.ADVANCED_FIBRE_OPTIC_INTERFACE, ResourceLocation.fromNamespaceAndPath("jsc", "frames_11")),
+    EXA(HardwareEra.EXA, ComputingModule.EXA_MAINFRAME, ExaBoards.MOTHERBOARD_MTX_EXA_QUAD_9324,
+            ComputingModule.EXA_SERVER_RACK, ComputingModule.EXA_SERVER, ExaBoards.MOTHERBOARD_EEB_EXA_DUAL_9324,
+            ComputingModule.EXA_OPTICAL_ROUTER, ComputingModule.EXA_ROUTER, ComputingModule.CAT8_CABLE,
+            ComputingModule.CPO_FIBRE_CABLE, ComputingModule.EXA_PERSONAL_COMPUTER,
+            ExaBoards.MOTHERBOARD_ATX_EXA_1954, ComputingModule.EXA_MONITOR,
+            ComputingModule.EXA_FIBRE_OPTIC_INTERFACE, ResourceLocation.fromNamespaceAndPath("jsc", "frames_12"));
 
     /** The system every era's Mainframe runs the network with. */
     public static final ResourceLocation NETWORK_OS = ResourceLocation.fromNamespaceAndPath("jsc", "mc_net");
@@ -183,6 +190,7 @@ public enum EraKit {
             case TRANSITION -> ComputingModule.TRANSITION_STORAGE_SERVER.get();
             case STANDARD -> ComputingModule.STORAGE_SERVER.get();
             case ADVANCED -> ComputingModule.ADVANCED_STORAGE_SERVER.get();
+            case EXA -> ComputingModule.EXA_STORAGE_SERVER.get();
         };
     }
 
@@ -194,6 +202,7 @@ public enum EraKit {
             case TRANSITION -> ComputingModule.TRANSITION_COMPUTE_SERVER.get();
             case STANDARD -> ComputingModule.COMPUTE_SERVER.get();
             case ADVANCED -> ComputingModule.ADVANCED_COMPUTE_SERVER.get();
+            case EXA -> ComputingModule.EXA_COMPUTE_SERVER.get();
         };
     }
 
@@ -205,6 +214,7 @@ public enum EraKit {
             case TRANSITION -> ComputingModule.TRANSITION_IMPORT_BUS_ITEM.get();
             case STANDARD -> ComputingModule.IMPORT_BUS_ITEM.get();
             case ADVANCED -> ComputingModule.ADVANCED_IMPORT_BUS_ITEM.get();
+            case EXA -> ComputingModule.EXA_IMPORT_BUS_ITEM.get();
         };
     }
 
@@ -216,17 +226,18 @@ public enum EraKit {
             case TRANSITION -> ComputingModule.TRANSITION_EXPORT_BUS_ITEM.get();
             case STANDARD -> ComputingModule.EXPORT_BUS_ITEM.get();
             case ADVANCED -> ComputingModule.ADVANCED_EXPORT_BUS_ITEM.get();
+            case EXA -> ComputingModule.EXA_EXPORT_BUS_ITEM.get();
         };
     }
 
-    /** The Vaultis Array of the era's slot: the RAID controller card. */
+    /** The Vaultis Array of the era's slot: the RAID controller card. The Exa takes the Advanced's, the last made. */
     public Item array() {
         return switch (this) {
             case VINTAGE -> ComputingModule.VAULTIS_ARRAY_ISA.get();
             case LEGACY -> ComputingModule.VAULTIS_ARRAY_PCI.get();
             case TRANSITION -> ComputingModule.VAULTIS_ARRAY_PCIE2.get();
             case STANDARD -> ComputingModule.VAULTIS_ARRAY_PCIE3.get();
-            case ADVANCED -> ComputingModule.VAULTIS_ARRAY_PCIE4.get();
+            case ADVANCED, EXA -> ComputingModule.VAULTIS_ARRAY_PCIE4.get();
         };
     }
 
@@ -237,7 +248,7 @@ public enum EraKit {
             case LEGACY -> ComputingModule.VAULTIS_CACHE_PCI.get();
             case TRANSITION -> ComputingModule.VAULTIS_CACHE_PCIE2.get();
             case STANDARD -> ComputingModule.VAULTIS_CACHE_PCIE3.get();
-            case ADVANCED -> ComputingModule.VAULTIS_CACHE_PCIE4.get();
+            case ADVANCED, EXA -> ComputingModule.VAULTIS_CACHE_PCIE4.get();
         };
     }
 
@@ -249,6 +260,7 @@ public enum EraKit {
             case TRANSITION -> ComputingModule.TRANSITION_KVM_SWITCH.get();
             case STANDARD -> ComputingModule.KVM_SWITCH.get();
             case ADVANCED -> ComputingModule.ADVANCED_KVM_SWITCH.get();
+            case EXA -> ComputingModule.EXA_KVM_SWITCH.get();
         };
     }
 
@@ -260,6 +272,7 @@ public enum EraKit {
             case TRANSITION -> ComputingModule.TRANSITION_RACK_UPS.get();
             case STANDARD -> ComputingModule.RACK_UPS.get();
             case ADVANCED -> ComputingModule.ADVANCED_RACK_UPS.get();
+            case EXA -> ComputingModule.EXA_RACK_UPS.get();
         };
     }
 
@@ -271,6 +284,7 @@ public enum EraKit {
             case TRANSITION -> ComputingModule.TRANSITION_COOLING_UNIT.get();
             case STANDARD -> ComputingModule.COOLING_UNIT.get();
             case ADVANCED -> ComputingModule.ADVANCED_COOLING_UNIT.get();
+            case EXA -> ComputingModule.EXA_COOLING_UNIT.get();
         };
     }
 
@@ -282,6 +296,7 @@ public enum EraKit {
             case TRANSITION -> ComputingModule.TRANSITION_REPEATER.get();
             case STANDARD -> ComputingModule.STANDARD_REPEATER.get();
             case ADVANCED -> ComputingModule.ADVANCED_REPEATER.get();
+            case EXA -> ComputingModule.EXA_REPEATER.get();
         };
     }
 
@@ -293,6 +308,7 @@ public enum EraKit {
             case TRANSITION -> ComputingModule.TRANSITION_CRAFTING_COMPUTER.get();
             case STANDARD -> ComputingModule.CRAFTING_COMPUTER.get();
             case ADVANCED -> ComputingModule.ADVANCED_CRAFTING_COMPUTER.get();
+            case EXA -> ComputingModule.EXA_CRAFTING_COMPUTER.get();
         };
     }
 
@@ -304,6 +320,7 @@ public enum EraKit {
             case TRANSITION -> ComputingModule.TRANSITION_PRINTER.get();
             case STANDARD -> ComputingModule.PRINTER.get();
             case ADVANCED -> ComputingModule.ADVANCED_PRINTER.get();
+            case EXA -> ComputingModule.EXA_PRINTER.get();
         };
     }
 
@@ -315,6 +332,7 @@ public enum EraKit {
             case TRANSITION -> ComputingModule.TRANSITION_REDSTONE_INTERFACE.get();
             case STANDARD -> ComputingModule.STANDARD_REDSTONE_INTERFACE.get();
             case ADVANCED -> ComputingModule.ADVANCED_REDSTONE_INTERFACE.get();
+            case EXA -> ComputingModule.EXA_REDSTONE_INTERFACE.get();
         };
     }
 
@@ -327,6 +345,7 @@ public enum EraKit {
             case TRANSITION -> LEGACY;
             case STANDARD -> TRANSITION;
             case ADVANCED -> STANDARD;
+            case EXA -> ADVANCED;
         };
     }
 
@@ -337,7 +356,7 @@ public enum EraKit {
             case VINTAGE -> null;
             case LEGACY -> HardwareItems.INTERNAL_CD_DRIVE.get();
             case TRANSITION, STANDARD -> HardwareItems.INTERNAL_DVD_DRIVE.get();
-            case ADVANCED -> HardwareItems.INTERNAL_BLU_RAY_DRIVE.get();
+            case ADVANCED, EXA -> HardwareItems.INTERNAL_BLU_RAY_DRIVE.get();
         };
     }
 }

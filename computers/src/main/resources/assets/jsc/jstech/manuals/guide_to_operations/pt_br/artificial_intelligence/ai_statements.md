@@ -45,7 +45,7 @@ A janela inteira de um modelo grande pode pedir muito mais memória do que os pe
 ## Se algo der errado
 
 > [!PROBLEM] O LOAD diz que o modelo não cabe.
-> Não cabe nem o item mais barato dele na memória dessa máquina. Carregue numa máquina com mais memória de vídeo, ou junte os AI Servers de um rack com um GPU Interconnect Switch, que soma a memória de todos ([](jsc:ai_racks)).
+> Não cabe nem o item mais barato dele na memória dessa máquina. Carregue numa máquina com mais memória de vídeo, ou junte os Servidores de IA de um rack com um GPU Interconnect Switch, que soma a memória de todos ([](jsc:ai_racks)).
 
 > [!PROBLEM] O INFER diz que o item pede mais tokens que a janela do modelo.
 > Tire o modelo com UNLOAD e carregue de novo com um WINDOW maior, ou numa máquina com mais memória.
