@@ -11,6 +11,7 @@ import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.internet.MachineAddresses;
 import dev.jstech.computers.mirror.MirrorRepositories;
 import dev.jstech.computers.mirror.NetworkMirror;
+import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.InstallMode;
 import dev.jstech.computers.os.OsDef;
@@ -46,7 +47,8 @@ import java.util.Set;
  * installer of the one chosen, which then runs as from a medium (computers/docs/design/operating-systems.md). A Mirror
  * Server serves the boot images that were brought to it, and the systems players published to it.
  *
- * <p>The Legacy's BIOS does it through its card's PXE agent and the Standard's UEFI over HTTP; the Vintage cannot.
+ * <p>The Legacy's BIOS does it through its card's PXE agent and the Standard's UEFI over HTTP; no Vintage board can but
+ * Sun's, and only from a {@link JumpStart} server.
  * The Mirror lists only what the machine runs, its era and its processor, so nothing on the menu is refused after it
  * is chosen. A guided installer copies over the network with no drive to lose; a live medium (Linux Mint's desktop,
  * the shells of Arch Linux and Gentoo) comes up as it would from its disc, and stands without one.
@@ -177,6 +179,11 @@ public final class NetworkBoot {
         return FirmwarePayloads.copy(level, machine, os,
                 SetupTiming.networkInstallRate(machine.cpuCores(), machine.maxCpuMhz()), OsInstallJob.NO_READER, 0,
                 targetSlot);
+    }
+
+    /** Whether the machine's firmware boots from the network with no menu, straight from its JumpStart server. */
+    static boolean withoutMenu(final IOsHost machine) {
+        return FirmwareKind.forEra(eraOf(machine)) == FirmwareKind.CLI_BIOS;
     }
 
     /** The Mirror that serves this machine systems to boot, by the name it goes by; empty when none does. */

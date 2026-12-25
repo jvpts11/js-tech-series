@@ -32,7 +32,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param permille  how far along, in thousandths
  * @param phase     what is happening right now, read the same way
  * @param state     one of the {@code STATE_} values
- * @param message   why it was refused, or empty, read the same way
+ * @param message   why it was refused, what is left to do once it is done, or empty, read the same way
  * @param removing  taking the program off rather than putting it on
  */
 public record SetupProgressPayload(IHostAddress hostPos, String programId, String name, String house,

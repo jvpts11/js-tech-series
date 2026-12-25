@@ -118,7 +118,7 @@ final class ProgramHost {
                 && this.block.getLevel() instanceof ServerLevel server) {
             final ServerCliComputer shell = new ServerCliComputer(host, server);
             shell.useSession(session);
-            return SshTerminal.promptLine(shell, shell);
+            return SshTerminal.standing(host, server, shell);
         }
         return CliLine.plain("");
     }

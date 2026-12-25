@@ -13,6 +13,7 @@ import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.blockentity.IMainframeService;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.WindowKills;
+import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
@@ -124,6 +125,8 @@ public final class SetupRunner {
             "%s %s installed.");
     private static final TextKey REMOVED = TextKey.of("jsc.install.setup_runner.removed", "%s removed.");
     private static final TextKey INSTALLED = TextKey.of("jsc.install.setup_runner.installed", "%s installed.");
+    private static final TextKey ENGINE_LEFT_IDLE = TextKey.of("jsc.install.setup_runner.engine_left_idle",
+            "The network goes on with %s. To change, press Replace... on the Services tab of the Network Manager.");
 
     private SetupRunner() {
     }
@@ -213,10 +216,15 @@ public final class SetupRunner {
             if (job.manager() == PackageManagerKind.NONE) {
                 host.systemSound(level, SystemSound.NOTIFY);
             }
-            pushWindow(host, level, pos, progress(pos, job, SetupProgressPayload.STATE_DONE, Text.EMPTY));
+            final Text idle = engineLeftIdle(host, job);
+            pushWindow(host, level, pos, progress(pos, job, SetupProgressPayload.STATE_DONE, idle));
             // The bar reaches its end where it stands, then the lines that say what was done follow it.
             promptLines(level, pos, console, List.of(line(bar(job), CliStyle.PLAIN)), !job.drawBar());
-            promptLines(level, pos, console, finished(job), false);
+            final List<WireLine> closing = new ArrayList<>(finished(job));
+            if (!idle.isEmpty()) {
+                closing.add(line(idle, CliStyle.DIM));
+            }
+            promptLines(level, pos, console, closing, false);
             console.setupOver(ITypedLine.End.DONE);
             return;
         }
@@ -272,6 +280,21 @@ public final class SetupRunner {
         if (fromMirror(job)) {
             JscEvents.awardHost(host, JscEvents.MIRROR_INSTALL, path);
         }
+    }
+
+    /*
+     * What is said of an engine installed on a network that has one: the old one goes on planning until the player
+     * replaces it, which nothing else would tell them. Empty for anything else.
+     */
+    private static Text engineLeftIdle(final IOsHost host, final SetupJob job) {
+        final ResourceLocation program = ResourceLocation.parse(job.programId());
+        final ResourceLocation active = host instanceof MainframeBlockEntity mainframe ? mainframe.activeEngine()
+                : null;
+        final ProgramSpec planning = active == null ? null : OsRegistry.getProgram(active);
+        if (job.removing() || planning == null || active.equals(program) || NetworkEngines.def(program) == null) {
+            return Text.EMPTY;
+        }
+        return ENGINE_LEFT_IDLE.with(planning.displayName());
     }
 
     /**

@@ -650,6 +650,7 @@ final class PosixFileCommands {
     static final class Df implements ICliCommand {
 
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.posix.df.summary", "report filesystem space usage");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.posix.df.usage", "[-h] [-T] [file...]");
         private static final TextKey NONE_MOUNTED =
                 TextKey.of("jsc.cli.posix.df.none_mounted", "no filesystems mounted");
         private static final TextKey FILESYSTEM = TextKey.of("jsc.cli.posix.df.filesystem", "Filesystem");
@@ -681,10 +682,15 @@ final class PosixFileCommands {
 
         @Override public Text summary() { return SUMMARY.text(); }
 
+        @Override public Text usage() { return USAGE.text(); }
+
         @Override public void run(final CliContext ctx) {
-            final List<ICliComputer.MountInfo> mounts = ctx.computer().mounts();
-            if (mounts.isEmpty()) {
+            if (ctx.computer().mounts().isEmpty()) {
                 ctx.out().error(CliTexts.SAID_BY.with(name(), NONE_MOUNTED));
+                return;
+            }
+            final List<ICliComputer.MountInfo> mounts = this.asked(ctx);
+            if (mounts.isEmpty()) {
                 return;
             }
             /*
@@ -725,6 +731,32 @@ final class PosixFileCommands {
                         size(used), size(free), pct);
                 ctx.out().line(Text.literal(CliText.pad(device + figures, figuresAt + FIGURES_WIDTH) + mount));
             }
+        }
+
+        /*
+         * The file systems the paths on the line are in, each once, or every one when no path is named. A path that is
+         * not there is said, and shows none.
+         */
+        private List<ICliComputer.MountInfo> asked(final CliContext ctx) {
+            final List<ICliComputer.MountInfo> all = ctx.computer().mounts();
+            final List<String> paths = ctx.args().stream().filter(word -> !word.startsWith("-")).toList();
+            if (paths.isEmpty()) {
+                return all;
+            }
+            final List<ICliComputer.MountInfo> out = new ArrayList<>();
+            for (final String path : paths) {
+                final String asked = dos(ctx, path);
+                final DosPath.Location at = DosPath.resolve(ctx.computer().currentLocation(), asked);
+                final ICliComputer.MountInfo on = all.stream().filter(m -> m.drive() == at.drive()).findFirst()
+                        .orElse(null);
+                if (on == null || !at.segments().isEmpty() && !ctx.computer().listDisk(asked).ok()
+                        && !ctx.computer().readFile(asked).ok()) {
+                    ctx.out().error(CliTexts.SAID_BY.with(name(), CliTexts.NO_SUCH_FILE.with(path)));
+                } else if (!out.contains(on)) {
+                    out.add(on);
+                }
+            }
+            return out;
         }
 
         /* A size in megabytes as df -h prints it, in steps of 1024 as lsblk does. */

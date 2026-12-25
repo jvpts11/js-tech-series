@@ -599,7 +599,8 @@ public final class NetworkPayloads {
          */
         final long now = c instanceof BlockEntity at && at.getLevel() != null ? at.getLevel().getGameTime() : 0L;
         // A gateway with no name of its own goes by its machine id, as its BorderLink and the far network call it.
-        final String name = c instanceof WanGatewayBlockEntity gateway ? gateway.displayName() : c.customName();
+        final String name = c instanceof WanGatewayBlockEntity gateway ? gateway.displayName()
+                : NetworkLookup.nameOf(c);
         return new NetworkNodeInfo(kind, ShortId.of(uuid), name, detail, c.isRunning(),
                 c.maxCpuMhz(), c.totalVramMb(), c.systemDiskFreeMb(), 0L,
                 share, osLabelOf(c.installedOsId()), link, c.upTicks(now));

@@ -283,9 +283,11 @@ the kernel ignores a kill of init from the system; here it is what it would do i
   blank board powers its fans and nothing more, its monitor with no signal; the Preinstaller writes the firmware of the
   board's era onto it ([Survival](survival.md)).
 - **Network boot from the Mirror.** From the Legacy, the firmware's setup can boot from the network (PXE); from the
-  Standard, UEFI boots over HTTP; the Vintage cannot. On a network whose Mirror Server holds boot
-  images, the firmware lists the systems it has, the players' own included, and boots the installer of the one chosen; the install then runs as from a medium. The BIOS's boot page gains a Network
-  (PXE) entry, with the board's PXE agent and the Mirror's menu in the BIOS's blue; UEFI's Boot Manager an HTTP Boot
+  Standard, UEFI boots over HTTP. No Vintage board can but Sun's, whose firmware did from the first: it lists the
+  network last in its boot sequence and goes straight to the JumpStart server that names the machine. On a network
+  whose Mirror Server holds boot images, the firmware lists the systems it has, the players' own included, and boots
+  the installer of the one chosen; the install then runs as from a medium. The BIOS's boot page gains a Network (PXE)
+  entry, with the board's PXE agent and the Mirror's menu in the BIOS's blue; UEFI's Boot Manager an HTTP Boot
   entry that opens the Mirror's list on the firmware's page, with INSTALL. The list shows only what the machine runs
   (its era and its processor), each system with its house, the players' with their author and "community", and Boot
   from the local disk last. The entry is always there: with no Mirror on the network it says *No Mirror answered on

@@ -293,7 +293,7 @@ public final class OpenComputer implements IComputer {
     private boolean holds(final ProgramSpec program) {
         final ComputerConsoleState console = host.console();
         final OsDef os = host.installedOs();
-        return os != null && (program.preinstalled() && program.platforms().contains(os.platform())
+        return os != null && (OsRegistry.comesWith(os, program)
                 || console != null && console.isInstalled(program.id().toString()));
     }
 

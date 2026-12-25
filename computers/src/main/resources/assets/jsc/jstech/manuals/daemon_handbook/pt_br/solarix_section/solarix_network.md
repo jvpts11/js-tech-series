@@ -41,7 +41,7 @@ O JumpStart instala o Solarix deste servidor em outras máquinas, sem ninguém n
 1. No servidor, digite setup_install_server. Ele vira um servidor de instalação.
 2. Digite add_install_client, o hostname da máquina que vai ser instalada e o tipo dela, como em add_install_client web sun4u.
 3. Digite check. Ele confere as regras e lista os clientes.
-4. Inicie a máquina pela rede, no firmware dela ([](jsc:network_boot)). Ela acha o servidor, instala e reinicia sozinha.
+4. Inicie a máquina pela rede, no firmware dela. Numa Sun Vintage é a linha NET da Sequência de Boot ([](jsc:network_boot)). Ela acha o servidor, instala e reinicia sozinha.
 
 > [!WARNING] A instalação vai para o disco da máquina sem perguntar nada, então só coloque na lista as que você quer mesmo instalar.
 

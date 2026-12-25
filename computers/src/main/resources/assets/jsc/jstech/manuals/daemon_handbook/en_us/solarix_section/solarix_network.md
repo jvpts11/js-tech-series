@@ -41,7 +41,7 @@ JumpStart installs this server's Solarix on other machines, with nobody at their
 1. On the server, type setup_install_server. It makes the machine an install server.
 2. Type add_install_client, the hostname of the machine to install and its kind, as in add_install_client web sun4u.
 3. Type check. It reads the rules and lists the clients named.
-4. Start the named machine from the network, in its firmware ([](jsc:network_boot)). It finds the server, installs and restarts by itself.
+4. Start the named machine from the network, in its firmware: on a Vintage Sun it is NET, in the Boot Sequence ([](jsc:network_boot)). It finds the server, installs and restarts by itself.
 
 > [!WARNING] The install goes on the machine's disk with no question asked, so name only machines you want to install.
 

@@ -50,6 +50,7 @@ public final class GuidedInstallerClientTests {
 
     private static final ResourceLocation FREEBSD =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "freebsd");
+    private static final ResourceLocation NETBSD = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "netbsd");
     private static final ResourceLocation UNIX = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "unix");
     private static final ResourceLocation FRAMES_XP =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_xp");
@@ -141,6 +142,27 @@ public final class GuidedInstallerClientTests {
                 .thenWaitUntil(() -> "COPY".equals(installer(ctx).pageName()), SCREEN_WAIT,
                         "the name carries the setup on to its graphical copy")
                 .thenScreenshot(2, "xp-setup-copy");
+    }
+
+    /** sysinst's own menu, its words folded inside its box, and the way out its page of disks has after the last. */
+    @ClientTest(timeoutTicks = 2_400)
+    public static void sysinst_foldsItsWordsAndIsLeftFromThePageOfDisks(final ClientTestContext ctx) {
+        atTheInstaller(ctx, NETBSD, ComputingModule.CD_DRIVE.get(), ComputingModule.CD_ROM.get())
+                .thenScreenshot(2, "sysinst-welcome")
+                .thenAssert(1, () -> "WELCOME".equals(installer(ctx).pageName()), "sysinst opens on its menu")
+                .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_ENTER))
+                .thenWaitUntil(() -> "DISK".equals(installer(ctx).pageName()), SCREEN_WAIT,
+                        "installing asks for the disk")
+                .thenScreenshot(2, "sysinst-disks")
+                // From the first row up is the last, the way out.
+                .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_UP))
+                .thenScreenshot(2, "sysinst-disks-exit")
+                .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_ENTER))
+                .thenWaitUntil(() -> !(ctx.mc().screen instanceof InstallerScreen), SCREEN_WAIT,
+                        "Exit leaves the installer")
+                .thenWaitUntilServer(level -> level.getBlockEntity(ctx.abs(MACHINE)) instanceof MainframeBlockEntity m
+                                && m.installer() == null && !m.hasOs(), SCREEN_WAIT, "with nothing on the disk",
+                        level -> "");
     }
 
     private static InstallerScreen installer(final ClientTestContext ctx) {

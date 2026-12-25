@@ -75,6 +75,11 @@ public class PersonalComputerScreen extends AbstractTowerAssemblyScreen<Personal
     }
 
     @Override
+    protected boolean takesOneBoard() {
+        return menu.house() != null;
+    }
+
+    @Override
     protected TextKey nameHint() {
         return quince() || menu.workstation() ? AssemblyTexts.NAME_THIS_COMPUTER : AssemblyTexts.NAME_THIS_PC;
     }

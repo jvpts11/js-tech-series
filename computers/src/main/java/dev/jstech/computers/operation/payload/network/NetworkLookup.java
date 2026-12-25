@@ -11,6 +11,8 @@ import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.item.ServerItem;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.rack.SeatedComputers;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.persistence.NetworkNames;
@@ -46,7 +48,20 @@ public final class NetworkLookup {
     }
 
     public static String pcLabel(final PersonalComputerBlockEntity pc, final NodeUuid node) {
-        return pc.customName().isEmpty() ? "PC-" + ShortId.of(node.asString()) : pc.customName();
+        final String name = nameOf(pc);
+        return name.isEmpty() ? "PC-" + ShortId.of(node.asString()) : name;
+    }
+
+    /**
+     * What a player called a computer: its name, else the hostname set in its system, which is a name they gave it too;
+     * empty when it has neither, never the automatic hostname, which only repeats its id.
+     */
+    public static String nameOf(final IOsHost computer) {
+        if (!computer.customName().isEmpty()) {
+            return computer.customName();
+        }
+        final ComputerConsoleState console = computer.console();
+        return console == null ? "" : console.chosenHostname();
     }
 
     /** The name shown for a server, or for a supercomputer's node: the one a player gave it, else its short id. */

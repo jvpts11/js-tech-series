@@ -66,6 +66,12 @@ final class NfsCommands {
         @Override public List<Text> description() {
             return List.of(ABOUT.text());
         }
+
+        /* A shared folder as this Unix writes a path; it is kept the way the drives have it. */
+        protected static String pathOf(final CliContext ctx, final ICliComputer.ShareInfo share) {
+            return PosixPath.render(ctx.computer().tree(),
+                    DosPath.resolve(DosPath.Location.root(PosixPath.SYSTEM_DRIVE), share.path()));
+        }
     }
 
     /** share: one folder on the network, or the list with no folder named. */
@@ -89,7 +95,7 @@ final class NfsCommands {
             args.removeAll(List.of("-F", "nfs", "-o", "rw", "ro"));
             if (args.isEmpty()) {
                 for (final ICliComputer.ShareInfo share : ctx.computer().shares()) {
-                    ctx.out().line(String.format(Locale.ROOT, "-  %-24s %s   \"\"", share.path(),
+                    ctx.out().line(String.format(Locale.ROOT, "-  %-24s %s   \"\"", pathOf(ctx, share),
                             share.writable() ? "rw" : "ro"));
                 }
                 return;
@@ -162,8 +168,8 @@ final class NfsCommands {
                 }
             }
             for (final ICliComputer.ShareInfo share : shares) {
-                ctx.out().line(String.format(Locale.ROOT, "%-30s %-10s %-10s %s", host + ":" + share.path(), host,
-                        "-", "-"));
+                ctx.out().line(String.format(Locale.ROOT, "%-30s %-10s %-10s %s", host + ":" + pathOf(ctx, share),
+                        host, "-", "-"));
             }
         }
     }
@@ -182,7 +188,7 @@ final class NfsCommands {
         @Override public void run(final CliContext ctx) {
             for (final ICliComputer.ShareInfo share : ctx.computer().shares()) {
                 for (final String host : ctx.computer().mountedBy(share.path())) {
-                    ctx.out().line(host + ":" + share.path());
+                    ctx.out().line(host + ":" + pathOf(ctx, share));
                 }
             }
         }

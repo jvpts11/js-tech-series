@@ -23,6 +23,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Every kernel, operating system, program and desktop the computers know.
@@ -235,20 +236,28 @@ public final class OsRegistry {
             return false;
         }
         /*
-         * The version rank gate only bites WITHIN the Frames family; any other OS is decided by the platform gate
-         * alone, so a headless service still runs on an MC-DOS Mainframe and Solarix's ranks ask nothing of it.
+         * The version rank gate only bites WITHIN the family the program's rank is of; any other OS is decided by the
+         * platform gate alone, so a headless service that asks for a Frames XP still runs on an MC-DOS Mainframe.
          */
-        return !belowRank(os, prog.minOsRank())
+        return !belowRank(os, prog)
                 && OsGating.canRunProgram(os.platform(), prog.platforms(), cpuMhz, vramMb,
                 SourceAdvantage.of(prog.minCpuMhz(), builtHere), prog.minVramMb());
     }
 
     /**
-     * Whether {@code os} is older than a program asking for {@code minRank} allows: only a Frames edition is, since
-     * a program's rank names a Frames edition ("XP or newer"); every other family's order is its own business.
+     * Whether {@code os} is older than {@code program} allows, in the family the program's least version is of; every
+     * other family's order is its own business.
      */
-    public static boolean belowRank(final OsDef os, final int minRank) {
-        return os.platform() == Platform.FRAMES && os.familyRank() != 0 && os.familyRank() < minRank;
+    public static boolean belowRank(final OsDef os, final ProgramSpec program) {
+        return os.platform() == rankedIn(program) && os.familyRank() != 0 && os.familyRank() < program.minOsRank();
+    }
+
+    /**
+     * Whether {@code program} came with {@code os}: its platform ships it, in no version older than the program asks,
+     * so what Solarix 10 brought is not on a Solarix 2.
+     */
+    public static boolean comesWith(final OsDef os, final ProgramSpec program) {
+        return program.preinstalled() && program.platforms().contains(os.platform()) && !belowRank(os, program);
     }
 
     /**
@@ -289,13 +298,33 @@ public final class OsRegistry {
      * program asks for a rank past the end of its family.
      */
     public static Text systemOfRank(final int rank) {
-        // A program's rank names a Frames edition, so the name is a Frames edition's, never another family's.
+        return systemOfRank(Platform.FRAMES, rank);
+    }
+
+    /** The oldest system {@code program} runs on in the family its least version is of, for a message. */
+    public static Text oldestFor(final ProgramSpec program) {
+        final Platform family = rankedIn(program);
+        return family == null ? NEWER_SYSTEM.text() : systemOfRank(family, program.minOsRank());
+    }
+
+    private static Text systemOfRank(final Platform family, final int rank) {
         for (final OsDef os : oses()) {
-            if (os.platform() == Platform.FRAMES && os.familyRank() == rank) {
+            if (os.platform() == family && os.familyRank() == rank) {
                 return Text.literal(os.displayName());
             }
         }
         return NEWER_SYSTEM.text();
+    }
+
+    /*
+     * The family a program's least version is of: a Frames edition for one that runs on the Frames ("XP or newer"),
+     * its only family's for one made for a single other, and none for the rest.
+     */
+    @Nullable
+    private static Platform rankedIn(final ProgramSpec program) {
+        final Set<Platform> platforms = program.platforms();
+        return platforms.contains(Platform.FRAMES) ? Platform.FRAMES
+                : platforms.size() == 1 ? platforms.iterator().next() : null;
     }
 
     /**
@@ -331,7 +360,7 @@ public final class OsRegistry {
         if (os == null) {
             return false;
         }
-        return !belowRank(os, prog.minOsRank())
+        return !belowRank(os, prog)
                 && OsGating.canInstallProgram(os.platform(), prog.platforms(), cpuMhz, vramMb, freeDiskMb,
                 SourceAdvantage.of(prog.minCpuMhz(), fromSource), prog.minVramMb(),
                 SourceAdvantage.of(prog.minDiskMb(), fromSource));

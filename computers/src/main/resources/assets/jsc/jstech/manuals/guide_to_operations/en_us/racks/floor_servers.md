@@ -25,7 +25,7 @@ A Floor Server is a real server that stands on the floor, with no rack: the way 
 5. Bring the network to its back, to either of the two blocks behind. It takes the backbone cable, which can come straight from the Mainframe, or the access cable, which comes from a router ([](jsc:data_cables)). Either has to be of its era or an earlier one.
 6. Press PWR. Its card says ONLINE once it is on the network, and its disks are room for your items from then on.
 
-To run programs and services on it, install a system: join a monitor and a drive to it with peripheral cables, on any face, or stand them against it ([](jsc:installing)).
+To run programs and services on it, install a system: join a monitor and a drive to it with peripheral cables, on any face, or stand them against it ([](jsc:installing)). A rack server's board shows a picture by itself. The boards of the Sun and the Pakard ones do not: put a graphics card in one of their two card slots before you join the monitor.
 
 ## Its window
 
@@ -111,6 +111,9 @@ making: jsc:floor_server_exa
 
 > [!PROBLEM] A motherboard will not go in.
 > Sun's Enterprise 450 takes only the Gigaplane, the Integrum rx4640 only the zx1 and the rx3600 only the zx2. The generic Floor Servers take the rack servers' boards of their own era, neither older nor newer.
+
+> [!PROBLEM] The monitor does not join it.
+> A Sun Enterprise 450, an rx4640 and an rx3600 have nowhere to plug a screen in until they have a graphics card. Put one in at ASSEMBLY.
 
 > [!PROBLEM] The data cable does not join it.
 > It goes in at the back only, and has to be of the Floor Server's era or an earlier one.

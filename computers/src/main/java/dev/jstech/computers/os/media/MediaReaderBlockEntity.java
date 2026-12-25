@@ -378,12 +378,13 @@ public class MediaReaderBlockEntity extends SyncedBlockEntity
 
     /*
      * Whether the linked computer is installing something from the medium in this very drive: a system, whose job
-     * names the drive it reads from, or a program, whose setup is for the one this medium carries.
+     * names the drive it reads from, or a program, whose setup is for the one this medium carries. One switched off
+     * halfway reads nothing, though its install waits for it: its disc can be taken out.
      */
     private boolean installingFromHere(final ServerLevel level) {
         final BlockPos owner = link.ownerPos();
         if (owner == null || readableMedium().isEmpty()
-                || !(Loaded.blockEntity(level, owner) instanceof IOsHost host)) {
+                || !(Loaded.blockEntity(level, owner) instanceof IOsHost host) || !host.isRunning()) {
             return false;
         }
         final OsInstallJob job = host.installing();

@@ -28,11 +28,13 @@ import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.install.OsInstallJob;
+import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.os.media.IMediaDrive;
 import dev.jstech.computers.os.media.LiveMedium;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaDriveType;
+import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaVolume;
@@ -190,6 +192,30 @@ public final class CaseDrivesSystemGameTests {
         helper.assertTrue(front.reading(0), "whose busy lamp is lit");
         MachineMedia.of(pc, level).find(volume).eject(level, player(helper));
         helper.assertFalse(front.tray(0).isOpen(), "and whose tray stays in while it reads");
+        helper.succeed();
+    }
+
+    /** A setup waits for a machine switched off halfway, which reads nothing meanwhile: its disc comes out. */
+    @GameTest(template = ARENA)
+    public static void setupOfAMachineSwitchedOff_letsGoOfItsDisc(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final PersonalComputerBlockEntity pc = legacy(helper, HardwareItems.INTERNAL_CD_DRIVE.get());
+        pc.getHardware().setStackInSlot(PersonalComputerBlockEntity.DISK_SLOTS_START,
+                new ItemStack(HardwareItems.DISK_LINK_IDE_40G.get()));
+        pc.installOs(FRAMES_XP);
+        final CaseFront front = pc.front();
+        front.tray(0).press(level, pc.getBlockPos());
+        front.insert(0, installer(new ItemStack(ComputingModule.CD_ROM.get()), MediaKind.PROGRAM_INSTALL,
+                MINESWEEPER));
+        front.tray(0).press(level, pc.getBlockPos());
+        helper.assertTrue(SetupRunner.begin(pc, level, IHostAddress.of(pc.getBlockPos()),
+                OsRegistry.getProgram(MINESWEEPER), MediaFormat.CD, false).isEmpty(), "the setup starts");
+        helper.assertTrue(front.reading(0), "reading the bay's disc");
+        pc.togglePower();
+        helper.assertTrue(!pc.isRunning() && pc.console().setup() != null, "switched off, its setup waits for it");
+        helper.assertFalse(front.reading(0), "but nothing reads the disc");
+        MachineMedia.of(pc, level).find(front.volume(0)).eject(level, player(helper));
+        helper.assertTrue(front.tray(0).isOpen(), "so its tray comes out");
         helper.succeed();
     }
 

@@ -36,6 +36,7 @@ final class SetupTexts {
     static final TextKey COPYING = TextKey.of("jsc.setup.copying", "Copying files to your computer.");
     static final TextKey REMOVING_FROM = TextKey.of("jsc.setup.removing_from", "Removing %s from your computer.");
     static final TextKey IN_START_MENU = TextKey.of("jsc.setup.in_start_menu", "You will find it in the Start menu.");
+    static final TextKey IN_BACKGROUND = TextKey.of("jsc.setup.in_background", "It runs in the background.");
     static final TextKey FILES_GONE = TextKey.of("jsc.setup.files_gone", "Its files are gone from the disk.");
     static final TextKey NOTHING_INSTALLED = TextKey.of("jsc.setup.nothing_installed", "Nothing was installed.");
     static final TextKey NOTHING_REMOVED = TextKey.of("jsc.setup.nothing_removed", "Nothing was removed.");

@@ -207,9 +207,9 @@ public final class Preinstalls {
              * The rules an installer keeps that the disk alone answers; what a program asks of the machine is looked
              * at as it starts, in whichever one the disk goes into.
              */
-            if (OsRegistry.belowRank(system, program.minOsRank())) {
-                return Job.refused(NEEDS_NEWER_SYSTEM.with(program.displayName(),
-                        OsRegistry.systemOfRank(program.minOsRank()), system.displayName()));
+            if (OsRegistry.belowRank(system, program)) {
+                return Job.refused(NEEDS_NEWER_SYSTEM.with(program.displayName(), OsRegistry.oldestFor(program),
+                        system.displayName()));
             }
             if (freeMb(held[0]) < program.minDiskMb()) {
                 return Job.refused(NO_ROOM.with(program.displayName()));

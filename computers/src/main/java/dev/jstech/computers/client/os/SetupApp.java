@@ -11,6 +11,8 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CancelSetupPayload;
 import dev.jstech.computers.operation.payload.SetupProgressPayload;
+import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Draw;
@@ -116,19 +118,37 @@ public final class SetupApp implements IDesktopApp {
         }
         this.cancel.setVisible(!payload.over());
         this.close.setVisible(payload.over());
-        this.bar.setVisible(!payload.over() || payload.state() == SetupProgressPayload.STATE_DONE);
+        // A refusal's reason and what is left to do are a sentence or two, folded over as many lines as they take
+        // instead of the one line, and over where the bar was.
+        this.line.setVisible(!told());
+        this.bar.setVisible(!payload.over() || payload.state() == SetupProgressPayload.STATE_DONE && !advised());
         this.percent.setVisible(this.bar.visible());
-        // A refusal's reason is a sentence or two, folded over as many lines as it takes instead of the one line.
-        this.line.setVisible(!refused());
     }
 
-    /** A refused setup's reason as the window shows it, line by line; empty while there is none, or none drawn yet. */
+    /**
+     * What the window ends on, line by line as it shows it: a refused setup's reason, or what a finished one leaves to
+     * do; empty while there is neither, or none drawn yet.
+     */
     public List<String> reasonShown() {
         return this.reason;
     }
 
-    private boolean refused() {
-        return this.state != null && this.state.state() == SetupProgressPayload.STATE_REFUSED;
+    /* Whether the window ends on a sentence or two to be read: a refusal's reason, or what is left to do. */
+    private boolean told() {
+        return advised() || this.state != null && this.state.state() == SetupProgressPayload.STATE_REFUSED;
+    }
+
+    /* Whether the setup is done and leaves the player something to do, which the machine worded. */
+    private boolean advised() {
+        return this.state != null && this.state.state() == SetupProgressPayload.STATE_DONE
+                && !this.state.message().isEmpty();
+    }
+
+    /* Whether what was set up has no window of its own to look for in the Start menu. */
+    private boolean background() {
+        final ResourceLocation id = this.state == null ? null : ResourceLocation.tryParse(this.state.programId());
+        final ProgramSpec program = id == null ? null : OsRegistry.getProgram(id);
+        return program != null && program.kind().runsInBackground();
     }
 
     /* What the labels say */
@@ -156,8 +176,9 @@ public final class SetupApp implements IDesktopApp {
         }
         final boolean removing = this.state.removing();
         return switch (this.state.state()) {
-            case SetupProgressPayload.STATE_DONE ->
-                    GameText.resolve(removing ? SetupTexts.FILES_GONE : SetupTexts.IN_START_MENU);
+            case SetupProgressPayload.STATE_DONE -> GameText.resolve(advised() ? this.state.message()
+                    : (removing ? SetupTexts.FILES_GONE : background() ? SetupTexts.IN_BACKGROUND
+                            : SetupTexts.IN_START_MENU).text());
             case SetupProgressPayload.STATE_REFUSED -> GameText.resolve(this.state.message());
             case SetupProgressPayload.STATE_CANCELLED ->
                     GameText.resolve(removing ? SetupTexts.NOTHING_REMOVED : SetupTexts.NOTHING_INSTALLED);
@@ -236,7 +257,8 @@ public final class SetupApp implements IDesktopApp {
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y,
                               final int width, final int height, final int mouseX, final int mouseY,
                               final float partialTick) {
-        if (this.state != null && this.state.state() == SetupProgressPayload.STATE_DONE
+        // One that leaves the player something to do stays up until they have read it.
+        if (this.state != null && this.state.state() == SetupProgressPayload.STATE_DONE && !advised()
                 && System.currentTimeMillis() - this.overSince > LINGER_MS) {
             ActiveDesktop.requestClose(KEY);
         }
@@ -319,18 +341,18 @@ public final class SetupApp implements IDesktopApp {
 
     /*
      * How wide the content must be for the headline, the publisher's line where one is drawn, and the line under
-     * them, a refusal's aside, which folds.
+     * them, the sentence it ends on aside, which folds.
      */
     private int roomFor(final Font font, final int headlineX, final int lineX, final String publisher) {
         final int headlineW = headlineX
                 + Math.min(MOST_LINE_W, Math.max(font.width(headlineText()), font.width(publisher)));
-        final int lineW = refused() ? 0 : lineX + Math.min(MOST_LINE_W, font.width(lineText()));
+        final int lineW = told() ? 0 : lineX + Math.min(MOST_LINE_W, font.width(lineText()));
         return Math.max(headlineW, lineW) + EDGE;
     }
 
-    /* A refusal's reason, folded to the room there is; nothing while the setup was not refused. */
+    /* What the window ends on, folded to the room there is; nothing while it ends on no sentence of its own. */
     private void reason(final GuiGraphics g, final Font font, final int x, final int y, final int room) {
-        this.reason = !refused() ? List.of() : font.getSplitter().splitLines(lineText(), Math.max(1, room), Style.EMPTY)
+        this.reason = !told() ? List.of() : font.getSplitter().splitLines(lineText(), Math.max(1, room), Style.EMPTY)
                 .stream().map(FormattedText::getString).map(String::strip).toList();
         int rowY = y;
         for (final String words : this.reason) {

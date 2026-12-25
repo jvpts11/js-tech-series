@@ -262,7 +262,7 @@ public final class ChainLineGameTests {
                 "a notebook is prepared by its disk: " + carried.refusal());
         final OsDef xp = OsRegistry.getOs(TestWorldBuilder.LEGACY_DESKTOP_OS);
         final ProgramSpec newer = OsRegistry.programs().stream().filter(program -> program.installable()
-                && program.platforms().contains(Platform.FRAMES) && OsRegistry.belowRank(xp, program.minOsRank()))
+                && program.platforms().contains(Platform.FRAMES) && OsRegistry.belowRank(xp, program))
                 .findFirst().orElseThrow();
         final List<ItemStack> both = new ArrayList<>(media);
         both.add(InstallerStacks.forProgram(newer));

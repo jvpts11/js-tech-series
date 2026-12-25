@@ -44,6 +44,7 @@ final class SetupPaint {
     private static final int SECONDS_A_MINUTE = 60;
     /* The letters of the drives that are no disks, before the disks' own. */
     private static final String DRIVE_LETTERS = "AB";
+    private static final String NET = "NET";
     private static final char FIRST_DISK = 'C';
     private static final int NOON = 12;
     private static final int EVENING = 18;
@@ -73,8 +74,14 @@ final class SetupPaint {
         return say(setup.state() == null ? DETECTING_DEVICES : NO_BOOTABLE);
     }
 
-    /** The letter a device goes by on the oldest machines: the drives A and B, the disks from C on, then the rest. */
+    /**
+     * The letter a device goes by on the oldest machines: the drives A and B, the disks from C on, then the rest. The
+     * network has none and goes by its name, as at a Sun's own prompt.
+     */
     static String letter(final List<FirmwareStatePayload.Entry> rows, final int row) {
+        if (rows.get(row).kind() == FirmwareStatePayload.KIND_NETWORK) {
+            return NET;
+        }
         int disks = 0;
         int drives = 0;
         for (int i = 0; i < row; i++) {

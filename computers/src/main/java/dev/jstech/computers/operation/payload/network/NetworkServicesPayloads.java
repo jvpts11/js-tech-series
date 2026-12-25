@@ -232,10 +232,11 @@ public final class NetworkServicesPayloads {
         return program == null ? subframe.software() : nameOf(program);
     }
 
-    /** What the network calls a Mainframe: the name a player gave it, or its kind and short id. */
+    /** What the network calls a Mainframe: the name or the hostname a player gave it, or its kind and short id. */
     private static String hostName(final MainframeBlockEntity mainframe) {
-        if (!mainframe.customName().isEmpty()) {
-            return mainframe.customName();
+        final String name = NetworkLookup.nameOf(mainframe);
+        if (!name.isEmpty()) {
+            return name;
         }
         return mainframe.nodeUuid() == null ? "MF" : NetworkEvents.machineId(HostScope.MAINFRAME, mainframe.nodeUuid());
     }

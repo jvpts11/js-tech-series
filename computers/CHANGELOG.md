@@ -201,7 +201,7 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   zoneadm and the Solaris Container Manager).
 - Sun: DTrace (dtrace at the prompt, Chime in a window), StellarOffice Writer, ZFS Administration on the
   Sun Java Web Console, NFS shares with the Solaris Management Console, JumpStart installing Solarix over the network
-  on the machines it names, and the SPARC T's many threads serving more transfers at once at half the pace each.
+  on the machines it names, down to a Vintage Sun started from NET in its boot sequence, and the SPARC T's many threads serving more transfers at once at half the pace each.
 - Sun Ray: the Sun Ray 1 desktop unit and the Payflex smart card. Cabled to the network of a Solarix
   server running Sun Ray Server Software, a unit shows the session of the card put into it, which waits on the server
   while the card is out and follows the card to any unit; utwho and Sun Ray Administration list the units and
@@ -1065,6 +1065,22 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Deleting a partition in fdisk leaves the others their numbers.
 
 ### Fixed
+- A machine switched off halfway through an install lets go of its disc. The drive went on saying it was
+  reading, and the only way to the disc was to break the drive.
+- ssh: the prompt after the line that connects is the far computer's. It was still the one of the computer
+  the player sits at, until something else was typed.
+- `programs` on a computer with no desktop lists only what runs at its prompt. It listed the desktop's own
+  programs too, which nothing there could open.
+- At a Unix prompt, the folder the other drives are mounted in lists them, and `df` with a path shows the
+  file system that path is in, or says there is no such file. The folder was empty, and `df` showed every drive.
+- `man` opens the page of the system the computer runs. Where several books print one command, it opened the
+  first book's, which could be another system's.
+- A network engine installed on a network that has one says which goes on working and where to change it.
+  The setup ended as if the new one were in charge.
+- A setup says of a service or an engine that it runs in the background. It sent the player to look for it
+  in the Start menu, where it is not.
+- Firmware: a machine with several processors counts the cores of all of them. It counted the first one's.
+- The assembly screen writes SIMM over the seats of a board that takes SIMMs. It wrote DIMM on every board.
 - The setup on an installer's disc runs by its path at the prompt, `D:\SETUP` or `/mnt/d/install.sh`, as the
   disc's README says to. It was a command not found.
 - Installers: the text installers numbered a machine's disks by their bays, so a cabinet with none of its own

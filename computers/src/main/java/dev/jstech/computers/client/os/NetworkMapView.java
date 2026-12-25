@@ -165,7 +165,11 @@ final class NetworkMapView extends UiComponent {
         } finally {
             Draw.popScissor(g);
         }
-        this.minimap(g, c, at, mapX + mapW - MINI_W - 4, mapY + mapH - MINI_H - 4, mapX, mapY, mapW, mapH);
+        // Only once something lies out of the view: with all of it in sight the minimap would only cover a corner.
+        if (at.values().stream().anyMatch(p -> p[0] < mapX || p[1] < mapY || p[0] >= mapX + mapW
+                || p[1] >= mapY + mapH)) {
+            this.minimap(g, c, at, mapX + mapW - MINI_W - 4, mapY + mapH - MINI_H - 4, mapX, mapY, mapW, mapH);
+        }
         this.side(g, ctx, font, x() + width() - SIDE_W, y() + BAR_H, SIDE_W, mapH, nodes, extras);
         this.status(g, ctx, font, data, nodes.size());
     }

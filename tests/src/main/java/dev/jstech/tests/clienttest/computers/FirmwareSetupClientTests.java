@@ -26,6 +26,7 @@ import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.Text;
+import dev.jstech.testkit.client.ClientTestHelper;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import java.util.ArrayList;
@@ -43,6 +44,8 @@ public final class FirmwareSetupClientTests {
 
     private static final int OPEN = 20;
     private static final int SETTLE = 4;
+    /* How far beside the glass its bezel is looked at, in the GUI's points: inside the thinnest there is. */
+    private static final int ON_THE_BEZEL = 3;
     private static final List<Era> ERAS = List.of(HardwareEra.VINTAGE, HardwareEra.LEGACY, HardwareEra.TRANSITION,
             HardwareEra.STANDARD, HardwareEra.ADVANCED, HardwareEra.EXA);
 
@@ -57,6 +60,22 @@ public final class FirmwareSetupClientTests {
             for (final SetupPage page : SetupFaces.of(era).pages()) {
                 chain = chain.then(1, () -> ctx.screen(FirmwareScreen.class).open(page))
                         .thenScreenshot(SETTLE, "firmware-" + era.path() + "-" + page.name().toLowerCase(Locale.ROOT));
+            }
+        }
+        chain.then(0, () -> Minecraft.getInstance().setScreen(null)).thenAwaitNoScreen(OPEN);
+    }
+
+    /** Whatever a firmware draws is on the glass: the bezel beside it is one colour from its top to its foot. */
+    @ClientTest(timeoutTicks = 1200)
+    public static void everyAgesPages_stayOnTheGlass(final ClientTestContext ctx) {
+        ClientTestContext chain = ctx;
+        for (final Era era : ERAS) {
+            chain = chain.then(0, () -> open(era)).thenAwaitScreen(FirmwareScreen.class, OPEN);
+            for (final SetupPage page : SetupFaces.of(era).pages()) {
+                chain = chain.then(1, () -> {
+                    ctx.screen(FirmwareScreen.class).open(page);
+                    Minecraft.getInstance().getToasts().clear();
+                }).then(SETTLE, () -> bezelIsClean(ctx, era.path() + "'s " + page));
             }
         }
         chain.then(0, () -> Minecraft.getInstance().setScreen(null)).thenAwaitNoScreen(OPEN);
@@ -144,6 +163,23 @@ public final class FirmwareSetupClientTests {
         final Setup setup = new Setup(SetupFaces.of(era), era, asked);
         setup.accept(state(era));
         return setup;
+    }
+
+    /* Nothing the page draws is on the bezel, a little to the left of the glass and to its right. */
+    private static void bezelIsClean(final ClientTestContext ctx, final String page) {
+        final FirmwareScreen screen = ctx.screen(FirmwareScreen.class);
+        final int left = screen.getGuiLeft();
+        final int top = screen.getGuiTop();
+        try (ClientTestHelper.FrameSampler frame = ctx.sampleFrame()) {
+            for (final int x : new int[] {left - ON_THE_BEZEL, left + screen.glassWidth() + ON_THE_BEZEL - 1}) {
+                final int bezel = frame.pixel(x, top + screen.glassHeight() / 2);
+                for (int y = top; y < top + screen.glassHeight(); y++) {
+                    ctx.assertTrue(frame.pixel(x, y) == bezel, page + " page draws on the bezel, "
+                            + (x < left ? "left" : "right") + " of the glass, " + (y - top) + " under its top: "
+                            + Integer.toHexString(frame.pixel(x, y)) + " on " + Integer.toHexString(bezel));
+                }
+            }
+        }
     }
 
     private static void open(final Era era) {

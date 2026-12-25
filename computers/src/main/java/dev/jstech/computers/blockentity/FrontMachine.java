@@ -56,12 +56,13 @@ public final class FrontMachine {
 
     /*
      * Whether the machine is installing something from the disc in the drive in this bay: a system, whose copy names
-     * this very drive, or a program, whose setup is for the one this disc carries.
+     * this very drive, or a program, whose setup is for the one this disc carries. Switched off halfway it reads
+     * nothing, though its install waits for it: its disc can be taken out.
      */
     private static boolean readsFrom(final AbstractComputerBlockEntity machine, final IDriveFront front,
                                      final int bay) {
         final ItemStack disc = front.readable(bay);
-        if (!(disc.getItem() instanceof MediaItem)) {
+        if (!(disc.getItem() instanceof MediaItem) || !machine.isRunning()) {
             return false;
         }
         final OsInstallJob job = machine.installing();

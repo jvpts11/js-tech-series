@@ -72,6 +72,19 @@ public final class UnixPathsGameTests {
                 .thenSucceed();
     }
 
+    /** The folder a Unix mounts its other drives in lists each of them, as the folder it is reached by. */
+    @GameTest(template = ARENA)
+    public static void mountsFolder_listsTheOtherDrives(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = twoDrives(helper, "debian");
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final List<String> media = shell(helper, pc, "ls /media");
+                    helper.assertTrue(media.stream().map(String::strip).anyMatch("d/"::equals),
+                            "ls /media lists the second drive's folder; got " + media);
+                })
+                .thenSucceed();
+    }
+
     /** A star matches the names of the folder its path is in, and a file's name lists as that file. */
     @GameTest(template = ARENA)
     public static void stars_matchInTheHomeAndOnAnotherDrive(final GameTestHelper helper) {

@@ -14,6 +14,7 @@ import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SetupProgressPayload;
+import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.install.SetupJob;
@@ -65,6 +66,9 @@ public final class SetupGameTests {
     private static final int SETTLE = 4;
     private static final ResourceLocation FRAMES_95 = jsc("frames_95");
     private static final ResourceLocation MINESWEEPER = jsc("minesweeper");
+    private static final ResourceLocation NEXTGRE = jsc("nextgreiql");
+    /* More ticks than any setup takes, so one that never ended fails its test instead of holding it. */
+    private static final int MOST_TICKS = 100_000;
 
     private static ResourceLocation jsc(final String path) {
         return ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, path);
@@ -164,6 +168,35 @@ public final class SetupGameTests {
                 .thenExecuteAfter(ticks + 10, () -> helper.assertFalse(
                         mainframe.console().isInstalled(MINESWEEPER.toString()),
                         "a cancelled setup installs nothing, however long you wait"))
+                .thenSucceed();
+    }
+
+    /**
+     * An engine installed on a network that has one is not the one that plans from then on, so its setup says which one
+     * goes on and where to change it; the first engine of a network has nothing to say.
+     */
+    @GameTest(template = ARENA)
+    public static void setup_saysWhichEngineGoesOnWhenTheNetworkHasOne(final GameTestHelper helper) {
+        final BlockPos pos = new BlockPos(2, 2, 2);
+        final MainframeBlockEntity mainframe = machineWithFloppy(helper, pos, NEXTGRE);
+        final IHostAddress at = IHostAddress.of(helper.absolutePos(pos));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE + 4, () -> {
+                    helper.assertTrue(!NEXTGRE.equals(mainframe.activeEngine()) && mainframe.activeEngine() != null,
+                            "the network has another engine: " + mainframe.activeEngine());
+                    helper.assertTrue(SetupRunner.begin(mainframe, helper.getLevel(), at, spec(NEXTGRE),
+                            MediaFormat.FLOPPY, false).isEmpty(), "the machine takes the engine");
+                    for (int tick = 0; tick < MOST_TICKS && mainframe.console().setup() != null; tick++) {
+                        SetupRunner.tick(mainframe, helper.getLevel(), at);
+                    }
+                    final String goesOn = "The network goes on with " + spec(mainframe.activeEngine()).displayName();
+                    helper.assertTrue(mainframe.installedEngines().containsKey(NEXTGRE)
+                                    && !NEXTGRE.equals(mainframe.activeEngine()),
+                            "the engine is installed, and the other goes on planning");
+                    helper.assertTrue(mainframe.console().glass().stream().map(WireLine::text)
+                            .anyMatch(line -> line.contains(goesOn)),
+                            "which the prompt says: " + mainframe.console().glass());
+                })
                 .thenSucceed();
     }
 

@@ -127,7 +127,7 @@ public record FirmwareStatePayload(
      * @param name       what the player called the machine, or what kind of machine it is when they called it
      *                   nothing
      * @param cpuName    the processor by model, with how many there are where there are several
-     * @param cores      how many cores each has
+     * @param cores      how many cores they have together
      * @param cpuMhz     its clock, zero when no processor is seated
      * @param cpuArch    the instruction set by name, "x86-64"; the self-test reads it out on its own and the
      *                   hardware page puts the word size beside it

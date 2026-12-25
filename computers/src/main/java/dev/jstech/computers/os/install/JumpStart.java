@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.os.install;
 
+import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.machine.RemoteComputerService;
@@ -60,6 +62,15 @@ public final class JumpStart {
      * @param tool   the install server's own name
      */
     public record Served(String server, OsDef system, String tool) {
+    }
+
+    /**
+     * Whether {@code machine}'s own firmware boots from the network whatever its age: Sun's did from the first, while
+     * no other board of the Vintage does.
+     */
+    public static boolean bootsNet(final IOsHost machine) {
+        final ComputerBuild build = machine.currentBuild();
+        return build != null && !build.cpus().isEmpty() && build.cpus().getFirst().isa().runs(Isas.SPARC_V7);
     }
 
     /** The JumpStart server of the machine's network that names {@code machine} as its client, if any. */

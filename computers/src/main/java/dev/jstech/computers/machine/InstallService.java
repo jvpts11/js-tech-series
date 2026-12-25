@@ -93,16 +93,13 @@ public final class InstallService {
     }
 
     /**
-     * The programs on this machine: the ones its platform ships with, and the ones installed onto it.
-     *
-     * <p>The platform is what keeps an MC-DOS listing from showing the Frames desktop apps, which come with the
-     * Frames platform and with nothing else.
+     * The programs on this machine: the ones its system came with ({@link Programs#shippedWith}), and the ones
+     * installed onto it.
      */
     public List<ICliComputer.ProgramInfo> programs() {
         final List<ICliComputer.ProgramInfo> out = new ArrayList<>();
-        final Platform platform = this.platform();
-        for (final ProgramSpec spec : Programs.installed()) {
-            if (platform == null || spec.platforms().contains(platform)) {
+        if (this.terminal instanceof IOsHost host) {
+            for (final ProgramSpec spec : Programs.shippedWith(host)) {
                 out.add(new ICliComputer.ProgramInfo(spec.commandName(), spec.id().toString()));
             }
         }
@@ -138,8 +135,8 @@ public final class InstallService {
             return false;
         }
         // What comes with the system is written down as installed nowhere.
-        final Platform system = this.platform();
-        return spec.preinstalled() && system != null && spec.platforms().contains(system) || this.packages.has(spec);
+        final OsDef system = this.terminal instanceof IOsHost host ? OsRegistry.getOs(host.installedOsId()) : null;
+        return system != null && OsRegistry.comesWith(system, spec) || this.packages.has(spec);
     }
 
     /**

@@ -165,7 +165,7 @@ public final class MinSpecTooltip {
         if (prog.minOsRank() <= 0) {
             return Text.literal(platformsLabel(prog.platforms()));
         }
-        return OR_NEWER.with(OsRegistry.systemOfRank(prog.minOsRank()));
+        return OR_NEWER.with(OsRegistry.oldestFor(prog));
     }
 
     private static MutableComponent line(final Text text) {

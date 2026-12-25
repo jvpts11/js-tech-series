@@ -20,6 +20,7 @@ import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.RequestFirmwareStatePayload;
 import dev.jstech.computers.operation.payload.firmware.NetBootPayloads;
 import dev.jstech.computers.os.FirmwareKind;
+import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
@@ -277,7 +278,13 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         this.canvas.begin(g, this.font, mouseX - x, mouseY - y);
-        this.setup.face().paint(this.canvas, this.setup);
+        // What a firmware cuts on the slant runs past the glass's edges, and is cut there: never drawn on the bezel.
+        Draw.pushScissor(g, 0, 0, W, H);
+        try {
+            this.setup.face().paint(this.canvas, this.setup);
+        } finally {
+            Draw.popScissor(g);
+        }
         g.pose().popPose();
     }
 

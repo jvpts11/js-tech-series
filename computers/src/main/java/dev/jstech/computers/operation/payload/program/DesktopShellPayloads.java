@@ -102,8 +102,8 @@ public final class DesktopShellPayloads {
                 busy = drainForeground(running, payload.line(), wire);
                 final var held = ProgramKeyboard.heldBy(running);
                 PacketDistributor.sendToPlayer(player, new DesktopShellOutputPayload(false, busy,
-                        SshTerminal.prompt(computer, computer), wire, "", "", payload.session(), false, false,
-                        busy && held != null ? ProgramKeyboard.onDesktop(held) : TerminalKeyboard.PROMPT));
+                        SshTerminal.standing(host, level, computer).text(), wire, "", "", payload.session(), false,
+                        false, busy && held != null ? ProgramKeyboard.onDesktop(held) : TerminalKeyboard.PROMPT));
                 return;
             }
             /*
@@ -113,7 +113,8 @@ public final class DesktopShellPayloads {
             final TerminalTools.Turn turn = TerminalTools.typed(host, level, payload.line());
             if (turn != null) {
                 PacketDistributor.sendToPlayer(player, new DesktopShellOutputPayload(
-                        turn.ended() ? SshTerminal.prompt(computer, computer) : "", turn.lines(), turn.keyboard()));
+                        turn.ended() ? SshTerminal.standing(host, level, computer).text() : "", turn.lines(),
+                        turn.keyboard()));
                 return;
             }
             /*
@@ -126,15 +127,13 @@ public final class DesktopShellPayloads {
                 if (INTERRUPT.equals(payload.line())) {
                     SetupRunner.cancel(machine, level, payload.hostPos());
                     PacketDistributor.sendToPlayer(player, new DesktopShellOutputPayload(false, false,
-                            SshTerminal.prompt(computer, computer),
-                            wire, payload.session()));
+                            SshTerminal.standing(host, level, computer).text(), wire, payload.session()));
                     return;
                 }
                 wire.add(new WireLine((setup.removing() ? ConsoleTexts.REMOVING : ConsoleTexts.SETTING_UP)
                         .with(setup.name(), setup.permille() / 10), CliStyle.DIM.id()));
                 PacketDistributor.sendToPlayer(player, new DesktopShellOutputPayload(false, true,
-                        SshTerminal.prompt(computer, computer),
-                        wire, payload.session()));
+                        SshTerminal.standing(host, level, computer).text(), wire, payload.session()));
                 return;
             }
             /*
@@ -165,9 +164,10 @@ public final class DesktopShellPayloads {
             // A file named on the far machine is read and written there, whichever machine's glass the editor is on.
             handOver = SshFiles.across(target, response.handOver(), wire);
             // A reboot typed into a session starts the far machine over and ends it: the prompt is this one's again.
-            prompt = target != null && restartFarEnd(computer, target, shellOn, level, wire)
-                    ? SshTerminal.prompt(computer, computer)
-                    : SshTerminal.within(target, () -> SshTerminal.prompt(computer, shellOn));
+            if (target != null) {
+                restartFarEnd(computer, target, shellOn, level, wire);
+            }
+            prompt = SshTerminal.standing(host, level, computer).text();
             /*
              * The command just run may have been one that starts a program at this terminal, in
              * which case the prompt does not come back with this reply.

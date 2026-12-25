@@ -13,6 +13,7 @@ import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.ERA_
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.FOR_PROCESSORS;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.HTTP_BOOT;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.INSTALLER;
+import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.JUMPSTART_ON;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.LIVE;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.MIRROR_ON;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NEEDS_ERA;
@@ -20,6 +21,7 @@ import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NETW
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NETWORK_PXE;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NOT_ITS_PROCESSOR;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NO_DISK;
+import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NO_JUMPSTART;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NO_MEDIUM;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NO_ROOM;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NO_SYSTEM;
@@ -75,6 +77,7 @@ import dev.jstech.computers.os.defrag.DefragRunner;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.Installers;
+import dev.jstech.computers.os.install.JumpStart;
 import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.install.OsInstallRunner;
 import dev.jstech.computers.os.install.SetupTiming;
@@ -326,16 +329,23 @@ public final class FirmwarePayloads {
     }
 
     /*
-     * The network boot's entry, always there from the Legacy on (the Vintage's firmware cannot boot from the network,
-     * and a Quince machine starts its own way): it names the Mirror when one answers, and says so when it is chosen
-     * with none.
+     * The network boot's entry, always there from the Legacy on (a Quince machine starts its own way): it names the
+     * Mirror when one answers, and says so when it is chosen with none. No Vintage board boots from the network but
+     * Sun's, whose firmware did from the first, and there it is a JumpStart server that answers.
      */
     @Nullable
     private static FirmwareStatePayload.Entry networkEntry(final ServerLevel level, final IOsHost computer,
                                                             final Era era) {
         final FirmwareKind kind = FirmwareKind.forEra(era);
-        if (kind == FirmwareKind.CLI_BIOS || computer.quinceStart() != QuinceStart.NONE) {
+        if (computer.quinceStart() != QuinceStart.NONE) {
             return null;
+        }
+        if (kind == FirmwareKind.CLI_BIOS) {
+            return !JumpStart.bootsNet(computer) ? null
+                    : new FirmwareStatePayload.Entry(FirmwareStatePayload.KIND_NETWORK, 0, "",
+                            JumpStart.serverFor(level, computer).map(served -> JUMPSTART_ON.with(served.server()))
+                                    .orElseGet(NO_JUMPSTART::text),
+                            NETWORK.text(), "", Text.EMPTY, true, -1);
         }
         final String mirror = NetworkBoot.mirror(level, computer);
         return new FirmwareStatePayload.Entry(FirmwareStatePayload.KIND_NETWORK, 0, "",
@@ -412,9 +422,10 @@ public final class FirmwarePayloads {
         final Text name = computer.customName().isEmpty()
                 ? GameText.of(Hosts.nameOf(level, pos)) : Text.literal(computer.customName());
         final X86Level x86 = cpu == null ? null : X86Level.of(cpu);
-        // Several processors are told as several, each with its own cores, as the memory's modules are.
+        // Several processors are told as several, and the cores counted are all of theirs, which the system will have.
         final Text processors = FirmwareStatePayload.Machine.several(build == null ? 0 : build.cpus().size(), cpuName);
-        return new FirmwareStatePayload.Machine(name, processors, cpu == null ? 0 : cpu.cores(),
+        final int cores = build == null ? 0 : build.cpus().stream().mapToInt(CpuSpec::cores).sum();
+        return new FirmwareStatePayload.Machine(name, processors, cores,
                 cpu == null ? 0 : cpu.freqMhz(),
                 cpu == null ? "" : cpu.isa().name(), cpu == null ? 0 : cpu.isa().bits(),
                 x86 == null ? "" : x86.shown(),

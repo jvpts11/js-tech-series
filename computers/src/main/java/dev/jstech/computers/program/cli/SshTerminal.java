@@ -14,6 +14,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.os.virt.VirtualHosts;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -138,6 +139,19 @@ public final class SshTerminal {
         boolean zoneOf(final IComputerTerminalHost host) {
             return terminal == host && guest != null && guest.zone();
         }
+    }
+
+    /**
+     * The prompt at {@code host}'s terminal as it stands now: the far machine's own while a session is open, so the
+     * line that opened one is answered at the prompt it landed at, and this one's as soon as it has ended.
+     *
+     * @param local the machine the player is at, as the terminal's own shell knows it
+     */
+    public static CliLine standing(final IComputerTerminalHost host, final ServerLevel level,
+                                   final ICliComputer local) {
+        final Session session = open(host, level);
+        return session == null ? promptLine(local, local)
+                : session.run(() -> promptLine(local, new ServerCliComputer(session.terminal(), level)));
     }
 
     /**

@@ -16,12 +16,14 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.InstallerActionPayload;
 import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.install.InstallPlan;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerPage;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -52,18 +54,17 @@ final class InstallerNetBsd implements IOwnInstallerPage {
     /* On the disk page: the slot of a disk with a system on it, waiting for Yes before it is erased. */
     private int confirming = InstallerFlow.NO_DISK;
     private String typing = "";
-    /* On the main menu: whether the row last picked is one this medium has nothing behind. */
-    private boolean refused;
+    /* Why the row last picked did nothing: this medium has nothing behind it, or the disk takes no system. */
+    private Text refused = Text.EMPTY;
 
     /** The blue ground, the box's grey, its ink, the bar of the chosen row and the blue it names the machine in. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "installer/netbsd",
             new Colours(0xFF0000A8, 0xFFFFFFFF, 0xFFC0C0C0, 0xFF000000, 0xFF000000, 0xFFFFFFFF, 0xFF0000A8,
                     0xFF808080));
 
-    private static final TextKey INTRO_1 = TextKey.of("jsc.install.netbsd.intro_1",
-            "This medium carries a port for every machine the Flagstaff Foundation");
-    private static final TextKey INTRO_2 = TextKey.of("jsc.install.netbsd.intro_2",
-            "builds for: amd64, i386, mac68k, macppc, sparc, sparc64, evbarm and evbarm64.");
+    private static final TextKey INTRO = TextKey.of("jsc.install.netbsd.intro",
+            "This medium carries a port for every machine the Flagstaff Foundation builds for: amd64, i386, mac68k,"
+                    + " macppc, sparc, sparc64, evbarm and evbarm64.");
     private static final TextKey DETECTED = TextKey.of("jsc.install.netbsd.detected", "Detected: %s (%s, %s).");
     private static final TextKey MENU_INSTALL = TextKey.of("jsc.install.netbsd.menu_install",
             "a: Install NetBSD to hard disk");
@@ -82,6 +83,8 @@ final class InstallerNetBsd implements IOwnInstallerPage {
             "On which disk do you want to install NetBSD?");
     private static final TextKey DISK_ROW = TextKey.of("jsc.install.netbsd.disk_row", "%s: %s (%s MB)%s");
     private static final TextKey DISK_HOLDS = TextKey.of("jsc.install.netbsd.disk_holds", ", holds %s");
+    private static final TextKey NO_SPACE = TextKey.of("jsc.install.netbsd.no_space",
+            "There is not enough room on %s: NetBSD takes %s MB.");
     private static final TextKey DESTROY = TextKey.of("jsc.install.netbsd.destroy",
             "This will destroy everything on %s, %s with it.");
     private static final TextKey SHALL_WE = TextKey.of("jsc.install.netbsd.shall_we", "Shall we continue?");
@@ -125,7 +128,7 @@ final class InstallerNetBsd implements IOwnInstallerPage {
         if (!samePage) {
             this.selected = 0;
             this.confirming = InstallerFlow.NO_DISK;
-            this.refused = false;
+            this.refused = Text.EMPTY;
             this.typing = given.page() == InstallerPage.NAME ? given.computerName() : "";
         }
     }
@@ -151,12 +154,12 @@ final class InstallerNetBsd implements IOwnInstallerPage {
         int ty = by0 + BOX_PAD + TextWall.ROW * 2;
         switch (this.flow.page()) {
             case WELCOME -> {
-                TextWall.draw(g, font, GameText.resolve(INTRO_1.text()), tx, ty, c.ink());
-                TextWall.draw(g, font, GameText.resolve(INTRO_2.text()), tx, ty + TextWall.ROW, c.ink());
+                final int room = bx1 - BOX_PAD - tx;
+                ty = TextWall.paragraph(g, font, GameText.resolve(INTRO.text()), tx, ty, room, c.ink());
                 final InstallerMachine m = this.machine.get();
-                TextWall.draw(g, font, GameText.resolve(DETECTED.with(this.port(), m.name(), m.cpu())), tx,
-                        ty + TextWall.ROW * 3, c.named());
-                this.menu(g, font, mainMenu(), tx, bx1 - BOX_PAD, ty + TextWall.ROW * 5, c);
+                ty = TextWall.paragraph(g, font, GameText.resolve(DETECTED.with(this.port(), m.name(), m.cpu())), tx,
+                        ty + TextWall.ROW, room, c.named());
+                this.menu(g, font, mainMenu(), tx, bx1 - BOX_PAD, ty + TextWall.ROW, c);
             }
             case DISK -> {
                 if (this.confirming != InstallerFlow.NO_DISK) {
@@ -185,9 +188,9 @@ final class InstallerNetBsd implements IOwnInstallerPage {
                         ty + TextWall.ROW * 3, c);
             }
         }
-        final TextKey says = this.flow.page() == InstallerPage.NAME ? HOSTNAME_HINT
-                : this.refused ? ONLY_INSTALLS : HINT;
-        final String hint = GameText.resolve(says.text());
+        final Text says = this.flow.page() == InstallerPage.NAME ? HOSTNAME_HINT.text()
+                : this.refused.isEmpty() ? HINT.text() : this.refused;
+        final String hint = GameText.resolve(says);
         TextWall.draw(g, font, hint, left, y + InstallerLayout.HEIGHT - CrashLayout.CONSOLE_MARGIN - TextWall.ROW,
                 c.top());
     }
@@ -202,7 +205,7 @@ final class InstallerNetBsd implements IOwnInstallerPage {
             return true;
         }
         final int rows = this.rows();
-        this.refused = false;
+        this.refused = Text.EMPTY;
         if (key == GLFW.GLFW_KEY_UP && rows > 0) {
             this.selected = (this.selected + rows - 1) % rows;
             return true;
@@ -244,7 +247,7 @@ final class InstallerNetBsd implements IOwnInstallerPage {
         switch (this.selected) {
             case INSTALL_ROW -> this.act(InstallerActionPayload.ACTION_NEXT, 0);
             case REBOOT_ROW, EXIT_ROW -> this.act(InstallerActionPayload.ACTION_QUIT, 0);
-            default -> this.refused = true;
+            default -> this.refused = ONLY_INSTALLS.text();
         }
     }
 
@@ -260,10 +263,19 @@ final class InstallerNetBsd implements IOwnInstallerPage {
             return;
         }
         final List<InstallerFlow.Disk> disks = this.flow.disks();
+        // The row after the last disk leaves the install, nothing written.
         if (this.selected >= disks.size()) {
+            this.act(InstallerActionPayload.ACTION_QUIT, 0);
             return;
         }
         final InstallerFlow.Disk disk = disks.get(this.selected);
+        final InstallPlan.Plan plan = InstallPlan.erasing(this.flow, disk);
+        if (!plan.ok()) {
+            this.refused = plan.problem() == InstallPlan.Problem.NO_ROOM
+                    ? NO_SPACE.with(disk.label(), this.flow.footprintMb())
+                    : InstallPlan.reason(plan.problem(), this.flow.systemName());
+            return;
+        }
         this.act(InstallerActionPayload.ACTION_SELECT_DISK, disk.slot());
         if (!disk.holds().isEmpty()) {
             this.confirming = disk.slot();
@@ -330,7 +342,7 @@ final class InstallerNetBsd implements IOwnInstallerPage {
     private int rows() {
         return switch (this.flow.page()) {
             case WELCOME -> mainMenu().size();
-            case DISK -> this.confirming != InstallerFlow.NO_DISK ? 2 : this.flow.disks().size();
+            case DISK -> this.confirming != InstallerFlow.NO_DISK ? 2 : this.flow.disks().size() + 1;
             default -> 1;
         };
     }
@@ -344,6 +356,7 @@ final class InstallerNetBsd implements IOwnInstallerPage {
             out.add(GameText.resolve(DISK_ROW.with(String.valueOf((char) ('a' + i)), disk.label(),
                     String.valueOf(disk.sizeMb()), holds)));
         }
+        out.add(GameText.resolve(MENU_EXIT.text()));
         return out;
     }
 

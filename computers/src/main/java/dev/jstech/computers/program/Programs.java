@@ -8,6 +8,8 @@
 package dev.jstech.computers.program;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import net.minecraft.resources.ResourceLocation;
@@ -17,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Well-known program ids and a thin CLI-facing view over the single program registry
@@ -282,6 +285,8 @@ public final class Programs {
     /** Soundfoundry Server: streams the catalogue and the network's own songs, on a server in a rack. */
     public static final ResourceLocation SOUNDFOUNDRY_SERVER =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "soundfoundry_server");
+    /* What a system ships for its own prompt, which runs with no desktop: the Unix editors. */
+    private static final Set<String> AT_THE_PROMPT = Set.of("vi", "ee");
 
     private Programs() {
     }
@@ -334,11 +339,20 @@ public final class Programs {
         return null;
     }
 
-    /** The programs every computer ships with (no install step). */
-    public static List<ProgramSpec> installed() {
+    /**
+     * The programs that came with the system {@code host} runs, with no install step: what its version of the system
+     * brought for a machine of its kind, and of that, on a machine with no desktop, only what runs at its prompt.
+     */
+    public static List<ProgramSpec> shippedWith(final IOsHost host) {
         final List<ProgramSpec> out = new ArrayList<>();
+        final OsDef system = host.installedOs();
+        if (system == null) {
+            return out;
+        }
+        final boolean desktop = host.installedDesktopId() != null;
         for (final ProgramSpec program : OsRegistry.programs()) {
-            if (program.preinstalled()) {
+            if (OsRegistry.comesWith(system, program) && program.hostScope().admits(host.machine())
+                    && (desktop || AT_THE_PROMPT.contains(program.id().getPath()))) {
                 out.add(program);
             }
         }

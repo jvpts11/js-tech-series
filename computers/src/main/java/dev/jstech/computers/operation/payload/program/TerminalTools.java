@@ -17,7 +17,6 @@ import dev.jstech.computers.program.TerminalForeground;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliStyle;
-import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.program.tty.ITtyProcess;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
@@ -118,14 +117,12 @@ public final class TerminalTools {
 
     /**
      * Who has the keyboard once a reply is on the glass: the tool that is still in front, or the prompt of the
-     * shell the line was run on, named a run at a time so the terminal shows it in that shell's own colours.
+     * shell the next line goes to, named a run at a time so the terminal shows it in that shell's own colours.
      *
-     * @param local   the machine the player is at
-     * @param running the shell the line was run on, which is a far machine while a session to one is open
+     * @param prompt that prompt, as it stands ({@link SshTerminal#standing})
      */
-    public static TerminalKeyboard settled(final TerminalKeyboard keyboard, final ICliComputer local,
-                                           final ICliComputer running) {
-        return keyboard.busy() ? keyboard : TerminalKeyboard.atPrompt(SshTerminal.promptLine(local, running));
+    public static TerminalKeyboard settled(final TerminalKeyboard keyboard, final CliLine prompt) {
+        return keyboard.busy() ? keyboard : TerminalKeyboard.atPrompt(prompt);
     }
 
     /** Who has the keyboard at that console right now. */

@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Every command's page in the manuals, read from the command itself: the same words its manual page at a prompt is
@@ -97,17 +98,20 @@ public final class CommandGuidePages {
     /**
      * The ids of every page of the command typed by that name on a system of that family: its own first, then the
      * pages other families have for the same command, so an entry printing any of them is that command's page there.
+     * Those of its kin come before the rest: a Unix reads a Linux's page rather than the network appliance's.
      */
     public static List<String> pagesOf(final Platform platform, final String name) {
         final String own = id(platform, name);
-        final List<String> out = new ArrayList<>();
-        out.add(own);
+        final List<String> kin = new ArrayList<>();
+        final List<String> others = new ArrayList<>();
+        kin.add(own);
         for (final String other : alike.getOrDefault(own, List.of())) {
             if (!other.equals(own)) {
-                out.add(other);
+                (unix(platformOf(other)) == unix(platform) ? kin : others).add(other);
             }
         }
-        return out;
+        kin.addAll(others);
+        return kin;
     }
 
     /** The id of the page of a command of that family of systems. */
@@ -155,6 +159,16 @@ public final class CommandGuidePages {
             out.add(said ? FROM_PACKAGE.with(system.name(), system.packageName()) : Text.literal(system.name()));
         }
         return out;
+    }
+
+    /* The family of systems the page {@code id} is of; null for a live medium's. */
+    @Nullable
+    private static Platform platformOf(final String id) {
+        return Platform.byName(id.substring(PREFIX.length(), id.lastIndexOf('/')));
+    }
+
+    private static boolean unix(@Nullable final Platform platform) {
+        return platform != null && CommandScope.UNIX_SYSTEMS.contains(platform);
     }
 
     /** A package's name as it is typed to install it: the path of its id. */

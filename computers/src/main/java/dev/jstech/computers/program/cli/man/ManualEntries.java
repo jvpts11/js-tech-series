@@ -60,11 +60,13 @@ public final class ManualEntries {
      * of the manuals has it: that entry is the command's page there, written round the command's own words.
      */
     public static Optional<String> commandEntry(final Platform platform, final String name) {
-        final List<String> pages = CommandGuidePages.pagesOf(platform, name.strip().toLowerCase(Locale.ROOT));
-        for (final Titled entry : Read.ENTRIES) {
-            for (final GuideBlock block : entry.entry().blocks()) {
-                if (block instanceof GuideBlock.Command command && pages.contains(command.source())) {
-                    return Optional.of(entry.entry().id());
+        // By the page and then by the book: the system's own page wins over a relative's, wherever each is printed.
+        for (final String page : CommandGuidePages.pagesOf(platform, name.strip().toLowerCase(Locale.ROOT))) {
+            for (final Titled entry : Read.ENTRIES) {
+                for (final GuideBlock block : entry.entry().blocks()) {
+                    if (block instanceof GuideBlock.Command command && page.equals(command.source())) {
+                        return Optional.of(entry.entry().id());
+                    }
                 }
             }
         }

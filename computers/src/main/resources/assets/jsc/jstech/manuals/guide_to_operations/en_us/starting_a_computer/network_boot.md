@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # Starting through the network
 
-From the Legacy era on, the firmware can start the installer of a system through the network. You need no medium in a drive: the installer comes over the cable, and the install runs as it does from a medium. It saves you from carrying a stick from computer to computer.
+From the Legacy era on, the firmware can start the installer of a system through the network. You need no medium in a drive: the installer comes over the cable, and the install runs as it does from a medium. Sun's machines do it from the Vintage on, from a Solarix server. It saves you from carrying a stick from computer to computer.
 
 What it needs is a Mirror on the network with the boot images of the systems you want ([](jsc:mirror)). A Mirror has a system's boot image once you have uploaded that system's disc to it.
 
@@ -15,7 +15,7 @@ Table: Network boot in each era
 
 | Era | Where you find it | What it opens |
 | --- | --- | --- |
-| Vintage | Nowhere | A Vintage board has no network boot. |
+| Vintage | Only on Sun's machines: NET, the last of the Boot Sequence | The install of the JumpStart server that names the machine, with no menu ([](jsc:solarix_network)). |
 | Legacy | Boot From the Network, on the Setup's menu, or Network (PXE), the last of its Boot Devices | The network card's agent, then the Mirror's menu in the BIOS's blue. |
 | Transition | Network (PXE), the last of the devices on the Setup's Boot tab | The same agent and menu. |
 | Standard, Advanced and Exa | HTTP Boot, the last of the devices the Setup starts from | The Mirror's list on the firmware's own page, with INSTALL and BACK. |

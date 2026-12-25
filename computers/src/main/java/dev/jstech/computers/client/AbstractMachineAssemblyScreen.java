@@ -33,6 +33,7 @@ import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.hardware.PsuTexts;
 import dev.jstech.computers.hardware.PsuWear;
+import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.hardware.SlotWidth;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.hardware.ThermalState;
@@ -167,6 +168,8 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
     private static final EraTable<TextKey> BUS_LABELS = EraTable.of(AssemblyTexts.BUS_ISA)
             .from(HardwareEra.LEGACY, AssemblyTexts.BUS_PCI)
             .from(HardwareEra.TRANSITION, AssemblyTexts.PCIE);
+    /* The memory that came on SIMMs, whose boards print that over their seats. */
+    private static final Set<RamGeneration> ON_SIMMS = Set.of(RamGeneration.SIMM, RamGeneration.EDO);
     /* Past this load a supply's gauge turns amber; its marks stand where a supply's wear slows and quickens. */
     private static final double HIGH_LOAD = 0.8;
     private static final double[] LOAD_MARKS = {0.5, HIGH_LOAD};
@@ -1294,7 +1297,7 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         final int rail = y + AssemblyGeometry.RAIL_Y;
         JsTechTheme.textS(g, font, GameText.resolve(AssemblyTexts.REAR), x + AssemblyGeometry.REAR_X, rail, dim);
         JsTechTheme.textS(g, font, GameText.resolve(AssemblyTexts.CPU), x + AssemblyGeometry.CPU_X, rail, dim);
-        JsTechTheme.textS(g, font, GameText.resolve(AssemblyTexts.DIMM), x + geo.dimmX(), rail, dim);
+        JsTechTheme.textS(g, font, GameText.resolve(modulesOf(seatedBoard())), x + geo.dimmX(), rail, dim);
         if (geo.hasFront()) {
             JsTechTheme.textS(g, font, GameText.resolve(AssemblyTexts.FRONT), x + geo.frontX() - 2, rail, dim);
         }
@@ -1310,12 +1313,27 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         // risers takes the bus's place.
         final MotherboardSpec board = seatedBoard();
         if ((geo.kind() == AssemblyGeometry.Kind.TOWER && board != null
-                && board.pcieGeneration().family() == ExpansionBus.PCIE) || bridgeShown()) {
+                && board.pcieGeneration().family() == ExpansionBus.PCIE) || bridgeShown()
+                || board == null && takesOneBoard()) {
             return;
         }
         // An AI Server's cards sit on its GPU baseboard, which the board names where a server's bus is printed.
         final String bus = GameText.resolve(geo.baseboard() ? AssemblyTexts.GPU_BASEBOARD : busOf(board, era));
         JsTechTheme.textS(g, font, bus, x + geo.busX(), y + geo.busY(), boardIn ? SILK.get().of(era) : dim);
+    }
+
+    /**
+     * Whether the machine takes the one board made for it, as a house's workstation does, so that nothing is said of
+     * its slots before that board is in: they are the board's own, and not what its era's boards have.
+     */
+    protected boolean takesOneBoard() {
+        return false;
+    }
+
+    /* What the seated board's memory comes on: SIMMs before SDRAM, DIMMs from it on and before there is a board. */
+    private static TextKey modulesOf(@Nullable final MotherboardSpec board) {
+        return board != null && !board.acceptedRam().isEmpty() && ON_SIMMS.containsAll(board.acceptedRam())
+                ? AssemblyTexts.SIMM : AssemblyTexts.DIMM;
     }
 
     /* The bus the seated board's slots are, as its silkscreen says it; the era's own before there is a board. */

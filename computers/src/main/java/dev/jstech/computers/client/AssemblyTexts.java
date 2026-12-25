@@ -164,6 +164,7 @@ final class AssemblyTexts {
     static final TextKey REAR = TextKey.of("jsc.assembly.rear", "REAR");
     static final TextKey FRONT = TextKey.of("jsc.assembly.front", "FRONT");
     static final TextKey DIMM = TextKey.of("jsc.assembly.dimm", "DIMM");
+    static final TextKey SIMM = TextKey.of("jsc.assembly.simm", "SIMM");
     static final TextKey BUS_ISA = TextKey.of("jsc.assembly.bus_isa", "ISA");
     static final TextKey BUS_PCI = TextKey.of("jsc.assembly.bus_pci", "PCI");
     static final TextKey BUS_SBUS = TextKey.of("jsc.assembly.bus_sbus", "SBus");

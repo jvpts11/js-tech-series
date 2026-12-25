@@ -43,6 +43,9 @@ final class FirmwareTexts {
     /* Where the entry boots from: the network, or the Mirror that answers on it. */
     static final TextKey NETWORK = TextKey.of("jsc.firmware.network", "Network");
     static final TextKey MIRROR_ON = TextKey.of("jsc.firmware.mirror_on", "the Mirror on %s");
+    /* What a Vintage Sun's network boot finds: the JumpStart server that names it, or none. */
+    static final TextKey JUMPSTART_ON = TextKey.of("jsc.firmware.jumpstart_on", "JumpStart on %s");
+    static final TextKey NO_JUMPSTART = TextKey.of("jsc.firmware.no_jumpstart", "no JumpStart server");
 
     private FirmwareTexts() {
     }

@@ -157,7 +157,7 @@ final class DesktopLaunchers {
                 if (!hostScopeAllows(spec.hostScope())) {
                     continue;
                 }
-                if (system != null && OsRegistry.belowRank(system, spec.minOsRank())) {
+                if (system != null && OsRegistry.belowRank(system, spec)) {
                     continue;
                 }
             } else if (!installed.contains(spec.id().getPath())) {

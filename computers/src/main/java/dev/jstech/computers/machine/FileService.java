@@ -228,7 +228,14 @@ public final class FileService {
 
     /* Where the running Unix mounts the drive a DOS prompt would call {@code letter}. */
     private String mountOf(final char letter) {
-        return PosixPath.render(UnixTree.of(this.platform()), DosPath.Location.root(Character.toUpperCase(letter)));
+        return PosixPath.render(this.tree(), DosPath.Location.root(Character.toUpperCase(letter)));
+    }
+
+    /* The tree the system running here keeps its folders in. */
+    private UnixTree tree() {
+        final IOsHost host = this.osHost();
+        final OsDef system = host == null ? null : host.installedOs();
+        return UnixTree.of(this.platform(), system == null ? 0 : system.familyRank());
     }
 
     /* The family of the system running here; Linux where none is, whose names the tools fall back to. */
@@ -323,6 +330,15 @@ public final class FileService {
                             e.directory() ? "" : e.type().extension(),
                             e.directory() ? 0L : ProgramFilesProjection.weightOf(host, e.path()), e.directory(),
                             e.directory(), 0L));
+                }
+            }
+        }
+        // Every other drive is mounted under one folder of a Unix, which holds one for each, with a medium or not.
+        if (drive.drive() == 'C' && this.posix() && target.equalsIgnoreCase(this.tree().mounts())) {
+            for (final DriveTable.Drive mounted : DriveTable.of(this.machine, this.level).all()) {
+                if (mounted.drive() != 'C') {
+                    entries.add(new ICliComputer.FsEntry(String.valueOf(Character.toLowerCase(mounted.drive())), "",
+                            0L, true, true, 0L));
                 }
             }
         }

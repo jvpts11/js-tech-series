@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # Como iniciar pela rede
 
-Da era Legacy em diante, o firmware consegue iniciar o instalador de um sistema pela rede. Você não precisa de mídia nenhuma: o instalador vem pelo cabo, e a instalação roda igual à de um disco. É bom para não ficar carregando um pen drive de computador em computador.
+Da era Legacy em diante, o firmware consegue iniciar o instalador de um sistema pela rede. Você não precisa de mídia nenhuma: o instalador vem pelo cabo, e a instalação roda igual à de um disco. É bom para não ficar carregando um pen drive de computador em computador. As máquinas da Sun fazem isso já na era Vintage, a partir de um servidor Solarix.
 
 Para isso a rede precisa de um Mirror com as imagens de boot dos sistemas que você quer ([](jsc:mirror)). Ele passa a ter a imagem de um sistema quando você envia o disco daquele sistema para ele.
 
@@ -15,7 +15,7 @@ Table: Inicialização pela rede em cada era
 
 | Era | Onde ela fica | O que ela abre |
 | --- | --- | --- |
-| Vintage | Em lugar nenhum | As placas Vintage não iniciam pela rede. |
+| Vintage | Só nas máquinas da Sun: NET, a última linha da Sequência de Boot | A instalação do servidor JumpStart que tem a máquina na lista, sem menu ([](jsc:solarix_network)). |
 | Legacy | Boot Pela Rede, no menu do Setup, ou Rede (PXE), a última linha dos Dispositivos de Boot | O agente da placa de rede e depois o menu do Mirror, no azul da BIOS. |
 | Transition | Rede (PXE), a última linha da aba Boot do Setup | O mesmo agente e o mesmo menu. |
 | Standard, Advanced e Exa | HTTP Boot, a última das unidades por onde o Setup inicia | A lista do Mirror na página do próprio firmware, com INSTALAR e VOLTAR. |

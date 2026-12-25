@@ -32,6 +32,7 @@ import dev.jstech.computers.os.disk.ZfsMirrors;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
+import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.SshTerminal;
@@ -116,8 +117,9 @@ public final class ConsolePayloads {
             final List<WireLine> wire = new ArrayList<>();
             final boolean still = DesktopShellPayloads.drainForeground(running, payload.line(), wire);
             final var held = ProgramKeyboard.heldBy(running);
-            PacketDistributor.sendToPlayer(player, new CommandOutputPayload(still ? "" : SshTerminal.prompt(here,
-                    here), wire, still && held != null ? ProgramKeyboard.atTerminal(held) : TerminalKeyboard.PROMPT));
+            PacketDistributor.sendToPlayer(player, new CommandOutputPayload(still ? ""
+                    : SshTerminal.standing(host, level, here).text(), wire, still && held != null
+                    ? ProgramKeyboard.atTerminal(held) : TerminalKeyboard.PROMPT));
             return;
         }
         /*
@@ -126,9 +128,9 @@ public final class ConsolePayloads {
          */
         final TerminalTools.Turn turn = TerminalTools.typed(host, level, payload.line());
         if (turn != null) {
-            PacketDistributor.sendToPlayer(player, new CommandOutputPayload(
-                    turn.ended() ? SshTerminal.prompt(here, here) : "", turn.lines(),
-                    TerminalTools.settled(turn.keyboard(), here, here)));
+            final CliLine standing = SshTerminal.standing(host, level, here);
+            PacketDistributor.sendToPlayer(player, new CommandOutputPayload(turn.ended() ? standing.text() : "",
+                    turn.lines(), TerminalTools.settled(turn.keyboard(), standing)));
             return;
         }
         // "run/open <program>" checks another program can run here, and says it opens from the desktop.
@@ -168,10 +170,10 @@ public final class ConsolePayloads {
             wire.add(WireLine.of(cliLine));
         }
         // A reboot typed into a session starts the far machine over and ends it: the prompt is this machine's again.
-        final SshTerminal.Session left = session != null
-                && DesktopShellPayloads.restartFarEnd(localComputer, session, computer, level, wire) ? null : session;
-        final ServerCliComputer answering = left == null ? localComputer : computer;
-        final String prompt = SshTerminal.within(left, () -> SshTerminal.prompt(localComputer, answering));
+        if (session != null) {
+            DesktopShellPayloads.restartFarEnd(localComputer, session, computer, level, wire);
+        }
+        final CliLine prompt = SshTerminal.standing(host, level, localComputer);
         // A file named on the far machine is read and written there, whichever machine's glass the editor is on.
         final CliShell.HandOver handOver = SshFiles.across(session, response.handOver(), wire);
         /*
@@ -195,10 +197,9 @@ public final class ConsolePayloads {
         if (localComputer.rebootAfterWords()) {
             keyboard = TerminalKeyboard.heldBy(null);
         }
-        PacketDistributor.sendToPlayer(player, new CommandOutputPayload(response.clearScreen(), prompt, wire,
+        PacketDistributor.sendToPlayer(player, new CommandOutputPayload(response.clearScreen(), prompt.text(), wire,
                 handOver == null ? "" : handOver.editor(),
-                handOver == null ? "" : handOver.path(), false,
-                TerminalTools.settled(keyboard, localComputer, answering)));
+                handOver == null ? "" : handOver.path(), false, TerminalTools.settled(keyboard, prompt)));
         // What the glass now holds, for a monitor showing this terminal in the world: the line typed, then the reply.
         if (host.console() != null) {
             host.console().printed(false, List.of(new WireLine(typedAt + payload.line(), CliStyle.PROMPT.id())));
@@ -337,8 +338,9 @@ public final class ConsolePayloads {
         } else if (keyboard.busy()) {
             PacketDistributor.sendToPlayer(player, new CommandOutputPayload("", List.of(), keyboard));
         } else if (cli != null) {
-            PacketDistributor.sendToPlayer(player, new CommandOutputPayload(SshTerminal.prompt(cli, cli), List.of(),
-                    TerminalTools.settled(keyboard, cli, cli)));
+            final CliLine standing = SshTerminal.standing(host, player.serverLevel(), cli);
+            PacketDistributor.sendToPlayer(player, new CommandOutputPayload(standing.text(), List.of(),
+                    TerminalTools.settled(keyboard, standing)));
         }
     }
 

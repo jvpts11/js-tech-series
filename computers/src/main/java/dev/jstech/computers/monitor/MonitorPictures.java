@@ -180,7 +180,8 @@ public final class MonitorPictures {
         // A booted live medium is a Linux console, whatever is or is not installed under it.
         final Platform platform = terminal.console().liveInstall() != null ? Platform.LINUX
                 : host.installedOs() == null ? null : host.installedOs().platform();
-        return new IMonitorPicture.Console(era, terminal.console().glass(), SshTerminal.prompt(here, here),
-                platform, terminal.console().settings().guiScale());
+        return new IMonitorPicture.Console(era, terminal.console().glass(),
+                SshTerminal.standing(terminal, level, here).text(), platform,
+                terminal.console().settings().guiScale());
     }
 }

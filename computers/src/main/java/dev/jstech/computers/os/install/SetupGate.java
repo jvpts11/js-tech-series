@@ -112,9 +112,8 @@ public final class SetupGate {
         if (!framed && !spec.platforms().contains(os.platform())) {
             return Optional.of(WRONG_PLATFORM.with(name, platforms(spec), os.platform().label()));
         }
-        if (OsRegistry.belowRank(os, spec.minOsRank())) {
-            return Optional.of(NEEDS_NEWER_SYSTEM.with(name, OsRegistry.systemOfRank(spec.minOsRank()),
-                    os.displayName()));
+        if (OsRegistry.belowRank(os, spec)) {
+            return Optional.of(NEEDS_NEWER_SYSTEM.with(name, OsRegistry.oldestFor(spec), os.displayName()));
         }
         final Optional<Text> scope = hostScope(host, spec);
         if (scope.isPresent()) {

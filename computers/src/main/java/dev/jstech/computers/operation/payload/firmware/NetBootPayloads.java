@@ -16,6 +16,7 @@ import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.os.install.JumpStart;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
@@ -69,9 +70,15 @@ public final class NetBootPayloads {
     }
 
     private static void handleAsk(final Ask payload, final ServerPlayer player, final ServerLevel level) {
-        if (Hosts.at(level, payload.host()) instanceof IOsHost machine) {
-            PacketDistributor.sendToPlayer(player, menuOf(payload.host(), level, machine, Text.EMPTY));
+        if (!(Hosts.at(level, payload.host()) instanceof IOsHost machine)) {
+            return;
         }
+        // A Vintage Sun's firmware has no menu to show: it goes to the JumpStart server that names the machine.
+        if (NetworkBoot.withoutMenu(machine)) {
+            handleBoot(new Boot(payload.host(), payload.monitor(), JumpStart.OFFER_PREFIX), player, level);
+            return;
+        }
+        PacketDistributor.sendToPlayer(player, menuOf(payload.host(), level, machine, Text.EMPTY));
     }
 
     private static void handleBoot(final Boot payload, final ServerPlayer player, final ServerLevel level) {
@@ -93,7 +100,8 @@ public final class NetBootPayloads {
                                final Text refusal) {
         final NetworkBoot.Listing listing = NetworkBoot.listing(level, machine);
         return listing == null
-                ? new Menu(host, false, "", "", "", List.of(), NetworkBoot.NO_MIRROR.text())
+                ? new Menu(host, false, "", "", "", List.of(),
+                        refusal.isEmpty() ? NetworkBoot.NO_MIRROR.text() : refusal)
                 : new Menu(host, true, listing.mirror(), listing.card(), listing.address(), listing.offers(), refusal);
     }
 

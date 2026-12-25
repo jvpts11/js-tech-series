@@ -25,7 +25,7 @@ O Servidor de Piso é um servidor de verdade que fica no chão, sem precisar de 
 5. Leve a rede até a traseira, em qualquer um dos dois blocos de trás. Ele aceita o cabo de backbone, que pode vir direto do Mainframe, ou o cabo de acesso, que vem de um roteador ([](jsc:data_cables)). Os dois precisam ser da era dele ou de uma anterior.
 6. Aperte PWR. O cartão dele diz ONLINE quando ele entra na rede, e dali em diante os discos dele são espaço para os seus itens.
 
-Para rodar programas e serviços nele, instale um sistema: ligue um monitor e uma unidade a ele com cabos periféricos, em qualquer face, ou encoste os dois nele ([](jsc:installing)).
+Para rodar programas e serviços nele, instale um sistema: ligue um monitor e uma unidade a ele com cabos periféricos, em qualquer face, ou encoste os dois nele ([](jsc:installing)). As placas de servidor de rack já dão imagem sozinhas. As da Sun e da Pakard não dão: nesses três, coloque uma placa de vídeo em um dos dois slots de placa antes de ligar o monitor.
 
 ## A janela dele
 
@@ -111,6 +111,9 @@ making: jsc:floor_server_exa
 
 > [!PROBLEM] Uma placa-mãe não entra.
 > O Sun Enterprise 450 só aceita a Gigaplane, o Integrum rx4640 só a zx1, e o rx3600 só a zx2. Os genéricos aceitam as placas de servidor de rack da era deles, nem mais antigas nem mais novas.
+
+> [!PROBLEM] O monitor não se liga a ele.
+> O Sun Enterprise 450, o rx4640 e o rx3600 só têm onde ligar uma tela depois que ganham uma placa de vídeo. Coloque uma na MONTAGEM.
 
 > [!PROBLEM] O cabo de dados não se liga a ele.
 > O cabo só entra pela traseira, e precisa ser da era do Servidor de Piso ou de uma anterior.
